@@ -4,8 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Dreamy Studio — Studio sáng tạo từ tiểu thuyết</title>
+    <title data-i18n="home.title">Dreamy Studio — Studio sáng tạo từ tiểu thuyết</title>
     <meta
+      data-i18n-content="home.description"
       name="description"
       content="Dreamy Studio là desktop app giúp biến tiểu thuyết thành bản dịch, audiobook và nội dung sáng tạo ngay trên máy tính cá nhân."
     />
@@ -17,6 +18,8 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
     />
     <link rel="stylesheet" href="styles.css" />
+    <script src="home.i18n.js" defer></script>
+    <script src="site.js" defer></script>
   </head>
   <body>
     <svg width="0" height="0" class="sprite" aria-hidden="true">
@@ -33,23 +36,58 @@
         <a class="brand" href="#top" aria-label="Dreamy Studio">
           <img src="assets/dreamy-studio-app-icon.svg" alt="" width="28" height="28" />
           <span>Dreamy Studio</span>
+          <span class="brand-tag mono">v0.1.0</span>
         </a>
-        <nav class="nav-links" aria-label="Điều hướng chính">
-          <a href="#tools">Công cụ</a>
-          <a href="#gallery">Hình ảnh</a>
-          <a href="#roadmap">Sắp ra mắt</a>
-          <a href="#install">Cài đặt</a>
-          <a href="docs/index.html">Tài liệu</a>
+        <nav
+          class="nav-links"
+          id="nav-menu"
+          aria-label="Điều hướng chính"
+          data-i18n-aria-label="nav.aria"
+        >
+          <a href="index.html#tools" data-i18n="nav.tools">Công cụ</a>
+          <a href="index.html#roadmap" data-i18n="nav.roadmap">Sắp ra mắt</a>
+          <a href="docs/index.html" data-i18n="nav.docs">Tài liệu</a>
+          <a class="nav-menu-cta" href="docs/index.html#cai-dat" data-i18n="nav.install">
+            Hướng dẫn cài đặt
+          </a>
+        </nav>
+        <div class="nav-actions">
+          <div
+            class="lang-switch"
+            role="group"
+            aria-label="Ngôn ngữ"
+            data-i18n-aria-label="nav.lang"
+          >
+            <button type="button" data-lang-option="vi" aria-pressed="true">VI</button>
+            <button type="button" data-lang-option="en" aria-pressed="false">EN</button>
+          </div>
           <a
             class="nav-icon"
             href="https://github.com/datntdev0/projects.dreamy-studio"
             rel="noopener"
             aria-label="Mã nguồn trên GitHub"
+            data-i18n-aria-label="nav.github"
           >
             <svg class="icon" aria-hidden="true"><use href="#icon-github" /></svg>
           </a>
-        </nav>
-        <a class="btn btn-sm btn-primary nav-cta" href="#install">Tải về</a>
+          <a
+            class="btn btn-sm btn-primary nav-cta"
+            href="docs/index.html#cai-dat"
+            data-i18n="nav.install"
+          >
+            Hướng dẫn cài đặt
+          </a>
+          <button
+            class="nav-toggle"
+            type="button"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="nav-menu"
+            data-nav-toggle
+          >
+            <span class="nav-toggle-bars" aria-hidden="true"></span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -57,32 +95,36 @@
       <section class="hero">
         <div class="hero-bg" aria-hidden="true"></div>
         <div class="container hero-copy">
-          <a class="pill" href="#tools">
+          <a data-i18n="home.hero.pill" class="pill" href="#tools">
             <span class="pill-dot"></span>
             Phiên bản 0.1.0 · Audiobook, dịch thuật, trợ lý AI
           </a>
-          <h1>
+          <h1 data-i18n="home.hero.title">
             Biến tiểu thuyết thành
             <span class="gradient-text">sản phẩm sáng tạo</span>
             ngay trên máy của bạn
           </h1>
-          <p class="lead">
+          <p data-i18n="home.hero.lead" class="lead">
             Dreamy Studio gom các công đoạn dịch, phân tích tri thức, viết kịch bản và sản xuất
             audiobook vào một studio desktop. Dữ liệu dự án nằm trên máy tính của bạn, chạy tốt cả
             trên phần cứng khiêm tốn.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#install">Cài đặt cho Windows</a>
+            <a class="btn btn-primary" href="docs/index.html#cai-dat" data-i18n="nav.install">
+              Hướng dẫn cài đặt
+            </a>
             <a
               class="btn btn-ghost"
               href="https://github.com/datntdev0/projects.dreamy-studio"
               rel="noopener"
             >
               <svg class="icon" aria-hidden="true"><use href="#icon-github" /></svg>
-              Xem mã nguồn
+              <span data-i18n="home.hero.source">Xem mã nguồn</span>
             </a>
           </div>
-          <p class="hero-meta mono">Windows 10/11 x64 · Miễn phí · Mã nguồn mở</p>
+          <p data-i18n="home.hero.meta" class="hero-meta mono">
+            Windows 10/11 x64 · Miễn phí · Mã nguồn mở
+          </p>
         </div>
 
         <div class="container hero-shot">
@@ -93,6 +135,7 @@
                 media="(prefers-color-scheme: light)"
               />
               <img
+                data-i18n-alt="home.hero.alt"
                 src="assets/screens/audiobook-dark.jpg"
                 width="1920"
                 height="1080"
@@ -100,11 +143,11 @@
               />
             </picture>
           </figure>
-          <span class="float-chip chip-a" aria-hidden="true">
+          <span data-i18n="home.hero.chipA" class="float-chip chip-a" aria-hidden="true">
             <span class="chip-dot dot-green"></span>
             12/12 đoạn đã tạo · 1:29
           </span>
-          <span class="float-chip chip-b" aria-hidden="true">
+          <span data-i18n="home.hero.chipB" class="float-chip chip-b" aria-hidden="true">
             <span class="chip-dot dot-violet"></span>
             VieNeu Turbo · chạy cục bộ
           </span>
@@ -114,40 +157,50 @@
 
       <section id="workflow" class="section">
         <div class="container">
-          <p class="eyebrow">Quy trình</p>
-          <h2>Một luồng làm việc, từ trang sách đến file âm thanh</h2>
-          <p class="section-lead">
+          <p data-i18n="home.flow.eyebrow" class="eyebrow">Quy trình</p>
+          <h2 data-i18n="home.flow.title">Một luồng làm việc, từ trang sách đến file âm thanh</h2>
+          <p data-i18n="home.flow.lead" class="section-lead">
             Mỗi công đoạn dùng lại kết quả của công đoạn trước: từ điển và tri thức giữ cho bản dịch
             nhất quán, kịch bản và danh sách nhân vật quyết định giọng đọc.
           </p>
           <ol class="steps">
             <li class="step">
               <span class="step-num mono">01</span>
-              <h3>Nguồn</h3>
-              <p>Nhập, đọc và chỉnh sửa tiểu thuyết theo chương trong workspace cục bộ.</p>
+              <h3 data-i18n="home.flow.step1.title">Nguồn</h3>
+              <p data-i18n="home.flow.step1.text">
+                Nhập, đọc và chỉnh sửa tiểu thuyết theo chương trong workspace cục bộ.
+              </p>
             </li>
             <li class="step">
               <span class="step-num mono">02</span>
-              <h3>Dịch thuật</h3>
-              <p>Dịch bằng LLM với từ điển, hướng dẫn và cảnh báo để rà soát.</p>
+              <h3 data-i18n="home.flow.step2.title">Dịch thuật</h3>
+              <p data-i18n="home.flow.step2.text">
+                Dịch bằng LLM với từ điển, hướng dẫn và cảnh báo để rà soát.
+              </p>
             </li>
             <li class="step">
               <span class="step-num mono">03</span>
-              <h3>Tri thức</h3>
-              <p>Trích xuất nhân vật, sự kiện, bằng chứng và kiểm tra tính nhất quán.</p>
+              <h3 data-i18n="home.flow.step3.title">Tri thức</h3>
+              <p data-i18n="home.flow.step3.text">
+                Trích xuất nhân vật, sự kiện, bằng chứng và kiểm tra tính nhất quán.
+              </p>
             </li>
             <li class="step">
               <span class="step-num mono">04</span>
-              <h3>Kịch bản</h3>
-              <p>Soạn kịch bản từng chương, phân vai và gán giọng cho nhân vật.</p>
+              <h3 data-i18n="home.flow.step4.title">Kịch bản</h3>
+              <p data-i18n="home.flow.step4.text">
+                Soạn kịch bản từng chương, phân vai và gán giọng cho nhân vật.
+              </p>
             </li>
             <li class="step">
               <span class="step-num mono">05</span>
-              <h3>Audiobook</h3>
-              <p>Tổng hợp giọng nói cục bộ, nghe duyệt và xuất kèm phụ đề SRT.</p>
+              <h3 data-i18n="home.flow.step5.title">Audiobook</h3>
+              <p data-i18n="home.flow.step5.text">
+                Tổng hợp giọng nói cục bộ, nghe duyệt và xuất kèm phụ đề SRT.
+              </p>
             </li>
           </ol>
-          <p class="roadmap mono">
+          <p data-i18n="home.flow.next" class="roadmap mono">
             Tiếp theo: storyboard, canvas, dựng video và phân phối —
             <a href="#roadmap">xem phần Sắp ra mắt</a>
           </p>
@@ -156,9 +209,9 @@
 
       <section id="tools" class="section section-alt">
         <div class="container">
-          <p class="eyebrow">Công cụ trong ứng dụng</p>
-          <h2>Mọi công đoạn trong một cửa sổ</h2>
-          <p class="section-lead">
+          <p data-i18n="home.tools.eyebrow" class="eyebrow">Công cụ trong ứng dụng</p>
+          <h2 data-i18n="home.tools.title">Mọi công đoạn trong một cửa sổ</h2>
+          <p data-i18n="home.tools.lead" class="section-lead">
             Ảnh chụp từ giao diện thật của Dreamy Studio với dữ liệu mẫu, đổi theo giao diện sáng
             hoặc tối của bạn.
           </p>
@@ -174,39 +227,51 @@
             <div class="tool-tabs">
               <label class="tool-tab" for="tool-home">
                 <span class="tool-num mono">01</span>
-                <strong>Trang chủ</strong>
-                <small>Dự án đang làm, việc cần xử lý và hoạt động gần đây.</small>
+                <strong data-i18n="home.tools.home">Trang chủ</strong>
+                <small data-i18n="home.tools.home.text">
+                  Dự án đang làm, việc cần xử lý và hoạt động gần đây.
+                </small>
               </label>
               <label class="tool-tab" for="tool-script">
                 <span class="tool-num mono">02</span>
-                <strong>Kịch bản</strong>
-                <small>Block lời kể, lời thoại, ngắt nghỉ; nhân vật lấy từ tri thức.</small>
+                <strong data-i18n="home.tools.script">Kịch bản</strong>
+                <small data-i18n="home.tools.script.text">
+                  Block lời kể, lời thoại, ngắt nghỉ; nhân vật lấy từ tri thức.
+                </small>
               </label>
               <label class="tool-tab" for="tool-voice">
                 <span class="tool-num mono">03</span>
-                <strong>Giọng đọc</strong>
-                <small>Chọn giọng mẫu có sẵn hoặc nhân bản giọng từ âm thanh mẫu.</small>
+                <strong data-i18n="home.tools.voice">Giọng đọc</strong>
+                <small data-i18n="home.tools.voice.text">
+                  Chọn giọng mẫu có sẵn hoặc nhân bản giọng từ âm thanh mẫu.
+                </small>
               </label>
               <label class="tool-tab" for="tool-translate">
                 <span class="tool-num mono">04</span>
-                <strong>Dịch thuật</strong>
-                <small>Từ điển, hướng dẫn, dịch, kết quả và cảnh báo.</small>
+                <strong data-i18n="home.tools.translate">Dịch thuật</strong>
+                <small data-i18n="home.tools.translate.text">
+                  Từ điển, hướng dẫn, dịch, kết quả và cảnh báo.
+                </small>
               </label>
               <label class="tool-tab" for="tool-knowledge">
                 <span class="tool-num mono">05</span>
-                <strong>Tri thức</strong>
-                <small>Chọn một nhân vật để xem quan hệ, xung đột và bằng chứng.</small>
+                <strong data-i18n="home.tools.knowledge">Tri thức</strong>
+                <small data-i18n="home.tools.knowledge.text">
+                  Chọn một nhân vật để xem quan hệ, xung đột và bằng chứng.
+                </small>
               </label>
               <label class="tool-tab" for="tool-assistant">
                 <span class="tool-num mono">06</span>
-                <strong>Trợ lý AI</strong>
-                <small>Viết lại kịch bản ngay cạnh trình soạn, bạn duyệt rồi mới áp dụng.</small>
+                <strong data-i18n="home.tools.assistant">Trợ lý AI</strong>
+                <small data-i18n="home.tools.assistant.text">
+                  Viết lại kịch bản ngay cạnh trình soạn, bạn duyệt rồi mới áp dụng.
+                </small>
               </label>
             </div>
 
             <div class="tool-stage">
               <figure class="tool-panel panel-home">
-                <figcaption><strong>Trang chủ</strong></figcaption>
+                <figcaption><strong data-i18n="home.tools.home">Trang chủ</strong></figcaption>
                 <div class="shot-frame">
                   <picture>
                     <source
@@ -214,6 +279,7 @@
                       media="(prefers-color-scheme: light)"
                     />
                     <img
+                      data-i18n-alt="home.tools.home.alt"
                       src="assets/screens/home-dark.jpg"
                       width="1920"
                       height="1080"
@@ -224,7 +290,7 @@
                 </div>
               </figure>
               <figure class="tool-panel panel-script">
-                <figcaption><strong>Kịch bản</strong></figcaption>
+                <figcaption><strong data-i18n="home.tools.script">Kịch bản</strong></figcaption>
                 <div class="shot-frame">
                   <picture>
                     <source
@@ -232,6 +298,7 @@
                       media="(prefers-color-scheme: light)"
                     />
                     <img
+                      data-i18n-alt="home.tools.script.alt"
                       src="assets/screens/scripting-dark.jpg"
                       width="1920"
                       height="1080"
@@ -243,8 +310,10 @@
               </figure>
               <figure class="tool-panel panel-voice">
                 <figcaption>
-                  <strong>Giọng đọc</strong>
-                  <small>Dùng engine cục bộ hoặc cloud như ElevenLabs, Edge Read Aloud.</small>
+                  <strong data-i18n="home.tools.voice">Giọng đọc</strong>
+                  <small data-i18n="home.tools.voice.caption">
+                    Dùng engine cục bộ hoặc cloud như ElevenLabs, Edge Read Aloud.
+                  </small>
                 </figcaption>
                 <div class="shot-frame">
                   <picture>
@@ -253,6 +322,7 @@
                       media="(prefers-color-scheme: light)"
                     />
                     <img
+                      data-i18n-alt="home.tools.voice.alt"
                       src="assets/screens/library-dark.jpg"
                       width="1920"
                       height="1080"
@@ -263,7 +333,9 @@
                 </div>
               </figure>
               <figure class="tool-panel panel-translate">
-                <figcaption><strong>Dịch thuật</strong></figcaption>
+                <figcaption>
+                  <strong data-i18n="home.tools.translate">Dịch thuật</strong>
+                </figcaption>
                 <div class="shot-frame">
                   <picture>
                     <source
@@ -271,6 +343,7 @@
                       media="(prefers-color-scheme: light)"
                     />
                     <img
+                      data-i18n-alt="home.tools.translate.alt"
                       src="assets/screens/translation-dark.jpg"
                       width="1920"
                       height="1080"
@@ -281,7 +354,7 @@
                 </div>
               </figure>
               <figure class="tool-panel panel-knowledge">
-                <figcaption><strong>Tri thức</strong></figcaption>
+                <figcaption><strong data-i18n="home.tools.knowledge">Tri thức</strong></figcaption>
                 <div class="shot-frame">
                   <picture>
                     <source
@@ -289,6 +362,7 @@
                       media="(prefers-color-scheme: light)"
                     />
                     <img
+                      data-i18n-alt="home.tools.knowledge.alt"
                       src="assets/screens/knowledge-dark.jpg"
                       width="1920"
                       height="1080"
@@ -299,7 +373,7 @@
                 </div>
               </figure>
               <figure class="tool-panel panel-assistant">
-                <figcaption><strong>Trợ lý AI</strong></figcaption>
+                <figcaption><strong data-i18n="home.tools.assistant">Trợ lý AI</strong></figcaption>
                 <div class="shot-frame">
                   <picture>
                     <source
@@ -307,6 +381,7 @@
                       media="(prefers-color-scheme: light)"
                     />
                     <img
+                      data-i18n-alt="home.tools.assistant.alt"
                       src="assets/screens/assistant-dark.jpg"
                       width="1920"
                       height="1080"
@@ -321,19 +396,21 @@
 
           <div class="mini-grid">
             <article class="mini">
-              <h3>Pipelines</h3>
-              <p>
+              <h3 data-i18n="home.tools.mini1.title">Pipelines</h3>
+              <p data-i18n="home.tools.mini1.text">
                 Dịch, phân tích và tạo audio chạy nền, có hàng đợi, giới hạn đồng thời, nút hủy và
                 log cho mỗi lần chạy.
               </p>
             </article>
             <article class="mini">
-              <h3>Thư viện tài nguyên</h3>
-              <p>Ảnh, âm thanh, video và prompt với bộ sưu tập, tag và xem trước ngay trong app.</p>
+              <h3 data-i18n="home.tools.mini2.title">Thư viện tài nguyên</h3>
+              <p data-i18n="home.tools.mini2.text">
+                Ảnh, âm thanh, video và prompt với bộ sưu tập, tag và xem trước ngay trong app.
+              </p>
             </article>
             <article class="mini">
-              <h3>Giọng đọc cục bộ &amp; cloud</h3>
-              <p>
+              <h3 data-i18n="home.tools.mini3.title">Giọng đọc cục bộ &amp; cloud</h3>
+              <p data-i18n="home.tools.mini3.text">
                 TTS cục bộ tự nhận GPU NVIDIA, tải CUDA runtime và model ngay trong phần Cài đặt.
                 Hoặc dùng ElevenLabs với API key của bạn, Microsoft Edge Read Aloud miễn phí.
               </p>
@@ -342,150 +419,11 @@
         </div>
       </section>
 
-      <section id="gallery" class="section">
-        <div class="container">
-          <p class="eyebrow">Hình ảnh</p>
-          <h2>Dreamy Studio khi làm việc thật</h2>
-          <p class="section-lead">
-            Ảnh chụp từ một workspace thật đang làm audiobook cho tiểu thuyết tiếng Trung. Bấm vào
-            ảnh để xem kích thước gốc.
-          </p>
-          <div class="gallery">
-            <figure class="gallery-item">
-              <a
-                class="shot-frame"
-                href="assets/gallery/home.jpg"
-                target="_blank"
-                rel="noopener"
-                title="Mở ảnh gốc"
-              >
-                <img
-                  src="assets/gallery/home.jpg"
-                  width="1440"
-                  height="900"
-                  loading="lazy"
-                  alt="Trang chủ của workspace với hai dự án, ba truyện và các pipeline gần đây."
-                />
-              </a>
-              <figcaption>
-                <strong>Trang chủ workspace</strong>
-                Dự án đang làm, việc cần rà soát và hoạt động gần đây.
-              </figcaption>
-            </figure>
-            <figure class="gallery-item">
-              <a
-                class="shot-frame"
-                href="assets/gallery/translate.jpg"
-                target="_blank"
-                rel="noopener"
-                title="Mở ảnh gốc"
-              >
-                <img
-                  src="assets/gallery/translate.jpg"
-                  width="1440"
-                  height="900"
-                  loading="lazy"
-                  alt="Màn hình kết quả dịch, bản gốc tiếng Trung bên trái và bản dịch tiếng Việt bên phải."
-                />
-              </a>
-              <figcaption>
-                <strong>Dịch song song</strong>
-                Bản gốc tiếng Trung và bản dịch tiếng Việt theo từng đoạn.
-              </figcaption>
-            </figure>
-            <figure class="gallery-item">
-              <a
-                class="shot-frame"
-                href="assets/gallery/knowledge.jpg"
-                target="_blank"
-                rel="noopener"
-                title="Mở ảnh gốc"
-              >
-                <img
-                  src="assets/gallery/knowledge.jpg"
-                  width="1440"
-                  height="900"
-                  loading="lazy"
-                  alt="Đồ thị tri thức làm nổi nhân vật Bạch Vi, Inspector hiện danh xưng, bí danh và thuộc tính."
-                />
-              </a>
-              <figcaption>
-                <strong>Đồ thị tri thức</strong>
-                Nhân vật, tổ chức và quan hệ rút ra từ truyện.
-              </figcaption>
-            </figure>
-            <figure class="gallery-item">
-              <a
-                class="shot-frame"
-                href="assets/gallery/script.jpg"
-                target="_blank"
-                rel="noopener"
-                title="Mở ảnh gốc"
-              >
-                <img
-                  src="assets/gallery/script.jpg"
-                  width="1440"
-                  height="900"
-                  loading="lazy"
-                  alt="Trình soạn kịch bản với danh sách chương và các khối lời dẫn của chương 1."
-                />
-              </a>
-              <figcaption>
-                <strong>Kịch bản</strong>
-                Mỗi chương chia thành các khối lời dẫn và lời thoại.
-              </figcaption>
-            </figure>
-            <figure class="gallery-item">
-              <a
-                class="shot-frame"
-                href="assets/gallery/audiobook.jpg"
-                target="_blank"
-                rel="noopener"
-                title="Mở ảnh gốc"
-              >
-                <img
-                  src="assets/gallery/audiobook.jpg"
-                  width="1440"
-                  height="900"
-                  loading="lazy"
-                  alt="Màn hình sản xuất audiobook, chương 2 đã tạo đủ 122 đoạn với giọng người dẫn truyện."
-                />
-              </a>
-              <figcaption>
-                <strong>Sản xuất audiobook</strong>
-                Nghe, rà soát và tạo lại từng đoạn audio.
-              </figcaption>
-            </figure>
-            <figure class="gallery-item">
-              <a
-                class="shot-frame"
-                href="assets/gallery/voices.jpg"
-                target="_blank"
-                rel="noopener"
-                title="Mở ảnh gốc"
-              >
-                <img
-                  src="assets/gallery/voices.jpg"
-                  width="1440"
-                  height="900"
-                  loading="lazy"
-                  alt="Thư viện giọng đọc với giọng ElevenLabs, Microsoft Edge, VieNeu-TTS và OmniVoice."
-                />
-              </a>
-              <figcaption>
-                <strong>Thư viện giọng đọc</strong>
-                ElevenLabs, Edge Read Aloud và model TTS chạy trên máy.
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </section>
-
       <section id="roadmap" class="section">
         <div class="container">
-          <p class="eyebrow">Sắp ra mắt</p>
-          <h2>Từ audiobook đến phim nhiều tập</h2>
-          <p class="section-lead">
+          <p data-i18n="home.roadmap.eyebrow" class="eyebrow">Sắp ra mắt</p>
+          <h2 data-i18n="home.roadmap.title">Từ audiobook đến phim nhiều tập</h2>
+          <p data-i18n="home.roadmap.lead" class="section-lead">
             Các module dưới đây đã có trong định hướng sản phẩm và một số đã có chỗ trong giao diện
             app, nhưng chưa dùng được ở bản 0.1.0. Hiện chưa có mốc thời gian; thứ tự và phạm vi có
             thể thay đổi.
@@ -495,38 +433,44 @@
             <article class="stage">
               <header class="stage-head">
                 <span class="stage-num mono">01</span>
-                <h3>Tiền kỳ</h3>
+                <h3 data-i18n="home.roadmap.stage1">Tiền kỳ</h3>
               </header>
               <ul class="soon-list">
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Kịch bản phim</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item1.title">Kịch bản phim</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>
+                  <p data-i18n="home.roadmap.item1.text">
                     Template Filmseries: viết kịch bản phim nhiều tập bên cạnh kịch bản audiobook.
                   </p>
                 </li>
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Nhân vật</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item2.title">Nhân vật</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>Ảnh tham chiếu cho từng nhân vật để giữ hình ảnh nhất quán.</p>
+                  <p data-i18n="home.roadmap.item2.text">
+                    Ảnh tham chiếu cho từng nhân vật để giữ hình ảnh nhất quán.
+                  </p>
                 </li>
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Thế giới</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item3.title">Thế giới</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>Dựng thế giới ba chiều bằng các mô hình đất sét làm bối cảnh.</p>
+                  <p data-i18n="home.roadmap.item3.text">
+                    Dựng thế giới ba chiều bằng các mô hình đất sét làm bối cảnh.
+                  </p>
                 </li>
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Storyboard</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item4.title">Storyboard</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>Chia cảnh và vẽ các khung hình trước khi sản xuất.</p>
+                  <p data-i18n="home.roadmap.item4.text">
+                    Chia cảnh và vẽ các khung hình trước khi sản xuất.
+                  </p>
                 </li>
               </ul>
             </article>
@@ -534,22 +478,24 @@
             <article class="stage">
               <header class="stage-head">
                 <span class="stage-num mono">02</span>
-                <h3>Sản xuất</h3>
+                <h3 data-i18n="home.roadmap.stage2">Sản xuất</h3>
               </header>
               <ul class="soon-list">
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Canvas</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item5.title">Canvas</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>Quy trình dạng canvas để tạo hình minh họa và tài nguyên chất lượng cao.</p>
+                  <p data-i18n="home.roadmap.item5.text">
+                    Quy trình dạng canvas để tạo hình minh họa và tài nguyên chất lượng cao.
+                  </p>
                 </li>
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Hình ảnh trên cloud</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item6.title">Hình ảnh trên cloud</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>
+                  <p data-i18n="home.roadmap.item6.text">
                     Tạo hình minh họa bằng dịch vụ cloud với API key của bạn. Giọng đọc cloud
                     (ElevenLabs, Edge Read Aloud) đã có từ bản 0.1.0.
                   </p>
@@ -560,15 +506,17 @@
             <article class="stage">
               <header class="stage-head">
                 <span class="stage-num mono">03</span>
-                <h3>Hậu kỳ</h3>
+                <h3 data-i18n="home.roadmap.stage3">Hậu kỳ</h3>
               </header>
               <ul class="soon-list">
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Trình dựng video</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item7.title">Trình dựng video</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>Ghép tài nguyên đã tạo trong dự án và xuất thành video hoàn chỉnh.</p>
+                  <p data-i18n="home.roadmap.item7.text">
+                    Ghép tài nguyên đã tạo trong dự án và xuất thành video hoàn chỉnh.
+                  </p>
                 </li>
               </ul>
             </article>
@@ -576,15 +524,15 @@
             <article class="stage">
               <header class="stage-head">
                 <span class="stage-num mono">04</span>
-                <h3>Phân phối</h3>
+                <h3 data-i18n="home.roadmap.stage4">Phân phối</h3>
               </header>
               <ul class="soon-list">
                 <li class="soon">
                   <div class="soon-title">
-                    <h4>Đưa sản phẩm tới kênh</h4>
-                    <span class="badge-soon mono">Sắp ra mắt</span>
+                    <h4 data-i18n="home.roadmap.item8.title">Đưa sản phẩm tới kênh</h4>
+                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
                   </div>
-                  <p>
+                  <p data-i18n="home.roadmap.item8.text">
                     Chuẩn bị và đưa sản phẩm hoàn chỉnh lên các nền tảng phân phối. Hiện mới ở mức
                     định hướng, chưa có thiết kế chi tiết.
                   </p>
@@ -598,19 +546,19 @@
       <section class="section section-alt">
         <div class="container split">
           <div>
-            <p class="eyebrow">Chạy trên máy của bạn</p>
-            <h2>Bạn giữ dữ liệu, bạn kiểm soát chi phí</h2>
+            <p data-i18n="home.local.eyebrow" class="eyebrow">Chạy trên máy của bạn</p>
+            <h2 data-i18n="home.local.title">Bạn giữ dữ liệu, bạn kiểm soát chi phí</h2>
           </div>
           <ul class="facts">
-            <li>
+            <li data-i18n="home.local.fact1">
               <strong>Dữ liệu cục bộ.</strong>
               Workspace, tiểu thuyết và dự án chỉ được lưu trên máy tính của bạn.
             </li>
-            <li>
+            <li data-i18n="home.local.fact2">
               <strong>Phần cứng vừa phải.</strong>
               TTS chạy được trên CPU; GPU NVIDIA giúp tăng tốc đáng kể.
             </li>
-            <li>
+            <li data-i18n="home.local.fact3">
               <strong>Dùng tài khoản AI của bạn.</strong>
               Tải Claude Code, Codex hoặc Antigravity CLI ngay trong app, đăng nhập một lần và chọn
               model cho từng tính năng.
@@ -619,31 +567,21 @@
         </div>
       </section>
 
-      <section id="install" class="section">
-        <div class="container">
-          <p class="eyebrow">Cài đặt</p>
-          <h2>Tải về và cài đặt</h2>
-          <p class="section-lead">
-            Dreamy Studio chạy trên Windows 10/11 64-bit. Tài liệu hướng dẫn từng bước tải bản mới
-            nhất, mở app và cài đặt ban đầu.
-          </p>
-          <div class="section-cta">
-            <a class="btn btn-primary" href="docs/index.html#cai-dat">Xem hướng dẫn cài đặt</a>
-          </div>
-        </div>
-      </section>
-
       <section class="section">
         <div class="container split">
           <div>
-            <p class="eyebrow">Lưu ý</p>
-            <h2>Bản phát hành sớm</h2>
+            <p data-i18n="home.notes.eyebrow" class="eyebrow">Lưu ý</p>
+            <h2 data-i18n="home.notes.title">Bản phát hành sớm</h2>
           </div>
           <ul class="facts">
-            <li>Hiện chỉ hỗ trợ Windows x64.</li>
-            <li>Tăng tốc GPU cho TTS cần card NVIDIA.</li>
-            <li>Định dạng dữ liệu có thể thay đổi giữa các phiên bản.</li>
-            <li>Một số tính năng như dịch, tri thức và trợ lý cần internet và LLM CLI.</li>
+            <li data-i18n="home.notes.item1">Hiện chỉ hỗ trợ Windows x64.</li>
+            <li data-i18n="home.notes.item2">Tăng tốc GPU cho TTS cần card NVIDIA.</li>
+            <li data-i18n="home.notes.item3">
+              Định dạng dữ liệu có thể thay đổi giữa các phiên bản.
+            </li>
+            <li data-i18n="home.notes.item4">
+              Một số tính năng như dịch, tri thức và trợ lý cần internet và LLM CLI.
+            </li>
           </ul>
         </div>
       </section>
@@ -655,12 +593,16 @@
           <img src="assets/dreamy-studio-app-icon.svg" alt="" width="24" height="24" />
           <span>Dreamy Studio</span>
         </div>
-        <p class="disclaimer">
+        <p class="disclaimer" data-i18n="footer.disclaimer">
           Người dùng chịu trách nhiệm bảo đảm mình có quyền sử dụng tài nguyên đưa vào ứng dụng và
           quyết định nội dung được gửi đến dịch vụ bên ngoài.
         </p>
-        <nav class="footer-links" aria-label="Liên kết cuối trang">
-          <a href="docs/index.html">Tài liệu</a>
+        <nav
+          class="footer-links"
+          aria-label="Liên kết cuối trang"
+          data-i18n-aria-label="footer.aria"
+        >
+          <a href="docs/index.html" data-i18n="footer.docs">Tài liệu</a>
           <a href="https://github.com/datntdev0/projects.dreamy-studio" rel="noopener">GitHub</a>
         </nav>
       </div>

@@ -18,11 +18,12 @@ import { boundsOrigin, clipboardOf, pasteClipboard } from './canvas.clipboard';
 // prettier-ignore
 import { aligned, createNode, groupPatched, markDirty, moved, newGroup, NodeMove, patchNodes, snapValue, touched, withCollapsed, withEnabled, withLink, withoutLink, withoutNodes, withValue } from './canvas.edit';
 // prettier-ignore
-import { CanvasClipboard, CanvasEndpoint, CanvasGraph, CanvasGroup, CanvasNode, CanvasNodeDef, CanvasResult, CanvasRunParams, CanvasState, CanvasValue } from './canvas.models';
+import { CanvasClipboard, CanvasDocument, CanvasEndpoint, CanvasGraph, CanvasGroup, CanvasNode, CanvasNodeDef, CanvasResult, CanvasRunParams, CanvasState, CanvasValue, CanvasView } from './canvas.models';
 // prettier-ignore
 import { clampValue, inputLinks, linkRejection, missingInputs, nextId, nodeDef, nodeOf, normalizeGraph, runOrder } from './canvas.rules';
 // prettier-ignore
 import { applyTask, beginRun, CANVAS_KIND, finishRun, queuedGraph, queuedOrder, rejectRun, RunFailure, withoutStaleErrors, withPipeline, withResult } from './canvas.run';
+import { fromDocument, toDocument } from './canvas.storage';
 import { withoutVersion, withVersion } from './canvas.versions';
 
 export interface CanvasPreview {
@@ -39,14 +40,16 @@ export interface CanvasFocusRequest {
 
 const DUPLICATE_OFFSET = 40;
 
-function stateFromGraph(
+function stateFromDocument(
   projectId: number,
-  graph: CanvasGraph,
+  document: CanvasDocument,
   previous?: CanvasState,
 ): CanvasState {
+  const restored = fromDocument(document);
   return {
     projectId,
-    graph: normalizeGraph(graph),
+    graph: normalizeGraph(restored.graph),
+    view: restored.view,
     selection: [],
     snap: previous?.snap ?? true,
     run: null,
@@ -349,16 +352,14 @@ export class CanvasService {
     this.focusRequest.set({ projectId, nodeId, seq: this.focusSeq });
   }
 
-  async save(projectId: number): Promise<void> {
+  async save(projectId: number, view: CanvasView | null): Promise<void> {
     const graph = this.stateOf(projectId)?.graph;
     if (!graph) {
       return;
     }
     try {
-      await this.ipc.invoke<void>('canvas_save', { projectId, graph });
-      this.commit(projectId, (state) =>
-        state.graph === graph ? { ...state, unsaved: false } : state,
-      );
+      await this.ipc.invoke<void>('canvas_save', { projectId, graph: toDocument(graph, view) });
+      this.commit(projectId, (state) => ({ ...state, view, unsaved: state.graph !== graph }));
       this.notify('canvas.toast.saved', {}, 'success');
     } catch (cause) {
       this.notify('canvas.toast.saveFailed', { reason: toProjectError(cause).detail }, 'danger');
@@ -415,8 +416,9 @@ export class CanvasService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const graph = await this.ipc.invoke<CanvasGraph>('canvas_get', { projectId });
-      this.store(projectId, stateFromGraph(projectId, graph, this.stateOf(projectId) ?? undefined));
+      const document = await this.ipc.invoke<CanvasDocument>('canvas_get', { projectId });
+      const previous = this.stateOf(projectId) ?? undefined;
+      this.store(projectId, stateFromDocument(projectId, document, previous));
     } catch (cause) {
       this.error.set(toProjectError(cause).detail);
     } finally {

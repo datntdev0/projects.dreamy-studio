@@ -104,6 +104,15 @@ export interface CanvasGraph {
   groups: CanvasGroup[];
 }
 
+export type CanvasStoredNode = Omit<CanvasNode, 'status' | 'progress' | 'error' | 'result'>;
+
+export interface CanvasDocument {
+  nodes: CanvasStoredNode[];
+  links: CanvasLink[];
+  groups: CanvasGroup[];
+  view: CanvasView | null;
+}
+
 export interface CanvasRun {
   pipelineId: number | null;
   order: string[];
@@ -114,6 +123,7 @@ export interface CanvasRun {
 export interface CanvasState {
   projectId: number;
   graph: CanvasGraph;
+  view: CanvasView | null;
   selection: string[];
   snap: boolean;
   run: CanvasRun | null;

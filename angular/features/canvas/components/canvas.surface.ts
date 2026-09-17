@@ -154,6 +154,11 @@ export class CanvasSurface {
   }
 
   fitInitially(): void {
+    const saved = this.state()?.view;
+    if (saved) {
+      this.view.set(saved);
+      return;
+    }
     const bounds = this.fitBounds(false);
     if (bounds) {
       this.view.set(initialView(bounds, this.size()));

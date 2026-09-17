@@ -1,7 +1,8 @@
 import { stampNow } from '@features/audiobook/audiobook.rules';
 // prettier-ignore
-import { CanvasGraph, CanvasNode, CanvasResult, CanvasRunParams } from '@features/canvas/canvas.models';
+import { CanvasDocument, CanvasGraph, CanvasNode, CanvasResult, CanvasRunParams, CanvasView } from '@features/canvas/canvas.models';
 import { CANVAS_KIND } from '@features/canvas/canvas.run';
+import { fromDocument, toDocument } from '@features/canvas/canvas.storage';
 // prettier-ignore
 import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
 
@@ -28,6 +29,7 @@ interface CanvasPipeline {
 
 interface CanvasBook {
   graph: CanvasGraph;
+  view: CanvasView | null;
   results: Map<string, CanvasResult | null>;
   history: PipelineSnapshot[];
 }
@@ -59,6 +61,7 @@ function bookOf(state: CanvasMockState, projectId: number): CanvasBook {
   const graph = canvasGraphFor(state.variant);
   const created: CanvasBook = {
     graph,
+    view: null,
     results: new Map(graph.nodes.map((node) => [node.id, node.result])),
     history: projectId === CANVAS_DEMO_PROJECT ? canvasHistory(projectId) : [],
   };
@@ -66,12 +69,16 @@ function bookOf(state: CanvasMockState, projectId: number): CanvasBook {
   return created;
 }
 
-function getCanvas(state: CanvasMockState, args: Record<string, unknown>): CanvasGraph {
-  return clone(bookOf(state, projectIdOf(args)).graph);
+function getCanvas(state: CanvasMockState, args: Record<string, unknown>): CanvasDocument {
+  const book = bookOf(state, projectIdOf(args));
+  return clone(toDocument(book.graph, book.view));
 }
 
 function saveCanvas(state: CanvasMockState, args: Record<string, unknown>): void {
-  bookOf(state, projectIdOf(args)).graph = clone(args['graph'] as CanvasGraph);
+  const book = bookOf(state, projectIdOf(args));
+  const restored = fromDocument(clone(args['graph'] as CanvasDocument));
+  book.graph = restored.graph;
+  book.view = restored.view;
 }
 
 function nodeResult(state: CanvasMockState, args: Record<string, unknown>): CanvasResult | null {

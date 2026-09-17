@@ -55,7 +55,7 @@ export class CanvasActions {
   }
 
   save(): void {
-    void this.service.save(this.surface.projectId());
+    void this.service.save(this.surface.projectId(), this.surface.view());
   }
 
   retry(nodeId: string): void {

@@ -1,0 +1,39 @@
+@if (items().length > 0) {
+  <div class="cv-outs" data-testid="cv-outputs-grid">
+    @for (item of items(); track item.nodeId + '-' + item.no) {
+      <button
+        type="button"
+        class="cv-out"
+        [class.is-active]="item.active"
+        [attr.aria-pressed]="item.active"
+        data-testid="cv-outputs-item"
+        (click)="open(item)"
+        (dblclick)="preview(item)"
+      >
+        <span class="cv-out-thumb" [style.background-image]="thumbStyle(item.thumb)">
+          @if (!item.thumb) {
+            <ds-icon [name]="item.icon" [size]="28" />
+          }
+          <span class="cv-out-no">v{{ item.no }}</span>
+        </span>
+        <span class="cv-out-body">
+          <span class="cv-out-title t-ink">{{ item.title }}</span>
+          <span class="cv-out-meta">{{ item.meta }}</span>
+          <span class="cv-out-meta">
+            {{ item.at }}
+            @if (item.active) {
+              · {{ 'canvas.outputs.active' | t }}
+            }
+          </span>
+        </span>
+      </button>
+    }
+  </div>
+} @else {
+  <div class="empty" data-testid="cv-outputs-empty">
+    <div class="empty-inner">
+      <h4 class="t-display-xs">{{ 'canvas.outputs.empty.title' | t }}</h4>
+      <p class="t-sm t-mute">{{ 'canvas.outputs.empty.description' | t }}</p>
+    </div>
+  </div>
+}

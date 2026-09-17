@@ -1,6 +1,7 @@
 // prettier-ignore
 import { EnvironmentProviders, inject, Injectable, provideAppInitializer, Signal } from '@angular/core';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
+import { CanvasService } from '@features/canvas/canvas.service';
 import { LibraryImageService } from '@features/library/library.images.service';
 import { LibraryPromptService } from '@features/library/library.prompts.service';
 import { LibraryService } from '@features/library/library.service';
@@ -32,6 +33,7 @@ export class TabsRefreshService {
   private readonly projects = inject(ProjectService);
   private readonly scripting = inject(ScriptingService);
   private readonly audiobook = inject(AudiobookService);
+  private readonly canvas = inject(CanvasService);
   private readonly library = inject(LibraryService);
   private readonly images = inject(LibraryImageService);
   private readonly sounds = inject(LibrarySoundService);
@@ -78,6 +80,7 @@ export class TabsRefreshService {
     void this.projects.refreshModules(projectId);
     await this.scripting.reload(projectId);
     await this.audiobook.reload(projectId);
+    await this.canvas.reload(projectId);
   }
 
   private refreshLists(sources: ListSource[]): void {

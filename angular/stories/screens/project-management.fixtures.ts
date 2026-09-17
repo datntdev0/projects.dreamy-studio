@@ -194,7 +194,7 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
     ['scripting', 'done', 3, 3, '3/3 chapters'],
     ['storyboard', 'done', 3, 3, '3/3 chapters'],
     ['audiobook', 'done', 3, 3, '3/3 chapters'],
-    ['canvas', 'done', 1, 1, '1 workflow'],
+    ['canvas', 'done', 8, 8, '8 nodes'],
     ['video', 'done', 3, 3, '3 exports'],
   ],
   6: [

@@ -5,6 +5,8 @@ import type { Decorator } from '@storybook/angular-vite';
 
 import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { audiobookHandlers } from './audiobook.mocks';
+import { CanvasVariant } from './canvas.fixtures';
+import { canvasHandlers } from './canvas.mocks';
 import { knowledgeScreenHandlers } from './novel-knowledge.mocks';
 // prettier-ignore
 import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor, projectModuleStatesFor } from './project-management.fixtures';
@@ -21,14 +23,15 @@ const SHELL_HANDLERS: IpcHandlers = {
   library_summary: () => ({ assets: NO_ASSETS, unfiled: NO_ASSETS }),
 };
 
-export type ProjectModuleMock = 'scripting' | 'audiobook';
+export type ProjectModuleMock = 'scripting' | 'audiobook' | 'canvas';
 
-export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook'];
+export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook', 'canvas'];
 
 export interface ProjectScenario {
   empty?: boolean;
   /** Module backends to mock; audiobook implies scripting because it reads the script. */
   modules?: ProjectModuleMock[];
+  canvasVariant?: CanvasVariant;
 }
 
 function findProject(projects: ProjectSummary[], id: number): ProjectSummary | undefined {
@@ -67,7 +70,7 @@ function knowledgeHandlers(source: IpcHandlers): IpcHandlers {
   return { knowledge_get: (args) => analyzedOnly(source['knowledge_get'](args) as WireKnowledge) };
 }
 
-function moduleHandlers(base: IpcHandlers, modules: ProjectModuleMock[]): IpcHandlers {
+function scriptedModuleHandlers(base: IpcHandlers, modules: ProjectModuleMock[]): IpcHandlers {
   const audiobook = modules.includes('audiobook');
   if (!audiobook && !modules.includes('scripting')) {
     return knowledgeHandlers(base);
@@ -81,6 +84,19 @@ function moduleHandlers(base: IpcHandlers, modules: ProjectModuleMock[]): IpcHan
   };
 }
 
+function moduleHandlers(
+  base: IpcHandlers,
+  modules: ProjectModuleMock[],
+  canvasVariant: CanvasVariant | undefined,
+): IpcHandlers {
+  const scripted = scriptedModuleHandlers(base, modules);
+  const fallback = { ...base, ...scripted };
+  return {
+    ...scripted,
+    ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
+  };
+}
+
 export function projectScreenHandlers(scenario: ProjectScenario = {}): IpcHandlers {
   const empty = scenario.empty === true;
   const base = knowledgeScreenHandlers({ chapters: !empty });
@@ -89,7 +105,7 @@ export function projectScreenHandlers(scenario: ProjectScenario = {}): IpcHandle
     ...SHELL_HANDLERS,
     ...novelHandlers(base, empty),
     ...projectHandlers(empty ? [] : PROJECT_FIXTURES),
-    ...moduleHandlers(base, scenario.modules ?? ALL_PROJECT_MODULES),
+    ...moduleHandlers(base, scenario.modules ?? ALL_PROJECT_MODULES, scenario.canvasVariant),
   };
 }
 

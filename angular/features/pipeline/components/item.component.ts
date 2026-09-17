@@ -48,12 +48,8 @@ export class PipelineItem {
   readonly badge = computed(this.buildBadge.bind(this));
   readonly statusKey = computed(this.buildStatusKey.bind(this));
 
-  seqOf(task: PipelineTask): number {
-    return this.pipelines.chapterOf(this.pipeline(), task.chapterId)?.seq ?? 0;
-  }
-
-  taskLabelKey(task: PipelineTask): LanguageKey {
-    return task.passage === null ? 'pipeline.task.chapter' : 'pipeline.task.passage';
+  taskTag(task: PipelineTask): string {
+    return this.pipelines.taskTag(this.pipeline(), task);
   }
 
   open(): void {

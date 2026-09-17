@@ -1,0 +1,148 @@
+// prettier-ignore
+import { CanvasNodeCategory, CanvasNodeDef, CanvasSlotDef, CanvasSocketType, CanvasWidgetDef } from './canvas.models';
+
+interface NodeShape {
+  inputs?: CanvasSlotDef[];
+  outputs?: CanvasSlotDef[];
+  widgets?: CanvasWidgetDef[];
+}
+
+const NODE_WIDTH = 280;
+const IMAGE_LIMIT = 5;
+
+function required(name: string, type: CanvasSocketType): CanvasSlotDef {
+  return { name, type };
+}
+
+function optional(name: string, type: CanvasSocketType): CanvasSlotDef {
+  return { name, type, optional: true };
+}
+
+function combo(key: string, options: string[], value: string): CanvasWidgetDef {
+  return { key, type: 'combo', value, options };
+}
+
+function num(
+  key: string,
+  value: number,
+  range: { min: number; max: number; step: number; precision: number },
+): CanvasWidgetDef {
+  return { key, type: 'num', value, ...range };
+}
+
+function text(key: string, value: string): CanvasWidgetDef {
+  return { key, type: 'text', value };
+}
+
+function many(name: string, type: CanvasSocketType, limit: number): CanvasSlotDef {
+  return { name, type, optional: true, limit };
+}
+
+function nodeDef(type: string, category: CanvasNodeCategory, shape: NodeShape): CanvasNodeDef {
+  return {
+    type,
+    titleKey: `canvas.node.${type}`,
+    descKey: `canvas.node.${type}.desc`,
+    category,
+    width: NODE_WIDTH,
+    inputs: shape.inputs ?? [],
+    outputs: shape.outputs ?? [],
+    widgets: shape.widgets ?? [],
+  };
+}
+
+export const CANVAS_NODE_DEFS: CanvasNodeDef[] = [
+  nodeDef('model', 'input', {
+    outputs: [required('model', 'MODEL')],
+    widgets: [
+      combo(
+        'checkpoint',
+        ['sdxl-dreamy-v2.safetensors', 'flux1-dev-fp8.safetensors', 'juggernaut-xl-v9.safetensors'],
+        'sdxl-dreamy-v2.safetensors',
+      ),
+      combo('lora', ['none', 'harrowmere-style-v1', 'ink-wash-v3'], 'harrowmere-style-v1'),
+      num('lora_strength', 0.8, { min: 0, max: 2, step: 0.05, precision: 2 }),
+    ],
+  }),
+  nodeDef('prompttext', 'input', {
+    outputs: [required('text', 'TEXT')],
+    widgets: [text('text', '')],
+  }),
+  nodeDef('character', 'input', {
+    outputs: [required('character', 'IMAGE')],
+    widgets: [
+      combo('character', ['Elias Wren', 'Maro Quill'], 'Elias Wren'),
+      num('weight', 0.75, { min: 0, max: 1.5, step: 0.05, precision: 2 }),
+    ],
+  }),
+  nodeDef('libimage', 'input', {
+    outputs: [required('image', 'IMAGE')],
+    widgets: [
+      combo(
+        'asset',
+        [
+          'harrowmere-harbor-dusk.png',
+          'sea-fog-texture.jpg',
+          'tide-chart-parchment.jpg',
+          'moonlit-pier.png',
+          'lamp-closeup.jpg',
+        ],
+        'harrowmere-harbor-dusk.png',
+      ),
+    ],
+  }),
+  nodeDef('t2i', 'generate', {
+    inputs: [
+      required('model', 'MODEL'),
+      required('prompt', 'TEXT'),
+      many('image', 'IMAGE', IMAGE_LIMIT),
+    ],
+    outputs: [required('image', 'IMAGE')],
+    widgets: [
+      num('seed', 482117, { min: 0, max: 999999999, step: 1, precision: 0 }),
+      combo('control_after_run', ['fixed', 'increment', 'randomize'], 'fixed'),
+      num('steps', 28, { min: 1, max: 80, step: 1, precision: 0 }),
+      num('cfg', 6.5, { min: 1, max: 20, step: 0.5, precision: 1 }),
+      combo('sampler', ['euler', 'euler_ancestral', 'dpmpp_2m', 'dpmpp_sde'], 'dpmpp_2m'),
+      combo('scheduler', ['normal', 'karras', 'sgm_uniform'], 'karras'),
+      combo('size', ['1344×768', '1024×1024', '768×1344'], '1344×768'),
+      num('denoise', 1, { min: 0, max: 1, step: 0.05, precision: 2 }),
+    ],
+  }),
+  nodeDef('upscale', 'transform', {
+    inputs: [required('image', 'IMAGE')],
+    outputs: [required('image', 'IMAGE')],
+    widgets: [
+      combo('model', ['4x-UltraSharp', 'RealESRGAN-x2'], '4x-UltraSharp'),
+      combo('factor', ['2×', '4×'], '2×'),
+    ],
+  }),
+  nodeDef('i2v', 'generate', {
+    inputs: [required('image', 'IMAGE'), optional('motion', 'TEXT'), optional('audio', 'AUDIO')],
+    outputs: [required('video', 'VIDEO')],
+    widgets: [
+      num('duration', 6, { min: 1, max: 20, step: 0.5, precision: 1 }),
+      combo('fps', ['24', '30'], '24'),
+      combo('camera', ['static', 'slow push-in', 'pan left', 'orbit'], 'slow push-in'),
+      num('motion_strength', 0.6, { min: 0, max: 1, step: 0.05, precision: 2 }),
+    ],
+  }),
+  nodeDef('tts', 'generate', {
+    inputs: [required('text', 'TEXT')],
+    outputs: [required('audio', 'AUDIO')],
+    widgets: [
+      combo('voice', ['Warm narrator', 'Elias (cloned)', 'Maro (cloned)'], 'Warm narrator'),
+      num('speed', 1, { min: 0.5, max: 2, step: 0.05, precision: 2 }),
+    ],
+  }),
+  nodeDef('note', 'util', { widgets: [text('text', '')] }),
+];
+
+export const CANVAS_CATEGORIES: { id: CanvasNodeCategory; labelKey: string }[] = [
+  { id: 'input', labelKey: 'canvas.category.input' },
+  { id: 'generate', labelKey: 'canvas.category.generate' },
+  { id: 'transform', labelKey: 'canvas.category.transform' },
+  { id: 'util', labelKey: 'canvas.category.util' },
+];
+
+export const CANVAS_SOCKET_TYPES: CanvasSocketType[] = ['TEXT', 'IMAGE', 'AUDIO', 'VIDEO', 'MODEL'];

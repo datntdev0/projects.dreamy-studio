@@ -50,7 +50,7 @@ export const PROJECT_MODULES: ProjectModule[] = [
   moduleDef('world', 'pre', 'cube', false),
   moduleDef('storyboard', 'pre', 'frames', false),
   moduleDef('audiobook', 'prod', 'mic', true),
-  moduleDef('canvas', 'prod', 'nodes', false),
+  moduleDef('canvas', 'prod', 'nodes', true),
   moduleDef('video', 'post', 'film', false),
 ];
 

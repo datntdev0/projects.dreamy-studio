@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, HostListener, inject } from
 import { Title } from '@angular/platform-browser';
 import { AudiobookFlagDialog } from '@features/audiobook/components/flag.dialog';
 import { AudiobookGenerateDialog } from '@features/audiobook/components/generate.dialog';
+import { CanvasPreviewDialog } from '@features/canvas/components/preview.dialog';
 import { LibraryCollectionDialog } from '@features/library/components/collection.dialog';
 import { LibraryImagePreviewDialog } from '@features/library/components/image-preview.dialog';
 import { LibraryPromptPreviewDialog } from '@features/library/components/prompt-preview.dialog';
@@ -50,6 +51,7 @@ const APP_TITLE = 'Dreamy Studio';
     AudiobookFlagDialog,
     LibraryCollectionDialog,
     LibraryImagePreviewDialog,
+    CanvasPreviewDialog,
     LibrarySoundPreviewDialog,
     LibraryVideoPreviewDialog,
     LibraryPromptPreviewDialog,

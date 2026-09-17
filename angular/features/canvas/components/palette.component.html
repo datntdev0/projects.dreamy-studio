@@ -1,0 +1,63 @@
+<div
+  class="cv-pal"
+  [style.left.px]="request().screen.x"
+  [style.top.px]="request().screen.y"
+  data-testid="cv-palette"
+>
+  <div class="pal-head">
+    <input
+      #search
+      class="input"
+      autocomplete="off"
+      spellcheck="false"
+      [placeholder]="'canvas.palette.search' | t"
+      [value]="query()"
+      data-testid="cv-palette-search"
+      (input)="setQuery($event)"
+      (keydown)="onKey($event)"
+    />
+    @if (request().pending; as pending) {
+      <div class="pal-filter" data-testid="cv-palette-filter">
+        <span class="badge" [class]="'t-' + pending.type" style="color: var(--tc)">
+          {{ pending.type }}
+        </span>
+        {{
+          (pending.dir === 'out' ? 'canvas.palette.acceptsOutput' : 'canvas.palette.producesInput')
+            | t
+        }}
+      </div>
+    }
+  </div>
+  <div class="pal-list" data-testid="cv-palette-list">
+    @for (group of groups(); track group.id) {
+      <div class="pal-cat eyebrow">{{ group.labelKey | t }}</div>
+      @for (row of group.rows; track row.def.type) {
+        <div
+          class="pal-row"
+          [class]="'cat-' + row.def.category"
+          [class.is-active]="row.index === active()"
+          [attr.data-type]="row.def.type"
+          data-testid="cv-palette-row"
+          (mouseenter)="active.set(row.index)"
+          (click)="actions.addFromPalette(row.def.type)"
+        >
+          <span class="cv-sw"></span>
+          <span class="pt">{{ label(row.def.titleKey) | t }}</span>
+          <span class="io">
+            @for (slot of row.def.inputs; track $index) {
+              <i [class]="'t-' + slot.type" [attr.title]="slot.type"></i>
+            }
+            @if (row.def.inputs.length && row.def.outputs.length) {
+              →
+            }
+            @for (slot of row.def.outputs; track $index) {
+              <i [class]="'t-' + slot.type" [attr.title]="slot.type"></i>
+            }
+          </span>
+        </div>
+      }
+    } @empty {
+      <div class="pal-empty" data-testid="cv-palette-empty">{{ 'canvas.palette.empty' | t }}</div>
+    }
+  </div>
+</div>

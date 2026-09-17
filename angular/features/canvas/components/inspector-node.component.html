@@ -1,0 +1,334 @@
+<div class="cv-ins" data-testid="cv-inspector-node-body">
+  @if (selected().length > 0) {
+    <section class="ins-sec" data-testid="cv-inspector-enabled">
+      <label class="sw-row">
+        <span>{{ 'canvas.inspector.enabled' | t }}</span>
+        <input
+          type="checkbox"
+          [checked]="enabled()"
+          data-testid="cv-inspector-enabled-toggle"
+          (change)="changeEnabled($event)"
+        />
+      </label>
+    </section>
+  }
+  @if (view(); as v) {
+    <section class="ins-sec" [class]="v.categoryClass" data-testid="cv-inspector-node-head">
+      <div class="ins-title">
+        <span class="cv-sw"></span>
+        <div class="ins-title-text">
+          <span class="eyebrow">{{ v.categoryText }} · {{ v.node.type }}</span>
+          <span class="t-sm t-mute">{{ v.description }}</span>
+        </div>
+        <ds-badge [tone]="v.badge.tone" data-testid="cv-inspector-node-status">
+          {{ v.badge.labelKey | t }}
+        </ds-badge>
+      </div>
+      <div class="field">
+        <label for="cv-inspector-node-title">{{ 'canvas.inspector.node.title' | t }}</label>
+        <input
+          id="cv-inspector-node-title"
+          class="input"
+          [value]="v.node.title"
+          data-testid="cv-inspector-node-title"
+          (input)="changeTitle(v.node.id, $event)"
+        />
+      </div>
+      @if (v.node.error) {
+        <div class="ins-err" data-testid="cv-inspector-node-error">
+          <ds-icon name="alert" [size]="15" />
+          <span>{{ v.node.error }}</span>
+        </div>
+      }
+    </section>
+    @if (v.inputs.length > 0) {
+      <section class="ins-sec" data-testid="cv-inspector-node-inputs">
+        <span class="eyebrow">{{ 'canvas.inspector.section.inputs' | t }}</span>
+        @for (row of v.inputs; track $index) {
+          <ng-container *ngTemplateOutlet="io; context: { $implicit: row }" />
+        }
+      </section>
+    }
+    @if (v.params.length > 0) {
+      <section class="ins-sec" data-testid="cv-inspector-node-params">
+        <span class="eyebrow">{{ 'canvas.inspector.section.parameters' | t }}</span>
+        @for (p of v.params; track p.def.key) {
+          @switch (p.def.type) {
+            @case ('num') {
+              <div class="field">
+                <label [for]="'cv-inspector-param-' + p.def.key">{{ p.label }}</label>
+                <input
+                  class="input"
+                  type="number"
+                  [id]="'cv-inspector-param-' + p.def.key"
+                  [min]="p.def.min ?? ''"
+                  [max]="p.def.max ?? ''"
+                  [step]="p.def.step ?? 1"
+                  [value]="p.text"
+                  [attr.data-testid]="'cv-inspector-param-' + p.def.key"
+                  (change)="commitNumber(v.node.id, p.def, $event)"
+                />
+              </div>
+            }
+            @case ('combo') {
+              <div class="field">
+                <label [for]="'cv-inspector-param-' + p.def.key">{{ p.label }}</label>
+                <select
+                  class="input"
+                  [id]="'cv-inspector-param-' + p.def.key"
+                  [attr.data-testid]="'cv-inspector-param-' + p.def.key"
+                  (change)="commitText(v.node.id, p.def, $event)"
+                >
+                  @for (option of p.def.options ?? []; track option) {
+                    <option [value]="option" [selected]="option === p.text">{{ option }}</option>
+                  }
+                </select>
+              </div>
+            }
+            @case ('str') {
+              <div class="field">
+                <label [for]="'cv-inspector-param-' + p.def.key">{{ p.label }}</label>
+                <input
+                  class="input"
+                  [id]="'cv-inspector-param-' + p.def.key"
+                  [value]="p.text"
+                  [attr.data-testid]="'cv-inspector-param-' + p.def.key"
+                  (input)="commitText(v.node.id, p.def, $event)"
+                />
+              </div>
+            }
+            @case ('bool') {
+              <label class="sw-row">
+                <span>{{ p.label }}</span>
+                <input
+                  type="checkbox"
+                  [checked]="p.checked"
+                  [attr.data-testid]="'cv-inspector-param-' + p.def.key"
+                  (change)="commitBool(v.node.id, p.def, $event)"
+                />
+              </label>
+            }
+            @default {
+              <div class="field">
+                <label [for]="'cv-inspector-param-' + p.def.key">{{ p.label }}</label>
+                <textarea
+                  class="input ins-ta"
+                  rows="3"
+                  [id]="'cv-inspector-param-' + p.def.key"
+                  [value]="p.text"
+                  [attr.data-testid]="'cv-inspector-param-' + p.def.key"
+                  (input)="commitText(v.node.id, p.def, $event)"
+                ></textarea>
+              </div>
+            }
+          }
+        }
+      </section>
+    }
+    @if (v.outputs.length > 0) {
+      <section class="ins-sec" data-testid="cv-inspector-node-outputs">
+        <span class="eyebrow">{{ 'canvas.inspector.section.outputs' | t }}</span>
+        @for (row of v.outputs; track $index) {
+          <ng-container *ngTemplateOutlet="io; context: { $implicit: row }" />
+        }
+      </section>
+    }
+    @if (v.node.result; as result) {
+      <section class="ins-sec" data-testid="cv-inspector-node-result">
+        <div class="ins-h">
+          <span class="eyebrow">{{ 'canvas.inspector.section.lastOutput' | t }}</span>
+          @if (v.nav.count > 0) {
+            <span class="spacer"></span>
+            <button
+              type="button"
+              class="btn btn-icon btn-sm btn-ghost"
+              [disabled]="v.nav.prev === null"
+              [attr.aria-label]="'canvas.inspector.version.prev' | t"
+              data-testid="cv-inspector-version-prev"
+              (click)="selectVersion(v.node.id, v.nav.prev)"
+            >
+              <ds-icon name="chev-l" [size]="14" />
+            </button>
+            <span class="tree-meta" data-testid="cv-inspector-version-index">
+              {{ 'canvas.inspector.version.index' | t: { index: v.nav.index, count: v.nav.count } }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-icon btn-sm btn-ghost"
+              [disabled]="v.nav.next === null"
+              [attr.aria-label]="'canvas.inspector.version.next' | t"
+              data-testid="cv-inspector-version-next"
+              (click)="selectVersion(v.node.id, v.nav.next)"
+            >
+              <ds-icon name="chev-r" [size]="14" />
+            </button>
+          }
+        </div>
+        @if (result.video) {
+          <div class="ins-prev" (dblclick)="openPreview(v.node.id, v.node.version)">
+            <video
+              [src]="result.video"
+              [poster]="result.poster ?? ''"
+              muted
+              loop
+              autoplay
+              playsinline
+              controls
+            ></video>
+          </div>
+        } @else if (result.image) {
+          <div class="ins-prev" (dblclick)="openPreview(v.node.id, v.node.version)">
+            <img [src]="result.image" alt="" />
+          </div>
+        }
+        @if (result.text) {
+          <div class="ins-txt">{{ result.text }}</div>
+        }
+        @if (result.meta) {
+          <div class="path t-mute">{{ result.meta }}</div>
+        }
+        @if (v.versions.length > 0) {
+          <div class="ins-vers" data-testid="cv-inspector-versions">
+            @for (item of v.versions; track item.no) {
+              <button
+                type="button"
+                class="ins-ver"
+                [class.is-active]="item.active"
+                [attr.aria-pressed]="item.active"
+                [attr.title]="item.at"
+                [style.background-image]="thumbStyle(item.thumb)"
+                data-testid="cv-inspector-version"
+                (click)="selectVersion(v.node.id, item.no)"
+                (dblclick)="openPreview(v.node.id, item.no)"
+              >
+                @if (!item.thumb) {
+                  <ds-icon [name]="item.icon" [size]="14" />
+                }
+                <span class="ins-ver-no">v{{ item.no }}</span>
+              </button>
+            }
+          </div>
+        }
+        @if (v.node.version !== null) {
+          <div class="ins-acts">
+            <button
+              type="button"
+              class="btn btn-sm btn-ghost"
+              data-testid="cv-inspector-version-delete"
+              (click)="deleteVersion(v.node.id, v.node.version)"
+            >
+              <ds-icon name="trash" [size]="14" />
+              {{ 'canvas.inspector.version.delete' | t }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+  } @else if (selected().length > 1) {
+    <section class="ins-sec" data-testid="cv-inspector-multi-list">
+      <div class="ins-h">
+        <span class="t-ink">
+          {{ 'canvas.inspector.multi.count' | t: { count: selected().length } }}
+        </span>
+      </div>
+      <div>
+        @for (member of members(); track member.node.id) {
+          <div
+            class="tree-row"
+            [class]="member.categoryClass"
+            role="button"
+            tabindex="0"
+            data-testid="cv-inspector-multi-row"
+            (click)="focusNode(member.node.id)"
+            (keydown.enter)="focusNode(member.node.id)"
+          >
+            <span class="cv-sw is-bar"></span>
+            <span class="tree-label">{{ member.node.title }}</span>
+            <ds-badge [tone]="member.badge.tone">{{ member.badge.labelKey | t }}</ds-badge>
+          </div>
+        }
+      </div>
+    </section>
+    <section class="ins-sec" data-testid="cv-inspector-multi-arrange">
+      <span class="eyebrow">{{ 'canvas.inspector.section.arrange' | t }}</span>
+      <div class="ins-acts">
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-testid="cv-inspector-align-x"
+          (click)="align('x')"
+        >
+          <ds-icon name="align-l" [size]="14" />
+          {{ 'canvas.inspector.multi.alignLeft' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-testid="cv-inspector-align-y"
+          (click)="align('y')"
+        >
+          <ds-icon name="align-t" [size]="14" />
+          {{ 'canvas.inspector.multi.alignTop' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-testid="cv-inspector-group"
+          (click)="addGroup()"
+        >
+          <ds-icon name="layers" [size]="14" />
+          {{ 'canvas.inspector.multi.group' | t }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <section class="ins-sec ins-empty" data-testid="cv-inspector-empty">
+      <ds-icon name="nodes" [size]="28" />
+      <span class="t-ink">{{ 'canvas.inspector.empty.title' | t }}</span>
+      <span class="t-sm t-mute">{{ 'canvas.inspector.empty.hint' | t }}</span>
+    </section>
+    <section class="ins-sec" data-testid="cv-inspector-sockets">
+      <span class="eyebrow">{{ 'canvas.inspector.section.socketTypes' | t }}</span>
+      <app-canvas-inspector-legend />
+    </section>
+    <section class="ins-sec" data-testid="cv-inspector-shortcuts">
+      <span class="eyebrow">{{ 'canvas.inspector.section.shortcuts' | t }}</span>
+      <div class="cv-keys">
+        @for (shortcut of shortcuts; track shortcut.labelKey) {
+          <div data-testid="cv-inspector-shortcut">
+            <span>{{ shortcut.labelKey | t }}</span>
+            <span class="kbd">{{ shortcut.capKey | t }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+<ng-template #io let-row>
+  <div class="ins-io" [class]="'t-' + row.type" data-testid="cv-inspector-node-io">
+    <span class="td" [class.is-on]="row.linked"></span>
+    <span class="nm">{{ row.name }}</span>
+    <span class="ty">{{ row.type }}</span>
+    @if (row.sources.length > 0) {
+      <div class="ins-srcs">
+        @for (source of row.sources; track $index) {
+          <a
+            class="ins-src"
+            role="button"
+            tabindex="0"
+            data-testid="cv-inspector-node-source"
+            (click)="focusNode(source.id)"
+            (keydown.enter)="focusNode(source.id)"
+          >
+            {{ source.text }}
+          </a>
+        }
+      </div>
+    } @else if (row.text) {
+      <span class="ins-src">{{ row.text }}</span>
+    } @else {
+      <span class="ins-src" [class.is-err]="row.missing">{{ row.noteKey | t }}</span>
+    }
+  </div>
+</ng-template>

@@ -3,6 +3,7 @@ pub mod assistant;
 pub mod audiobook;
 pub mod backend;
 pub mod blocking;
+pub mod canvas;
 pub mod knowledge;
 pub mod library;
 pub mod library_stream;

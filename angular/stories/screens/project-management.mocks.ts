@@ -21,8 +21,14 @@ const SHELL_HANDLERS: IpcHandlers = {
   library_summary: () => ({ assets: NO_ASSETS, unfiled: NO_ASSETS }),
 };
 
+export type ProjectModuleMock = 'scripting' | 'audiobook';
+
+export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook'];
+
 export interface ProjectScenario {
   empty?: boolean;
+  /** Module backends to mock; audiobook implies scripting because it reads the script. */
+  modules?: ProjectModuleMock[];
 }
 
 function findProject(projects: ProjectSummary[], id: number): ProjectSummary | undefined {
@@ -61,20 +67,29 @@ function knowledgeHandlers(source: IpcHandlers): IpcHandlers {
   return { knowledge_get: (args) => analyzedOnly(source['knowledge_get'](args) as WireKnowledge) };
 }
 
+function moduleHandlers(base: IpcHandlers, modules: ProjectModuleMock[]): IpcHandlers {
+  const audiobook = modules.includes('audiobook');
+  if (!audiobook && !modules.includes('scripting')) {
+    return knowledgeHandlers(base);
+  }
+  const scriptingState = createScriptingState();
+  const scripting = scriptingHandlers(base, scriptingState);
+  return {
+    ...scripting,
+    ...(audiobook ? audiobookHandlers(scriptingState, scripting['project_modules'], base) : {}),
+    ...knowledgeHandlers(scripting),
+  };
+}
+
 export function projectScreenHandlers(scenario: ProjectScenario = {}): IpcHandlers {
   const empty = scenario.empty === true;
   const base = knowledgeScreenHandlers({ chapters: !empty });
-  const scriptingState = createScriptingState();
-  const scripting = scriptingHandlers(base, scriptingState);
-  const audiobook = audiobookHandlers(scriptingState, scripting['project_modules'], base);
   return {
     ...base,
     ...SHELL_HANDLERS,
     ...novelHandlers(base, empty),
     ...projectHandlers(empty ? [] : PROJECT_FIXTURES),
-    ...scripting,
-    ...audiobook,
-    ...knowledgeHandlers(scripting),
+    ...moduleHandlers(base, scenario.modules ?? ALL_PROJECT_MODULES),
   };
 }
 

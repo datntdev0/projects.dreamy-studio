@@ -85,7 +85,7 @@ const SEED_NODES: NodeSpec[] = [
       text: 'Keep the lantern glow warm and the fog cool. Elias always carries the brass lantern in his left hand.',
     },
   ],
-  ['n5', 'libimage', 380, 300],
+  ['n5', 'libimage', 380, 300, { asset: 'image:2' }],
   ['n6', 't2i', 760, 40],
   ['n7', 'upscale', 1120, 40],
   ['n9', 'i2v', 1450, 40],

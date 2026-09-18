@@ -13,6 +13,7 @@ import { projectModule } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
 import { CoreModule } from '@shared/core.module';
 
+import { CanvasResourceService } from '../canvas.resources.service';
 import { CanvasService } from '../canvas.service';
 import { CanvasActions } from './canvas.actions';
 import { CanvasSurface } from './canvas.surface';
@@ -39,6 +40,7 @@ export class Canvas {
   protected readonly actions = inject(CanvasActions);
   private readonly service = inject(CanvasService);
   private readonly projects = inject(ProjectService);
+  private readonly resources = inject(CanvasResourceService);
 
   readonly projectId = input.required<number>();
   readonly project = computed(this.findProject.bind(this));
@@ -134,6 +136,7 @@ export class Canvas {
     untracked(() => {
       void this.projects.ensureLoaded();
       void this.service.ensureLoaded(projectId);
+      void this.resources.ensureLoaded();
     });
   }
 }

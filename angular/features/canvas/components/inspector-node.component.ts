@@ -9,6 +9,8 @@ import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
 
 import { CANVAS_CATEGORIES } from '../canvas.defs';
 import { CanvasNode, CanvasState, CanvasWidgetDef } from '../canvas.models';
+import { CanvasResourceOption } from '../canvas.resources';
+import { CanvasResourceService } from '../canvas.resources.service';
 import { nodeDef } from '../canvas.rules';
 import { CanvasService } from '../canvas.service';
 // prettier-ignore
@@ -45,6 +47,7 @@ interface MemberView {
 export class CanvasInspectorNode {
   private readonly canvas = inject(CanvasService);
   private readonly language = inject(LanguageService);
+  private readonly resources = inject(CanvasResourceService);
 
   readonly state = input.required<CanvasState>();
   readonly shortcuts = SHORTCUTS;
@@ -68,6 +71,10 @@ export class CanvasInspectorNode {
 
   commitText(nodeId: string, widget: CanvasWidgetDef, event: Event): void {
     this.canvas.setValue(this.state().projectId, nodeId, widget.key, fieldValue(event));
+  }
+
+  resourceOptions(widget: CanvasWidgetDef): CanvasResourceOption[] {
+    return widget.source ? this.resources.options(widget.source) : [];
   }
 
   commitBool(nodeId: string, widget: CanvasWidgetDef, event: Event): void {

@@ -2073,6 +2073,7 @@
   "canvas.toast.saved": "Canvas saved",
   "canvas.toast.saveFailed": "Could not save the canvas: {reason}",
   "canvas.error.missingInput": "Required input “{input}” is not connected",
+  "canvas.resource.none": "None",
   "canvas.inspector.empty.title": "No node selected",
   "canvas.inspector.empty.hint": "Click a node to edit its parameters, or double-click the canvas to add one.",
   "canvas.inspector.section.socketTypes": "Socket types",

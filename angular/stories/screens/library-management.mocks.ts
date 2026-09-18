@@ -411,6 +411,16 @@ function libraryHandlers(scenario: LibraryScenario): IpcHandlers {
   };
 }
 
+export function libraryAssetHandlers(): IpcHandlers {
+  const data = seed({});
+  return {
+    library_image_list: () => data.images,
+    library_image_thumb: (args) => thumbOf(data, Number(args['id'])),
+    library_prompt_list: () => data.prompts,
+    library_voice_list: () => data.voices,
+  };
+}
+
 function thumbOf(data: LibraryData, id: number): string {
   const item = data.images.find((entry) => entry.id === id);
   return gradient(

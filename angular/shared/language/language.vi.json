@@ -2073,6 +2073,7 @@
   "canvas.toast.saved": "Đã lưu canvas",
   "canvas.toast.saveFailed": "Không thể lưu canvas: {reason}",
   "canvas.error.missingInput": "Đầu vào bắt buộc “{input}” chưa được nối",
+  "canvas.resource.none": "Chưa chọn",
   "canvas.inspector.empty.title": "Chưa chọn node",
   "canvas.inspector.empty.hint": "Nhấp vào một node để chỉnh tham số, hoặc nhấp đúp vào canvas để thêm node.",
   "canvas.inspector.section.socketTypes": "Kiểu cổng",

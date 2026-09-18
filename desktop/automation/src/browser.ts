@@ -4,10 +4,11 @@ import type { WorkerOptions } from './cli.js';
 
 const ACTION_TIMEOUT = 30_000;
 const NAVIGATION_TIMEOUT = 60_000;
-const BACKGROUND_ARGS = [
+const LAUNCH_ARGS = [
   '--disable-background-timer-throttling',
   '--disable-backgrounding-occluded-windows',
   '--disable-renderer-backgrounding',
+  '--disable-blink-features=AutomationControlled',
 ];
 
 export class BrowserHost {
@@ -61,7 +62,7 @@ export class BrowserHost {
         channel: 'chrome',
         headless: false,
         viewport: null,
-        args: this.options.show ? BACKGROUND_ARGS : [...BACKGROUND_ARGS, '--start-minimized'],
+        args: this.options.show ? LAUNCH_ARGS : [...LAUNCH_ARGS, '--start-minimized'],
       });
       context.on('close', this.handleClosed.bind(this, context));
       this.context = context;

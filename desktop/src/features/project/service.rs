@@ -138,7 +138,8 @@ impl ProjectWorkspace {
             None => None,
         };
         let files = self.files();
-        let now = now_text();
+        let created = Utc::now();
+        let now = format_timestamp(created);
         let id = repo.insert(&NewProject {
             name: &name,
             template: &input.template,
@@ -147,6 +148,7 @@ impl ProjectWorkspace {
             src_kind,
             src_lang: src_lang.as_deref(),
             now: &now,
+            created_ms: created.timestamp_millis(),
         })?;
         let folder = format!("{PROJECTS_DIR}/{id}");
         if let Err(error) = files.create_dir(&folder) {

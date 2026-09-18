@@ -12,10 +12,16 @@ export type CanvasResourceSource = 'image' | 'voice' | 'prompt';
 
 export type CanvasValue = string | number | boolean;
 
+export interface CanvasCondition {
+  key: string;
+  values: CanvasValue[];
+}
+
 export interface CanvasSlotDef {
   name: string;
   type: CanvasSocketType;
   optional?: boolean;
+  optionalWhen?: CanvasCondition;
   limit?: number;
 }
 
@@ -29,6 +35,7 @@ export interface CanvasWidgetDef {
   max?: number;
   step?: number;
   precision?: number;
+  visibleWhen?: CanvasCondition;
 }
 
 export interface CanvasNodeDef {
@@ -42,12 +49,34 @@ export interface CanvasNodeDef {
   widgets: CanvasWidgetDef[];
 }
 
+export interface CanvasResultSource {
+  engine: string;
+  model: string;
+  aspect: string;
+  prompt: string;
+  remotePrompt: string;
+  flowProjectId: string;
+  mediaId: string;
+  remoteUrl: string;
+  generatedAt: number;
+}
+
 export interface CanvasResult {
   image?: string;
   video?: string;
   poster?: string;
   text?: string;
   meta?: string;
+  width?: number;
+  height?: number;
+  source?: CanvasResultSource;
+}
+
+export interface CanvasNodeOutput {
+  image: string | null;
+  width: number;
+  height: number;
+  meta: CanvasResultSource | null;
 }
 
 export interface CanvasVersion {

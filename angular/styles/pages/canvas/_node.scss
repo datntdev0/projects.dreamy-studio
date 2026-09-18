@@ -143,6 +143,11 @@
   background: var(--danger-soft);
   color: var(--danger);
 }
+.nd-tag.is-engine {
+  background: var(--info-soft);
+  color: var(--info);
+  text-transform: none;
+}
 .nd-prog {
   height: 2px;
 }

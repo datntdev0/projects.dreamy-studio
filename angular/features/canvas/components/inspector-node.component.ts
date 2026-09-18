@@ -6,6 +6,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
+import { openUrl } from '@tauri-apps/plugin-opener';
 
 import { CANVAS_CATEGORIES } from '../canvas.defs';
 import { CanvasNode, CanvasResult, CanvasState, CanvasWidgetDef } from '../canvas.models';
@@ -14,7 +15,7 @@ import { CanvasResourceService } from '../canvas.resources.service';
 import { nodeDef } from '../canvas.rules';
 import { CanvasService } from '../canvas.service';
 // prettier-ignore
-import { inputRows, InspectorBadge, InspectorIoRow, InspectorParam, nodeBadge, outputRows, paramRows, selectionGroupRect, SHORTCUTS } from './inspector.rules';
+import { inputRows, InspectorBadge, InspectorIoRow, InspectorParam, InspectorResultSource, nodeBadge, outputRows, paramRows, resultSource, selectionGroupRect, SHORTCUTS } from './inspector.rules';
 import { CanvasInspectorLegend } from './inspector-legend.component';
 import { OutputItem, thumbStyle, versionItems, VersionNav, versionNav } from './outputs.rules';
 import { CanvasResourcePicker } from './resource-picker.component';
@@ -29,6 +30,7 @@ interface NodeView {
   outputs: InspectorIoRow[];
   params: InspectorParam[];
   result: CanvasResult | null;
+  source: InspectorResultSource | null;
   versions: OutputItem[];
   nav: VersionNav;
 }
@@ -117,6 +119,10 @@ export class CanvasInspectorNode {
     this.canvas.deleteVersion(this.state().projectId, nodeId, no);
   }
 
+  openSource(url: string): void {
+    void openUrl(url);
+  }
+
   align(axis: 'x' | 'y'): void {
     this.canvas.align(this.state().projectId, this.selectedIds(), axis);
   }
@@ -151,6 +157,7 @@ export class CanvasInspectorNode {
     const def = nodeDef(node.type);
     const graph = this.state().graph;
     const category = CANVAS_CATEGORIES.find((entry) => entry.id === def.category);
+    const result = node.result ?? this.resources.previewOf(node);
     return {
       node,
       categoryClass: `cat-${def.category}`,
@@ -159,8 +166,9 @@ export class CanvasInspectorNode {
       badge: nodeBadge(node),
       inputs: inputRows(graph, node, def),
       outputs: outputRows(graph, node, def),
-      params: paramRows(node, def),
-      result: node.result ?? this.resources.previewOf(node),
+      params: paramRows(node),
+      result,
+      source: resultSource(result, this.language.locale()),
       versions: versionItems(node),
       nav: versionNav(node),
     };

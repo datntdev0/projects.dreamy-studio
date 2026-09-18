@@ -246,6 +246,46 @@
         }
       </section>
     }
+    @if (v.source; as source) {
+      <section class="ins-sec" data-testid="cv-inspector-node-source-info">
+        <span class="eyebrow">{{ 'canvas.inspector.section.source' | t }}</span>
+        <div class="cv-keys">
+          <div>
+            <span>{{ 'canvas.inspector.source.engine' | t }}</span>
+            <span class="t-mute">{{ 'canvas.engine.flow.name' | t }}</span>
+          </div>
+          <div>
+            <span>{{ 'canvas.inspector.source.model' | t }}</span>
+            <span class="t-mute" data-testid="cv-inspector-source-model">{{ source.model }}</span>
+          </div>
+          <div>
+            <span>{{ 'canvas.inspector.source.aspect' | t }}</span>
+            <span class="t-mute" data-testid="cv-inspector-source-aspect">{{ source.aspect }}</span>
+          </div>
+          @if (source.generatedAt) {
+            <div>
+              <span>{{ 'canvas.inspector.source.generatedAt' | t }}</span>
+              <span class="t-mute" data-testid="cv-inspector-source-generated">
+                {{ source.generatedAt }}
+              </span>
+            </div>
+          }
+        </div>
+        @if (source.url; as url) {
+          <div class="ins-acts">
+            <button
+              type="button"
+              class="btn btn-sm"
+              data-testid="cv-inspector-source-open"
+              (click)="openSource(url)"
+            >
+              <ds-icon name="external" [size]="14" />
+              {{ 'canvas.inspector.source.openOnFlow' | t }}
+            </button>
+          </div>
+        }
+      </section>
+    }
   } @else if (selected().length > 1) {
     <section class="ins-sec" data-testid="cv-inspector-multi-list">
       <div class="ins-h">

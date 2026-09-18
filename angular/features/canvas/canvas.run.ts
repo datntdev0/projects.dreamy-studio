@@ -1,7 +1,7 @@
 import { PipelineTask } from '../novel/novel.translation.models';
 import { clearedError, markDirty, patchNodes } from './canvas.edit';
 import { CanvasGraph, CanvasNode, CanvasResult, CanvasState } from './canvas.models';
-import { nodeOf } from './canvas.rules';
+import { nodeOf, usesFlow } from './canvas.rules';
 import { withNewVersion } from './canvas.versions';
 
 export interface RunFailure {
@@ -22,6 +22,15 @@ export function withoutStaleErrors(graph: CanvasGraph): CanvasGraph {
 export function queuedGraph(graph: CanvasGraph, order: string[]): CanvasGraph {
   const dirty = order.filter((id) => nodeOf(graph, id)?.dirty);
   return markDirty(graph, dirty);
+}
+
+function isFlowTask(graph: CanvasGraph, id: string): boolean {
+  const node = nodeOf(graph, id);
+  return !!node && usesFlow(node);
+}
+
+export function flowTasks(graph: CanvasGraph, tasks: string[]): string[] {
+  return tasks.filter(isFlowTask.bind(null, graph));
 }
 
 export function queuedOrder(graph: CanvasGraph, order: string[]): string[] {
@@ -51,7 +60,7 @@ export function withPipeline(state: CanvasState, pipelineId: number): CanvasStat
 function afterRun(node: CanvasNode): Partial<CanvasNode> {
   const control = node.values['control_after_run'];
   const seed = Number(node.values['seed']);
-  if (node.type !== 't2i' || control === 'fixed') {
+  if (node.type !== 't2i' || usesFlow(node) || control === 'fixed') {
     return {};
   }
   const next = control === 'increment' ? seed + 1 : Math.floor(Math.random() * MAX_RANDOM_SEED);

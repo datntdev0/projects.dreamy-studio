@@ -1,6 +1,6 @@
-import { CANVAS_NODE_DEFS } from './canvas.defs';
+import { CANVAS_NODE_DEFS, ENGINE_KEY, FLOW_ENGINE } from './canvas.defs';
 // prettier-ignore
-import { CanvasEndpoint, CanvasGraph,CanvasLink, CanvasNode, CanvasNodeDef, CanvasPendingLink, CanvasSlotDef, CanvasSocketType, CanvasValue, CanvasWidgetDef } from './canvas.models';
+import { CanvasCondition, CanvasEndpoint, CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef, CanvasPendingLink, CanvasSlotDef, CanvasSocketType, CanvasValue, CanvasWidgetDef } from './canvas.models';
 
 export interface CanvasMissingInput {
   node: string;
@@ -76,7 +76,33 @@ export function linkType(graph: CanvasGraph, link: CanvasLink): CanvasSocketType
 }
 
 export function widgetLabel(key: string): string {
-  return key.replace(/_/g, ' ');
+  return key
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .toLowerCase();
+}
+
+export function conditionMet(
+  condition: CanvasCondition | undefined,
+  values: Record<string, CanvasValue>,
+): boolean {
+  return !!condition && condition.values.includes(values[condition.key]);
+}
+
+export function widgetVisible(widget: CanvasWidgetDef, node: CanvasNode): boolean {
+  return !widget.visibleWhen || conditionMet(widget.visibleWhen, node.values);
+}
+
+export function visibleWidgets(node: CanvasNode): CanvasWidgetDef[] {
+  return nodeDef(node.type).widgets.filter((widget) => widgetVisible(widget, node));
+}
+
+export function slotOptional(slot: CanvasSlotDef | undefined, node: CanvasNode): boolean {
+  return !!slot?.optional || conditionMet(slot?.optionalWhen, node.values);
+}
+
+export function usesFlow(node: CanvasNode): boolean {
+  return node.values[ENGINE_KEY] === FLOW_ENGINE;
 }
 
 export function formatValue(widget: CanvasWidgetDef, value: CanvasValue): string {
@@ -184,7 +210,7 @@ function upstreamReady(
     for (const link of inputLinks(graph, node.id, index)) {
       fed = collectRun(graph, link.from.node, seen, order) && fed;
     }
-    ready = ready && (fed || !!slots[index].optional);
+    ready = ready && (fed || slotOptional(slots[index], node));
   }
   return ready;
 }
@@ -229,7 +255,7 @@ export function isRetryable(def: CanvasNodeDef): boolean {
 
 function firstMissingSlot(graph: CanvasGraph, node: CanvasNode): number {
   return nodeDef(node.type).inputs.findIndex(
-    (slot, index) => !slot.optional && !inputLink(graph, node.id, index),
+    (slot, index) => !slotOptional(slot, node) && !inputLink(graph, node.id, index),
   );
 }
 
@@ -254,8 +280,8 @@ function nodeResourceIssues(
   node: CanvasNode,
   resolves: (value: CanvasValue | undefined) => boolean,
 ): CanvasResourceIssue[] {
-  return nodeDef(node.type)
-    .widgets.filter((widget) => widget.type === 'resource' && !resolves(node.values[widget.key]))
+  return visibleWidgets(node)
+    .filter((widget) => widget.type === 'resource' && !resolves(node.values[widget.key]))
     .map((widget) => ({ node: node.id, key: widget.key }));
 }
 

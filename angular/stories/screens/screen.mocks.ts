@@ -38,6 +38,7 @@ function ipcProvider(handlers: IpcHandlers): Provider {
         (handlers[command]?.(args) ?? (command.endsWith('_list') ? [] : undefined)) as TResult,
       ),
     channel: <TMessage>(onMessage: (message: TMessage) => void) => ({ emit: onMessage }) as never,
+    mediaUrl: (_scheme: string, path: string) => path,
   };
   return { provide: DesktopIpcService, useValue: mock };
 }

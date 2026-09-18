@@ -1,13 +1,13 @@
 import { stampNow } from '@features/audiobook/audiobook.rules';
 // prettier-ignore
-import { CanvasDocument, CanvasGraph, CanvasNode, CanvasResult, CanvasRunParams, CanvasView } from '@features/canvas/canvas.models';
+import { CanvasDocument, CanvasGraph, CanvasNode, CanvasNodeOutput, CanvasResult, CanvasRunParams, CanvasView } from '@features/canvas/canvas.models';
 import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import { fromDocument, toDocument } from '@features/canvas/canvas.storage';
 // prettier-ignore
 import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
 
 // prettier-ignore
-import { CANVAS_DEMO_PROJECT, canvasDuration, canvasGraphFor, canvasHistory, canvasResultOf, CanvasRunGraph, CanvasVariant } from './canvas.fixtures';
+import { CANVAS_DEMO_PROJECT, canvasDuration, canvasGraphFor, canvasHistory, canvasOutputOf, canvasResultOf, CanvasRunGraph, CanvasVariant } from './canvas.fixtures';
 import { libraryAssetHandlers } from './library-management.mocks';
 import { IpcHandlers } from './screen.mocks';
 
@@ -82,9 +82,12 @@ function saveCanvas(state: CanvasMockState, args: Record<string, unknown>): void
   book.view = restored.view;
 }
 
-function nodeResult(state: CanvasMockState, args: Record<string, unknown>): CanvasResult | null {
+function nodeResult(
+  state: CanvasMockState,
+  args: Record<string, unknown>,
+): CanvasNodeOutput | null {
   const book = bookOf(state, projectIdOf(args));
-  return clone(book.results.get(String(args['nodeId'])) ?? null);
+  return clone(canvasOutputOf(book.results.get(String(args['nodeId']))));
 }
 
 function emit(pipeline: CanvasPipeline, event: PipelineEvent): void {

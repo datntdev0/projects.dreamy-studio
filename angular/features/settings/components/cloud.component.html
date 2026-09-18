@@ -172,6 +172,7 @@
         </footer>
       </article>
     }
+    <app-settings-browser-session [kind]="tab()" />
     @if (tab() === 'speech') {
       <article class="llm-card" data-testid="settings-cloud-cache">
         <header class="llm-card-h">

@@ -8,7 +8,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
 
 import { CANVAS_CATEGORIES } from '../canvas.defs';
-import { CanvasNode, CanvasState, CanvasWidgetDef } from '../canvas.models';
+import { CanvasNode, CanvasResult, CanvasState, CanvasWidgetDef } from '../canvas.models';
 import { CanvasResourceOption } from '../canvas.resources';
 import { CanvasResourceService } from '../canvas.resources.service';
 import { nodeDef } from '../canvas.rules';
@@ -28,6 +28,7 @@ interface NodeView {
   inputs: InspectorIoRow[];
   outputs: InspectorIoRow[];
   params: InspectorParam[];
+  result: CanvasResult | null;
   versions: OutputItem[];
   nav: VersionNav;
 }
@@ -159,6 +160,7 @@ export class CanvasInspectorNode {
       inputs: inputRows(graph, node, def),
       outputs: outputRows(graph, node, def),
       params: paramRows(node, def),
+      result: node.result ?? this.resources.previewOf(node),
       versions: versionItems(node),
       nav: versionNav(node),
     };

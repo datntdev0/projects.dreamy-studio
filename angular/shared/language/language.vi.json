@@ -2073,6 +2073,7 @@
   "canvas.toast.saved": "Đã lưu canvas",
   "canvas.toast.saveFailed": "Không thể lưu canvas: {reason}",
   "canvas.error.missingInput": "Đầu vào bắt buộc “{input}” chưa được nối",
+  "canvas.error.missingResource": "Tài nguyên “{input}” chưa được chọn hoặc không còn trong thư viện",
   "canvas.resource.insert": "Chèn từ thư viện",
   "canvas.resource.missing": "Không còn trong thư viện",
   "canvas.resource.search": "Tìm trong thư viện…",

@@ -170,13 +170,6 @@ export function staticResultOf(node: CanvasNode): CanvasResult | null {
       meta: 'Reference sheet · approved',
     };
   }
-  if (node.type === 'libimage') {
-    const asset = String(values['asset']);
-    return {
-      image: sceneArt(asset, hueOf(asset), (hueOf(asset) + 40) % 360),
-      meta: `Library · ${asset}`,
-    };
-  }
   return null;
 }
 
@@ -206,7 +199,7 @@ function passImage(graph: CanvasRunGraph, node: CanvasNode): string | undefined 
 const PRODUCERS: Record<string, Producer> = {
   model: () => ({ meta: 'Loaded · 6.9 GB VRAM' }),
   character: (_graph, node) => staticResultOf(node),
-  libimage: (_graph, node) => staticResultOf(node),
+  libimage: () => null,
   t2i: (_graph, node) => ({
     image: poolArt(Number(node.values['seed'])),
     meta: `${String(node.values['size'])} · seed ${String(node.values['seed'])} · ${String(node.values['steps'])} steps`,

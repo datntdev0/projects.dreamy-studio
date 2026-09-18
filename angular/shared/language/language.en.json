@@ -2073,6 +2073,7 @@
   "canvas.toast.saved": "Canvas saved",
   "canvas.toast.saveFailed": "Could not save the canvas: {reason}",
   "canvas.error.missingInput": "Required input “{input}” is not connected",
+  "canvas.error.missingResource": "Library asset for “{input}” is not selected or no longer exists",
   "canvas.resource.insert": "Insert from library",
   "canvas.resource.missing": "Missing from library",
   "canvas.resource.search": "Search library…",

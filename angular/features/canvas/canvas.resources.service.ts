@@ -6,7 +6,7 @@ import { LibraryPrompt } from '../library/library.prompts.models';
 import { LibraryPromptService } from '../library/library.prompts.service';
 import { LibraryVoice } from '../library/library.voices.models';
 import { LibraryVoiceService } from '../library/library.voices.service';
-import { CanvasResourceSource, CanvasValue } from './canvas.models';
+import { CanvasNode, CanvasResourceSource, CanvasResult, CanvasValue } from './canvas.models';
 import { CanvasResourceOption, parseResourceRef, resourceOption } from './canvas.resources';
 
 function imageOption(image: LibraryImage): CanvasResourceOption {
@@ -50,6 +50,17 @@ export class CanvasResourceService {
   find(value: CanvasValue | undefined): CanvasResourceOption | undefined {
     const ref = parseResourceRef(value);
     return ref ? this.options(ref.source).find((option) => option.id === ref.id) : undefined;
+  }
+
+  resolves(value: CanvasValue | undefined): boolean {
+    return this.find(value) !== undefined;
+  }
+
+  previewOf(node: CanvasNode): CanvasResult | null {
+    const value = node.type === 'libimage' ? node.values['asset'] : undefined;
+    const option = this.find(value);
+    const image = option ? this.thumb(option.ref) : null;
+    return option ? { image: image ?? undefined, meta: `${option.label} · ${option.hint}` } : null;
   }
 
   promptText(id: number): string | null {

@@ -121,7 +121,7 @@
         <span>{{ node().error }}</span>
       </div>
     }
-    @if (node().result; as result) {
+    @if (result(); as result) {
       @if (result.video) {
         <div class="nd-prev" data-testid="cv-node-video" (dblclick)="openPreview($event)">
           <video

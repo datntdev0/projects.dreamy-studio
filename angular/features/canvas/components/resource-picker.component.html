@@ -1,0 +1,73 @@
+<button
+  type="button"
+  class="input rp-trigger"
+  [class.is-open]="open()"
+  [id]="inputId() || null"
+  [attr.aria-expanded]="open()"
+  data-testid="cv-resource-picker-trigger"
+  (click)="toggle()"
+>
+  @if (mode() === 'insert') {
+    <ds-icon name="plus" [size]="13" />
+    <span class="rp-label">{{ 'canvas.resource.insert' | t }}</span>
+  } @else if (current(); as item) {
+    @if (visual()) {
+      <span class="rp-thumb" [style.background-image]="thumb(item.ref)"></span>
+    }
+    <span class="rp-label">{{ item.label }}</span>
+  } @else if (missing()) {
+    <ds-icon name="alert" [size]="13" />
+    <span class="rp-label is-err">{{ 'canvas.resource.missing' | t }}</span>
+  } @else {
+    <span class="rp-label is-empty">{{ 'canvas.resource.none' | t }}</span>
+  }
+  <ds-icon class="rp-chev" [name]="open() ? 'chev-d' : 'chev-r'" [size]="13" />
+</button>
+@if (open()) {
+  <div class="rp-panel" data-testid="cv-resource-picker-panel">
+    <input
+      class="input rp-search"
+      autocomplete="off"
+      spellcheck="false"
+      [placeholder]="'canvas.resource.search' | t"
+      [value]="query()"
+      data-testid="cv-resource-picker-search"
+      (input)="changeQuery($event)"
+    />
+    <div class="rp-list" [class.is-grid]="visual()" data-testid="cv-resource-picker-list">
+      @if (mode() === 'select' && value()) {
+        <button
+          type="button"
+          class="rp-opt is-clear"
+          data-testid="cv-resource-picker-clear"
+          (click)="choose(null)"
+        >
+          <ds-icon name="x" [size]="12" />
+          <span class="rp-label">{{ 'canvas.resource.clear' | t }}</span>
+        </button>
+      }
+      @for (option of options(); track option.ref) {
+        <button
+          type="button"
+          class="rp-opt"
+          [class.is-active]="option.ref === value()"
+          [attr.title]="option.hint"
+          data-testid="cv-resource-picker-option"
+          (click)="choose(option)"
+        >
+          @if (visual()) {
+            <span class="rp-thumb" [style.background-image]="thumb(option.ref)"></span>
+          }
+          <span class="rp-label">{{ option.label }}</span>
+          @if (!visual() && option.hint) {
+            <span class="rp-hint">{{ option.hint }}</span>
+          }
+        </button>
+      } @empty {
+        <div class="rp-empty" data-testid="cv-resource-picker-empty">
+          {{ 'canvas.resource.empty' | t }}
+        </div>
+      }
+    </div>
+  </div>
+}

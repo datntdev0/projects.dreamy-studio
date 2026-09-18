@@ -17,6 +17,7 @@ import { CanvasService } from '../canvas.service';
 import { inputRows, InspectorBadge, InspectorIoRow, InspectorParam, nodeBadge, outputRows, paramRows, selectionGroupRect, SHORTCUTS } from './inspector.rules';
 import { CanvasInspectorLegend } from './inspector-legend.component';
 import { OutputItem, thumbStyle, versionItems, VersionNav, versionNav } from './outputs.rules';
+import { CanvasResourcePicker } from './resource-picker.component';
 
 interface NodeView {
   node: CanvasNode;
@@ -41,7 +42,7 @@ interface MemberView {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-canvas-inspector-node',
   host: { 'data-testid': 'cv-inspector-node' },
-  imports: [NgTemplateOutlet, Badge, Icon, CoreModule, CanvasInspectorLegend],
+  imports: [NgTemplateOutlet, Badge, Icon, CoreModule, CanvasInspectorLegend, CanvasResourcePicker],
   templateUrl: './inspector-node.component.html',
 })
 export class CanvasInspectorNode {
@@ -73,8 +74,18 @@ export class CanvasInspectorNode {
     this.canvas.setValue(this.state().projectId, nodeId, widget.key, fieldValue(event));
   }
 
-  resourceOptions(widget: CanvasWidgetDef): CanvasResourceOption[] {
-    return widget.source ? this.resources.options(widget.source) : [];
+  pickResource(nodeId: string, widget: CanvasWidgetDef, option: CanvasResourceOption | null): void {
+    this.canvas.setValue(this.state().projectId, nodeId, widget.key, option?.ref ?? '');
+  }
+
+  insertPrompt(nodeId: string, widget: CanvasWidgetDef, option: CanvasResourceOption | null): void {
+    const text = option ? this.resources.promptText(option.id) : null;
+    if (text === null) {
+      return;
+    }
+    const projectId = this.state().projectId;
+    const current = String(this.canvas.node(projectId, nodeId)?.values[widget.key] ?? '').trimEnd();
+    this.canvas.setValue(projectId, nodeId, widget.key, current ? `${current}\n${text}` : text);
   }
 
   commitBool(nodeId: string, widget: CanvasWidgetDef, event: Event): void {

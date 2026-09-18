@@ -18,6 +18,25 @@
       "packages": ["edge-tts==7.3.1"]
     },
     {
+      "id": "node",
+      "group": "runtime",
+      "version": "24.22.3",
+      "build": "win-x64",
+      "file": "node-v24.22.3-win-x64.zip",
+      "urls": [
+        "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip"
+      ],
+      "sha256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f",
+      "size": 37762649,
+      "format": "zip",
+      "root": "node-v24.22.3-win-x64",
+      "include": [],
+      "entry": "node.exe",
+      "onDemand": true,
+      "installer": "npm",
+      "packages": ["playwright-core@1.65.1"]
+    },
+    {
       "id": "ffmpeg",
       "group": "toolbox",
       "version": "9.1",

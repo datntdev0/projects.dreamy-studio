@@ -1,6 +1,7 @@
 pub mod assistant;
 pub mod audiobook;
 pub mod backend;
+pub mod browser;
 pub mod canvas;
 pub mod knowledge;
 pub mod library;

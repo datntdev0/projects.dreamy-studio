@@ -100,3 +100,42 @@ pub struct CanvasFile {
     #[serde(flatten)]
     pub graph: CanvasGraph,
 }
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CanvasRunParams {
+    #[serde(default)]
+    pub nodes: Vec<CanvasNode>,
+    #[serde(default)]
+    pub links: Vec<CanvasLink>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CanvasOutputMeta {
+    pub engine: String,
+    pub model: String,
+    pub aspect: String,
+    pub prompt: String,
+    pub remote_prompt: String,
+    pub flow_project_id: String,
+    pub media_id: String,
+    pub remote_url: String,
+    pub generated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CanvasOutput {
+    pub image: String,
+    pub width: u32,
+    pub height: u32,
+    pub meta: CanvasOutputMeta,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlowProjectLink {
+    #[serde(default)]
+    pub flow_project_id: Option<String>,
+}

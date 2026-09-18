@@ -1,5 +1,6 @@
 pub mod account;
 pub mod backend;
+pub mod browser;
 pub mod check;
 pub mod cloud;
 pub mod home;

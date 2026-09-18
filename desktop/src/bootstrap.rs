@@ -23,6 +23,8 @@ use crate::features::backend::cache::SpeechCache;
 use crate::features::backend::cloud::CloudAccountService;
 use crate::features::backend::remote::RemoteBackendService;
 use crate::features::backend::service::BackendService;
+use crate::features::browser::service::BrowserDeps;
+use crate::features::browser::service::BrowserSessionService;
 use crate::features::knowledge::service::KnowledgeService;
 use crate::features::library::models::StreamKind;
 use crate::features::library::service::LibraryService;
@@ -32,6 +34,7 @@ use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
+use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::pipeline::llm::LlmTranslator;
 use crate::features::project::service::ProjectService;
@@ -61,173 +64,180 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init());
     let builder = register_stream(builder, "dreamy-sound", StreamKind::Sound);
-    register_stream(builder, "dreamy-video", StreamKind::Video).invoke_handler(
-        tauri::generate_handler![
-            commands::app::app_info,
-            commands::app::app_quit,
-            commands::setup::setup_run,
-            commands::setup::setup_pause,
-            commands::setup::setup_package_pick,
-            commands::setup::setup_package_import,
-            commands::setup::startup_run,
-            commands::settings::settings_get,
-            commands::settings::settings_general_save,
-            commands::settings::settings_folder_open,
-            commands::settings::settings_layout_save,
-            commands::settings::llm_get,
-            commands::settings::llm_feature_save,
-            commands::settings::llm_probe,
-            commands::settings::llm_login,
-            commands::settings::llm_install,
-            commands::settings::llm_install_cancel,
-            commands::settings::llm_usage,
-            commands::settings::llm_logout,
-            commands::settings::window_background_set,
-            commands::backend::backend_status,
-            commands::backend::backend_restart,
-            commands::backend::backend_logs_open,
-            commands::backend::backend_models_open,
-            commands::backend::backend_model_list,
-            commands::backend::backend_model_download,
-            commands::backend::backend_model_cancel,
-            commands::backend::backend_model_remove,
-            commands::backend::backend_remote_status,
-            commands::backend::backend_remote_connect,
-            commands::backend::backend_remote_disconnect,
-            commands::backend::backend_remote_active_set,
-            commands::backend::backend_remote_model_list,
-            commands::backend::backend_remote_model_download,
-            commands::backend::backend_remote_model_cancel,
-            commands::backend::backend_remote_model_remove,
-            commands::backend::cloud_account_list,
-            commands::backend::cloud_account_key_set,
-            commands::backend::cloud_account_key_remove,
-            commands::backend::cloud_account_check,
-            commands::backend::cloud_voice_search,
-            commands::backend::cloud_cache_status,
-            commands::backend::cloud_cache_clear,
-            commands::backend::cloud_cache_open,
-            commands::workspace::recent_list,
-            commands::workspace::workspace_measure,
-            commands::workspace::workspace_delete,
-            commands::workspace::folder_pick,
-            commands::workspace::workspace_load,
-            commands::workspace::workspace_cancel,
-            commands::workspace::workspace_enter,
-            commands::workspace::workspace_current,
-            commands::workspace::workspace_is_current,
-            commands::novel::novel_list,
-            commands::novel::novel_create,
-            commands::novel::novel_update,
-            commands::novel::novel_delete,
-            commands::novel::novel_cover_get,
-            commands::novel::novel_cover_set,
-            commands::novel::novel_cover_clear,
-            commands::novel::novel_chapters,
-            commands::novel::novel_chapter_read,
-            commands::novel::novel_paragraph_update,
-            commands::novel::novel_chapter_write,
-            commands::novel::novel_chapter_add,
-            commands::novel::novel_chapter_rename,
-            commands::novel::novel_chapter_delete,
-            commands::novel::novel_chapter_move,
-            commands::novel::novel_paragraph_add,
-            commands::novel::novel_package_pick,
-            commands::novel::novel_package_inspect,
-            commands::novel::novel_package_import,
-            commands::novel::novel_package_save_pick,
-            commands::novel::novel_package_export,
-            commands::translation::translation_get,
-            commands::translation::translation_warnings,
-            commands::translation::translation_guidelines_save,
-            commands::translation::translation_dict_add,
-            commands::translation::translation_dict_update,
-            commands::translation::translation_dict_delete,
-            commands::translation::translation_passage_save,
-            commands::translation::translation_note_save,
-            commands::knowledge::knowledge_get,
-            commands::knowledge::knowledge_edit,
-            commands::knowledge::knowledge_stale_accept,
-            commands::assistant::assistant_session_list,
-            commands::assistant::assistant_session_get,
-            commands::assistant::assistant_session_create,
-            commands::assistant::assistant_session_permit,
-            commands::assistant::assistant_message_send,
-            commands::assistant::assistant_proposal_resolve,
-            commands::assistant::assistant_session_delete,
-            commands::assistant::assistant_quota_get,
-            commands::pipeline::pipeline_start,
-            commands::pipeline::pipeline_cancel,
-            commands::pipeline::pipeline_history_list,
-            commands::pipeline::pipeline_history_clear,
-            commands::project::project_list,
-            commands::project::project_create,
-            commands::project::project_update,
-            commands::project::project_archive,
-            commands::project::project_delete,
-            commands::project::project_open,
-            commands::project::project_cover_get,
-            commands::project::project_cover_set,
-            commands::project::project_cover_clear,
-            commands::project::project_modules,
-            commands::canvas::canvas_get,
-            commands::canvas::canvas_save,
-            commands::canvas::canvas_node_result,
-            commands::scripting::scripting_get,
-            commands::scripting::scripting_save,
-            commands::scripting::scripting_unit_save,
-            commands::scripting::scripting_cast_save,
-            commands::audiobook::audiobook_get,
-            commands::audiobook::audiobook_unit_get,
-            commands::audiobook::audiobook_config_save,
-            commands::audiobook::audiobook_mix_save,
-            commands::audiobook::audiobook_flag_set,
-            commands::audiobook::audiobook_segment_generate,
-            commands::audiobook::audiobook_segment_audio,
-            commands::audiobook::audiobook_voice_preview,
-            commands::audiobook::audiobook_export,
-            commands::library::library_summary,
-            commands::library::library_collection_list,
-            commands::library::library_collection_create,
-            commands::library::library_collection_update,
-            commands::library::library_collection_delete,
-            commands::library::library_tag_list,
-            commands::library::library_tag_rename,
-            commands::library::library_tag_merge,
-            commands::library::library_tag_delete,
-            commands::library::library_image_pick,
-            commands::library::library_image_inspect,
-            commands::library::library_image_upload,
-            commands::library::library_image_list,
-            commands::library::library_image_update,
-            commands::library::library_image_delete,
-            commands::library::library_image_thumb,
-            commands::library::library_image_read,
-            commands::library::library_sound_pick,
-            commands::library::library_sound_inspect,
-            commands::library::library_sound_upload,
-            commands::library::library_sound_list,
-            commands::library::library_sound_update,
-            commands::library::library_sound_delete,
-            commands::library::library_sound_peaks,
-            commands::library::library_video_pick,
-            commands::library::library_video_inspect,
-            commands::library::library_video_upload,
-            commands::library::library_video_list,
-            commands::library::library_video_update,
-            commands::library::library_video_delete,
-            commands::library::library_video_poster,
-            commands::library::library_prompt_create,
-            commands::library::library_prompt_list,
-            commands::library::library_prompt_update,
-            commands::library::library_prompt_delete,
-            commands::library_voices::library_voice_list,
-            commands::library_voices::library_voice_create,
-            commands::library_voices::library_voice_update,
-            commands::library_voices::library_voice_delete,
-            commands::library_voices::library_voice_preview,
-        ],
-    )
+    let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
+    register_canvas_media(builder).invoke_handler(tauri::generate_handler![
+        commands::app::app_info,
+        commands::app::app_quit,
+        commands::setup::setup_run,
+        commands::setup::setup_pause,
+        commands::setup::setup_package_pick,
+        commands::setup::setup_package_import,
+        commands::setup::startup_run,
+        commands::settings::settings_get,
+        commands::settings::settings_general_save,
+        commands::settings::settings_folder_open,
+        commands::settings::settings_layout_save,
+        commands::settings::llm_get,
+        commands::settings::llm_feature_save,
+        commands::settings::llm_probe,
+        commands::settings::llm_login,
+        commands::settings::llm_install,
+        commands::settings::llm_install_cancel,
+        commands::settings::llm_usage,
+        commands::settings::llm_logout,
+        commands::settings::window_background_set,
+        commands::backend::backend_status,
+        commands::backend::backend_restart,
+        commands::backend::backend_logs_open,
+        commands::backend::backend_models_open,
+        commands::backend::backend_model_list,
+        commands::backend::backend_model_download,
+        commands::backend::backend_model_cancel,
+        commands::backend::backend_model_remove,
+        commands::backend::backend_remote_status,
+        commands::backend::backend_remote_connect,
+        commands::backend::backend_remote_disconnect,
+        commands::backend::backend_remote_active_set,
+        commands::backend::backend_remote_model_list,
+        commands::backend::backend_remote_model_download,
+        commands::backend::backend_remote_model_cancel,
+        commands::backend::backend_remote_model_remove,
+        commands::backend::cloud_account_list,
+        commands::backend::cloud_account_key_set,
+        commands::backend::cloud_account_key_remove,
+        commands::backend::cloud_account_check,
+        commands::backend::cloud_voice_search,
+        commands::backend::cloud_cache_status,
+        commands::backend::cloud_cache_clear,
+        commands::backend::cloud_cache_open,
+        commands::browser::browser_session_list,
+        commands::browser::browser_session_install,
+        commands::browser::browser_session_install_cancel,
+        commands::browser::browser_session_connect,
+        commands::browser::browser_session_check,
+        commands::browser::browser_session_open_window,
+        commands::browser::browser_session_disconnect,
+        commands::browser::browser_session_show_window_set,
+        commands::workspace::recent_list,
+        commands::workspace::workspace_measure,
+        commands::workspace::workspace_delete,
+        commands::workspace::folder_pick,
+        commands::workspace::workspace_load,
+        commands::workspace::workspace_cancel,
+        commands::workspace::workspace_enter,
+        commands::workspace::workspace_current,
+        commands::workspace::workspace_is_current,
+        commands::novel::novel_list,
+        commands::novel::novel_create,
+        commands::novel::novel_update,
+        commands::novel::novel_delete,
+        commands::novel::novel_cover_get,
+        commands::novel::novel_cover_set,
+        commands::novel::novel_cover_clear,
+        commands::novel::novel_chapters,
+        commands::novel::novel_chapter_read,
+        commands::novel::novel_paragraph_update,
+        commands::novel::novel_chapter_write,
+        commands::novel::novel_chapter_add,
+        commands::novel::novel_chapter_rename,
+        commands::novel::novel_chapter_delete,
+        commands::novel::novel_chapter_move,
+        commands::novel::novel_paragraph_add,
+        commands::novel::novel_package_pick,
+        commands::novel::novel_package_inspect,
+        commands::novel::novel_package_import,
+        commands::novel::novel_package_save_pick,
+        commands::novel::novel_package_export,
+        commands::translation::translation_get,
+        commands::translation::translation_warnings,
+        commands::translation::translation_guidelines_save,
+        commands::translation::translation_dict_add,
+        commands::translation::translation_dict_update,
+        commands::translation::translation_dict_delete,
+        commands::translation::translation_passage_save,
+        commands::translation::translation_note_save,
+        commands::knowledge::knowledge_get,
+        commands::knowledge::knowledge_edit,
+        commands::knowledge::knowledge_stale_accept,
+        commands::assistant::assistant_session_list,
+        commands::assistant::assistant_session_get,
+        commands::assistant::assistant_session_create,
+        commands::assistant::assistant_session_permit,
+        commands::assistant::assistant_message_send,
+        commands::assistant::assistant_proposal_resolve,
+        commands::assistant::assistant_session_delete,
+        commands::assistant::assistant_quota_get,
+        commands::pipeline::pipeline_start,
+        commands::pipeline::pipeline_cancel,
+        commands::pipeline::pipeline_history_list,
+        commands::pipeline::pipeline_history_clear,
+        commands::project::project_list,
+        commands::project::project_create,
+        commands::project::project_update,
+        commands::project::project_archive,
+        commands::project::project_delete,
+        commands::project::project_open,
+        commands::project::project_cover_get,
+        commands::project::project_cover_set,
+        commands::project::project_cover_clear,
+        commands::project::project_modules,
+        commands::canvas::canvas_get,
+        commands::canvas::canvas_save,
+        commands::canvas::canvas_node_result,
+        commands::scripting::scripting_get,
+        commands::scripting::scripting_save,
+        commands::scripting::scripting_unit_save,
+        commands::scripting::scripting_cast_save,
+        commands::audiobook::audiobook_get,
+        commands::audiobook::audiobook_unit_get,
+        commands::audiobook::audiobook_config_save,
+        commands::audiobook::audiobook_mix_save,
+        commands::audiobook::audiobook_flag_set,
+        commands::audiobook::audiobook_segment_generate,
+        commands::audiobook::audiobook_segment_audio,
+        commands::audiobook::audiobook_voice_preview,
+        commands::audiobook::audiobook_export,
+        commands::library::library_summary,
+        commands::library::library_collection_list,
+        commands::library::library_collection_create,
+        commands::library::library_collection_update,
+        commands::library::library_collection_delete,
+        commands::library::library_tag_list,
+        commands::library::library_tag_rename,
+        commands::library::library_tag_merge,
+        commands::library::library_tag_delete,
+        commands::library::library_image_pick,
+        commands::library::library_image_inspect,
+        commands::library::library_image_upload,
+        commands::library::library_image_list,
+        commands::library::library_image_update,
+        commands::library::library_image_delete,
+        commands::library::library_image_thumb,
+        commands::library::library_image_read,
+        commands::library::library_sound_pick,
+        commands::library::library_sound_inspect,
+        commands::library::library_sound_upload,
+        commands::library::library_sound_list,
+        commands::library::library_sound_update,
+        commands::library::library_sound_delete,
+        commands::library::library_sound_peaks,
+        commands::library::library_video_pick,
+        commands::library::library_video_inspect,
+        commands::library::library_video_upload,
+        commands::library::library_video_list,
+        commands::library::library_video_update,
+        commands::library::library_video_delete,
+        commands::library::library_video_poster,
+        commands::library::library_prompt_create,
+        commands::library::library_prompt_list,
+        commands::library::library_prompt_update,
+        commands::library::library_prompt_delete,
+        commands::library_voices::library_voice_list,
+        commands::library_voices::library_voice_create,
+        commands::library_voices::library_voice_update,
+        commands::library_voices::library_voice_delete,
+        commands::library_voices::library_voice_preview,
+    ])
 }
 
 fn register_stream<R: Runtime>(builder: Builder<R>, scheme: &str, kind: StreamKind) -> Builder<R> {
@@ -237,6 +247,18 @@ fn register_stream<R: Runtime>(builder: Builder<R>, scheme: &str, kind: StreamKi
             serve_stream(&app, request, kind, |response| responder.respond(response));
         });
     })
+}
+
+fn register_canvas_media<R: Runtime>(builder: Builder<R>) -> Builder<R> {
+    builder.register_asynchronous_uri_scheme_protocol(
+        commands::canvas::CANVAS_MEDIA_SCHEME,
+        |context, request, responder| {
+            let app = context.app_handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(commands::canvas::respond_media(&app, request));
+            });
+        },
+    )
 }
 
 pub fn serve_stream<R: Runtime>(
@@ -256,6 +278,9 @@ fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
         if let Some(server) = app.try_state::<McpServer>() {
             server.stop();
         }
+        if let Some(browser) = app.try_state::<Arc<BrowserSessionService>>() {
+            browser.shutdown();
+        }
         if let Some(container) = app.try_state::<AppContainer>() {
             container.backend.stop();
             container.logger.info("app", "backend stopped on exit");
@@ -271,7 +296,8 @@ fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn std::error::Error>>
 
 pub fn install<R: Runtime>(app: &App<R>, container: AppContainer) {
     log_startup(app, &container);
-    manage_workspace(app, &container);
+    let browser = manage_browser(app, &container);
+    manage_workspace(app, &container, browser);
     manage_assistant(app, &container);
     manage_backend(app, &container);
     manage_setup(app, &container);
@@ -289,7 +315,11 @@ fn prepare_window<R: Runtime>(app: &App<R>) {
     window_state::prepare(&window, app.handle(), service.window());
 }
 
-fn manage_workspace<R: Runtime>(app: &App<R>, container: &AppContainer) {
+fn manage_workspace<R: Runtime>(
+    app: &App<R>,
+    container: &AppContainer,
+    browser: Arc<BrowserSessionService>,
+) {
     let repository = WorkspaceRepository::new(container.database_path.clone());
     let service = WorkspaceService::new(repository);
     let loader = WorkspaceLoader::from_container(container, service.clone());
@@ -304,7 +334,7 @@ fn manage_workspace<R: Runtime>(app: &App<R>, container: &AppContainer) {
     app.manage(NovelService::new());
     let projects = ProjectService::new();
     let library = LibraryService::new();
-    manage_pipeline(app, container, &projects, &library);
+    manage_pipeline(app, container, &projects, &library, browser);
     app.manage(projects);
     app.manage(library);
 }
@@ -334,17 +364,35 @@ fn manage_setup<R: Runtime>(app: &App<R>, container: &AppContainer) {
         runtime_libraries: Some(AppContainer::runtime_libraries_dir()),
         logger: container.logger.clone(),
     }));
-    app.manage(CliInstaller::new(
-        container.config.clone(),
-        manifest().clone(),
-        container.logger.clone(),
-    ));
+    app.manage(cli_installer(container));
     app.manage(StartupService::new(
         container.directories.root.clone(),
         container.database_path.clone(),
         container.logger.clone(),
         container.backend.clone(),
     ));
+}
+
+fn manage_browser<R: Runtime>(
+    app: &App<R>,
+    container: &AppContainer,
+) -> Arc<BrowserSessionService> {
+    let browser = BrowserSessionService::start(BrowserDeps {
+        config: container.config.clone(),
+        settings: container.settings_repository(),
+        installer: cli_installer(container),
+        logger: container.logger.clone(),
+    });
+    app.manage(browser.clone());
+    browser
+}
+
+fn cli_installer(container: &AppContainer) -> CliInstaller {
+    CliInstaller::new(
+        container.config.clone(),
+        manifest().clone(),
+        container.logger.clone(),
+    )
 }
 
 fn manage_assistant<R: Runtime>(app: &App<R>, container: &AppContainer) {
@@ -375,6 +423,7 @@ fn manage_pipeline<R: Runtime>(
     container: &AppContainer,
     projects: &ProjectService,
     library: &LibraryService,
+    browser: Arc<BrowserSessionService>,
 ) {
     let translation = crate::features::translation::service::TranslationService::new();
     let translator = std::sync::Arc::new(LlmTranslator::new(container.settings_repository()));
@@ -398,6 +447,11 @@ fn manage_pipeline<R: Runtime>(
                 projects.clone(),
                 library.clone(),
                 std::sync::Arc::new(AppSynthesizer::new(app.handle().clone())),
+            )))
+            .register(Arc::new(CanvasJobFactory::new(
+                projects.clone(),
+                library.clone(),
+                browser,
             ))),
     );
 }

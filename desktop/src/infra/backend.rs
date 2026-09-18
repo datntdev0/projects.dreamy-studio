@@ -1,6 +1,5 @@
-#[cfg(windows)]
-use crate::shared::process::CREATE_NO_WINDOW;
 use crate::shared::process::hide_window;
+use crate::shared::process::terminate;
 use std::fmt;
 use std::fs::File;
 use std::io::ErrorKind;
@@ -307,26 +306,3 @@ fn stderr_target(path: &Path) -> Stdio {
 fn probe_health(port: u16) -> bool {
     BackendClient::new(port, PROBE_TIMEOUT).health().is_ok()
 }
-
-fn terminate(child: &mut Child) {
-    kill_tree(child.id());
-    let _ = child.kill();
-    let _ = child.wait();
-}
-
-#[cfg(windows)]
-fn kill_tree(pid: u32) {
-    use std::os::windows::process::CommandExt;
-    let pid_text = pid.to_string();
-    let mut command = Command::new("taskkill");
-    command
-        .args(["/PID", pid_text.as_str(), "/T", "/F"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW);
-    let _ = command.status();
-}
-
-#[cfg(not(windows))]
-fn kill_tree(_pid: u32) {}

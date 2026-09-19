@@ -460,7 +460,9 @@ impl PipelineJob for CanvasJob {
     }
 
     fn prepare(&self) -> Result<(), String> {
-        Ok(())
+        self.files
+            .prune_outputs(self.graph.nodes.keys().map(String::as_str))
+            .map_err(|error| error.to_string())
     }
 
     fn run(

@@ -34,7 +34,9 @@ impl CanvasWorkspace {
     pub fn save(&self, project_id: i64, graph: CanvasGraph) -> ProjectResult<()> {
         require_valid_graph(&graph)?;
         self.projects.with_project(project_id, |_, dir| {
-            CanvasFiles::new(dir).write_graph(&CanvasFile {
+            let files = CanvasFiles::new(dir);
+            files.prune_outputs(graph.nodes.iter().map(|node| node.id.as_str()))?;
+            files.write_graph(&CanvasFile {
                 schema: CANVAS_SCHEMA,
                 graph,
             })

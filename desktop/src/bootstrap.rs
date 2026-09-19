@@ -30,6 +30,7 @@ use crate::features::library::models::StreamKind;
 use crate::features::library::service::LibraryService;
 use crate::features::novel::service::NovelService;
 use crate::features::pipeline::analyzer::LlmAnalyzer;
+use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
@@ -452,6 +453,7 @@ fn manage_pipeline<R: Runtime>(
                 projects.clone(),
                 library.clone(),
                 browser,
+                CodexImageGenerator::new(container.settings_repository()),
             ))),
     );
 }

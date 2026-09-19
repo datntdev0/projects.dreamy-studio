@@ -1,4 +1,5 @@
 pub mod analyzer;
+pub mod codex_image;
 pub mod executor;
 pub mod job;
 pub mod jobs;

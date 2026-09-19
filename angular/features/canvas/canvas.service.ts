@@ -25,7 +25,7 @@ import { CANVAS_MEDIA_SCHEME, resultOfOutput } from './canvas.output';
 // prettier-ignore
 import { CanvasResourceService } from './canvas.resources.service';
 // prettier-ignore
-import { CanvasResourceIssue, clampValue, inputLinks, linkRejection, missingInputs, nextId, nodeDef, nodeOf, normalizeGraph, runOrder, unresolvedResources, widgetLabel } from './canvas.rules';
+import { CanvasResourceIssue, clampValue, inputLinks, linkRejection, missingInputs, nextId, nodeDef, nodeOf, normalizeGraph, producesMedia, runOrder, unresolvedResources, widgetLabel } from './canvas.rules';
 import {
   applyTask,
   beginRun,
@@ -636,7 +636,8 @@ export class CanvasService {
 
   private applyPipelineTask(projectId: number, task: PipelineTask): void {
     this.commit(projectId, (state) => applyTask(state, task));
-    if (task.status === 'completed') {
+    const graph = this.stateOf(projectId)?.graph;
+    if (task.status === 'completed' && graph && producesMedia(graph, task.chapterId)) {
       void this.fetchResult(projectId, task.chapterId);
     }
   }

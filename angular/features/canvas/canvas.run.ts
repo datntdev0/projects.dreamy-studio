@@ -1,7 +1,7 @@
 import { PipelineTask } from '../novel/novel.translation.models';
 import { clearedError, markDirty, patchNodes } from './canvas.edit';
 import { CanvasGraph, CanvasNode, CanvasResult, CanvasState } from './canvas.models';
-import { nodeOf, usesFlow } from './canvas.rules';
+import { nodeOf, usesFlow, usesRemote } from './canvas.rules';
 import { withNewVersion } from './canvas.versions';
 
 export interface RunFailure {
@@ -60,7 +60,7 @@ export function withPipeline(state: CanvasState, pipelineId: number): CanvasStat
 function afterRun(node: CanvasNode): Partial<CanvasNode> {
   const control = node.values['control_after_run'];
   const seed = Number(node.values['seed']);
-  if (node.type !== 't2i' || usesFlow(node) || control === 'fixed') {
+  if (node.type !== 't2i' || usesRemote(node) || control === 'fixed') {
     return {};
   }
   const next = control === 'increment' ? seed + 1 : Math.floor(Math.random() * MAX_RANDOM_SEED);

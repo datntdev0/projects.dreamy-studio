@@ -1,6 +1,7 @@
 import { CANVAS_NODE_DEFS, ENGINE_KEY, FLOW_ENGINE } from './canvas.defs';
 // prettier-ignore
 import { CanvasCondition, CanvasEndpoint, CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef, CanvasPendingLink, CanvasSlotDef, CanvasSocketType, CanvasValue, CanvasWidgetDef } from './canvas.models';
+import { CanvasEngineLabels, remoteEngineLabels } from './canvas.output';
 
 export interface CanvasMissingInput {
   node: string;
@@ -103,6 +104,14 @@ export function slotOptional(slot: CanvasSlotDef | undefined, node: CanvasNode):
 
 export function usesFlow(node: CanvasNode): boolean {
   return node.values[ENGINE_KEY] === FLOW_ENGINE;
+}
+
+export function engineLabelsOf(node: CanvasNode): CanvasEngineLabels | null {
+  return remoteEngineLabels(node.values[ENGINE_KEY]);
+}
+
+export function usesRemote(node: CanvasNode): boolean {
+  return engineLabelsOf(node) !== null;
 }
 
 export function formatValue(widget: CanvasWidgetDef, value: CanvasValue): string {

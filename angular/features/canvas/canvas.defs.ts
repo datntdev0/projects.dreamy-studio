@@ -9,12 +9,15 @@ interface NodeShape {
 
 export const ENGINE_KEY = 'engine';
 export const FLOW_ENGINE = 'google-flow';
+export const GPT_ENGINE = 'chatgpt';
 export const LOCAL_ENGINE = 'local';
 export const FLOW_SESSION_ID = 'google-flow';
 
 const NODE_WIDTH = 280;
 const IMAGE_LIMIT = 5;
 const ON_FLOW: CanvasCondition = { key: ENGINE_KEY, values: [FLOW_ENGINE] };
+const ON_GPT: CanvasCondition = { key: ENGINE_KEY, values: [GPT_ENGINE] };
+const ON_REMOTE: CanvasCondition = { key: ENGINE_KEY, values: [FLOW_ENGINE, GPT_ENGINE] };
 const ON_LOCAL: CanvasCondition = { key: ENGINE_KEY, values: [LOCAL_ENGINE] };
 
 function required(name: string, type: CanvasSocketType): CanvasSlotDef {
@@ -100,17 +103,18 @@ export const CANVAS_NODE_DEFS: CanvasNodeDef[] = [
   }),
   nodeDef('t2i', 'generate', {
     inputs: [
-      { ...required('model', 'MODEL'), optionalWhen: ON_FLOW },
+      { ...required('model', 'MODEL'), optionalWhen: ON_REMOTE },
       required('prompt', 'TEXT'),
       many('image', 'IMAGE', IMAGE_LIMIT),
     ],
     outputs: [required('image', 'IMAGE')],
     widgets: [
-      combo(ENGINE_KEY, [FLOW_ENGINE, LOCAL_ENGINE], FLOW_ENGINE),
+      combo(ENGINE_KEY, [FLOW_ENGINE, GPT_ENGINE, LOCAL_ENGINE], FLOW_ENGINE),
       ...visibleWhen(ON_FLOW, [
         combo('flowModel', ['nb-2.1', 'nb-pro', 'nb-2-lite'], 'nb-2.1'),
         combo('aspect', ['16:9', '4:3', '1:1', '3:4', '9:16'], '16:9'),
       ]),
+      ...visibleWhen(ON_GPT, [combo('gptAspect', ['1:1', '3:2', '2:3'], '1:1')]),
       ...visibleWhen(ON_LOCAL, [
         num('seed', 482117, { min: 0, max: 999999999, step: 1, precision: 0 }),
         combo('control_after_run', ['fixed', 'increment', 'randomize'], 'fixed'),

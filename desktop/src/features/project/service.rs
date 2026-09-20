@@ -21,6 +21,7 @@ use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
 use chrono::Utc;
 use rusqlite::TransactionBehavior;
+use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -95,6 +96,16 @@ impl ProjectWorkspace {
 
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+
+    pub fn project_dir(&self, id: i64) -> ProjectResult<PathBuf> {
+        self.with_project(id, |_, dir| Ok(dir.to_path_buf()))
+    }
+
+    pub fn media_file(&self, path: &Path) -> Option<PathBuf> {
+        let root = fs::canonicalize(self.dir.join(PROJECTS_DIR)).ok()?;
+        let file = fs::canonicalize(path).ok()?;
+        (file.starts_with(&root) && file.is_file()).then_some(file)
     }
 
     pub fn list(&self) -> ProjectResult<Vec<ProjectSummary>> {

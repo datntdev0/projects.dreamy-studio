@@ -1,5 +1,7 @@
 use crate::features::audiobook::models::Audiobook;
 use crate::features::audiobook::rules::audiobook_progress;
+use crate::features::character::models::CharacterBook;
+use crate::features::character::progress::character_progress;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::scripting::chapters::ProjectChapter;
 use crate::features::scripting::models::Script;
@@ -54,8 +56,9 @@ pub fn module_states(
     chapters: &[ProjectChapter],
     script: Option<&Script>,
     book: &Audiobook,
+    characters: &CharacterBook,
 ) -> Vec<ProjectModuleState> {
-    match script {
+    let mut states = match script {
         Some(script) => vec![
             script_progress(chapters, script),
             audiobook_progress(book, chapters, script),
@@ -64,5 +67,7 @@ pub fn module_states(
             ProjectModuleState::idle(SCRIPTING_MODULE, chapters.len()),
             ProjectModuleState::idle(AUDIOBOOK_MODULE, chapters.len()),
         ],
-    }
+    };
+    states.push(character_progress(characters));
+    states
 }

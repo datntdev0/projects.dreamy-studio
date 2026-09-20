@@ -1,7 +1,5 @@
 use crate::features::browser::image::FlowImageRequest;
 use crate::features::browser::image::FlowImageResult;
-use crate::features::browser::models::BrowserError;
-use crate::features::browser::models::BrowserErrorCode;
 use crate::features::browser::service::BrowserSessionService;
 use crate::features::canvas::files::CanvasFiles;
 use crate::features::canvas::models::CanvasLink;
@@ -9,8 +7,6 @@ use crate::features::canvas::models::CanvasNode;
 use crate::features::canvas::models::CanvasOutput;
 use crate::features::canvas::models::CanvasOutputMeta;
 use crate::features::canvas::models::CanvasRunParams;
-use crate::features::canvas::service::CanvasWorkspace;
-use crate::features::library::models::LibraryError;
 use crate::features::library::service::LibraryService;
 use crate::features::library::service::LibraryWorkspace;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
@@ -20,6 +16,15 @@ use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::jobs::audio::pipeline_error;
+use crate::features::pipeline::jobs::image::DEFAULT_FLOW_MODEL;
+use crate::features::pipeline::jobs::image::FlowSettings;
+use crate::features::pipeline::jobs::image::failure;
+use crate::features::pipeline::jobs::image::flow_request;
+use crate::features::pipeline::jobs::image::generate_codex;
+use crate::features::pipeline::jobs::image::generate_flow;
+use crate::features::pipeline::jobs::image::library_failure;
+use crate::features::pipeline::jobs::image::lock;
+use crate::features::pipeline::jobs::image::project_failure;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::PipelineError;
@@ -27,7 +32,6 @@ use crate::features::pipeline::models::PipelineErrorCode;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
-use crate::features::project::models::ProjectError;
 use crate::features::project::service::ProjectService;
 use crate::features::scripting::files::require_safe_id;
 use crate::features::workspace::session::WorkspaceSession;
@@ -38,7 +42,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Condvar;
 use std::sync::Mutex;
-use std::sync::MutexGuard;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -53,7 +56,6 @@ const CHATGPT_MODEL: &str = "gpt-image";
 const GPT_ASPECT_KEY: &str = "gptAspect";
 const DEFAULT_GPT_ASPECT: &str = "1:1";
 const FLOW_MODEL_KEY: &str = "flowModel";
-const DEFAULT_FLOW_MODEL: &str = "nb-2.1";
 const ASPECT_KEY: &str = "aspect";
 const DEFAULT_ASPECT: &str = "16:9";
 const PROMPT_TEXT_KEY: &str = "text";
@@ -72,7 +74,6 @@ const INPUT_NODES: [&str; 5] = [
     "model",
     "character",
 ];
-const FLOW_PROJECT_PREFIX: &str = "DreamyStudio - ";
 const WAIT_POLL: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -180,13 +181,6 @@ impl RunGraph {
     }
 }
 
-struct FlowSettings<'a> {
-    model: &'a str,
-    aspect: &'a str,
-    prompt: String,
-    images: Vec<PathBuf>,
-}
-
 pub struct CanvasJob {
     workspace_dir: PathBuf,
     project_id: i64,
@@ -249,29 +243,12 @@ impl CanvasJob {
             return Err(TaskOutcome::Cancelled);
         }
         let generated_at = Utc::now().timestamp_millis();
-        let request = FlowImageRequest {
-            project_name: format!("{FLOW_PROJECT_PREFIX}{}", self.project_id),
-            flow_project_id: self.files.read_flow_project().map_err(project_failure)?,
-            model: settings.model.to_string(),
-            aspect: settings.aspect.to_string(),
-            prompt: settings.prompt,
-            images: settings.images,
-            out: self
-                .files
-                .output_path(&node.id, generated_at)
-                .map_err(project_failure)?,
-        };
-        log.line(&format!(
-            "generating image on Google Flow with {} at {} and {} reference images",
-            request.model,
-            request.aspect,
-            request.images.len()
-        ));
-        let result = self
-            .browser
-            .generate_image(&request, progress, cancel)
-            .map_err(browser_failure)?;
-        self.remember_flow_project(&request, &result)?;
+        let out = self
+            .files
+            .output_path(&node.id, generated_at)
+            .map_err(project_failure)?;
+        let request = flow_request(&self.files, self.project_id, settings, out)?;
+        let result = generate_flow(&self.browser, &self.files, &request, log, progress, cancel)?;
         self.publish(
             node,
             &output_of(&request, result, generated_at),
@@ -300,16 +277,7 @@ impl CanvasJob {
                 .output_path(&node.id, generated_at)
                 .map_err(project_failure)?,
         };
-        log.line(&format!(
-            "generating image on ChatGPT through Codex CLI at {} and {} reference images",
-            request.aspect,
-            request.images.len()
-        ));
-        let result = self.codex.generate(&request, progress, cancel)?;
-        log.line(&format!(
-            "Codex thread {} replied: {}",
-            result.thread_id, result.message
-        ));
+        let result = generate_codex(&self.codex, &request, log, progress, cancel)?;
         self.publish(
             node,
             &chatgpt_output_of(&request, result, generated_at),
@@ -331,19 +299,6 @@ impl CanvasJob {
         log.line(&format!("saved {}", output.image));
         progress(100);
         Ok(())
-    }
-
-    fn remember_flow_project(
-        &self,
-        request: &FlowImageRequest,
-        result: &FlowImageResult,
-    ) -> Result<(), TaskOutcome> {
-        if request.flow_project_id.as_deref() == Some(result.flow_project_id.as_str()) {
-            return Ok(());
-        }
-        self.files
-            .write_flow_project(&result.flow_project_id)
-            .map_err(project_failure)
     }
 
     fn prompt_of(&self, node: &CanvasNode) -> Result<String, TaskOutcome> {
@@ -525,14 +480,14 @@ impl JobFactory for CanvasJobFactory {
         params: &serde_json::Value,
     ) -> PipelineResult<Box<dyn PipelineJob>> {
         let project_id = owner.require_project()?;
-        let canvas = CanvasWorkspace::new(self.projects.open(session).map_err(pipeline_error)?);
-        let project_dir = canvas.project_dir(project_id).map_err(pipeline_error)?;
+        let projects = self.projects.open(session).map_err(pipeline_error)?;
+        let project_dir = projects.project_dir(project_id).map_err(pipeline_error)?;
         let library = self
             .library
             .open(session)
             .map_err(|error| PipelineError::new(PipelineErrorCode::NoWorkspace, error.detail))?;
         Ok(Box::new(CanvasJob {
-            workspace_dir: canvas.dir().to_path_buf(),
+            workspace_dir: projects.dir().to_path_buf(),
             project_id,
             files: CanvasFiles::new(&project_dir),
             library,
@@ -611,30 +566,4 @@ fn resource_id(value: &str, source: &str) -> Option<i64> {
 fn label_of(node: &CanvasNode) -> &str {
     let title = node.title.trim();
     if title.is_empty() { &node.id } else { title }
-}
-
-fn failure(message: &str) -> TaskOutcome {
-    TaskOutcome::Failed(message.to_string())
-}
-
-fn browser_failure(error: BrowserError) -> TaskOutcome {
-    match error.code {
-        BrowserErrorCode::Cancelled => TaskOutcome::Cancelled,
-        _ => TaskOutcome::Failed(error.message),
-    }
-}
-
-fn project_failure(error: ProjectError) -> TaskOutcome {
-    TaskOutcome::Failed(error.detail)
-}
-
-fn library_failure(error: LibraryError) -> TaskOutcome {
-    TaskOutcome::Failed(error.detail)
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    match mutex.lock() {
-        Ok(guard) => guard,
-        Err(poisoned) => poisoned.into_inner(),
-    }
 }

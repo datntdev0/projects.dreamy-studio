@@ -3,6 +3,7 @@ pub mod audiobook;
 pub mod backend;
 pub mod browser;
 pub mod canvas;
+pub mod character;
 pub mod knowledge;
 pub mod library;
 pub mod novel;

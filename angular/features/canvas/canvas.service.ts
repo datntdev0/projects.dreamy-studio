@@ -524,7 +524,7 @@ export class CanvasService {
       return;
     }
     const flow = flowTasks(queued, tasks);
-    if (flow.length > 0 && !(await this.flowConnected())) {
+    if (flow.length > 0 && !(await this.browserSessions.isConnected(FLOW_SESSION_ID))) {
       this.rejectFlow(projectId, { ...state, graph }, flow);
       return;
     }
@@ -539,12 +539,6 @@ export class CanvasService {
       .filter((issue) => !inputs.some((failure) => failure.node === issue.node))
       .map(this.resourceFailureOf.bind(this));
     return [...inputs, ...resources];
-  }
-
-  private async flowConnected(): Promise<boolean> {
-    await this.browserSessions.load();
-    const session = this.browserSessions.sessions().find((item) => item.id === FLOW_SESSION_ID);
-    return session?.status === 'signedIn' && session.runtime.state === 'installed';
   }
 
   private rejectFlow(projectId: number, state: CanvasState, nodes: string[]): void {

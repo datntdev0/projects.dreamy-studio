@@ -47,6 +47,7 @@ export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
   audio: { icon: 'mic', size: 18, labelKey: 'pipeline.kind.audio' },
   render: { icon: 'film', size: 15, labelKey: 'pipeline.kind.render' },
   canvas: { icon: 'nodes', size: 16, labelKey: 'pipeline.kind.canvas' },
+  character: { icon: 'user', size: 16, labelKey: 'pipeline.kind.character' },
 };
 
 export const PIPELINE_FALLBACK_ICON = 'activity';

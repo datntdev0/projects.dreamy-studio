@@ -1,0 +1,90 @@
+@if (state() && book(); as book) {
+<ds-dialog
+  size="large"
+  [title]="'character.template.title' | t"
+  [eyebrow]="'project.module.character' | t"
+  [closeLabel]="'character.dialog.close' | t"
+  data-testid="cr-template-modal"
+  (closed)="close()"
+>
+  @if (character(); as character) {
+  <div class="cr-tpl-g" data-testid="cr-tpl-fields">
+    <div class="field">
+      <label for="cr-tpl-char">{{ 'character.template.character' | t }}</label>
+      <select
+        id="cr-tpl-char"
+        class="select"
+        data-testid="cr-tpl-char"
+        (change)="pickCharacter($event)"
+      >
+        @for (item of book.characters; track item.id) {
+        <option [value]="item.id" [selected]="item.id === character.id">{{ item.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="cr-tpl-outfit">{{ 'character.template.outfit' | t }}</label>
+      <select
+        id="cr-tpl-outfit"
+        class="select"
+        data-testid="cr-tpl-outfit"
+        (change)="pickOutfit($event)"
+      >
+        @for (item of character.outfits; track item.id) {
+        <option [value]="item.id" [selected]="item.id === outfit()?.id">
+          {{ outfitLabel(item) }}
+        </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="cr-tpl-style">{{ 'character.template.style' | t }}</label>
+      <select
+        id="cr-tpl-style"
+        class="select"
+        data-testid="cr-tpl-style"
+        (change)="pickStyle($event)"
+      >
+        @for (item of styles; track item.id) {
+        <option [value]="item.id" [selected]="item.id === style()">{{ item.labelKey | t }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  <div class="field" data-testid="cr-tpl-result">
+    <div class="cr-field-h">
+      <label for="cr-tpl-text">{{ 'character.template.prompt' | t }}</label>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-sm" data-testid="cr-tpl-gen-btn" (click)="generate()">
+        <ds-icon name="spark" [size]="14" />
+        {{ 'character.template.generate' | t }}
+      </button>
+    </div>
+    <textarea
+      id="cr-tpl-text"
+      class="textarea cr-ta"
+      rows="8"
+      data-testid="cr-tpl-text"
+      [value]="text()"
+      [attr.placeholder]="'character.template.hint' | t"
+      (input)="edit($event)"
+    ></textarea>
+  </div>
+  } @else {
+  <p class="t-sm t-mute" data-testid="cr-tpl-empty">{{ 'character.template.empty' | t }}</p>
+  }
+  <ds-button dialogFoot data-testid="cr-tpl-close-btn" (pressed)="close()">
+    {{ 'character.dialog.close' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    data-testid="cr-tpl-copy-btn"
+    [disabled]="!text().trim()"
+    (pressed)="copy()"
+  >
+    <ds-icon name="copy" [size]="14" />
+    {{ 'character.prompt.copy' | t }}
+  </ds-button>
+</ds-dialog>
+}

@@ -3,6 +3,11 @@ import { Title } from '@angular/platform-browser';
 import { AudiobookFlagDialog } from '@features/audiobook/components/flag.dialog';
 import { AudiobookGenerateDialog } from '@features/audiobook/components/generate.dialog';
 import { CanvasPreviewDialog } from '@features/canvas/components/preview.dialog';
+import { CharacterGenerateDialog } from '@features/character/components/generate.dialog';
+import { CharacterImportDialog } from '@features/character/components/import.dialog';
+import { CharacterLibraryDialog } from '@features/character/components/library.dialog';
+import { CharacterPreviewDialog } from '@features/character/components/preview.dialog';
+import { CharacterTemplateDialog } from '@features/character/components/template.dialog';
 import { LibraryCollectionDialog } from '@features/library/components/collection.dialog';
 import { LibraryImagePreviewDialog } from '@features/library/components/image-preview.dialog';
 import { LibraryPromptPreviewDialog } from '@features/library/components/prompt-preview.dialog';
@@ -45,6 +50,11 @@ const APP_TITLE = 'Dreamy Studio';
     NovelTranslationRunDialog,
     NovelKnowledgeEditDialog,
     ProjectCreateDialog,
+    CharacterGenerateDialog,
+    CharacterImportDialog,
+    CharacterLibraryDialog,
+    CharacterPreviewDialog,
+    CharacterTemplateDialog,
     ScriptingResetDialog,
     ScriptingDefaultDialog,
     AudiobookGenerateDialog,

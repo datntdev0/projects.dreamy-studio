@@ -77,7 +77,7 @@ export interface ProjectTotals {
 }
 
 export type ProjectModuleId =
-  'scripting' | 'character' | 'world' | 'storyboard' | 'audiobook' | 'canvas' | 'video';
+  'character' | 'scripting' | 'world' | 'storyboard' | 'audiobook' | 'canvas' | 'video';
 
 export type ProjectModuleStage = 'pre' | 'prod' | 'post';
 

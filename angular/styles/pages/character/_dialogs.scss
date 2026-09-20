@@ -1,0 +1,121 @@
+app-character-generate-dialog,
+app-character-import-dialog,
+app-character-library-dialog,
+app-character-preview-dialog {
+  display: contents;
+}
+
+.cr-gen-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+}
+.cr-gen-row .t-sm {
+  margin-left: auto;
+}
+.cr-gen-row.is-skip {
+  opacity: 0.55;
+}
+
+.cr-lib {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: var(--sp-md);
+  max-height: 320px;
+  overflow: auto;
+}
+.cr-lib-i {
+  display: grid;
+  gap: var(--sp-xs);
+  min-width: 0;
+  padding: var(--sp-xs);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.cr-lib-i:hover {
+  border-color: var(--hairline-strong);
+}
+.cr-lib-i.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.cr-lib-th {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--r-xs);
+  background: var(--canvas-soft);
+}
+.cr-lib-i .ellip {
+  max-width: none;
+}
+
+.cr-zoom {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--canvas-soft);
+}
+
+.check.pj-chk-row.cr-imp-row {
+  align-items: flex-start;
+  padding: var(--sp-sm) var(--sp-md);
+}
+.check.pj-chk-row.cr-imp-row input {
+  margin-top: 3px;
+}
+.cr-imp-b {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.cr-imp-row .cr-imp-b .t-sm {
+  margin-left: 0;
+  max-width: none;
+  text-align: left;
+  white-space: normal;
+}
+.cr-imp-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-xs);
+}
+.cr-imp-looks {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px var(--sp-sm);
+  margin: 2px 0 0;
+  font-size: 12.5px;
+}
+.cr-imp-looks dt {
+  color: var(--mute);
+}
+.cr-imp-looks dd {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.cr-imp-q {
+  color: var(--body);
+  font-style: italic;
+}
+
+.cr-tpl-g {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-md);
+}
+.cr-tpl-g .select {
+  width: 100%;
+}

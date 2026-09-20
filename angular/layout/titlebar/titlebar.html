@@ -89,6 +89,68 @@
         </div>
         }
       </span>
+      <span class="tb-menu-host" data-testid="titlebar-menu-project-host">
+        <button
+          type="button"
+          class="tb-mi"
+          [class.is-open]="projectOpen()"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="projectOpen()"
+          data-testid="titlebar-menu-project"
+          (click)="toggleProjectMenu($event)"
+        >
+          {{ "main.menu.project" | t }}
+        </button>
+        @if (projectOpen()) {
+        <div class="menu tb-dropdown" role="menu" data-testid="titlebar-project-menu">
+          @if (activeProject(); as project) {
+          <div
+            class="menu-row has-sub"
+            role="menuitem"
+            aria-haspopup="menu"
+            tabindex="0"
+            data-testid="titlebar-project-characters"
+            (click)="$event.stopPropagation()"
+            (keydown.enter)="$event.stopPropagation()"
+          >
+            <ds-icon name="user" [size]="16" />
+            <span>{{ "main.menu.projectMenu.characters" | t }}</span>
+            <ds-icon class="menu-end" name="chev-r" [size]="14" />
+            <div class="menu menu-sub" role="menu" data-testid="titlebar-project-characters-menu">
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!canImport()"
+                [class.is-disabled]="!canImport()"
+                [attr.title]="canImport() ? null : ('main.menu.projectMenu.noKnowledge' | t)"
+                data-testid="titlebar-project-import-kb"
+                (click)="importCharacters(project.id)"
+              >
+                <span>{{ "main.menu.projectMenu.importKb" | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!hasCharacters()"
+                [class.is-disabled]="!hasCharacters()"
+                data-testid="titlebar-project-generate-prompt"
+                (click)="openGeneratePrompt(project.id)"
+              >
+                <span>{{ "main.menu.projectMenu.generatePrompt" | t }}</span>
+              </button>
+            </div>
+          </div>
+          } @else {
+          <div class="menu-row is-disabled" role="menuitem" data-testid="titlebar-project-none">
+            <ds-icon name="info" [size]="16" />
+            <span>{{ "main.menu.projectMenu.none" | t }}</span>
+          </div>
+          }
+        </div>
+        }
+      </span>
       <button type="button" class="tb-mi" data-testid="titlebar-menu-help">
         {{ "main.menu.help" | t }}
       </button>

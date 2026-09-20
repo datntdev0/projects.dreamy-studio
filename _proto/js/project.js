@@ -397,5 +397,17 @@
     if (e.key === "Delete" && A.S.active === "projects" && !e.target.matches?.("input,textarea,select") && !A.$("#layer .modal") && selIds().length) A.ACT["pj-del"]({ dataset: {} });
   });
 
+  function activeProject() {
+    const m = /^(?:project|pmod):([^:]+)/.exec(String(A.S.active || ""));
+    return m ? byId(m[1]) : null;
+  }
+  PJ.modMenus = PJ.modMenus || {};
+  PJ.menu = () => {
+    const p = activeProject();
+    if (!p) return [{ label: "Open a project first", icon: "info", disabled: true }];
+    const items = p.modules.filter((m) => PJ.modMenus[m]).map((m) => PJ.modMenus[m](p));
+    return items.length ? items : [{ label: "No project actions", icon: "info", disabled: true }];
+  };
+
   PJ.api = { byId, ui, refresh, openProject, srcLabel, rangeLabel, tpl, bgOf, statusBadge, stateBadge, selIds, novelOf, catalog };
 })();

@@ -3,8 +3,8 @@ window.PJ = (function () {
   const pad = (n, w = 2) => String(n).padStart(w, "0");
 
   const MODULES = {
-    scripting: { stage: "pre", label: "Scripting", icon: "pen", blurb: "Narration script and scene script." },
     character: { stage: "pre", label: "Character", icon: "user", blurb: "Image references for characters." },
+    scripting: { stage: "pre", label: "Scripting", icon: "pen", blurb: "Narration script and scene script." },
     world: { stage: "pre", label: "World", icon: "cube", blurb: "Three-dimensional world with clays models." },
     storyboard: { stage: "pre", label: "Storyboard", icon: "frames", blurb: "Split scenes and draw frames." },
     audiobook: { stage: "prod", label: "Audiobook", icon: "mic", blurb: "Generate audio from the locked script." },
@@ -14,8 +14,8 @@ window.PJ = (function () {
   const STAGES = [["pre", "Pre-Production"], ["prod", "Production"], ["post", "Post-Production"]];
   const TEMPLATES = {
     audiobook: { label: "Audiobook", icon: "mic", blurb: "Turn chapters into audio with a narrator.", modules: ["scripting", "audiobook"] },
-    "audiobook-video": { label: "Illustrated audiobook", icon: "film", blurb: "Audiobook with synchronized illustrations, assembled into a video.", modules: ["scripting", "character", "storyboard", "audiobook", "canvas", "video"] },
-    filmseries: { label: "Filmseries", icon: "frames", blurb: "Assemble a multi-episode film from the script, characters and world.", modules: ["scripting", "character", "world", "storyboard", "canvas", "video"] },
+    "audiobook-video": { label: "Illustrated audiobook", icon: "film", blurb: "Audiobook with synchronized illustrations, assembled into a video.", modules: ["character", "scripting", "storyboard", "audiobook", "canvas", "video"] },
+    filmseries: { label: "Filmseries", icon: "frames", blurb: "Assemble a multi-episode film from the script, characters and world.", modules: ["character", "scripting", "world", "storyboard", "canvas", "video"] },
     blank: { label: "Empty project", icon: "folder", blurb: "Choose the modules you need yourself.", modules: [] },
   };
   const MOD_STATE = { idle: ["Not started", ""], doing: ["In progress", "badge-running"], done: ["Done", "badge-success"], stale: ["Needs review", "badge-warning"] };
@@ -71,7 +71,7 @@ window.PJ = (function () {
       P("PRJ-0001", "Harrowmere — Audiobook", {
         template: "audiobook-video", desc: "Illustrated audiobook for the first 12 chapters of The Lantern Keeper of Harrowmere, published to the main channel.",
         novel: "NOV-0001", src: { kind: "translation", lang: "VI" }, range: [1, 12], staleCh: [3, 5],
-        modules: ["scripting", "character", "storyboard", "audiobook", "canvas", "video"],
+        modules: ["character", "scripting", "storyboard", "audiobook", "canvas", "video"],
         prog: {
           scripting: prog("doing", 11, 12, "11/12 chapters locked · chapter 3 needs review"), character: prog("done", 4, 4, "4 characters"), storyboard: prog("doing", 5, 12, "5/12 chapters"),
           audiobook: prog("stale", 8, 12, "8/12 chapters · 2 need review"), canvas: prog("idle", 0, 0, ""), video: prog("doing", 0, 1, "1 timeline · 2 exports"),
@@ -93,8 +93,8 @@ window.PJ = (function () {
       }),
       P("PRJ-0003", "Harrowmere — Phim", {
         template: "filmseries", desc: "Season 1: episode 1 built from chapters 1–2, episode 2 from chapter 3.", novel: "NOV-0001", src: { kind: "translation", lang: "VI" }, range: [1, 3],
-        modules: ["scripting", "character", "world", "storyboard", "canvas", "video"],
-        prog: { scripting: prog("doing", 0, 2, "0/2 episodes locked · episode 1 in writing"), character: prog("doing", 1, 3, "1/3 characters"), world: prog("idle", 0, 0, ""), storyboard: prog("idle", 0, 0, ""), canvas: prog("idle", 0, 0, ""), video: prog("idle", 0, 0, "") },
+        modules: ["character", "scripting", "world", "storyboard", "canvas", "video"],
+        prog: { character: prog("doing", 1, 3, "1/3 characters"), scripting: prog("doing", 0, 2, "0/2 episodes locked · episode 1 in writing"), world: prog("idle", 0, 0, ""), storyboard: prog("idle", 0, 0, ""), canvas: prog("idle", 0, 0, ""), video: prog("idle", 0, 0, "") },
         attention: [{ level: "info", module: "world", text: "No world model yet. It must be set up before storyboarding." }],
         activity: [[day(4, "17:20"), "Built the episode 1 scene list from the Knowledgebase"], [day(8, "21:00"), "Created the project from the Filmseries template"]],
         created: day(8, "21:00"), updated: day(4, "17:20"), opened: day(4, "17:25"),
@@ -116,7 +116,7 @@ window.PJ = (function () {
       }),
       P("PRJ-0006", "Ash Under the Sea — Old version", {
         template: "filmseries", desc: "The first cut, kept for reference.", novel: "NOV-0002", src: { kind: "original", lang: "EN" }, range: [1, 2], archived: true,
-        modules: ["scripting", "character"],
+        modules: ["character", "scripting"],
         prog: { scripting: prog("done", 2, 2, "2/2 chapters"), character: prog("doing", 2, 5, "2/5 characters") },
         activity: [[day(40, "10:00"), "Archived the project"]],
         created: day(60, "12:00"), updated: day(40, "10:00"), opened: day(40, "10:00"),

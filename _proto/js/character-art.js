@@ -4,24 +4,38 @@
   const { esc } = window.DSApp;
 
   const test = (re, s) => re.test(String(s || ""));
-  const skinOf = (v) => (test(/nhợt|trắng|tái|pale/i, v) ? "#e8d3c4" : test(/sạm|ngăm|rám|nâu|weather|tan/i, v) ? "#b98a68" : "#d6b399");
-  const hairOf = (v) => (test(/bạc|xám|grey|gray|silver/i, v) ? "#b9bcc4" : test(/đen|black|dark/i, v) ? "#1f1c20" : test(/nâu|brown/i, v) ? "#5a3c2b" : test(/vàng|blond/i, v) ? "#c9a24b" : test(/đỏ|red/i, v) ? "#8c3b2a" : "#3b2f2a");
-  const hairKind = (v) => (test(/trùm|khăn|hood|scarf/i, v) ? "cover" : test(/búi|bun/i, v) ? "bun" : test(/dài|long/i, v) ? "long" : "short");
-  const buildOf = (v) => (test(/gầy|mảnh|thin|slim|lean|wiry/i, v) ? 0.82 : test(/đậm|khỏe|vạm|broad|stocky/i, v) ? 1.18 : 1);
-  const heightOf = (v) => (test(/nhỏ|còng|small|stooped/i, v) ? 0.92 : test(/cao|tall/i, v) ? 1.04 : 1);
+  const COLORS = [
+    ["midnight blue", "#1f3b4d"], ["sea-teal", "#2f5d62"], ["teal", "#2f5d62"], ["navy", "#24344d"], ["blue", "#3d5a80"],
+    ["wine red", "#7d2a3a"], ["red", "#8c3b2a"], ["sun gold", "#d9a441"], ["gold", "#d9a441"], ["brass", "#d9a441"],
+    ["leather brown", "#6b4f3a"], ["earth brown", "#7a5a40"], ["brown", "#6b4f3a"], ["parchment beige", "#c2b08a"], ["beige", "#b9a98a"],
+    ["cream", "#d8c9a8"], ["white", "#f2f2ee"], ["smoke grey", "#6b6f75"], ["dark grey", "#5f646c"], ["charcoal", "#33373e"],
+    ["grey", "#8a8f98"], ["black", "#1d1b24"], ["green", "#4a6b4f"],
+  ];
+  const NEUTRAL = ["#8a8f98", "#3a3f47", "#b9a98a"];
+  function colorsOf(text) {
+    const low = String(text || "").toLowerCase();
+    const hits = COLORS.map(([w, c]) => [low.search(new RegExp(`\\b${w}\\b`)), w, c]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]);
+    const picked = hits.filter(([i, w]) => !hits.some(([j, v]) => v !== w && v.includes(w) && j <= i && i < j + v.length)).map(([, , c]) => c);
+    return [...new Set([...picked, ...NEUTRAL])].slice(0, 3);
+  }
+  const skinOf = (v) => (test(/pale/i, v) ? "#e8d3c4" : test(/weather|tan|brown skin/i, v) ? "#b98a68" : "#d6b399");
+  const hairOf = (v) => (test(/(grey|gray|silver)[^,]*hair/i, v) ? "#b9bcc4" : test(/(black|dark)[^,]*hair/i, v) ? "#1f1c20" : test(/brown[^,]*hair/i, v) ? "#5a3c2b" : test(/blond/i, v) ? "#c9a24b" : test(/red[^,]*hair/i, v) ? "#8c3b2a" : "#3b2f2a");
+  const hairKind = (v) => (test(/hood|scarf/i, v) ? "cover" : test(/bun/i, v) ? "bun" : test(/long[^,]*hair/i, v) ? "long" : "short");
+  const buildOf = (v) => (test(/thin|slim|slender|lean|wiry/i, v) ? 0.82 : test(/broad|stocky|heavy-set/i, v) ? 1.18 : 1);
+  const heightOf = (v) => (test(/small|stooped|short/i, v) ? 0.92 : test(/tall/i, v) ? 1.04 : 1);
 
   function inner(e, o, view, seed) {
-    const P = e.profile;
-    const skin = skinOf(P.skin.v);
-    const hair = hairOf(P.hair.v);
-    const hk = hairKind(P.hair.v);
-    const w = buildOf(P.build.v);
-    const hs = heightOf(P.build.v);
-    const [c0, c1, c2] = o.palette.map((x) => x.c);
-    const g = `${o.garment.v} ${o.garment.en}`;
-    const long = !o.base && test(/choàng|khoác|coat|cloak|robe|áo dài|gown/i, g);
-    const hood = test(/mũ trùm|hood/i, g);
-    const props = o.base ? "" : `${o.props.v} ${o.props.en}`;
+    const look = e.look;
+    const g = o.desc;
+    const skin = skinOf(look);
+    const hair = hairOf(look);
+    const hk = hairKind(look);
+    const w = buildOf(look);
+    const hs = heightOf(look);
+    const [c0, c1, c2] = o.base ? ["#f2f2ee", "#f2f2ee", "#f2f2ee"] : colorsOf(g);
+    const long = !o.base && test(/coat|cloak|robe|gown|dress/i, g);
+    const hood = test(/hood/i, g);
+    const props = o.base ? "" : g;
     const t = view === "side" ? 1 : view === "tq" ? 0.5 : 0;
     const back = view === "back";
     const cx = 60 + (seed % 3) - 1;
@@ -60,10 +74,10 @@
         : `<circle cx="${hx - 4.5}" cy="${hy + 1}" r="1.3" fill="#2a2226"/><circle cx="${hx + 4.5}" cy="${hy + 1}" r="1.3" fill="#2a2226"/><path d="M${hx - 3} ${hy + 8} L${hx + 3} ${hy + 8}" stroke="#2a2226" stroke-width="1"/>`;
     let prop = "";
     if (!back) {
-      if (test(/sổ|ledger|book/i, props)) prop = `<rect x="${cx - 8 + t * 6}" y="${top + 50}" width="16" height="13" rx="1.5" fill="${c2}" stroke="#1a1719" stroke-width=".8"/><path d="M${cx - 8 + t * 6} ${top + 56} h16" stroke="#1a1719" stroke-width=".6"/>`;
-      else if (test(/đèn|lantern|lamp/i, props)) prop = `<path d="M${cx + half + 3 - t * 8} ${top + 90} v-6" stroke="${c2}" stroke-width="1.2"/><rect x="${cx + half - 1 - t * 8}" y="${top + 94}" width="9" height="13" rx="2" fill="${c2}"/><rect x="${cx + half + 1 - t * 8}" y="${top + 97}" width="5" height="7" rx="1" fill="#fff6d6" opacity=".9"/>`;
-      else if (test(/trà|tea|ấm/i, props)) prop = `<rect x="${cx + half - 2 - t * 8}" y="${top + 94}" width="10" height="8" rx="3" fill="${c2}"/><path d="M${cx + half + 8 - t * 8} ${top + 96} q4 1 0 4" stroke="${c2}" fill="none"/>`;
-      else if (test(/trâm|brooch|sun/i, props)) prop = `<circle cx="${cx - 6}" cy="${top + 46}" r="3" fill="${c2}"/>`;
+      if (test(/ledger|book/i, props)) prop = `<rect x="${cx - 8 + t * 6}" y="${top + 50}" width="16" height="13" rx="1.5" fill="${c2}" stroke="#1a1719" stroke-width=".8"/><path d="M${cx - 8 + t * 6} ${top + 56} h16" stroke="#1a1719" stroke-width=".6"/>`;
+      else if (test(/lantern|lamp/i, props)) prop = `<path d="M${cx + half + 3 - t * 8} ${top + 90} v-6" stroke="${c2}" stroke-width="1.2"/><rect x="${cx + half - 1 - t * 8}" y="${top + 94}" width="9" height="13" rx="2" fill="${c2}"/><rect x="${cx + half + 1 - t * 8}" y="${top + 97}" width="5" height="7" rx="1" fill="#fff6d6" opacity=".9"/>`;
+      else if (test(/tea/i, props)) prop = `<rect x="${cx + half - 2 - t * 8}" y="${top + 94}" width="10" height="8" rx="3" fill="${c2}"/><path d="M${cx + half + 8 - t * 8} ${top + 96} q4 1 0 4" stroke="${c2}" fill="none"/>`;
+      else if (test(/brooch|sunburst/i, props)) prop = `<circle cx="${cx - 6}" cy="${top + 46}" r="3" fill="${c2}"/>`;
     }
     const shadow = `<ellipse cx="${cx}" cy="190" rx="${26 * w}" ry="3.5" fill="#000" opacity=".16"/>`;
     return `${shadow}${legs}${arms}${torso}${seam}${belt}${prop}${neck}${tail}${head}${hairCap}${bun}${cover}${face}`;

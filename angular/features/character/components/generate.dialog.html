@@ -1,0 +1,42 @@
+@if (state()) {
+<ds-dialog
+  [title]="'character.generate.title' | t"
+  [eyebrow]="'project.module.character' | t"
+  [closeLabel]="'character.dialog.close' | t"
+  data-testid="cr-gen-modal"
+  (closed)="close()"
+>
+  <div class="pj-chk-list" data-testid="cr-gen-list">
+    @for (target of targets(); track target.outfitId) {
+    <div
+      class="pj-chk-row cr-gen-row"
+      [class.is-skip]="!hasPrompt(target.outfit)"
+      [attr.data-testid]="'cr-gen-item-' + target.outfitId"
+    >
+      <span>
+        {{ target.character.name }} · {{ target.outfit.base ? ('character.base.title' | t) :
+        target.outfit.name }}
+      </span>
+      <span class="t-sm t-mute">
+        @if (!hasPrompt(target.outfit)) { {{ 'character.generate.skip' | t }} } @else if
+        (hasSheet(target.outfit)) { {{ 'character.generate.replace' | t }} } @else { {{
+        'character.generate.new' | t }} }
+      </span>
+    </div>
+    }
+  </div>
+  <ds-button dialogFoot data-testid="cr-gen-cancel-btn" (pressed)="close()">
+    {{ 'common.cancel' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    data-testid="cr-gen-go-btn"
+    [disabled]="ready().length === 0"
+    (pressed)="confirm()"
+  >
+    <ds-icon name="spark" [size]="14" />
+    {{ 'character.generate.go' | t: { n: ready().length } }}
+  </ds-button>
+</ds-dialog>
+}

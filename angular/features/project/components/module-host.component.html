@@ -1,4 +1,6 @@
-@if (moduleId() === 'scripting') {
+@if (moduleId() === 'character') {
+  <app-character [projectId]="projectId()" />
+} @else if (moduleId() === 'scripting') {
   <app-scripting [projectId]="projectId()" />
 } @else if (moduleId() === 'audiobook') {
   <app-audiobook [projectId]="projectId()" />

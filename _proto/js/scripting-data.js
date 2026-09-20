@@ -114,7 +114,9 @@ window.SC = (function () {
   };
   const narrOnly = () => [{ id: "narr", name: "Narrator", kind: "narrator", c: -1 }];
   function syncCast(p, s) {
-    s.cast = [...(s.cfg.preset === "audiobook" ? narrOnly() : []), ...kbCast(p), ...(s.extraCast || [])];
+    const names = s.names || {};
+    const kb = kbCast(p).map((x) => (names[x.id] ? { ...x, name: names[x.id] } : x));
+    s.cast = [...(s.cfg.preset === "audiobook" ? narrOnly() : []), ...kb, ...(s.extraCast || [])];
   }
   const aiAudio = (s, unit, paras) => draftAudio(s, unit, paras, { split: true });
   const aiFilm = (s, p, u) => {

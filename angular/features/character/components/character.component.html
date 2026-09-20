@@ -1,0 +1,88 @@
+@if (ctx(); as c) {
+  <div class="nv" data-testid="cr-root">
+    <div class="nv-bar" data-testid="character-bar">
+      <div class="nv-bar-l" data-testid="character-bar-left">
+        <button type="button" class="btn btn-sm" data-testid="cr-back-btn" (click)="back()">
+          <ds-icon name="arrow-left" [size]="16" />
+          {{ project()?.name }}
+        </button>
+        <span class="nv-ttl" data-testid="character-title">
+          <ds-icon name="user" [size]="18" />
+          <span class="t-ink">{{ moduleLabel | t }}</span>
+        </span>
+      </div>
+      <span class="spacer"></span>
+      <div class="nv-bar-r" data-testid="character-bar-right">
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [disabled]="ready().length === 0"
+          data-testid="cr-gen-missing-btn"
+          (click)="generateMissing()"
+        >
+          <ds-icon name="image" [size]="14" />
+          @if (ready().length > 0) {
+            {{ 'character.bar.generateMissing' | t: { n: ready().length } }}
+          } @else if (c.missing.length > 0) {
+            {{ 'character.bar.needPrompt' | t: { n: c.missing.length } }}
+          } @else {
+            {{ 'character.bar.allReady' | t }}
+          }
+        </button>
+      </div>
+    </div>
+    <div class="nv-body" data-testid="character-body">
+      @if (c.character; as character) {
+        <app-character-rail [ctx]="c" />
+        <div class="sc-main" data-testid="cr-main">
+          <div class="sc-scroll" data-testid="cr-scroll">
+            <div class="cr-page" data-testid="cr-sheets">
+              @for (outfit of character.outfits; track outfit.id) {
+                <app-character-outfit [ctx]="c" [character]="character" [outfit]="outfit" />
+              }
+              <button
+                type="button"
+                class="cr-add-o"
+                data-testid="cr-outfit-add-btn"
+                (click)="addOutfit(c)"
+              >
+                <ds-icon name="plus" [size]="16" />
+                <span>{{ 'character.outfit.add' | t }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="empty" data-testid="cr-empty">
+          <div class="empty-inner">
+            <div class="illus"></div>
+            <h3 class="t-display-xs">{{ 'character.empty.title' | t }}</h3>
+            <p class="t-sm t-mute">{{ 'character.empty.text' | t }}</p>
+            <div class="empty-act">
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-testid="cr-empty-add-btn"
+                (click)="addCharacter()"
+              >
+                <ds-icon name="plus" [size]="14" />
+                {{ 'character.add' | t }}
+              </button>
+              @if (c.candidates.length > 0) {
+                <button
+                  type="button"
+                  class="btn"
+                  data-testid="cr-empty-import-btn"
+                  (click)="importKb()"
+                >
+                  <ds-icon name="graph" [size]="14" />
+                  {{ 'character.import.menu' | t }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}

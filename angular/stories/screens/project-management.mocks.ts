@@ -7,6 +7,7 @@ import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { audiobookHandlers } from './audiobook.mocks';
 import { CanvasVariant } from './canvas.fixtures';
 import { canvasHandlers } from './canvas.mocks';
+import { characterHandlers } from './character.mocks';
 import { knowledgeScreenHandlers } from './novel-knowledge.mocks';
 // prettier-ignore
 import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor, projectModuleStatesFor } from './project-management.fixtures';
@@ -23,7 +24,7 @@ const SHELL_HANDLERS: IpcHandlers = {
   library_summary: () => ({ assets: NO_ASSETS, unfiled: NO_ASSETS }),
 };
 
-export type ProjectModuleMock = 'scripting' | 'audiobook' | 'canvas';
+export type ProjectModuleMock = 'character' | 'scripting' | 'audiobook' | 'canvas';
 
 export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook', 'canvas'];
 
@@ -94,6 +95,7 @@ function moduleHandlers(
   return {
     ...scripted,
     ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
+    ...(modules.includes('character') ? characterHandlers(fallback) : {}),
   };
 }
 

@@ -1,0 +1,46 @@
+@if (state()) {
+<ds-dialog
+  size="large"
+  [title]="'character.library.title' | t"
+  [eyebrow]="'project.module.character' | t"
+  [closeLabel]="'character.dialog.close' | t"
+  data-testid="cr-lib-modal"
+  (closed)="close()"
+>
+  <p class="t-sm t-mute">{{ 'character.library.hint' | t }}</p>
+  <div class="cr-lib" data-testid="cr-lib-grid">
+    @for (image of items(); track image.id) {
+    <button
+      type="button"
+      class="cr-lib-i"
+      [class.is-on]="picked() === image.id"
+      [attr.aria-pressed]="picked() === image.id"
+      [attr.data-testid]="'cr-lib-' + image.id"
+      (click)="pick(image)"
+    >
+      @if (images.thumb(image.id); as src) {
+      <img class="cr-lib-th" alt="" [src]="src" />
+      } @else {
+      <span class="cr-lib-th"></span>
+      }
+      <span class="t-sm ellip">{{ image.name }}</span>
+    </button>
+    } @empty {
+    <p class="t-sm t-mute" data-testid="cr-lib-empty">{{ 'character.library.empty' | t }}</p>
+    }
+  </div>
+  <ds-button dialogFoot data-testid="cr-lib-cancel-btn" (pressed)="close()">
+    {{ 'common.cancel' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    data-testid="cr-lib-ok-btn"
+    [disabled]="picked() === null"
+    (pressed)="confirm()"
+  >
+    <ds-icon name="check" [size]="14" />
+    {{ 'character.library.go' | t }}
+  </ds-button>
+</ds-dialog>
+}

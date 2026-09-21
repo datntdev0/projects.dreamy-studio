@@ -3,7 +3,9 @@ import { Theme } from '@shared/theme/theme.models';
 
 import { BackendDownload } from './backend.models';
 
-export type SettingsSectionId = 'general' | 'llm' | 'backend' | 'remote' | 'cloud';
+export type SettingsSectionId = 'general' | 'llm' | 'backend' | 'remote' | 'cloud' | 'artStyles';
+
+export type SettingsScope = 'app' | 'workspace';
 
 export type SettingsFolderTarget = 'workspace' | 'appData';
 
@@ -11,6 +13,12 @@ export interface SettingsSection {
   id: SettingsSectionId;
   icon: string;
   labelKey: LanguageKey;
+  scope: SettingsScope;
+}
+
+export interface SettingsSectionGroup {
+  scope: SettingsScope;
+  sections: SettingsSection[];
 }
 
 export const MAX_PIPELINES_LIMIT = 5;

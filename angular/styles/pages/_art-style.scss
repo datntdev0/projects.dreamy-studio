@@ -1,0 +1,243 @@
+.settings-group {
+  display: grid;
+  gap: 2px;
+}
+.settings-group + .settings-group {
+  margin-top: var(--sp-md);
+  padding-top: var(--sp-md);
+  border-top: 1px solid var(--hairline);
+}
+.settings-group-h {
+  padding: 0 var(--sp-sm) var(--sp-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-group-ws {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  min-width: 0;
+  padding: 0 var(--sp-sm) var(--sp-xs);
+  color: var(--body);
+}
+.settings-group-ws .ic {
+  flex: none;
+  color: var(--mute);
+}
+.settings-group-ws-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as {
+  gap: var(--sp-md);
+}
+.as-warn {
+  align-items: center;
+  background: var(--warning-soft);
+}
+.as-warn .ic {
+  color: var(--warning);
+}
+.as-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding-bottom: var(--sp-md);
+  border-bottom: 1px solid var(--hairline);
+}
+.as-pick {
+  flex: 0 1 280px;
+  min-width: 180px;
+  font-weight: 500;
+}
+.as-bar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--hairline);
+}
+.as-detail {
+  display: grid;
+  gap: var(--sp-md);
+  align-content: start;
+  min-width: 0;
+}
+.as-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: var(--sp-sm) var(--sp-md);
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 17px;
+}
+.as-confirm .ic {
+  color: var(--danger);
+  flex: none;
+}
+.as-overview,
+.as-recipe-ed {
+  display: grid;
+  gap: var(--sp-lg);
+  align-content: start;
+}
+.as-recipes {
+  display: grid;
+  gap: var(--sp-sm);
+}
+.as-recipe {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+  padding: var(--sp-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--canvas-card);
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.as-recipe:hover {
+  border-color: var(--hairline-strong);
+}
+.as-recipe > .ic {
+  color: var(--mute);
+  flex: none;
+}
+.as-recipe.is-ready > .ic {
+  color: var(--primary);
+}
+.as-recipe-t {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.as-field-h {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+.as-instruction {
+  min-height: 180px;
+  resize: vertical;
+  font: 400 13px/20px var(--font-mono);
+}
+.as-instruction.is-invalid {
+  border-color: var(--danger);
+}
+.as-vars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-xs);
+}
+.as-var {
+  height: 22px;
+  font-family: var(--font-mono);
+  padding: 0 var(--sp-sm);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-full);
+  background: var(--canvas-soft);
+  color: var(--primary-text);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.as-var:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.as-var:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+.as-fold {
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
+.as-fold-h {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  width: 100%;
+  padding: var(--sp-sm) var(--sp-md);
+  border: 0;
+  background: transparent;
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.as-fold-h .st-label {
+  flex: none;
+}
+.as-fold-h .t-sm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.as-fold-h .ic {
+  color: var(--mute);
+}
+.as-fold-b {
+  display: grid;
+  gap: var(--sp-md);
+  padding: 0 var(--sp-md) var(--sp-md);
+}
+.as-preview {
+  display: grid;
+  gap: var(--sp-sm);
+  padding: var(--sp-md);
+  border-radius: var(--r-md);
+  background: var(--canvas-soft);
+}
+.as-sample {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-xs) var(--sp-md);
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 17px;
+}
+.as-sample dt {
+  font-family: var(--font-mono);
+}
+.as-sample dd {
+  margin: 0;
+  color: var(--body);
+}
+.as-output {
+  display: grid;
+  gap: var(--sp-xs);
+  padding: var(--sp-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--canvas-card);
+}
+.as-output-h {
+  display: flex;
+  align-items: center;
+}
+.as-output-prompt {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--ink);
+}
+.as-blank {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-sm);
+  padding: var(--sp-3xl) 0;
+  color: var(--mute);
+}
+
+.cr-style-missing .select {
+  border-color: var(--danger);
+}

@@ -273,14 +273,6 @@ function isRunning(state: BackendMockState): boolean {
   return state.server().status === 'running';
 }
 
-export const COLAB_T4: RemoteScenario = {
-  url: 'https://quiet-river-sample.trycloudflare.com',
-  keyHint: keyHintOf('sample-remote-api-key-9f2c'),
-  server: { port: null, pythonVersion: '3.13.16', latencyMs: 184 },
-  gpu: remoteGpu({}),
-  device: 'cuda',
-};
-
 export function remoteBackendServiceProvider(scenario: RemoteScenario = {}): Provider {
   const state = createState(scenario);
   const remote: RemoteMock = {

@@ -7,6 +7,7 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageService } from '@shared/language/language.service';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
+import { artStyleHandlers } from '../features/artstyle.mocks';
 import { APP_INFO, CURRENT_WORKSPACE } from '../features/mocks';
 import { backendServiceProvider } from '../features/settings-backend.mocks';
 import { browserSessionServiceProvider } from '../features/settings-browser.mocks';
@@ -28,10 +29,11 @@ export function baseHandlers(): IpcHandlers {
     app_info: () => APP_INFO,
     workspace_current: () => CURRENT_WORKSPACE,
     settings_get: () => SETTINGS,
+    ...artStyleHandlers(),
   };
 }
 
-function ipcProvider(handlers: IpcHandlers): Provider {
+export function ipcProvider(handlers: IpcHandlers): Provider {
   const mock: Partial<DesktopIpcService> = {
     invoke: <TResult>(command: string, args: Record<string, unknown> = {}): Promise<TResult> =>
       Promise.resolve(

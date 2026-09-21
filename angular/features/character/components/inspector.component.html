@@ -16,20 +16,42 @@
         }
       </select>
     </div>
-    <div class="field">
-      <label for="cr-style">{{ 'character.inspector.style' | t }}</label>
+    <div class="field" [class.cr-style-missing]="styleMissing()" data-testid="cr-style">
+      <div class="cr-field-h">
+        <label for="cr-style">{{ 'character.inspector.style' | t }}</label>
+        <span class="spacer"></span>
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost"
+          data-testid="cr-style-manage"
+          (click)="manageStyles()"
+        >
+          <ds-icon name="settings" [size]="14" />
+          {{ 'character.inspector.styleManage' | t }}
+        </button>
+      </div>
       <select
         id="cr-style"
         class="select"
         data-testid="cr-style-select"
+        [attr.aria-invalid]="styleMissing()"
+        [attr.aria-describedby]="styleMissing() ? 'cr-style-error' : null"
         (change)="setStyle($event)"
       >
-        @for (style of styles; track style.id) {
+        @if (styleMissing()) {
+          <option value="" selected disabled>{{ 'character.inspector.stylePick' | t }}</option>
+        }
+        @for (style of styles(); track style.id) {
           <option [value]="style.id" [selected]="style.id === c.book.style">
-            {{ style.labelKey | t }}
+            {{ style.name }}
           </option>
         }
       </select>
+      @if (styleMissing()) {
+        <span id="cr-style-error" class="field-err" data-testid="cr-style-error">
+          {{ 'character.inspector.styleMissing' | t }}
+        </span>
+      }
     </div>
   </section>
   @if (c.character; as character) {

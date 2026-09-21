@@ -2,7 +2,7 @@ import { LanguageKey } from '@shared/language/language.models';
 
 export type CharacterRole = 'main' | 'support' | 'extra';
 
-export type CharacterStyleId = '2D_chinese_guofeng' | '3D_chinese_traditional';
+export type CharacterStyleId = string;
 
 export type CharacterEngineId = 'flow' | 'codex';
 
@@ -53,11 +53,6 @@ export interface CharacterView {
   characterId: string | null;
   outfitId: string | null;
   focus: string | null;
-}
-
-export interface CharacterStyleDef {
-  id: CharacterStyleId;
-  labelKey: LanguageKey;
 }
 
 export interface CharacterEngineDef {

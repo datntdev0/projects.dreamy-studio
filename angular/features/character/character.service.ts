@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { ArtStyleService } from '@features/artstyle/artstyle.service';
 import { FLOW_SESSION_ID } from '@features/canvas/canvas.defs';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
 // prettier-ignore
@@ -41,6 +42,7 @@ export class CharacterService {
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly browserSessions = inject(BrowserSessionService);
+  private readonly artStyles = inject(ArtStyleService);
   private readonly books = signal<Record<number, CharacterBook>>({});
   private readonly views = signal<Record<number, CharacterView>>({});
   private readonly running = signal<Record<number, string[]>>({});
@@ -307,6 +309,11 @@ export class CharacterService {
     const idle = refs.filter((ref) => !this.isRunning(projectId, ref));
     const sheets = book ? sheetTasks(book, idle) : [];
     if (!book || sheets.length === 0) {
+      return 0;
+    }
+    await this.artStyles.ensureLoaded();
+    if (!this.artStyles.find(book.style)) {
+      this.notify('character.generate.styleMissing', {}, 'danger');
       return 0;
     }
     if (book.engine === 'flow' && !(await this.browserSessions.isConnected(FLOW_SESSION_ID))) {

@@ -2,6 +2,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { ArtStyle } from '@features/artstyle/artstyle.models';
+import { DEFAULT_ART_STYLE_ID } from '@features/artstyle/artstyle.rules';
+import { ArtStyleService } from '@features/artstyle/artstyle.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
@@ -13,7 +16,6 @@ import { Character, CharacterBook, CharacterOutfit, CharacterStyleId, SheetRef }
 // prettier-ignore
 import { findCharacter, selectedOutfit } from '../character.rules';
 import { CharacterService } from '../character.service';
-import { CHARACTER_STYLES } from '../character.styles';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,16 +29,17 @@ export class CharacterTemplateDialog {
   private readonly dialogs = inject(CharacterDialogsService);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
+  private readonly artStyles = inject(ArtStyleService);
 
   readonly characterId = signal<string | null>(null);
   readonly outfitId = signal<string | null>(null);
-  readonly style = signal<CharacterStyleId>(CHARACTER_STYLES[0].id);
+  readonly style = signal<CharacterStyleId>(DEFAULT_ART_STYLE_ID);
   readonly text = signal('');
   readonly state = computed(this.buildState.bind(this));
   readonly book = computed(this.buildBook.bind(this));
   readonly character = computed(this.buildCharacter.bind(this));
   readonly outfit = computed(this.buildOutfit.bind(this));
-  readonly styles = CHARACTER_STYLES;
+  readonly styles = computed(this.buildStyles.bind(this));
 
   constructor() {
     effect(this.syncOpen.bind(this));
@@ -98,6 +101,10 @@ export class CharacterTemplateDialog {
     return this.dialogs.stateOf('template');
   }
 
+  private buildStyles(): ArtStyle[] {
+    return this.artStyles.sorted();
+  }
+
   private buildBook(): CharacterBook | null {
     const state = this.state();
     return state ? this.characters.bookOf(state.projectId) : null;
@@ -122,7 +129,7 @@ export class CharacterTemplateDialog {
   private prepare(ref: SheetRef | null): void {
     this.characterId.set(ref?.characterId ?? null);
     this.outfitId.set(ref?.outfitId ?? null);
-    this.style.set(this.book()?.style ?? CHARACTER_STYLES[0].id);
+    this.style.set(this.book()?.style ?? DEFAULT_ART_STYLE_ID);
     this.resetText();
   }
 }

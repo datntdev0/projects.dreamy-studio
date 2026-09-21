@@ -13,18 +13,28 @@
       [attr.aria-label]="'settings.nav.label' | t"
       data-testid="settings-nav"
     >
-      @for (item of sections; track item.id) {
-      <button
-        type="button"
-        class="tree-row"
-        [class.is-selected]="item.id === current().id"
-        [attr.aria-current]="item.id === current().id ? 'page' : null"
-        [attr.data-testid]="'settings-nav-' + item.id"
-        (click)="select(item.id)"
-      >
-        <ds-icon [name]="item.icon" [size]="16" />
-        <span class="tree-label">{{ item.labelKey | t }}</span>
-      </button>
+      @for (group of groups; track group.scope) {
+      <div class="settings-group" [attr.data-testid]="'settings-group-' + group.scope">
+        <span class="settings-group-h eyebrow">{{ groupKey(group.scope) | t }}</span>
+        @if (group.scope === "workspace" && workspaceName()) {
+        <span class="settings-group-ws t-sm" data-testid="settings-group-workspace-name">
+          <ds-icon name="folder" [size]="13" />
+          <span class="settings-group-ws-name">{{ workspaceName() }}</span>
+        </span>
+        } @for (item of group.sections; track item.id) {
+        <button
+          type="button"
+          class="tree-row"
+          [class.is-selected]="item.id === current().id"
+          [attr.aria-current]="item.id === current().id ? 'page' : null"
+          [attr.data-testid]="'settings-nav-' + item.id"
+          (click)="select(item.id)"
+        >
+          <ds-icon [name]="item.icon" [size]="16" />
+          <span class="tree-label">{{ item.labelKey | t }}</span>
+        </button>
+        }
+      </div>
       }
     </nav>
     <div class="settings-pane" [attr.data-testid]="'settings-pane-' + current().id">
@@ -36,6 +46,8 @@
       <app-settings-backend />
       } @else if (current().id === "remote") {
       <app-settings-remote />
+      } @else if (current().id === "artStyles") {
+      <app-art-style-settings />
       } @else {
       <app-settings-cloud />
       }

@@ -13,18 +13,17 @@ function recipe(
 }
 
 const GUOFENG_SHEET = [
-  'Write one English image prompt for a character design sheet of {{name}} ({{gender}}, {{age}}).',
+  'Write one English image prompt for a character design sheet of {{name}} ({{gender}}, {{age}}, {{occupation}}).',
   'Render in 2D Chinese guofeng anime style with clean cel shading and soft ink-wash accents.',
   'Show four views on a plain white background: front, side, back and upper body close-up.',
-  'Translate {{appearance}} into concrete visual details (hair, face, build, accessories).',
-  'Let {{personality}} shape the pose and expression only; never add text or watermarks.',
+  'Translate {{appearance}} into concrete visual details (hair, face, build, accessories). The story data may be in another language; translate it.',
+  'Dress the character in plain period clothes of one basic color so the body reads clearly. Never add text or watermarks.',
 ].join('\n');
 
 const GUOFENG_OUTFIT = [
-  'Write one English image prompt showing {{name}} wearing {{outfit}} for {{occasion}}.',
-  'Keep the face, hair and body identical to the base character sheet: {{appearance}}.',
-  'Use 2D guofeng anime style, full body, front and back views, plain white background.',
-  'Describe fabric layers, embroidery and colors precisely.',
+  'Write one English image prompt for {{name}} ({{gender}}, {{age}}) wearing this outfit: {{outfit}}.',
+  'Keep the layout, face and body of the reference sheet; only change the clothes.',
+  'Describe fabric, colors and details. Translate story data to English.',
 ].join('\n');
 
 const TRADITIONAL_SHEET = [
@@ -34,13 +33,14 @@ const TRADITIONAL_SHEET = [
 ].join('\n');
 
 const TRADITIONAL_OUTFIT = [
-  'Write one English prompt for a 3D render of {{name}} in {{outfit}}, worn for {{occasion}}.',
-  'Match the base model described by {{appearance}}. Full body, A-pose, studio lighting.',
+  'Write one English prompt for a 3D turnaround of {{name}} ({{gender}}, {{age}}) wearing this outfit: {{outfit}}.',
+  'Keep the layout, face and body of the reference turnaround; only change the clothes.',
+  'Describe fabric, colors and details. Translate story data to English.',
 ].join('\n');
 
 const TRADITIONAL_ARTIFACT = [
-  'Write one English prompt for a 3D product render of {{name}}, a {{category}} made of {{material}}.',
-  'Show it on a dark velvet stand with rim lighting. Hint at its story: {{lore}}.',
+  'Write one English prompt for a 3D product render of {{name}}: {{appearance}}.',
+  'Show it on a dark velvet stand with rim lighting. Hint at what it does: {{meaning}}.',
 ].join('\n');
 
 const WUXIA_SHEET = [
@@ -65,7 +65,11 @@ export const ART_STYLE_FIXTURES: ArtStyle[] = [
         suffix: 'masterpiece, best quality, highly detailed',
         negative: NEGATIVE,
       }),
-      recipe('outfit', GUOFENG_OUTFIT, { negative: NEGATIVE }),
+      recipe('outfit', GUOFENG_OUTFIT, {
+        prefix: 'character design sheet, same layout and character as the reference sheet,',
+        suffix: 'masterpiece, best quality, highly detailed',
+        negative: NEGATIVE,
+      }),
     ],
     updatedAt: UPDATED_AT,
   },
@@ -77,7 +81,10 @@ export const ART_STYLE_FIXTURES: ArtStyle[] = [
     tags: ['3d', 'realistic'],
     recipes: [
       recipe('sheet', TRADITIONAL_SHEET, { negative: NEGATIVE }),
-      recipe('outfit', TRADITIONAL_OUTFIT, { negative: NEGATIVE }),
+      recipe('outfit', TRADITIONAL_OUTFIT, {
+        prefix: 'same layout and model as the reference turnaround,',
+        negative: NEGATIVE,
+      }),
       recipe('artifact', TRADITIONAL_ARTIFACT),
     ],
     updatedAt: UPDATED_AT,
@@ -107,7 +114,7 @@ export const PREVIEW_PROMPTS: Record<ArtRecipeKind, string> = {
   sheet:
     'Lục Thanh Vân, 19 year old woman, 2D Chinese guofeng anime style, cel shading, soft ink-wash accents, long black hair tied with a jade pin, sharp phoenix eyes, slender build, calm proud expression, front view, side view, back view, upper body close-up, plain white background',
   outfit:
-    'Lục Thanh Vân wearing a white layered hanfu with silver cloud embroidery and a light blue sash, sect ceremony, long black hair with jade pin, sharp phoenix eyes, 2D guofeng anime style, full body, front and back views, plain white background',
+    'Lục Thanh Vân wearing a white layered hanfu with silver cloud embroidery and a light blue sash, long black hair with jade pin, sharp phoenix eyes, 2D guofeng anime style, cel shading, front view, side view, back view, upper body close-up, plain white background',
   artifact:
-    'heirloom sword of cold iron and white jade, faint spirit glow along the blade, resting on a dark velvet stand, rim lighting, 3D product render, highly detailed',
+    'heirloom sword with a pale jade guard, faint spirit glow along the blade, resting on a dark velvet stand, rim lighting, 3D product render, highly detailed',
 };

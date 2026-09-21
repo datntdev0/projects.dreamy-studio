@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { toProjectError } from '@features/project/project.rules';
 import { WorkspaceService } from '@features/workspace/workspace.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -6,20 +7,13 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 // prettier-ignore
-import { ArtPreview, ArtPreviewRequest, ArtPreviewResult, ArtRecipeKind, ArtRecipePatch, ArtStyle, ArtStylePatch } from './artstyle.models';
+import { ArtGenerateRequest, ArtGenerateResult, ArtPreview, ArtRecipeKind, ArtRecipePatch, ArtStyle, ArtStylePatch } from './artstyle.models';
 // prettier-ignore
 import { blankStyle, byName, copyRecipe, duplicateOf, findStyle, kindDef, previewKey, recipeOf, uniqueName, withoutRecipe, withPatch, withRecipe } from './artstyle.rules';
 
 const SAVE_DELAY_MS = 400;
 
 const IDLE_PREVIEW: ArtPreview = { state: 'idle', result: null, error: '' };
-
-function messageOf(cause: unknown): string {
-  if (cause instanceof Error) {
-    return cause.message;
-  }
-  return typeof cause === 'string' ? cause : '';
-}
 
 @Injectable({ providedIn: 'root' })
 export class ArtStyleService {
@@ -149,15 +143,20 @@ export class ArtStyleService {
     return this.previews()[previewKey(id, kind)] ?? IDLE_PREVIEW;
   }
 
-  async preview(request: ArtPreviewRequest): Promise<void> {
-    const key = previewKey(request.styleId, request.kind);
+  async generate(request: ArtGenerateRequest): Promise<ArtGenerateResult> {
     await this.flush(request.styleId);
+    return this.ipc.invoke<ArtGenerateResult>('art_style_generate', { request });
+  }
+
+  async preview(request: ArtGenerateRequest): Promise<void> {
+    const key = previewKey(request.styleId, request.kind);
     this.setPreview(key, { state: 'running', result: null, error: '' });
     try {
-      const result = await this.ipc.invoke<ArtPreviewResult>('art_style_preview', { request });
+      const result = await this.generate(request);
       this.setPreview(key, { state: 'done', result, error: '' });
     } catch (cause) {
-      this.setPreview(key, { state: 'error', result: null, error: messageOf(cause) });
+      const error = toProjectError(cause).detail;
+      this.setPreview(key, { state: 'error', result: null, error });
     }
   }
 

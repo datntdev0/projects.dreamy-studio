@@ -1,11 +1,8 @@
 import { LanguageKey } from '@shared/language/language.models';
 
 // prettier-ignore
-import { Character, CharacterBook, CharacterEngineDef, CharacterOutfit, CharacterProgress, CharacterRoleDef, CharacterRoleGroup, CharacterStyleDef, CharacterStyleId, CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget, SheetVersion } from './character.models';
+import { Character, CharacterBook, CharacterEngineDef, CharacterOutfit, CharacterProgress, CharacterRoleDef, CharacterRoleGroup, CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget, SheetVersion } from './character.models';
 import { CHARACTER_STYLES } from './character.styles';
-
-const PLACEHOLDER = /\{(\w+)\}/g;
-const TRAILING_STOP = /[.。]+$/;
 
 export const CHARACTER_ENGINES: CharacterEngineDef[] = [
   { id: 'flow', labelKey: 'character.engine.flow' },
@@ -39,10 +36,6 @@ export function normalizedBook(book: Partial<CharacterBook> | null): CharacterBo
     characters: book?.characters ?? [],
     seq: book?.seq ?? base.seq,
   };
-}
-
-export function styleDef(id: CharacterStyleId): CharacterStyleDef {
-  return CHARACTER_STYLES.find((style) => style.id === id) ?? CHARACTER_STYLES[0];
 }
 
 export function sheetKey(ref: SheetRef): string {
@@ -253,53 +246,6 @@ export function selectedOutfit(
     character.outfits[1] ??
     character.outfits[0]
   );
-}
-
-export type PromptValues = Record<'name' | 'look' | 'outfit', string>;
-
-function valueOf(values: PromptValues, key: string): string {
-  return (values[key as keyof PromptValues] ?? '').trim().replace(TRAILING_STOP, '');
-}
-
-function replaceValue(values: PromptValues, _match: string, key: string): string {
-  return valueOf(values, key);
-}
-
-function filled(line: string, values: PromptValues): string {
-  const keys = [...line.matchAll(PLACEHOLDER)].map((match) => match[1]);
-  if (keys.some((key) => !valueOf(values, key))) {
-    return '';
-  }
-  return line.replace(PLACEHOLDER, replaceValue.bind(null, values));
-}
-
-export function interpolatePrompt(values: PromptValues, template: string[]): string {
-  return template
-    .map((line) => filled(line, values))
-    .filter(Boolean)
-    .join('\n');
-}
-
-export function promptValues(
-  character: Character,
-  outfit: CharacterOutfit,
-  style: CharacterStyleDef,
-): PromptValues {
-  return {
-    name: character.name,
-    look: character.look,
-    outfit: outfit.base ? style.baseOutfit : outfit.desc,
-  };
-}
-
-export function promptOf(
-  character: Character,
-  outfit: CharacterOutfit,
-  styleId: CharacterStyleId,
-): string {
-  const style = styleDef(styleId);
-  const template = outfit.base ? style.base : style.outfit;
-  return interpolatePrompt(promptValues(character, outfit, style), template);
 }
 
 export function refOfKey(book: CharacterBook, key: string): SheetRef | null {

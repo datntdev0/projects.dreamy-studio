@@ -9,7 +9,7 @@ import { CharacterDialogsService } from '../character.dialogs.service';
 // prettier-ignore
 import { Character, CharacterContext, CharacterOutfit, CharacterRenameResult, SheetRef, SheetVersion } from '../character.models';
 // prettier-ignore
-import { activeSheet, canRemoveOutfit, CHARACTER_VIEWS, sheetKey, styleDef } from '../character.rules';
+import { activeSheet, canRemoveOutfit, CHARACTER_VIEWS, sheetKey } from '../character.rules';
 import { CharacterService, outfitNameId } from '../character.service';
 
 @Component({
@@ -35,7 +35,6 @@ export class CharacterOutfitSection {
   readonly sheet = computed(this.buildSheet.bind(this));
   readonly thumb = computed(this.buildThumb.bind(this));
   readonly nameId = computed(this.buildNameId.bind(this));
-  readonly baseText = computed(this.buildBaseText.bind(this));
   readonly views = CHARACTER_VIEWS;
 
   select(): void {
@@ -89,10 +88,6 @@ export class CharacterOutfitSection {
     this.characters.setOutfitPrompt(this.ctx().projectId, this.ref(), fieldValue(event));
   }
 
-  buildPrompt(): void {
-    this.characters.buildPrompt(this.ctx().projectId, this.ref());
-  }
-
   async copyPrompt(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.outfit().prompt);
@@ -118,10 +113,6 @@ export class CharacterOutfitSection {
 
   private buildSelected(): boolean {
     return this.ctx().outfit?.id === this.outfit().id;
-  }
-
-  private buildBaseText(): string {
-    return styleDef(this.ctx().book.style).baseOutfit;
   }
 
   private buildRunning(): boolean {

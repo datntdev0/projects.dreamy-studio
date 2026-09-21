@@ -142,7 +142,7 @@
   </div>
   @if (outfit().base) {
     <p class="t-sm t-mute" data-testid="cr-base-note">
-      {{ 'character.base.note' | t: { text: baseText() } }}
+      {{ 'character.base.note' | t }}
     </p>
   } @else {
     <div class="field" data-testid="character-outfit-desc">
@@ -166,7 +166,6 @@
         type="button"
         class="btn btn-sm btn-ghost"
         [attr.data-testid]="'cr-build-btn-' + outfit().id"
-        (click)="buildPrompt()"
       >
         <ds-icon name="spark" [size]="14" />
         {{ 'character.prompt.build' | t }}

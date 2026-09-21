@@ -10,6 +10,19 @@ app-character-inspector {
 .cr-ins-form .textarea {
   width: 100%;
 }
+.cr-ins-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+}
+.cr-ins-name .input {
+  flex: 1;
+  min-width: 0;
+}
+.cr-ins-del:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
 .cr-ins-sheet {
   display: grid;
   gap: var(--sp-sm);

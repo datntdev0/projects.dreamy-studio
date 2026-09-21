@@ -1,4 +1,5 @@
 pub mod app;
+pub mod artstyle;
 pub mod assistant;
 pub mod audiobook;
 pub mod backend;

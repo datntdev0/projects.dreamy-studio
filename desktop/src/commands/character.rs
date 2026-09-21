@@ -3,6 +3,7 @@ use crate::commands::project::run_blocking;
 use crate::commands::project::task_failure;
 use crate::commands::workspace::picked_path;
 use crate::features::character::models::CharacterBook;
+use crate::features::character::models::CharacterSheetTask;
 use crate::features::character::models::SheetFile;
 use crate::features::character::models::SheetImportRequest;
 use crate::features::character::models::SheetImportSource;
@@ -10,12 +11,17 @@ use crate::features::character::models::SheetSource;
 use crate::features::character::service::CharacterWorkspace;
 use crate::features::library::models::LibraryError;
 use crate::features::library::service::LibraryService;
+use crate::features::pipeline::job::TaskOutcome;
+use crate::features::pipeline::jobs::character_sheet::CharacterSheetGenerator;
+use crate::features::pipeline::log::RunLog;
 use crate::features::project::models::ProjectError;
+use crate::features::project::models::ProjectErrorCode;
 use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use std::path::Path;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
@@ -26,6 +32,7 @@ pub const CHARACTER_MEDIA_SCHEME: &str = "dreamy-character";
 
 const SHEET_PICKER_LABEL: &str = "Images";
 const SHEET_EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
+const SHEET_TASK_LABEL: &str = "character sheet";
 
 fn character(
     service: &ProjectService,
@@ -70,6 +77,27 @@ fn import_source(
             SheetSource::Library,
         )),
     }
+}
+
+fn render_failure(outcome: TaskOutcome) -> ProjectError {
+    match outcome {
+        TaskOutcome::Failed(detail) => ProjectError::new(ProjectErrorCode::BackendFailed, detail),
+        TaskOutcome::Cancelled => ProjectError::new(ProjectErrorCode::BackendFailed, "cancelled"),
+    }
+}
+
+pub fn generate_sheet(
+    generator: &CharacterSheetGenerator,
+    session: &WorkspaceSession,
+    project_id: i64,
+    sheet: CharacterSheetTask,
+) -> ProjectResult<SheetFile> {
+    let renderer = generator.open(session, project_id)?;
+    renderer.validate(&sheet)?;
+    let log = RunLog::none().task(0, SHEET_TASK_LABEL);
+    renderer
+        .run(&sheet, &log, &|_| {}, &AtomicBool::new(false))
+        .map_err(render_failure)
 }
 
 pub fn get_book(
@@ -167,6 +195,20 @@ pub async fn character_sheet_result<R: Runtime>(
 ) -> ProjectResult<Option<SheetFile>> {
     run_blocking(app, move |service, session| {
         sheet_latest(service, session, project_id, character_id, outfit_id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn character_sheet_generate<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+    sheet: CharacterSheetTask,
+) -> ProjectResult<SheetFile> {
+    run_blocking_with(app, task_failure, move |app| {
+        let generator = app.state::<CharacterSheetGenerator>();
+        let session = app.state::<WorkspaceSession>();
+        generate_sheet(&generator, &session, project_id, sheet)
     })
     .await
 }

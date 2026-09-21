@@ -166,23 +166,17 @@
         type="button"
         class="btn btn-sm btn-ghost"
         [attr.data-testid]="'cr-build-btn-' + outfit().id"
+        [disabled]="building()"
+        [attr.aria-busy]="building()"
+        (click)="buildPrompt()"
       >
         <ds-icon name="spark" [size]="14" />
-        {{ 'character.prompt.build' | t }}
-      </button>
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost"
-        [attr.data-testid]="'cr-copy-btn-' + outfit().id"
-        (click)="copyPrompt()"
-      >
-        <ds-icon name="copy" [size]="14" />
-        {{ 'character.prompt.copy' | t }}
+        {{ (building() ? 'character.prompt.building' : 'character.prompt.build') | t }}
       </button>
     </div>
     <textarea
       class="textarea cr-ta"
-      rows="5"
+      rows="10"
       [id]="'cr-prompt-' + outfit().id"
       [value]="outfit().prompt"
       [attr.placeholder]="'character.prompt.hint' | t"

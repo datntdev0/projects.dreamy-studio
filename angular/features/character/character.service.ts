@@ -17,9 +17,10 @@ import { ToastService } from '@shared/toast/toast.service';
 
 import { knowledgeCandidates, lookText } from './character.knowledge';
 // prettier-ignore
-import { CharacterBook, CharacterContext, CharacterEngineId, CharacterOutfit, CharacterRenameResult, CharacterRole, CharacterRunParams, CharacterSheetTask, CharacterStyleId, CharacterView, ImportSheetRequest, KbCandidate, SheetFile, SheetImportSource, SheetRef, SheetTarget } from './character.models';
+import { Character, CharacterBook, CharacterContext, CharacterEngineId, CharacterOutfit, CharacterRenameResult, CharacterRole, CharacterRunParams, CharacterSheetTask, CharacterStyleId, CharacterView, ImportSheetRequest, KbCandidate, SheetFile, SheetImportSource, SheetRef, SheetTarget } from './character.models';
+import { promptInput, recipeKindOf } from './character.prompt';
 // prettier-ignore
-import { addCharacter, addOutfit, EMPTY_VIEW, findCharacter, findTarget, hasSheetPath, kbCandidates, missingSheets, nameTaken, normalizedBook, progressOf, refOfKey, removeCharacter, removeOutfit, roleGroups, selectedOutfit, sheetKey, uniqueName, updateCharacter, updateOutfit, withActive, withoutVersion, withVersion } from './character.rules';
+import { addCharacter, addOutfit, CHARACTER_ROLES, EMPTY_VIEW, findCharacter, findTarget, hasSheetPath, kbCandidates, missingSheets, nameTaken, normalizedBook, progressOf, refOfKey, removeCharacter, removeOutfit, roleGroups, selectedOutfit, sheetKey, uniqueName, updateCharacter, updateOutfit, withActive, withoutVersion, withVersion } from './character.rules';
 import { CHARACTER_KIND, refsOfTasks, sheetTasks, taskRequestOf } from './character.run';
 
 export const CHARACTER_NAME_ID = 'cr-cname';
@@ -308,19 +309,69 @@ export class CharacterService {
     const book = this.bookOf(projectId);
     const idle = refs.filter((ref) => !this.isRunning(projectId, ref));
     const sheets = book ? sheetTasks(book, idle) : [];
-    if (!book || sheets.length === 0) {
-      return 0;
-    }
-    await this.artStyles.ensureLoaded();
-    if (!this.artStyles.find(book.style)) {
-      this.notify('character.generate.styleMissing', {}, 'danger');
-      return 0;
-    }
-    if (book.engine === 'flow' && !(await this.browserSessions.isConnected(FLOW_SESSION_ID))) {
-      this.notify('character.generate.flowNotConnected', {}, 'danger');
+    if (!book || sheets.length === 0 || !(await this.engineReady(book))) {
       return 0;
     }
     return this.dispatch(projectId, sheets);
+  }
+
+  async generateSheet(projectId: number, ref: SheetRef): Promise<boolean> {
+    const book = this.bookOf(projectId);
+    if (!book || this.isRunning(projectId, ref)) {
+      return false;
+    }
+    const target = findTarget(book, ref);
+    const [sheet] = sheetTasks(book, [ref]);
+    if (!target || !sheet) {
+      this.notify('character.generate.noPrompt', {}, 'warning');
+      return false;
+    }
+    if (!(await this.engineReady(book))) {
+      return false;
+    }
+    this.setRunning(projectId, [ref], true);
+    try {
+      const file = await this.ipc.invoke<SheetFile>('character_sheet_generate', {
+        projectId,
+        sheet,
+      });
+      this.changeOutfit(projectId, ref, (outfit) => withGenerated(outfit, file));
+      this.notify('character.generate.sheetDone', { name: this.targetLabel(target) }, 'success');
+      return true;
+    } catch (cause) {
+      this.notifyFailure(projectId, ref, toProjectError(cause).detail);
+      return false;
+    } finally {
+      this.setRunning(projectId, [ref], false);
+    }
+  }
+
+  async generatePrompt(projectId: number, ref: SheetRef, styleId: string): Promise<string | null> {
+    const book = this.bookOf(projectId);
+    const target = book ? findTarget(book, ref) : null;
+    if (!target) {
+      return null;
+    }
+    await this.artStyles.ensureLoaded();
+    if (!this.artStyles.find(styleId)) {
+      this.notify('character.template.styleMissing', {}, 'danger');
+      return null;
+    }
+    const { character, outfit } = target;
+    const profile = this.kbOf(projectId).find((item) => item.kbId === character.kbId) ?? null;
+    const kind = recipeKindOf(outfit);
+    const input = promptInput(kind, character, outfit, profile, this.roleLabel(character));
+    try {
+      const result = await this.artStyles.generate({ styleId, kind, input });
+      return result.prompt;
+    } catch (cause) {
+      this.notify(
+        'character.template.generateFailed',
+        { reason: toProjectError(cause).detail },
+        'danger',
+      );
+      return null;
+    }
   }
 
   async cancel(projectId: number): Promise<void> {
@@ -350,6 +401,14 @@ export class CharacterService {
       );
       return 0;
     }
+  }
+
+  private async engineReady(book: CharacterBook): Promise<boolean> {
+    if (book.engine !== 'flow' || (await this.browserSessions.isConnected(FLOW_SESSION_ID))) {
+      return true;
+    }
+    this.notify('character.generate.flowNotConnected', {}, 'danger');
+    return false;
   }
 
   private async stopPipeline(pipelineId: number): Promise<void> {
@@ -490,6 +549,11 @@ export class CharacterService {
 
   private notify(key: LanguageKey, params: LanguageParams, tone: ToastTone = 'info'): void {
     this.toasts.show(this.language.translate(key, params), tone);
+  }
+
+  private roleLabel(character: Character): string {
+    const role = CHARACTER_ROLES.find((item) => item.id === character.role);
+    return role ? this.language.translate(role.labelKey) : character.role;
   }
 
   private mainOutfitName(): string {

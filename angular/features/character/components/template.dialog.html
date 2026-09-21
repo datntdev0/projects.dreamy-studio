@@ -55,15 +55,22 @@
     <div class="cr-field-h">
       <label for="cr-tpl-text">{{ 'character.template.prompt' | t }}</label>
       <span class="spacer"></span>
-      <button type="button" class="btn btn-sm" data-testid="cr-tpl-gen-btn">
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-testid="cr-tpl-gen-btn"
+        [disabled]="!outfit() || generating()"
+        [attr.aria-busy]="generating()"
+        (click)="generate()"
+      >
         <ds-icon name="spark" [size]="14" />
-        {{ 'character.template.generate' | t }}
+        {{ (generating() ? 'character.template.generating' : 'character.template.generate') | t }}
       </button>
     </div>
     <textarea
       id="cr-tpl-text"
       class="textarea cr-ta"
-      rows="8"
+      rows="10"
       data-testid="cr-tpl-text"
       [value]="text()"
       [attr.placeholder]="'character.template.hint' | t"

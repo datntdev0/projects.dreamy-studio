@@ -7,6 +7,7 @@ import { KbCandidate, KbLookFact } from './character.models';
 const CHARACTER_TYPE = 'character';
 const PERSONA_PRED = 'persona_of';
 const LOOK_PREDS = ['appearance', 'age'];
+const PROFILE_PREDS = ['gender', 'age', 'occupation', 'appearance'];
 const TRAILING_STOP = /[.。\s]+$/;
 
 function isCharacter(item: KnowledgeItem): item is KnowledgeEntity {
@@ -33,7 +34,7 @@ function lookFactOf(fact: KnowledgeFact): KbLookFact {
 function lookFactsOf(facts: KnowledgeFact[], id: string): KbLookFact[] {
   const subjects = subjectsOf(facts, id);
   return facts
-    .filter((fact) => LOOK_PREDS.includes(fact.pred) && subjects.has(fact.subject))
+    .filter((fact) => PROFILE_PREDS.includes(fact.pred) && subjects.has(fact.subject))
     .map(lookFactOf);
 }
 
@@ -64,6 +65,10 @@ function quotesOf(looks: KbLookFact[], pred: string): string[] {
     .flatMap((fact) => fact.quotes)
     .map((quote) => quote.trim().replace(TRAILING_STOP, ''))
     .filter(Boolean);
+}
+
+export function predText(looks: KbLookFact[], pred: string): string {
+  return [...new Set(quotesOf(looks, pred))].join('; ');
 }
 
 export function lookText(looks: KbLookFact[]): string {

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+// prettier-ignore
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
@@ -36,13 +37,14 @@ export class CharacterOutfitSection {
   readonly thumb = computed(this.buildThumb.bind(this));
   readonly nameId = computed(this.buildNameId.bind(this));
   readonly views = CHARACTER_VIEWS;
+  readonly building = signal(false);
 
   select(): void {
     this.characters.selectOutfit(this.ctx().projectId, this.outfit().id);
   }
 
   generate(): void {
-    this.dialogs.openGenerate(this.ctx().projectId, [this.ref()]);
+    void this.characters.generateSheet(this.ctx().projectId, this.ref());
   }
 
   pickLibrary(): void {
@@ -88,12 +90,20 @@ export class CharacterOutfitSection {
     this.characters.setOutfitPrompt(this.ctx().projectId, this.ref(), fieldValue(event));
   }
 
-  async copyPrompt(): Promise<void> {
+  async buildPrompt(): Promise<void> {
+    if (this.building()) {
+      return;
+    }
+    const { projectId, book } = this.ctx();
+    const ref = this.ref();
+    this.building.set(true);
     try {
-      await navigator.clipboard.writeText(this.outfit().prompt);
-      this.toasts.show(this.language.translate('character.prompt.copied'));
-    } catch {
-      this.toasts.show(this.language.translate('character.prompt.copyFailed'), 'warning');
+      const prompt = await this.characters.generatePrompt(projectId, ref, book.style);
+      if (prompt !== null) {
+        this.characters.setOutfitPrompt(projectId, ref, prompt);
+      }
+    } finally {
+      this.building.set(false);
     }
   }
 

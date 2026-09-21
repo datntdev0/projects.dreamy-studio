@@ -172,6 +172,18 @@ async function runTask(
   emitTask(pipeline, task);
 }
 
+async function generateSheet(
+  state: CharacterMockState,
+  args: Record<string, unknown>,
+): Promise<SheetFile> {
+  const projectId = projectIdOf(args);
+  const sheet = args['sheet'] as CharacterSheetTask;
+  await delay(GENERATE_MS);
+  const file = sheetOf(state, projectId, sheet);
+  state.results.set(resultKey(projectId, sheet.characterId, sheet.outfitId), file);
+  return clone(file);
+}
+
 function cancelRest(pipeline: CharacterPipeline): void {
   for (const task of pipeline.snapshot.tasks) {
     if (task.status === 'queued' || task.status === 'running') {
@@ -320,6 +332,7 @@ export function characterHandlers(
       state.books[projectIdOf(args)] = clone(args['book'] as CharacterBook);
     },
     character_sheet_result: (args) => sheetResult(state, args),
+    character_sheet_generate: (args) => generateSheet(state, args),
     pipeline_start: (args) =>
       args['kind'] === CHARACTER_KIND
         ? startPipeline(state, args)

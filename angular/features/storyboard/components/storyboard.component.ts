@@ -1,0 +1,127 @@
+// prettier-ignore
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, input, untracked, viewChild } from '@angular/core';
+import { Icon } from '@components/icon';
+import { ProjectLabels } from '@features/project/project.labels';
+import { ProjectSummary } from '@features/project/project.models';
+import { projectModule } from '@features/project/project.rules';
+import { ProjectService } from '@features/project/project.service';
+import { TabsService } from '@layout/tabs.service';
+import { CoreModule } from '@shared/core.module';
+
+import { StoryboardChapter, StoryboardContext } from '../storyboard.models';
+import { StoryboardService } from '../storyboard.service';
+import { StoryboardRail } from './rail.component';
+import { sceneTitleId, StoryboardSceneCard } from './scene.component';
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-storyboard',
+  host: { 'data-testid': 'storyboard' },
+  imports: [Icon, CoreModule, StoryboardRail, StoryboardSceneCard],
+  templateUrl: './storyboard.component.html',
+})
+export class StoryboardModule {
+  private readonly storyboards = inject(StoryboardService);
+  private readonly projects = inject(ProjectService);
+  private readonly projectLabels = inject(ProjectLabels);
+  private readonly tabs = inject(TabsService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+
+  readonly projectId = input.required<number>();
+  readonly ctx = computed(this.buildContext.bind(this));
+  readonly project = computed(this.findProject.bind(this));
+  readonly pending = computed(this.countPending.bind(this));
+  readonly chapterId = computed(this.findChapterId.bind(this));
+  readonly moduleLabel = projectModule('storyboard').labelKey;
+  readonly loading = this.storyboards.loading;
+
+  constructor() {
+    effect(this.ensureData.bind(this));
+    effect(this.resetScroll.bind(this));
+    effect(this.watchFocus.bind(this));
+  }
+
+  back(): void {
+    const project = this.project();
+    if (project) {
+      this.projects.selectOnly(project.id);
+      this.tabs.openProject(project.id, project.name, this.projectLabels.iconOf(project.template));
+    }
+  }
+
+  generate(): void {
+    void this.storyboards.generateChapter(this.projectId());
+  }
+
+  stop(): void {
+    this.storyboards.stop(this.projectId());
+  }
+
+  addScene(chapter: StoryboardChapter): void {
+    this.storyboards.addScene(this.projectId(), chapter.id);
+  }
+
+  clearSelection(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.storyboards.selectFrame(this.projectId(), null);
+    }
+  }
+
+  private buildContext(): StoryboardContext | null {
+    return this.storyboards.contextOf(this.projectId());
+  }
+
+  private findProject(): ProjectSummary | undefined {
+    return this.projects.projectById(this.projectId());
+  }
+
+  private findChapterId(): string | null {
+    return this.ctx()?.chapter?.id ?? null;
+  }
+
+  private countPending(): number {
+    const progress = this.ctx()?.progress;
+    return progress ? progress.scenes - progress.rendered : 0;
+  }
+
+  private ensureData(): void {
+    const projectId = this.projectId();
+    untracked(() => {
+      void this.projects.ensureLoaded();
+      void this.storyboards.ensureLoaded(projectId);
+    });
+  }
+
+  private resetScroll(): void {
+    untracked(this.scrollToTop.bind(this, this.chapterId()));
+  }
+
+  private scrollToTop(chapterId: string | null): void {
+    if (chapterId !== null) {
+      this.scroller()?.nativeElement.scrollTo({ top: 0 });
+    }
+  }
+
+  private watchFocus(): void {
+    if (this.ctx() && this.storyboards.viewOf(this.projectId()).focus) {
+      untracked(this.scheduleFocus.bind(this));
+    }
+  }
+
+  private scheduleFocus(): void {
+    const sceneId = this.storyboards.consumeFocus(this.projectId());
+    if (sceneId) {
+      afterNextRender(this.applyFocus.bind(this, sceneId), { injector: this.injector });
+    }
+  }
+
+  private applyFocus(sceneId: string): void {
+    const field = this.host.nativeElement.ownerDocument.getElementById(sceneTitleId(sceneId));
+    if (field instanceof HTMLInputElement) {
+      field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      field.focus({ preventScroll: true });
+    }
+  }
+}

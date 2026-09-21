@@ -30,6 +30,7 @@ import { ProjectLibraryPanel } from '@features/project/components/library.panel'
 import { ProjectPanel } from '@features/project/components/project.panel';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingInspector } from '@features/scripting/components/inspector.component';
+import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { CoreModule } from '@shared/core.module';
 
 import { RIGHT_TABS } from '../layout.models';
@@ -52,6 +53,7 @@ import { TabsService } from '../tabs.service';
     ProjectPanel,
     CharacterInspector,
     ScriptingInspector,
+    StoryboardInspector,
     AudiobookInspector,
     CanvasInspector,
     LibraryTaxonomyPanel,

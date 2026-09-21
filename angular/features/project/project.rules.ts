@@ -48,7 +48,7 @@ export const PROJECT_MODULES: ProjectModule[] = [
   moduleDef('character', 'pre', 'user', true),
   moduleDef('scripting', 'pre', 'pen', true),
   moduleDef('world', 'pre', 'cube', false),
-  moduleDef('storyboard', 'pre', 'frames', false),
+  moduleDef('storyboard', 'pre', 'frames', true),
   moduleDef('audiobook', 'prod', 'mic', true),
   moduleDef('canvas', 'prod', 'nodes', true),
   moduleDef('video', 'post', 'film', false),

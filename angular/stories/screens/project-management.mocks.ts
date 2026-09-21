@@ -14,6 +14,7 @@ import { knowledgeScreenHandlers } from './novel-knowledge.mocks';
 import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor, projectModuleStatesFor } from './project-management.fixtures';
 import { IpcHandlers, withScreen } from './screen.mocks';
 import { createScriptingState, scriptingHandlers } from './scripting.mocks';
+import { storyboardHandlers } from './storyboard.mocks';
 
 const ANALYZED_CHAPTERS = [1, 2];
 
@@ -25,7 +26,7 @@ const SHELL_HANDLERS: IpcHandlers = {
   library_summary: () => ({ assets: NO_ASSETS, unfiled: NO_ASSETS }),
 };
 
-export type ProjectModuleMock = 'character' | 'scripting' | 'audiobook' | 'canvas';
+export type ProjectModuleMock = 'character' | 'scripting' | 'audiobook' | 'canvas' | 'storyboard';
 
 export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook', 'canvas'];
 
@@ -97,6 +98,7 @@ function moduleHandlers(
     ...scripted,
     ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
     ...(modules.includes('character') ? characterHandlers(fallback) : {}),
+    ...(modules.includes('storyboard') ? storyboardHandlers() : {}),
   };
 }
 

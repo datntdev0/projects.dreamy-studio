@@ -26,6 +26,7 @@ import { ScriptingDefaultDialog } from '@features/scripting/components/default.d
 import { ScriptingResetDialog } from '@features/scripting/components/reset.dialog';
 import { SettingsDialog } from '@features/settings/components/settings.dialog';
 import { SettingsService } from '@features/settings/settings.service';
+import { StoryboardPreviewDialog } from '@features/storyboard/components/preview.dialog';
 import { SwitchWorkspaceDialog } from '@features/workspace/components/switch.dialog';
 import { CurrentWorkspace } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
@@ -67,6 +68,7 @@ const APP_TITLE = 'Dreamy Studio';
     LibraryPromptPreviewDialog,
     LibraryUploadDialog,
     LibraryVoiceDialog,
+    StoryboardPreviewDialog,
   ],
   templateUrl: './main.page.html',
 })

@@ -1,9 +1,14 @@
+import { stampNow } from '@features/audiobook/audiobook.rules';
 // prettier-ignore
-import { CharacterBook, GenerateSheetRequest, ImportSheetRequest, SheetFile } from '@features/character/character.models';
+import { CharacterBook, CharacterRunParams, CharacterSheetTask, ImportSheetRequest, SheetFile } from '@features/character/character.models';
 import { progressOf } from '@features/character/character.rules';
+import { CHARACTER_KIND } from '@features/character/character.run';
 import { KnowledgeFact, WireKnowledge } from '@features/novel/novel.knowledge.models';
+// prettier-ignore
+import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
 import { ProjectModuleState } from '@features/project/project.models';
 
+import { GOOGLE_FLOW_SESSION } from '../features/settings-browser.mocks';
 import { sheetArt } from './character.art';
 import { seedCharacterBooks } from './character.fixtures';
 import { libraryAssetHandlers } from './library-management.mocks';
@@ -12,7 +17,9 @@ import { projectModuleStatesFor } from './project-management.fixtures';
 import { IpcHandlers } from './screen.mocks';
 
 const GENERATE_MS = 1600;
+const FIRST_PIPELINE_ID = 9300;
 const IMPORT_MS = 400;
+const PERCENT = 100;
 const PICKED_FILE = 'D:/Art/harbor-master-sheet.png';
 
 const LOOK_FACTS: KnowledgeFact[] = [
@@ -45,9 +52,24 @@ const LOOK_FACTS: KnowledgeFact[] = [
   },
 ];
 
+interface EventSink {
+  emit?: (event: PipelineEvent) => void;
+  onmessage?: (event: PipelineEvent) => void;
+}
+
+interface CharacterPipeline {
+  snapshot: PipelineSnapshot;
+  sheets: CharacterSheetTask[];
+  sink: EventSink;
+  cancelled: boolean;
+}
+
 export interface CharacterMockState {
   books: Record<number, CharacterBook>;
   seq: number;
+  nextPipeline: number;
+  pipelines: Map<number, CharacterPipeline>;
+  results: Map<string, SheetFile>;
 }
 
 interface SheetOwner {
@@ -82,20 +104,152 @@ function artFor(state: CharacterMockState, owner: SheetOwner): string {
   });
 }
 
-async function generateSheet(
-  state: CharacterMockState,
-  args: Record<string, unknown>,
-): Promise<SheetFile> {
-  const request = args['request'] as GenerateSheetRequest;
-  await delay(GENERATE_MS);
+function resultKey(projectId: number, characterId: string, outfitId: string): string {
+  return `${projectId}:${characterId}:${outfitId}`;
+}
+
+function emit(pipeline: CharacterPipeline, event: PipelineEvent): void {
+  const send = pipeline.sink.emit ?? pipeline.sink.onmessage;
+  send?.(clone(event));
+}
+
+function emitTask(pipeline: CharacterPipeline, task: PipelineTask): void {
+  const tasks = pipeline.snapshot.tasks;
+  pipeline.snapshot.done = tasks.filter((item) => item.status === 'completed').length;
+  emit(pipeline, { type: 'task', pipelineId: pipeline.snapshot.id, task });
+}
+
+function taskOf(request: TaskRequest, index: number): PipelineTask {
   return {
-    path: artFor(state, request),
+    id: index + 1,
+    chapterId: request.chapterId,
+    passage: null,
+    segmentId: null,
+    status: 'queued',
+    progress: 0,
+    error: '',
+    startedAt: null,
+    finishedAt: null,
+  };
+}
+
+function sheetOf(
+  state: CharacterMockState,
+  projectId: number,
+  sheet: CharacterSheetTask,
+): SheetFile {
+  return {
+    path: artFor(state, { projectId, ...sheet }),
     source: 'generated',
-    provider: request.provider,
-    prompt: request.prompt,
-    reference: request.referencePath !== null,
+    engine: sheet.engine,
+    prompt: sheet.prompt,
+    reference: sheet.referencePath !== null,
     at: new Date().toISOString(),
   };
+}
+
+async function runTask(
+  state: CharacterMockState,
+  pipeline: CharacterPipeline,
+  task: PipelineTask,
+): Promise<void> {
+  const projectId = pipeline.snapshot.projectId ?? 0;
+  const sheet = pipeline.sheets.find((item) => item.key === task.chapterId);
+  task.status = 'running';
+  task.startedAt = stampNow();
+  emitTask(pipeline, task);
+  await delay(GENERATE_MS);
+  if (pipeline.cancelled || !sheet) {
+    return;
+  }
+  state.results.set(
+    resultKey(projectId, sheet.characterId, sheet.outfitId),
+    sheetOf(state, projectId, sheet),
+  );
+  task.status = 'completed';
+  task.progress = PERCENT;
+  task.finishedAt = stampNow();
+  emitTask(pipeline, task);
+}
+
+function cancelRest(pipeline: CharacterPipeline): void {
+  for (const task of pipeline.snapshot.tasks) {
+    if (task.status === 'queued' || task.status === 'running') {
+      task.status = 'cancelled';
+      task.finishedAt = stampNow();
+      emitTask(pipeline, task);
+    }
+  }
+}
+
+async function runPipeline(state: CharacterMockState, pipeline: CharacterPipeline): Promise<void> {
+  pipeline.snapshot.startedAt = stampNow();
+  emit(pipeline, { type: 'started', pipeline: pipeline.snapshot });
+  for (const task of pipeline.snapshot.tasks) {
+    if (pipeline.cancelled) {
+      break;
+    }
+    await runTask(state, pipeline, task);
+  }
+  cancelRest(pipeline);
+  const snapshot = pipeline.snapshot;
+  snapshot.status = pipeline.cancelled ? 'cancelled' : 'completed';
+  snapshot.finishedAt = stampNow();
+  state.pipelines.delete(snapshot.id);
+  emit(pipeline, { type: 'finished', pipeline: snapshot });
+}
+
+function startPipeline(state: CharacterMockState, args: Record<string, unknown>): PipelineSnapshot {
+  const requests = args['tasks'] as TaskRequest[];
+  const params = clone(args['params'] as CharacterRunParams);
+  const snapshot: PipelineSnapshot = {
+    id: state.nextPipeline,
+    novelId: null,
+    projectId: projectIdOf(args),
+    kind: CHARACTER_KIND,
+    target: '',
+    status: 'running',
+    total: requests.length,
+    done: 0,
+    failed: 0,
+    createdAt: stampNow(),
+    startedAt: null,
+    finishedAt: null,
+    tasks: requests.map(taskOf),
+  };
+  state.nextPipeline += 1;
+  const pipeline: CharacterPipeline = {
+    snapshot,
+    sheets: params.sheets,
+    sink: args['onEvent'] as EventSink,
+    cancelled: false,
+  };
+  state.pipelines.set(snapshot.id, pipeline);
+  void runPipeline(state, pipeline);
+  return clone(snapshot);
+}
+
+function cancelPipeline(state: CharacterMockState, args: Record<string, unknown>): boolean | null {
+  const pipeline = state.pipelines.get(Number(args['pipelineId']));
+  if (!pipeline) {
+    return null;
+  }
+  pipeline.cancelled = true;
+  return true;
+}
+
+function sheetResult(state: CharacterMockState, args: Record<string, unknown>): SheetFile | null {
+  const key = resultKey(projectIdOf(args), String(args['characterId']), String(args['outfitId']));
+  return state.results.get(key) ?? null;
+}
+
+function fallbackOf(
+  fallback: IpcHandlers,
+  command: string,
+  args: Record<string, unknown>,
+): unknown {
+  const handler = fallback[command];
+  return handler ? handler(args) : undefined;
 }
 
 async function importSheet(
@@ -113,7 +267,7 @@ async function importSheet(
   return {
     path,
     source: source.kind === 'library' ? 'library' : 'uploaded',
-    provider: null,
+    engine: null,
     prompt: '',
     reference: false,
     at: new Date().toISOString(),
@@ -143,7 +297,13 @@ function modulesOf(
 }
 
 export function createCharacterState(): CharacterMockState {
-  return { books: seedCharacterBooks(), seq: 0 };
+  return {
+    books: seedCharacterBooks(),
+    seq: 0,
+    nextPipeline: FIRST_PIPELINE_ID,
+    pipelines: new Map(),
+    results: new Map(),
+  };
 }
 
 export function characterHandlers(
@@ -159,7 +319,14 @@ export function characterHandlers(
     character_save: (args) => {
       state.books[projectIdOf(args)] = clone(args['book'] as CharacterBook);
     },
-    character_sheet_generate: (args) => generateSheet(state, args),
+    character_sheet_result: (args) => sheetResult(state, args),
+    pipeline_start: (args) =>
+      args['kind'] === CHARACTER_KIND
+        ? startPipeline(state, args)
+        : fallbackOf(fallback, 'pipeline_start', args),
+    pipeline_cancel: (args) =>
+      cancelPipeline(state, args) ?? fallbackOf(fallback, 'pipeline_cancel', args),
+    browser_session_list: () => [GOOGLE_FLOW_SESSION],
     character_sheet_import: (args) => importSheet(state, library, args),
     character_sheet_pick: () => PICKED_FILE,
     library_image_list: library['library_image_list'],

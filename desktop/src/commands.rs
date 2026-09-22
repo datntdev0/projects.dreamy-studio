@@ -18,5 +18,6 @@ pub mod project;
 pub mod scripting;
 pub mod settings;
 pub mod setup;
+pub mod storyboard;
 pub mod translation;
 pub mod workspace;

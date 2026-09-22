@@ -1,14 +1,14 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
+import { WorkspaceService } from '../../workspace/workspace.service';
 // prettier-ignore
-import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang, WriteState } from './novel.models';
+import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang, WriteState } from '../novel.models';
 // prettier-ignore
-import { clampSeq, paragraphTexts, READER_PREF_DEFAULT, readerPageStyle, sameTexts, sanitizePrefs, toNovelError } from './novel.rules';
-import { NovelService } from './novel.service';
-import { passageTexts, targetsOf } from './novel.translation.rules';
-import { NovelTranslationService } from './novel.translation.service';
+import { clampSeq, matchesChapter, paragraphTexts, READER_PREF_DEFAULT, readerPageStyle, sameTexts, sanitizePrefs, toNovelError } from '../novel.rules';
+import { NovelService } from '../novel.service';
+import { passageTexts, targetsOf } from '../novel.translation.rules';
+import { NovelTranslationService } from '../novel.translation.service';
 
 const PREFS_STORAGE_KEY = 'ds.rd.prefs';
 
@@ -40,24 +40,14 @@ function findChapter(rows: ChapterRow[], seq: number): ChapterRow | null {
   return null;
 }
 
-function findChapterById(rows: ChapterRow[], id: string | null): ChapterRow | null {
-  for (const row of rows) {
-    if (row.id === id) {
-      return row;
-    }
-  }
-  return null;
-}
-
 @Injectable({ providedIn: 'root' })
-export class NovelReaderService {
+export class NovelChaptersService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly novels = inject(NovelService);
   private readonly workspace = inject(WorkspaceService);
   private readonly translation = inject(NovelTranslationService);
   private readonly views = signal<Record<number, ReaderView>>({});
   private readonly screens = signal<Record<number, NovelScreen>>({});
-  private readonly positions = signal<Record<number, number>>({});
   private token = 0;
   private workspacePath: string | null | undefined = undefined;
 
@@ -112,13 +102,24 @@ export class NovelReaderService {
     );
   }
 
+  filterChapters(novelId: number): ChapterRow[] {
+    const query = this.novels.chapterQuery();
+    const translated = this.viewOf(novelId).lang !== 'src';
+    const out: ChapterRow[] = [];
+    for (const row of this.novels.chaptersOf(novelId)) {
+      if (
+        matchesChapter(row, query) ||
+        (translated && matchesChapter({ ...row, title: this.titleOf(novelId, row) }, query))
+      ) {
+        out.push(row);
+      }
+    }
+    return out;
+  }
+
   readerTarget(novelId: number): TargetLang {
     const lang = this.viewOf(novelId).lang;
     return lang === 'src' ? (targetsOf(this.novels.novelById(novelId)?.lang)[0] ?? 'VI') : lang;
-  }
-
-  resumeSeq(novelId: number): number {
-    return this.positions()[novelId] ?? 1;
   }
 
   async openNovel(novelId: number): Promise<void> {
@@ -127,13 +128,13 @@ export class NovelReaderService {
     await this.novels.loadChapters(novelId);
   }
 
-  async openReader(novelId: number, seq?: number, paragraph?: number): Promise<void> {
+  async openReader(novelId: number, seq = 1, paragraph?: number): Promise<void> {
     const token = this.activate(novelId);
     this.setScreen(novelId, 'reading');
     this.focus.set(paragraph ?? null);
     const rows = await this.novels.loadChapters(novelId);
     if (token === this.token) {
-      await this.showChapter(novelId, seq ?? this.resumeSeq(novelId), rows.length);
+      await this.showChapter(novelId, seq, rows.length);
     }
   }
 
@@ -147,14 +148,6 @@ export class NovelReaderService {
       this.focus.set(null);
       await this.showChapter(novelId, seq, this.total());
     }
-  }
-
-  async prev(): Promise<void> {
-    await this.gotoChapter(this.seq() - 1);
-  }
-
-  async next(): Promise<void> {
-    await this.gotoChapter(this.seq() + 1);
   }
 
   setMode(mode: ReaderMode): void {
@@ -184,25 +177,16 @@ export class NovelReaderService {
     return 'saved';
   }
 
-  async addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
-    const resume = this.resumeChapterId(novelId);
-    const row = await this.novels.addChapter(novelId, title, afterSeq);
-    this.followChapter(novelId, resume, this.novels.chaptersOf(novelId));
-    return row;
+  addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
+    return this.novels.addChapter(novelId, title, afterSeq);
   }
 
   async moveChapter(novelId: number, chapterId: string, toSeq: number): Promise<void> {
-    const resume = this.resumeChapterId(novelId);
-    const rows = await this.novels.moveChapter(novelId, chapterId, toSeq);
-    this.followChapter(novelId, resume, rows);
+    await this.novels.moveChapter(novelId, chapterId, toSeq);
   }
 
   async deleteChapter(novelId: number, chapterId: string): Promise<void> {
-    const resume = this.resumeChapterId(novelId);
-    const seq = this.resumeSeq(novelId);
     const rows = await this.novels.deleteChapter(novelId, chapterId);
-    const kept = resume === chapterId ? null : resume;
-    this.followChapter(novelId, kept, rows, seq);
     if (this.novelId() === novelId) {
       await this.syncOpenChapter(novelId, rows.length);
     }
@@ -296,15 +280,12 @@ export class NovelReaderService {
       this.clearOpen();
     }
     const screens = { ...this.screens() };
-    const positions = { ...this.positions() };
     const views = { ...this.views() };
     for (const id of ids) {
       delete screens[id];
-      delete positions[id];
       delete views[id];
     }
     this.screens.set(screens);
-    this.positions.set(positions);
     this.views.set(views);
   }
 
@@ -317,7 +298,6 @@ export class NovelReaderService {
   reset(): void {
     this.clearOpen();
     this.screens.set({});
-    this.positions.set({});
     this.views.set({});
     this.mode.set('read');
   }
@@ -361,7 +341,6 @@ export class NovelReaderService {
   private async showChapter(novelId: number, seq: number, total: number): Promise<void> {
     const next = clampSeq(seq, total);
     this.seq.set(next);
-    this.positions.set({ ...this.positions(), [novelId]: next });
     const chapter = findChapter(this.novels.chaptersOf(novelId), next);
     if (chapter) {
       await this.readParagraphs(novelId, chapter.id);
@@ -394,28 +373,15 @@ export class NovelReaderService {
     }
   }
 
-  private resumeChapterId(novelId: number): string | null {
-    return findChapter(this.novels.chaptersOf(novelId), this.resumeSeq(novelId))?.id ?? null;
-  }
-
-  private followChapter(
-    novelId: number,
-    id: string | null,
-    rows: ChapterRow[],
-    fallback = 1,
-  ): void {
-    const moved = findChapterById(rows, id);
-    const seq = moved ? moved.seq : clampSeq(fallback, rows.length);
-    this.positions.set({ ...this.positions(), [novelId]: seq });
-  }
-
   private async syncOpenChapter(novelId: number, total: number): Promise<void> {
     if (total === 0) {
       this.setScreen(novelId, 'chapters');
       this.paragraphs.set([]);
       return;
     }
-    await this.showChapter(novelId, this.resumeSeq(novelId), total);
+    if (this.screenOf(novelId) === 'reading') {
+      await this.showChapter(novelId, this.seq(), total);
+    }
   }
 
   private isOpen(chapterId: string): boolean {

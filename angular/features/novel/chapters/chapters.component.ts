@@ -1,7 +1,6 @@
 import { NgClass } from '@angular/common';
 // prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnDestroy, signal, untracked } from '@angular/core';
-import { Cover } from '@components/cover';
 // prettier-ignore
 import { Datatable, DatatableAction, DatatableCell, DatatableColumn, DatatableEmpty, DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
@@ -9,20 +8,17 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldValue } from '@shared/utils/dom';
 
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 // prettier-ignore
 import { AnalysisStatus, ChapterRow, NovelSummary, TargetLang, TranslationStatus } from '../novel.models';
-import { NovelReaderService } from '../novel.reader.service';
 // prettier-ignore
-import { displayName, formatCount, matchesChapter, toNovelError } from '../novel.rules';
+import { formatCount, toNovelError } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelLangSwitch } from './lang-switch.component';
-import { NovelProgressFrac } from './progress-frac.component';
+import { NovelChaptersService } from './novel.chapters.service';
 
 const DRAG_THRESHOLD = 5;
 
@@ -52,22 +48,12 @@ interface DropTarget {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-chapters',
-  imports: [
-    NgClass,
-    Datatable,
-    DatatableCell,
-    DatatableEmpty,
-    Icon,
-    CoreModule,
-    Cover,
-    NovelLangSwitch,
-    NovelProgressFrac,
-  ],
+  imports: [NgClass, Datatable, DatatableCell, DatatableEmpty, Icon, CoreModule],
   templateUrl: './chapters.component.html',
 })
 export class NovelChapters implements OnDestroy {
   private readonly novels = inject(NovelService);
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
   private readonly languageService = inject(LanguageService);
   private readonly translation = inject(NovelTranslationService);
   private readonly knowledge = inject(NovelKnowledgeService);
@@ -75,17 +61,12 @@ export class NovelChapters implements OnDestroy {
   private readonly toasts = inject(ToastService);
 
   readonly novelId = input.required<number>();
-  readonly query = this.novels.chapterQuery;
   readonly count = formatCount;
 
   readonly novel = computed(this.findNovel.bind(this));
   readonly all = computed(this.buildAll.bind(this));
   readonly translated = computed(this.buildTranslated.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
-  readonly resumeSeq = computed(this.buildResumeSeq.bind(this));
-  readonly cover = computed(this.buildCover.bind(this));
-  readonly translatedCount = computed(this.buildTranslatedCount.bind(this));
-  readonly analyzedCount = computed(this.buildAnalyzedCount.bind(this));
   private pressed: { id: string; y: number } | null = null;
   private suppressClick = false;
   private readonly moveListener = this.onPointerMove.bind(this);
@@ -98,7 +79,6 @@ export class NovelChapters implements OnDestroy {
     const id = this.chapterOf(row).id;
     const drop = this.dropTarget();
     return {
-      'is-current': this.resumeSeq() === this.chapterOf(row).seq,
       'is-reorderable': this.canMove(),
       'is-dragging': this.dragId() === id,
       'is-drop-before': drop?.id === id && drop.side === 'before',
@@ -152,25 +132,12 @@ export class NovelChapters implements OnDestroy {
   }
 
   constructor() {
-    effect(this.syncCover.bind(this));
     effect(this.syncTranslation.bind(this));
     effect(this.syncKnowledge.bind(this));
   }
 
-  nameOf(novel: NovelSummary): string {
-    return displayName(novel);
-  }
-
   numberOf(row: ChapterRow): string {
     return String(row.seq).padStart(2, '0');
-  }
-
-  onQuery(event: Event): void {
-    this.novels.setChapterQuery(fieldValue(event));
-  }
-
-  read(): void {
-    void this.reader.openReader(this.novelId(), this.resumeSeq());
   }
 
   titleOf(row: ChapterRow): string {
@@ -372,39 +339,7 @@ export class NovelChapters implements OnDestroy {
   }
 
   private buildRows(): ChapterRow[] {
-    const query = this.novels.chapterQuery();
-    const out: ChapterRow[] = [];
-    for (const row of this.all()) {
-      if (
-        matchesChapter(row, query) ||
-        (this.translated() && matchesChapter({ ...row, title: this.titleOf(row) }, query))
-      ) {
-        out.push(row);
-      }
-    }
-    return out;
-  }
-
-  private buildResumeSeq(): number {
-    return this.reader.resumeSeq(this.novelId());
-  }
-
-  private buildTranslatedCount(): number {
-    return Object.keys(
-      this.translation.of(this.novelId(), this.reader.readerTarget(this.novelId())).chapters,
-    ).length;
-  }
-
-  private buildAnalyzedCount(): number {
-    return this.knowledge.analyzedSeqCountOf(
-      this.novelId(),
-      this.all().map((row) => row.seq),
-    );
-  }
-
-  private buildCover(): string {
-    const novel = this.novel();
-    return novel ? (this.novels.coverUrl(novel) ?? '') : '';
+    return this.reader.filterChapters(this.novelId());
   }
 
   private syncTranslation(): void {
@@ -423,12 +358,5 @@ export class NovelChapters implements OnDestroy {
 
   private loadTranslation(target: TargetLang): void {
     void this.translation.ensure(this.novelId(), target);
-  }
-
-  private syncCover(): void {
-    const novel = this.novel();
-    if (novel) {
-      this.novels.ensureCover(novel);
-    }
   }
 }

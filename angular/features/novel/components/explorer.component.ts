@@ -5,8 +5,8 @@ import { novelTabId, NovelToolKind, novelToolTabId } from '@layout/layout.models
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';
 
+import { NovelChaptersService } from '../chapters/novel.chapters.service';
 import { NovelSummary } from '../novel.models';
-import { NovelReaderService } from '../novel.reader.service';
 import { analyzedOf, displayName, passesFilters, translatedOf } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
@@ -17,7 +17,7 @@ import { NovelService } from '../novel.service';
   templateUrl: './explorer.component.html',
 })
 export class NovelExplorer {
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
 
   readonly novels = inject(NovelService);
   readonly tabs = inject(TabsService);

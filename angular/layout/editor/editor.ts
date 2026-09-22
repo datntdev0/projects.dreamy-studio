@@ -8,9 +8,9 @@ import { LibraryPrompts } from '@features/library/components/prompts.component';
 import { LibrarySounds } from '@features/library/components/sounds.component';
 import { LibraryVideos } from '@features/library/components/videos.component';
 import { LibraryVoices } from '@features/library/components/voices.component';
+import { NovelContainerPanel } from '@features/novel/chapters/container.panel';
 import { NovelKnowledge } from '@features/novel/components/knowledge.component';
 import { NovelList } from '@features/novel/components/list.component';
-import { NovelView } from '@features/novel/components/novel-view.component';
 import { NovelTranslation } from '@features/novel/components/translation.component';
 import { PipelineHistory } from '@features/pipeline/components/history.component';
 import { ProjectList } from '@features/project/components/list.component';
@@ -33,7 +33,7 @@ import { TabsService } from '../tabs.service';
     Icon,
     CoreModule,
     Bottom,
-    NovelView,
+    NovelContainerPanel,
     NovelKnowledge,
     NovelTranslation,
     NovelList,

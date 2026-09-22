@@ -4,6 +4,9 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CharacterDialogsService } from '@features/character/character.dialogs.service';
 import { CharacterService } from '@features/character/character.service';
+import { NovelSummary } from '@features/novel/novel.models';
+import { displayName } from '@features/novel/novel.rules';
+import { NovelService } from '@features/novel/novel.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { SettingsService } from '@features/settings/settings.service';
@@ -34,6 +37,7 @@ export class Titlebar {
   private readonly settings = inject(SettingsService);
   private readonly tabs = inject(TabsService);
   private readonly projects = inject(ProjectService);
+  private readonly novels = inject(NovelService);
   private readonly characters = inject(CharacterService);
   private readonly characterDialogs = inject(CharacterDialogsService);
 
@@ -42,6 +46,7 @@ export class Titlebar {
   readonly viewOpen = signal(false);
   readonly projectOpen = signal(false);
   readonly activeProject = computed(this.findActiveProject.bind(this));
+  readonly activeNovel = computed(this.findActiveNovel.bind(this));
   readonly canImport = computed(this.buildCanImport.bind(this));
   readonly hasCharacters = computed(this.buildHasCharacters.bind(this));
   readonly languageName = computed(this.currentLanguageName.bind(this));
@@ -70,6 +75,15 @@ export class Titlebar {
     this.closeMenus();
     await this.characters.ensureLoaded(projectId);
     this.characterDialogs.openImport(projectId);
+  }
+
+  openTranslation(): void {
+    const novel = this.activeNovel();
+    if (!novel) {
+      return;
+    }
+    this.closeMenus();
+    this.tabs.openNovelTool('translation', novel.id, displayName(novel));
   }
 
   openSwitchDialog(): void {
@@ -103,6 +117,11 @@ export class Titlebar {
   private findActiveProject(): ProjectSummary | null {
     const projectId = this.tabs.active().projectId;
     return projectId ? (this.projects.projectById(projectId) ?? null) : null;
+  }
+
+  private findActiveNovel(): NovelSummary | null {
+    const novelId = this.tabs.active().novelId;
+    return novelId ? (this.novels.novelById(novelId) ?? null) : null;
   }
 
   private buildCanImport(): boolean {

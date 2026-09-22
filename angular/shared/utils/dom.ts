@@ -26,3 +26,16 @@ export function isDeleteShortcut(event: KeyboardEvent): boolean {
 export function isModalOpen(): boolean {
   return document.querySelector(MODAL_SELECTOR) !== null;
 }
+
+const MENU_ITEM_SELECTOR = 'button:not([disabled])';
+
+export function moveMenuFocus(menu: HTMLElement, event: KeyboardEvent): void {
+  const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+  if (step === 0) {
+    return;
+  }
+  event.preventDefault();
+  const items = Array.from(menu.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR));
+  const current = items.indexOf(document.activeElement as HTMLElement);
+  items[(current + step + items.length) % items.length]?.focus();
+}

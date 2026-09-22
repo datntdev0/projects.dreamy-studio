@@ -1,7 +1,7 @@
 import { NgClass, NgTemplateOutlet } from '@angular/common';
 // prettier-ignore
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, contentChildren, Directive, ElementRef, EventEmitter, HostBinding, HostListener, inject, input, OnChanges, Output, output, signal, SimpleChanges, TemplateRef, ViewChild } from '@angular/core';
-import { fieldValue } from '@shared/utils/dom';
+import { fieldValue, moveMenuFocus } from '@shared/utils/dom';
 
 import { FormOption } from './form';
 import { Icon } from './icon';
@@ -275,16 +275,7 @@ export class Datatable implements OnChanges {
       this.closeMenu();
       return;
     }
-    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0) {
-      return;
-    }
-    event.preventDefault();
-    const items = Array.from(
-      this.menu.nativeElement.querySelectorAll<HTMLElement>('button:not([disabled])'),
-    );
-    const current = items.indexOf(document.activeElement as HTMLElement);
-    items[(current + step + items.length) % items.length]?.focus();
+    moveMenuFocus(this.menu.nativeElement, event);
   }
 
   @HostListener('document:keydown.escape')

@@ -1,0 +1,55 @@
+ds-picker {
+  & {
+    display: inline-flex;
+    min-width: 0;
+    vertical-align: middle;
+  }
+  .picker {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .picker-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-sm);
+    min-width: 0;
+    max-width: 100%;
+    cursor: pointer;
+    text-align: left;
+  }
+  .picker-trigger .ic {
+    flex: none;
+    color: var(--mute);
+  }
+  .picker-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .picker-menu {
+    inset: auto;
+    margin: 0;
+    min-width: 0;
+    overflow-y: auto;
+    color: var(--body);
+  }
+  .picker-menu .menu-row {
+    flex: none;
+  }
+  .picker-menu .menu-row.is-selected {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .picker-menu .menu-row:focus-visible {
+    background: var(--canvas-soft);
+    outline: 0;
+  }
+  .picker-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

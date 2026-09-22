@@ -1,0 +1,112 @@
+// prettier-ignore
+import { ChangeDetectionStrategy, Component, computed, ElementRef, input, output, signal, ViewChild } from '@angular/core';
+import { moveMenuFocus } from '@shared/utils/dom';
+
+import { Icon } from './icon';
+
+export type PickerOption = { value: string; label: string };
+
+export type PickerAlign = 'start' | 'end';
+
+const PICKER_GAP = 4;
+
+let pickerId = 0;
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'ds-picker',
+  imports: [Icon],
+  templateUrl: './picker.html',
+})
+export class Picker {
+  @ViewChild('trigger', { static: true }) private trigger!: ElementRef<HTMLButtonElement>;
+  @ViewChild('menu', { static: true }) private menu!: ElementRef<HTMLElement>;
+
+  readonly label = input('');
+  readonly options = input<PickerOption[]>([]);
+  readonly value = input('');
+  readonly align = input<PickerAlign>('start');
+  readonly valueChange = output<string>();
+  readonly menuId = `ds-picker-${++pickerId}`;
+  readonly open = signal(false);
+  readonly current = computed(this.findCurrent.bind(this));
+
+  onBeforeToggle(event: Event): void {
+    if ((event as ToggleEvent).newState === 'open') {
+      this.place();
+    }
+  }
+
+  onToggle(event: Event): void {
+    const opened = (event as ToggleEvent).newState === 'open';
+    this.open.set(opened);
+    if (opened) {
+      this.focusSelected();
+    }
+  }
+
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Tab') {
+      this.menu.nativeElement.hidePopover();
+      return;
+    }
+    moveMenuFocus(this.menu.nativeElement, event);
+  }
+
+  choose(value: string): void {
+    this.menu.nativeElement.hidePopover();
+    this.trigger.nativeElement.focus();
+    if (value !== this.value()) {
+      this.valueChange.emit(value);
+    }
+  }
+
+  private findCurrent(): PickerOption | null {
+    return this.options().find(this.isSelected.bind(this)) ?? null;
+  }
+
+  private isSelected(option: PickerOption): boolean {
+    return option.value === this.value();
+  }
+
+  private place(): void {
+    const anchor = this.trigger.nativeElement.getBoundingClientRect();
+    const style = this.menu.nativeElement.style;
+    const below = window.innerHeight - anchor.bottom - PICKER_GAP * 2;
+    const above = anchor.top - PICKER_GAP * 2;
+    style.minWidth = `${anchor.width}px`;
+    this.placeHorizontally(anchor, style);
+    if (below >= above) {
+      style.top = `${anchor.bottom + PICKER_GAP}px`;
+      style.bottom = 'auto';
+      style.maxHeight = `${below}px`;
+      return;
+    }
+    style.top = 'auto';
+    style.bottom = `${window.innerHeight - anchor.top + PICKER_GAP}px`;
+    style.maxHeight = `${above}px`;
+  }
+
+  private placeHorizontally(anchor: DOMRect, style: CSSStyleDeclaration): void {
+    if (this.align() === 'end') {
+      const right = Math.max(PICKER_GAP, window.innerWidth - anchor.right);
+      style.left = 'auto';
+      style.right = `${right}px`;
+      style.maxWidth = `${window.innerWidth - right - PICKER_GAP}px`;
+      return;
+    }
+    const left = Math.max(PICKER_GAP, anchor.left);
+    style.left = `${left}px`;
+    style.right = 'auto';
+    style.maxWidth = `${window.innerWidth - left - PICKER_GAP}px`;
+  }
+
+  private focusSelected(): void {
+    const menu = this.menu.nativeElement;
+    const item =
+      menu.querySelector<HTMLElement>('[aria-selected="true"]') ??
+      menu.querySelector<HTMLElement>('button');
+    item?.scrollIntoView({ block: 'nearest' });
+    item?.focus();
+  }
+}

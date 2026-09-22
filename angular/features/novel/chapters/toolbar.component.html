@@ -13,27 +13,13 @@
       </button>
       <span class="bar-sep"></span>
     }
-    <select
-      class="select"
-      [attr.aria-label]="'novel.reader.lang.group' | t"
+    <ds-picker
+      [label]="'novel.reader.lang.group' | t"
+      [options]="langOptions()"
+      [value]="view().lang"
       data-testid="novel-toolbar-lang"
-      (change)="onLang($event)"
-    >
-      @if (novel()) {
-        <option value="src" [selected]="view().lang === 'src'" data-testid="novel-toolbar-lang-src">
-          {{ 'novel.reader.lang.source' | t }}
-        </option>
-      }
-      @for (lang of targets(); track lang) {
-        <option
-          [value]="lang"
-          [selected]="view().lang === lang"
-          [attr.data-testid]="'novel-toolbar-lang-' + lang"
-        >
-          {{ lang }} · {{ nameKey(lang) | t }}
-        </option>
-      }
-    </select>
+      (valueChange)="onLang($event)"
+    />
     @if (reading()) {
       @if (translated()) {
         <div class="seg" role="group" data-testid="novel-toolbar-layout">
@@ -91,18 +77,14 @@
       >
         <ds-icon name="chev-l" [size]="17" />
       </button>
-      <select
-        class="select ch-select"
+      <ds-picker
+        align="end"
         data-testid="novel-toolbar-jump"
-        [attr.aria-label]="'novel.reader.jump' | t"
-        (change)="onJump($event)"
-      >
-        @for (chapter of reader.chapters(); track chapter.id) {
-          <option [value]="chapter.seq" [selected]="chapter.seq === reader.seq()">
-            {{ 'novel.reader.jumpOption' | t: { n: chapter.seq, title: titleOf(chapter) } }}
-          </option>
-        }
-      </select>
+        [label]="'novel.reader.jump' | t"
+        [options]="chapterOptions()"
+        [value]="currentSeq()"
+        (valueChange)="onJump($event)"
+      />
       <button
         type="button"
         class="btn btn-icon btn-sm"

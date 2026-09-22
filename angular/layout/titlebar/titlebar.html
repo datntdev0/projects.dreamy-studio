@@ -86,6 +86,35 @@
               {{ languageName() }}
             </span>
           </button>
+          <div class="divider" role="separator"></div>
+          <div
+            class="menu-row has-sub"
+            role="menuitem"
+            aria-haspopup="menu"
+            tabindex="0"
+            data-testid="titlebar-view-novel"
+            (click)="$event.stopPropagation()"
+            (keydown.enter)="$event.stopPropagation()"
+          >
+            <ds-icon name="book" [size]="16" />
+            <span>{{ "main.menu.viewMenu.novel" | t }}</span>
+            <ds-icon class="menu-end" name="chev-r" [size]="14" />
+            <div class="menu menu-sub" role="menu" data-testid="titlebar-view-novel-menu">
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeNovel()"
+                [class.is-disabled]="!activeNovel()"
+                [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"
+                data-testid="titlebar-view-novel-translate"
+                (click)="openTranslation()"
+              >
+                <ds-icon name="lang" [size]="16" />
+                <span>{{ "main.menu.viewMenu.translate" | t }}</span>
+              </button>
+            </div>
+          </div>
         </div>
         }
       </span>

@@ -11,11 +11,10 @@ use crate::features::character::models::SheetSource;
 use crate::features::character::service::CharacterWorkspace;
 use crate::features::library::models::LibraryError;
 use crate::features::library::service::LibraryService;
-use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::jobs::character_sheet::CharacterSheetGenerator;
+use crate::features::pipeline::jobs::image::outcome_failure;
 use crate::features::pipeline::log::RunLog;
 use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectErrorCode;
 use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
@@ -79,13 +78,6 @@ fn import_source(
     }
 }
 
-fn render_failure(outcome: TaskOutcome) -> ProjectError {
-    match outcome {
-        TaskOutcome::Failed(detail) => ProjectError::new(ProjectErrorCode::BackendFailed, detail),
-        TaskOutcome::Cancelled => ProjectError::new(ProjectErrorCode::BackendFailed, "cancelled"),
-    }
-}
-
 pub fn generate_sheet(
     generator: &CharacterSheetGenerator,
     session: &WorkspaceSession,
@@ -97,7 +89,7 @@ pub fn generate_sheet(
     let log = RunLog::none().task(0, SHEET_TASK_LABEL);
     renderer
         .run(&sheet, &log, &|_| {}, &AtomicBool::new(false))
-        .map_err(render_failure)
+        .map_err(outcome_failure)
 }
 
 pub fn get_book(

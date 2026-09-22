@@ -4,6 +4,7 @@ use crate::features::browser::models::BrowserError;
 use crate::features::browser::models::BrowserErrorCode;
 use crate::features::browser::service::BrowserSessionService;
 use crate::features::canvas::files::CanvasFiles;
+use crate::features::character::models::CharacterEngine;
 use crate::features::library::models::LibraryError;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::codex_image::CodexImageRequest;
@@ -11,19 +12,106 @@ use crate::features::pipeline::codex_image::CodexImageResult;
 use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::project::models::ProjectError;
+use crate::features::project::models::ProjectErrorCode;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
 use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
 
 pub const DEFAULT_FLOW_MODEL: &str = "nb-2.1";
 const FLOW_PROJECT_PREFIX: &str = "DreamyStudio - ";
+const WIDE_FLOW_ASPECT: &str = "16:9";
+const WIDE_CODEX_ASPECT: &str = "3:2";
 
 pub struct FlowSettings<'a> {
     pub model: &'a str,
     pub aspect: &'a str,
     pub prompt: String,
     pub images: Vec<PathBuf>,
+}
+
+pub struct WideImage {
+    pub engine: CharacterEngine,
+    pub prompt: String,
+    pub images: Vec<PathBuf>,
+    pub out: PathBuf,
+}
+
+#[derive(Clone)]
+pub struct WideImageEngines {
+    browser: Arc<BrowserSessionService>,
+    codex: CodexImageGenerator,
+    flow_gate: Arc<Mutex<()>>,
+}
+
+impl WideImageEngines {
+    pub fn new(browser: Arc<BrowserSessionService>, codex: CodexImageGenerator) -> Self {
+        Self {
+            browser,
+            codex,
+            flow_gate: Arc::new(Mutex::new(())),
+        }
+    }
+
+    pub fn render(
+        &self,
+        flow_files: &CanvasFiles,
+        project_id: i64,
+        image: WideImage,
+        log: &TaskLog,
+        progress: &dyn Fn(u8),
+        cancel: &AtomicBool,
+    ) -> Result<(), TaskOutcome> {
+        match image.engine {
+            CharacterEngine::Flow => {
+                self.render_flow(flow_files, project_id, image, log, progress, cancel)
+            }
+            CharacterEngine::Codex => self.render_codex(image, log, progress, cancel),
+        }
+    }
+
+    fn render_flow(
+        &self,
+        flow_files: &CanvasFiles,
+        project_id: i64,
+        image: WideImage,
+        log: &TaskLog,
+        progress: &dyn Fn(u8),
+        cancel: &AtomicBool,
+    ) -> Result<(), TaskOutcome> {
+        let settings = FlowSettings {
+            model: DEFAULT_FLOW_MODEL,
+            aspect: WIDE_FLOW_ASPECT,
+            prompt: image.prompt,
+            images: image.images,
+        };
+        let _gate = lock(&self.flow_gate);
+        if cancel.load(Ordering::SeqCst) {
+            return Err(TaskOutcome::Cancelled);
+        }
+        let request = flow_request(flow_files, project_id, settings, image.out)?;
+        generate_flow(&self.browser, flow_files, &request, log, progress, cancel)?;
+        Ok(())
+    }
+
+    fn render_codex(
+        &self,
+        image: WideImage,
+        log: &TaskLog,
+        progress: &dyn Fn(u8),
+        cancel: &AtomicBool,
+    ) -> Result<(), TaskOutcome> {
+        let request = CodexImageRequest {
+            prompt: image.prompt,
+            aspect: WIDE_CODEX_ASPECT.to_string(),
+            images: image.images,
+            out: image.out,
+        };
+        generate_codex(&self.codex, &request, log, progress, cancel)?;
+        Ok(())
+    }
 }
 
 pub fn flow_request(
@@ -110,6 +198,13 @@ pub fn browser_failure(error: BrowserError) -> TaskOutcome {
 
 pub fn project_failure(error: ProjectError) -> TaskOutcome {
     TaskOutcome::Failed(error.detail)
+}
+
+pub fn outcome_failure(outcome: TaskOutcome) -> ProjectError {
+    match outcome {
+        TaskOutcome::Failed(detail) => ProjectError::new(ProjectErrorCode::BackendFailed, detail),
+        TaskOutcome::Cancelled => ProjectError::new(ProjectErrorCode::BackendFailed, "cancelled"),
+    }
 }
 
 pub fn library_failure(error: LibraryError) -> TaskOutcome {

@@ -83,7 +83,7 @@
         <ng-template dsCell="seq" let-row>
           <span class="mono t-mute">{{ numberOf(chapterOf(row)) }}</span>
         </ng-template>
-        <ng-template dsCell="wordCount" let-row>{{ count(chapterOf(row).wordCount) }}</ng-template>
+        <ng-template dsCell="wordCount" let-row>{{ wordsOf(chapterOf(row)) }}</ng-template>
         <ng-template dsCell="status" let-row>
           @let chapter = chapterOf(row);
           <span class="ch-sts" data-testid="novel-chapter-status">

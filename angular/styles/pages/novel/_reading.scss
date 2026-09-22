@@ -24,26 +24,12 @@
   font-weight: 600;
   color: var(--rd-fg, var(--ink));
 }
-.rd-h .rd-h-in {
-  width: 100%;
-  height: auto;
-  padding: var(--sp-xs) var(--sp-sm);
-  font: inherit;
-  line-height: 1.2;
-  color: inherit;
-  background: transparent;
-}
 .rd-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-md);
   min-height: 22px;
-  font-family: var(--font);
-}
-.rd-add {
-  display: flex;
-  padding: var(--sp-xs) var(--sp-sm);
   font-family: var(--font);
 }
 .table td .row-actions {
@@ -85,12 +71,6 @@
   flex: 1;
   min-width: 0;
 }
-.rd-para.is-editable {
-  cursor: text;
-}
-.rd-para.is-editable:hover {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
 .rd-no {
   flex: none;
   width: 20px;
@@ -107,21 +87,102 @@
   text-align: justify;
   hyphens: auto;
 }
-.rd-edit {
+.rd-head {
   display: grid;
-  gap: var(--sp-sm);
-  font-family: var(--font);
+  gap: var(--sp-md);
 }
-.rd-edit .textarea {
-  font: 400 var(--rd-fs, 17px)/var(--rd-lh, 1.75) var(--rd-font, var(--font-serif));
+.rd-page.is-frozen .rd-col {
+  padding-top: 0;
 }
-.rd-edit-foot {
+.rd-page.is-frozen .rd-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--sp-sm));
+  padding: var(--sp-2xl) var(--sp-sm) var(--sp-sm);
+  background: var(--rd-bg, var(--canvas));
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.rd-page.is-frozen .rd-meta {
+  margin-bottom: 0;
+}
+.rd-top-r {
   display: flex;
   align-items: center;
-  gap: var(--sp-sm);
+  gap: var(--sp-md);
 }
-.rd-write .textarea {
-  min-height: 50vh;
+.rd-state {
+  color: var(--rd-mute, var(--mute));
+  font-family: var(--font);
+}
+.rd-state[data-state='dirty'] {
+  color: var(--warning);
+}
+.rd-state[data-state='failed'] {
+  color: var(--danger);
+}
+.rd-doc {
+  display: grid;
+  gap: var(--sp-md);
+  min-height: 40vh;
+  position: relative;
+  counter-reset: rd-par;
+  outline: none;
+  caret-color: var(--primary);
+  font-size: var(--rd-fs, 17px);
+  line-height: var(--rd-lh, 1.75);
+  color: var(--rd-fg, var(--body));
+}
+.rd-doc > * {
+  position: relative;
+  margin: 0;
+  padding: var(--sp-xs) var(--sp-sm) var(--sp-xs) calc(var(--sp-sm) + 20px + var(--sp-lg));
+  counter-increment: rd-par;
+}
+.rd-doc > *::before {
+  content: counter(rd-par);
+  position: absolute;
+  left: var(--sp-sm);
+  width: 20px;
+  padding-top: 0.55em;
+  text-align: right;
+  font: 400 11px/1 var(--font-mono);
+  color: var(--rd-mute, var(--mute));
+  user-select: none;
+  pointer-events: none;
+}
+.rd-page.no-nums .rd-doc > * {
+  padding-left: var(--sp-sm);
+}
+.rd-page.no-nums .rd-doc > *::before {
+  content: none;
+}
+.rd-page.is-justify .rd-doc > * {
+  text-align: justify;
+  hyphens: auto;
+}
+.rd-doc.is-blank::after {
+  content: attr(data-placeholder);
+  position: absolute;
+  top: var(--sp-xs);
+  left: calc(var(--sp-sm) + 20px + var(--sp-lg));
+  color: var(--rd-mute, var(--mute));
+  pointer-events: none;
+}
+.rd-page.no-nums .rd-doc.is-blank::after {
+  left: var(--sp-sm);
+}
+.rd-h-sub {
+  margin-top: calc(-1 * var(--sp-xs));
+  color: var(--rd-mute, var(--mute));
+  font-size: calc(var(--rd-fs, 17px) * 1.05);
+  line-height: 1.3;
+}
+.rd-docs {
+  align-items: stretch;
+}
+.rd-docs > app-novel-write-doc {
+  min-width: 0;
 }
 .rd-end {
   padding-top: var(--sp-xl);

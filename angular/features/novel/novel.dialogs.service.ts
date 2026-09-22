@@ -8,7 +8,6 @@ import { TranslateDialogRequest, TranslateRequest } from './novel.translation.mo
 export class NovelDialogsService {
   readonly createOpen = signal(false);
   readonly importOpen = signal(false);
-  readonly addChapterNovelId = signal<number | null>(null);
   readonly analyze = signal<KnowledgeAnalyzeRequest | null>(null);
   readonly edit = signal<KnowledgeEditRequest | null>(null);
   readonly translate = signal<TranslateDialogRequest | null>(null);
@@ -27,14 +26,6 @@ export class NovelDialogsService {
 
   closeImport(): void {
     this.importOpen.set(false);
-  }
-
-  openAddChapter(novelId: number): void {
-    this.addChapterNovelId.set(novelId);
-  }
-
-  closeAddChapter(): void {
-    this.addChapterNovelId.set(null);
   }
 
   openAnalyze(novelId: number, preset: Partial<AnalyzeRequest> = {}): void {

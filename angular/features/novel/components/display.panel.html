@@ -1,3 +1,41 @@
+@if (reader.current(); as chapter) {
+<section class="ins-sec" data-testid="novel-chapter-titles">
+  <span class="eyebrow" data-testid="novel-chapter-titles-title">
+    {{ "novel.reader.info.titles" | t: { n: chapter.seq } }}
+  </span>
+  <div class="field" data-testid="novel-chapter-info-field-title">
+    <label for="ci-title">{{ "novel.reader.info.chapterTitle" | t }}</label>
+    <input
+      id="ci-title"
+      class="input"
+      autocomplete="off"
+      [value]="chapter.title"
+      data-testid="novel-chapter-info-name"
+      (change)="rename($event, chapter.title)"
+    />
+  </div>
+  <div class="field" data-testid="novel-chapter-info-field-title-translation">
+    <label for="ci-title-tr">
+      {{ "novel.reader.info.translationTitle" | t: { lang: (targetKey(chapter) | t) } }}
+    </label>
+    <input
+      id="ci-title-tr"
+      class="input"
+      autocomplete="off"
+      [value]="translatedTitle(chapter)"
+      [attr.placeholder]="chapter.title"
+      [disabled]="!isTranslated(chapter)"
+      data-testid="novel-chapter-info-name-translation"
+      (change)="renameTranslation($event, translatedTitle(chapter))"
+    />
+    @if (!isTranslated(chapter)) {
+    <span class="field-hint" data-testid="novel-chapter-info-title-translation-hint">
+      {{ "novel.reader.info.translationTitleHint" | t }}
+    </span>
+    }
+  </div>
+</section>
+}
 <section class="ins-sec" data-testid="novel-display-panel">
   <div class="ins-h">
     <span class="eyebrow">{{ "novel.display.title" | t }}</span>
@@ -92,24 +130,17 @@
       }
     </div>
   </div>
-  <label class="check">
+  @for (option of flags; track option.value) {
+  <label class="check" [attr.data-testid]="'novel-display-flag-' + option.value">
     <input
       type="checkbox"
-      data-testid="novel-display-nums"
-      [checked]="prefs().nums"
-      (change)="onNums($event)"
+      [attr.data-testid]="'novel-display-' + option.value"
+      [checked]="prefs()[option.value]"
+      (change)="onFlag(option.value, $event)"
     />
-    <span>{{ "novel.display.nums" | t }}</span>
+    <span>{{ option.label | t }}</span>
   </label>
-  <label class="check">
-    <input
-      type="checkbox"
-      data-testid="novel-display-justify"
-      [checked]="prefs().justify"
-      (change)="onJustify($event)"
-    />
-    <span>{{ "novel.display.justify" | t }}</span>
-  </label>
+  }
 </section>
 @if (reader.current(); as chapter) {
 <section class="ins-sec" data-testid="novel-chapter-info">
@@ -117,10 +148,12 @@
     {{ "novel.reader.info.title" | t: { n: chapter.seq } }}
   </span>
   <dl class="kv" data-testid="novel-chapter-info-kv">
-    <dt>{{ "novel.reader.info.chapterTitle" | t }}</dt>
-    <dd data-testid="novel-chapter-info-name">{{ chapter.title }}</dd>
     <dt>{{ "novel.reader.info.words" | t }}</dt>
     <dd data-testid="novel-chapter-info-words">{{ count(chapter.wordCount) }}</dd>
+    @if (isTranslated(chapter)) {
+    <dt>{{ "novel.reader.info.translationWords" | t: { lang: (targetKey(chapter) | t) } }}</dt>
+    <dd data-testid="novel-chapter-info-words-translation">{{ translatedWords(chapter) }}</dd>
+    }
     <dt>{{ "novel.reader.info.paragraphs" | t }}</dt>
     <dd data-testid="novel-chapter-info-paragraphs">{{ reader.paragraphs().length }}</dd>
     <dt>{{ "novel.reader.info.translation" | t }}</dt>
@@ -130,7 +163,8 @@
         [class.badge-success]="isTranslated(chapter)"
         data-testid="novel-chapter-info-translation"
       >
-        {{ (isTranslated(chapter) ? "novel.reader.info.draft" : "novel.reader.info.none") | t }}
+        {{ (isTranslated(chapter) ? "novel.reader.info.translated" : "novel.reader.info.none") | t
+        }}
       </span>
     </dd>
     <dt>{{ "novel.reader.info.knowledge" | t }}</dt>

@@ -353,6 +353,14 @@ fn resequence_chapters(
     Ok(())
 }
 
+fn insert_index(chapters: &[ChapterRow], after_seq: Option<i64>) -> NovelResult<Option<usize>> {
+    match after_seq {
+        None => Ok(None),
+        Some(seq) if (0..=chapters.len() as i64).contains(&seq) => Ok(Some(seq as usize)),
+        Some(_) => Err(NovelError::invalid("chapter position is out of range")),
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct NovelService {
     gate: Arc<Mutex<()>>,
@@ -515,18 +523,23 @@ impl NovelWorkspace {
             .into_iter()
             .map(make_paragraph)
             .collect();
-        if paragraphs.is_empty() {
-            return Err(NovelError::invalid("chapter text must not be empty"));
-        }
         self.save_chapter(&repo, novel_id, chapter_id, &paragraphs)
     }
 
-    pub fn chapter_add(&self, novel_id: i64, title: &str) -> NovelResult<ChapterRow> {
+    pub fn chapter_add(
+        &self,
+        novel_id: i64,
+        title: &str,
+        after_seq: Option<i64>,
+    ) -> NovelResult<ChapterRow> {
         let _gate = lock(&self.gate);
         let db = self.database()?;
         let repo = NovelRepository::new(db.connection());
         require_novel(&repo, novel_id)?;
-        let seq = repo.max_seq(novel_id)? + 1;
+        let chapters = repo.list_chapters(novel_id)?;
+        let tail_seq = repo.max_seq(novel_id)? + 1;
+        let index = insert_index(&chapters, after_seq)?;
+        let seq = index.map_or(tail_seq, |index| index as i64 + 1);
         let title = if title.trim().is_empty() {
             format!("Chapter {seq}")
         } else {
@@ -538,11 +551,16 @@ impl NovelWorkspace {
         repo.insert_chapter(&NewChapter {
             id: &id,
             novel_id,
-            seq,
+            seq: tail_seq,
             title: &title,
             word_count: 0,
             now: &now,
         })?;
+        if let Some(index) = index {
+            let mut ordered = chapters;
+            ordered.insert(index, require_chapter(&repo, novel_id, &id)?);
+            resequence_chapters(&repo, &ordered, &now)?;
+        }
         repo.touch_novel(novel_id, &now)?;
         require_chapter(&repo, novel_id, &id)
     }

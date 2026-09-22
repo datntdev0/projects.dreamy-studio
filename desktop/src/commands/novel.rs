@@ -160,8 +160,11 @@ pub fn add_chapter(
     session: &WorkspaceSession,
     novel_id: i64,
     title: &str,
+    after_seq: Option<i64>,
 ) -> NovelResult<ChapterRow> {
-    service.open(session)?.chapter_add(novel_id, title)
+    service
+        .open(session)?
+        .chapter_add(novel_id, title, after_seq)
 }
 
 pub fn rename_chapter(
@@ -396,9 +399,10 @@ pub async fn novel_chapter_add<R: Runtime>(
     app: AppHandle<R>,
     novel_id: i64,
     title: String,
+    after_seq: Option<i64>,
 ) -> NovelResult<ChapterRow> {
     run_blocking(app, move |service, session| {
-        add_chapter(service, session, novel_id, &title)
+        add_chapter(service, session, novel_id, &title, after_seq)
     })
     .await
 }

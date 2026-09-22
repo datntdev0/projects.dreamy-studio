@@ -1,4 +1,5 @@
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
+import { countWords } from '@shared/utils/words';
 
 import { ChapterRow, NovelLang, TargetLang, TranslationStatus } from './novel.models';
 // prettier-ignore
@@ -320,4 +321,18 @@ export function warningReason(
     key: 'novel.translation.warn.reason.dict',
     params: { src: entry?.src ?? '', dst: entry?.dst ?? '' },
   };
+}
+
+export function passageTexts(chapter: ChapterTranslation | null): string[] {
+  if (chapter === null) {
+    return [];
+  }
+  return Object.keys(chapter.passages)
+    .map(Number)
+    .sort((left, right) => left - right)
+    .map((n) => chapter.passages[n].text);
+}
+
+export function translationWords(chapter: ChapterTranslation | null | undefined): number {
+  return passageTexts(chapter ?? null).reduce((sum, text) => sum + countWords(text), 0);
 }

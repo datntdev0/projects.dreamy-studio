@@ -87,49 +87,53 @@
       [class.no-nums]="!reader.prefs().nums"
       [class.is-justify]="reader.prefs().justify"
       [attr.data-paper]="reader.prefs().paper"
+      [attr.data-font]="reader.prefs().font"
+      [class.is-frozen]="reader.prefs().freeze"
       [attr.style]="reader.pageStyle()"
     >
       <div class="rd-col" data-testid="novel-reader-column">
-        <div class="rd-top" data-testid="novel-reader-top">
-          <span class="eyebrow" data-testid="novel-reader-eyebrow">
-            {{ 'novel.reader.eyebrow' | t: { n: reader.seq(), total: reader.total() } }}
-          </span>
-          @if (reader.showSource()) {
-            <div class="seg" role="group" data-testid="novel-reader-mode">
-              @for (mode of modes; track mode) {
-                <button
-                  type="button"
-                  [class.is-active]="reader.mode() === mode"
-                  [attr.aria-pressed]="reader.mode() === mode"
-                  [attr.data-testid]="'novel-reader-mode-' + mode"
-                  (click)="setMode(mode)"
+        <header class="rd-head" data-testid="novel-reader-head">
+          <div class="rd-top" data-testid="novel-reader-top">
+            <span class="eyebrow" data-testid="novel-reader-eyebrow">
+              {{ 'novel.reader.eyebrow' | t: { n: reader.seq(), total: reader.total() } }}
+            </span>
+            <span class="rd-top-r" data-testid="novel-reader-top-right">
+              @if (writeStateKey(); as stateKey) {
+                <span
+                  class="t-sm rd-state"
+                  [attr.data-state]="reader.writeState()"
+                  data-testid="novel-reader-write-state"
                 >
-                  {{ modeKey(mode) | t }}
-                </button>
+                  {{ stateKey | t }}
+                </span>
               }
+              <div class="seg" role="group" data-testid="novel-reader-mode">
+                @for (mode of modes; track mode) {
+                  <button
+                    type="button"
+                    [class.is-active]="reader.mode() === mode"
+                    [attr.aria-pressed]="reader.mode() === mode"
+                    [attr.data-testid]="'novel-reader-mode-' + mode"
+                    (click)="setMode(mode)"
+                  >
+                    {{ modeKey(mode) | t }}
+                  </button>
+                }
+              </div>
+            </span>
+          </div>
+          @if (reader.current(); as chapter) {
+            <h1 class="rd-h" data-testid="novel-reader-title">{{ heading() }}</h1>
+            @if (parallel()) {
+              <div class="rd-h-sub" data-testid="novel-reader-title-original">
+                {{ chapter.title }}
+              </div>
+            }
+            <div class="t-sm rd-meta" data-testid="novel-reader-meta">
+              {{ 'novel.reader.meta' | t: { words: metaWords(), lang: label() } }}
             </div>
           }
-        </div>
-        @if (reader.current(); as chapter) {
-          <h1 class="rd-h" data-testid="novel-reader-title">
-            @if (reader.canEdit()) {
-              <input
-                id="rd-title"
-                class="input rd-h-in"
-                [value]="chapter.title"
-                [attr.aria-label]="'novel.reader.titleInput' | t"
-                autocomplete="off"
-                data-testid="novel-reader-title-input"
-                (change)="rename($event)"
-              />
-            } @else {
-              {{ heading() }}
-            }
-          </h1>
-          <div class="t-sm rd-meta" data-testid="novel-reader-meta">
-            {{ 'novel.reader.meta' | t: { words: count(chapter.wordCount), lang: label() } }}
-          </div>
-        }
+        </header>
         @if (reader.error(); as error) {
           <div class="empty" data-testid="novel-reader-error">
             <div class="empty-inner">
@@ -144,48 +148,33 @@
             <div class="rd-note" data-testid="novel-reader-no-translation">
               <ds-icon name="alert" [size]="15" />
               <span>
-                {{ 'novel.reader.noTranslation' | t: { n: reader.seq(), lang: targetName() } }}
+                {{
+                  (reader.writing()
+                    ? 'novel.reader.write.noTranslation'
+                    : 'novel.reader.noTranslation'
+                  ) | t: { n: reader.seq(), lang: targetName() }
+                }}
               </span>
             </div>
           }
-          @if (reader.writing()) {
-            <div class="rd-edit rd-write" data-testid="novel-reader-write">
-              <textarea
-                #writer
-                class="textarea"
-                rows="24"
-                [attr.aria-label]="'novel.reader.write.label' | t"
-                [value]="reader.fullText()"
-                data-testid="novel-reader-write-textarea"
-              ></textarea>
-              <div class="rd-edit-foot">
-                <span class="spacer"></span>
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  data-testid="novel-reader-write-cancel"
-                  (click)="stopWriting()"
-                >
-                  {{ 'novel.reader.cancel' | t }}
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-primary"
-                  data-testid="novel-reader-write-save"
-                  [disabled]="reader.saving()"
-                  (click)="saveWrite(writer.value)"
-                >
-                  {{ 'novel.reader.write.save' | t }}
-                </button>
-              </div>
+          @if (parallel()) {
+            <div class="rd-pair rd-langhead" data-testid="novel-reader-langhead">
+              <span>{{ 'novel.reader.lang.original' | t: { lang: langName() } }}</span>
+              <span>{{ 'novel.reader.lang.translation' | t: { lang: targetName() } }}</span>
             </div>
-          } @else {
+          }
+          @if (reader.writing()) {
             @if (parallel()) {
-              <div class="rd-pair rd-langhead" data-testid="novel-reader-langhead">
-                <span>{{ 'novel.reader.lang.original' | t: { lang: langName() } }}</span>
-                <span>{{ 'novel.reader.lang.translation' | t: { lang: targetName() } }}</span>
+              <div class="rd-pair rd-docs" data-testid="novel-reader-write-pair">
+                <ng-container [ngTemplateOutlet]="sourceDoc" />
+                <ng-container [ngTemplateOutlet]="translationDoc" />
               </div>
+            } @else if (showTranslation()) {
+              <ng-container [ngTemplateOutlet]="translationDoc" />
+            } @else {
+              <ng-container [ngTemplateOutlet]="sourceDoc" />
             }
+          } @else {
             @for (row of rows(); track row.index) {
               @if (parallel()) {
                 <div class="rd-pair" data-testid="novel-reader-pair">
@@ -210,40 +199,7 @@
                 />
               }
             }
-            @if (reader.adding()) {
-              <div
-                class="rd-edit"
-                data-testid="novel-reader-edit"
-                [attr.id]="'rp-' + reader.editing()"
-              >
-                <textarea
-                  #editor
-                  class="textarea"
-                  rows="5"
-                  data-testid="novel-reader-textarea"
-                ></textarea>
-                <div class="rd-edit-foot">
-                  <span class="spacer"></span>
-                  <button
-                    type="button"
-                    class="btn btn-sm"
-                    data-testid="novel-reader-cancel"
-                    (click)="cancel()"
-                  >
-                    {{ 'novel.reader.cancel' | t }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-primary"
-                    data-testid="novel-reader-save"
-                    [disabled]="reader.saving()"
-                    (click)="save(editor.value)"
-                  >
-                    {{ 'novel.reader.save' | t }}
-                  </button>
-                </div>
-              </div>
-            } @else if (reader.paragraphs().length === 0 && !reader.loading()) {
+            @if (reader.paragraphs().length === 0 && !reader.loading()) {
               <div class="empty" data-testid="novel-reader-empty">
                 <div class="empty-inner">
                   <div class="illus"></div>
@@ -252,26 +208,13 @@
                   </h4>
                   <p class="t-sm t-mute" data-testid="novel-reader-empty-description">
                     {{
-                      (reader.canEdit()
+                      (reader.showSource()
                         ? 'novel.reader.emptyChapter.edit'
                         : 'novel.reader.emptyChapter.read'
                       ) | t
                     }}
                   </p>
                 </div>
-              </div>
-            }
-            @if (reader.canAdd()) {
-              <div class="rd-add" data-testid="novel-reader-add">
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  data-testid="novel-reader-add-passage"
-                  (click)="addPassage()"
-                >
-                  <ds-icon name="plus" [size]="16" />
-                  {{ 'novel.reader.addPassage' | t }}
-                </button>
               </div>
             }
           }
@@ -298,46 +241,12 @@
 <ng-template #source let-paragraph>
   @if (!paragraph) {
     <p class="rd-para is-empty" data-testid="novel-reader-para"></p>
-  } @else if (reader.editing() === paragraph.n) {
-    <div class="rd-edit" data-testid="novel-reader-edit" [attr.id]="'rp-' + paragraph.n">
-      <textarea
-        #editor
-        class="textarea"
-        rows="5"
-        data-testid="novel-reader-textarea"
-        [value]="paragraph.text"
-      ></textarea>
-      <div class="rd-edit-foot">
-        <span class="spacer"></span>
-        <button
-          type="button"
-          class="btn btn-sm"
-          data-testid="novel-reader-cancel"
-          (click)="cancel()"
-        >
-          {{ 'novel.reader.cancel' | t }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm btn-primary"
-          data-testid="novel-reader-save"
-          [disabled]="reader.saving()"
-          (click)="save(editor.value)"
-        >
-          {{ 'novel.reader.save' | t }}
-        </button>
-      </div>
-    </div>
   } @else {
     <p
       class="rd-para"
       data-testid="novel-reader-para"
-      [class.is-editable]="reader.canEdit()"
       [class.is-flash]="flash() === paragraph.n"
       [attr.id]="'rp-' + paragraph.n"
-      [attr.tabindex]="reader.canEdit() ? 0 : null"
-      (click)="edit(paragraph.n)"
-      (keydown.enter)="edit(paragraph.n)"
     >
       <span class="rd-no">{{ paragraph.n }}</span>
       <span class="rd-tx">{{ paragraph.text }}</span>
@@ -366,5 +275,26 @@
     </p>
   } @else {
     <p class="rd-para is-tr is-empty" data-testid="novel-reader-para-tr"></p>
+  }
+</ng-template>
+<ng-template #sourceDoc>
+  @if (sourceSaver(); as saver) {
+    <app-novel-write-doc
+      [docKey]="sourceKey()"
+      [texts]="sourceTexts()"
+      [save]="saver"
+      (changed)="align()"
+    />
+  }
+</ng-template>
+<ng-template #translationDoc>
+  @if (translationSaver(); as saver) {
+    <app-novel-write-doc
+      [docKey]="translationKey()"
+      [texts]="translationTexts()"
+      [save]="saver"
+      placeholderKey="novel.reader.write.placeholderTranslation"
+      (changed)="align()"
+    />
   }
 </ng-template>

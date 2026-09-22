@@ -33,6 +33,11 @@ export interface ChapterTranslation {
   passages: Record<number, PassageTranslation>;
 }
 
+export interface TranslationWrite {
+  title?: string;
+  paragraphs?: string[];
+}
+
 export interface TranslationWarning {
   id: string;
   kind: WarningKind;

@@ -7,13 +7,14 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { cutSheet } from './storyboard.cut';
 // prettier-ignore
-import { ComposeRequest, RenderRequest, RenderResult, Storyboard, StoryboardContext, StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
+import { ComposeRequest, CutRequest, RenderRequest, RenderResult, Storyboard, StoryboardContext, StoryboardEngine, StoryboardFrame, StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
 // prettier-ignore
-import { activeChapter, appendScene, chapterRows, editedPromptState, EMPTY_BOARD_VIEW, findScene, hasPrompt, newScene, patchScene, pendingScenes, progressOf, removeScene, sceneNoIn, selectedFrame, SHEET_LAYOUT, usedPanels } from './storyboard.rules';
+import { activeChapter, appendScene, chapterOfScene, chapterRows, editedPromptState, EMPTY_BOARD_VIEW, findScene, hasPrompt, newScene, patchScene, pendingScenes, progressOf, removeScene, sceneNoIn, selectedFrame, usedPanels } from './storyboard.rules';
 
-export type SceneTask = 'compose' | 'render';
+export type SceneTask = 'compose' | 'render' | 'cut';
+
+export const STORYBOARD_MEDIA_SCHEME = 'dreamy-storyboard';
 
 function newSceneId(): string {
   return `s-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -62,6 +63,17 @@ export class StoryboardService {
       busy: this.busy()[projectId] ?? [],
       running: this.batches()[projectId] === true,
     };
+  }
+
+  mediaUrl(path: string): string {
+    return this.ipc.mediaUrl(STORYBOARD_MEDIA_SCHEME, path);
+  }
+
+  setEngine(projectId: number, engine: StoryboardEngine): void {
+    const board = this.boardOf(projectId);
+    if (board && board.engine !== engine) {
+      this.commit(projectId, { ...board, engine });
+    }
   }
 
   sceneOf(projectId: number, sceneId: string): StoryboardScene | null {
@@ -168,14 +180,15 @@ export class StoryboardService {
     this.markBusy(projectId, taskKey('compose', sceneId), true);
     this.updateScene(projectId, sceneId, { promptState: 'composing' });
     try {
+      const board = this.boardOf(projectId);
       const request: ComposeRequest = {
         projectId,
         sceneId,
+        chapterTitle: (board && chapterOfScene(board, sceneId)?.title) ?? '',
         title: scene.title,
         description: scene.description,
-        layout: SHEET_LAYOUT,
       };
-      const prompt = await this.ipc.invoke<string>('storyboard_compose', { ...request });
+      const prompt = await this.ipc.invoke<string>('storyboard_compose', { request });
       this.updateScene(projectId, sceneId, {
         prompt,
         promptState: editedPromptState(scene, prompt),
@@ -195,19 +208,18 @@ export class StoryboardService {
     }
     this.markBusy(projectId, taskKey('render', sceneId), true);
     this.clearSelection(projectId, sceneId);
-    this.updateScene(projectId, sceneId, { sheet: { state: 'rendering', src: null }, frames: [] });
+    this.updateScene(projectId, sceneId, { sheet: { state: 'rendering', path: null }, frames: [] });
     try {
       const request: RenderRequest = {
         projectId,
         sceneId,
         prompt: scene.prompt,
-        layout: SHEET_LAYOUT,
+        panels: usedPanels(scene.prompt),
       };
-      const result = await this.ipc.invoke<RenderResult>('storyboard_render', { ...request });
-      const frames = await cutSheet(result.src, SHEET_LAYOUT, usedPanels(scene.prompt));
+      const result = await this.ipc.invoke<RenderResult>('storyboard_render', { request });
       this.updateScene(projectId, sceneId, {
-        sheet: { state: 'done', src: result.src },
-        frames,
+        sheet: { state: 'done', path: result.sheet },
+        frames: result.frames,
         promptState: 'ready',
       });
     } catch (cause) {
@@ -220,16 +232,25 @@ export class StoryboardService {
 
   async cut(projectId: number, sceneId: string): Promise<void> {
     const scene = this.sceneOf(projectId, sceneId);
-    if (!scene?.sheet.src) {
+    if (!scene?.sheet.path || this.isBusy(projectId, 'cut', sceneId)) {
       return;
     }
+    this.markBusy(projectId, taskKey('cut', sceneId), true);
     try {
-      const frames = await cutSheet(scene.sheet.src, SHEET_LAYOUT, usedPanels(scene.prompt));
+      const request: CutRequest = {
+        projectId,
+        sceneId,
+        sheet: scene.sheet.path,
+        panels: usedPanels(scene.prompt),
+      };
+      const frames = await this.ipc.invoke<StoryboardFrame[]>('storyboard_cut', { request });
       this.clearSelection(projectId, sceneId);
       this.updateScene(projectId, sceneId, { frames });
       this.notify('storyboard.toast.cut', { n: frames.length });
     } catch (cause) {
       this.fail('storyboard.toast.cutFailed', cause);
+    } finally {
+      this.markBusy(projectId, taskKey('cut', sceneId), false);
     }
   }
 

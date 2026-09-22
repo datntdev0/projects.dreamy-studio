@@ -116,7 +116,7 @@
     <button
       type="button"
       class="btn btn-sm"
-      [disabled]="!scene().sheet.src || rendering()"
+      [disabled]="!scene().sheet.path || rendering() || cutting()"
       [attr.title]="'storyboard.frames.cutHint' | t"
       data-testid="sb-cut-btn"
       (click)="cut()"
@@ -141,7 +141,7 @@
           (dblclick)="preview(frame)"
           (keydown.enter)="preview(frame)"
         >
-          <img [src]="frame.src" alt="" draggable="false" />
+          <img [src]="frameUrl(frame)" alt="" draggable="false" />
           <span class="sb-cell-no mono">{{ frame.index + 1 }}</span>
         </button>
       } @else {

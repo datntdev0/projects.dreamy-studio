@@ -14,11 +14,11 @@
     <div class="lbp-stage" data-testid="sb-preview-stage">
       @if (v.sheet) {
       <div class="sb-sheet" data-testid="sb-preview-sheet">
-        <img class="lbp-img" [src]="v.scene.sheet.src" alt="" />
+        <img class="lbp-img" [src]="v.sheetUrl" alt="" />
         <span class="sb-sheet-hl" [style]="highlightStyle(v)"></span>
       </div>
       } @else {
-      <img class="lbp-img" [src]="v.frame.src" alt="" data-testid="sb-preview-image" />
+      <img class="lbp-img" [src]="v.frameUrl" alt="" data-testid="sb-preview-image" />
       } @if (v.scene.frames.length > 1) {
       <button
         type="button"
@@ -56,7 +56,7 @@
           {{ v.prompt || ('storyboard.inspector.noPanelPrompt' | t) }}
         </dd>
       </dl>
-      @if (v.scene.sheet.src) {
+      @if (v.sheetUrl) {
       <label class="check" data-testid="sb-preview-sheet-toggle">
         <input type="checkbox" [checked]="v.sheet" (change)="toggleSheet()" />
         <span class="t-sm">{{ 'storyboard.preview.sheet' | t }}</span>

@@ -1,11 +1,16 @@
 // prettier-ignore
-import { ChapterProgress, ChapterRow, ChapterStatus, FrameCell, PromptState, SelectedFrame, SheetLayout, Storyboard, StoryboardChapter, StoryboardFrame, StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
+import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption, FrameCell, PromptState, SelectedFrame, SheetLayout, Storyboard, StoryboardChapter, StoryboardFrame, StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
 
 const PANEL_LINE = /^\s*panel\s+(\d+)\s*:\s*(.+)$/i;
 
 export const SHEET_LAYOUT: SheetLayout = { rows: 3, cols: 3 };
 
 export const SHEET_PANELS = SHEET_LAYOUT.rows * SHEET_LAYOUT.cols;
+
+export const STORYBOARD_ENGINES: EngineOption[] = [
+  { id: 'flow', labelKey: 'character.engine.flow' },
+  { id: 'codex', labelKey: 'character.engine.codex' },
+];
 
 export const EMPTY_BOARD_VIEW: StoryboardView = { chapterId: null, frame: null, focus: null };
 
@@ -116,8 +121,12 @@ export function sceneNo(chapter: StoryboardChapter, sceneId: string): string {
   return `${chapter.no}.${chapter.scenes.findIndex((scene) => scene.id === sceneId) + 1}`;
 }
 
+export function chapterOfScene(board: Storyboard, sceneId: string): StoryboardChapter | null {
+  return board.chapters.find((item) => item.scenes.some((scene) => scene.id === sceneId)) ?? null;
+}
+
 export function sceneNoIn(board: Storyboard, sceneId: string): string {
-  const chapter = board.chapters.find((item) => item.scenes.some((scene) => scene.id === sceneId));
+  const chapter = chapterOfScene(board, sceneId);
   return chapter ? sceneNo(chapter, sceneId) : '';
 }
 
@@ -195,7 +204,7 @@ export function newScene(id: string): StoryboardScene {
     description: '',
     prompt: '',
     promptState: 'empty',
-    sheet: { state: 'none', src: null },
+    sheet: { state: 'none', path: null },
     frames: [],
   };
 }

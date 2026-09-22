@@ -35,6 +35,7 @@ export class StoryboardSceneCard {
   readonly no = input.required<string>();
   readonly composing = computed(this.isBusy.bind(this, 'compose'));
   readonly rendering = computed(this.isBusy.bind(this, 'render'));
+  readonly cutting = computed(this.isBusy.bind(this, 'cut'));
   readonly cells = computed(this.buildCells.bind(this));
   readonly planned = computed(this.buildPlanned.bind(this));
   readonly canRender = computed(this.buildCanRender.bind(this));
@@ -82,6 +83,10 @@ export class StoryboardSceneCard {
   isSelected(frame: StoryboardFrame): boolean {
     const selected = this.ctx().selected;
     return selected?.scene.id === this.scene().id && selected.frame.index === frame.index;
+  }
+
+  frameUrl(frame: StoryboardFrame): string {
+    return this.storyboards.mediaUrl(frame.path);
   }
 
   trackCell(_: number, cell: FrameCell): string {

@@ -49,22 +49,30 @@ export const CHAPTER_FILTER_KEYS: Record<ChapterFilter, LanguageKey> = {
   done: 'novel.translation.status.done',
 };
 
-export const WARNING_FILTERS: WarningFilter[] = ['all', 'source', 'dict'];
+export const WARNING_FILTERS: WarningFilter[] = ['all', 'source', 'dict', 'note'];
 
 export const WARNING_FILTER_KEYS: Record<WarningFilter, LanguageKey> = {
   all: 'novel.translation.warn.filter.all',
   source: 'novel.translation.warn.filter.source',
   dict: 'novel.translation.warn.filter.dict',
+  note: 'novel.translation.warn.filter.note',
 };
 
 export const WARNING_KIND_KEYS: Record<WarningKind, LanguageKey> = {
   source: 'novel.translation.warn.kind.source',
   dict: 'novel.translation.warn.kind.dict',
+  note: 'novel.translation.warn.kind.note',
 };
 
 export const WARNING_KIND_BADGES: Record<WarningKind, string> = {
   source: 'badge-warning',
   dict: 'badge-info',
+  note: 'badge-primary',
+};
+
+export const DISMISS_COMMANDS: Record<Exclude<WarningKind, 'note'>, string> = {
+  source: 'translation_passage_dismiss',
+  dict: 'translation_entry_dismiss',
 };
 
 export const STATUS_KEYS: Record<TranslationStatus, LanguageKey> = {
@@ -311,12 +319,16 @@ export function planTranslation(
 
 export function warningReason(
   warning: TranslationWarning,
-  dict: DictEntry[],
+  translation: NovelTranslation,
 ): { key: LanguageKey; params: LanguageParams } {
   if (warning.kind === 'source') {
     return { key: 'novel.translation.warn.reason.source', params: {} };
   }
-  const entry = dict.find((item) => item.id === warning.entryId);
+  if (warning.kind === 'note') {
+    const note = translation.chapters[warning.chapterId]?.passages[warning.n]?.note ?? '';
+    return { key: 'novel.translation.warn.reason.note', params: { note } };
+  }
+  const entry = translation.dict.find((item) => item.id === warning.entryId);
   return {
     key: 'novel.translation.warn.reason.dict',
     params: { src: entry?.src ?? '', dst: entry?.dst ?? '' },

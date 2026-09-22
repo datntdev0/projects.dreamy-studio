@@ -1,7 +1,7 @@
 // prettier-ignore
 import { ChapterRow, NovelSummary, ParagraphRow, TargetLang } from '@features/novel/novel.models';
 // prettier-ignore
-import { DictEntry, PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest, WireChapter, WireTranslation, WireWarning } from '@features/novel/novel.translation.models';
+import { DictEntry, PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest, WireChapter, WirePassage, WireTranslation, WireWarning } from '@features/novel/novel.translation.models';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
@@ -185,6 +185,32 @@ function matchesTerm(text: string, term: string): boolean {
   return text.toLocaleLowerCase().includes(term.toLocaleLowerCase());
 }
 
+const DISMISSED = new WeakMap<WireTranslation, Map<string, string>>();
+
+function dismissedOf(translation: WireTranslation): Map<string, string> {
+  const existing = DISMISSED.get(translation);
+  if (existing) {
+    return existing;
+  }
+  const created = new Map<string, string>();
+  DISMISSED.set(translation, created);
+  return created;
+}
+
+function entryCheck(entry: DictEntry, paragraph: WirePassage): string {
+  return [entry.src, entry.dst, paragraph.originalHashcheck, paragraph.text].join('|');
+}
+
+function isDismissed(
+  translation: WireTranslation,
+  id: string,
+  paragraph: WirePassage,
+  entry: DictEntry,
+): boolean {
+  const key = `${id}:${paragraph.n}:${entry.id}`;
+  return dismissedOf(translation).get(key) === entryCheck(entry, paragraph);
+}
+
 function warningsFor(translation: WireTranslation): WireWarning[] {
   const warnings: WireWarning[] = [];
   for (let seq = 1; seq <= LANTERN_CHAPTERS.length; seq += 1) {
@@ -205,10 +231,14 @@ function warningsFor(translation: WireTranslation): WireWarning[] {
         if (
           entry.src &&
           matchesTerm(source.text, entry.src) &&
-          !matchesTerm(paragraph.text, entry.dst)
+          !matchesTerm(paragraph.text, entry.dst) &&
+          !isDismissed(translation, id, paragraph, entry)
         ) {
           warnings.push({ kind: 'dict', chapterId: id, n: paragraph.n, entryId: entry.id });
         }
+      }
+      if (paragraph.note.trim()) {
+        warnings.push({ kind: 'note', chapterId: id, n: paragraph.n, entryId: null });
       }
     }
   }
@@ -241,6 +271,52 @@ function chapterFor(translation: WireTranslation, chapterIdValue: string): WireC
     throw new Error(`No translated chapter: ${chapterIdValue}`);
   }
   return chapter;
+}
+
+interface MockPassage {
+  translation: WireTranslation;
+  id: string;
+  chapter: WireChapter;
+  paragraph: WirePassage;
+  source: ParagraphRow;
+}
+
+function passageFor(state: MockState, args: Record<string, unknown>): MockPassage {
+  const translation = translationFor(state, Number(args['novelId']), String(args['target']));
+  const id = String(args['chapterId']);
+  const n = Number(args['n']);
+  const chapter = chapterFor(translation, id);
+  const paragraph = chapter.paragraphs.find((item) => item.n === n);
+  const source = sourceOf(id).find((item) => item.n === n);
+  if (!paragraph || !source) {
+    throw new Error(`No translated paragraph: ${n}`);
+  }
+  return { translation, id, chapter, paragraph, source };
+}
+
+function resyncPassage(
+  state: MockState,
+  args: Record<string, unknown>,
+  text: string | null,
+): WireChapter {
+  const { translation, chapter, paragraph, source } = passageFor(state, args);
+  if (text !== null) {
+    paragraph.text = text;
+  }
+  paragraph.originalHashcheck = source.hashcheck;
+  refreshWarnings(translation);
+  return cloneChapter(chapter);
+}
+
+function dismissEntry(state: MockState, args: Record<string, unknown>): WireChapter {
+  const { translation, id, chapter, paragraph } = passageFor(state, args);
+  const entry = translation.dict.find((item) => item.id === Number(args['entryId']));
+  if (!entry) {
+    throw new Error(`No dictionary entry: ${args['entryId']}`);
+  }
+  dismissedOf(translation).set(`${id}:${paragraph.n}:${entry.id}`, entryCheck(entry, paragraph));
+  refreshWarnings(translation);
+  return cloneChapter(chapter);
 }
 
 function dictionaryWarningCount(translation: WireTranslation, entryId: number): number {
@@ -509,17 +585,9 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
       }
       return undefined;
     },
-    translation_passage_save: (args) => {
-      const translation = translationFor(state, Number(args['novelId']), String(args['target']));
-      const chapter = chapterFor(translation, String(args['chapterId']));
-      const paragraph = chapter.paragraphs.find((item) => item.n === Number(args['n']));
-      if (!paragraph) {
-        throw new Error(`No translated paragraph: ${args['n']}`);
-      }
-      paragraph.text = String(args['text']);
-      refreshWarnings(translation);
-      return cloneChapter(chapter);
-    },
+    translation_passage_save: (args) => resyncPassage(state, args, String(args['text'])),
+    translation_passage_dismiss: (args) => resyncPassage(state, args, null),
+    translation_entry_dismiss: (args) => dismissEntry(state, args),
     translation_note_save: (args) => {
       const translation = translationFor(state, Number(args['novelId']), String(args['target']));
       const chapter = chapterFor(translation, String(args['chapterId']));
@@ -528,6 +596,7 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
         throw new Error(`No translated paragraph: ${args['n']}`);
       }
       paragraph.note = String(args['text']).trim();
+      refreshWarnings(translation);
       return cloneChapter(chapter);
     },
     pipeline_start: (args) => startPipeline(state, args),

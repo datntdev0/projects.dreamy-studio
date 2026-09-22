@@ -107,6 +107,7 @@ fn warning_json(warning: &TranslationWarning, chapters: &[ChapterRow]) -> Value 
     let kind = match warning.kind {
         WarningKind::Source => "source",
         WarningKind::Dict => "dict",
+        WarningKind::Note => "note",
     };
     let chapter = chapters
         .iter()

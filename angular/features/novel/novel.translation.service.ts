@@ -9,7 +9,7 @@ import { NovelService } from './novel.service';
 // prettier-ignore
 import { DictChange, DictDraft, NovelTranslation, PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest, TranslationStep, TranslationView, TranslationWarning, TranslationWrite, WireChapter, WireTranslation, WireWarning } from './novel.translation.models';
 // prettier-ignore
-import { chapterStatus, EMPTY_VIEW, emptyTranslation, fromWireChapter, fromWireTranslation, fromWireWarnings, replaceEntry, reviewCount, targetsOf, translatedCount, withoutEntry } from './novel.translation.rules';
+import { chapterStatus, DISMISS_COMMANDS, EMPTY_VIEW, emptyTranslation, fromWireChapter, fromWireTranslation, fromWireWarnings, replaceEntry, reviewCount, targetsOf, translatedCount, withoutEntry } from './novel.translation.rules';
 
 const EMPTY = emptyTranslation();
 
@@ -182,10 +182,6 @@ export class NovelTranslationService {
     return target;
   }
 
-  startEntry(novelId: number): void {
-    this.patchView(novelId, { step: 'dict', newEntry: true });
-  }
-
   consumeEntry(novelId: number): boolean {
     const wanted = this.viewOf(novelId).newEntry;
     this.patchView(novelId, { newEntry: false });
@@ -321,6 +317,7 @@ export class NovelTranslationService {
       text: value,
     });
     this.storeChapter(novelId, target, chapterId, chapter);
+    await this.refreshWarnings(novelId, target);
   }
 
   async translate(
@@ -336,15 +333,25 @@ export class NovelTranslationService {
     return snapshot.id;
   }
 
-  async retranslate(novelId: number, warningId: string): Promise<void> {
+  async dismissWarning(novelId: number, warningId: string): Promise<void> {
     const target = this.targetOf(novelId);
     const warning = this.of(novelId, target).warnings.find((item) => item.id === warningId);
     if (!warning) {
       return;
     }
-    await this.startPipeline(novelId, target, [
-      { chapterId: warning.chapterId, passage: warning.n },
-    ]);
+    if (warning.kind === 'note') {
+      await this.setNote(novelId, warning.chapterId, warning.n, '');
+      return;
+    }
+    const chapter = await this.ipc.invoke<WireChapter>(DISMISS_COMMANDS[warning.kind], {
+      novelId,
+      target,
+      chapterId: warning.chapterId,
+      n: warning.n,
+      entryId: warning.entryId,
+    });
+    this.storeChapter(novelId, target, warning.chapterId, chapter);
+    await this.refreshWarnings(novelId, target);
   }
 
   async cancelPipeline(pipelineId: number): Promise<void> {

@@ -8,6 +8,7 @@ use crate::features::translation::dictionary::DictionaryFiles;
 use crate::features::translation::files::TranslationFiles;
 use crate::features::translation::models::ChapterFile;
 use crate::features::translation::models::DictEntry;
+use crate::features::translation::models::DismissedEntry;
 use crate::features::translation::models::DictInput;
 use crate::features::translation::models::DictPatch;
 use crate::features::translation::models::TranslatedParagraph;
@@ -18,6 +19,7 @@ use crate::features::translation::models::TranslationTarget;
 use crate::features::translation::warnings::TranslationWarning;
 use crate::features::translation::warnings::WarningKind;
 use crate::features::translation::warnings::chapter_warnings;
+use crate::features::translation::warnings::entry_check;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::features::workspace::session::WorkspaceSession;
@@ -187,12 +189,62 @@ impl TranslationWorkspace {
         let target = self.target_for(novel_id, target)?;
         let text =
             normalize_paragraph(text).map_err(|error| TranslationError::invalid(error.detail))?;
+        self.resync_passage(novel_id, target, chapter_id, n, Some(text))
+    }
+
+    pub fn passage_dismiss(
+        &self,
+        novel_id: i64,
+        target: &str,
+        chapter_id: &str,
+        n: usize,
+    ) -> TranslationResult<ChapterTranslation> {
+        let _gate = lock(&self.gate);
+        let target = self.target_for(novel_id, target)?;
+        self.resync_passage(novel_id, target, chapter_id, n, None)
+    }
+
+    fn resync_passage(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        chapter_id: &str,
+        n: usize,
+        text: Option<String>,
+    ) -> TranslationResult<ChapterTranslation> {
+        let mut chapter = self.translation_chapter(novel_id, target, chapter_id)?;
+        let originals = self.read_original(novel_id, chapter_id)?;
+        let original = nth(&originals, n)?;
+        let paragraph = nth_mut(&mut chapter.paragraphs, n)?;
+        if let Some(text) = text {
+            paragraph.text = text;
+        }
+        paragraph.original_hashcheck = original.hashcheck.clone();
+        self.store_chapter(novel_id, target, chapter_id, &chapter)
+    }
+
+    pub fn entry_dismiss(
+        &self,
+        novel_id: i64,
+        target: &str,
+        chapter_id: &str,
+        n: usize,
+        entry_id: i64,
+    ) -> TranslationResult<ChapterTranslation> {
+        let _gate = lock(&self.gate);
+        let target = self.target_for(novel_id, target)?;
+        let entry = self
+            .dictionary()
+            .list(novel_id, target)?
+            .into_iter()
+            .find(|entry| entry.id == entry_id)
+            .ok_or_else(|| missing_entry(entry_id))?;
         let mut chapter = self.translation_chapter(novel_id, target, chapter_id)?;
         let paragraph = nth_mut(&mut chapter.paragraphs, n)?;
-        paragraph.text = text;
-        self.files()
-            .write_chapter(novel_id, target, chapter_id, &chapter)?;
-        Ok(chapter_translation(&chapter))
+        let check = entry_check(&entry, paragraph);
+        paragraph.dismissed.retain(|item| item.entry_id != entry_id);
+        paragraph.dismissed.push(DismissedEntry { entry_id, check });
+        self.store_chapter(novel_id, target, chapter_id, &chapter)
     }
 
     pub fn chapter_write(
@@ -246,9 +298,19 @@ impl TranslationWorkspace {
         let mut chapter = self.translation_chapter(novel_id, target, chapter_id)?;
         let paragraph = nth_mut(&mut chapter.paragraphs, n)?;
         paragraph.note = text.trim().to_string();
+        self.store_chapter(novel_id, target, chapter_id, &chapter)
+    }
+
+    fn store_chapter(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        chapter_id: &str,
+        chapter: &ChapterFile,
+    ) -> TranslationResult<ChapterTranslation> {
         self.files()
-            .write_chapter(novel_id, target, chapter_id, &chapter)?;
-        Ok(chapter_translation(&chapter))
+            .write_chapter(novel_id, target, chapter_id, chapter)?;
+        Ok(chapter_translation(chapter))
     }
 
     pub fn save_run(
@@ -282,6 +344,7 @@ impl TranslationWorkspace {
                 let paragraph = nth_mut(&mut chapter.paragraphs, n)?;
                 paragraph.text = run.paragraphs.remove(0);
                 paragraph.original_hashcheck = original.hashcheck.clone();
+                paragraph.dismissed.clear();
                 files.write_chapter(novel_id, target, chapter_id, &chapter)?;
             }
             None => {
@@ -298,11 +361,8 @@ impl TranslationWorkspace {
                     .map(|(index, text)| TranslatedParagraph {
                         original_hashcheck: originals[index].hashcheck.clone(),
                         text,
-                        note: old
-                            .as_ref()
-                            .and_then(|chapter| chapter.paragraphs.get(index))
-                            .map(|paragraph| paragraph.note.clone())
-                            .unwrap_or_default(),
+                        note: prior_paragraph(old.as_ref(), index).note,
+                        dismissed: Vec::new(),
                     })
                     .collect();
                 files.write_chapter(
@@ -549,18 +609,25 @@ fn written_paragraphs(
         .iter()
         .flat_map(|text| split_paragraphs(text))
         .enumerate()
-        .map(|(index, text)| TranslatedParagraph {
-            original_hashcheck: originals
-                .get(index)
-                .map(|original| original.hashcheck.clone())
-                .unwrap_or_default(),
-            text,
-            note: old
-                .and_then(|chapter| chapter.paragraphs.get(index))
-                .map(|paragraph| paragraph.note.clone())
-                .unwrap_or_default(),
+        .map(|(index, text)| {
+            let prior = prior_paragraph(old, index);
+            TranslatedParagraph {
+                original_hashcheck: originals
+                    .get(index)
+                    .map(|original| original.hashcheck.clone())
+                    .unwrap_or_default(),
+                text,
+                note: prior.note,
+                dismissed: prior.dismissed,
+            }
         })
         .collect()
+}
+
+fn prior_paragraph(old: Option<&ChapterFile>, index: usize) -> TranslatedParagraph {
+    old.and_then(|chapter| chapter.paragraphs.get(index))
+        .cloned()
+        .unwrap_or_default()
 }
 
 fn chapter_translation(chapter: &ChapterFile) -> ChapterTranslation {

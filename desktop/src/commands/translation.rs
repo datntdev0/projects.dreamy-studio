@@ -88,6 +88,33 @@ pub fn passage_save(
         .passage_save(novel_id, target, chapter_id, n, text)
 }
 
+pub fn passage_dismiss(
+    service: &TranslationService,
+    session: &WorkspaceSession,
+    novel_id: i64,
+    target: &str,
+    chapter_id: &str,
+    n: usize,
+) -> TranslationResult<ChapterTranslation> {
+    service
+        .open(session)?
+        .passage_dismiss(novel_id, target, chapter_id, n)
+}
+
+pub fn entry_dismiss(
+    service: &TranslationService,
+    session: &WorkspaceSession,
+    novel_id: i64,
+    target: &str,
+    chapter_id: &str,
+    n: usize,
+    entry_id: i64,
+) -> TranslationResult<ChapterTranslation> {
+    service
+        .open(session)?
+        .entry_dismiss(novel_id, target, chapter_id, n, entry_id)
+}
+
 pub fn note_save(
     service: &TranslationService,
     session: &WorkspaceSession,
@@ -218,6 +245,35 @@ pub async fn translation_passage_save<R: Runtime>(
 ) -> TranslationResult<ChapterTranslation> {
     run_blocking(app, move |service, session| {
         passage_save(service, session, novel_id, &target, &chapter_id, n, &text)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn translation_passage_dismiss<R: Runtime>(
+    app: AppHandle<R>,
+    novel_id: i64,
+    target: String,
+    chapter_id: String,
+    n: usize,
+) -> TranslationResult<ChapterTranslation> {
+    run_blocking(app, move |service, session| {
+        passage_dismiss(service, session, novel_id, &target, &chapter_id, n)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn translation_entry_dismiss<R: Runtime>(
+    app: AppHandle<R>,
+    novel_id: i64,
+    target: String,
+    chapter_id: String,
+    n: usize,
+    entry_id: i64,
+) -> TranslationResult<ChapterTranslation> {
+    run_blocking(app, move |service, session| {
+        entry_dismiss(service, session, novel_id, &target, &chapter_id, n, entry_id)
     })
     .await
 }

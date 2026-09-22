@@ -2,18 +2,19 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldChecked, fieldValue } from '@shared/utils/dom';
+import { fieldChecked } from '@shared/utils/dom';
 
 import { LlmService } from '../../settings/llm.service';
 import { SettingsService } from '../../settings/settings.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { ChapterRow, NovelSummary, TargetLang } from '../novel.models';
 import { buildFeatureProvider } from '../novel.provider';
-import { displayName, formatCount, NOVEL_LANG_KEYS, toNovelError } from '../novel.rules';
+import { displayName, formatCount, langPickerOptions, toNovelError } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { TranslateMode, TranslateSummary } from '../novel.translation.models';
 import { planTranslation, rangeText, targetsOf } from '../novel.translation.rules';
@@ -26,12 +27,13 @@ const MODES: TranslateMode[] = ['missing', 'range', 'all'];
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-translation-run-dialog',
-  imports: [Button, Icon, CoreModule, NovelModeOption, NovelProviderStatus, NovelRangeFields],
-  templateUrl: './translation-run.dialog.html',
+  selector: 'app-novel-translate-dialog',
+  // prettier-ignore
+  imports: [Button, Icon, Picker, CoreModule, NovelModeOption, NovelProviderStatus, NovelRangeFields],
+  templateUrl: './translate.dialog.html',
   host: { 'data-testid': 'novel-translation-run-dialog' },
 })
-export class NovelTranslationRunDialog {
+export class NovelTranslateDialog {
   private readonly novels = inject(NovelService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly translation = inject(NovelTranslationService);
@@ -57,6 +59,7 @@ export class NovelTranslationRunDialog {
   readonly lastSeq = computed(this.buildLastSeq.bind(this));
   readonly targets = computed(this.buildTargets.bind(this));
   readonly target = computed(this.buildTarget.bind(this));
+  readonly targetOptions = computed(this.buildTargetOptions.bind(this));
   readonly summary = computed(this.buildSummary.bind(this));
   readonly words = computed(this.buildWords.bind(this));
   readonly provider = computed(this.buildProvider.bind(this));
@@ -74,10 +77,6 @@ export class NovelTranslationRunDialog {
 
   modeKey(mode: TranslateMode): LanguageKey {
     return `novel.translation.run.mode.${mode}`;
-  }
-
-  langKey(lang: TargetLang): LanguageKey {
-    return NOVEL_LANG_KEYS[lang];
   }
 
   rangeOf(seqs: number[]): string {
@@ -114,8 +113,8 @@ export class NovelTranslationRunDialog {
     this.overwrite.set(fieldChecked(event));
   }
 
-  onTarget(event: Event): void {
-    this.picked.set(fieldValue(event) as TargetLang);
+  onTarget(target: string): void {
+    this.picked.set(target as TargetLang);
   }
 
   openSettings(): void {
@@ -166,6 +165,10 @@ export class NovelTranslationRunDialog {
 
   private buildTargets(): TargetLang[] {
     return targetsOf(this.novel()?.lang);
+  }
+
+  private buildTargetOptions(): PickerOption[] {
+    return langPickerOptions(this.targets(), this.languageService);
   }
 
   private buildTarget(): TargetLang {

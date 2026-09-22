@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -17,12 +18,12 @@ import { NovelTranslationService } from '../novel.translation.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-translation-pipeline',
-  imports: [Icon, CoreModule],
-  templateUrl: './translation-pipeline.component.html',
+  selector: 'app-novel-translation-chapters',
+  imports: [Icon, Picker, CoreModule],
+  templateUrl: './chapters.component.html',
   host: { 'data-testid': 'novel-translation-pipeline' },
 })
-export class NovelTranslationPipeline {
+export class NovelTranslationChapters {
   private readonly novels = inject(NovelService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly languageService = inject(LanguageService);
@@ -39,10 +40,7 @@ export class NovelTranslationPipeline {
   readonly matching = computed(this.buildMatching.bind(this));
   readonly shown = computed(this.buildShown.bind(this));
   readonly ready = computed(this.buildReady.bind(this));
-
-  filterKey(filter: ChapterFilter): LanguageKey {
-    return CHAPTER_FILTER_KEYS[filter];
-  }
+  readonly filterOptions = computed(this.buildFilterOptions.bind(this));
 
   statusKey(status: TranslationStatus): LanguageKey {
     return STATUS_KEYS[status];
@@ -68,8 +66,8 @@ export class NovelTranslationPipeline {
     this.query.set(fieldValue(event));
   }
 
-  onFilter(event: Event): void {
-    this.filter.set(fieldValue(event) as ChapterFilter);
+  onFilter(filter: string): void {
+    this.filter.set(filter as ChapterFilter);
   }
 
   read(row: ChapterRow): void {
@@ -108,5 +106,13 @@ export class NovelTranslationPipeline {
 
   private buildReady(): boolean {
     return this.novels.chaptersOf(this.novelId()).length > 0;
+  }
+
+  private buildFilterOptions(): PickerOption[] {
+    return toPickerOptions(this.filters, this.filterLabel.bind(this));
+  }
+
+  private filterLabel(filter: ChapterFilter): string {
+    return this.languageService.translate(CHAPTER_FILTER_KEYS[filter]);
   }
 }

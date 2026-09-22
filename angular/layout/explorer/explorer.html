@@ -4,10 +4,10 @@
     <span class="spacer"></span>
     <ds-button
       size="small"
+      data-testid="explorer-collapse"
       [iconOnly]="true"
       [label]="'main.explorer.collapse' | t"
       [attr.title]="'main.explorer.collapse' | t"
-      data-testid="explorer-collapse"
       (pressed)="layout.toggleExplorer()"
     >
       <ds-icon name="chev-l" [size]="17" />
@@ -23,7 +23,9 @@
       <app-novel-explorer />
     </div>
     } @else if (layout.rail() === "library") {
-    <div data-testid="explorer-library-host"><app-library-explorer /></div>
+    <div data-testid="explorer-library-host">
+      <app-library-explorer />
+    </div>
     } @else {
     <div class="empty" data-testid="explorer-empty">
       <div class="empty-inner">
@@ -41,14 +43,14 @@
 </aside>
 <div
   class="divider resizer-v divider-explorer"
+  tabindex="0"
   role="separator"
   aria-orientation="vertical"
+  data-testid="explorer-divider"
   [attr.aria-label]="'main.panel.resize.explorer' | t"
-  tabindex="0"
   [attr.aria-valuenow]="layout.explorerSize()"
   [attr.aria-valuemin]="layout.panelLimits.explorer.min"
   [attr.aria-valuemax]="layout.panelLimits.explorer.max"
-  data-testid="explorer-divider"
   (pointerdown)="layout.beginResize('explorer', $event)"
   (keydown)="layout.handleResizeKey('explorer', $event)"
   (dblclick)="layout.resetSize('explorer')"

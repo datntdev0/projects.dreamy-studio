@@ -10,17 +10,14 @@
   <div class="an-pane" data-testid="novel-translation-run-pane">
     <div class="form-2 an-fields">
       <div class="field">
-        <label for="translation-run-target">{{ "novel.translation.run.target" | t }}</label>
-        <select
-          id="translation-run-target"
-          class="select"
+        <label>{{ "novel.translation.run.target" | t }}</label>
+        <ds-picker
           data-testid="novel-translation-run-target"
-          (change)="onTarget($event)"
-        >
-          @for (item of targets(); track item) {
-          <option [value]="item" [selected]="item === target()">{{ langKey(item) | t }}</option>
-          }
-        </select>
+          [label]="'novel.translation.run.target' | t"
+          [options]="targetOptions()"
+          [value]="target()"
+          (valueChange)="onTarget($event)"
+        />
         <span class="field-hint">{{ "novel.translation.run.target.hint" | t }}</span>
       </div>
       <div class="field">

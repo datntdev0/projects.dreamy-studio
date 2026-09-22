@@ -5,7 +5,7 @@ import { novelTabId, NovelToolKind, novelToolTabId } from '@layout/layout.models
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';
 
-import { NovelChaptersService } from '../chapters/novel.chapters.service';
+import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelSummary } from '../novel.models';
 import { analyzedOf, displayName, passesFilters, translatedOf } from '../novel.rules';
 import { NovelService } from '../novel.service';

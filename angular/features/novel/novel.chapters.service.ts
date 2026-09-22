@@ -1,14 +1,14 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { WorkspaceService } from '../../workspace/workspace.service';
+import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
-import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang, WriteState } from '../novel.models';
+import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang, WriteState } from './novel.models';
 // prettier-ignore
-import { clampSeq, matchesChapter, paragraphTexts, READER_PREF_DEFAULT, readerPageStyle, sameTexts, sanitizePrefs, toNovelError } from '../novel.rules';
-import { NovelService } from '../novel.service';
-import { passageTexts, targetsOf } from '../novel.translation.rules';
-import { NovelTranslationService } from '../novel.translation.service';
+import { clampSeq, matchesChapter, paragraphTexts, READER_PREF_DEFAULT, readerPageStyle, sameTexts, sanitizePrefs, toNovelError } from './novel.rules';
+import { NovelService } from './novel.service';
+import { passageTexts, targetsOf } from './novel.translation.rules';
+import { NovelTranslationService } from './novel.translation.service';
 
 const PREFS_STORAGE_KEY = 'ds.rd.prefs';
 

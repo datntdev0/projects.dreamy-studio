@@ -9,6 +9,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
+import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 // prettier-ignore
@@ -18,7 +19,6 @@ import { formatCount, toNovelError } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelChaptersService } from './novel.chapters.service';
 
 const DRAG_THRESHOLD = 5;
 

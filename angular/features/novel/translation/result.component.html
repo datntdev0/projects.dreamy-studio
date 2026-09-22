@@ -9,16 +9,14 @@
   >
     <ds-icon name="chev-l" [size]="17" />
   </button>
-  <select
-    class="select ch-select"
+  <ds-picker
+    class="ch-select"
     data-testid="novel-translation-result-jump"
-    [attr.aria-label]="'novel.reader.jump' | t"
-    (change)="onJump($event)"
-  >
-    @for (row of chapters(); track row.id) {
-      <option [value]="row.seq" [selected]="row.seq === view().seq">{{ jumpLabel(row) }}</option>
-    }
-  </select>
+    [label]="'novel.reader.jump' | t"
+    [options]="chapterOptions()"
+    [value]="currentSeq()"
+    (valueChange)="onJump($event)"
+  />
   <button
     type="button"
     class="btn btn-icon btn-sm"

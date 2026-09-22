@@ -7,13 +7,13 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
 
+import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 // prettier-ignore
 import { ChapterRow, ParagraphSaveResult, ReaderFlag, ReaderFont, ReaderPaper } from '../novel.models';
 import { formatCount, NOVEL_LANG_KEYS, READER_SIZE_RANGE, toNovelError } from '../novel.rules';
 import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelChaptersService } from './novel.chapters.service';
 
 interface DisplayOption<T> {
   value: T;

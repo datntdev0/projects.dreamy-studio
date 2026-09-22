@@ -72,19 +72,15 @@
     </ng-template>
     <ng-template dsCell="type" let-row>
       @if (isDraft(row)) {
-        <select
-          class="select is-inline"
-          [attr.aria-label]="'novel.translation.dict.col.type' | t"
+        <ds-picker
+          class="is-inline"
           data-testid="novel-translation-dict-draft-type"
-          (change)="onDraftType($event)"
-          (keydown)="onDraftKeydown($event)"
-        >
-          @for (type of types; track type) {
-            <option [value]="type" [selected]="entryOf(row).type === type">
-              {{ typeKey(type) | t }}
-            </option>
-          }
-        </select>
+          [label]="'novel.translation.dict.col.type' | t"
+          [options]="typeOptions()"
+          [value]="entryOf(row).type"
+          (valueChange)="onDraftType($event)"
+          (keydown)="onDraftTypeKeydown($event)"
+        />
       } @else {
         {{ typeKey(entryOf(row).type) | t }}
       }

@@ -1,6 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
-import { NovelChaptersService } from '@features/novel/chapters/novel.chapters.service';
+import { NovelChaptersService } from '@features/novel/novel.chapters.service';
 import { KnowledgeLang } from '@features/novel/novel.knowledge.models';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
 import { TargetLang } from '@features/novel/novel.models';

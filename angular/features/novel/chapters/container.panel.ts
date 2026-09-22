@@ -1,8 +1,8 @@
 // prettier-ignore
 import { ChangeDetectionStrategy, Component, effect, inject, input, untracked, viewChild } from '@angular/core';
 
+import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelChapters } from './chapters.component';
-import { NovelChaptersService } from './novel.chapters.service';
 import { NovelReader } from './reader.component';
 import { NovelToolbar } from './toolbar.component';
 

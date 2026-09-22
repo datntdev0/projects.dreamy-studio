@@ -124,7 +124,7 @@ pub fn substitute(text: &str, input: &BTreeMap<String, String>) -> String {
         })
 }
 
-fn value_or_unknown(value: &str) -> &str {
+pub fn value_or_unknown(value: &str) -> &str {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         "(unknown)"
@@ -157,12 +157,14 @@ fn is_joint(c: char) -> bool {
     matches!(c, ',' | '.' | ';') || c.is_whitespace()
 }
 
-pub fn clean_reply(text: &str) -> String {
-    let lines: Vec<&str> = text
-        .lines()
+pub fn reply_lines(text: &str) -> Vec<&str> {
+    text.lines()
         .filter(|line| !line.trim_start().starts_with(FENCE))
-        .collect();
-    let joined = lines.join(" ");
+        .collect()
+}
+
+pub fn clean_reply(text: &str) -> String {
+    let joined = reply_lines(text).join(" ");
     let collapsed = joined.split_whitespace().collect::<Vec<_>>().join(" ");
     collapsed
         .trim_matches(|c: char| c == '"' || c == '\'' || c.is_whitespace())

@@ -47,12 +47,12 @@ impl PromptComposer {
         let reply = self
             .client
             .complete(PURPOSE, request, &log, &|_| {}, &cancel)
-            .map_err(failure)?;
+            .map_err(llm_failure)?;
         let body = clean_reply(&reply);
         if body.is_empty() {
             return Err(backend_failure(format!("{LABEL} returned an empty prompt")));
         }
-        let provider = self.client.provider().map_err(failure)?;
+        let provider = self.client.provider().map_err(llm_failure)?;
         Ok((compose_prompt(recipe, &body), display_name(&provider)))
     }
 }
@@ -95,11 +95,11 @@ fn display_name(id: &str) -> String {
     spec(id).map_or_else(|| id.to_string(), |cli| cli.name.to_string())
 }
 
-fn backend_failure(detail: String) -> ProjectError {
+pub fn backend_failure(detail: String) -> ProjectError {
     ProjectError::new(ProjectErrorCode::BackendFailed, detail)
 }
 
-fn failure(error: ClientError) -> ProjectError {
+pub fn llm_failure(error: ClientError) -> ProjectError {
     match error {
         ClientError::Failed(message) => backend_failure(message),
         ClientError::Cancelled => backend_failure("cancelled".to_string()),

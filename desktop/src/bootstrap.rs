@@ -76,6 +76,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder.invoke_handler(tauri::generate_handler![
         commands::app::app_info,
         commands::app::app_quit,
+        commands::app::app_window_new,
         commands::setup::setup_run,
         commands::setup::setup_pause,
         commands::setup::setup_package_pick,

@@ -4,17 +4,6 @@
       <div class="hm-hero-text">
         <span class="eyebrow" data-testid="home-greeting">{{ greeting | t }}</span>
         <h1 class="t-display-md" data-testid="home-workspace-name">{{ ws.name }}</h1>
-        <button
-          type="button"
-          class="hm-path path"
-          [attr.data-tip]="'home.switchWorkspace' | t"
-          data-testid="home-workspace-path"
-          (click)="switchWorkspace()"
-        >
-          <ds-icon name="hdd" [size]="14" />
-          <span>{{ ws.path }}</span>
-          <ds-icon name="swap" [size]="14" />
-        </button>
       </div>
       <div class="hm-hero-acts">
         <button

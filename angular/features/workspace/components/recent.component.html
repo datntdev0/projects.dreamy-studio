@@ -1,6 +1,6 @@
 <div class="ws-list" data-testid="recent-list">
   @for (row of rows(); track row.path) {
-    @if (row.isCurrent) {
+    @if (row.isCurrent && !currentOpenable()) {
       <div class="ws-row is-current" data-testid="recent-row">
         <ds-icon name="hdd" />
         <div class="ws-main">
@@ -27,6 +27,7 @@
     } @else if (row.status === 'ok') {
       <div
         class="ws-row"
+        [class.is-current]="row.isCurrent"
         role="button"
         tabindex="0"
         data-testid="recent-row"
@@ -38,7 +39,11 @@
         <div class="ws-main">
           <div class="ws-name" data-testid="recent-row-name">
             {{ row.name }}
-            @if (row.path === lastUsedPath()) {
+            @if (row.isCurrent) {
+              <ds-badge tone="primary" data-testid="recent-current">
+                {{ 'splash.recent.current' | t }}
+              </ds-badge>
+            } @else if (row.path === lastUsedPath()) {
               <ds-badge tone="primary" data-testid="recent-last-used">
                 {{ 'splash.recent.lastUsed' | t }}
               </ds-badge>
@@ -58,16 +63,18 @@
           </div>
         </div>
         <ds-button size="small" data-testid="recent-open">{{ 'splash.recent.open' | t }}</ds-button>
-        <span (click)="$event.stopPropagation()">
-          <ds-button
-            size="small"
-            variant="danger"
-            data-testid="recent-delete"
-            (pressed)="delete(row)"
-          >
-            {{ 'splash.recent.delete' | t }}
-          </ds-button>
-        </span>
+        @if (!row.isCurrent) {
+          <span (click)="$event.stopPropagation()">
+            <ds-button
+              size="small"
+              variant="danger"
+              data-testid="recent-delete"
+              (pressed)="delete(row)"
+            >
+              {{ 'splash.recent.delete' | t }}
+            </ds-button>
+          </span>
+        }
       </div>
     } @else {
       <div class="ws-row is-error" data-testid="recent-row">

@@ -16,8 +16,11 @@ import { Language } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ThemeService } from '@shared/theme/theme.service';
 
+import { NovelToolKind } from '../layout.models';
 import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
+
+type TitlebarMenu = 'file' | 'view' | 'project';
 
 const LANGUAGE_NAMES: Record<Language, string> = {
   vi: 'Tiếng Việt',
@@ -42,9 +45,7 @@ export class Titlebar {
   private readonly characterDialogs = inject(CharacterDialogsService);
 
   readonly layout = inject(LayoutService);
-  readonly workspace = this.workspaceService.current;
-  readonly viewOpen = signal(false);
-  readonly projectOpen = signal(false);
+  readonly openMenu = signal<TitlebarMenu | null>(null);
   readonly activeProject = computed(this.findActiveProject.bind(this));
   readonly activeNovel = computed(this.findActiveNovel.bind(this));
   readonly canImport = computed(this.buildCanImport.bind(this));
@@ -55,20 +56,17 @@ export class Titlebar {
   @HostListener('document:click')
   @HostListener('document:keydown.escape')
   closeMenus(): void {
-    this.viewOpen.set(false);
-    this.projectOpen.set(false);
+    this.openMenu.set(null);
   }
 
-  toggleViewMenu(event: Event): void {
+  toggleMenu(menu: TitlebarMenu, event: Event): void {
     event.stopPropagation();
-    this.projectOpen.set(false);
-    this.viewOpen.set(!this.viewOpen());
+    this.openMenu.set(this.openMenu() === menu ? null : menu);
   }
 
-  toggleProjectMenu(event: Event): void {
-    event.stopPropagation();
-    this.viewOpen.set(false);
-    this.projectOpen.set(!this.projectOpen());
+  openNewWindow(): void {
+    this.closeMenus();
+    void this.workspaceService.openNewWindow();
   }
 
   async importCharacters(projectId: number): Promise<void> {
@@ -82,16 +80,17 @@ export class Titlebar {
     this.tabs.openNovels();
   }
 
-  openTranslation(): void {
+  openNovelTool(kind: NovelToolKind): void {
     const novel = this.activeNovel();
     if (!novel) {
       return;
     }
     this.closeMenus();
-    this.tabs.openNovelTool('translation', novel.id, displayName(novel));
+    this.tabs.openNovelTool(kind, novel.id, displayName(novel));
   }
 
   openSwitchDialog(): void {
+    this.closeMenus();
     this.workspaceService.openSwitchDialog();
   }
 

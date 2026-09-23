@@ -98,6 +98,9 @@
   background: var(--primary-soft);
   cursor: default;
 }
+.ws-row.is-current[role='button'] {
+  cursor: pointer;
+}
 .ws-row.is-error {
   cursor: default;
   background: var(--danger-soft);

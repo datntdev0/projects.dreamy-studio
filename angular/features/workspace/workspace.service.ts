@@ -132,6 +132,10 @@ export class WorkspaceService {
     return this.ipc.invoke<AppInfo>('app_info');
   }
 
+  openNewWindow(): Promise<void> {
+    return this.ipc.invoke<void>('app_window_new');
+  }
+
   recentList(): Promise<RecentWorkspace[]> {
     return this.ipc.invoke<RecentWorkspace[]>('recent_list');
   }
@@ -156,6 +160,14 @@ export class WorkspaceService {
 
   isCurrentPath(path: string): Promise<boolean> {
     return this.ipc.invoke<boolean>('workspace_is_current', { path });
+  }
+
+  async isOpenPath(path: string): Promise<boolean> {
+    try {
+      return await this.isCurrentPath(path);
+    } catch {
+      return false;
+    }
   }
 
   openSwitchDialog(): void {
@@ -185,6 +197,10 @@ export class WorkspaceService {
   }
 
   async start(request: LoadRequest): Promise<void> {
+    if (request.origin !== 'switch' && (await this.isOpenPath(request.path))) {
+      await this.enterHome();
+      return;
+    }
     this.lastRequest = request;
     const token = this.nextRun();
     this.origin = request.origin ?? 'splash';

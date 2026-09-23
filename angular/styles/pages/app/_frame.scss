@@ -65,34 +65,6 @@ app-statusbar {
   background: var(--canvas-soft);
   color: var(--ink);
 }
-.tb-ws {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  height: 24px;
-  max-width: 380px;
-  padding: 0 var(--sp-md);
-  background: var(--canvas-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-sm);
-  color: var(--body);
-  font: 400 13px/1 var(--font);
-  cursor: pointer;
-}
-.tb-ws .ic {
-  width: 15px;
-  height: 15px;
-  color: var(--mute);
-}
-.tb-ws .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tb-ws:hover {
-  border-color: var(--hairline-strong);
-  color: var(--ink);
-}
 .tb-actions {
   display: flex;
   gap: 2px;

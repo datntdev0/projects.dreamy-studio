@@ -1,10 +1,10 @@
 // prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { fieldValue } from '@shared/utils/dom';
 
 import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelAnalyzeDialog } from '../_dialogs/analyze.dialog';
@@ -39,6 +39,7 @@ const TAB_KEYS: Record<KnowledgeTab, LanguageKey> = {
   selector: 'app-novel-knowledge-panel',
   imports: [
     Icon,
+    Picker,
     CoreModule,
     NovelProgressFrac,
     NovelKnowledgeGraph,
@@ -84,8 +85,8 @@ export class NovelKnowledgePanel {
     this.knowledge.setTab(this.novelId(), tab);
   }
 
-  onLang(event: Event): void {
-    this.knowledge.setLang(this.novelId(), fieldValue(event) as KnowledgeLang);
+  onLang(value: string): void {
+    this.knowledge.setLang(this.novelId(), value as KnowledgeLang);
   }
 
   analyze(): void {

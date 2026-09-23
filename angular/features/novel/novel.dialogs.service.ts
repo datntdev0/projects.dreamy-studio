@@ -45,11 +45,15 @@ export class NovelDialogsService {
   }
 
   openEdit(novelId: number, ids: string[], issueId: string | null = null): void {
-    this.edit.set({ novelId, ids, issueId, add: null });
+    this.edit.set({ novelId, ids, issueId, add: null, merge: false });
+  }
+
+  openMerge(novelId: number, id: string): void {
+    this.edit.set({ novelId, ids: [id], issueId: null, add: null, merge: true });
   }
 
   openAdd(novelId: number, kind: KnowledgeListKind, ids: string[] = []): void {
-    this.edit.set({ novelId, ids, issueId: null, add: kind });
+    this.edit.set({ novelId, ids, issueId: null, add: kind, merge: false });
   }
 
   closeEdit(): void {

@@ -12,7 +12,7 @@ import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
 import { NovelKnowledgeType } from '../knowledgebase/type.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
 // prettier-ignore
-import { applyEdits, blankEntity, blankFact, cloneItem, createdItems, describeEdit, isIncomplete, isPresent, ItemDraftPatch, itemState, previewOf, scopeOf, typeRefused, withCreated, withDelete, withoutDelete, withPatch } from '../novel.knowledge.draft';
+import { applyEdits, blankEntity, blankFact, cloneItem, createdItems, describeEdit, isIncomplete, isPresent, ItemDraftPatch, itemState, mergeScopeOf, previewOf, scopeOf, typeRefused, withCreated, withDelete, withoutDelete, withPatch } from '../novel.knowledge.draft';
 // prettier-ignore
 import { DraftPreview, EntityType, EntityTypeDef, EvidenceRef, ItemState, KnowledgeEdit, KnowledgeEntity, KnowledgeFact, KnowledgeIssue, KnowledgeItem, KnowledgeLang, KnowledgeListKind, PredicateDef } from '../novel.knowledge.models';
 // prettier-ignore
@@ -603,7 +603,12 @@ export class NovelEditorDialog {
   private cards(kind: 'entity' | 'fact', lock: EntityType | null): EditCard[] {
     const current = this.current();
     const base = this.base();
-    const originals = base.filter((item) => this.scope().has(item.id));
+    const requested = this.request()?.ids ?? [];
+    const scoped = base.filter((item) => this.scope().has(item.id));
+    const originals = [
+      ...scoped.filter((item) => requested.includes(item.id)),
+      ...scoped.filter((item) => !requested.includes(item.id)),
+    ];
     const out: EditCard[] = [];
     for (const original of [...originals, ...createdItems(this.edits())]) {
       if (original.kind === kind) {
@@ -720,10 +725,10 @@ export class NovelEditorDialog {
     this.base.set(items);
     this.baseOpen.set(open);
     this.issue.set(open.find((item) => item.id === request.issueId) ?? null);
-    this.scope.set(scopeOf(items, request.ids));
+    this.scope.set(request.merge ? mergeScopeOf(items, request.ids) : scopeOf(items, request.ids));
     this.edits.set([]);
     this.expanded.set(present.slice(0, OPEN_LIMIT));
-    this.selected.set([]);
+    this.selected.set(request.merge ? present : []);
     this.mergeTarget.set(null);
     this.changesOpen.set(false);
     this.drafts.set({});

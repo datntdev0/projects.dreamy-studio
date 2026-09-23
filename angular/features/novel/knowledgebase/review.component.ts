@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldValue } from '@shared/utils/dom';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
 // prettier-ignore
@@ -37,7 +37,7 @@ export interface IssueCard {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-review',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './review.component.html',
   host: { 'data-testid': 'novel-knowledge-review' },
 })
@@ -52,12 +52,12 @@ export class NovelKnowledgeReview {
   readonly view = computed(this.buildView.bind(this));
   readonly items = computed(this.buildItems.bind(this));
   readonly issues = computed(this.buildIssues.bind(this));
-  readonly counts = computed(this.buildCounts.bind(this));
+  readonly ruleOptions = computed(this.buildRuleOptions.bind(this));
   readonly cards = computed(this.buildCards.bind(this));
 
-  onRule(event: Event): void {
+  onRule(value: string): void {
     this.knowledge.patchView(this.novelId(), {
-      rule: fieldValue(event) as RuleId | 'all',
+      rule: value as RuleId | 'all',
     });
   }
 
@@ -202,8 +202,20 @@ export class NovelKnowledgeReview {
     return this.knowledge.issuesOf(this.novelId());
   }
 
-  private buildCounts(): RuleCount[] {
-    return ruleCounts(this.knowledge.ontology(), this.issues());
+  private buildRuleOptions(): PickerOption[] {
+    const all = this.languageService.translate('novel.knowledge.review.rule.all', {
+      count: this.issues().length,
+    });
+    const options: PickerOption[] = [{ value: 'all', label: all }];
+    for (const entry of ruleCounts(this.knowledge.ontology(), this.issues())) {
+      options.push(this.ruleOption(entry));
+    }
+    return options;
+  }
+
+  private ruleOption(entry: RuleCount): PickerOption {
+    const label = `${this.text(entry.rule.labelKey)} (${entry.count})`;
+    return { value: entry.rule.id, label, disabled: entry.count === 0 };
   }
 
   private buildCards(): IssueCard[] {

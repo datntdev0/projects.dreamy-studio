@@ -265,8 +265,9 @@
               </button>
             </div>
           </div>
-          }
+          } @if (card.created) {
           <ng-container *ngTemplateOutlet="evidenceTpl; context: { $implicit: card }" />
+          }
         </div>
         }
       </article>

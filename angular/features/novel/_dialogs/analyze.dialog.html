@@ -19,17 +19,14 @@
   <div class="an-pane" data-testid="novel-analyze-pane">
     <div class="form-2 an-fields">
       <div class="field">
-        <label for="knowledge-analyze-lang">{{ "novel.knowledge.analyze.lang" | t }}</label>
-        <select
-          id="knowledge-analyze-lang"
-          class="select"
+        <label>{{ "novel.knowledge.analyze.lang" | t }}</label>
+        <ds-picker
           data-testid="novel-analyze-lang"
-          (change)="onLang($event)"
-        >
-          @for (item of langs(); track item.value) {
-          <option [value]="item.value" [selected]="item.value === lang()">{{ item.label }}</option>
-          }
-        </select>
+          [label]="'novel.knowledge.analyze.lang' | t"
+          [options]="langs()"
+          [value]="lang()"
+          (valueChange)="onLang($event)"
+        />
         <span class="field-hint">{{ "novel.knowledge.analyze.lang.hint" | t }}</span>
       </div>
       <div class="field">
@@ -41,14 +38,10 @@
           changeKey="novel.knowledge.analyze.provider.change"
           (changeRequested)="openSettings()"
         />
-        <span class="field-hint">
-          {{ (provider().state === "unready" ? "novel.knowledge.analyze.provider.unready" :
-          "novel.knowledge.analyze.provider.hint") | t }}
-        </span>
       </div>
     </div>
     <div
-      class="opts"
+      class="opts opts-3"
       role="radiogroup"
       [attr.aria-label]="'novel.knowledge.analyze.scope' | t"
       data-testid="novel-analyze-modes"

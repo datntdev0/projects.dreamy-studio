@@ -13,12 +13,17 @@
       <span class="t-mute mono">{{ provider().detail }}</span>
     </span>
   }
+</div>
+<span class="field-hint">
   <button
     type="button"
-    class="btn btn-sm btn-ghost"
+    class="an-link"
     [attr.data-testid]="testidPrefix() + '-settings'"
     (click)="requestChange()"
   >
     {{ changeKey() | t }}
   </button>
-</div>
+  {{ (provider().state === "unready" ? "novel.translation.run.provider.unready" :
+  "novel.translation.run.provider.hint") | t }}
+</span>
+

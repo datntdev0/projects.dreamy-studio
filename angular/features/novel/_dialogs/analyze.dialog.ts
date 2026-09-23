@@ -2,12 +2,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { Picker } from '@components/picker';
 import { TabOption, Tabs } from '@components/tabs';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldChecked, fieldValue } from '@shared/utils/dom';
+import { fieldChecked } from '@shared/utils/dom';
 
 import { LlmService } from '../../settings/llm.service';
 import { SettingsService } from '../../settings/settings.service';
@@ -51,7 +52,16 @@ const MODES: AnalyzeMode[] = ['missing', 'range', 'all'];
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-analyze-dialog',
-  imports: [Button, Icon, Tabs, CoreModule, NovelModeOption, NovelProviderStatus, NovelRangeFields],
+  imports: [
+    Button,
+    Icon,
+    Picker,
+    Tabs,
+    CoreModule,
+    NovelModeOption,
+    NovelProviderStatus,
+    NovelRangeFields,
+  ],
   templateUrl: './analyze.dialog.html',
   host: { 'data-testid': 'novel-analyze-dialog' },
 })
@@ -141,8 +151,8 @@ export class NovelAnalyzeDialog {
     this.overwrite.set(fieldChecked(event));
   }
 
-  onLang(event: Event): void {
-    this.picked.set(fieldValue(event) as KnowledgeLang);
+  onLang(value: string): void {
+    this.picked.set(value as KnowledgeLang);
   }
 
   onTab(value: string): void {

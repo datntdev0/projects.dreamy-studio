@@ -95,8 +95,33 @@ app-novel-knowledge-ontology-dialog {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.an-prov .btn {
-  flex: none;
+.an-fields ds-picker,
+.an-fields ds-picker .picker,
+.an-fields ds-picker .picker-trigger {
+  display: flex;
+  width: 100%;
+}
+app-novel-provider-status {
+  display: grid;
+  gap: var(--sp-xs);
+  min-width: 0;
+}
+.an-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: 500 13px/18px var(--font);
+  cursor: pointer;
+}
+.an-link:hover {
+  text-decoration: underline;
+}
+.an-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
 }
 .an-prov .mono {
   margin-left: var(--sp-sm);
@@ -253,8 +278,14 @@ app-novel-knowledge-ontology-dialog {
 .om-track.is-off {
   opacity: 0.4;
 }
-.om-select {
+ds-picker.om-select {
   width: min(340px, 100%);
+}
+ds-picker.om-select .picker,
+ds-picker.om-select .picker-trigger {
+  width: 100%;
+}
+ds-picker.om-select .picker-trigger {
   height: var(--ctl-h-sm);
 }
 .om-pos {

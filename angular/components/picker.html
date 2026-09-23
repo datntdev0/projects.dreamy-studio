@@ -31,6 +31,7 @@
       role="option"
       [class.is-selected]="option.value === value()"
       [attr.aria-selected]="option.value === value()"
+      [disabled]="option.disabled"
       [attr.data-value]="option.value"
       data-testid="picker-option"
       (click)="choose(option.value)"

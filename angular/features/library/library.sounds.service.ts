@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { LibraryStoreService } from '@services/library-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
 import { noop } from '@shared/utils/noop';
@@ -16,6 +17,7 @@ import { LibraryWorkspaceSync } from './library.workspace-sync';
 @Injectable({ providedIn: 'root' })
 export class LibrarySoundService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly libraryStore = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceService);
   private readonly library = inject(LibraryService);
   private readonly player = inject(LibrarySoundPlayer);
@@ -99,7 +101,7 @@ export class LibrarySoundService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const sounds = await this.ipc.invoke<LibrarySound[]>('library_sound_list');
+      const sounds = await this.libraryStore.listSounds();
       if (epoch === this.epoch) {
         this.items.set(sounds);
         this.loaded.set(true);

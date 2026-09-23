@@ -1,0 +1,106 @@
+app-library-picker {
+  .lp {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-md);
+    min-height: 0;
+  }
+  .lp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-md);
+  }
+  .lp-search {
+    flex: 1;
+    min-width: 200px;
+  }
+  .lp-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--sp-md);
+    height: 380px;
+  }
+  .lp-list,
+  .lp-preview {
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-md);
+    background: var(--canvas-soft);
+  }
+  .lp-list {
+    display: flex;
+    flex-direction: column;
+    padding: var(--sp-xs);
+  }
+  .lp-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-sm);
+    padding: var(--sp-md);
+  }
+  .lp-note {
+    margin: auto;
+    padding: var(--sp-md);
+    text-align: center;
+  }
+  .lp-item {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-sm);
+    width: 100%;
+    padding: var(--sp-sm);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--body);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    &:hover {
+      background: var(--canvas-card);
+    }
+    &.is-on {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+  }
+  .lp-ic {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-sm);
+    background: var(--canvas-card);
+    color: var(--mute);
+  }
+  .lp-tx {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .lp-media {
+    width: 100%;
+    max-height: 200px;
+    border-radius: var(--r-sm);
+    object-fit: contain;
+    background: var(--canvas-card);
+    &.is-ic {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 120px;
+      color: var(--mute);
+    }
+  }
+  .lp-text {
+    margin: 0;
+    color: var(--body);
+    font: 13px/20px var(--font);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}

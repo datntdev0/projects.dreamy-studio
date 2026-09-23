@@ -4,7 +4,7 @@ import { Badge } from '@components/badge';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
-import { DialogService } from '@shared/dialog/dialog.service';
+import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 

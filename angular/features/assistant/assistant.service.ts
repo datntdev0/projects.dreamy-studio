@@ -14,7 +14,7 @@ import { WorkspaceService } from '@features/workspace/workspace.service';
 import { LayoutService } from '@layout/layout.service';
 import { TabsService } from '@layout/tabs.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
-import { DialogService } from '@shared/dialog/dialog.service';
+import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';

@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { ProjectError } from '@features/project/project.models';
 import { toProjectError } from '@features/project/project.rules';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
-import { DialogService } from '@shared/dialog/dialog.service';
+import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';

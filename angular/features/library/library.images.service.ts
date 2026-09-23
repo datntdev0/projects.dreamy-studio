@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { LibraryStoreService } from '@services/library-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
 import { noop } from '@shared/utils/noop';
@@ -19,6 +20,7 @@ const GRID_RATIO_STORAGE_KEY = 'ds.lb.images.grid-ratio';
 @Injectable({ providedIn: 'root' })
 export class LibraryImageService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly libraryStore = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceService);
   private readonly library = inject(LibraryService);
   private readonly grid = new LibraryGrid(GRID_SIZE_STORAGE_KEY, GRID_RATIO_STORAGE_KEY);
@@ -126,7 +128,7 @@ export class LibraryImageService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const images = await this.ipc.invoke<LibraryImage[]>('library_image_list');
+      const images = await this.libraryStore.listImages();
       if (epoch === this.epoch) {
         this.items.set(images);
         this.loaded.set(true);
@@ -152,7 +154,7 @@ export class LibraryImageService {
   private async fetchThumbnail(id: number): Promise<void> {
     const epoch = this.epoch;
     try {
-      const dataUrl = await this.ipc.invoke<string>('library_image_thumb', { id });
+      const dataUrl = await this.libraryStore.imageThumb(id);
       if (epoch === this.epoch) {
         this.thumbnails.set({ ...this.thumbnails(), [id]: dataUrl });
       }

@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { LibraryStoreService } from '@services/library-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
 import { noop } from '@shared/utils/noop';
@@ -18,6 +19,7 @@ const GRID_RATIO_STORAGE_KEY = 'ds.lb.videos.grid-ratio';
 @Injectable({ providedIn: 'root' })
 export class LibraryVideoService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly libraryStore = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceService);
   private readonly library = inject(LibraryService);
   private readonly grid = new LibraryGrid(GRID_SIZE_STORAGE_KEY, GRID_RATIO_STORAGE_KEY);
@@ -111,7 +113,7 @@ export class LibraryVideoService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const videos = await this.ipc.invoke<LibraryVideo[]>('library_video_list');
+      const videos = await this.libraryStore.listVideos();
       if (epoch === this.epoch) {
         this.items.set(videos);
         this.loaded.set(true);
@@ -133,7 +135,7 @@ export class LibraryVideoService {
   private async fetchPoster(id: number): Promise<void> {
     const epoch = this.epoch;
     try {
-      const dataUrl = await this.ipc.invoke<string | null>('library_video_poster', { id });
+      const dataUrl = await this.libraryStore.videoPoster(id);
       if (epoch === this.epoch && dataUrl) this.posters.set({ ...this.posters(), [id]: dataUrl });
     } catch {
       return;

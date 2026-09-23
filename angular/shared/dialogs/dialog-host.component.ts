@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, Type } from '@ang
 import { Button } from '@components/button';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
-import { Dialog } from '@shared/dialog/dialog.component';
+import { Dialog } from '@shared/dialogs/dialog.component';
 import { LanguagePipe } from '@shared/language/language.pipe';
 import { fieldChecked } from '@shared/utils/dom';
 

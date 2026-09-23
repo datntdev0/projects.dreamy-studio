@@ -1,4 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { LibraryStoreService } from '@services/library-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { replaceById, withoutIds } from '@shared/utils/collection';
 
@@ -13,6 +14,7 @@ import { LibraryService } from './library.service';
 @Injectable({ providedIn: 'root' })
 export class LibraryPromptService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly libraryStore = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceService);
   private readonly library = inject(LibraryService);
   private readonly workspacePath = computed(() => this.workspace.current()?.path ?? null);
@@ -81,7 +83,7 @@ export class LibraryPromptService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const prompts = await this.ipc.invoke<LibraryPrompt[]>('library_prompt_list');
+      const prompts = await this.libraryStore.listPrompts();
       if (epoch === this.epoch) {
         this.items.set(prompts);
         this.loaded.set(true);

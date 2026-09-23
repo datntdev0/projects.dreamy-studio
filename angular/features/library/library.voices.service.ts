@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { BackendService } from '@features/settings/backend.service';
 import { CloudService } from '@features/settings/cloud.service';
 import { RemoteBackendService } from '@features/settings/remote.service';
+import { LibraryStoreService } from '@services/library-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -45,6 +46,7 @@ function touchesTaxonomy(patch: VoicePatch): boolean {
 @Injectable({ providedIn: 'root' })
 export class LibraryVoiceService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly libraryStore = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceService);
   private readonly library = inject(LibraryService);
   private readonly sounds = inject(LibrarySoundService);
@@ -183,7 +185,7 @@ export class LibraryVoiceService {
     this.loading.set(true);
     let voices: LibraryVoice[] = [];
     try {
-      voices = (await this.ipc.invoke<LibraryVoice[] | undefined>('library_voice_list')) ?? [];
+      voices = await this.libraryStore.listVoices();
     } catch {
       voices = [];
     }

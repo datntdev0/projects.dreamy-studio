@@ -2,7 +2,7 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { LayoutSettings } from '@features/settings/settings.models';
 import { SettingsService } from '@features/settings/settings.service';
 
-import { BottomTabId, PanelId, RailId, RightTabId } from './layout.models';
+import { BottomTabId, PanelId, RailId, RIGHT_TABS, RightTab, RightTabId } from './layout.models';
 import { TabsService } from './tabs.service';
 
 export const PANEL_LIMITS: Record<PanelId, { min: number; max: number; initial: number }> = {
@@ -39,6 +39,9 @@ export class LayoutService {
   readonly rightTab = signal<RightTabId>(this.stored.rightTab ?? 'inspector');
   readonly explorerVisible = computed(this.isExplorerVisible.bind(this));
   readonly assistantActive = computed(this.isAssistantActive.bind(this));
+  readonly searchAvailable = computed(this.isSearchAvailable.bind(this));
+  readonly rightTabs = computed(this.buildRightTabs.bind(this));
+  readonly activeRightTab = computed(this.buildActiveRightTab.bind(this));
   readonly panelLimits = PANEL_LIMITS;
   private readonly sizes = {
     explorer: this.explorerSize,
@@ -182,6 +185,19 @@ export class LayoutService {
 
   private isAssistantActive(): boolean {
     return this.inspectorOpen() && this.rightTab() === 'assistant';
+  }
+
+  private isSearchAvailable(): boolean {
+    return this.tabs.active().kind === 'novel';
+  }
+
+  private buildRightTabs(): RightTab[] {
+    return RIGHT_TABS.filter((tab) => tab.id !== 'search' || this.searchAvailable());
+  }
+
+  private buildActiveRightTab(): RightTabId {
+    const tab = this.rightTab();
+    return tab === 'search' && !this.searchAvailable() ? 'inspector' : tab;
   }
 
   private sizeOf(panel: PanelId): typeof this.explorerSize {

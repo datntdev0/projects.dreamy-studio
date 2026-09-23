@@ -1,5 +1,6 @@
 use crate::commands::blocking::run_blocking_with;
 use crate::commands::workspace::picked_path;
+use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::ExportSummary;
 use crate::features::novel::models::InspectEvent;
@@ -128,6 +129,15 @@ pub fn read_chapter(
     chapter_id: &str,
 ) -> NovelResult<Vec<ParagraphRow>> {
     service.open(session)?.chapter_read(novel_id, chapter_id)
+}
+
+pub fn search_novel(
+    service: &NovelService,
+    session: &WorkspaceSession,
+    novel_id: i64,
+    query: &str,
+) -> NovelResult<Vec<ChapterMatch>> {
+    service.open(session)?.search(novel_id, query)
 }
 
 pub fn update_paragraph(
@@ -363,6 +373,18 @@ pub async fn novel_chapter_read<R: Runtime>(
 ) -> NovelResult<Vec<ParagraphRow>> {
     run_blocking(app, move |service, session| {
         read_chapter(service, session, novel_id, &chapter_id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn novel_search<R: Runtime>(
+    app: AppHandle<R>,
+    novel_id: i64,
+    query: String,
+) -> NovelResult<Vec<ChapterMatch>> {
+    run_blocking(app, move |service, session| {
+        search_novel(service, session, novel_id, &query)
     })
     .await
 }

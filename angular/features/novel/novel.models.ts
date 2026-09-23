@@ -186,3 +186,38 @@ export type WriteSaver = (texts: string[]) => Promise<ParagraphSaveResult>;
 export type WriteState = 'idle' | 'dirty' | 'saving' | 'saved' | 'failed';
 
 export type ParagraphSaveResult = 'saved' | 'empty' | 'unchanged' | 'idle';
+
+export interface SearchHit {
+  n: number;
+  text: string;
+}
+
+export interface ChapterMatch {
+  chapterId: string;
+  seq: number;
+  title: string;
+  titleMatch: boolean;
+  hits: SearchHit[];
+}
+
+export interface VersionMatch {
+  version: ReaderLang;
+  chapters: ChapterMatch[];
+  count: number;
+}
+
+export type SearchFilter = 'all' | ReaderLang;
+
+export interface SearchState {
+  query: string;
+  filter: SearchFilter;
+  loading: boolean;
+  error: NovelError | null;
+  results: VersionMatch[];
+}
+
+export interface SearchSnippet {
+  before: string;
+  match: string;
+  after: string;
+}

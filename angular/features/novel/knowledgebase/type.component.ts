@@ -9,7 +9,7 @@ import { NovelKnowledgeService } from '../novel.knowledge.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-type',
   imports: [Icon, CoreModule],
-  templateUrl: './knowledge-type.component.html',
+  templateUrl: './type.component.html',
 })
 export class NovelKnowledgeType {
   private readonly knowledge = inject(NovelKnowledgeService);

@@ -9,7 +9,7 @@ import { LibrarySounds } from '@features/library/components/sounds.component';
 import { LibraryVideos } from '@features/library/components/videos.component';
 import { LibraryVoices } from '@features/library/components/voices.component';
 import { NovelContainerPanel } from '@features/novel/chapters/container.panel';
-import { NovelKnowledge } from '@features/novel/components/knowledge.component';
+import { NovelKnowledgePanel } from '@features/novel/knowledgebase/container.panel';
 import { NovelManagementPanel } from '@features/novel/management/container.panel';
 import { NovelTranslationPanel } from '@features/novel/translation/container.panel';
 import { PipelineHistory } from '@features/pipeline/components/history.component';
@@ -34,7 +34,7 @@ import { TabsService } from '../tabs.service';
     CoreModule,
     Bottom,
     NovelContainerPanel,
-    NovelKnowledge,
+    NovelKnowledgePanel,
     NovelTranslationPanel,
     NovelManagementPanel,
     ProjectList,

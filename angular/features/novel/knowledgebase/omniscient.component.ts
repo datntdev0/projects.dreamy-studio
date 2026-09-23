@@ -18,7 +18,7 @@ import { NovelTranslationService } from '../novel.translation.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-omniscient',
   imports: [Icon, Segments, Slider, CoreModule],
-  templateUrl: './knowledge-omniscient.component.html',
+  templateUrl: './omniscient.component.html',
 })
 export class NovelOmniscient {
   private readonly tabs = inject(TabsService);

@@ -6,7 +6,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
-import { NovelProgressFrac } from '../components/progress-frac.component';
+import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 // prettier-ignore

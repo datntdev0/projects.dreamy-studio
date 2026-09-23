@@ -4,7 +4,7 @@
   [eyebrow]="'novel.knowledge.edit.eyebrow' | t"
   size="xl"
   [closeLabel]="'novel.dialog.close' | t"
-  data-testid="novel-knowledge-edit-panel"
+  data-testid="novel-editor-panel"
   (closed)="close()"
 >
   <div class="ed-layout">
@@ -12,7 +12,7 @@
     <section
       class="ed-issue"
       [class.is-error]="severityOf(issue) === 'error'"
-      data-testid="novel-knowledge-edit-issue"
+      data-testid="novel-editor-issue"
     >
       <ds-icon name="alert" [size]="18" />
       <div>
@@ -21,14 +21,14 @@
       </div>
     </section>
     } }
-    <section class="ed-group" data-testid="novel-knowledge-edit-entities">
+    <section class="ed-group" data-testid="novel-editor-entities">
       <div class="ed-ghead">
         <h4>{{ "novel.knowledge.edit.entities" | t: { count: entityCards().length } }}</h4>
         <span class="spacer"></span>
         <button
           type="button"
           class="btn btn-sm btn-ghost"
-          data-testid="novel-knowledge-edit-add-entity"
+          data-testid="novel-editor-add-entity"
           (click)="addEntity()"
         >
           <ds-icon name="plus" [size]="14" />
@@ -36,7 +36,7 @@
         </button>
       </div>
       @if (picked().length > 0) {
-      <div class="ed-sel" data-testid="novel-knowledge-edit-selection">
+      <div class="ed-sel" data-testid="novel-editor-selection">
         <div class="ed-sel-bar">
           <span class="mono">
             {{ "novel.knowledge.edit.selected" | t: { count: picked().length } }}
@@ -45,7 +45,7 @@
           <button
             type="button"
             class="btn btn-sm"
-            data-testid="novel-knowledge-edit-merge"
+            data-testid="novel-editor-merge"
             [disabled]="!mergeable() || mergeTarget() !== null"
             (click)="startMerge()"
           >
@@ -55,7 +55,7 @@
           <button
             type="button"
             class="btn btn-sm btn-danger"
-            data-testid="novel-knowledge-edit-delete-selected"
+            data-testid="novel-editor-delete-selected"
             (click)="deleteSelected()"
           >
             <ds-icon name="trash" [size]="14" />
@@ -64,20 +64,20 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost"
-            data-testid="novel-knowledge-edit-deselect"
+            data-testid="novel-editor-deselect"
             (click)="clearSelection()"
           >
             {{ "novel.knowledge.edit.deselect" | t }}
           </button>
         </div>
         @if (mergeTarget() !== null) {
-        <div class="ed-merge" data-testid="novel-knowledge-edit-merge-form">
+        <div class="ed-merge" data-testid="novel-editor-merge-form">
           <div class="field">
             <label for="knowledge-edit-merge">{{ "novel.knowledge.edit.merge.keep" | t }}</label>
             <select
               id="knowledge-edit-merge"
               class="select"
-              data-testid="novel-knowledge-edit-merge-target"
+              data-testid="novel-editor-merge-target"
               (change)="onMergeTarget($event)"
             >
               @for (card of picked(); track card.key) {
@@ -92,7 +92,7 @@
             <button
               type="button"
               class="btn btn-sm"
-              data-testid="novel-knowledge-edit-merge-cancel"
+              data-testid="novel-editor-merge-cancel"
               (click)="cancelMerge()"
             >
               {{ "common.cancel" | t }}
@@ -100,7 +100,7 @@
             <button
               type="button"
               class="btn btn-sm btn-primary"
-              data-testid="novel-knowledge-edit-merge-apply"
+              data-testid="novel-editor-merge-apply"
               (click)="applyMerge()"
             >
               <ds-icon name="merge" [size]="14" />
@@ -115,13 +115,13 @@
         class="ed-card"
         [attr.data-state]="card.state"
         [attr.data-involved]="card.involved"
-        data-testid="novel-knowledge-edit-card"
+        data-testid="novel-editor-card"
         [attr.data-id]="card.key"
       >
         <div class="ed-head">
           <input
             type="checkbox"
-            data-testid="novel-knowledge-edit-select"
+            data-testid="novel-editor-select"
             [checked]="card.selected"
             [disabled]="!card.present || card.locked"
             [attr.aria-label]="'novel.knowledge.edit.choose' | t: { name: card.title }"
@@ -133,7 +133,7 @@
             class="ed-toggle"
             [attr.aria-expanded]="card.open"
             [disabled]="!card.present"
-            data-testid="novel-knowledge-edit-toggle"
+            data-testid="novel-editor-toggle"
             (click)="toggle(card.key)"
           >
             <ds-icon [name]="card.open ? 'chev-d' : 'chev-r'" [size]="14" />
@@ -157,7 +157,7 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost"
-            data-testid="novel-knowledge-edit-restore"
+            data-testid="novel-editor-restore"
             (click)="restore(card.key)"
           >
             <ds-icon name="undo" [size]="14" />
@@ -169,7 +169,7 @@
             class="btn btn-icon btn-sm"
             [attr.aria-label]="'novel.knowledge.edit.delete' | t"
             [attr.data-tip]="'novel.knowledge.edit.delete' | t"
-            data-testid="novel-knowledge-edit-delete"
+            data-testid="novel-editor-delete"
             (click)="remove(card.key)"
           >
             <ds-icon name="trash" [size]="14" />
@@ -177,7 +177,7 @@
           }
         </div>
         @if (card.open && card.present && card.entity; as entity) {
-        <div class="ed-body" data-testid="novel-knowledge-edit-entity-form">
+        <div class="ed-body" data-testid="novel-editor-entity-form">
           <div class="field">
             <label [attr.for]="'ke-' + card.key + '-name'">
               {{ "novel.knowledge.edit.field.name" | t }}
@@ -186,13 +186,13 @@
               [id]="'ke-' + card.key + '-name'"
               class="input"
               autocomplete="off"
-              data-testid="novel-knowledge-edit-name"
+              data-testid="novel-editor-name"
               [value]="entity.name"
               (input)="onName(card.key, $event)"
               (change)="onNameEnd(card.key, $event)"
             />
             @if (!entity.name.trim()) {
-            <span class="field-err" data-testid="novel-knowledge-edit-name-error">
+            <span class="field-err" data-testid="novel-editor-name-error">
               {{ "novel.knowledge.edit.name.required" | t }}
             </span>
             }
@@ -204,7 +204,7 @@
             <select
               [id]="'ke-' + card.key + '-type'"
               class="select"
-              data-testid="novel-knowledge-edit-type"
+              data-testid="novel-editor-type"
               (change)="onType(card.key, $event)"
             >
               @for (type of types(); track type.key) {
@@ -214,7 +214,7 @@
               }
             </select>
             @if (typeRefused(entity)) {
-            <span class="field-err" data-testid="novel-knowledge-edit-type-error">
+            <span class="field-err" data-testid="novel-editor-type-error">
               {{ "novel.knowledge.edit.type.refused" | t }}
             </span>
             } @if (entity.type === "character") {
@@ -222,18 +222,18 @@
             }
           </div>
           @for (list of card.lists; track list.field) {
-          <div class="field span-full" [attr.data-testid]="'novel-knowledge-edit-' + list.field">
+          <div class="field span-full" [attr.data-testid]="'novel-editor-' + list.field">
             <label [attr.for]="'ke-' + card.key + '-' + list.field">{{ list.labelKey | t }}</label>
             @if (list.values.length > 0) {
             <div class="ed-tags">
               @for (value of list.values; track value) {
-              <span class="tag" data-testid="novel-knowledge-edit-chip">
+              <span class="tag" data-testid="novel-editor-chip">
                 <span>{{ value }}</span>
                 <button
                   type="button"
                   class="tag-x"
                   [attr.aria-label]="'novel.knowledge.edit.list.remove' | t: { value }"
-                  data-testid="novel-knowledge-edit-chip-remove"
+                  data-testid="novel-editor-chip-remove"
                   (click)="removeValue(card.key, list.field, $index)"
                 >
                   <ds-icon name="x" [size]="12" />
@@ -248,7 +248,7 @@
                 class="input"
                 autocomplete="off"
                 [attr.placeholder]="'novel.knowledge.edit.list.placeholder' | t"
-                data-testid="novel-knowledge-edit-list-input"
+                data-testid="novel-editor-list-input"
                 [value]="list.draft"
                 (input)="onListDraft(card.key, list.field, $event)"
                 (keydown.enter)="onListEnter(card.key, list.field, $event)"
@@ -256,7 +256,7 @@
               <button
                 type="button"
                 class="btn btn-sm"
-                data-testid="novel-knowledge-edit-list-add"
+                data-testid="novel-editor-list-add"
                 [disabled]="!list.draft.trim()"
                 (click)="addValue(card.key, list.field)"
               >
@@ -274,14 +274,14 @@
       <p class="t-sm t-mute">{{ "novel.knowledge.edit.entities.empty" | t }}</p>
       }
     </section>
-    <section class="ed-group" data-testid="novel-knowledge-edit-facts">
+    <section class="ed-group" data-testid="novel-editor-facts">
       <div class="ed-ghead">
         <h4>{{ "novel.knowledge.edit.facts" | t: { count: factCards().length } }}</h4>
         <span class="spacer"></span>
         <button
           type="button"
           class="btn btn-sm btn-ghost"
-          data-testid="novel-knowledge-edit-add-fact"
+          data-testid="novel-editor-add-fact"
           [disabled]="!canAddFact()"
           (click)="addFact()"
         >
@@ -294,7 +294,7 @@
         class="ed-card"
         [attr.data-state]="card.state"
         [attr.data-involved]="card.involved"
-        data-testid="novel-knowledge-edit-card"
+        data-testid="novel-editor-card"
         [attr.data-id]="card.key"
       >
         <div class="ed-head">
@@ -303,7 +303,7 @@
             class="ed-toggle"
             [attr.aria-expanded]="card.open"
             [disabled]="!card.present"
-            data-testid="novel-knowledge-edit-toggle"
+            data-testid="novel-editor-toggle"
             (click)="toggle(card.key)"
           >
             <ds-icon [name]="card.open ? 'chev-d' : 'chev-r'" [size]="14" />
@@ -327,7 +327,7 @@
           <button
             type="button"
             class="btn btn-sm btn-ghost"
-            data-testid="novel-knowledge-edit-restore"
+            data-testid="novel-editor-restore"
             (click)="restore(card.key)"
           >
             <ds-icon name="undo" [size]="14" />
@@ -339,7 +339,7 @@
             class="btn btn-icon btn-sm"
             [attr.aria-label]="'novel.knowledge.edit.delete' | t"
             [attr.data-tip]="'novel.knowledge.edit.delete' | t"
-            data-testid="novel-knowledge-edit-delete"
+            data-testid="novel-editor-delete"
             (click)="remove(card.key)"
           >
             <ds-icon name="trash" [size]="14" />
@@ -347,7 +347,7 @@
           }
         </div>
         @if (card.open && card.present && card.fact; as fact) {
-        <div class="ed-body" data-testid="novel-knowledge-edit-fact-form">
+        <div class="ed-body" data-testid="novel-editor-fact-form">
           <div class="form-3">
             <div class="field">
               <label [attr.for]="'ke-' + card.key + '-subject'">
@@ -356,7 +356,7 @@
               <select
                 [id]="'ke-' + card.key + '-subject'"
                 class="select"
-                data-testid="novel-knowledge-edit-subject"
+                data-testid="novel-editor-subject"
                 (change)="onEnd(card.key, 'subject', $event)"
               >
                 @for (option of card.subjects; track option.value) {
@@ -373,7 +373,7 @@
               <select
                 [id]="'ke-' + card.key + '-pred'"
                 class="select"
-                data-testid="novel-knowledge-edit-pred"
+                data-testid="novel-editor-pred"
                 (change)="onPred(card.key, $event)"
               >
                 @if (card.created) {
@@ -406,7 +406,7 @@
               <select
                 [id]="'ke-' + card.key + '-object'"
                 class="select"
-                data-testid="novel-knowledge-edit-object"
+                data-testid="novel-editor-object"
                 (change)="onEnd(card.key, 'object', $event)"
               >
                 @for (option of card.objects; track option.value) {
@@ -419,7 +419,7 @@
             }
           </div>
           @if (card.scalar) {
-          <p class="t-sm t-mute span-full" data-testid="novel-knowledge-edit-scalar-hint">
+          <p class="t-sm t-mute span-full" data-testid="novel-editor-scalar-hint">
             {{ "novel.knowledge.edit.scalar.hint" | t }}
           </p>
           }
@@ -431,12 +431,12 @@
       <p class="t-sm t-mute">{{ "novel.knowledge.edit.facts.empty" | t }}</p>
       }
     </section>
-    <section class="ed-changes" data-testid="novel-knowledge-edit-changes">
+    <section class="ed-changes" data-testid="novel-editor-changes">
       <button
         type="button"
         class="ed-toggle"
         [attr.aria-expanded]="changesOpen()"
-        data-testid="novel-knowledge-edit-changes-toggle"
+        data-testid="novel-editor-changes-toggle"
         (click)="toggleChanges()"
       >
         <ds-icon [name]="changesOpen() ? 'chev-d' : 'chev-r'" [size]="14" />
@@ -445,13 +445,13 @@
       @if (changesOpen()) { @if (edits().length > 0) {
       <ol>
         @for (text of changes(); track $index) {
-        <li data-testid="novel-knowledge-edit-change">
+        <li data-testid="novel-editor-change">
           <span>{{ text }}</span>
           <button
             type="button"
             class="btn btn-icon btn-sm"
             [attr.aria-label]="'novel.knowledge.edit.undo' | t"
-            data-testid="novel-knowledge-edit-change-undo"
+            data-testid="novel-editor-change-undo"
             (click)="undo($index)"
           >
             <ds-icon name="undo" [size]="14" />
@@ -467,7 +467,7 @@
       class="ed-preview"
       [class]="'ed-preview is-' + preview().state"
       role="status"
-      data-testid="novel-knowledge-edit-preview"
+      data-testid="novel-editor-preview"
       [attr.data-state]="preview().state"
     >
       <p>
@@ -496,14 +496,14 @@
     {{ "novel.knowledge.edit.count" | t: { count: edits().length } }}
   </span>
   <span class="spacer" dialogFoot></span>
-  <ds-button dialogFoot data-testid="novel-knowledge-edit-cancel" (pressed)="close()">
+  <ds-button dialogFoot data-testid="novel-editor-cancel" (pressed)="close()">
     {{ "common.cancel" | t }}
   </ds-button>
   <ds-button
     dialogFoot
     variant="primary"
     [disabled]="!ready() || busy()"
-    data-testid="novel-knowledge-edit-confirm"
+    data-testid="novel-editor-confirm"
     (pressed)="confirm()"
   >
     <ds-icon name="check" [size]="16" />
@@ -513,12 +513,12 @@
 }
 
 <ng-template #evidenceTpl let-card>
-  <div class="field span-full" data-testid="novel-knowledge-edit-evidence">
+  <div class="field span-full" data-testid="novel-editor-evidence">
     <span class="eyebrow">
       {{ "novel.knowledge.edit.evidence" | t: { count: card.item.ev.length } }}
     </span>
     @for (evidence of card.item.ev; track $index) {
-    <div class="ed-ev" data-testid="novel-knowledge-edit-evidence-item">
+    <div class="ed-ev" data-testid="novel-editor-evidence-item">
       <blockquote class="quote" [class.is-bad]="!evidence.verified">{{ evidence.q }}</blockquote>
       <span class="ed-ev-side">
         <span class="kn-ref mono">
@@ -528,7 +528,7 @@
           type="button"
           class="btn btn-icon btn-sm"
           [attr.aria-label]="'novel.knowledge.edit.evidence.remove' | t"
-          data-testid="novel-knowledge-edit-evidence-remove"
+          data-testid="novel-editor-evidence-remove"
           (click)="removeEvidence(card.key, evidence)"
         >
           <ds-icon name="x" [size]="14" />
@@ -538,15 +538,15 @@
     } @empty {
     <p class="t-sm t-mute">{{ "novel.knowledge.edit.evidence.empty" | t }}</p>
     } @if (card.needsEvidence) {
-    <span class="field-err" data-testid="novel-knowledge-edit-evidence-required">
+    <span class="field-err" data-testid="novel-editor-evidence-required">
       {{ "novel.knowledge.edit.evidence.required" | t }}
     </span>
     }
-    <div class="ed-ev-add" data-testid="novel-knowledge-edit-evidence-form">
+    <div class="ed-ev-add" data-testid="novel-editor-evidence-form">
       <select
         class="select"
         [attr.aria-label]="'novel.knowledge.edit.evidence.chapter' | t"
-        data-testid="novel-knowledge-edit-evidence-chapter"
+        data-testid="novel-editor-evidence-chapter"
         (change)="onDraft(card.key, 'chapter', $event)"
       >
         <option value="" [selected]="card.evidence.chapter === ''">
@@ -564,7 +564,7 @@
         min="1"
         [attr.aria-label]="'novel.knowledge.edit.evidence.p' | t"
         [attr.placeholder]="'novel.knowledge.edit.evidence.p' | t"
-        data-testid="novel-knowledge-edit-evidence-p"
+        data-testid="novel-editor-evidence-p"
         [value]="card.evidence.p"
         (input)="onDraft(card.key, 'p', $event)"
       />
@@ -573,14 +573,14 @@
         rows="2"
         [attr.aria-label]="'novel.knowledge.edit.evidence.quote' | t"
         [attr.placeholder]="'novel.knowledge.edit.evidence.quote' | t"
-        data-testid="novel-knowledge-edit-evidence-quote"
+        data-testid="novel-editor-evidence-quote"
         [value]="card.evidence.q"
         (input)="onDraft(card.key, 'q', $event)"
       ></textarea>
       <button
         type="button"
         class="btn btn-sm"
-        data-testid="novel-knowledge-edit-evidence-add"
+        data-testid="novel-editor-evidence-add"
         (click)="addEvidence(card.key)"
       >
         <ds-icon name="plus" [size]="14" />

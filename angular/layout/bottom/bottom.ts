@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CanvasOutputs } from '@features/canvas/components/outputs.component';
-import { NovelOmniscient } from '@features/novel/components/knowledge-omniscient.component';
+import { NovelOmniscient } from '@features/novel/knowledgebase/omniscient.component';
 import { PipelineList } from '@features/pipeline/components/list.component';
 import { PipelineLog } from '@features/pipeline/components/log.component';
 import { CoreModule } from '@shared/core.module';

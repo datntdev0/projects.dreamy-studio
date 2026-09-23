@@ -38,7 +38,7 @@ export interface IssueCard {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-review',
   imports: [Icon, CoreModule],
-  templateUrl: './knowledge-review.component.html',
+  templateUrl: './review.component.html',
   host: { 'data-testid': 'novel-knowledge-review' },
 })
 export class NovelKnowledgeReview {

@@ -15,7 +15,7 @@ import { chaptersOfItem, entitiesOf, issuesOfItem, matchesList } from '../novel.
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { toNovelError } from '../novel.rules';
 import { rangeText } from '../novel.translation.rules';
-import { NovelKnowledgeType } from './knowledge-type.component';
+import { NovelKnowledgeType } from './type.component';
 
 export interface KnowledgeRow {
   id: string;
@@ -32,7 +32,7 @@ export interface KnowledgeRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-list',
   imports: [Datatable, DatatableCell, DatatableEmpty, Icon, CoreModule, NovelKnowledgeType],
-  templateUrl: './knowledge-list.component.html',
+  templateUrl: './list.component.html',
   host: { 'data-testid': 'novel-knowledge-list' },
 })
 export class NovelKnowledgeList {

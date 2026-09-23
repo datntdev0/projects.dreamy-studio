@@ -11,6 +11,9 @@ import { fieldChecked, fieldValue } from '@shared/utils/dom';
 
 import { LlmService } from '../../settings/llm.service';
 import { SettingsService } from '../../settings/settings.service';
+import { NovelModeOption } from '../_components/mode-option.component';
+import { AnalyzeProvider, NovelProviderStatus } from '../_components/provider-status.component';
+import { NovelRangeFields } from '../_components/range-fields.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { AnalyzeMode, AnalyzeSummary, KnowledgeLang } from '../novel.knowledge.models';
 import { BATCH_SIZE } from '../novel.knowledge.ontology';
@@ -22,9 +25,6 @@ import { displayName, formatCount, NOVEL_LANG_KEYS, toNovelError } from '../nove
 import { NovelService } from '../novel.service';
 import { rangeText, targetsOf } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelModeOption } from './mode-option.component';
-import { AnalyzeProvider, NovelProviderStatus } from './provider-status.component';
-import { NovelRangeFields } from './range-fields.component';
 
 export interface AnalyzeLang {
   value: KnowledgeLang;
@@ -50,12 +50,12 @@ const MODES: AnalyzeMode[] = ['missing', 'range', 'all'];
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-knowledge-analyze-dialog',
+  selector: 'app-novel-analyze-dialog',
   imports: [Button, Icon, Tabs, CoreModule, NovelModeOption, NovelProviderStatus, NovelRangeFields],
-  templateUrl: './knowledge-analyze.dialog.html',
-  host: { 'data-testid': 'novel-knowledge-analyze-dialog' },
+  templateUrl: './analyze.dialog.html',
+  host: { 'data-testid': 'novel-analyze-dialog' },
 })
-export class NovelKnowledgeAnalyzeDialog {
+export class NovelAnalyzeDialog {
   private readonly novels = inject(NovelService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly knowledge = inject(NovelKnowledgeService);

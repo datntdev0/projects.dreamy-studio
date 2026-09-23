@@ -13,7 +13,7 @@ import { NovelKnowledgeService } from '../novel.knowledge.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-graph',
   imports: [Graph, CoreModule],
-  templateUrl: './knowledge-graph.component.html',
+  templateUrl: './graph.component.html',
 })
 export class NovelKnowledgeGraph {
   private readonly knowledge = inject(NovelKnowledgeService);

@@ -6,6 +6,9 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
+import { NovelProgressFrac } from '../_components/progress-frac.component';
+import { NovelAnalyzeDialog } from '../_dialogs/analyze.dialog';
+import { NovelEditorDialog } from '../_dialogs/editor.dialog';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { KnowledgeLang, KnowledgeTab, KnowledgeView } from '../novel.knowledge.models';
 import { errorCount } from '../novel.knowledge.rules';
@@ -14,10 +17,9 @@ import { NovelLang, NovelSummary } from '../novel.models';
 import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { targetsOf } from '../novel.translation.rules';
-import { NovelKnowledgeGraph } from './knowledge-graph.component';
-import { NovelKnowledgeList } from './knowledge-list.component';
-import { NovelKnowledgeReview } from './knowledge-review.component';
-import { NovelProgressFrac } from './progress-frac.component';
+import { NovelKnowledgeGraph } from './graph.component';
+import { NovelKnowledgeList } from './list.component';
+import { NovelKnowledgeReview } from './review.component';
 
 export interface KnowledgeLangOption {
   value: KnowledgeLang;
@@ -34,7 +36,7 @@ const TAB_KEYS: Record<KnowledgeTab, LanguageKey> = {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-knowledge',
+  selector: 'app-novel-knowledge-panel',
   imports: [
     Icon,
     CoreModule,
@@ -42,10 +44,12 @@ const TAB_KEYS: Record<KnowledgeTab, LanguageKey> = {
     NovelKnowledgeGraph,
     NovelKnowledgeList,
     NovelKnowledgeReview,
+    NovelAnalyzeDialog,
+    NovelEditorDialog,
   ],
-  templateUrl: './knowledge.component.html',
+  templateUrl: './container.panel.html',
 })
-export class NovelKnowledge {
+export class NovelKnowledgePanel {
   private readonly novels = inject(NovelService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly languageService = inject(LanguageService);

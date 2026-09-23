@@ -11,9 +11,9 @@ import { fieldChecked } from '@shared/utils/dom';
 
 import { LlmService } from '../../settings/llm.service';
 import { SettingsService } from '../../settings/settings.service';
-import { NovelModeOption } from '../components/mode-option.component';
-import { AnalyzeProvider, NovelProviderStatus } from '../components/provider-status.component';
-import { NovelRangeFields } from '../components/range-fields.component';
+import { NovelModeOption } from '../_components/mode-option.component';
+import { AnalyzeProvider, NovelProviderStatus } from '../_components/provider-status.component';
+import { NovelRangeFields } from '../_components/range-fields.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { ChapterRow, NovelSummary, TargetLang } from '../novel.models';
 import { buildFeatureProvider } from '../novel.provider';

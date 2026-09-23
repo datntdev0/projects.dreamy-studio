@@ -1,6 +1,6 @@
 import { isReady, LlmService } from '../settings/llm.service';
 import { LlmCapability } from '../settings/settings.models';
-import { AnalyzeProvider } from './components/provider-status.component';
+import { AnalyzeProvider } from './_components/provider-status.component';
 
 export function buildFeatureProvider(llm: LlmService, featureId: LlmCapability): AnalyzeProvider {
   const feature = llm.features().find((item) => item.id === featureId);

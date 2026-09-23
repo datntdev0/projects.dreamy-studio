@@ -3,13 +3,13 @@ import { CoreModule } from '@shared/core.module';
 
 import { KnowledgeItem } from '../novel.knowledge.models';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { NovelKnowledgeDetail } from './knowledge-detail.component';
+import { NovelKnowledgeDetail } from './detail.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-inspector',
   imports: [CoreModule, NovelKnowledgeDetail],
-  templateUrl: './knowledge-inspector.component.html',
+  templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'novel-knowledge-inspector' },
 })
 export class NovelKnowledgeInspector {

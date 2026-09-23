@@ -1,5 +1,5 @@
 // prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
@@ -8,13 +8,14 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
+import { NovelProgressFrac } from '../components/progress-frac.component';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { checkCoverFile, prepareCover } from '../novel.cover';
+import { NovelExportService } from '../novel.export.service';
 import { NovelField, NovelLang, NovelOrigin, NovelPatch, NovelSummary } from '../novel.models';
 // prettier-ignore
-import { analyzedOf, displayName, exportFileName, fieldPatch, fileNameOf, formatCount, formatStamp, hasCustomName, MAX_TAGS, normTag, NOVEL_LANG_KEYS, NOVEL_LANGS, toNovelError, translatedOf } from '../novel.rules';
+import { analyzedOf, displayName, fieldPatch, formatCount, formatStamp, hasCustomName, MAX_TAGS, normTag, NOVEL_LANG_KEYS, NOVEL_LANGS, toNovelError, translatedOf } from '../novel.rules';
 import { NovelService } from '../novel.service';
-import { NovelProgressFrac } from './progress-frac.component';
 
 type EditableElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -38,21 +39,22 @@ function fieldOf(patch: NovelPatch): NovelField {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-panel',
+  selector: 'app-novel-management-inspector',
   imports: [Icon, CoreModule, Cover, NovelProgressFrac],
-  templateUrl: './novel.panel.html',
+  templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'novel-panel' },
 })
-export class NovelPanel {
+export class NovelManagementInspector {
   private readonly novels = inject(NovelService);
   private readonly confirms = inject(NovelConfirmService);
   private readonly tabs = inject(TabsService);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
+  private readonly exports = inject(NovelExportService);
 
   readonly novelId = input<number | null>(null);
   readonly showOpen = input(false);
-  readonly exporting = signal(false);
+  readonly exporting = this.exports.exporting;
 
   readonly activeId = computed(this.buildActiveId.bind(this));
   readonly novel = computed(this.buildNovel.bind(this));
@@ -125,30 +127,8 @@ export class NovelPanel {
     return novel.chapterCount === 0 ? 'novel.panel.exportEmptyTip' : 'novel.panel.exportTip';
   }
 
-  async exportNovel(novel: NovelSummary): Promise<void> {
-    if (this.exporting() || novel.chapterCount === 0) {
-      return;
-    }
-    this.exporting.set(true);
-    try {
-      await this.saveExport(novel);
-    } catch (cause) {
-      this.fail(cause);
-    } finally {
-      this.exporting.set(false);
-    }
-  }
-
-  private async saveExport(novel: NovelSummary): Promise<void> {
-    const path = await this.novels.packageSavePick(exportFileName(novel));
-    if (path === null) {
-      return;
-    }
-    const result = await this.novels.packageExport(novel.id, path);
-    const file = fileNameOf(result.path);
-    this.toasts.show(
-      this.languageService.translate('novel.toast.exported', { title: displayName(novel), file }),
-    );
+  exportNovel(novel: NovelSummary): Promise<void> {
+    return this.exports.exportNovel(novel);
   }
 
   async onField(novel: NovelSummary, field: NovelField, event: Event): Promise<void> {

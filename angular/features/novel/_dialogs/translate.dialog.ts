@@ -11,6 +11,9 @@ import { fieldChecked } from '@shared/utils/dom';
 
 import { LlmService } from '../../settings/llm.service';
 import { SettingsService } from '../../settings/settings.service';
+import { NovelModeOption } from '../components/mode-option.component';
+import { AnalyzeProvider, NovelProviderStatus } from '../components/provider-status.component';
+import { NovelRangeFields } from '../components/range-fields.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { ChapterRow, NovelSummary, TargetLang } from '../novel.models';
 import { buildFeatureProvider } from '../novel.provider';
@@ -19,9 +22,6 @@ import { NovelService } from '../novel.service';
 import { TranslateMode, TranslateSummary } from '../novel.translation.models';
 import { planTranslation, rangeText, targetsOf } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelModeOption } from './mode-option.component';
-import { AnalyzeProvider, NovelProviderStatus } from './provider-status.component';
-import { NovelRangeFields } from './range-fields.component';
 
 const MODES: TranslateMode[] = ['missing', 'range', 'all'];
 

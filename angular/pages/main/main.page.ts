@@ -15,11 +15,10 @@ import { LibrarySoundPreviewDialog } from '@features/library/components/sound-pr
 import { LibraryUploadDialog } from '@features/library/components/upload.dialog';
 import { LibraryVideoPreviewDialog } from '@features/library/components/video-preview.dialog';
 import { LibraryVoiceDialog } from '@features/library/components/voice.dialog';
-import { NovelCreateDialog } from '@features/novel/components/create.dialog';
-import { NovelImportDialog } from '@features/novel/components/import.dialog';
+import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
+import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
 import { NovelKnowledgeAnalyzeDialog } from '@features/novel/components/knowledge-analyze.dialog';
 import { NovelKnowledgeEditDialog } from '@features/novel/components/knowledge-edit.dialog';
-import { NovelTranslateDialog } from '@features/novel/components/translate.dialog';
 import { ProjectCreateDialog } from '@features/project/components/create.dialog';
 import { ScriptingDefaultDialog } from '@features/scripting/components/default.dialog';
 import { ScriptingResetDialog } from '@features/scripting/components/reset.dialog';
@@ -48,7 +47,6 @@ const APP_TITLE = 'Dreamy Studio';
     NovelCreateDialog,
     NovelImportDialog,
     NovelKnowledgeAnalyzeDialog,
-    NovelTranslateDialog,
     NovelKnowledgeEditDialog,
     ProjectCreateDialog,
     CharacterGenerateDialog,

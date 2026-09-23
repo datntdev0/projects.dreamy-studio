@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { LibraryExplorer } from '@features/library/components/explorer.component';
-import { NovelExplorer } from '@features/novel/components/explorer.component';
+import { NovelExplorer } from '@features/novel/management/explorer.component';
 import { ProjectExplorer } from '@features/project/components/explorer.component';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';

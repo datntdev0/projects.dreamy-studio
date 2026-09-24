@@ -1,3 +1,6 @@
+use crate::features::novel::extras::Attachment;
+use crate::features::novel::extras::LinkedChapter;
+use crate::features::novel::extras::attachments;
 use crate::features::novel::files::COVER_MAX_BYTES;
 use crate::features::novel::files::CoverKind;
 use crate::features::novel::files::NovelFiles;
@@ -14,6 +17,8 @@ use crate::features::novel::repository::NovelRow;
 use crate::features::novel::service::normalize_chapter_text;
 use crate::features::novel::service::paragraphs_text;
 use crate::features::novel::service::word_count;
+use crate::shared::tags::MAX_TAGS;
+use crate::shared::tags::normalize_tag;
 use serde::Deserialize;
 use serde::Serialize;
 use std::ffi::OsString;
@@ -60,6 +65,10 @@ struct Manifest {
     author: String,
     lang: String,
     #[serde(default)]
+    description: String,
+    #[serde(default)]
+    tags: Vec<String>,
+    #[serde(default)]
     cover: Option<String>,
     chapters: Vec<ManifestChapter>,
 }
@@ -89,6 +98,8 @@ pub struct ValidatedPackage {
     pub name: String,
     pub author: String,
     pub lang: String,
+    pub description: String,
+    pub tags: Vec<String>,
     pub chapters: Vec<PackageChapter>,
     pub cover: Option<PackageCover>,
 }
@@ -100,6 +111,8 @@ impl ValidatedPackage {
             name: self.name.clone(),
             author: self.author.clone(),
             lang: self.lang.clone(),
+            description: self.description.clone(),
+            tags: self.tags.clone(),
             chapter_count: self.chapters.len(),
             word_count: self.chapters.iter().map(|chapter| chapter.word_count).sum(),
             has_cover: self.cover.is_some(),
@@ -140,6 +153,17 @@ impl<R: Read + Seek> PackageReader<R> {
     pub fn read_chapter_text(&mut self, file: &str) -> NovelResult<String> {
         let bytes = read_entry(&mut self.archive, file, MAX_ENTRY_BYTES)?;
         decode_chapter(file, bytes)
+    }
+
+    pub fn restore_attachments(&mut self, attachments: &[Attachment]) -> NovelResult<()> {
+        for attachment in attachments {
+            if self.archive.index_for_name(&attachment.entry).is_none() {
+                continue;
+            }
+            let bytes = read_entry(&mut self.archive, &attachment.entry, MAX_ENTRY_BYTES)?;
+            attachment.restore(&bytes)?;
+        }
+        Ok(())
     }
 
     pub fn read_cover(&mut self, cover: &PackageCover) -> NovelResult<Vec<u8>> {
@@ -251,6 +275,8 @@ pub fn inspect_reader<R: Read + Seek>(
         name: manifest.name.trim().to_string(),
         author: manifest.author.trim().to_string(),
         lang: map_lang(&manifest.lang)?,
+        description: manifest.description.trim().to_string(),
+        tags: manifest_tags(&manifest.tags),
         chapters,
         cover,
     };
@@ -429,6 +455,17 @@ fn check_chapter_count(count: usize) -> NovelResult<()> {
     Ok(())
 }
 
+fn manifest_tags(raw: &[String]) -> Vec<String> {
+    let mut tags = Vec::new();
+    for item in raw {
+        let tag = normalize_tag(item);
+        if !tag.is_empty() && !tags.contains(&tag) && tags.len() < MAX_TAGS {
+            tags.push(tag);
+        }
+    }
+    tags
+}
+
 pub fn map_lang(raw: &str) -> NovelResult<String> {
     let lowered = raw.trim().to_lowercase();
     let primary = lowered.split(['-', '_']).next().unwrap_or_default();
@@ -563,6 +600,10 @@ struct ExportManifest {
     name: String,
     author: String,
     lang: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    description: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    tags: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cover: Option<String>,
     chapters: Vec<ExportChapter>,
@@ -583,14 +624,15 @@ pub fn package_destination(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-pub fn write_package(
-    files: &NovelFiles,
-    novel: &NovelRow,
-    chapters: &[ChapterRow],
-    dest: &Path,
-) -> NovelResult<()> {
+pub struct ExportSource<'a> {
+    pub novel: &'a NovelRow,
+    pub tags: &'a [String],
+    pub chapters: &'a [ChapterRow],
+}
+
+pub fn write_package(files: &NovelFiles, source: &ExportSource, dest: &Path) -> NovelResult<()> {
     let part = part_path(dest);
-    let written = write_entries(files, novel, chapters, &part);
+    let written = write_entries(files, source, &part);
     if written.is_err() {
         let _ = fs::remove_file(&part);
         return written;
@@ -608,15 +650,13 @@ fn part_path(dest: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-fn write_entries(
-    files: &NovelFiles,
-    novel: &NovelRow,
-    chapters: &[ChapterRow],
-    path: &Path,
-) -> NovelResult<()> {
+fn write_entries(files: &NovelFiles, source: &ExportSource, path: &Path) -> NovelResult<()> {
+    let ExportSource {
+        novel, chapters, ..
+    } = *source;
     let cover = files.read_cover(novel.id)?;
     let names = chapter_names(chapters.len());
-    let manifest = build_manifest(novel, chapters, &names, cover.as_ref().map(|c| c.0));
+    let manifest = build_manifest(source, &names, cover.as_ref().map(|c| c.0));
     let manifest_bytes = serde_json::to_vec_pretty(&manifest).map_err(manifest_failure)?;
     let mut writer = ZipWriter::new(File::create(path)?);
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
@@ -633,18 +673,36 @@ fn write_entries(
             paragraphs_text(&paragraphs).as_bytes(),
         )?;
     }
+    let linked = link_chapters(
+        chapters.iter().map(|chapter| chapter.id.as_str()),
+        names.iter().map(String::as_str),
+    );
+    for attachment in attachments(files.root(), novel.id, &linked)? {
+        if let Some(bytes) = attachment.read_local()? {
+            add_entry(&mut writer, options, &attachment.entry, &bytes)?;
+        }
+    }
     writer.finish().map_err(zip_failure)?;
     Ok(())
 }
 
+pub fn link_chapters<'a>(
+    ids: impl Iterator<Item = &'a str>,
+    files: impl Iterator<Item = &'a str>,
+) -> Vec<LinkedChapter<'a>> {
+    ids.zip(files)
+        .map(|(id, file)| LinkedChapter { id, file })
+        .collect()
+}
+
 fn build_manifest(
-    novel: &NovelRow,
-    chapters: &[ChapterRow],
+    source: &ExportSource,
     names: &[String],
     cover: Option<CoverKind>,
 ) -> ExportManifest {
-    let mut entries = Vec::with_capacity(chapters.len());
-    for (chapter, name) in chapters.iter().zip(names) {
+    let novel = source.novel;
+    let mut entries = Vec::with_capacity(source.chapters.len());
+    for (chapter, name) in source.chapters.iter().zip(names) {
         entries.push(ExportChapter {
             file: name.clone(),
             title: chapter.title.clone(),
@@ -656,6 +714,8 @@ fn build_manifest(
         name: novel.name.clone(),
         author: novel.author.clone(),
         lang: novel.lang.to_lowercase(),
+        description: novel.description.clone(),
+        tags: source.tags.to_vec(),
         cover: cover.map(cover_entry),
         chapters: entries,
     }

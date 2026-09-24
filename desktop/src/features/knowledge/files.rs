@@ -62,7 +62,7 @@ impl KnowledgeFiles {
             .join(format!("knowledgebase_{}", lang.dir_name()))
     }
 
-    fn chapter_path(
+    pub(crate) fn chapter_path(
         &self,
         novel_id: i64,
         lang: KnowledgeLang,

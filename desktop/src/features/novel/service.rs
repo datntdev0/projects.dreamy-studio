@@ -1,3 +1,4 @@
+use crate::features::novel::extras::attachments;
 use crate::features::novel::files::COVER_MAX_BYTES;
 use crate::features::novel::files::CoverKind;
 use crate::features::novel::files::NovelFiles;
@@ -14,9 +15,11 @@ use crate::features::novel::models::NullSink;
 use crate::features::novel::models::Paragraph;
 use crate::features::novel::models::ParagraphRow;
 use crate::features::novel::models::SearchHit;
+use crate::features::novel::package::ExportSource;
 use crate::features::novel::package::PackageReader;
 use crate::features::novel::package::ValidatedPackage;
 use crate::features::novel::package::inspect_path;
+use crate::features::novel::package::link_chapters;
 use crate::features::novel::package::package_destination;
 use crate::features::novel::package::write_package;
 use crate::features::novel::progress::attach_progress;
@@ -729,8 +732,14 @@ impl NovelWorkspace {
         if chapters.is_empty() {
             return Err(NovelError::invalid("the novel has no chapters to export"));
         }
+        let tags = repo.tags_of(id)?;
         let dest = package_destination(dest);
-        write_package(&self.files(), &novel, &chapters, &dest)?;
+        let source = ExportSource {
+            novel: &novel,
+            tags: &tags,
+            chapters: &chapters,
+        };
+        write_package(&self.files(), &source, &dest)?;
         Ok(ExportSummary {
             path: dest.to_string_lossy().into_owned(),
             chapter_count: chapters.len(),
@@ -760,6 +769,7 @@ impl NovelWorkspace {
         }
         let repo = NovelRepository::new(tx);
         let now = now_text();
+        let mut ids = Vec::with_capacity(package.chapters.len());
         for (index, chapter) in package.chapters.iter().enumerate() {
             let id = new_chapter_id();
             let text = reader.read_chapter_text(&chapter.file)?;
@@ -772,7 +782,13 @@ impl NovelWorkspace {
                 word_count: chapter.word_count,
                 now: &now,
             })?;
+            ids.push(id);
         }
+        let linked = link_chapters(
+            ids.iter().map(String::as_str),
+            package.chapters.iter().map(|chapter| chapter.file.as_str()),
+        );
+        reader.restore_attachments(&attachments(&self.dir, novel_id, &linked)?)?;
         Ok(())
     }
 

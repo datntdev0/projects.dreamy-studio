@@ -30,7 +30,7 @@
   </ol>
   @if (step() === 1) {
   <div
-    class="imw-drop grid content-center gap-sm text-center"
+    class="imw-drop flex items-center gap-md"
     [class.has-file]="path()"
     [class.is-over]="over()"
     role="group"
@@ -59,19 +59,15 @@
       </ds-button>
     </div>
     } @else {
-    <ds-icon class="imw-up t-primary" name="upload" [size]="30" />
-    <div class="imw-drop-t t-ink">{{ "novel.import.drop.title" | t }}</div>
-    <div class="t-sm t-mute">{{ "novel.import.drop.or" | t }}</div>
+    <ds-icon class="imw-up t-primary" name="upload" [size]="24" />
+    <div class="flex-1 min-w-0 grid gap-xxs">
+      <div class="imw-drop-t t-ink">{{ "novel.import.drop.title" | t }}</div>
+      <div class="t-sm t-mute">{{ "novel.import.drop.accept" | t }}</div>
+    </div>
     <ds-button data-testid="novel-import-pick" (pressed)="pick()">
       {{ "novel.import.drop.pick" | t }}
     </ds-button>
-    <div class="t-sm t-mute">{{ "novel.import.drop.accept" | t }}</div>
     }
-  </div>
-  <div class="field" data-testid="novel-import-tree">
-    <span class="eyebrow">{{ "novel.import.tree.title" | t }}</span>
-    <pre class="tree-block" data-testid="novel-import-tree-block">
-{{ "novel.import.tree.block" | t }}</pre>
   </div>
   } @else if (step() === 2) {
   <div class="field" data-testid="novel-import-progress">

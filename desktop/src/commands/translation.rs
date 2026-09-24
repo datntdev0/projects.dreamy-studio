@@ -273,7 +273,15 @@ pub async fn translation_entry_dismiss<R: Runtime>(
     entry_id: i64,
 ) -> TranslationResult<ChapterTranslation> {
     run_blocking(app, move |service, session| {
-        entry_dismiss(service, session, novel_id, &target, &chapter_id, n, entry_id)
+        entry_dismiss(
+            service,
+            session,
+            novel_id,
+            &target,
+            &chapter_id,
+            n,
+            entry_id,
+        )
     })
     .await
 }

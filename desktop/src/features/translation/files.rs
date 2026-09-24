@@ -123,7 +123,7 @@ impl TranslationFiles {
         NovelFiles::new(self.root.clone()).novel_dir(novel_id)
     }
 
-    fn guidelines_path(&self, novel_id: i64) -> PathBuf {
+    pub(crate) fn guidelines_path(&self, novel_id: i64) -> PathBuf {
         self.novel_dir(novel_id).join(GUIDELINES_FILE)
     }
 
@@ -132,7 +132,7 @@ impl TranslationFiles {
             .join(format!("translation_{}", target.dir_name()))
     }
 
-    fn chapter_path(
+    pub(crate) fn chapter_path(
         &self,
         novel_id: i64,
         target: TranslationTarget,

@@ -355,8 +355,8 @@ export class NovelImportDialog {
         name: summary.name,
         author: summary.author,
         lang: summary.lang,
-        description: '',
-        tags: '',
+        description: summary.description,
+        tags: summary.tags.join(', '),
       });
     }
   }

@@ -1,19 +1,21 @@
 <section
-  class="cr-osec"
+  class="cr-osec grid content-start gap-md p-lg min-w-0 border rounded-lg bg-canvas"
   [class.is-base]="outfit().base"
   [class.is-sel]="selected()"
   [attr.data-testid]="'cr-osec-' + outfit().id"
 >
-  <header class="cr-osec-h" data-testid="character-outfit-head">
-    <span class="cr-osec-i"><ds-icon [name]="outfit().base ? 'user' : 'shirt'" [size]="16" /></span>
+  <header class="flex flex-wrap items-center gap-md min-w-0" data-testid="character-outfit-head">
+    <span class="grid place-center flex-none size-28 rounded-sm bg-primary-soft text-primary">
+      <ds-icon [name]="outfit().base ? 'user' : 'shirt'" />
+    </span>
     @if (outfit().base) {
-      <div class="cr-osec-t">
-        <div class="t-ink">{{ 'character.base.title' | t }}</div>
-        <div class="t-sm t-mute">{{ 'character.base.hint' | t }}</div>
+      <div class="grid flex-1 gap-xxs min-w-0">
+        <div class="text-ink">{{ 'character.base.title' | t }}</div>
+        <div class="text-body-sm text-muted">{{ 'character.base.hint' | t }}</div>
       </div>
     } @else {
       <input
-        class="input cr-oname"
+        class="input cr-oname max-w-full bg-transparent fw-medium"
         autocomplete="off"
         [id]="nameId()"
         [value]="outfit().name"
@@ -50,25 +52,36 @@
         [attr.data-testid]="'cr-odel-' + outfit().id"
         (click)="remove()"
       >
-        <ds-icon name="trash" [size]="16" />
+        <ds-icon name="trash" />
       </button>
     }
   </header>
   <div
-    class="cr-sheetfr"
+    class="cr-sheetfr relative overflow-hidden border rounded-md"
     [class.is-none]="!sheet() && !running()"
     [attr.data-testid]="'cr-sheetfr-' + outfit().id"
   >
     @if (running()) {
-      <div class="cr-ph is-run" [attr.data-testid]="'cr-run-' + outfit().id">
+      <div
+        class="cr-ph is-run absolute inset-0 grid justify-items-center gap-md p-md text-center text-muted"
+        [attr.data-testid]="'cr-run-' + outfit().id"
+      >
         <span class="dot dot-running"></span>
-        <span class="t-sm">{{ 'character.sheet.busy' | t }}</span>
+        <span class="text-body-sm">{{ 'character.sheet.busy' | t }}</span>
       </div>
     } @else if (sheet()) {
       @if (thumb(); as src) {
-        <img class="cr-img" alt="" [src]="src" [attr.data-testid]="'cr-img-' + outfit().id" />
+        <img
+          class="cr-img block w-full h-full"
+          alt=""
+          [src]="src"
+          [attr.data-testid]="'cr-img-' + outfit().id"
+        />
       }
-      <div class="cr-sheet-tools" [attr.data-testid]="'cr-tools-' + outfit().id">
+      <div
+        class="cr-sheet-tools absolute flex border rounded-sm bg-card"
+        [attr.data-testid]="'cr-tools-' + outfit().id"
+      >
         <button
           type="button"
           class="btn btn-icon btn-sm"
@@ -77,7 +90,7 @@
           [attr.data-testid]="'cr-up-' + outfit().id"
           (click)="upload()"
         >
-          <ds-icon name="upload" [size]="15" />
+          <ds-icon name="upload" />
         </button>
         <button
           type="button"
@@ -87,7 +100,7 @@
           [attr.data-testid]="'cr-pick-' + outfit().id"
           (click)="pickLibrary()"
         >
-          <ds-icon name="library" [size]="15" />
+          <ds-icon name="library" />
         </button>
         <button
           type="button"
@@ -97,7 +110,7 @@
           [attr.data-testid]="'cr-zoom-' + outfit().id"
           (click)="preview()"
         >
-          <ds-icon name="eye" [size]="15" />
+          <ds-icon name="eye" />
         </button>
         <button
           type="button"
@@ -107,17 +120,20 @@
           [attr.data-testid]="'cr-sheet-del-' + outfit().id"
           (click)="removeVersion()"
         >
-          <ds-icon name="trash" [size]="15" />
+          <ds-icon name="trash" />
         </button>
       </div>
     } @else {
-      <div class="cr-ph" [attr.data-testid]="'cr-empty-' + outfit().id">
-        <div class="cr-ghost" aria-hidden="true">
+      <div
+        class="cr-ph absolute inset-0 grid justify-items-center gap-md p-md text-center text-muted"
+        [attr.data-testid]="'cr-empty-' + outfit().id"
+      >
+        <div class="cr-ghost grid" aria-hidden="true">
           @for (view of views; track view) {
-            <span class="mono">{{ view | t }}</span>
+            <span class="py-md text-caps fs-xs text-muted">{{ view | t }}</span>
           }
         </div>
-        <div class="cr-ph-act">
+        <div class="flex flex-wrap justify-center gap-sm">
           <button
             type="button"
             class="btn"
@@ -141,14 +157,14 @@
     }
   </div>
   @if (outfit().base) {
-    <p class="t-sm t-mute" data-testid="cr-base-note">
+    <p class="text-body-sm text-muted" data-testid="cr-base-note">
       {{ 'character.base.note' | t }}
     </p>
   } @else {
     <div class="field" data-testid="character-outfit-desc">
       <label [attr.for]="'cr-desc-' + outfit().id">{{ 'character.outfit.desc' | t }}</label>
       <textarea
-        class="textarea cr-desc"
+        class="textarea cr-desc min-h-0 text-body-sm lh-normal"
         rows="5"
         [id]="'cr-desc-' + outfit().id"
         [value]="outfit().desc"
@@ -159,7 +175,7 @@
     </div>
   }
   <div class="field" data-testid="character-outfit-prompt">
-    <div class="cr-field-h">
+    <div class="cr-field-h flex flex-wrap items-center gap-sm">
       <label [attr.for]="'cr-prompt-' + outfit().id">{{ 'character.prompt.label' | t }}</label>
       <span class="spacer"></span>
       <button
@@ -175,7 +191,7 @@
       </button>
     </div>
     <textarea
-      class="textarea cr-ta"
+      class="textarea text-code lh-relaxed"
       rows="10"
       [id]="'cr-prompt-' + outfit().id"
       [value]="outfit().prompt"

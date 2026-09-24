@@ -1,7 +1,7 @@
 <section data-testid="library-taxonomy-panel-content">
-  <section class="ins-sec">
+  <section class="ins-sec p-md border-b">
     <span class="eyebrow">{{ "library.taxonomy.title" | t }}</span>
-    <dl class="kv">
+    <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
       <dt>{{ "library.collection" | t }}</dt>
       <dd>{{ library.collections().length }}</dd>
       <dt>{{ "library.tag" | t }}</dt>
@@ -12,19 +12,22 @@
       <dd>{{ unfiled() }}</dd>
     </dl>
   </section>
-  <section class="ins-sec">
+  <section class="ins-sec p-md border-b">
     <span class="eyebrow">{{ "library.notInCollection" | t }}</span>
-    <div class="lb-cnts">
+    <div class="inline-flex gap-md">
       @for (kind of kinds; track kind.id) {
-      <span class="lb-cnt" [class.is-zero]="count(kind.id) === 0">
-        <ds-icon [name]="kind.icon" [size]="13" />
-        <b>{{ count(kind.id) }}</b>
+      <span
+        class="lb-cnt inline-flex items-center gap-xs text-code lh-none text-body"
+        [class.is-zero]="count(kind.id) === 0"
+      >
+        <ds-icon [name]="kind.icon" [size]="14" />
+        <b class="fw-medium">{{ count(kind.id) }}</b>
       </span>
       }
     </div>
   </section>
-  <section class="ins-sec">
+  <section class="ins-sec p-md border-b">
     <span class="eyebrow">{{ "library.howto.title" | t }}</span>
-    <p class="t-sm t-mute">{{ "library.howto.description" | t }}</p>
+    <p class="text-body-sm text-muted">{{ "library.howto.description" | t }}</p>
   </section>
 </section>

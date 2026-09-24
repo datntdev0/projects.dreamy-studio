@@ -1,15 +1,15 @@
 @if (ctx().unit; as unit) {
-  <div class="tl-sub is-wrap sc-sub" data-testid="sc-sub">
-    <span class="mono t-mute sc-sub-n" data-testid="scripting-subbar-number">
+  <div class="tl-sub is-wrap gap-sm" data-testid="sc-sub">
+    <span class="flex-none text-caps text-muted" data-testid="scripting-subbar-number">
       {{ labels.unitNumber(ctx().config, unit.no) }}
     </span>
     @if (ctx().config.preset === 'audiobook') {
-      <span class="t-ink sc-title-ro" data-testid="sc-unit-title">
+      <span class="fw-medium text-ink" data-testid="sc-unit-title">
         {{ labels.unitTitle(ctx().config, unit.no, unit.title) }}
       </span>
     } @else {
       <input
-        class="input sc-title"
+        class="input sc-title border-transparent bg-transparent fw-medium"
         [value]="unit.title"
         [attr.placeholder]="'scripting.editor.sub.name' | t: { unit: unitLower() }"
         [attr.aria-label]="'scripting.editor.sub.name' | t: { unit: unitLower() }"
@@ -18,10 +18,10 @@
       />
     }
     @if (ctx().config.ranges) {
-      <span class="sc-chs" data-testid="sc-chs">
+      <span class="sc-chs inline-flex items-center gap-xs fs-sm text-muted" data-testid="sc-chs">
         {{ 'scripting.editor.sub.chapters' | t }}
         <input
-          class="input"
+          class="input h-24 px-sm"
           type="number"
           min="1"
           [attr.max]="ctx().chapterMax"
@@ -33,7 +33,7 @@
         />
         –
         <input
-          class="input"
+          class="input h-24 px-sm"
           type="number"
           min="1"
           [attr.max]="ctx().chapterMax"
@@ -49,7 +49,7 @@
     @if (unit.blocks) {
       @if (ctx().hasDefault) {
         <button type="button" class="btn btn-sm" data-testid="sc-reset-btn" (click)="reset()">
-          <ds-icon name="refresh" [size]="16" />
+          <ds-icon name="refresh" />
           {{ 'scripting.editor.sub.reset' | t }}
         </button>
       }
@@ -61,7 +61,7 @@
         data-testid="sc-add-btn"
         (click)="openAddMenu($event)"
       >
-        <ds-icon name="plus" [size]="16" />
+        <ds-icon name="plus" />
         {{ 'scripting.editor.add.label' | t }}
         <ds-icon name="chev-d" [size]="14" />
       </button>

@@ -10,7 +10,7 @@ import { BackendMessage } from '../backend.status';
   imports: [Icon, CoreModule],
   templateUrl: './backend-status.component.html',
   host: {
-    class: 'llm-msg t-sm',
+    class: 'llm-msg text-body-sm text-break text-muted',
     role: 'status',
     '[class.is-ok]': "message().tone === 'ok'",
     '[class.is-warn]': "message().tone === 'warn'",

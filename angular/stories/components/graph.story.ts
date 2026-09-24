@@ -183,11 +183,9 @@ const LARGE = largeGraph(LARGE_COUNT);
       data-testid="graph-story"
     >
       <div style="display: flex; align-items: center; gap: 12px">
-        <span class="note" data-testid="graph-story-selected">
-          Đã chọn: {{ selectedId ?? '—' }}
-        </span>
-        <span class="note" data-testid="graph-story-opened">Đã mở: {{ openedId ?? '—' }}</span>
-        <span class="note" data-testid="graph-story-count">
+        <span data-testid="graph-story-selected">Đã chọn: {{ selectedId ?? '—' }}</span>
+        <span data-testid="graph-story-opened">Đã mở: {{ openedId ?? '—' }}</span>
+        <span data-testid="graph-story-count">
           {{ nodes.length }} nút · {{ edges.length }} liên kết
         </span>
       </div>

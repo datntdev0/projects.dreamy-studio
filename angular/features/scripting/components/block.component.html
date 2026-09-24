@@ -1,5 +1,5 @@
 <div
-  class="sc-blk"
+  class="sc-blk relative grid items-start gap-md py-xs px-sm rounded-sm"
   [class]="'is-' + block().type"
   [class.is-sel]="selected()"
   [attr.data-id]="block().id"
@@ -8,22 +8,25 @@
 >
   <button
     type="button"
-    class="sc-gut"
+    class="sc-gut inline-flex items-center gap-xs h-22 px-sm border-0 rounded-sm bg-transparent cursor-pointer fs-xs font-mono lh-none ls-wide text-uppercase text-muted"
     [attr.title]="'scripting.editor.block.typeTitle' | t: { type: (typeLabel() | t) }"
     [attr.aria-label]="'scripting.editor.block.typeLabel' | t: { type: (typeLabel() | t) }"
     [attr.data-testid]="'sc-type-btn-' + block().id"
     (click)="openTypeMenu($event)"
   >
-    <ds-icon [name]="definition().icon" [size]="13" />
-    <span>{{ typeLabel() | t }}</span>
+    <ds-icon [name]="definition().icon" [size]="14" />
+    <span class="text-truncate">{{ typeLabel() | t }}</span>
   </button>
-  <div class="sc-cell" data-testid="scripting-block-cell">
+  <div class="sc-cell grid gap-xxs min-w-0" data-testid="scripting-block-cell">
     @switch (block().type) {
       @case ('pause') {
-        <div class="sc-pz" [attr.data-testid]="'sc-pause-' + block().id">
+        <div
+          class="sc-pz flex items-center gap-sm fs-md text-muted"
+          [attr.data-testid]="'sc-pause-' + block().id"
+        >
           <span>{{ 'scripting.editor.block.pause' | t }}</span>
           <input
-            class="sc-num"
+            class="w-64 h-22 px-sm border rounded-sm bg-soft fs-sm font-mono lh-none text-ink"
             type="number"
             min="0"
             max="30"
@@ -37,9 +40,12 @@
         </div>
       }
       @case ('scene') {
-        <div class="sc-slug" [attr.data-testid]="'sc-slug-' + block().id">
+        <div
+          class="sc-slug flex flex-wrap items-center gap-sm"
+          [attr.data-testid]="'sc-slug-' + block().id"
+        >
           <input
-            class="sc-loc"
+            class="sc-loc flex-1 h-24 px-sm border-transparent rounded-sm bg-transparent fs-md fw-medium font-mono lh-none text-uppercase text-ink"
             list="sc-places"
             [value]="block().loc"
             [attr.placeholder]="'scripting.editor.block.setting.placeholder' | t"
@@ -47,9 +53,9 @@
             [attr.data-testid]="'sc-loc-' + block().id"
             (change)="editLocation($event)"
           />
-          <span class="sc-dash">—</span>
+          <span class="text-muted">—</span>
           <select
-            class="select sc-sel"
+            class="select sc-sel h-24 px-sm fs-sm fw-medium font-mono lh-none text-uppercase"
             [attr.aria-label]="'scripting.editor.block.time' | t"
             [attr.data-testid]="'sc-time-' + block().id"
             (change)="editTime($event)"
@@ -62,10 +68,13 @@
       }
       @default {
         @if (hasLine()) {
-          <div class="sc-line" data-testid="scripting-block-line">
+          <div
+            class="sc-line flex flex-wrap items-center gap-sm"
+            data-testid="scripting-block-line"
+          >
             <button
               type="button"
-              class="sc-who"
+              class="sc-who inline-flex items-center gap-sm h-22 px-sm border rounded-sm bg-transparent cursor-pointer fs-sm fw-medium font-sans lh-none"
               [class]="speakerClass()"
               [attr.data-testid]="'sc-who-btn-' + block().id"
               (click)="openWhoMenu($event)"
@@ -75,7 +84,7 @@
               <ds-icon name="chev-d" [size]="12" />
             </button>
             <input
-              class="sc-par"
+              class="sc-par max-w-full h-22 px-xs border-0 rounded-sm bg-transparent fs-sm font-sans lh-none fst-italic text-muted"
               [value]="block().paren"
               [attr.placeholder]="'scripting.editor.block.tone.placeholder' | t"
               [attr.aria-label]="'scripting.editor.block.tone' | t"
@@ -85,7 +94,7 @@
           </div>
         }
         <div
-          class="sc-t"
+          class="sc-t rounded-sm text-body-md lh-relaxed text-break text-body"
           spellcheck="false"
           role="textbox"
           aria-multiline="true"
@@ -108,7 +117,10 @@
       }
     }
   </div>
-  <div class="sc-tools" [attr.data-testid]="'sc-tools-' + block().id">
+  <div
+    class="sc-tools absolute flex border rounded-sm bg-card"
+    [attr.data-testid]="'sc-tools-' + block().id"
+  >
     <button
       type="button"
       class="btn btn-icon btn-sm"
@@ -117,7 +129,7 @@
       [attr.data-testid]="'sc-up-' + block().id"
       (click)="move('up')"
     >
-      <ds-icon name="arrow-up" [size]="17" />
+      <ds-icon name="arrow-up" />
     </button>
     <button
       type="button"
@@ -127,7 +139,7 @@
       [attr.data-testid]="'sc-down-' + block().id"
       (click)="move('down')"
     >
-      <ds-icon name="arrow-down" [size]="17" />
+      <ds-icon name="arrow-down" />
     </button>
     <button
       type="button"
@@ -137,7 +149,7 @@
       [attr.data-testid]="'sc-dup-' + block().id"
       (click)="duplicate()"
     >
-      <ds-icon name="copy" [size]="17" />
+      <ds-icon name="copy" />
     </button>
     <button
       type="button"
@@ -147,7 +159,7 @@
       [attr.data-testid]="'sc-del-' + block().id"
       (click)="remove()"
     >
-      <ds-icon name="trash" [size]="17" />
+      <ds-icon name="trash" />
     </button>
   </div>
 </div>

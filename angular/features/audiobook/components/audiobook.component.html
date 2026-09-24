@@ -8,12 +8,12 @@
           data-testid="ab-back-btn"
           (click)="navigation.back(c.projectId)"
         >
-          <ds-icon name="arrow-left" [size]="16" />
+          <ds-icon name="arrow-left" />
           {{ project()?.name }}
         </button>
         <span class="nv-ttl" data-testid="audiobook-title">
-          <ds-icon name="mic" [size]="18" />
-          <span class="t-ink">{{ moduleLabel | t }}</span>
+          <ds-icon name="mic" />
+          <span class="text-ink">{{ moduleLabel | t }}</span>
         </span>
         <div class="seg" role="group" data-testid="ab-views">
           @for (view of views; track view.mode) {
@@ -40,7 +40,7 @@
             data-testid="ab-generate-btn"
             (click)="generateAll()"
           >
-            <ds-icon name="spark" [size]="16" />
+            <ds-icon name="spark" />
             {{ 'audiobook.editor.bar.generateAll' | t }}
           </button>
         }
@@ -49,17 +49,17 @@
     <div class="nv-body" data-testid="audiobook-body">
       @switch (c.view.mode) {
         @case ('voices') {
-          <div class="ab-main" data-testid="ab-main">
+          <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="ab-main">
             <app-audiobook-voices [projectId]="c.projectId" />
           </div>
         }
         @default {
           <app-audiobook-rail [ctx]="c" />
-          <div class="ab-main" data-testid="ab-main">
+          <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="ab-main">
             <app-audiobook-subbar [ctx]="c" />
             <app-audiobook-banners [ctx]="c" />
-            <div class="ab-scroll" data-testid="ab-scroll">
-              <div class="ab-list" data-testid="ab-list">
+            <div class="flex-1 overflow-auto min-h-0" data-testid="ab-scroll">
+              <div class="ab-list mx-auto pt-sm px-lg pb-3xl" data-testid="ab-list">
                 <app-audiobook-list [ctx]="c" />
               </div>
             </div>

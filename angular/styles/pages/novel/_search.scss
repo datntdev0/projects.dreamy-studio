@@ -1,39 +1,15 @@
-.ns-field {
-  display: block;
-}
 .ns-field .input {
   width: 100%;
 }
-.ns-bar .seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-xs);
-}
 .ns-ch-h,
 .ns-hit {
-  display: grid;
-  align-items: baseline;
-  gap: var(--sp-sm);
-  width: 100%;
-  padding: var(--sp-xs) var(--sp-sm);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--body);
   font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
 }
 .ns-ch-h {
   grid-template-columns: auto minmax(0, 1fr) auto;
-  color: var(--ink);
-  font-weight: 500;
 }
 .ns-hit {
   grid-template-columns: 28px minmax(0, 1fr);
-  padding-left: var(--sp-lg);
-  line-height: 1.45;
 }
 .ns-ch-h:hover,
 .ns-hit:hover {
@@ -44,13 +20,8 @@
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-.ns-hit-n {
-  font-size: 11px;
-  text-align: right;
-}
 .ns-mark {
   padding: 0 1px;
-  border-radius: 2px;
   background: color-mix(in srgb, var(--primary) 28%, transparent);
 }
 .ns-mark:empty {

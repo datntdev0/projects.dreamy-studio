@@ -1,7 +1,7 @@
 <div class="field" data-testid="library-asset-fields-tags-field">
   <label [for]="fieldId() + '-tags'" data-testid="library-asset-fields-tags-label">
     {{ 'library.asset.field.tags' | t }}
-    <span class="t-mute mono" data-testid="library-asset-fields-tags-count">
+    <span class="text-muted text-caps" data-testid="library-asset-fields-tags-count">
       {{ tags().length }}/{{ maxTags }}
     </span>
   </label>
@@ -16,11 +16,11 @@
           data-testid="library-asset-fields-tag-remove"
           (click)="removeTag(tag)"
         >
-          <ds-icon name="x" [size]="16" data-testid="library-asset-fields-tag-remove-icon" />
+          <ds-icon name="x" data-testid="library-asset-fields-tag-remove-icon" />
         </button>
       </span>
     } @empty {
-      <span class="t-sm t-mute" data-testid="library-asset-fields-tags-empty">
+      <span class="text-body-sm text-muted" data-testid="library-asset-fields-tags-empty">
         {{ 'library.asset.field.tagsEmpty' | t }}
       </span>
     }

@@ -1,29 +1,36 @@
-<section class="pipe-log" [attr.aria-label]="'pipeline.log.label' | t" data-testid="pipeline-log">
+<section
+  class="pipe-log flex flex-col"
+  [attr.aria-label]="'pipeline.log.label' | t"
+  data-testid="pipeline-log"
+>
   @if (pipelines.selected(); as pipeline) {
     <header
-      class="pipe-log-head"
+      class="pipe-log-head flex sticky top-0 flex-wrap flex-none items-center gap-y-sm gap-x-lg py-sm px-md min-w-0 bg-card border-b"
       [attr.data-status]="pipeline.status"
       data-testid="pipeline-log-head"
     >
-      <span class="pipe-kind" data-testid="pipeline-log-kind">
-        <ds-icon [name]="iconOf(pipeline)" [size]="sizeOf(pipeline)" />
+      <span
+        class="pipe-kind inline-grid relative flex-none place-center size-28 bg-soft border rounded-md text-body"
+        data-testid="pipeline-log-kind"
+      >
+        <ds-icon [name]="iconOf(pipeline)" />
       </span>
-      <span class="pipe-title" data-testid="pipeline-log-title">
-        <span class="pipe-name t-ink" data-testid="pipeline-log-novel">
+      <span class="pipe-title grid min-w-0" data-testid="pipeline-log-title">
+        <span class="min-w-0 text-truncate text-ink" data-testid="pipeline-log-novel">
           {{ novelOf(pipeline) }}
         </span>
-        <span class="pipe-sub t-sm t-mute" data-testid="pipeline-log-sub">
+        <span class="min-w-0 text-body-sm text-truncate text-muted" data-testid="pipeline-log-sub">
           @if (kindOf(pipeline); as label) {
             {{ label | t }}
           } @else {
             {{ pipeline.kind }}
           }
-          <span class="pipe-sep">·</span>
-          <span class="mono" data-testid="pipeline-log-target">{{ pipeline.target }}</span>
-          <span class="pipe-sep">·</span>
-          <span class="mono" data-testid="pipeline-log-id">#{{ pipeline.id }}</span>
-          <span class="pipe-sep">·</span>
-          <span class="mono pipe-when-stamp" data-testid="pipeline-log-started">
+          <span class="pipe-sep mx-xs">·</span>
+          <span class="text-caps" data-testid="pipeline-log-target">{{ pipeline.target }}</span>
+          <span class="pipe-sep mx-xs">·</span>
+          <span class="text-caps" data-testid="pipeline-log-id">#{{ pipeline.id }}</span>
+          <span class="pipe-sep mx-xs">·</span>
+          <span class="text-caps text-none" data-testid="pipeline-log-started">
             {{ stampOf(pipeline) }}
           </span>
         </span>
@@ -31,13 +38,16 @@
       <span class="badge" [class]="statusBadge(pipeline.status)" data-testid="pipeline-log-status">
         {{ statusKey(pipeline.status) | t }}
       </span>
-      <span class="pipe-log-meter" data-testid="pipeline-log-meter">
+      <span class="pipe-log-meter grid" data-testid="pipeline-log-meter">
         <app-pipeline-strip [pipeline]="pipeline" />
-        <span class="pipe-prog-text t-sm t-mute" data-testid="pipeline-log-summary">
-          <span class="mono pipe-pct">{{ percent(pipeline) }}%</span>
+        <span
+          class="pipe-prog-text flex items-baseline gap-md overflow-hidden min-w-0 text-body-sm text-nowrap text-muted"
+          data-testid="pipeline-log-summary"
+        >
+          <span class="text-caps text-ink">{{ percent(pipeline) }}%</span>
           <span>{{ 'pipeline.progress' | t: { done: pipeline.done, total: pipeline.total } }}</span>
           @if (pipeline.failed > 0) {
-            <span class="pipe-prog-failed">
+            <span class="text-danger">
               {{ 'pipeline.failed' | t: { count: pipeline.failed } }}
             </span>
           }
@@ -54,23 +64,25 @@
           data-testid="pipeline-log-cancel"
           (click)="cancel()"
         >
-          <ds-icon name="stop" [size]="16" />
+          <ds-icon name="stop" />
           {{ 'pipeline.cancel' | t }}
         </button>
       }
     </header>
-    <div class="log" role="log" data-testid="pipeline-log-entries">
+    <div class="log py-xs text-code lh-normal" role="log" data-testid="pipeline-log-entries">
       @for (entry of entries(); track $index) {
         <div
           [class]="'log-row log-' + entry.level"
           [attr.data-kind]="entry.kind"
           data-testid="pipeline-log-entry"
         >
-          <span class="t-mute pipe-log-time" data-testid="pipeline-log-time">
+          <span class="flex-none text-muted" data-testid="pipeline-log-time">
             {{ clockOf(entry) }}
           </span>
-          <span class="log-lv" data-testid="pipeline-log-level">{{ entry.level }}</span>
-          <span class="pipe-log-msg" data-testid="pipeline-log-message">
+          <span class="log-lv flex-none w-36 text-uppercase" data-testid="pipeline-log-level">
+            {{ entry.level }}
+          </span>
+          <span class="pipe-log-msg min-w-0 text-break text-ink" data-testid="pipeline-log-message">
             {{ messageOf(pipeline, entry) }}
           </span>
         </div>
@@ -79,10 +91,10 @@
   } @else {
     <div class="empty" data-testid="pipeline-log-empty">
       <div class="empty-inner">
-        <h4 class="t-display-xs" data-testid="pipeline-log-empty-title">
+        <h4 class="display-xs" data-testid="pipeline-log-empty-title">
           {{ 'pipeline.log.empty.title' | t }}
         </h4>
-        <p class="t-sm t-mute" data-testid="pipeline-log-empty-description">
+        <p class="text-body-sm text-muted" data-testid="pipeline-log-empty-description">
           {{ 'pipeline.log.empty.description' | t }}
         </p>
       </div>

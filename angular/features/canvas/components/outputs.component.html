@@ -1,25 +1,30 @@
 @if (items().length > 0) {
-  <div class="cv-outs" data-testid="cv-outputs-grid">
+  <div class="cv-outs grid gap-md p-md" data-testid="cv-outputs-grid">
     @for (item of items(); track item.nodeId + '-' + item.no) {
       <button
         type="button"
-        class="cv-out"
+        class="cv-out flex items-stretch gap-md min-w-0 p-sm border rounded-sm bg-card cursor-pointer text-start text-body"
         [class.is-active]="item.active"
         [attr.aria-pressed]="item.active"
         data-testid="cv-outputs-item"
         (click)="open(item)"
         (dblclick)="preview(item)"
       >
-        <span class="cv-out-thumb" [style.background-image]="thumbStyle(item.thumb)">
+        <span
+          class="cv-out-thumb relative flex flex-none items-center justify-center rounded-xs text-muted"
+          [style.background-image]="thumbStyle(item.thumb)"
+        >
           @if (!item.thumb) {
             <ds-icon [name]="item.icon" [size]="28" />
           }
-          <span class="cv-out-no">v{{ item.no }}</span>
+          <span class="cv-out-no absolute rounded-xs bg-card fs-2xs font-mono text-ink">
+            v{{ item.no }}
+          </span>
         </span>
-        <span class="cv-out-body">
-          <span class="cv-out-title t-ink">{{ item.title }}</span>
-          <span class="cv-out-meta">{{ item.meta }}</span>
-          <span class="cv-out-meta">
+        <span class="flex flex-col justify-center gap-xs min-w-0">
+          <span class="fs-md text-truncate text-ink">{{ item.title }}</span>
+          <span class="text-code text-truncate text-muted">{{ item.meta }}</span>
+          <span class="text-code text-truncate text-muted">
             {{ item.at }}
             @if (item.active) {
               · {{ 'canvas.outputs.active' | t }}
@@ -32,8 +37,8 @@
 } @else {
   <div class="empty" data-testid="cv-outputs-empty">
     <div class="empty-inner">
-      <h4 class="t-display-xs">{{ 'canvas.outputs.empty.title' | t }}</h4>
-      <p class="t-sm t-mute">{{ 'canvas.outputs.empty.description' | t }}</p>
+      <h4 class="display-xs">{{ 'canvas.outputs.empty.title' | t }}</h4>
+      <p class="text-body-sm text-muted">{{ 'canvas.outputs.empty.description' | t }}</p>
     </div>
   </div>
 }

@@ -1,7 +1,7 @@
 @if (labelled()) {
   <button
     type="button"
-    class="btn btn-sm lb-vo-play"
+    class="btn btn-sm lb-vo-play justify-center overflow-hidden text-nowrap"
     [class.is-busy]="isPreparing()"
     [attr.aria-busy]="isPreparing()"
     [disabled]="disabled()"
@@ -19,7 +19,7 @@
 } @else {
   <button
     type="button"
-    class="lb-pbtn"
+    class="lb-pbtn grid place-center size-28 bg-primary border-0 rounded-full cursor-pointer"
     [class.is-sm]="size() === 'sm'"
     [class.is-lg]="size() === 'lg'"
     [class.is-busy]="isPreparing()"

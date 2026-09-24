@@ -1,10 +1,15 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-import { Icon } from './icon';
+import { Icon, IconSize } from './icon';
 
 export type CoverSize = '' | 'xs' | 'md' | 'lg';
 
-const PLACEHOLDER_ICON_SIZES: Record<CoverSize, number> = { xs: 0, '': 12, md: 18, lg: 32 };
+const PLACEHOLDER_ICON_SIZES: Record<CoverSize, IconSize | null> = {
+  xs: null,
+  '': 12,
+  md: 16,
+  lg: 32,
+};
 
 export function coverBackground(image: string): string {
   return image ? `url("${image}") center / cover no-repeat` : '';
@@ -24,7 +29,7 @@ export class Cover {
     return coverBackground(this.image());
   }
 
-  get placeholderSize(): number {
+  get placeholderSize(): IconSize | null {
     return PLACEHOLDER_ICON_SIZES[this.size()];
   }
 }

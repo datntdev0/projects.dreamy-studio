@@ -1,5 +1,12 @@
-<aside class="explorer" [attr.aria-label]="'main.explorer.label' | t" data-testid="explorer">
-  <header class="pane-head" data-testid="explorer-head">
+<aside
+  class="explorer flex flex-col overflow-hidden min-h-0 min-w-0 bg-card"
+  [attr.aria-label]="'main.explorer.label' | t"
+  data-testid="explorer"
+>
+  <header
+    class="flex flex-none items-center gap-xs pr-xs pl-md h-32 border-b"
+    data-testid="explorer-head"
+  >
     <span class="eyebrow" data-testid="explorer-title">{{ titleKey() | t }}</span>
     <span class="spacer"></span>
     <ds-button
@@ -10,10 +17,10 @@
       [attr.title]="'main.explorer.collapse' | t"
       (pressed)="layout.toggleExplorer()"
     >
-      <ds-icon name="chev-l" [size]="17" />
+      <ds-icon name="chev-l" />
     </ds-button>
   </header>
-  <div class="pane-body" data-testid="explorer-body">
+  <div class="pane-body flex-1 overflow-auto min-h-0" data-testid="explorer-body">
     @if (layout.rail() === "projects") {
     <div data-testid="explorer-projects-host">
       <app-project-explorer />
@@ -30,10 +37,10 @@
     <div class="empty" data-testid="explorer-empty">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h3 class="t-display-xs" data-testid="explorer-empty-title">
+        <h3 class="display-xs" data-testid="explorer-empty-title">
           {{ "main.explorer.empty.title" | t }}
         </h3>
-        <p class="t-sm t-mute" data-testid="explorer-empty-description">
+        <p class="text-body-sm text-muted" data-testid="explorer-empty-description">
           {{ "main.explorer.empty.description" | t }}
         </p>
       </div>
@@ -42,7 +49,7 @@
   </div>
 </aside>
 <div
-  class="divider resizer-v divider-explorer"
+  class="divider resizer-v divider-explorer relative self-stretch"
   tabindex="0"
   role="separator"
   aria-orientation="vertical"

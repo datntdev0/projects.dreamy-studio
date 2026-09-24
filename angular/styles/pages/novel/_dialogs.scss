@@ -3,18 +3,9 @@
 }
 .opt-row .an-num {
   width: 88px;
-  text-align: right;
-}
-.opt-row {
-  gap: var(--sp-md);
-  flex-wrap: wrap;
 }
 .opts-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.opts-3 > app-novel-mode-option {
-  display: grid;
-  min-width: 0;
 }
 .opts-3 .opt-row {
   gap: var(--sp-sm);
@@ -37,32 +28,8 @@
 .onto-sum {
   grid-template-columns: repeat(4, 1fr);
 }
-.onto-sum > div {
-  display: grid;
-  gap: 2px;
-  padding: var(--sp-sm) var(--sp-md);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  background: var(--canvas-soft);
-}
-.onto-sum b {
-  font: 500 20px/24px var(--font);
-  color: var(--ink);
-}
-.onto-sum span {
-  font-size: 12px;
-  color: var(--mute);
-}
 .yaml {
-  margin: 0;
   max-height: 50vh;
-  overflow: auto;
-  padding: var(--sp-md) var(--sp-lg);
-  font: 400 12.5px/19px var(--font-mono);
-  color: var(--body);
-  background: var(--canvas-soft);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
   white-space: pre;
   tab-size: 2;
 }

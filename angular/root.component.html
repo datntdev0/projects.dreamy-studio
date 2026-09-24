@@ -1,7 +1,10 @@
 <div data-testid="app-root">
   <router-outlet />
   @if (switching(); as s) {
-    <div class="ld-overlay" data-testid="switch-loading-overlay">
+    <div
+      class="ld-overlay grid inset-0 place-center overflow-auto p-xl"
+      data-testid="switch-loading-overlay"
+    >
       <app-workspace-loading [state]="s" />
     </div>
   }

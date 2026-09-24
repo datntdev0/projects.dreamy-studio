@@ -6,7 +6,7 @@
   data-testid="ab-gen-modal"
   (closed)="close()"
 >
-  <div class="ab-gen-head" data-testid="ab-gen-chapters-head">
+  <div class="flex items-center justify-between gap-md" data-testid="ab-gen-chapters-head">
     <span class="eyebrow">{{ "audiobook.dialog.generate.chapters" | t }}</span>
     <label class="check" data-testid="ab-gen-all-field">
       <input
@@ -15,13 +15,13 @@
         [checked]="allSelected()"
         (change)="toggleAll($event)"
       />
-      <span class="t-sm">{{ "audiobook.dialog.generate.selectAll" | t }}</span>
+      <span class="text-body-sm">{{ "audiobook.dialog.generate.selectAll" | t }}</span>
     </label>
   </div>
-  <div class="ab-gen-list" data-testid="ab-gen-chapters">
+  <div class="ab-gen-list grid overflow-y-auto border rounded-md" data-testid="ab-gen-chapters">
     @for (chapter of chapters(); track chapter.unit.id) {
     <label
-      class="check ab-gen-ch"
+      class="check ab-gen-ch grid items-center gap-sm py-sm px-md border-b cursor-pointer"
       [class.is-off]="chapter.blocked"
       [attr.data-testid]="'ab-gen-ch-' + chapter.unit.id"
     >
@@ -32,9 +32,9 @@
         [attr.data-testid]="'ab-gen-ch-check-' + chapter.unit.id"
         (change)="toggle(chapter, $event)"
       />
-      <span class="t-ink ellip ab-gen-t">{{ chapterTitle(chapter) }}</span>
+      <span class="text-ink ellip ab-gen-t">{{ chapterTitle(chapter) }}</span>
       <span
-        class="t-sm ab-gen-st"
+        class="ab-gen-st text-body-sm text-muted"
         [class]="'is-' + statusOf(chapter)"
         [attr.data-testid]="'ab-gen-ch-status-' + chapter.unit.id"
       >
@@ -53,48 +53,56 @@
     <span>
       <b>{{ "audiobook.dialog.generate.overwrite" | t }}</b>
       <br />
-      <span class="t-sm t-mute">{{ "audiobook.dialog.generate.overwriteHint" | t }}</span>
+      <span class="text-body-sm text-muted">
+        {{ "audiobook.dialog.generate.overwriteHint" | t }}
+      </span>
     </span>
   </label>
   @if (plan.segments > 0) {
-  <p class="t-sm" data-testid="audiobook-generate-intro" [innerHTML]="introHtml()"></p>
-  <div class="sc-chks" data-testid="ab-gen-groups">
+  <p class="text-body-sm" data-testid="audiobook-generate-intro" [innerHTML]="introHtml()"></p>
+  <div class="grid p-xs border rounded-md" data-testid="ab-gen-groups">
     @for (group of plan.groups; track group.key) { @if (group.kind === "local") {
-    <div class="sc-chk is-ok" [attr.data-testid]="'ab-gen-group-' + group.key">
-      <ds-icon name="hdd" [size]="16" />
-      <span class="sc-chk-t">{{ "audiobook.dialog.generate.local" | t }}</span>
-      <span class="mono">
+    <div
+      class="sc-chk is-ok flex items-center gap-sm p-sm rounded-sm fs-md"
+      [attr.data-testid]="'ab-gen-group-' + group.key"
+    >
+      <ds-icon name="hdd" />
+      <span class="flex-1 min-w-0">{{ "audiobook.dialog.generate.local" | t }}</span>
+      <span class="text-caps">
         {{ "audiobook.dialog.generate.chars" | t: { count: labels.count(group.chars) } }}
       </span>
     </div>
     } @else {
-    <div class="sc-chk is-warn" [attr.data-testid]="'ab-gen-group-' + group.key">
-      <ds-icon name="cloud" [size]="16" />
-      <span class="sc-chk-t">
+    <div
+      class="sc-chk is-warn flex items-center gap-sm p-sm rounded-sm fs-md"
+      [attr.data-testid]="'ab-gen-group-' + group.key"
+    >
+      <ds-icon name="cloud" />
+      <span class="flex-1 min-w-0">
         {{ groupKey(group) | t: { name: group.name, cost: labels.money(group.cost) } }}
       </span>
-      <span class="mono">
+      <span class="text-caps">
         {{ "audiobook.dialog.generate.chars" | t: { count: labels.count(group.chars) } }}
       </span>
     </div>
     } }
   </div>
   @if (plan.overwritten > 0) {
-  <div class="sc-ban is-warn" data-testid="ab-gen-overwrite-warn">
-    <ds-icon name="alert" [size]="15" />
+  <div class="sc-ban is-warn fs-md" data-testid="ab-gen-overwrite-warn">
+    <ds-icon name="alert" />
     <span>{{ "audiobook.dialog.generate.warnOverwrite" | t: { count: plan.overwritten } }}</span>
   </div>
   }
-  <div class="sc-est" data-testid="ab-gen-estimate">
-    <ds-icon name="info" [size]="16" />
+  <div class="sc-est flex gap-sm py-sm px-md rounded-sm bg-info-soft" data-testid="ab-gen-estimate">
+    <ds-icon name="info" />
     <div
-      class="t-sm"
+      class="text-body-sm"
       data-testid="audiobook-generate-estimate-text"
       [innerHTML]="estimateHtml()"
     ></div>
   </div>
   } @else if (selected().length > 0) {
-  <p class="t-sm t-mute" data-testid="ab-gen-nothing">
+  <p class="text-body-sm text-muted" data-testid="ab-gen-nothing">
     {{ "audiobook.dialog.generate.nothing" | t }}
   </p>
   }
@@ -108,7 +116,7 @@
     <span>
       <b>{{ "audiobook.dialog.generate.export" | t }}</b>
       <br />
-      <span class="t-sm t-mute">{{ "audiobook.dialog.generate.exportHint" | t }}</span>
+      <span class="text-body-sm text-muted">{{ "audiobook.dialog.generate.exportHint" | t }}</span>
     </span>
   </label>
   <ds-button dialogFoot data-testid="ab-gen-cancel-btn" (pressed)="close()">

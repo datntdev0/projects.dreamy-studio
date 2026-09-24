@@ -1,13 +1,22 @@
-<div class="sc-pagewrap" data-testid="scripting-page-wrap">
-  <div class="sc-page" [class.sc-page-ab]="ctx().config.source" data-testid="sc-page">
-    <header class="sc-ptitle" data-testid="sc-page-title">
-      <span class="mono">{{ heading() }}</span>
-      <h2>{{ ctx().unit?.title || ('scripting.editor.page.unnamed' | t) }}</h2>
+<div class="sc-pagewrap min-w-0" data-testid="scripting-page-wrap">
+  <div
+    class="sc-page mx-auto border rounded-md bg-card"
+    [class.sc-page-ab]="ctx().config.source"
+    data-testid="sc-page"
+  >
+    <header
+      class="sc-ptitle grid justify-items-center gap-xs mb-2xl text-center"
+      data-testid="sc-page-title"
+    >
+      <span class="text-caps">{{ heading() }}</span>
+      <h2 class="fs-lg fw-medium font-mono ls-caps text-uppercase text-ink">
+        {{ ctx().unit?.title || ('scripting.editor.page.unnamed' | t) }}
+      </h2>
     </header>
     @for (block of blocks(); track block.id) {
       <app-scripting-block [ctx]="ctx()" [block]="block" />
     } @empty {
-      <p class="sc-pempty t-sm t-mute" data-testid="scripting-page-empty">
+      <p class="sc-pempty text-body-sm text-muted" data-testid="scripting-page-empty">
         {{ 'scripting.editor.page.blank' | t }}
       </p>
     }

@@ -1,6 +1,6 @@
 <button
   type="button"
-  class="lb-pbtn"
+  class="lb-pbtn grid place-center size-28 bg-primary border-0 rounded-full cursor-pointer"
   [class.is-sm]="size() === 'sm'"
   [class.is-lg]="size() === 'lg'"
   [attr.aria-label]="label() | t"
@@ -10,7 +10,7 @@
   <ds-icon
     [class.is-solid]="!isPlaying()"
     [name]="isPlaying() ? 'pause' : 'play'"
-    [size]="size() === 'lg' ? 18 : size() === 'sm' ? 11 : 14"
+    [size]="iconSize()"
     data-testid="library-sound-play-icon"
   />
 </button>

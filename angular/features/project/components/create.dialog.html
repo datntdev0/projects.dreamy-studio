@@ -7,8 +7,8 @@
   data-testid="project-create-dialog-panel"
   (closed)="close()"
 >
-  <div class="pjc" data-testid="project-create-content">
-    <div class="pjc-l" data-testid="project-create-template">
+  <div class="pjc grid items-start gap-xl" data-testid="project-create-content">
+    <div class="grid gap-sm" data-testid="project-create-template">
       <span class="eyebrow">{{ "project.create.template" | t }}</span>
       <div
         class="opts"
@@ -30,17 +30,17 @@
             (change)="onTemplate(template.id)"
           />
           <div class="opt-b">
-            <span class="t-ink pjc-t">
-              <ds-icon [name]="template.icon" [size]="16" />
+            <span class="pjc-t flex items-center gap-sm text-ink">
+              <ds-icon [name]="template.icon" />
               {{ template.labelKey | t }}
             </span>
-            <span class="t-sm t-mute">{{ template.blurbKey | t }}</span>
+            <span class="text-body-sm text-muted">{{ template.blurbKey | t }}</span>
           </div>
         </label>
         }
       </div>
     </div>
-    <div class="pjc-r">
+    <div class="grid gap-lg min-w-0">
       <div class="field" data-testid="project-create-name-field">
         <label for="pj-create-name">{{ "project.create.name" | t }}</label>
         <input
@@ -61,7 +61,7 @@
         </p>
         }
       </div>
-      <div class="form-2" data-testid="project-create-source-row">
+      <div class="form-2 grid gap-md" data-testid="project-create-source-row">
         <div class="field" data-testid="project-create-novel-field">
           <label for="pj-create-novel">{{ "project.create.sourceNovel" | t }}</label>
           <select

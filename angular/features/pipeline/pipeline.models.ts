@@ -29,7 +29,6 @@ export interface PipelineLogEntry {
 
 export interface PipelineKindMeta {
   icon: string;
-  size: number;
   labelKey: LanguageKey;
 }
 

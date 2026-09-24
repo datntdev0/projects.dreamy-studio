@@ -1,4 +1,4 @@
-<div class="nv lb lb-body" [class.is-drop]="dragging()" data-testid="library-sounds">
+<div class="nv lb lb-body relative" [class.is-drop]="dragging()" data-testid="library-sounds">
   <div class="nv-bar" data-testid="library-sounds-toolbar">
     <div class="nv-bar-l" data-testid="library-sounds-toolbar-left">
       <label class="search" data-testid="library-sounds-search-label">
@@ -34,11 +34,7 @@
                 data-testid="library-sounds-collection-chip-remove"
                 (click)="removeCollectionFilter()"
               >
-                <ds-icon
-                  name="x"
-                  [size]="18"
-                  data-testid="library-sounds-collection-chip-remove-icon"
-                />
+                <ds-icon name="x" data-testid="library-sounds-collection-chip-remove-icon" />
               </button>
             </span>
           }
@@ -52,7 +48,7 @@
                 data-testid="library-sounds-tag-chip-remove"
                 (click)="removeTagFilter(tag)"
               >
-                <ds-icon name="x" [size]="18" data-testid="library-sounds-tag-chip-remove-icon" />
+                <ds-icon name="x" data-testid="library-sounds-tag-chip-remove-icon" />
               </button>
             </span>
           }
@@ -102,7 +98,7 @@
         data-testid="library-sounds-upload"
         (click)="openUpload()"
       >
-        <ds-icon name="plus" [size]="16" data-testid="library-sounds-upload-icon" />
+        <ds-icon name="plus" data-testid="library-sounds-upload-icon" />
         {{ 'library.sound.upload' | t }}
       </button>
     </div>
@@ -118,10 +114,10 @@
           <div class="empty" data-testid="library-sounds-empty">
             <div class="empty-inner" data-testid="library-sounds-empty-inner">
               <div class="illus" data-testid="library-sounds-empty-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-sounds-empty-title">
+              <h4 class="display-xs" data-testid="library-sounds-empty-title">
                 {{ 'library.sound.empty.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-sounds-empty-description">
+              <p class="text-body-sm text-muted" data-testid="library-sounds-empty-description">
                 {{ 'library.sound.empty.description' | t }}
               </p>
               <div class="empty-act" data-testid="library-sounds-empty-actions">
@@ -131,7 +127,7 @@
                   data-testid="library-sounds-empty-upload"
                   (click)="openUpload()"
                 >
-                  <ds-icon name="plus" [size]="16" data-testid="library-sounds-empty-upload-icon" />
+                  <ds-icon name="plus" data-testid="library-sounds-empty-upload-icon" />
                   {{ 'library.sound.empty.upload' | t }}
                 </button>
               </div>
@@ -141,10 +137,13 @@
           <div class="empty" data-testid="library-sounds-empty-filtered">
             <div class="empty-inner" data-testid="library-sounds-empty-filtered-inner">
               <div class="illus" data-testid="library-sounds-empty-filtered-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-sounds-empty-filtered-title">
+              <h4 class="display-xs" data-testid="library-sounds-empty-filtered-title">
                 {{ 'library.sound.emptyFiltered.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-sounds-empty-filtered-description">
+              <p
+                class="text-body-sm text-muted"
+                data-testid="library-sounds-empty-filtered-description"
+              >
                 {{ 'library.sound.emptyFiltered.description' | t }}
               </p>
               <button
@@ -159,10 +158,10 @@
           </div>
         }
       } @else if (library.viewMode() === 'grid') {
-        <div class="lb-grid" data-testid="library-sounds-grid">
+        <div class="lb-grid grid content-start gap-lg p-lg" data-testid="library-sounds-grid">
           @for (sound of sounds.visible(); track sound.id) {
             <div
-              class="lb-card is-dblclick"
+              class="lb-card is-dblclick grid relative content-start gap-sm p-sm border-transparent rounded-md cursor-pointer select-none"
               [class.is-selected]="isSelected(sound)"
               tabindex="0"
               [attr.title]="sound.name"
@@ -172,13 +171,19 @@
               (keydown)="onSoundKeydown(sound, $event)"
             >
               <app-library-sound-media [sound]="sound" data-testid="library-sounds-card-media" />
-              <div class="lb-card-b" data-testid="library-sounds-card-body">
-                <div class="lb-name" data-testid="library-sounds-card-name">
-                  <span class="t-ink lb-name-t" data-testid="library-sounds-card-name-text">
+              <div class="grid gap-xxs px-xs min-w-0" data-testid="library-sounds-card-body">
+                <div
+                  class="flex items-center gap-xs min-w-0 fs-md"
+                  data-testid="library-sounds-card-name"
+                >
+                  <span class="text-truncate text-ink" data-testid="library-sounds-card-name-text">
                     {{ sound.name }}
                   </span>
                 </div>
-                <div class="t-sm t-mute lb-sub" data-testid="library-sounds-card-meta">
+                <div
+                  class="text-body-sm text-truncate text-muted"
+                  data-testid="library-sounds-card-meta"
+                >
                   {{ duration(sound) }} · {{ size(sound) }}
                 </div>
               </div>
@@ -205,15 +210,15 @@
                 icon="music"
                 data-testid="library-sounds-table-thumb"
               />
-              <div class="lb-rname" data-testid="library-sounds-table-name-content">
-                <div class="t-ink" data-testid="library-sounds-table-name-text">
+              <div class="lb-rname min-w-0" data-testid="library-sounds-table-name-content">
+                <div class="text-ink" data-testid="library-sounds-table-name-text">
                   {{ soundOf(row).name }}
                 </div>
               </div>
             </div>
           </ng-template>
           <ng-template dsCell="spec" let-row>
-            <span class="mono t-mute" data-testid="library-sounds-table-spec">
+            <span class="text-caps text-muted" data-testid="library-sounds-table-spec">
               {{ duration(soundOf(row)) }}
             </span>
           </ng-template>
@@ -221,7 +226,7 @@
             <span data-testid="library-sounds-table-size">{{ size(soundOf(row)) }}</span>
           </ng-template>
           <ng-template dsCell="collection" let-row>
-            <span class="t-sm t-mute" data-testid="library-sounds-table-collection">
+            <span class="text-body-sm text-muted" data-testid="library-sounds-table-collection">
               {{ collectionName(soundOf(row)) }}
             </span>
           </ng-template>

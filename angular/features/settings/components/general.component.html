@@ -1,5 +1,7 @@
 <div class="st" data-testid="settings-general-content">
-  <p class="t-sm t-mute" data-testid="settings-general-intro">{{ 'settings.general.intro' | t }}</p>
+  <p class="text-body-sm text-muted" data-testid="settings-general-intro">
+    {{ 'settings.general.intro' | t }}
+  </p>
   <ds-tabs
     data-testid="settings-general-tabs"
     idPrefix="settings-general"
@@ -10,16 +12,19 @@
   />
   @if (tab() === 'interface') {
     <section
-      class="st-card"
+      class="st-card grid p-lg border rounded-md bg-card"
       role="tabpanel"
       id="settings-general-panel-interface"
       aria-labelledby="settings-general-tab-interface"
       data-testid="settings-general-interface"
     >
-      <div class="st-rows">
-        <div class="st-row" data-testid="settings-general-language-row">
+      <div class="min-w-0">
+        <div
+          class="st-row grid gap-lg items-center py-md"
+          data-testid="settings-general-language-row"
+        >
           <div class="field">
-            <span class="t-ink">{{ 'settings.general.language' | t }}</span>
+            <span class="text-ink">{{ 'settings.general.language' | t }}</span>
             <span class="field-hint">{{ 'settings.general.language.hint' | t }}</span>
           </div>
           <ds-segments
@@ -30,9 +35,9 @@
             (valueChange)="onLanguage($event)"
           />
         </div>
-        <div class="st-row" data-testid="settings-general-theme-row">
+        <div class="st-row grid gap-lg items-center py-md" data-testid="settings-general-theme-row">
           <div class="field">
-            <span class="t-ink">{{ 'settings.general.theme' | t }}</span>
+            <span class="text-ink">{{ 'settings.general.theme' | t }}</span>
             <span class="field-hint">{{ 'settings.general.theme.hint' | t }}</span>
           </div>
           <ds-segments
@@ -47,19 +52,25 @@
     </section>
   } @else if (tab() === 'pipelines') {
     <section
-      class="st-card"
+      class="st-card grid p-lg border rounded-md bg-card"
       role="tabpanel"
       id="settings-general-panel-pipelines"
       aria-labelledby="settings-general-tab-pipelines"
       data-testid="settings-general-pipelines"
     >
-      <div class="st-rows">
-        <div class="st-row" data-testid="settings-general-max-pipelines-row">
+      <div class="min-w-0">
+        <div
+          class="st-row grid gap-lg items-center py-md"
+          data-testid="settings-general-max-pipelines-row"
+        >
           <div class="field">
-            <span class="t-ink">{{ 'settings.general.maxPipelines' | t }}</span>
+            <span class="text-ink">{{ 'settings.general.maxPipelines' | t }}</span>
             <span class="field-hint">{{ 'settings.general.maxPipelines.hint' | t }}</span>
           </div>
-          <div class="st-slider" data-testid="settings-general-max-pipelines">
+          <div
+            class="st-slider flex items-center gap-md"
+            data-testid="settings-general-max-pipelines"
+          >
             <ds-slider
               data-testid="settings-general-max-pipelines-input"
               [min]="1"
@@ -69,17 +80,23 @@
               [label]="'settings.general.maxPipelines' | t"
               (valueChange)="onMaxPipelines($event)"
             />
-            <span class="mono t-mute" data-testid="settings-general-max-pipelines-value">
+            <span
+              class="text-caps text-end text-muted"
+              data-testid="settings-general-max-pipelines-value"
+            >
               {{ maxPipelines() }}
             </span>
           </div>
         </div>
-        <div class="st-row" data-testid="settings-general-max-tasks-row">
+        <div
+          class="st-row grid gap-lg items-center py-md"
+          data-testid="settings-general-max-tasks-row"
+        >
           <div class="field">
-            <span class="t-ink">{{ 'settings.general.maxTasks' | t }}</span>
+            <span class="text-ink">{{ 'settings.general.maxTasks' | t }}</span>
             <span class="field-hint">{{ 'settings.general.maxTasks.hint' | t }}</span>
           </div>
-          <div class="st-slider" data-testid="settings-general-max-tasks">
+          <div class="st-slider flex items-center gap-md" data-testid="settings-general-max-tasks">
             <ds-slider
               data-testid="settings-general-max-tasks-input"
               [min]="1"
@@ -89,7 +106,10 @@
               [label]="'settings.general.maxTasks' | t"
               (valueChange)="onMaxTasks($event)"
             />
-            <span class="mono t-mute" data-testid="settings-general-max-tasks-value">
+            <span
+              class="text-caps text-end text-muted"
+              data-testid="settings-general-max-tasks-value"
+            >
               {{ maxTasks() }}
             </span>
           </div>
@@ -98,7 +118,7 @@
     </section>
   } @else {
     <section
-      class="st-card"
+      class="st-card grid p-lg border rounded-md bg-card"
       role="tabpanel"
       id="settings-general-panel-storage"
       aria-labelledby="settings-general-tab-storage"
@@ -106,16 +126,20 @@
     >
       @if (workspace(); as ws) {
         <div class="field" data-testid="settings-general-workspace-field">
-          <span class="st-label" id="settings-workspace-label">
+          <span class="text-label text-body" id="settings-workspace-label">
             {{ 'settings.general.workspace' | t }}
           </span>
           <div
-            class="st-path"
+            class="st-path flex items-center gap-sm pl-md min-w-0 border rounded-sm bg-soft"
             role="group"
             aria-labelledby="settings-workspace-label"
             data-testid="settings-general-workspace"
           >
-            <span class="path" [attr.title]="ws.path" data-testid="settings-general-workspace-path">
+            <span
+              class="path text-truncate text-body"
+              [attr.title]="ws.path"
+              data-testid="settings-general-workspace-path"
+            >
               {{ ws.path }}
             </span>
             <button
@@ -125,7 +149,7 @@
               data-testid="settings-general-workspace-open"
               (click)="openFolder('workspace')"
             >
-              <ds-icon name="folder-open" [size]="16" />
+              <ds-icon name="folder-open" />
               {{ 'settings.general.open' | t }}
             </button>
           </div>
@@ -133,14 +157,20 @@
         </div>
       }
       <div class="field" data-testid="settings-general-data-field">
-        <span class="st-label" id="settings-data-label">{{ 'settings.general.data' | t }}</span>
+        <span class="text-label text-body" id="settings-data-label">
+          {{ 'settings.general.data' | t }}
+        </span>
         <div
-          class="st-path"
+          class="st-path flex items-center gap-sm pl-md min-w-0 border rounded-sm bg-soft"
           role="group"
           aria-labelledby="settings-data-label"
           data-testid="settings-general-data"
         >
-          <span class="path" [attr.title]="dataDir()" data-testid="settings-general-data-path">
+          <span
+            class="path text-truncate text-body"
+            [attr.title]="dataDir()"
+            data-testid="settings-general-data-path"
+          >
             {{ dataDir() }}
           </span>
           <button
@@ -150,7 +180,7 @@
             data-testid="settings-general-data-open"
             (click)="openFolder('appData')"
           >
-            <ds-icon name="folder-open" [size]="16" />
+            <ds-icon name="folder-open" />
             {{ 'settings.general.open' | t }}
           </button>
         </div>
@@ -160,8 +190,11 @@
       </div>
     </section>
   }
-  <div class="st-note" data-testid="settings-general-note">
-    <ds-icon name="info" [size]="15" />
+  <div
+    class="st-note flex gap-sm items-start py-sm px-md rounded-md bg-soft text-caption text-body"
+    data-testid="settings-general-note"
+  >
+    <ds-icon name="info" />
     <span>{{ 'settings.general.note' | t }}</span>
   </div>
 </div>

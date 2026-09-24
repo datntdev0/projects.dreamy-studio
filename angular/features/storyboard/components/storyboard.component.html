@@ -2,12 +2,12 @@
   <div class="nv-bar" data-testid="storyboard-bar">
     <div class="nv-bar-l" data-testid="storyboard-bar-left">
       <button type="button" class="btn btn-sm" data-testid="sb-back-btn" (click)="back()">
-        <ds-icon name="arrow-left" [size]="16" />
+        <ds-icon name="arrow-left" />
         {{ project()?.name }}
       </button>
       <span class="nv-ttl" data-testid="storyboard-title">
-        <ds-icon name="frames" [size]="18" />
-        <span class="t-ink">{{ moduleLabel | t }}</span>
+        <ds-icon name="frames" />
+        <span class="text-ink">{{ moduleLabel | t }}</span>
         @if (ctx(); as c) {
           <span class="badge" data-testid="sb-style-badge">{{ c.board.style }}</span>
         }
@@ -42,15 +42,24 @@
   <div class="nv-body" data-testid="storyboard-body">
     @if (ctx(); as c) {
       <app-storyboard-rail [ctx]="c" />
-      <div class="sc-main" data-testid="sb-main">
+      <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="sb-main">
         @if (c.chapter; as chapter) {
-          <div #scroller class="sc-scroll" data-testid="sb-scroll" (click)="clearSelection($event)">
-            <div class="sb-page" data-testid="sb-page" (click)="clearSelection($event)">
-              <header class="sb-ch-h" data-testid="sb-chapter-head">
+          <div
+            #scroller
+            class="sc-scroll flex-1 min-h-0 overflow-auto"
+            data-testid="sb-scroll"
+            (click)="clearSelection($event)"
+          >
+            <div
+              class="sb-page grid content-start gap-lg mx-auto px-xl pb-3xl"
+              data-testid="sb-page"
+              (click)="clearSelection($event)"
+            >
+              <header class="grid gap-xxs pt-lg" data-testid="sb-chapter-head">
                 <span class="eyebrow">{{ 'storyboard.chapter.no' | t: { no: chapter.no } }}</span>
-                <h2 class="t-display-xs" data-testid="sb-chapter-title">{{ chapter.title }}</h2>
+                <h2 class="display-xs" data-testid="sb-chapter-title">{{ chapter.title }}</h2>
                 @if (c.progress; as progress) {
-                  <span class="t-sm t-mute" data-testid="sb-chapter-meta">
+                  <span class="text-body-sm text-muted" data-testid="sb-chapter-meta">
                     {{
                       'storyboard.chapter.meta'
                         | t
@@ -66,17 +75,17 @@
               @for (scene of chapter.scenes; track scene.id; let i = $index) {
                 <app-storyboard-scene [ctx]="c" [scene]="scene" [no]="chapter.no + '.' + (i + 1)" />
               } @empty {
-                <p class="t-sm t-mute" data-testid="sb-no-scenes">
+                <p class="text-body-sm text-muted" data-testid="sb-no-scenes">
                   {{ 'storyboard.chapter.empty' | t }}
                 </p>
               }
               <button
                 type="button"
-                class="sb-add"
+                class="sb-add flex items-center justify-center gap-sm border-dashed rounded-lg bg-transparent cursor-pointer text-muted"
                 data-testid="sb-scene-add-btn"
                 (click)="addScene(chapter)"
               >
-                <ds-icon name="plus" [size]="16" />
+                <ds-icon name="plus" />
                 <span>{{ 'storyboard.scene.add' | t }}</span>
               </button>
             </div>
@@ -87,8 +96,8 @@
       <div class="empty" data-testid="sb-empty">
         <div class="empty-inner">
           <div class="illus"></div>
-          <h3 class="t-display-xs">{{ 'storyboard.empty.title' | t }}</h3>
-          <p class="t-sm t-mute">{{ 'storyboard.empty.text' | t }}</p>
+          <h3 class="display-xs">{{ 'storyboard.empty.title' | t }}</h3>
+          <p class="text-body-sm text-muted">{{ 'storyboard.empty.text' | t }}</p>
         </div>
       </div>
     }

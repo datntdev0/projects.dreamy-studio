@@ -1,11 +1,17 @@
 <div class="st be" data-testid="settings-remote-content">
-  <p class="t-sm t-mute" data-testid="settings-remote-intro">{{ 'settings.remote.intro' | t }}</p>
+  <p class="text-body-sm text-muted" data-testid="settings-remote-intro">
+    {{ 'settings.remote.intro' | t }}
+  </p>
   <app-backend-panel [host]="remote" kind="remote" prefix="settings-remote">
     <ng-template #serverCard>
-      <article class="llm-card" [class]="serverMode()" data-testid="settings-remote-server">
-        <header class="llm-card-h">
-          <div class="llm-card-t">
-            <span class="t-ink llm-name" data-testid="settings-remote-server-name">
+      <article
+        class="llm-card grid gap-sm py-md px-lg min-w-0 border rounded-md bg-card"
+        [class]="serverMode()"
+        data-testid="settings-remote-server"
+      >
+        <header class="flex items-center gap-md">
+          <div class="flex items-center gap-md flex-1 flex-wrap min-w-0">
+            <span class="fs-lg text-ink" data-testid="settings-remote-server-name">
               {{ 'settings.remote.server' | t }}
             </span>
             <ds-badge [tone]="serverTone()" data-testid="settings-remote-server-badge">
@@ -14,7 +20,7 @@
           </div>
         </header>
         @if (editing()) {
-          <div class="llm-fields" data-testid="settings-remote-form">
+          <div class="llm-fields grid gap-md" data-testid="settings-remote-form">
             <div class="field llm-field-wide">
               <label for="settings-remote-url">{{ 'settings.remote.url' | t }}</label>
               <input
@@ -43,7 +49,7 @@
             </div>
             <div class="field llm-field-wide">
               <label for="settings-remote-key">{{ 'settings.remote.key' | t }}</label>
-              <div class="llm-row">
+              <div class="llm-row flex items-center gap-xs min-w-0">
                 <input
                   id="settings-remote-key"
                   class="input mono-in"
@@ -67,7 +73,7 @@
                   data-testid="settings-remote-key-reveal"
                   (click)="toggleReveal()"
                 >
-                  <ds-icon name="eye" [size]="16" />
+                  <ds-icon name="eye" />
                 </button>
               </div>
               <span class="field-hint" data-testid="settings-remote-key-hint">
@@ -76,42 +82,53 @@
             </div>
           </div>
         } @else {
-          <dl class="be-facts" data-testid="settings-remote-facts">
-            <div class="be-fact" data-testid="settings-remote-address-fact">
-              <dt class="t-sm t-mute">{{ 'settings.backend.fact.address' | t }}</dt>
-              <dd class="path" data-testid="settings-remote-address">{{ text(url()) }}</dd>
+          <dl
+            class="flex flex-wrap gap-y-sm gap-x-xl m-0 py-sm px-md rounded-sm bg-soft"
+            data-testid="settings-remote-facts"
+          >
+            <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-remote-address-fact">
+              <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.address' | t }}</dt>
+              <dd class="path text-break text-ink" data-testid="settings-remote-address">
+                {{ text(url()) }}
+              </dd>
             </div>
-            <div class="be-fact" data-testid="settings-remote-key-fact">
-              <dt class="t-sm t-mute">{{ 'settings.remote.key' | t }}</dt>
-              <dd class="path" data-testid="settings-remote-key-value">
+            <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-remote-key-fact">
+              <dt class="text-body-sm text-muted">{{ 'settings.remote.key' | t }}</dt>
+              <dd class="path text-break text-ink" data-testid="settings-remote-key-value">
                 {{ keyHint() || ('settings.remote.key.none' | t) }}
               </dd>
             </div>
-            <div class="be-fact" data-testid="settings-remote-version-fact">
-              <dt class="t-sm t-mute">{{ 'settings.backend.fact.version' | t }}</dt>
-              <dd class="path" data-testid="settings-remote-version">
+            <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-remote-version-fact">
+              <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.version' | t }}</dt>
+              <dd class="path text-break text-ink" data-testid="settings-remote-version">
                 {{ text(server().version) }}
               </dd>
             </div>
-            <div class="be-fact" data-testid="settings-remote-python-fact">
-              <dt class="t-sm t-mute">{{ 'settings.backend.fact.python' | t }}</dt>
-              <dd class="path" data-testid="settings-remote-python">
+            <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-remote-python-fact">
+              <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.python' | t }}</dt>
+              <dd class="path text-break text-ink" data-testid="settings-remote-python">
                 {{ text(server().pythonVersion) }}
               </dd>
             </div>
-            <div class="be-fact" data-testid="settings-remote-uptime-fact">
-              <dt class="t-sm t-mute">{{ 'settings.backend.fact.uptime' | t }}</dt>
-              <dd class="path" data-testid="settings-remote-uptime">{{ uptime() }}</dd>
+            <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-remote-uptime-fact">
+              <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.uptime' | t }}</dt>
+              <dd class="path text-break text-ink" data-testid="settings-remote-uptime">
+                {{ uptime() }}
+              </dd>
             </div>
           </dl>
         }
         @if (server().error) {
-          <div class="llm-err" role="alert" data-testid="settings-remote-server-error">
+          <div
+            class="llm-err flex items-start gap-sm py-xs px-md rounded-sm bg-danger-soft text-caption text-break text-body"
+            role="alert"
+            data-testid="settings-remote-server-error"
+          >
             <ds-icon name="alert" [size]="14" />
             <span>{{ server().error }}</span>
           </div>
         }
-        <footer class="llm-foot">
+        <footer class="flex items-center gap-sm flex-wrap">
           <app-backend-status [message]="serverMessage()" testid="settings-remote-status" />
           @if (editing()) {
             @if (url()) {
@@ -131,7 +148,7 @@
               data-testid="settings-remote-connect"
               (click)="connect()"
             >
-              <ds-icon name="link" [size]="16" />
+              <ds-icon name="link" />
               {{ 'settings.remote.connect' | t }}
             </button>
           } @else {
@@ -141,7 +158,7 @@
               data-testid="settings-remote-edit"
               (click)="startEdit()"
             >
-              <ds-icon name="pen" [size]="16" />
+              <ds-icon name="pen" />
               {{ 'settings.remote.edit' | t }}
             </button>
             <button
@@ -150,7 +167,7 @@
               data-testid="settings-remote-disconnect"
               (click)="disconnect()"
             >
-              <ds-icon name="unlink" [size]="16" />
+              <ds-icon name="unlink" />
               {{ 'settings.remote.disconnect' | t }}
             </button>
             <button
@@ -161,21 +178,24 @@
               data-testid="settings-remote-check"
               (click)="check()"
             >
-              <ds-icon name="refresh" [size]="16" />
+              <ds-icon name="refresh" />
               {{ 'settings.backend.check' | t }}
             </button>
           }
         </footer>
       </article>
       <section
-        class="st-card"
+        class="st-card grid p-lg border rounded-md bg-card"
         [attr.aria-label]="'settings.remote.usage' | t"
         data-testid="settings-remote-usage"
       >
-        <div class="st-rows">
-          <div class="st-row" data-testid="settings-remote-usage-row">
+        <div class="min-w-0">
+          <div
+            class="st-row grid gap-lg items-center py-md"
+            data-testid="settings-remote-usage-row"
+          >
             <div class="field">
-              <span class="t-ink">{{ 'settings.remote.usage' | t }}</span>
+              <span class="text-ink">{{ 'settings.remote.usage' | t }}</span>
               <span class="field-hint" data-testid="settings-remote-usage-hint">
                 {{ usageHintKey() | t }}
               </span>

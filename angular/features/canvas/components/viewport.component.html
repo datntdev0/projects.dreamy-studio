@@ -1,6 +1,6 @@
 <div
   #root
-  class="cv-vp"
+  class="cv-vp relative flex-1 min-h-0 overflow-hidden select-none"
   tabindex="0"
   [class.space]="surface.space()"
   [class.is-panning]="interactions.panning()"
@@ -13,11 +13,11 @@
   (dblclick)="onDoubleClick($event)"
   (contextmenu)="onContextMenu($event)"
 >
-  <div class="cv-world" [style.transform]="worldTransform()" data-testid="cv-world">
-    <div class="cv-layer" data-testid="cv-groups">
+  <div class="cv-world absolute top-0" [style.transform]="worldTransform()" data-testid="cv-world">
+    <div class="cv-layer absolute top-0" data-testid="cv-groups">
       @for (group of surface.groups(); track group.id) {
         <div
-          class="gp"
+          class="gp absolute rounded-md"
           [attr.data-g]="group.id"
           [style.left.px]="group.x"
           [style.top.px]="group.y"
@@ -26,11 +26,14 @@
           [style.--gc]="'var(--' + group.color + ')'"
           data-testid="cv-group"
         >
-          <div class="gp-head" data-testid="cv-group-head">
+          <div
+            class="gp-head flex items-center overflow-hidden px-md fs-base text-nowrap text-ink"
+            data-testid="cv-group-head"
+          >
             @if (surface.renamingGroup() === group.id) {
               <input
                 #rename
-                class="gp-inp"
+                class="gp-inp w-full h-22 px-xs border-primary rounded-xs bg-canvas fs-base lh-none text-ink"
                 [value]="group.title"
                 data-testid="cv-group-input"
                 (blur)="commitRename(group, $event)"
@@ -40,21 +43,21 @@
               {{ group.title }}
             }
           </div>
-          <div class="gp-rs" data-testid="cv-group-resize"></div>
+          <div class="gp-rs absolute size-14" data-testid="cv-group-resize"></div>
         </div>
       }
     </div>
-    <svg class="cv-svg" data-testid="cv-links">
+    <svg class="cv-svg absolute top-0 overflow-visible" data-testid="cv-links">
       @for (link of links(); track link.id) {
         <path [class]="link.classes" [attr.d]="link.d" />
       }
     </svg>
-    <svg class="cv-svg" data-testid="cv-temp-link">
+    <svg class="cv-svg absolute top-0 overflow-visible" data-testid="cv-temp-link">
       @if (tempLink(); as temp) {
         <path [class]="temp.classes" [attr.d]="temp.d" />
       }
     </svg>
-    <div class="cv-layer" data-testid="cv-link-handles">
+    <div class="cv-layer absolute top-0" data-testid="cv-link-handles">
       @for (link of links(); track link.id) {
         <button
           type="button"
@@ -67,16 +70,18 @@
         ></button>
       }
     </div>
-    <div class="cv-layer" data-testid="cv-nodes">
+    <div class="cv-layer absolute top-0" data-testid="cv-nodes">
       @for (node of surface.nodes(); track node.id) {
         <app-canvas-node [node]="node" />
       }
     </div>
   </div>
-  <div class="cv-hint" data-testid="cv-hint">{{ 'canvas.hint' | t }}</div>
+  <div class="cv-hint absolute fs-xs font-mono text-muted" data-testid="cv-hint">
+    {{ 'canvas.hint' | t }}
+  </div>
   @if (interactions.box(); as box) {
     <div
-      class="cv-box"
+      class="cv-box absolute border-primary bg-primary-soft"
       [style.left.px]="box.x"
       [style.top.px]="box.y"
       [style.width.px]="box.w"
@@ -87,7 +92,10 @@
   @if (surface.palette(); as request) {
     <app-canvas-palette [request]="request" />
   }
-  <div class="cv-float cv-zoom" data-testid="cv-zoom">
+  <div
+    class="cv-float cv-zoom absolute flex items-center gap-xxs p-xxs border rounded-md bg-card"
+    data-testid="cv-zoom"
+  >
     <button
       type="button"
       class="btn btn-icon btn-sm"
@@ -95,11 +103,11 @@
       data-testid="cv-zoom-out"
       (click)="surface.zoomStep(-1)"
     >
-      <ds-icon name="minus" [size]="16" />
+      <ds-icon name="minus" />
     </button>
     <button
       type="button"
-      class="zl"
+      class="zl h-24 border-0 rounded-sm bg-none cursor-pointer fs-xs font-mono lh-none text-body"
       [attr.data-tip-t]="'canvas.zoom.reset' | t"
       data-testid="cv-zoom-reset"
       (click)="surface.zoomStep(0)"
@@ -113,9 +121,9 @@
       data-testid="cv-zoom-in"
       (click)="surface.zoomStep(1)"
     >
-      <ds-icon name="plus" [size]="16" />
+      <ds-icon name="plus" />
     </button>
-    <span class="cv-sep"></span>
+    <span class="cv-sep h-16 mx-xs bg-hairline"></span>
     <button
       type="button"
       class="btn btn-icon btn-sm"
@@ -126,7 +134,7 @@
       data-testid="cv-snap"
       (click)="actions.toggleSnap()"
     >
-      <ds-icon name="grid" [size]="16" />
+      <ds-icon name="grid" />
     </button>
     <button
       type="button"
@@ -136,7 +144,7 @@
       data-testid="cv-fit"
       (click)="actions.fit(false)"
     >
-      <ds-icon name="fit" [size]="16" />
+      <ds-icon name="fit" />
     </button>
   </div>
 </div>

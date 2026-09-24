@@ -1,4 +1,4 @@
-<div class="nv lb lb-body" data-testid="library-prompts-content">
+<div class="nv lb lb-body relative" data-testid="library-prompts-content">
   <div class="nv-bar" data-testid="library-prompts-toolbar">
     <div class="nv-bar-l" data-testid="library-prompts-toolbar-left">
       <label class="search" data-testid="library-prompts-search-label">
@@ -34,11 +34,7 @@
                 data-testid="library-prompts-collection-remove"
                 (click)="removeCollection()"
               >
-                <ds-icon
-                  name="x"
-                  [size]="18"
-                  data-testid="library-prompts-collection-remove-icon"
-                />
+                <ds-icon name="x" data-testid="library-prompts-collection-remove-icon" />
               </button>
             </span>
           }
@@ -52,7 +48,7 @@
                 data-testid="library-prompts-tag-remove"
                 (click)="removeTag(tag)"
               >
-                <ds-icon name="x" [size]="18" data-testid="library-prompts-tag-remove-icon" />
+                <ds-icon name="x" data-testid="library-prompts-tag-remove-icon" />
               </button>
             </span>
           }
@@ -75,7 +71,7 @@
         data-testid="library-prompts-write"
         (click)="openWrite()"
       >
-        <ds-icon name="pen" [size]="16" data-testid="library-prompts-write-icon" />
+        <ds-icon name="pen" data-testid="library-prompts-write-icon" />
         {{ 'library.prompt.write' | t }}
       </button>
     </div>
@@ -140,15 +136,18 @@
                 icon="prompt"
                 data-testid="library-prompts-table-icon"
               />
-              <div class="lb-rname" data-testid="library-prompts-table-name-content">
-                <div class="t-ink" data-testid="library-prompts-table-name-text">
+              <div
+                class="lb-rname min-w-0 text-truncate"
+                data-testid="library-prompts-table-name-content"
+              >
+                <div class="text-ink" data-testid="library-prompts-table-name-text">
                   {{ promptOf(row).name }}
                 </div>
               </div>
             </div>
           </ng-template>
           <ng-template dsCell="length" let-row>
-            <span class="mono t-mute" data-testid="library-prompts-table-length">
+            <span class="text-caps text-muted" data-testid="library-prompts-table-length">
               {{ 'library.prompt.chars' | t: { count: length(promptOf(row)) } }}
             </span>
           </ng-template>
@@ -156,7 +155,7 @@
             <span data-testid="library-prompts-table-size">{{ size(promptOf(row)) }}</span>
           </ng-template>
           <ng-template dsCell="collection" let-row>
-            <span class="t-sm t-mute" data-testid="library-prompts-table-collection">
+            <span class="text-body-sm text-muted" data-testid="library-prompts-table-collection">
               {{ collection(promptOf(row)) }}
             </span>
           </ng-template>

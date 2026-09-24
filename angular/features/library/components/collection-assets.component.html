@@ -1,9 +1,9 @@
-<div class="nv lb lb-body" data-testid="library-collection-assets-content">
+<div class="nv lb lb-body relative" data-testid="library-collection-assets-content">
   <div class="nv-bar" data-testid="library-collection-assets-toolbar">
     <div class="nv-bar-l" data-testid="library-collection-assets-toolbar-left">
       <span class="nv-ttl" data-testid="library-collection-assets-title">
-        <ds-icon name="folder" [size]="18" data-testid="library-collection-assets-title-icon" />
-        <span class="t-ink" data-testid="library-collection-assets-title-text">
+        <ds-icon name="folder" data-testid="library-collection-assets-title-icon" />
+        <span class="text-ink" data-testid="library-collection-assets-title-text">
           {{ library.collectionById(collectionId())?.name ?? ('library.collection' | t) }}
         </span>
       </span>
@@ -32,11 +32,7 @@
                 data-testid="library-collection-assets-tag-chip-remove"
                 (click)="removeTagFilter(tag)"
               >
-                <ds-icon
-                  name="x"
-                  [size]="18"
-                  data-testid="library-collection-assets-tag-chip-remove-icon"
-                />
+                <ds-icon name="x" data-testid="library-collection-assets-tag-chip-remove-icon" />
               </button>
             </span>
           }
@@ -84,7 +80,7 @@
           <ds-icon name="list" [size]="14" data-testid="library-collection-assets-view-list-icon" />
         </button>
       </div>
-      <div class="lb-upload-menu" data-testid="library-collection-assets-upload-menu">
+      <div class="relative" data-testid="library-collection-assets-upload-menu">
         <button
           type="button"
           class="btn btn-sm btn-primary"
@@ -92,12 +88,12 @@
           data-testid="library-collection-assets-upload"
           (click)="toggleUploadMenu()"
         >
-          <ds-icon name="upload" [size]="16" data-testid="library-collection-assets-upload-icon" />
+          <ds-icon name="upload" data-testid="library-collection-assets-upload-icon" />
           {{ 'library.collection.upload' | t }}
         </button>
         @if (uploadMenuOpen()) {
           <div
-            class="lb-upload-menu-popover"
+            class="lb-upload-menu-popover grid absolute p-xs bg-card border-strong rounded-md"
             data-testid="library-collection-assets-upload-options"
           >
             <button
@@ -106,11 +102,7 @@
               data-testid="library-collection-assets-upload-image"
               (click)="openUpload('image')"
             >
-              <ds-icon
-                name="image"
-                [size]="16"
-                data-testid="library-collection-assets-upload-image-icon"
-              />
+              <ds-icon name="image" data-testid="library-collection-assets-upload-image-icon" />
               {{ 'library.collection.uploadImage' | t }}
             </button>
             <button
@@ -119,11 +111,7 @@
               data-testid="library-collection-assets-upload-sound"
               (click)="openUpload('sound')"
             >
-              <ds-icon
-                name="music"
-                [size]="16"
-                data-testid="library-collection-assets-upload-sound-icon"
-              />
+              <ds-icon name="music" data-testid="library-collection-assets-upload-sound-icon" />
               {{ 'library.collection.uploadSound' | t }}
             </button>
             <button
@@ -132,11 +120,7 @@
               data-testid="library-collection-assets-upload-video"
               (click)="openUpload('video')"
             >
-              <ds-icon
-                name="film"
-                [size]="16"
-                data-testid="library-collection-assets-upload-video-icon"
-              />
+              <ds-icon name="film" data-testid="library-collection-assets-upload-video-icon" />
               {{ 'library.collection.uploadVideo' | t }}
             </button>
             <button
@@ -145,11 +129,7 @@
               data-testid="library-collection-assets-write-prompt"
               (click)="openUpload('prompt')"
             >
-              <ds-icon
-                name="pen"
-                [size]="16"
-                data-testid="library-collection-assets-write-prompt-icon"
-              />
+              <ds-icon name="pen" data-testid="library-collection-assets-write-prompt-icon" />
               {{ 'library.collection.writePrompt' | t }}
             </button>
           </div>
@@ -163,7 +143,7 @@
         <div class="empty" data-testid="library-collection-assets-empty">
           <div class="empty-inner" data-testid="library-collection-assets-empty-inner">
             <div class="illus" data-testid="library-collection-assets-empty-illustration"></div>
-            <h4 class="t-display-xs" data-testid="library-collection-assets-empty-title">
+            <h4 class="display-xs" data-testid="library-collection-assets-empty-title">
               {{
                 (total() === 0 && !hasActiveFilters()
                   ? 'library.collection.empty.title'
@@ -171,7 +151,10 @@
                 ) | t
               }}
             </h4>
-            <p class="t-sm t-mute" data-testid="library-collection-assets-empty-description">
+            <p
+              class="text-body-sm text-muted"
+              data-testid="library-collection-assets-empty-description"
+            >
               {{
                 (total() === 0 && !hasActiveFilters()
                   ? 'library.collection.empty.description'
@@ -195,10 +178,13 @@
           </div>
         </div>
       } @else if (library.viewMode() === 'grid') {
-        <div class="lb-grid" data-testid="library-collection-assets-grid">
+        <div
+          class="lb-grid grid content-start gap-lg p-lg"
+          data-testid="library-collection-assets-grid"
+        >
           @for (row of visible(); track row.ref.kind + row.ref.id) {
             <div
-              class="lb-card is-dblclick"
+              class="lb-card is-dblclick grid relative content-start gap-sm p-sm border-transparent rounded-md cursor-pointer select-none"
               [class.is-selected]="isSelected(row)"
               tabindex="0"
               [attr.title]="row.name"
@@ -228,30 +214,45 @@
                   data-testid="library-collection-assets-card-prompt"
                 />
               } @else if (row.voice; as voice) {
-                <div class="lb-media is-voice" data-testid="library-collection-assets-card-voice">
+                <div
+                  class="lb-media is-voice block relative overflow-hidden border-strong rounded-md"
+                  data-testid="library-collection-assets-card-voice"
+                >
                   <app-library-voice-avatar
                     [voice]="voice"
                     data-testid="library-collection-assets-card-voice-avatar"
                   />
                 </div>
               }
-              <div class="lb-card-b" data-testid="library-collection-assets-card-body">
-                <div class="lb-name" data-testid="library-collection-assets-card-name">
-                  <span class="lb-tic" data-testid="library-collection-assets-card-kind">
+              <div
+                class="grid gap-xxs px-xs min-w-0"
+                data-testid="library-collection-assets-card-body"
+              >
+                <div
+                  class="flex items-center gap-xs min-w-0 fs-md"
+                  data-testid="library-collection-assets-card-name"
+                >
+                  <span
+                    class="inline-flex items-center gap-sm"
+                    data-testid="library-collection-assets-card-kind"
+                  >
                     <ds-icon
                       [name]="typeIcon(row)"
-                      [size]="13"
+                      [size]="14"
                       data-testid="library-collection-assets-card-kind-icon"
                     />
                   </span>
                   <span
-                    class="t-ink lb-name-t"
+                    class="text-truncate text-ink"
                     data-testid="library-collection-assets-card-name-text"
                   >
                     {{ row.name }}
                   </span>
                 </div>
-                <div class="t-sm t-mute lb-sub" data-testid="library-collection-assets-card-meta">
+                <div
+                  class="text-body-sm text-truncate text-muted"
+                  data-testid="library-collection-assets-card-meta"
+                >
                   {{ meta(row) }} · {{ size(row) }}
                 </div>
               </div>
@@ -322,20 +323,23 @@
                       />
                     }
                     <div
-                      class="lb-rname"
+                      class="lb-rname min-w-0"
                       data-testid="library-collection-assets-table-name-content"
                     >
-                      <div class="t-ink" data-testid="library-collection-assets-table-name-text">
+                      <div class="text-ink" data-testid="library-collection-assets-table-name-text">
                         {{ row.name }}
                       </div>
-                      <div class="t-sm t-mute" data-testid="library-collection-assets-table-type">
+                      <div
+                        class="text-body-sm text-muted"
+                        data-testid="library-collection-assets-table-type"
+                      >
                         <span
                           class="type-tag"
                           data-testid="library-collection-assets-table-type-badge"
                         >
                           <ds-icon
                             [name]="typeIcon(row)"
-                            [size]="13"
+                            [size]="14"
                             data-testid="library-collection-assets-table-type-icon"
                           />
                           {{ typeKey(row) | t }}
@@ -344,7 +348,7 @@
                     </div>
                   </div>
                 </td>
-                <td class="mono t-mute" data-testid="library-collection-assets-table-spec">
+                <td class="text-caps text-muted" data-testid="library-collection-assets-table-spec">
                   {{ meta(row) }}
                 </td>
                 <td class="num" data-testid="library-collection-assets-table-size">
@@ -365,7 +369,7 @@
                   </span>
                 </td>
                 <td
-                  class="t-sm t-mute lb-cols"
+                  class="lb-cols text-body-sm text-truncate text-muted"
                   data-testid="library-collection-assets-table-collection"
                 >
                   {{ collectionName(row) }}

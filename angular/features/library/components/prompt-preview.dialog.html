@@ -7,8 +7,11 @@
   data-testid="library-prompt-preview-dialog-panel"
   (closed)="close()"
 >
-  <div class="lbp" data-testid="library-prompt-preview-content">
-    <div class="lbp-stage lbp-prompt" data-testid="library-prompt-preview-stage">
+  <div class="lbp grid items-start gap-xl" data-testid="library-prompt-preview-content">
+    <div
+      class="flex relative flex-col gap-sm min-h-0 min-w-0"
+      data-testid="library-prompt-preview-stage"
+    >
       <div class="row-actions" data-testid="library-prompt-preview-bar">
         <span class="spacer" data-testid="library-prompt-preview-spacer"></span>
         <ds-button size="small" data-testid="library-prompt-preview-copy" (pressed)="copy(item)">
@@ -17,12 +20,12 @@
         </ds-button>
       </div>
       <pre
-        class="lb-prompt"
+        class="lb-prompt overflow-auto m-0 bg-soft rounded-md text-code lh-relaxed"
         data-testid="library-prompt-preview-text"
-      >@for (segment of segments(item); track $index) { @if (segment.variable) { <mark class="lb-var" data-testid="library-prompt-preview-variable">{{ segment.text }}</mark> } @else { {{ segment.text }} } }</pre>
+      >@for (segment of segments(item); track $index) { @if (segment.variable) { <mark class="lb-var px-xxs rounded-sm text-primary" data-testid="library-prompt-preview-variable">{{ segment.text }}</mark> } @else { {{ segment.text }} } }</pre>
       <button
         type="button"
-        class="btn btn-icon lbp-nav is-prev"
+        class="btn btn-icon lbp-nav is-prev absolute"
         [attr.aria-label]="'library.preview.previous' | t"
         [disabled]="!hasPrevious()"
         data-testid="library-prompt-preview-previous"
@@ -32,7 +35,7 @@
       </button>
       <button
         type="button"
-        class="btn btn-icon lbp-nav is-next"
+        class="btn btn-icon lbp-nav is-next absolute"
         [attr.aria-label]="'library.preview.next' | t"
         [disabled]="!hasNext()"
         data-testid="library-prompt-preview-next"
@@ -41,10 +44,13 @@
         <ds-icon name="chev-r" [size]="14" data-testid="library-prompt-preview-next-icon" />
       </button>
     </div>
-    <aside class="lbp-side" data-testid="library-prompt-preview-side">
-      <dl class="kv" data-testid="library-prompt-preview-info">
+    <aside class="grid content-start gap-lg" data-testid="library-prompt-preview-side">
+      <dl
+        class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+        data-testid="library-prompt-preview-info"
+      >
         <dt data-testid="library-prompt-preview-code-label">{{ 'library.image.info.code' | t }}</dt>
-        <dd class="mono" data-testid="library-prompt-preview-code">{{ code(item) }}</dd>
+        <dd class="text-caps" data-testid="library-prompt-preview-code">{{ code(item) }}</dd>
         <dt data-testid="library-prompt-preview-kind-label">
           {{ 'library.prompt.field.kind' | t }}
         </dt>
@@ -68,7 +74,7 @@
         }
       </div>
       @if (item.collectionId !== null) {
-      <span class="tag lb-ctag" data-testid="library-prompt-preview-collection">
+      <span class="tag lb-ctag items-center" data-testid="library-prompt-preview-collection">
         {{ collection(item) }}
       </span>
       }

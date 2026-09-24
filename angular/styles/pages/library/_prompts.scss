@@ -12,8 +12,6 @@ app-library-prompts-panel {
 }
 .lb-media.is-prompt p {
   margin: 0;
-  font: 400 12.5px/17px var(--font);
-  color: var(--body);
   display: -webkit-box;
   -webkit-line-clamp: 6;
   -webkit-box-orient: vertical;
@@ -22,27 +20,12 @@ app-library-prompts-panel {
 }
 .lb-media.is-prompt .lb-ext {
   background: var(--canvas-soft);
-  color: var(--mute);
-}
-.lbp-prompt {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: var(--sp-sm);
 }
 .lb-prompt {
   height: 360px;
-  margin: 0;
   padding: var(--sp-md) 52px;
-  overflow: auto;
   white-space: pre-wrap;
-  font: 400 12.5px/20px var(--font-mono);
-  background: var(--canvas-soft);
-  border-radius: var(--r-md);
 }
 .lb-var {
-  padding: 0 2px;
-  color: var(--primary-text);
   background: color-mix(in srgb, var(--primary) 18%, transparent);
-  border-radius: 3px;
 }

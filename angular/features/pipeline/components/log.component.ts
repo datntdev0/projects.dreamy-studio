@@ -9,7 +9,7 @@ import { LanguageService } from '@shared/language/language.service';
 
 import { PipelineLogEntry } from '../pipeline.models';
 // prettier-ignore
-import { durationMs, formatClock, formatDuration, isActive, kindIcon, kindKey, kindSize, logOf, percentOf, PIPELINE_LOG_KEYS, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
+import { durationMs, formatClock, formatDuration, isActive, kindIcon, kindKey, logOf, percentOf, PIPELINE_LOG_KEYS, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 import { PipelineStrip } from './strip.component';
 
@@ -35,10 +35,6 @@ export class PipelineLog {
 
   stampOf(pipeline: PipelineSnapshot): string {
     return formatStamp(pipeline.startedAt ?? pipeline.createdAt);
-  }
-
-  sizeOf(pipeline: PipelineSnapshot): number {
-    return kindSize(pipeline.kind);
   }
 
   kindOf(pipeline: PipelineSnapshot): LanguageKey | null {

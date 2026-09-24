@@ -10,7 +10,7 @@
   @if (!anyReady()) {
   <app-library-voice-notice data-testid="library-voice-dialog-notice" />
   }
-  <div class="lb-vo-row" data-testid="library-voice-dialog-identity">
+  <div class="lb-vo-row grid gap-lg" data-testid="library-voice-dialog-identity">
     <div class="field" data-testid="library-voice-dialog-name-field">
       <label for="library-voice-dialog-name" data-testid="library-voice-dialog-name-label">
         {{ 'library.voice.field.name' | t }}
@@ -60,7 +60,7 @@
     </div>
   </div>
   @if (source() !== 'preset') {
-  <div class="lb-vo-row" data-testid="library-voice-dialog-traits">
+  <div class="lb-vo-row grid gap-lg" data-testid="library-voice-dialog-traits">
     <div class="field" data-testid="library-voice-dialog-language-field">
       <label for="library-voice-dialog-language" data-testid="library-voice-dialog-language-label">
         {{ 'library.voice.field.language' | t }}
@@ -110,7 +110,10 @@
   </div>
   @switch (source()) { @case ('preset') {
   <div class="field" data-testid="library-voice-dialog-preset-field">
-    <div class="lb-vo-pk-head" data-testid="library-voice-dialog-preset-head">
+    <div
+      class="flex flex-wrap items-center justify-between gap-sm"
+      data-testid="library-voice-dialog-preset-head"
+    >
       <label id="library-voice-dialog-preset-label" data-testid="library-voice-dialog-preset-label">
         {{ 'library.voice.dialog.preset' | t }}
       </label>
@@ -137,7 +140,7 @@
       (input)="onSearch($event)"
     />
     @switch (cloudSearch.state()) { @case ('searching') {
-    <p class="t-sm t-mute" role="status" data-testid="library-voice-dialog-search-busy">
+    <p class="text-body-sm text-muted" role="status" data-testid="library-voice-dialog-search-busy">
       {{ 'library.voice.dialog.search.busy' | t }}
     </p>
     } @case ('error') {
@@ -146,21 +149,21 @@
     </span>
     } } } @if (presets().length) {
     <div
-      class="lb-vo-pk"
+      class="lb-vo-pk grid gap-sm overflow-y-auto p-xs"
       role="radiogroup"
       aria-labelledby="library-voice-dialog-preset-label"
       data-testid="library-voice-dialog-preset"
     >
       @for (item of visiblePresets(); track item.id) {
       <div
-        class="lb-vo-pk-item"
+        class="lb-vo-pk-item flex items-center gap-sm p-sm min-w-0 bg-card border rounded-md"
         [class.is-on]="preset() === item.id"
         [class.is-playing]="isSamplePlaying(item)"
         data-testid="library-voice-dialog-preset-option"
       >
         <button
           type="button"
-          class="lb-pbtn"
+          class="lb-pbtn grid place-center size-28 bg-primary border-0 rounded-full cursor-pointer"
           [attr.aria-label]="sampleLabel(item)"
           [attr.aria-pressed]="isSamplePlaying(item)"
           data-testid="library-voice-dialog-preset-play"
@@ -175,23 +178,29 @@
         </button>
         <button
           type="button"
-          class="lb-vo-pk-pick"
+          class="lb-vo-pk-pick grid flex-1 gap-xxs p-0 min-w-0 bg-none border-0 cursor-pointer"
           role="radio"
           [attr.aria-checked]="preset() === item.id"
           [attr.data-value]="item.id"
           data-testid="library-voice-dialog-preset-pick"
           (click)="selectPreset(item.id)"
         >
-          <span class="lb-vo-pk-name" data-testid="library-voice-dialog-preset-name">
+          <span
+            class="text-body-sm fw-semibold text-truncate text-ink"
+            data-testid="library-voice-dialog-preset-name"
+          >
             {{ item.name }}
           </span>
-          <span class="lb-vo-pk-meta" data-testid="library-voice-dialog-preset-meta">
+          <span
+            class="text-caption text-truncate text-muted"
+            data-testid="library-voice-dialog-preset-meta"
+          >
             {{ presetMeta(item) }}
           </span>
         </button>
         @if (preset() === item.id) {
         <ds-icon
-          class="lb-vo-pk-check"
+          class="lb-vo-pk-check flex-none"
           name="check"
           [size]="14"
           data-testid="library-voice-dialog-preset-check"
@@ -201,7 +210,7 @@
       }
     </div>
     } @else {
-    <p class="t-sm t-mute" data-testid="library-voice-dialog-preset-empty">
+    <p class="text-body-sm text-muted" data-testid="library-voice-dialog-preset-empty">
       {{ (searchable() ? 'library.voice.dialog.search.empty' : 'library.voice.dialog.noPresets') | t
       }}
     </p>
@@ -249,15 +258,21 @@
       {{ 'library.voice.dialog.soundEmpty' | t }}
     </span>
     } } @case ('upload') {
-    <div class="lb-vo-ref" data-testid="library-voice-dialog-upload">
+    <div class="flex flex-wrap items-center gap-md" data-testid="library-voice-dialog-upload">
       @if (referenceFile(); as file) {
-      <span class="lb-vo-file" data-testid="library-voice-dialog-file">
-        <ds-icon name="music" [size]="16" data-testid="library-voice-dialog-file-icon" />
-        <span class="t-ink lb-vo-file-name" data-testid="library-voice-dialog-file-name">
+      <span
+        class="lb-vo-file inline-flex flex-1 items-center gap-sm min-w-0 text-muted"
+        data-testid="library-voice-dialog-file"
+      >
+        <ds-icon name="music" data-testid="library-voice-dialog-file-icon" />
+        <span class="min-w-0 text-truncate text-ink" data-testid="library-voice-dialog-file-name">
           {{ file.name }}
         </span>
         @if (file.size !== null) {
-        <span class="mono t-sm t-mute" data-testid="library-voice-dialog-file-size">
+        <span
+          class="text-caps text-body-sm text-muted"
+          data-testid="library-voice-dialog-file-size"
+        >
           {{ sizeText(file.size) }}
         </span>
         }
@@ -271,40 +286,50 @@
       </ds-button>
       } @else {
       <ds-button data-testid="library-voice-dialog-file-choose" (pressed)="pickFile()">
-        <ds-icon name="upload" [size]="16" data-testid="library-voice-dialog-file-choose-icon" />
+        <ds-icon name="upload" data-testid="library-voice-dialog-file-choose-icon" />
         {{ 'library.voice.dialog.file.choose' | t }}
       </ds-button>
       }
     </div>
     } @case ('record') {
-    <div class="lb-vo-ref lb-vo-rec" data-testid="library-voice-dialog-recorder">
+    <div
+      class="lb-vo-rec flex flex-wrap items-center gap-md"
+      data-testid="library-voice-dialog-recorder"
+    >
       @switch (recorder.state()) { @case ('idle') {
       <ds-button data-testid="library-voice-dialog-record-start" (pressed)="startRecording()">
-        <ds-icon name="mic" [size]="16" data-testid="library-voice-dialog-record-start-icon" />
+        <ds-icon name="mic" data-testid="library-voice-dialog-record-start-icon" />
         {{ 'library.voice.dialog.record.start' | t }}
       </ds-button>
       } @case ('recording') {
-      <span class="lb-vo-rec-live" role="status" data-testid="library-voice-dialog-record-live">
+      <span
+        class="inline-flex items-center gap-sm"
+        role="status"
+        data-testid="library-voice-dialog-record-live"
+      >
         <span
-          class="lb-vo-rec-dot"
+          class="lb-vo-rec-dot rounded-full"
           aria-hidden="true"
           data-testid="library-voice-dialog-record-dot"
         ></span>
-        <span class="mono" data-testid="library-voice-dialog-record-elapsed">
+        <span class="text-caps" data-testid="library-voice-dialog-record-elapsed">
           {{ elapsedText() }}
         </span>
-        <span class="t-sm t-mute mono" data-testid="library-voice-dialog-record-limit">
+        <span
+          class="text-body-sm text-muted text-caps"
+          data-testid="library-voice-dialog-record-limit"
+        >
           / {{ recordingLimit }}
         </span>
       </span>
       <ds-button data-testid="library-voice-dialog-record-stop" (pressed)="stopRecording()">
-        <ds-icon name="stop" [size]="16" data-testid="library-voice-dialog-record-stop-icon" />
+        <ds-icon name="stop" data-testid="library-voice-dialog-record-stop-icon" />
         {{ 'library.voice.dialog.record.stop' | t }}
       </ds-button>
       } @case ('recorded') {
       <button
         type="button"
-        class="lb-pbtn"
+        class="lb-pbtn grid place-center size-28 bg-primary border-0 rounded-full cursor-pointer"
         [attr.aria-label]="(recorder.playing() ? 'library.voice.dialog.record.stopPlayback' : 'library.voice.dialog.record.play') | t"
         data-testid="library-voice-dialog-record-play"
         (click)="togglePlayback()"
@@ -316,7 +341,10 @@
           data-testid="library-voice-dialog-record-play-icon"
         />
       </button>
-      <span class="mono t-sm t-mute" data-testid="library-voice-dialog-record-duration">
+      <span
+        class="text-caps text-body-sm text-muted"
+        data-testid="library-voice-dialog-record-duration"
+      >
         {{ elapsedText() }}
       </span>
       <ds-button

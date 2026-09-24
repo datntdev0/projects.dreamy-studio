@@ -3,20 +3,20 @@
     <div class="illus"></div>
     @switch (variant()) {
       @case ('blank') {
-        <h3 class="t-display-xs">{{ 'audiobook.editor.empty.blank.title' | t }}</h3>
-        <p class="t-sm t-mute">{{ 'audiobook.editor.empty.blank.text' | t }}</p>
+        <h3 class="display-xs">{{ 'audiobook.editor.empty.blank.title' | t }}</h3>
+        <p class="text-body-sm text-muted">{{ 'audiobook.editor.empty.blank.text' | t }}</p>
       }
       @case ('meta') {
-        <h3 class="t-display-xs">
+        <h3 class="display-xs">
           {{ 'scripting.editor.empty.meta.title' | t: { unit: unitLower() } }}
         </h3>
-        <p class="t-sm t-mute">
+        <p class="text-body-sm text-muted">
           {{ 'audiobook.editor.empty.meta.text' | t: { unit: unit(), state: (stateKey() | t) } }}
         </p>
       }
       @default {
-        <h3 class="t-display-xs">{{ 'scripting.editor.empty.title' | t: { unit: unit() } }}</h3>
-        <p class="t-sm t-mute">{{ 'audiobook.editor.empty.script.text' | t }}</p>
+        <h3 class="display-xs">{{ 'scripting.editor.empty.title' | t: { unit: unit() } }}</h3>
+        <p class="text-body-sm text-muted">{{ 'audiobook.editor.empty.script.text' | t }}</p>
         <div class="empty-act">
           <button
             type="button"
@@ -24,7 +24,7 @@
             data-testid="ab-empty-script-btn"
             (click)="openScripting()"
           >
-            <ds-icon name="pen" [size]="16" />
+            <ds-icon name="pen" />
             {{ 'audiobook.editor.ban.openScript' | t }}
           </button>
         </div>

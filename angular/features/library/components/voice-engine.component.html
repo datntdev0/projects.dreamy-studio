@@ -1,9 +1,11 @@
 <span
-  class="lb-vo-eng"
+  class="lb-vo-eng inline-flex items-center gap-xs py-xxs px-sm max-w-full bg-soft border-strong rounded-full text-caption text-body"
   [class.is-off]="!ready()"
   [attr.title]="ready() ? null : ('library.voice.engine.notReady' | t)"
   data-testid="library-voice-engine-pill"
 >
   <ds-icon [name]="icon()" [size]="12" data-testid="library-voice-engine-icon" />
-  <span class="lb-vo-eng-t" data-testid="library-voice-engine-name">{{ name() }}</span>
+  <span class="min-w-0 text-truncate" data-testid="library-voice-engine-name">
+    {{ name() }}
+  </span>
 </span>

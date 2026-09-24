@@ -7,7 +7,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 // prettier-ignore
-import { durationMs, elapsedMs, etaMs, firstError, formatDuration, isActive, kindIcon, kindKey, kindSize, percentOf, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS, queuedCount, runningTasks } from '../pipeline.rules';
+import { durationMs, elapsedMs, etaMs, firstError, formatDuration, isActive, kindIcon, kindKey, percentOf, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS, queuedCount, runningTasks } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 import { PipelineStrip } from './strip.component';
 
@@ -44,7 +44,6 @@ export class PipelineItem {
   readonly novel = computed(this.buildNovel.bind(this));
   readonly icon = computed(this.buildIcon.bind(this));
   readonly kind = computed(this.buildKind.bind(this));
-  readonly iconSize = computed(this.buildIconSize.bind(this));
   readonly badge = computed(this.buildBadge.bind(this));
   readonly statusKey = computed(this.buildStatusKey.bind(this));
 
@@ -108,10 +107,6 @@ export class PipelineItem {
 
   private buildKind(): LanguageKey | null {
     return kindKey(this.pipeline().kind);
-  }
-
-  private buildIconSize(): number {
-    return kindSize(this.pipeline().kind);
   }
 
   private buildBadge(): string {

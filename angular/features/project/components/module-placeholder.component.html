@@ -1,14 +1,21 @@
 <div class="nv-scroll" data-testid="project-module-placeholder">
-  <div class="cs" [attr.data-module-id]="moduleId()" data-testid="project-module-placeholder-body">
-    <div class="cs-ico" data-testid="project-module-placeholder-icon">
-      <ds-icon [name]="module().icon" [size]="26" />
+  <div
+    class="cs grid justify-items-start gap-lg mx-auto pt-3xl px-xl pb-2xl"
+    [attr.data-module-id]="moduleId()"
+    data-testid="project-module-placeholder-body"
+  >
+    <div
+      class="cs-ico grid place-center size-56 bg-primary-soft rounded-md text-primary"
+      data-testid="project-module-placeholder-icon"
+    >
+      <ds-icon [name]="module().icon" [size]="28" />
     </div>
     <div>
       <span class="eyebrow" data-testid="project-module-placeholder-cap">
         {{ 'project.cap' | t }}
       </span>
-      <div class="cs-title">
-        <h1 class="t-display-md" data-testid="project-module-placeholder-title">
+      <div class="flex flex-wrap items-center gap-md">
+        <h1 class="display-md" data-testid="project-module-placeholder-title">
           {{ module().labelKey | t }}
         </h1>
         @if (!module().implemented) {
@@ -20,10 +27,15 @@
     </div>
     <p data-testid="project-module-placeholder-blurb">{{ module().blurbKey | t }}</p>
     @if (project(); as project) {
-      <div class="pj-ctx" data-testid="project-module-placeholder-context">
+      <div
+        class="pj-ctx grid gap-xxs py-md px-lg w-full bg-soft rounded-sm"
+        data-testid="project-module-placeholder-context"
+      >
         <span class="eyebrow">{{ 'project.module.context' | t }}</span>
-        <div class="t-ink" data-testid="project-module-placeholder-project">{{ project.name }}</div>
-        <div class="t-sm t-mute" data-testid="project-module-placeholder-note">
+        <div class="text-ink" data-testid="project-module-placeholder-project">
+          {{ project.name }}
+        </div>
+        <div class="text-body-sm text-muted" data-testid="project-module-placeholder-note">
           {{ state().note || (stateKey() | t) }}
         </div>
       </div>

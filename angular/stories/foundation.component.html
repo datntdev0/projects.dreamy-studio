@@ -30,20 +30,62 @@
   </defs>
 </svg>
 
-<div class="page" data-testid="foundation">
-  <aside class="side">
-    <div class="brand">
+<div class="page grid gap-lg" data-testid="foundation">
+  <aside class="side flex top-0 flex-col gap-lg overflow-auto py-xl px-lg bg-card border-r">
+    <div class="brand flex items-center gap-md fw-medium text-ink">
       <img src="assets/dreamy-studio-mark.svg" alt="" />
       Design system
     </div>
     <nav aria-label="Sections">
-      <button type="button" (click)="scrollToSection('overview')">Overview</button>
-      <button type="button" (click)="scrollToSection('colors')">Colors</button>
-      <button type="button" (click)="scrollToSection('typography')">Typography</button>
-      <button type="button" (click)="scrollToSection('layout')">Layout &amp; spacing</button>
-      <button type="button" (click)="scrollToSection('shapes')">Shapes</button>
-      <button type="button" (click)="scrollToSection('elevation')">Elevation</button>
-      <button type="button" (click)="scrollToSection('dos')">Do's and Don'ts</button>
+      <button
+        type="button"
+        class="text-body-sm font-sans text-body text-start"
+        (click)="scrollToSection('overview')"
+      >
+        Overview
+      </button>
+      <button
+        type="button"
+        class="text-body-sm font-sans text-body text-start"
+        (click)="scrollToSection('colors')"
+      >
+        Colors
+      </button>
+      <button
+        type="button"
+        class="text-body-sm font-sans text-body text-start"
+        (click)="scrollToSection('typography')"
+      >
+        Typography
+      </button>
+      <button
+        type="button"
+        class="text-body-sm font-sans text-body text-start"
+        (click)="scrollToSection('layout')"
+      >
+        Layout &amp; spacing
+      </button>
+      <button
+        type="button"
+        class="text-body-sm font-sans text-body text-start"
+        (click)="scrollToSection('shapes')"
+      >
+        Shapes
+      </button>
+      <button
+        type="button"
+        class="text-body-sm font-sans text-body text-start"
+        (click)="scrollToSection('elevation')"
+      >
+        Elevation
+      </button>
+      <button
+        type="button"
+        class="text-body-sm font-sans text-body text-start"
+        (click)="scrollToSection('dos')"
+      >
+        Do's and Don'ts
+      </button>
     </nav>
     <span class="spacer"></span>
   </aside>
@@ -51,8 +93,8 @@
   <main>
     <section id="overview" style="padding-top: 0">
       <span class="eyebrow">Dreamy Studio</span>
-      <h1 class="t-display-lg" style="margin: var(--sp-sm) 0 var(--sp-lg)">Design system</h1>
-      <p class="lead" style="color: var(--body)">
+      <h1 class="display-lg" style="margin: var(--sp-sm) 0 var(--sp-lg)">Design system</h1>
+      <p class="lead text-body" style="color: var(--body)">
         Dreamy Studio là một studio desktop chạy trên máy cá nhân, nơi một người sáng tạo biến ý
         tưởng thành hình ảnh, audiobook và video với sự hỗ trợ của AI. Giao diện giữ yên tĩnh và
         không chen vào việc của người dùng: nền phẳng, viền hairline, nút outline, và chính tác phẩm
@@ -66,38 +108,38 @@
         là tiếng nói phụ: hoạt động đang diễn ra (đang tạo, tác vụ nền), điểm nhấn và những khoảnh
         khắc "mới". Cam được dùng dè dặt để luôn mang ý nghĩa.
       </p>
-      <div class="grid g3">
+      <div class="g3 grid gap-lg">
         <div class="card">
-          <div class="cap">Typefaces</div>
-          <div class="t-ink">Geist + Geist Mono</div>
-          <div class="t-sm t-mute">
+          <div class="mb-sm text-caps-sm text-muted">Typefaces</div>
+          <div class="text-ink">Geist + Geist Mono</div>
+          <div class="text-body-sm text-muted">
             Geist sentence-case cho nội dung. Geist Mono UPPERCASE cho nhãn kỹ thuật.
           </div>
         </div>
         <div class="card">
-          <div class="cap">Themes</div>
-          <div class="t-ink">Dark (mặc định) + Light</div>
-          <div class="t-sm t-mute">
+          <div class="mb-sm text-caps-sm text-muted">Themes</div>
+          <div class="text-ink">Dark (mặc định) + Light</div>
+          <div class="text-body-sm text-muted">
             Cùng bộ token ngữ nghĩa, đổi bằng
-            <code>data-theme</code>
+            <code class="text-code text-primary">data-theme</code>
             trên root.
           </div>
         </div>
         <div class="card">
-          <div class="cap">Density</div>
-          <div class="t-ink">Dày, radius nhỏ</div>
-          <div class="t-sm t-mute">
+          <div class="mb-sm text-caps-sm text-muted">Density</div>
+          <div class="text-ink">Dày, radius nhỏ</div>
+          <div class="text-body-sm text-muted">
             Control cao 28 / 24 px; radius 2 / 3 / 4 / 6 px. Ưu tiên desktop, chuột.
           </div>
         </div>
       </div>
-      <h3>Đặc điểm chính</h3>
+      <h3 class="fs-lg">Đặc điểm chính</h3>
       <ul
         style="color: var(--body); display: grid; gap: var(--sp-sm); padding-left: 18px; margin: 0"
       >
         <li>
           Bề mặt phẳng (
-          <code>--canvas</code>
+          <code class="text-code text-primary">--canvas</code>
           ) với viền hairline thay vì bóng đổ; nội dung người dùng tạo ra màu sắc.
         </li>
         <li>
@@ -106,11 +148,11 @@
         </li>
         <li>
           Nút, input, chip dùng
-          <code>--r-sm</code>
+          <code class="text-code text-primary">--r-sm</code>
           (3 px); card và panel dùng
-          <code>--r-md</code>
+          <code class="text-code text-primary">--r-md</code>
           (4 px); modal dùng
-          <code>--r-lg</code>
+          <code class="text-code text-primary">--r-lg</code>
           (6 px).
         </li>
         <li>
@@ -124,31 +166,31 @@
       </ul>
     </section>
     <section id="colors">
-      <h2>Colors</h2>
-      <p class="lead">
+      <h2 class="display-sm">Colors</h2>
+      <p class="lead text-body">
         Mọi màu là token ngữ nghĩa có giá trị dark và light. Theme đặt trên phần tử root bằng
-        <code>data-theme="dark" | "light"</code>
+        <code class="text-code text-primary">data-theme="dark" | "light"</code>
         . Ô màu bên dưới hiển thị theme đang chọn.
       </p>
 
-      <h3>Brand</h3>
-      <table class="spec" id="t-brand">
+      <h3 class="fs-lg">Brand</h3>
+      <table class="spec fs-md" id="t-brand">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Dark</th>
-            <th>Light</th>
-            <th>Dùng cho</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Token</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dark</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Light</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dùng cho</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>
               <span class="sw" style="background: var(--primary)"></span>
-              <code>--primary</code>
+              <code class="text-code text-primary">--primary</code>
             </td>
-            <td class="val">#7c3aed</td>
-            <td class="val">#7c3aed</td>
+            <td class="text-code text-muted">#7c3aed</td>
+            <td class="text-code text-muted">#7c3aed</td>
             <td>
               Dusk Purple. Nền nút primary, chỉ báo nav đang chọn, selection, focus ring, toggle
               bật.
@@ -157,408 +199,505 @@
           <tr>
             <td>
               <span class="sw" style="background: var(--primary-hover)"></span>
-              <code>--primary-hover</code>
+              <code class="text-code text-primary">--primary-hover</code>
             </td>
-            <td class="val">#8b5cf6</td>
-            <td class="val">#6d28d9</td>
+            <td class="text-code text-muted">#8b5cf6</td>
+            <td class="text-code text-muted">#6d28d9</td>
             <td>Hover / pressed của nền primary.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--on-primary)"></span>
-              <code>--on-primary</code>
+              <code class="text-code text-primary">--on-primary</code>
             </td>
-            <td class="val">#ffffff</td>
-            <td class="val">#ffffff</td>
+            <td class="text-code text-muted">#ffffff</td>
+            <td class="text-code text-muted">#ffffff</td>
             <td>Chữ / icon trên nền primary.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--primary-text)"></span>
-              <code>--primary-text</code>
+              <code class="text-code text-primary">--primary-text</code>
             </td>
-            <td class="val">#c4b5fd</td>
-            <td class="val">#6d28d9</td>
+            <td class="text-code text-muted">#c4b5fd</td>
+            <td class="text-code text-muted">#6d28d9</td>
             <td>Tím dùng làm chữ / icon trên canvas (link, nhãn nav đang chọn).</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--primary-soft)"></span>
-              <code>--primary-soft</code>
+              <code class="text-code text-primary">--primary-soft</code>
             </td>
-            <td class="val">rgba(124,58,237,0.18)</td>
-            <td class="val">rgba(124,58,237,0.10)</td>
+            <td class="text-code text-muted">rgba(124,58,237,0.18)</td>
+            <td class="text-code text-muted">rgba(124,58,237,0.10)</td>
             <td>Nền nhạt: dòng đang chọn, nav item active, card đang chọn.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--secondary)"></span>
-              <code>--secondary</code>
+              <code class="text-code text-primary">--secondary</code>
             </td>
-            <td class="val">#ff7a17</td>
-            <td class="val">#ff7a17</td>
+            <td class="text-code text-muted">#ff7a17</td>
+            <td class="text-code text-muted">#ff7a17</td>
             <td>Sunset Orange. Chỉ báo job đang chạy, progress fill, badge nhấn.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--secondary-hover)"></span>
-              <code>--secondary-hover</code>
+              <code class="text-code text-primary">--secondary-hover</code>
             </td>
-            <td class="val">#ff9442</td>
-            <td class="val">#ea6a0a</td>
+            <td class="text-code text-muted">#ff9442</td>
+            <td class="text-code text-muted">#ea6a0a</td>
             <td>Hover của nền secondary.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--on-secondary)"></span>
-              <code>--on-secondary</code>
+              <code class="text-code text-primary">--on-secondary</code>
             </td>
-            <td class="val">#0a0a0a</td>
-            <td class="val">#0a0a0a</td>
+            <td class="text-code text-muted">#0a0a0a</td>
+            <td class="text-code text-muted">#0a0a0a</td>
             <td>Chữ / icon trên nền secondary.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--secondary-text)"></span>
-              <code>--secondary-text</code>
+              <code class="text-code text-primary">--secondary-text</code>
             </td>
-            <td class="val">#ffc285</td>
-            <td class="val">#c2410c</td>
+            <td class="text-code text-muted">#ffc285</td>
+            <td class="text-code text-muted">#c2410c</td>
             <td>Cam dùng làm chữ / icon trên canvas.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--secondary-soft)"></span>
-              <code>--secondary-soft</code>
+              <code class="text-code text-primary">--secondary-soft</code>
             </td>
-            <td class="val">rgba(255,122,23,0.16)</td>
-            <td class="val">rgba(255,122,23,0.12)</td>
+            <td class="text-code text-muted">rgba(255,122,23,0.16)</td>
+            <td class="text-code text-muted">rgba(255,122,23,0.12)</td>
             <td>Nền nhạt cho mục đang chạy / được làm nổi bật.</td>
           </tr>
         </tbody>
       </table>
 
-      <h3>Surface</h3>
-      <table class="spec">
+      <h3 class="fs-lg">Surface</h3>
+      <table class="spec fs-md">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Dark</th>
-            <th>Light</th>
-            <th>Dùng cho</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Token</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dark</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Light</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dùng cho</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>
               <span class="sw" style="background: var(--canvas)"></span>
-              <code>--canvas</code>
+              <code class="text-code text-primary">--canvas</code>
             </td>
-            <td class="val">#0a0a0a</td>
-            <td class="val">#fafaf7</td>
+            <td class="text-code text-muted">#0a0a0a</td>
+            <td class="text-code text-muted">#fafaf7</td>
             <td>Nền trang / cửa sổ.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--canvas-soft)"></span>
-              <code>--canvas-soft</code>
+              <code class="text-code text-primary">--canvas-soft</code>
             </td>
-            <td class="val">#1a1c20</td>
-            <td class="val">#f1f0ec</td>
+            <td class="text-code text-muted">#1a1c20</td>
+            <td class="text-code text-muted">#f1f0ec</td>
             <td>Nav item hover, nền input, tooltip.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--canvas-card)"></span>
-              <code>--canvas-card</code>
+              <code class="text-code text-primary">--canvas-card</code>
             </td>
-            <td class="val">#151517</td>
-            <td class="val">#ffffff</td>
+            <td class="text-code text-muted">#151517</td>
+            <td class="text-code text-muted">#ffffff</td>
             <td>Card, panel, sidebar, modal.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--canvas-mid)"></span>
-              <code>--canvas-mid</code>
+              <code class="text-code text-primary">--canvas-mid</code>
             </td>
-            <td class="val">#363a3f</td>
-            <td class="val">#e4e3de</td>
+            <td class="text-code text-muted">#363a3f</td>
+            <td class="text-code text-muted">#e4e3de</td>
             <td>Bề mặt lồng nhau, placeholder ảnh, thumb scrollbar, track progress.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--hairline)"></span>
-              <code>--hairline</code>
+              <code class="text-code text-primary">--hairline</code>
             </td>
-            <td class="val">#212327</td>
-            <td class="val">#e6e5e0</td>
+            <td class="text-code text-muted">#212327</td>
+            <td class="text-code text-muted">#e6e5e0</td>
             <td>Đường kẻ 1 px và viền card.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--hairline-strong)"></span>
-              <code>--hairline-strong</code>
+              <code class="text-code text-primary">--hairline-strong</code>
             </td>
-            <td class="val">rgba(255,255,255,0.25)</td>
-            <td class="val">rgba(10,10,10,0.20)</td>
+            <td class="text-code text-muted">rgba(255,255,255,0.25)</td>
+            <td class="text-code text-muted">rgba(10,10,10,0.20)</td>
             <td>Viền nút outline, viền input.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--scrim)"></span>
-              <code>--scrim</code>
+              <code class="text-code text-primary">--scrim</code>
             </td>
-            <td class="val">rgba(0,0,0,0.60)</td>
-            <td class="val">rgba(10,10,10,0.35)</td>
+            <td class="text-code text-muted">rgba(0,0,0,0.60)</td>
+            <td class="text-code text-muted">rgba(10,10,10,0.35)</td>
             <td>Lớp phủ phía sau modal.</td>
           </tr>
         </tbody>
       </table>
 
-      <h3>Text</h3>
-      <table class="spec">
+      <h3 class="fs-lg">Text</h3>
+      <table class="spec fs-md">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Dark</th>
-            <th>Light</th>
-            <th>Dùng cho</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Token</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dark</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Light</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dùng cho</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>
               <span class="sw" style="background: var(--ink)"></span>
-              <code>--ink</code>
+              <code class="text-code text-primary">--ink</code>
             </td>
-            <td class="val">#ffffff</td>
-            <td class="val">#0a0a0a</td>
+            <td class="text-code text-muted">#ffffff</td>
+            <td class="text-code text-muted">#0a0a0a</td>
             <td>Tiêu đề và chữ chính.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--body)"></span>
-              <code>--body</code>
+              <code class="text-code text-primary">--body</code>
             </td>
-            <td class="val">#dadbdf</td>
-            <td class="val">#3a3d42</td>
+            <td class="text-code text-muted">#dadbdf</td>
+            <td class="text-code text-muted">#3a3d42</td>
             <td>Nội dung.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--mute)"></span>
-              <code>--mute</code>
+              <code class="text-code text-primary">--mute</code>
             </td>
-            <td class="val">#7d8187</td>
-            <td class="val">#6b6f75</td>
+            <td class="text-code text-muted">#7d8187</td>
+            <td class="text-code text-muted">#6b6f75</td>
             <td>Chú thích, metadata, placeholder.</td>
           </tr>
         </tbody>
       </table>
 
-      <h3>Semantic</h3>
-      <table class="spec">
+      <h3 class="fs-lg">Semantic</h3>
+      <table class="spec fs-md">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Dark</th>
-            <th>Light</th>
-            <th>Dùng cho</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Token</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dark</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Light</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dùng cho</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>
               <span class="sw" style="background: var(--success)"></span>
-              <code>--success</code>
+              <code class="text-code text-primary">--success</code>
             </td>
-            <td class="val">#4ade80</td>
-            <td class="val">#15803d</td>
+            <td class="text-code text-muted">#4ade80</td>
+            <td class="text-code text-muted">#15803d</td>
             <td>Job hoàn tất, kênh đã kết nối, đã lưu.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--warning)"></span>
-              <code>--warning</code>
+              <code class="text-code text-primary">--warning</code>
             </td>
-            <td class="val">#fbbf24</td>
-            <td class="val">#b45309</td>
+            <td class="text-code text-muted">#fbbf24</td>
+            <td class="text-code text-muted">#b45309</td>
             <td>Cần chú ý: thiếu model, token sắp hết hạn.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--danger)"></span>
-              <code>--danger</code>
+              <code class="text-code text-primary">--danger</code>
             </td>
-            <td class="val">#f87171</td>
-            <td class="val">#dc2626</td>
+            <td class="text-code text-muted">#f87171</td>
+            <td class="text-code text-muted">#dc2626</td>
             <td>Job lỗi, thao tác hủy diệt, lỗi validate.</td>
           </tr>
           <tr>
             <td>
               <span class="sw" style="background: var(--info)"></span>
-              <code>--info</code>
+              <code class="text-code text-primary">--info</code>
             </td>
-            <td class="val">#a0c3ec</td>
-            <td class="val">#2f6aa8</td>
+            <td class="text-code text-muted">#a0c3ec</td>
+            <td class="text-code text-muted">#2f6aa8</td>
             <td>Thông tin trung tính, gợi ý.</td>
           </tr>
         </tbody>
       </table>
-      <p class="t-sm t-mute" style="margin-top: var(--sp-md)">
+      <p class="text-body-sm text-muted" style="margin-top: var(--sp-md)">
         Mỗi màu ngữ nghĩa có biến thể
-        <code>-soft</code>
+        <code class="text-code text-primary">-soft</code>
         (alpha 16 % ở dark, 10 % ở light) cho nền nhạt.
       </p>
 
-      <h3>Illustration accents</h3>
-      <p class="t-sm t-mute" style="margin-bottom: var(--sp-md)">
+      <h3 class="fs-lg">Illustration accents</h3>
+      <p class="text-body-sm text-muted" style="margin-bottom: var(--sp-md)">
         Chỉ dùng cho minh họa, empty state, hình nền splash. Không bao giờ dùng cho control.
       </p>
-      <div class="accents">
+      <div class="accents flex flex-wrap gap-md">
         <div>
           <i style="background: var(--acc-twilight)"></i>
-          <span class="t-sm t-ink">Twilight</span>
+          <span class="text-body-sm text-ink">Twilight</span>
           <br />
-          <span class="val">#c4b5fd</span>
+          <span class="text-code text-muted">#c4b5fd</span>
         </div>
         <div>
           <i style="background: var(--acc-sunset)"></i>
-          <span class="t-sm t-ink">Sunset Soft</span>
+          <span class="text-body-sm text-ink">Sunset Soft</span>
           <br />
-          <span class="val">#ffc285</span>
+          <span class="text-code text-muted">#ffc285</span>
         </div>
         <div>
           <i style="background: var(--acc-breeze)"></i>
-          <span class="t-sm t-ink">Breeze Blue</span>
+          <span class="text-body-sm text-ink">Breeze Blue</span>
           <br />
-          <span class="val">#a0c3ec</span>
+          <span class="text-code text-muted">#a0c3ec</span>
         </div>
         <div>
           <i style="background: var(--acc-midnight)"></i>
-          <span class="t-sm t-ink">Midnight</span>
+          <span class="text-body-sm text-ink">Midnight</span>
           <br />
-          <span class="val">#0d1726</span>
+          <span class="text-code text-muted">#0d1726</span>
         </div>
       </div>
 
-      <h3>Ghi chú tương phản</h3>
+      <h3 class="fs-lg">Ghi chú tương phản</h3>
       <ul
         style="color: var(--body); display: grid; gap: var(--sp-sm); padding-left: 18px; margin: 0"
       >
         <li>
           Chữ trắng trên
-          <code>--primary</code>
+          <code class="text-code text-primary">--primary</code>
           khoảng 5.7 : 1, an toàn cho nhãn nút ở cả hai theme.
         </li>
         <li>
-          <code>--primary</code>
+          <code class="text-code text-primary">--primary</code>
           làm chữ trên canvas tối chỉ khoảng 3.5 : 1, nên theme dark dùng
-          <code>--primary-text</code>
+          <code class="text-code text-primary">--primary-text</code>
           (#c4b5fd) cho chữ tím.
         </li>
         <li>
-          <code>--secondary</code>
+          <code class="text-code text-primary">--secondary</code>
           làm chữ trên canvas sáng chỉ khoảng 2.6 : 1, nên theme light dùng
-          <code>--secondary-text</code>
+          <code class="text-code text-primary">--secondary-text</code>
           (#c2410c).
         </li>
         <li>
-          <code>--mute</code>
+          <code class="text-code text-primary">--mute</code>
           giữ tối thiểu 4.5 : 1 trên
-          <code>--canvas</code>
+          <code class="text-code text-primary">--canvas</code>
           ở cả hai theme.
         </li>
       </ul>
     </section>
     <section id="typography">
-      <h2>Typography</h2>
-      <p class="lead">
+      <h2 class="display-sm">Typography</h2>
+      <p class="lead text-body">
         Hai typeface:
-        <strong style="color: var(--ink); font-weight: 500">Geist</strong>
+        <strong class="text-ink fw-medium">Geist</strong>
         (dự phòng Inter, system-ui) cho tiêu đề, nội dung, nút, điều hướng;
-        <strong style="color: var(--ink); font-weight: 500">Geist Mono</strong>
+        <strong class="text-ink fw-medium">Geist Mono</strong>
         (dự phòng JetBrains Mono, ui-monospace) cho eyebrow, nhãn, ID, bộ đếm, thời gian, tiến độ
         job.
       </p>
       <div class="ladder">
         <div>
           <div class="meta">
-            <code>display-lg</code>
-            <div class="val">48 / 52 · 400 · -1.2px</div>
-            <div class="t-sm t-mute">Hero (splash).</div>
+            <code class="text-code text-primary">.display-lg</code>
+            <div class="text-code text-muted">48 / 52 · 400 · -1.2px</div>
+            <div class="text-body-sm text-muted">Hero (splash).</div>
           </div>
-          <div class="t-display-lg t-ink">Dreamy Studio</div>
+          <div class="display-lg text-ink">Dreamy Studio</div>
         </div>
         <div>
           <div class="meta">
-            <code>display-md</code>
-            <div class="val">32 / 36 · 400 · -0.6px</div>
-            <div class="t-sm t-mute">Tiêu đề trang.</div>
+            <code class="text-code text-primary">.display-md</code>
+            <div class="text-code text-muted">32 / 36 · 400 · -0.6px</div>
+            <div class="text-body-sm text-muted">Tiêu đề trang.</div>
           </div>
-          <div class="t-display-md t-ink">Novel translation</div>
+          <div class="display-md text-ink">Novel translation</div>
         </div>
         <div>
           <div class="meta">
-            <code>display-sm</code>
-            <div class="val">24 / 30 · 400 · -0.4px</div>
-            <div class="t-sm t-mute">Tiêu đề section, modal.</div>
+            <code class="text-code text-primary">.display-sm</code>
+            <div class="text-code text-muted">24 / 30 · 400 · -0.4px</div>
+            <div class="text-body-sm text-muted">Tiêu đề section, modal.</div>
           </div>
-          <div class="t-display-sm t-ink">Đổi workspace</div>
+          <div class="display-sm text-ink">Đổi workspace</div>
         </div>
         <div>
           <div class="meta">
-            <code>display-xs</code>
-            <div class="val">18 / 26 · 400 · -0.2px</div>
-            <div class="t-sm t-mute">Tiêu đề card, panel.</div>
+            <code class="text-code text-primary">.display-xs</code>
+            <div class="text-code text-muted">18 / 26 · 400 · -0.2px</div>
+            <div class="text-body-sm text-muted">Tiêu đề card, panel.</div>
           </div>
-          <div class="t-display-xs t-ink">Chưa có pipeline nào chạy</div>
+          <div class="display-xs text-ink">Chưa có pipeline nào chạy</div>
         </div>
         <div>
           <div class="meta">
-            <code>body-md</code>
-            <div class="val">14 / 20 · 400</div>
-            <div class="t-sm t-mute">Nội dung mặc định trong app.</div>
+            <code class="text-code text-primary">.text-title</code>
+            <div class="text-code text-muted">16 / 22 · 500</div>
+            <div class="text-body-sm text-muted">Tiêu đề nhóm, mục nổi bật.</div>
           </div>
-          <div>Dịch theo chương, giữ liên kết giữa đoạn gốc và đoạn dịch.</div>
+          <div class="text-title text-ink">Cài đặt model</div>
         </div>
         <div>
           <div class="meta">
-            <code>body-sm</code>
-            <div class="val">13 / 18 · 400</div>
-            <div class="t-sm t-mute">Nội dung phụ, metadata danh sách.</div>
+            <code class="text-code text-primary">.text-body-md</code>
+            <div class="text-code text-muted">14 / 20 · 400</div>
+            <div class="text-body-sm text-muted">Nội dung mặc định trong app.</div>
           </div>
-          <div class="t-sm">6 project · 48.2 GB · mở lần cuối 2026-11-09</div>
+          <div class="text-body-md">Dịch theo chương, giữ liên kết giữa đoạn gốc và đoạn dịch.</div>
         </div>
         <div>
           <div class="meta">
-            <code>label / button-md</code>
-            <div class="val">13 / 18 · 500</div>
-            <div class="t-sm t-mute">Nav item, tab, nhãn form, nhãn nút.</div>
+            <code class="text-code text-primary">.text-body-sm</code>
+            <div class="text-code text-muted">13 / 18 · 400</div>
+            <div class="text-body-sm text-muted">Nội dung phụ, metadata danh sách.</div>
           </div>
-          <div style="font-weight: 500; font-size: 13px" class="t-ink">Tạo workspace mới</div>
+          <div class="text-body-sm">6 project · 48.2 GB · mở lần cuối 2026-11-09</div>
         </div>
         <div>
           <div class="meta">
-            <code>caption-mono</code>
-            <div class="val">12 / 16 · 400 · 1.2px · UPPERCASE</div>
-            <div class="t-sm t-mute">Eyebrow section.</div>
+            <code class="text-code text-primary">.text-label</code>
+            <div class="text-code text-muted">13 / 18 · 500</div>
+            <div class="text-body-sm text-muted">Nav item, tab, nhãn form, nhãn nút.</div>
+          </div>
+          <div class="text-label text-ink">Tạo workspace mới</div>
+        </div>
+        <div>
+          <div class="meta">
+            <code class="text-code text-primary">.text-caption</code>
+            <div class="text-code text-muted">12 / 16 · 400</div>
+            <div class="text-body-sm text-muted">Chú thích, mô tả ngắn.</div>
+          </div>
+          <div class="text-caption text-muted">Cập nhật 3 phút trước</div>
+        </div>
+        <div>
+          <div class="meta">
+            <code class="text-code text-primary">.text-caps</code>
+            <div class="text-code text-muted">12 / 16 · 400 · 0.6px · UPPERCASE</div>
+            <div class="text-body-sm text-muted">Dữ liệu kỹ thuật, model, số lượng.</div>
+          </div>
+          <div class="text-caps text-muted">gpt-image · 1024×1024</div>
+        </div>
+        <div>
+          <div class="meta">
+            <code class="text-code text-primary">.eyebrow</code>
+            <div class="text-code text-muted">12 / 16 · 400 · 1px · UPPERCASE</div>
+            <div class="text-body-sm text-muted">Eyebrow section.</div>
           </div>
           <div class="eyebrow">Workspace gần đây</div>
         </div>
         <div>
           <div class="meta">
-            <code>caption-mono-sm</code>
-            <div class="val">11 / 14 · 400 · 1px · UPPERCASE</div>
-            <div class="t-sm t-mute">Badge, bộ đếm, ID.</div>
+            <code class="text-code text-primary">.text-caps-sm</code>
+            <div class="text-code text-muted">11 / 14 · 400 · 1px · UPPERCASE</div>
+            <div class="text-body-sm text-muted">Badge, bộ đếm, ID.</div>
           </div>
-          <div class="row">
-            <span class="badge badge-info">Coming soon</span>
-            <span class="mono t-mute">REQ-01-001</span>
+          <div class="text-caps-sm text-muted">REQ-01-001</div>
+        </div>
+        <div>
+          <div class="meta">
+            <code class="text-code text-primary">.text-code</code>
+            <div class="text-code text-muted">12 / 16 · 400 · mono</div>
+            <div class="text-body-sm text-muted">Đường dẫn, mã, giá trị.</div>
           </div>
+          <div class="text-code">D:/DreamyStudio/workspace</div>
         </div>
       </div>
-      <h3>Nguyên tắc</h3>
+      <h3 class="fs-lg">Utility</h3>
+      <table class="spec fs-md">
+        <tbody>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">Cỡ chữ</th>
+            <td>
+              <code class="text-code text-primary">
+                .fs-2xs .fs-xs .fs-sm .fs-md .fs-base .fs-lg .fs-xl .fs-2xl .fs-3xl .fs-4xl
+              </code>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">Độ đậm</th>
+            <td><code class="text-code text-primary">.fw-normal .fw-medium .fw-semibold</code></td>
+          </tr>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">Line-height</th>
+            <td>
+              <code class="text-code text-primary">
+                .lh-none .lh-tight .lh-normal .lh-relaxed .lh-loose
+              </code>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">Tracking</th>
+            <td>
+              <code class="text-code text-primary">
+                .ls-tightest .ls-tighter .ls-tight .ls-snug .ls-normal .ls-wide .ls-caps
+              </code>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">Font</th>
+            <td>
+              <code class="text-code text-primary">
+                .font-sans .font-mono .font-serif .fst-italic .fst-normal
+              </code>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">Màu</th>
+            <td>
+              <code class="text-code text-primary">
+                .text-ink .text-body .text-muted .text-primary .text-secondary .text-success
+                .text-warning .text-danger .text-info
+              </code>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">Khác</th>
+            <td>
+              <code class="text-code text-primary">
+                .text-start .text-center .text-end .text-uppercase .text-none .text-truncate
+                .text-nowrap .text-break
+              </code>
+            </td>
+          </tr>
+          <tr>
+            <th class="text-caps-sm fw-normal text-muted text-start">SCSS</th>
+            <td>
+              <code class="text-code text-primary">@include type.text(label)</code>
+              ·
+              <code class="text-code text-primary">@include type.font(sm, medium, mono, none)</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 class="fs-lg">Nguyên tắc</h3>
       <ul
         style="color: var(--body); display: grid; gap: var(--sp-sm); padding-left: 18px; margin: 0"
       >
@@ -575,249 +714,282 @@
       </ul>
     </section>
     <section id="layout">
-      <h2>Layout &amp; spacing</h2>
-      <h3>Spacing scale</h3>
-      <p class="lead">Đơn vị cơ sở 4 px, thang dày.</p>
-      <table class="spec">
+      <h2 class="display-sm">Layout &amp; spacing</h2>
+      <h3 class="fs-lg">Spacing scale</h3>
+      <p class="lead text-body">Đơn vị cơ sở 4 px, thang dày.</p>
+      <table class="spec fs-md">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Giá trị</th>
-            <th></th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Token</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Giá trị</th>
+            <th class="text-caps-sm fw-normal text-muted text-start"></th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><code>--sp-xxs</code></td>
-            <td class="val">2 px</td>
-            <td><span class="bar" style="width: 2px"></span></td>
+            <td><code class="text-code text-primary">--sp-xxs</code></td>
+            <td class="text-code text-muted">2 px</td>
+            <td>
+              <span class="bar" style="width: 2px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-xs</code></td>
-            <td class="val">4 px</td>
-            <td><span class="bar" style="width: 4px"></span></td>
+            <td><code class="text-code text-primary">--sp-xs</code></td>
+            <td class="text-code text-muted">4 px</td>
+            <td>
+              <span class="bar" style="width: 4px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-sm</code></td>
-            <td class="val">6 px</td>
-            <td><span class="bar" style="width: 6px"></span></td>
+            <td><code class="text-code text-primary">--sp-sm</code></td>
+            <td class="text-code text-muted">6 px</td>
+            <td>
+              <span class="bar" style="width: 6px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-md</code></td>
-            <td class="val">8 px</td>
-            <td><span class="bar" style="width: 8px"></span></td>
+            <td><code class="text-code text-primary">--sp-md</code></td>
+            <td class="text-code text-muted">8 px</td>
+            <td>
+              <span class="bar" style="width: 8px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-lg</code></td>
-            <td class="val">12 px</td>
-            <td><span class="bar" style="width: 12px"></span></td>
+            <td><code class="text-code text-primary">--sp-lg</code></td>
+            <td class="text-code text-muted">12 px</td>
+            <td>
+              <span class="bar" style="width: 12px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-xl</code></td>
-            <td class="val">16 px</td>
-            <td><span class="bar" style="width: 16px"></span></td>
+            <td><code class="text-code text-primary">--sp-xl</code></td>
+            <td class="text-code text-muted">16 px</td>
+            <td>
+              <span class="bar" style="width: 16px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-2xl</code></td>
-            <td class="val">24 px</td>
-            <td><span class="bar" style="width: 24px"></span></td>
+            <td><code class="text-code text-primary">--sp-2xl</code></td>
+            <td class="text-code text-muted">24 px</td>
+            <td>
+              <span class="bar" style="width: 24px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-3xl</code></td>
-            <td class="val">32 px</td>
-            <td><span class="bar" style="width: 32px"></span></td>
+            <td><code class="text-code text-primary">--sp-3xl</code></td>
+            <td class="text-code text-muted">32 px</td>
+            <td>
+              <span class="bar" style="width: 32px"></span>
+            </td>
           </tr>
           <tr>
-            <td><code>--sp-4xl</code></td>
-            <td class="val">48 px</td>
-            <td><span class="bar" style="width: 48px"></span></td>
+            <td><code class="text-code text-primary">--sp-4xl</code></td>
+            <td class="text-code text-muted">48 px</td>
+            <td>
+              <span class="bar" style="width: 48px"></span>
+            </td>
           </tr>
         </tbody>
       </table>
 
-      <h3>Kích thước control</h3>
-      <table class="spec">
+      <h3 class="fs-lg">Kích thước control</h3>
+      <table class="spec fs-md">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Giá trị</th>
-            <th>Dùng cho</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Token</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Giá trị</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dùng cho</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><code>--ctl-h</code></td>
-            <td class="val">28 px</td>
+            <td><code class="text-code text-primary">--ctl-h</code></td>
+            <td class="text-code text-muted">28 px</td>
             <td>Nút, input, select mặc định.</td>
           </tr>
           <tr>
-            <td><code>--ctl-h-sm</code></td>
-            <td class="val">24 px</td>
+            <td><code class="text-code text-primary">--ctl-h-sm</code></td>
+            <td class="text-code text-muted">24 px</td>
             <td>Nút trong toolbar / inline, nút icon, nút trên title bar.</td>
           </tr>
           <tr>
             <td>Hàng cây / list</td>
-            <td class="val">24 px</td>
+            <td class="text-code text-muted">24 px</td>
             <td>Hàng trong explorer, danh sách.</td>
           </tr>
         </tbody>
       </table>
-      <p class="t-sm t-mute" style="margin-top: var(--sp-md)">
+      <p class="text-body-sm text-muted" style="margin-top: var(--sp-md)">
         Nút chỉ có icon có vùng bấm vuông bằng chiều cao control và luôn có tooltip. Tối ưu cho
         chuột, desktop trước.
       </p>
 
-      <h3>Khung ứng dụng</h3>
-      <div class="demo" style="margin-top: var(--sp-md)">
-        <div class="layout-map" aria-label="Sơ đồ layout">
-          <div class="tb">Title bar · 32</div>
-          <div>
+      <h3 class="fs-lg">Khung ứng dụng</h3>
+      <div class="demo grid gap-lg mt-md">
+        <div
+          class="layout-map grid overflow-hidden bg-hairline border rounded-md text-caps-sm text-muted"
+          aria-label="Sơ đồ layout"
+        >
+          <div class="tb text-center">Title bar · 32</div>
+          <div class="text-center">
             Rail
             <br />
             44
           </div>
-          <div>
+          <div class="text-center">
             Explorer
             <br />
             264
           </div>
-          <div class="ed">
+          <div class="ed text-center">
             Editor · tabs · breadcrumb
             <br />
             (bottom panel khi mở)
           </div>
-          <div>
+          <div class="text-center">
             Inspector
             <br />
             320
           </div>
-          <div class="sb">Status bar · 24</div>
+          <div class="sb text-center">Status bar · 24</div>
         </div>
-        <div class="t-sm t-mute">
+        <div class="text-body-sm text-muted">
           Rail 44 px · Explorer 264 px (200 đến 420) · Inspector 320 px (240 đến 480) · Bottom panel
           200 px (120 đến 520). Padding vùng nội dung:
-          <code>--sp-2xl</code>
+          <code class="text-code text-primary">--sp-2xl</code>
           đến
-          <code>--sp-3xl</code>
+          <code class="text-code text-primary">--sp-3xl</code>
           . Padding card:
-          <code>--sp-lg</code>
+          <code class="text-code text-primary">--sp-lg</code>
           (gọn) hoặc
-          <code>--sp-xl</code>
+          <code class="text-code text-primary">--sp-xl</code>
           (feature card).
         </div>
       </div>
 
-      <h3>Hình ảnh</h3>
-      <p class="t-sm" style="color: var(--body)">
+      <h3 class="fs-lg">Hình ảnh</h3>
+      <p class="text-body-sm" style="color: var(--body)">
         Ảnh của người dùng hiển thị
-        <code>object-fit: cover</code>
+        <code class="text-code text-primary">object-fit: cover</code>
         trong lưới và
-        <code>contain</code>
+        <code class="text-code text-primary">contain</code>
         trong trình xem, trên nền
-        <code>--canvas-mid</code>
+        <code class="text-code text-primary">--canvas-mid</code>
         khi đang tải.
       </p>
     </section>
     <section id="shapes">
-      <h2>Shapes</h2>
-      <p class="lead">
+      <h2 class="display-sm">Shapes</h2>
+      <p class="lead text-body">
         Radius nhỏ, gần với công cụ chuyên nghiệp. Hình tròn chỉ dành cho status dot và avatar.
       </p>
-      <table class="spec">
+      <table class="spec fs-md">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Giá trị</th>
-            <th>Dùng cho</th>
-            <th></th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Token</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Giá trị</th>
+            <th class="text-caps-sm fw-normal text-muted text-start">Dùng cho</th>
+            <th class="text-caps-sm fw-normal text-muted text-start"></th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><code>--r-xs</code></td>
-            <td class="val">2 px</td>
+            <td><code class="text-code text-primary">--r-xs</code></td>
+            <td class="text-code text-muted">2 px</td>
             <td>Badge, thumbnail trong list, progress.</td>
-            <td><div class="box" style="border-radius: var(--r-xs)">2</div></td>
+            <td>
+              <div class="box" style="border-radius: var(--r-xs)">2</div>
+            </td>
           </tr>
           <tr>
-            <td><code>--r-sm</code></td>
-            <td class="val">3 px</td>
+            <td><code class="text-code text-primary">--r-sm</code></td>
+            <td class="text-code text-muted">3 px</td>
             <td>Nút, input, chip, hàng cây, mục menu.</td>
-            <td><div class="box" style="border-radius: var(--r-sm)">3</div></td>
+            <td>
+              <div class="box" style="border-radius: var(--r-sm)">3</div>
+            </td>
           </tr>
           <tr>
-            <td><code>--r-md</code></td>
-            <td class="val">4 px</td>
+            <td><code class="text-code text-primary">--r-md</code></td>
+            <td class="text-code text-muted">4 px</td>
             <td>Card, panel, danh sách, tile ảnh.</td>
-            <td><div class="box" style="border-radius: var(--r-md)">4</div></td>
+            <td>
+              <div class="box" style="border-radius: var(--r-md)">4</div>
+            </td>
           </tr>
           <tr>
-            <td><code>--r-lg</code></td>
-            <td class="val">6 px</td>
+            <td><code class="text-code text-primary">--r-lg</code></td>
+            <td class="text-code text-muted">6 px</td>
             <td>Modal, splash card, preview media lớn.</td>
-            <td><div class="box" style="border-radius: var(--r-lg)">6</div></td>
+            <td>
+              <div class="box" style="border-radius: var(--r-lg)">6</div>
+            </td>
           </tr>
           <tr>
-            <td><code>--r-full</code></td>
-            <td class="val">9999 px</td>
+            <td><code class="text-code text-primary">--r-full</code></td>
+            <td class="text-code text-muted">9999 px</td>
             <td>Status dot, avatar.</td>
-            <td><div class="box" style="border-radius: var(--r-full); width: 56px">●</div></td>
+            <td>
+              <div class="box" style="border-radius: var(--r-full); width: 56px">●</div>
+            </td>
           </tr>
         </tbody>
       </table>
     </section>
     <section id="elevation">
-      <h2>Elevation &amp; depth</h2>
-      <p class="lead">Bề mặt tĩnh không có bóng; viền hairline đảm nhiệm vai trò nâng lớp.</p>
-      <div class="grid g3">
-        <div class="lvl l0">
-          <div class="cap">Level 0 · Flat</div>
-          <div class="t-sm">Không bóng, không viền. Nền trang, vùng full-bleed.</div>
+      <h2 class="display-sm">Elevation &amp; depth</h2>
+      <p class="lead text-body">
+        Bề mặt tĩnh không có bóng; viền hairline đảm nhiệm vai trò nâng lớp.
+      </p>
+      <div class="g3 grid gap-lg">
+        <div class="lvl l0 p-lg bg-card border rounded-md">
+          <div class="mb-sm text-caps-sm text-muted">Level 0 · Flat</div>
+          <div class="text-body-sm">Không bóng, không viền. Nền trang, vùng full-bleed.</div>
         </div>
-        <div class="lvl">
-          <div class="cap">Level 1 · Hairline</div>
-          <div class="t-sm">
+        <div class="lvl p-lg bg-card border rounded-md">
+          <div class="mb-sm text-caps-sm text-muted">Level 1 · Hairline</div>
+          <div class="text-body-sm">
             1 px
-            <code>--hairline</code>
+            <code class="text-code text-primary">--hairline</code>
             . Card, panel, sidebar, input.
           </div>
         </div>
-        <div class="lvl l2">
-          <div class="cap">Level 2 · Floating</div>
-          <div class="t-sm">
+        <div class="lvl l2 p-lg bg-card border rounded-md">
+          <div class="mb-sm text-caps-sm text-muted">Level 2 · Floating</div>
+          <div class="text-body-sm">
             Hairline +
-            <code>--shadow-float</code>
+            <code class="text-code text-primary">--shadow-float</code>
             (
-            <span class="val">0 8px 24px</span>
+            <span class="text-code text-muted">0 8px 24px</span>
             ). Chỉ cho menu, popover, modal, toast.
           </div>
         </div>
       </div>
     </section>
     <section id="dos">
-      <h2>Do's and Don'ts</h2>
-      <div class="grid g2" style="margin-top: var(--sp-lg)">
-        <div class="do">
-          <h3>Do</h3>
-          <ul>
+      <h2 class="display-sm">Do's and Don'ts</h2>
+      <div class="g2 grid gap-lg" style="margin-top: var(--sp-lg)">
+        <div class="do p-lg bg-card border rounded-md">
+          <h3 class="fs-lg text-success">Do</h3>
+          <ul class="text-body">
             <li>Chỉ tham chiếu token ngữ nghĩa để mọi màn hình chạy ở cả dark và light.</li>
             <li>
               Dùng
-              <code>--primary</code>
+              <code class="text-code text-primary">--primary</code>
               cho hành động chính duy nhất và cho "đang chọn / active / focus".
             </li>
             <li>
               Dùng
-              <code>--secondary</code>
+              <code class="text-code text-primary">--secondary</code>
               chỉ cho hoạt động đang diễn ra và điểm nhấn.
             </li>
             <li>
               Dùng
-              <code>--r-sm</code>
+              <code class="text-code text-primary">--r-sm</code>
               cho nút, input, chip;
-              <code>--r-md</code>
+              <code class="text-code text-primary">--r-md</code>
               cho card, panel;
-              <code>--r-lg</code>
+              <code class="text-code text-primary">--r-lg</code>
               cho modal.
             </li>
             <li>
@@ -826,9 +998,9 @@
             <li>Kiểm tra mọi màn hình ở cả hai theme, kể cả độ tương phản của chữ tím và cam.</li>
           </ul>
         </div>
-        <div class="dont">
-          <h3>Don't</h3>
-          <ul>
+        <div class="dont p-lg bg-card border rounded-md">
+          <h3 class="fs-lg text-danger">Don't</h3>
+          <ul class="text-body">
             <li>Không hard-code hex trong component; đi qua token.</li>
             <li>
               Không dùng Sunset Orange cho hành động chính hay để trang trí, vì nó sẽ mất nghĩa
@@ -836,9 +1008,9 @@
             </li>
             <li>
               Không dùng
-              <code>--primary</code>
+              <code class="text-code text-primary">--primary</code>
               (#7c3aed) làm chữ trên canvas tối; dùng
-              <code>--primary-text</code>
+              <code class="text-code text-primary">--primary-text</code>
               .
             </li>
             <li>Không thêm bóng cho card tĩnh; chỉ lớp nổi mới có Level 2.</li>

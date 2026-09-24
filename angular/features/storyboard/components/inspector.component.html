@@ -1,7 +1,7 @@
 @if (ctx(); as c) {
   @if (c.selected; as s) {
-    <section class="ins-sec sb-ins" data-testid="sb-ins-frame">
-      <div class="sb-ins-h">
+    <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-frame">
+      <div class="flex items-center">
         <span class="eyebrow">
           {{ 'storyboard.inspector.frame' | t: { scene: s.sceneNo, no: s.frame.index + 1 } }}
         </span>
@@ -19,18 +19,18 @@
       </div>
       <button
         type="button"
-        class="sb-ins-img"
+        class="sb-ins-img block overflow-hidden p-0 border-strong rounded-md bg-soft"
         [attr.title]="'storyboard.frames.openHint' | t"
         data-testid="sb-ins-image"
         (dblclick)="open(s)"
       >
-        <img [src]="frameUrl(s)" alt="" />
+        <img class="block w-full h-full" [src]="frameUrl(s)" alt="" />
       </button>
-      <dl class="kv" data-testid="sb-ins-info">
+      <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="sb-ins-info">
         <dt>{{ 'storyboard.inspector.scene' | t }}</dt>
         <dd>{{ s.scene.title || ('storyboard.scene.untitled' | t) }}</dd>
         <dt>{{ 'storyboard.inspector.cell' | t }}</dt>
-        <dd class="mono" data-testid="sb-ins-cell">
+        <dd class="text-caps" data-testid="sb-ins-cell">
           {{
             'storyboard.inspector.cellValue'
               | t
@@ -44,7 +44,10 @@
       </dl>
       <div class="field">
         <span class="eyebrow">{{ 'storyboard.inspector.panelPrompt' | t }}</span>
-        <p class="sb-ins-prompt t-sm" data-testid="sb-ins-prompt">
+        <p
+          class="sb-ins-prompt m-0 py-sm px-md rounded-md bg-soft text-body-sm"
+          data-testid="sb-ins-prompt"
+        >
           {{ s.prompt || ('storyboard.inspector.noPanelPrompt' | t) }}
         </p>
       </div>
@@ -54,9 +57,9 @@
       </button>
     </section>
   } @else if (c.chapter; as chapter) {
-    <section class="ins-sec sb-ins" data-testid="sb-ins-chapter">
+    <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-chapter">
       <span class="eyebrow">{{ 'storyboard.chapter.no' | t: { no: chapter.no } }}</span>
-      <h3 class="t-ink">{{ chapter.title }}</h3>
+      <h3 class="m-0 text-ink">{{ chapter.title }}</h3>
       <div class="field">
         <label for="sb-engine">{{ 'storyboard.inspector.engine' | t }}</label>
         <select
@@ -73,20 +76,23 @@
         </select>
       </div>
       @if (c.progress; as p) {
-        <dl class="kv" data-testid="sb-ins-progress">
+        <dl
+          class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+          data-testid="sb-ins-progress"
+        >
           <dt>{{ 'storyboard.inspector.style' | t }}</dt>
           <dd>{{ c.board.style || ('storyboard.inspector.noStyle' | t) }}</dd>
           <dt>{{ 'storyboard.inspector.scenes' | t }}</dt>
-          <dd class="mono">{{ p.scenes }}</dd>
+          <dd class="text-caps">{{ p.scenes }}</dd>
           <dt>{{ 'storyboard.inspector.prompted' | t }}</dt>
-          <dd class="mono">{{ p.prompted }} / {{ p.scenes }}</dd>
+          <dd class="text-caps">{{ p.prompted }} / {{ p.scenes }}</dd>
           <dt>{{ 'storyboard.inspector.rendered' | t }}</dt>
-          <dd class="mono">{{ p.rendered }} / {{ p.scenes }}</dd>
+          <dd class="text-caps">{{ p.rendered }} / {{ p.scenes }}</dd>
           <dt>{{ 'storyboard.inspector.frames' | t }}</dt>
-          <dd class="mono">{{ p.frames }}</dd>
+          <dd class="text-caps">{{ p.frames }}</dd>
         </dl>
       }
-      <p class="t-sm t-mute">{{ 'storyboard.inspector.hint' | t }}</p>
+      <p class="text-body-sm text-muted">{{ 'storyboard.inspector.hint' | t }}</p>
     </section>
   }
 }

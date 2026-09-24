@@ -8,12 +8,12 @@
         data-testid="project-module-frame-back"
         (click)="backToProject(project)"
       >
-        <ds-icon name="arrow-left" [size]="16" />
+        <ds-icon name="arrow-left" />
         {{ project.name }}
       </button>
       <span class="nv-ttl" data-testid="project-module-frame-heading">
-        <ds-icon [name]="module().icon" [size]="18" />
-        <span class="t-ink" data-testid="project-module-frame-title">
+        <ds-icon [name]="module().icon" />
+        <span class="text-ink" data-testid="project-module-frame-title">
           {{ module().labelKey | t }}
         </span>
         <span
@@ -33,8 +33,8 @@
     <div class="empty" data-testid="project-module-frame-empty">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h4 class="t-display-xs">{{ 'project.module.missing.title' | t }}</h4>
-        <p class="t-sm t-mute">{{ 'project.module.missing.description' | t }}</p>
+        <h4 class="display-xs">{{ 'project.module.missing.title' | t }}</h4>
+        <p class="text-body-sm text-muted">{{ 'project.module.missing.description' | t }}</p>
         <button
           type="button"
           class="btn"

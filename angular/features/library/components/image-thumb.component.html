@@ -1,12 +1,12 @@
 @if (variant() === 'row') {
   <span
-    class="lb-th"
+    class="lb-th inline-block flex-none w-40 border-strong rounded-xs"
     [style.background]="background()"
     data-testid="library-image-thumb-row"
   ></span>
 } @else {
   <span
-    class="lb-media"
+    class="lb-media block relative overflow-hidden border-strong rounded-md"
     [class.is-empty]="!source()"
     [style.background]="source() ? background() : null"
     data-testid="library-image-thumb-media"
@@ -14,7 +14,7 @@
     @if (!source()) {
       <ds-icon name="image" [size]="32" data-testid="library-image-thumb-placeholder-icon" />
     }
-    <span class="badge lb-ext" data-testid="library-image-thumb-extension">
+    <span class="badge lb-ext absolute" data-testid="library-image-thumb-extension">
       {{ image().ext.toUpperCase() }}
     </span>
   </span>

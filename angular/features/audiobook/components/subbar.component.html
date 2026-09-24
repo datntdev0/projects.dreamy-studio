@@ -1,9 +1,9 @@
 @if (ctx().unit; as unit) {
   <div class="tl-sub is-wrap ab-sub" data-testid="ab-sub">
-    <span class="mono t-mute sc-sub-n" data-testid="audiobook-subbar-number">
+    <span class="flex-none text-caps text-muted" data-testid="audiobook-subbar-number">
       {{ labels.unitNumber(ctx(), unit.no) }}
     </span>
-    <span class="t-ink ab-sub-t" data-testid="audiobook-subbar-title">
+    <span class="fw-medium text-ink" data-testid="audiobook-subbar-title">
       {{ labels.unitTitle(ctx(), unit.no, unit.title) }}
     </span>
   </div>

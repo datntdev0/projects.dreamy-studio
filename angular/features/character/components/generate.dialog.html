@@ -6,10 +6,10 @@
   data-testid="cr-gen-modal"
   (closed)="close()"
 >
-  <div class="pj-chk-list" data-testid="cr-gen-list">
+  <div class="grid gap-xs" data-testid="cr-gen-list">
     @for (target of targets(); track target.outfitId) {
     <div
-      class="pj-chk-row cr-gen-row"
+      class="pj-chk-row cr-gen-row flex items-center gap-md py-xs px-sm border rounded-sm"
       [class.is-skip]="!hasPrompt(target.outfit)"
       [attr.data-testid]="'cr-gen-item-' + target.outfitId"
     >
@@ -17,7 +17,7 @@
         {{ target.character.name }} · {{ target.outfit.base ? ('character.base.title' | t) :
         target.outfit.name }}
       </span>
-      <span class="t-sm t-mute">
+      <span class="ml-auto text-body-sm text-end text-truncate text-muted">
         @if (!hasPrompt(target.outfit)) { {{ 'character.generate.skip' | t }} } @else if
         (hasSheet(target.outfit)) { {{ 'character.generate.replace' | t }} } @else { {{
         'character.generate.new' | t }} }

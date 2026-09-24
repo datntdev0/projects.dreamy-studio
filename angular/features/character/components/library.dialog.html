@@ -7,26 +7,28 @@
   data-testid="cr-lib-modal"
   (closed)="close()"
 >
-  <p class="t-sm t-mute">{{ 'character.library.hint' | t }}</p>
-  <div class="cr-lib" data-testid="cr-lib-grid">
+  <p class="text-body-sm text-muted">{{ 'character.library.hint' | t }}</p>
+  <div class="cr-lib grid gap-md overflow-auto" data-testid="cr-lib-grid">
     @for (image of items(); track image.id) {
     <button
       type="button"
-      class="cr-lib-i"
+      class="cr-lib-i grid gap-xs p-xs min-w-0 border rounded-sm bg-none cursor-pointer text-start text-body"
       [class.is-on]="picked() === image.id"
       [attr.aria-pressed]="picked() === image.id"
       [attr.data-testid]="'cr-lib-' + image.id"
       (click)="pick(image)"
     >
       @if (images.thumb(image.id); as src) {
-      <img class="cr-lib-th" alt="" [src]="src" />
+      <img class="cr-lib-th block w-full rounded-xs bg-soft" alt="" [src]="src" />
       } @else {
-      <span class="cr-lib-th"></span>
+      <span class="cr-lib-th block w-full rounded-xs bg-soft"></span>
       }
-      <span class="t-sm ellip">{{ image.name }}</span>
+      <span class="text-body-sm ellip">{{ image.name }}</span>
     </button>
     } @empty {
-    <p class="t-sm t-mute" data-testid="cr-lib-empty">{{ 'character.library.empty' | t }}</p>
+    <p class="text-body-sm text-muted" data-testid="cr-lib-empty">
+      {{ 'character.library.empty' | t }}
+    </p>
     }
   </div>
   <ds-button dialogFoot data-testid="cr-lib-cancel-btn" (pressed)="close()">

@@ -1,3 +1,5 @@
+@use '../utilities/type';
+
 app-foundation {
   display: block;
   background: var(--canvas);
@@ -5,40 +7,23 @@ app-foundation {
   overflow: auto;
 
   .page {
-    display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
     min-height: 100vh;
   }
 
   .side {
     position: sticky;
-    top: 0;
     height: 100vh;
-    padding: var(--sp-xl) var(--sp-lg);
-    border-right: 1px solid var(--hairline);
-    background: var(--canvas-card);
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-lg);
-    overflow: auto;
-  }
-
-  .side .brand {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-md);
-    color: var(--ink);
-    font-weight: 500;
   }
 
   .side .brand img {
-    width: 24px;
-    height: 24px;
+    width: var(--size-24);
+    height: var(--size-24);
   }
 
   .side nav {
     display: grid;
-    gap: 2px;
+    gap: var(--sp-xxs);
   }
 
   .side nav button {
@@ -48,9 +33,6 @@ app-foundation {
     border: 0;
     border-radius: var(--r-sm);
     background: transparent;
-    color: var(--body);
-    font: 400 13px/18px var(--font);
-    text-align: left;
     cursor: pointer;
   }
 
@@ -71,26 +53,15 @@ app-foundation {
   }
 
   section > h2 {
-    font-size: 24px;
-    line-height: 30px;
-    letter-spacing: -0.4px;
     margin-bottom: var(--sp-sm);
   }
 
   section > .lead {
-    color: var(--body);
     margin-bottom: var(--sp-xl);
   }
 
   h3 {
-    font-size: 16px;
-    line-height: 22px;
     margin: var(--sp-2xl) 0 var(--sp-md);
-  }
-
-  .grid {
-    display: grid;
-    gap: var(--sp-lg);
   }
 
   .g2 {
@@ -101,25 +72,12 @@ app-foundation {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-md);
-    flex-wrap: wrap;
-  }
-
   table.spec {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
   }
 
   table.spec th {
-    text-align: left;
-    font: 400 11px/14px var(--font-mono);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--mute);
     padding: var(--sp-sm) var(--sp-md);
     border-bottom: 1px solid var(--hairline);
   }
@@ -130,42 +88,14 @@ app-foundation {
     vertical-align: middle;
   }
 
-  table.spec code,
-  code {
-    font: 400 12px/16px var(--font-mono);
-    color: var(--primary-text);
-  }
-
   .sw {
     display: inline-block;
-    width: 28px;
-    height: 18px;
-    border-radius: var(--r-xs);
-    border: 1px solid var(--hairline-strong);
-    vertical-align: middle;
+    width: var(--size-28);
+    height: var(--size-20);
     margin-right: var(--sp-sm);
-  }
-
-  .val {
-    font: 400 12px/16px var(--font-mono);
-    color: var(--mute);
-  }
-
-  .demo {
-    padding: var(--sp-xl);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-md);
-    background: var(--canvas);
-    display: grid;
-    gap: var(--sp-lg);
-  }
-
-  .cap {
-    font: 400 11px/14px var(--font-mono);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--mute);
-    margin-bottom: var(--sp-sm);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-xs);
+    vertical-align: middle;
   }
 
   .ladder > div {
@@ -183,7 +113,7 @@ app-foundation {
 
   .bar {
     display: inline-block;
-    height: 12px;
+    height: var(--size-12);
     background: var(--primary-soft);
     border: 1px solid var(--primary);
     border-radius: var(--r-xs);
@@ -191,21 +121,14 @@ app-foundation {
   }
 
   .box {
-    width: 88px;
-    height: 56px;
     display: grid;
     place-items: center;
+    width: 88px;
+    height: var(--size-56);
     background: var(--canvas-card);
     border: 1px solid var(--hairline-strong);
-    font: 400 11px/14px var(--font-mono);
+    @include type.font(xs, $family: mono);
     color: var(--mute);
-  }
-
-  .lvl {
-    padding: var(--sp-lg);
-    background: var(--canvas-card);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-md);
   }
 
   .lvl.l2 {
@@ -217,25 +140,9 @@ app-foundation {
     background: var(--canvas);
   }
 
-  .do,
-  .dont {
-    padding: var(--sp-lg);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-md);
-    background: var(--canvas-card);
-  }
-
   .do h3,
   .dont h3 {
     margin-top: 0;
-  }
-
-  .do h3 {
-    color: var(--success);
-  }
-
-  .dont h3 {
-    color: var(--danger);
   }
 
   .do ul,
@@ -244,13 +151,6 @@ app-foundation {
     padding-left: 18px;
     display: grid;
     gap: var(--sp-sm);
-    color: var(--body);
-  }
-
-  .accents {
-    display: flex;
-    gap: var(--sp-md);
-    flex-wrap: wrap;
   }
 
   .accents div {
@@ -266,26 +166,16 @@ app-foundation {
   }
 
   .layout-map {
-    display: grid;
     grid-template-columns: 44px 1.1fr 3fr 1.3fr;
     grid-template-rows: 32px 1fr 24px;
     gap: 1px;
     height: 220px;
-    background: var(--hairline);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-md);
-    overflow: hidden;
-    font: 400 11px/14px var(--font-mono);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--mute);
   }
 
   .layout-map > div {
     background: var(--canvas-card);
     display: grid;
     place-items: center;
-    text-align: center;
   }
 
   .layout-map .tb {

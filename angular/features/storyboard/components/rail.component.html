@@ -4,19 +4,23 @@
   data-testid="sb-rail"
   [style.width.px]="rail.width()"
 >
-  <div class="sc-rail-h" data-testid="storyboard-rail-head">
+  <div class="flex items-center justify-between px-xs" data-testid="storyboard-rail-head">
     <span class="eyebrow">{{ 'storyboard.rail.title' | t }}</span>
-    <span class="mono t-mute" data-testid="sb-rail-count">
+    <span class="text-caps text-muted" data-testid="sb-rail-count">
       {{ 'storyboard.rail.count' | t: { done: doneCount(), total: ctx().rows.length } }}
     </span>
   </div>
-  <div class="progress is-done sc-rail-pg" data-testid="storyboard-rail-progress">
+  <div class="progress is-done mx-xs mb-xs" data-testid="storyboard-rail-progress">
     <i [style.width.%]="percent()"></i>
   </div>
-  <div class="sc-units" role="listbox" data-testid="sb-chapters">
+  <div
+    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
+    role="listbox"
+    data-testid="sb-chapters"
+  >
     @for (row of ctx().rows; track row.chapter.id) {
       <div
-        class="sc-unit"
+        class="sc-unit flex items-center gap-sm min-w-0 p-sm rounded-sm cursor-pointer"
         role="option"
         tabindex="0"
         [class.is-active]="row.active"
@@ -26,10 +30,10 @@
         (click)="select(row)"
         (keydown.enter)="select(row)"
       >
-        <span class="sc-un mono">{{ pad(row.chapter.no) }}</span>
-        <div class="sc-ub">
-          <div class="t-ink ellip">{{ row.chapter.title }}</div>
-          <div class="t-sm t-mute ellip" data-testid="sb-chapter-meta">
+        <span class="sc-un flex-none w-20 text-caps text-muted">{{ pad(row.chapter.no) }}</span>
+        <div class="grid flex-1 min-w-0">
+          <div class="text-ink ellip">{{ row.chapter.title }}</div>
+          <div class="text-body-sm text-muted ellip" data-testid="sb-chapter-meta">
             {{
               'storyboard.rail.meta'
                 | t
@@ -41,12 +45,15 @@
           </div>
         </div>
         @if (row.progress.status === 'done') {
-          <span class="sc-mk is-ok" [attr.title]="'storyboard.status.done' | t">
-            <ds-icon name="check-circle" [size]="15" />
+          <span
+            class="sc-mk is-ok inline-grid flex-none"
+            [attr.title]="'storyboard.status.done' | t"
+          >
+            <ds-icon name="check-circle" />
           </span>
         } @else {
           <span
-            class="sb-dot"
+            class="sb-dot flex-none rounded-full"
             [class.is-doing]="row.progress.status === 'doing'"
             [attr.title]="
               (row.progress.status === 'doing'

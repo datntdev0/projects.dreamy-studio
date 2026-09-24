@@ -3,12 +3,12 @@
     <div class="nv-bar" data-testid="character-bar">
       <div class="nv-bar-l" data-testid="character-bar-left">
         <button type="button" class="btn btn-sm" data-testid="cr-back-btn" (click)="back()">
-          <ds-icon name="arrow-left" [size]="16" />
+          <ds-icon name="arrow-left" />
           {{ project()?.name }}
         </button>
         <span class="nv-ttl" data-testid="character-title">
-          <ds-icon name="user" [size]="18" />
-          <span class="t-ink">{{ moduleLabel | t }}</span>
+          <ds-icon name="user" />
+          <span class="text-ink">{{ moduleLabel | t }}</span>
         </span>
       </div>
       <span class="spacer"></span>
@@ -40,19 +40,22 @@
     <div class="nv-body" data-testid="character-body">
       @if (c.character; as character) {
         <app-character-rail [ctx]="c" />
-        <div class="sc-main" data-testid="cr-main">
-          <div class="sc-scroll" data-testid="cr-scroll">
-            <div class="cr-page" data-testid="cr-sheets">
+        <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="cr-main">
+          <div class="sc-scroll flex-1 min-h-0 overflow-auto" data-testid="cr-scroll">
+            <div
+              class="cr-page grid content-start gap-lg mx-auto pt-lg px-xl pb-3xl"
+              data-testid="cr-sheets"
+            >
               @for (outfit of character.outfits; track outfit.id) {
                 <app-character-outfit [ctx]="c" [character]="character" [outfit]="outfit" />
               }
               <button
                 type="button"
-                class="cr-add-o"
+                class="cr-add-o flex flex-wrap items-center justify-center gap-sm p-xl border-dashed rounded-lg bg-transparent cursor-pointer text-label font-sans text-muted"
                 data-testid="cr-outfit-add-btn"
                 (click)="addOutfit(c)"
               >
-                <ds-icon name="plus" [size]="16" />
+                <ds-icon name="plus" />
                 <span>{{ 'character.outfit.add' | t }}</span>
               </button>
             </div>
@@ -62,8 +65,8 @@
         <div class="empty" data-testid="cr-empty">
           <div class="empty-inner">
             <div class="illus"></div>
-            <h3 class="t-display-xs">{{ 'character.empty.title' | t }}</h3>
-            <p class="t-sm t-mute">{{ 'character.empty.text' | t }}</p>
+            <h3 class="display-xs">{{ 'character.empty.title' | t }}</h3>
+            <p class="text-body-sm text-muted">{{ 'character.empty.text' | t }}</p>
             <div class="empty-act">
               <button
                 type="button"

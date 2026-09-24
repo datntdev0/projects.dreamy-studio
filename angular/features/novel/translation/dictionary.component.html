@@ -10,7 +10,7 @@
       (input)="onQuery($event)"
     />
   </label>
-  <span class="t-sm t-mute" data-testid="novel-translation-dict-count">
+  <span class="text-body-sm text-muted" data-testid="novel-translation-dict-count">
     {{ 'novel.translation.dict.count' | t: { shown: rows().length, total: all().length } }}
   </span>
   <span class="spacer"></span>
@@ -20,11 +20,14 @@
     data-testid="novel-translation-dict-new"
     (click)="startDraft()"
   >
-    <ds-icon name="plus" [size]="16" />
+    <ds-icon name="plus" />
     {{ 'novel.translation.dict.new' | t }}
   </button>
 </div>
-<div class="tl-main min-w-0 flex is-flat is-fill" data-testid="novel-translation-dict-main">
+<div
+  class="flex flex-col flex-1 overflow-hidden min-w-0 min-h-0"
+  data-testid="novel-translation-dict-main"
+>
   <ds-datatable
     [columns]="tableColumns"
     [rows]="tableRows()"
@@ -87,9 +90,9 @@
     </ng-template>
     <ng-template dsCell="note" let-row>
       @if (isDraft(row)) {
-        <span class="dict-draft-cell flex items-center gap-xs">
+        <span class="flex items-center gap-xs">
           <input
-            class="input is-inline"
+            class="input is-inline flex-1 min-w-0"
             [value]="entryOf(row).note"
             [attr.placeholder]="'novel.translation.dict.col.note' | t"
             [attr.aria-label]="'novel.translation.dict.col.note' | t"
@@ -106,7 +109,7 @@
             data-testid="novel-translation-dict-add"
             (click)="addDraft()"
           >
-            <ds-icon name="check" [size]="17" />
+            <ds-icon name="check" />
           </button>
           <button
             type="button"
@@ -116,7 +119,7 @@
             data-testid="novel-translation-dict-cancel"
             (click)="cancelDraft()"
           >
-            <ds-icon name="x" [size]="17" />
+            <ds-icon name="x" />
           </button>
         </span>
       } @else {
@@ -127,8 +130,8 @@
       <div class="empty" data-testid="novel-translation-dict-empty">
         <div class="empty-inner">
           <div class="illus"></div>
-          <h4 class="t-display-xs">{{ 'novel.translation.dict.empty.title' | t }}</h4>
-          <p class="t-sm t-mute">
+          <h4 class="display-xs">{{ 'novel.translation.dict.empty.title' | t }}</h4>
+          <p class="text-body-sm text-muted">
             {{
               (all().length === 0
                 ? 'novel.translation.dict.empty.none.description'
@@ -143,7 +146,7 @@
               data-testid="novel-translation-dict-empty-add"
               (click)="startDraft()"
             >
-              <ds-icon name="plus" [size]="16" />
+              <ds-icon name="plus" />
               {{ 'novel.translation.dict.new' | t }}
             </button>
           }

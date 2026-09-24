@@ -48,7 +48,7 @@
         [disabled]="running() || total() === 0"
         (click)="analyze()"
       >
-        <ds-icon name="graph" [size]="16" />
+        <ds-icon name="graph" />
         {{ 'novel.knowledge.analyze' | t }}
       </button>
     </div>
@@ -58,19 +58,21 @@
     <div class="empty" data-testid="novel-knowledge-empty-chapters">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h4 class="t-display-xs">{{ 'novel.knowledge.empty.chapters.title' | t }}</h4>
-        <p class="t-sm t-mute">{{ 'novel.knowledge.empty.chapters.description' | t }}</p>
+        <h4 class="display-xs">{{ 'novel.knowledge.empty.chapters.title' | t }}</h4>
+        <p class="text-body-sm text-muted">
+          {{ 'novel.knowledge.empty.chapters.description' | t }}
+        </p>
       </div>
     </div>
     } @else if (blank() && !running()) {
     <div class="empty" data-testid="novel-knowledge-empty">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h4 class="t-display-xs">
-          <ds-icon name="graph" [size]="18" />
+        <h4 class="display-xs">
+          <ds-icon name="graph" />
           {{ 'novel.knowledge.empty.title' | t }}
         </h4>
-        <p class="t-sm t-mute">{{ 'novel.knowledge.empty.description' | t }}</p>
+        <p class="text-body-sm text-muted">{{ 'novel.knowledge.empty.description' | t }}</p>
         <div class="empty-act">
           <button
             type="button"
@@ -78,7 +80,7 @@
             data-testid="novel-knowledge-empty-analyze"
             (click)="analyze()"
           >
-            <ds-icon name="graph" [size]="16" />
+            <ds-icon name="graph" />
             {{ 'novel.knowledge.analyze' | t }}
           </button>
         </div>

@@ -1,5 +1,5 @@
 <section
-  class="asst"
+  class="asst flex flex-col h-full"
   [attr.aria-label]="'assistant.history.label' | t"
   data-testid="assistant-sessions"
 >
@@ -13,20 +13,26 @@
       data-testid="assistant-sessions-back"
       (pressed)="assistant.back()"
     >
-      <ds-icon name="arrow-left" [size]="16" />
+      <ds-icon name="arrow-left" />
     </ds-button>
-    <span class="asst-bar-title" data-testid="assistant-sessions-title">
+    <span
+      class="asst-bar-title inline-flex items-center gap-sm min-w-0 text-label lh-none text-truncate text-ink"
+      data-testid="assistant-sessions-title"
+    >
       {{ 'assistant.history.title' | t }}
-      <span class="asst-count mono" data-testid="assistant-sessions-count">
+      <span class="text-caps fs-xs text-muted" data-testid="assistant-sessions-count">
         {{ assistant.sessions().length }}
       </span>
     </span>
   </app-assistant-pane-header>
-  <div class="asst-filters" data-testid="assistant-sessions-filters">
-    <label class="search">
+  <div
+    class="asst-filters flex flex-none gap-xs py-sm px-md border-b"
+    data-testid="assistant-sessions-filters"
+  >
+    <label class="search flex-1 min-w-0">
       <span class="sr-only">{{ 'assistant.history.search' | t }}</span>
       <input
-        class="input"
+        class="input fs-sm"
         type="search"
         [value]="query()"
         [attr.placeholder]="'assistant.history.search' | t"
@@ -35,7 +41,7 @@
       />
     </label>
     <select
-      class="select"
+      class="select min-w-0 px-xs fs-sm"
       [attr.aria-label]="'assistant.history.filter' | t"
       data-testid="assistant-sessions-filter"
       (change)="onFilter($event)"
@@ -61,9 +67,12 @@
       }
     </select>
   </div>
-  <div class="asst-body asst-list" data-testid="assistant-sessions-body">
+  <div class="asst-body asst-list grid content-start flex-1" data-testid="assistant-sessions-body">
     @if (assistant.error(); as failure) {
-      <div class="ins-empty" data-testid="assistant-sessions-error">
+      <div
+        class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+        data-testid="assistant-sessions-error"
+      >
         <p>{{ 'assistant.error.load' | t: { detail: failure } }}</p>
         <button
           type="button"
@@ -75,13 +84,21 @@
         </button>
       </div>
     } @else if (!assistant.loaded()) {
-      <div class="ins-empty" data-testid="assistant-sessions-loading">
+      <div
+        class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+        data-testid="assistant-sessions-loading"
+      >
         <p>{{ 'assistant.history.loading' | t }}</p>
       </div>
     } @else if (assistant.sessions().length === 0) {
-      <div class="ins-empty" data-testid="assistant-sessions-empty">
-        <div class="cs-ico"><ds-icon name="clock" [size]="26" /></div>
-        <h4 class="t-display-xs" data-testid="assistant-sessions-empty-title">
+      <div
+        class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+        data-testid="assistant-sessions-empty"
+      >
+        <div class="cs-ico grid place-center size-56 bg-primary-soft rounded-md text-primary">
+          <ds-icon name="clock" [size]="28" />
+        </div>
+        <h4 class="display-xs" data-testid="assistant-sessions-empty-title">
           {{ 'assistant.history.empty.title' | t }}
         </h4>
         <p data-testid="assistant-sessions-empty-description">
@@ -93,12 +110,15 @@
           data-testid="assistant-sessions-empty-new"
           (click)="assistant.startNew()"
         >
-          <ds-icon name="plus" [size]="15" />
+          <ds-icon name="plus" />
           {{ 'assistant.new' | t }}
         </button>
       </div>
     } @else if (visible().length === 0) {
-      <div class="ins-empty" data-testid="assistant-sessions-nomatch">
+      <div
+        class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+        data-testid="assistant-sessions-nomatch"
+      >
         <p>{{ 'assistant.history.noMatch' | t }}</p>
         <button
           type="button"
@@ -112,54 +132,63 @@
     } @else {
       @for (group of groups(); track group.key) {
         <div
-          class="asst-group"
+          class="grid gap-xxs"
           [attr.data-group]="group.key"
           data-testid="assistant-sessions-group"
         >
-          <span class="asst-label" data-testid="assistant-sessions-group-label">
+          <span
+            class="px-sm text-caps fs-xs fw-medium text-muted"
+            data-testid="assistant-sessions-group-label"
+          >
             {{ group.labelKey | t }}
           </span>
-          <ul class="asst-sessions" data-testid="assistant-sessions-list">
+          <ul class="asst-sessions grid m-0 p-0" data-testid="assistant-sessions-list">
             @for (session of group.sessions; track session.id) {
               <li
-                class="asst-session"
+                class="asst-session flex items-stretch relative rounded-sm"
                 [class.is-active]="isActive(session)"
                 [attr.data-session-id]="session.id"
                 data-testid="assistant-session"
               >
                 <button
                   type="button"
-                  class="asst-session-open"
+                  class="asst-session-open grid flex-1 gap-xxs p-sm min-w-0 border-0 rounded-sm bg-none cursor-pointer text-start"
                   [attr.aria-current]="isActive(session) ? 'true' : null"
                   data-testid="assistant-session-open"
                   (click)="assistant.open(session.id)"
                 >
-                  <span class="asst-session-title t-ink" data-testid="assistant-session-title">
+                  <span
+                    class="asst-session-title pr-xl text-body-sm text-truncate text-ink"
+                    data-testid="assistant-session-title"
+                  >
                     {{ session.title }}
                   </span>
                   <span
-                    class="asst-session-preview t-sm t-mute"
+                    class="text-body-sm text-truncate text-muted"
                     data-testid="assistant-session-preview"
                   >
                     {{ session.preview }}
                   </span>
-                  <span class="asst-meta t-sm t-mute" data-testid="assistant-session-meta">
+                  <span
+                    class="asst-meta flex items-center gap-xs overflow-hidden min-w-0 text-body-sm text-nowrap text-muted"
+                    data-testid="assistant-session-meta"
+                  >
                     <ds-icon [name]="assistant.scopeIcon(session.scope)" [size]="12" />
-                    <span class="asst-meta-scope" data-testid="assistant-session-scope">
+                    <span class="min-w-0 text-truncate" data-testid="assistant-session-scope">
                       {{ assistant.scopeLabel(session.scope) }}
                     </span>
-                    <span class="asst-meta-end">
+                    <span class="inline-flex flex-none items-center gap-md ml-auto pl-sm">
                       <span
-                        class="asst-meta-count"
+                        class="inline-flex items-center gap-xxs"
                         [attr.title]="
                           'assistant.history.messages' | t: { count: session.messageCount }
                         "
                         data-testid="assistant-session-count"
                       >
-                        <ds-icon name="list" [size]="11" />
+                        <ds-icon name="list" [size]="12" />
                         {{ session.messageCount }}
                       </span>
-                      <span class="mono" data-testid="assistant-session-time">
+                      <span class="text-caps fs-xs" data-testid="assistant-session-time">
                         {{ stampOf(session) }}
                       </span>
                     </span>
@@ -167,13 +196,13 @@
                 </button>
                 <button
                   type="button"
-                  class="btn btn-xs btn-ghost asst-session-del"
+                  class="btn btn-xs btn-ghost asst-session-del absolute"
                   [attr.aria-label]="'assistant.delete.action' | t: { title: session.title }"
                   [attr.title]="'assistant.delete.short' | t"
                   data-testid="assistant-session-delete"
                   (click)="remove(session)"
                 >
-                  <ds-icon name="trash" [size]="13" />
+                  <ds-icon name="trash" [size]="14" />
                 </button>
               </li>
             }

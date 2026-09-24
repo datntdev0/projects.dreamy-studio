@@ -19,27 +19,19 @@
 }
 
 .lb-pbtn {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--primary);
   color: var(--on-primary);
-  cursor: pointer;
 }
 
 .lb-pbtn:hover {
   filter: brightness(1.08);
 }
 .lb-pbtn.is-sm {
-  width: 22px;
-  height: 22px;
+  width: var(--size-22);
+  height: var(--size-22);
 }
 .lb-pbtn.is-lg {
-  width: 40px;
-  height: 40px;
+  width: var(--size-40);
+  height: var(--size-40);
 }
 .lb-pbtn:disabled {
   opacity: 0.45;
@@ -51,16 +43,13 @@
 }
 .lb-media.is-sound .lb-dur {
   justify-self: end;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--mute);
   white-space: nowrap;
 }
 
 .lb-eq {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 56px;
+  min-height: var(--size-56);
   color: var(--hairline-strong);
 }
 
@@ -77,26 +66,12 @@
 .lb-eq.is-live i {
   height: var(--l, var(--h));
 }
-.lb-scroll {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  height: 48px;
-  cursor: pointer;
-  border-radius: var(--r-sm);
-}
 .lb-scroll.is-big {
   height: 110px;
 }
 
 .lbp-sound {
-  display: grid;
-  gap: var(--sp-lg);
   padding: var(--sp-xl) 56px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  background: var(--canvas-soft);
 }
 
 .lbp-sound .lbp-bar {
@@ -104,47 +79,29 @@
   align-items: center;
   gap: var(--sp-md);
 }
-.lbp-part {
-  display: grid;
-  gap: var(--sp-xs);
-}
 app-library-sound-eq {
   display: block;
 }
 app-library-sound-eq.is-big .lb-eq {
   height: 120px;
   min-height: 0;
-  gap: 2px;
+  gap: var(--sp-xxs);
 }
 app-library-sound-eq.is-big .lb-eq i {
-  border-radius: 2px;
+  border-radius: var(--r-xs);
 }
 .lb-th.is-ic {
   width: 34px;
 }
-.lb-tic {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 .lb-ctag {
   display: inline-flex;
 }
-.lb-upload-menu {
-  position: relative;
-}
 
 .lb-upload-menu-popover {
-  position: absolute;
   z-index: 2;
   top: calc(100% + var(--sp-xs));
   right: 0;
-  display: grid;
   min-width: 176px;
-  padding: var(--sp-xs);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--r-md);
-  background: var(--canvas-card);
   box-shadow: var(--shadow-lg);
 }
 

@@ -6,7 +6,7 @@
   data-testid="cv-add-node"
   (click)="actions.openPaletteAtAnchor(addNode)"
 >
-  <ds-icon name="plus" [size]="16" />
+  <ds-icon name="plus" />
   {{ 'canvas.toolbar.addNode' | t }}
 </button>
 <button
@@ -16,11 +16,14 @@
   data-testid="cv-add-group"
   (click)="actions.groupSelection()"
 >
-  <ds-icon name="layers" [size]="16" />
+  <ds-icon name="layers" />
   {{ 'canvas.toolbar.group' | t }}
 </button>
-<span class="cv-sep"></span>
-<span class="cv-status" data-testid="cv-status">
+<span class="cv-sep h-16 mx-xs bg-hairline"></span>
+<span
+  class="inline-flex items-center gap-sm mr-sm fs-sm text-nowrap text-muted"
+  data-testid="cv-status"
+>
   <span class="dot" [class.dot-running]="status().running"></span>
   {{ status().key | t: status().params }}
 </span>
@@ -33,7 +36,7 @@
   data-testid="cv-save"
   (click)="actions.save()"
 >
-  <ds-icon name="save" [size]="16" />
+  <ds-icon name="save" />
 </button>
 <button
   type="button"
@@ -42,7 +45,7 @@
   data-testid="cv-stop"
   (click)="actions.stop()"
 >
-  <ds-icon name="stop" [size]="16" />
+  <ds-icon name="stop" />
   {{ 'canvas.toolbar.stop' | t }}
 </button>
 <button
@@ -53,6 +56,6 @@
   data-testid="cv-run"
   (click)="actions.run()"
 >
-  <ds-icon name="play" [size]="16" />
+  <ds-icon name="play" />
   {{ 'canvas.toolbar.run' | t }}
 </button>

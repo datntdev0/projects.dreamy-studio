@@ -10,18 +10,6 @@ app-library-voice-notice {
   display: block;
 }
 
-.lb-vo-av {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-full);
-  font: 600 11px/1 var(--font);
-  letter-spacing: 0.2px;
-}
-
 .lb-media.is-voice {
   display: grid;
   place-items: center;
@@ -29,9 +17,9 @@ app-library-voice-notice {
 }
 
 .lb-media.is-voice .lb-vo-av {
-  width: 56px;
-  height: 56px;
-  font-size: 18px;
+  width: var(--size-56);
+  height: var(--size-56);
+  font-size: var(--fs-xl);
 }
 
 .lb-vo-av.tone-0 {
@@ -54,20 +42,6 @@ app-library-voice-notice {
   color: var(--success);
 }
 
-.lb-vo-eng {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-xs);
-  max-width: 100%;
-  padding: 2px var(--sp-sm);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 999px;
-  background: var(--canvas-soft);
-  color: var(--body);
-  font-size: 11.5px;
-  line-height: 16px;
-}
-
 .lb-vo-eng .ic {
   flex: none;
   color: var(--primary);
@@ -82,13 +56,6 @@ app-library-voice-notice {
   color: var(--warning);
 }
 
-.lb-vo-eng-t {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 app-library-voices .nm-title {
   display: flex;
   align-items: center;
@@ -97,9 +64,6 @@ app-library-voices .nm-title {
 }
 
 .lb-vo-note {
-  align-items: center;
-  flex-wrap: wrap;
-  margin: var(--sp-sm) var(--sp-lg) 0;
   border: 1px solid var(--warning);
 }
 
@@ -109,13 +73,7 @@ app-library-voices .nm-title {
 }
 
 .lb-vo-note-t {
-  flex: 1;
   min-width: 200px;
-}
-
-.lb-vo-note-act {
-  display: inline-flex;
-  gap: var(--sp-sm);
 }
 
 .ins-sec .lb-vo-note,
@@ -123,52 +81,17 @@ app-library-voices .nm-title {
   margin: 0;
 }
 
-.lb-vo-src {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-.lb-vo-ref {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sp-md);
-}
-
-.lb-vo-file {
-  display: inline-flex;
-  align-items: center;
-  flex: 1;
-  gap: var(--sp-sm);
-  min-width: 0;
-  color: var(--mute);
-}
-
 .lb-vo-file .ic {
   flex: none;
 }
 
-.lb-vo-file-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lb-vo-rec {
-  min-height: 36px;
-}
-
-.lb-vo-rec-live {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-sm);
+  min-height: var(--size-36);
 }
 
 .lb-vo-rec-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
   background: var(--danger);
   animation: lb-vo-rec-pulse 1.2s ease-in-out infinite;
 }
@@ -193,10 +116,7 @@ app-library-voices .nm-title {
 }
 
 .lb-vo-play {
-  justify-content: center;
   width: 104px;
-  overflow: hidden;
-  white-space: nowrap;
 }
 
 .lb-vo-play.is-busy .ic,
@@ -210,42 +130,20 @@ app-library-voices .nm-title {
 }
 
 .lb-vo-row {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-lg);
 }
 
 .lb-vo-row > .field {
   align-content: start;
 }
 
-.lb-vo-pk-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--sp-sm);
-}
-
 .lb-vo-pk {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--sp-sm);
   max-height: 264px;
-  overflow-y: auto;
-  padding: var(--sp-xs);
   margin: calc(var(--sp-xs) * -1);
 }
 
 .lb-vo-pk-item {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  min-width: 0;
-  padding: var(--sp-sm);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  background: var(--canvas-card);
   transition:
     border-color 0.12s ease,
     background 0.12s ease;
@@ -272,17 +170,9 @@ app-library-voices .nm-title {
 }
 
 .lb-vo-pk-pick {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
 .lb-vo-pk-pick:focus-visible {
@@ -291,28 +181,7 @@ app-library-voices .nm-title {
   outline-offset: 2px;
 }
 
-.lb-vo-pk-name,
-.lb-vo-pk-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lb-vo-pk-name {
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.lb-vo-pk-meta {
-  color: var(--mute);
-  font-size: 11.5px;
-  line-height: 16px;
-}
-
 .lb-vo-pk-check {
-  flex: none;
   color: var(--primary);
 }
 

@@ -1,9 +1,4 @@
 .cv-vp {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  user-select: none;
   touch-action: none;
   background-color: var(--canvas);
   background-image:
@@ -17,23 +12,16 @@
   cursor: grabbing;
 }
 .cv-world {
-  position: absolute;
   left: 0;
-  top: 0;
   transform-origin: 0 0;
 }
 .cv-layer {
-  position: absolute;
   left: 0;
-  top: 0;
 }
 .cv-svg {
-  position: absolute;
   left: 0;
-  top: 0;
   width: 1px;
   height: 1px;
-  overflow: visible;
   pointer-events: none;
 }
 
@@ -87,41 +75,21 @@
 }
 
 .gp {
-  position: absolute;
   border: 1px solid color-mix(in srgb, var(--gc) 45%, transparent);
   background: color-mix(in srgb, var(--gc) 6%, transparent);
-  border-radius: var(--r-md);
 }
 .gp-head {
   height: 30px;
-  display: flex;
-  align-items: center;
-  padding: 0 var(--sp-md);
-  font-size: 14px;
-  color: var(--ink);
   cursor: grab;
   background: color-mix(in srgb, var(--gc) 16%, transparent);
   border-radius: var(--r-md) var(--r-md) 0 0;
-  white-space: nowrap;
-  overflow: hidden;
 }
 .gp-inp {
-  width: 100%;
-  height: 22px;
-  background: var(--canvas);
-  border: 1px solid var(--primary);
-  border-radius: var(--r-xs);
-  color: var(--ink);
-  font: 400 14px/1 var(--font);
-  padding: 0 var(--sp-xs);
   outline: none;
 }
 .gp-rs {
-  position: absolute;
   right: 0;
   bottom: 0;
-  width: 14px;
-  height: 14px;
   cursor: nwse-resize;
   background: linear-gradient(
     135deg,
@@ -132,76 +100,23 @@
 }
 
 .cv-box {
-  position: absolute;
-  border: 1px solid var(--primary);
-  background: var(--primary-soft);
   pointer-events: none;
 }
 .cv-hint {
-  position: absolute;
-  left: 12px;
+  left: var(--sp-lg);
   top: 10px;
-  font: 400 11px/14px var(--font-mono);
-  color: var(--mute);
   pointer-events: none;
 }
 .cv-float {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  background: var(--canvas-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
   box-shadow: var(--shadow-float);
 }
 .cv-zoom {
-  left: 12px;
-  bottom: 12px;
+  left: var(--sp-lg);
+  bottom: var(--sp-lg);
 }
 .cv-zoom .zl {
-  min-width: 48px;
-  height: var(--ctl-h-sm);
-  border: 0;
-  background: none;
-  color: var(--body);
-  font: 400 11.5px/1 var(--font-mono);
-  cursor: pointer;
-  border-radius: var(--r-sm);
+  min-width: var(--size-48);
 }
 .cv-zoom .zl:hover {
   background: var(--canvas-soft);
-}
-.cv-toast {
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: var(--sp-md);
-  max-width: 70%;
-  padding: var(--sp-sm) var(--sp-lg);
-  background: var(--canvas-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-float);
-  color: var(--ink);
-  font-size: 13px;
-  z-index: 30;
-}
-.cv-toast .ic {
-  width: 16px;
-  height: 16px;
-  color: var(--success);
-}
-.cv-toast.is-err {
-  border-color: var(--danger);
-}
-.cv-toast.is-err .ic {
-  color: var(--danger);
-}
-.cv-toast.is-info .ic {
-  color: var(--info);
 }

@@ -1,31 +1,36 @@
 <div
-  class="rs"
+  class="rs grid gap-lg w-full bg-card border rounded-lg"
   role="status"
   aria-live="polite"
   [attr.data-status]="status()"
   data-testid="setup-card-body"
 >
-  <header class="rs-head" data-testid="setup-card-head">
+  <header class="flex items-start gap-lg" data-testid="setup-card-head">
     <img
-      class="rs-logo"
+      class="rs-logo flex-none size-56"
       [class.is-busy]="busy()"
       src="/assets/dreamy-studio-mark.svg"
       alt=""
       data-testid="setup-card-logo"
     />
-    <div class="rs-intro" data-testid="setup-card-intro">
+    <div class="rs-intro grid gap-xs min-w-0" data-testid="setup-card-intro">
       <span class="eyebrow" data-testid="setup-card-eyebrow">{{ 'setup.eyebrow' | t }}</span>
-      <h2 class="t-display-xs" data-testid="setup-card-title">{{ title() | t }}</h2>
-      <p class="t-sm t-mute" data-testid="setup-card-description">
+      <h2 class="display-xs" data-testid="setup-card-title">{{ title() | t }}</h2>
+      <p class="text-body-sm text-muted" data-testid="setup-card-description">
         {{ 'setup.description' | t: { size: totalText(), version: state().appVersion } }}
       </p>
     </div>
   </header>
 
-  <section class="rs-overall" data-testid="setup-card-overall">
-    <div class="rs-overall-row" data-testid="setup-card-overall-row">
-      <span class="rs-percent" data-testid="setup-card-percent">{{ percent() }}%</span>
-      <span class="mono t-mute" data-testid="setup-card-bytes">
+  <section class="grid gap-sm" data-testid="setup-card-overall">
+    <div
+      class="flex flex-wrap items-baseline justify-between gap-md"
+      data-testid="setup-card-overall-row"
+    >
+      <span class="display-sm fw-medium font-mono text-ink" data-testid="setup-card-percent">
+        {{ percent() }}%
+      </span>
+      <span class="text-caps text-muted" data-testid="setup-card-bytes">
         {{ receivedText() }} / {{ totalText() }}
         @if (status() === 'running') {
           · {{ speedText() }}
@@ -36,7 +41,7 @@
       </span>
     </div>
     <div
-      class="progress rs-bar"
+      class="progress rs-bar rounded-full"
       role="progressbar"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -50,40 +55,56 @@
   </section>
 
   @for (group of groups(); track group.id) {
-    <section class="rs-group" data-testid="setup-card-group">
+    <section class="grid gap-sm" data-testid="setup-card-group">
       <span class="eyebrow" data-testid="setup-card-group-title">{{ groupKey(group.id) | t }}</span>
-      <ul class="rs-parts" data-testid="setup-card-items">
+      <ul class="rs-parts overflow-hidden m-0 p-0 border rounded-md" data-testid="setup-card-items">
         @for (item of group.items; track item.id) {
-          <li class="rs-part" [attr.data-state]="item.state" data-testid="setup-card-item">
-            <span class="rs-part-icon" data-testid="setup-card-item-icon">
-              <ds-icon [name]="itemIcon(item.id)" [size]="18" />
+          <li
+            class="rs-part flex items-center gap-md py-md px-lg border-b"
+            [attr.data-state]="item.state"
+            data-testid="setup-card-item"
+          >
+            <span
+              class="rs-part-icon grid flex-none place-center size-36 bg-soft rounded-sm text-body"
+              data-testid="setup-card-item-icon"
+            >
+              <ds-icon [name]="itemIcon(item.id)" />
             </span>
-            <div class="rs-part-main" data-testid="setup-card-item-main">
-              <div class="rs-part-name" data-testid="setup-card-item-name">
+            <div class="grid flex-1 gap-xxs min-w-0" data-testid="setup-card-item-main">
+              <div
+                class="flex items-center gap-sm fs-base text-ink"
+                data-testid="setup-card-item-name"
+              >
                 <span>{{ itemNameKey(item.id) | t }}</span>
                 @if (item.version) {
-                  <span class="mono t-mute" data-testid="setup-card-item-version">
+                  <span class="text-caps text-muted" data-testid="setup-card-item-version">
                     {{ item.version }}
                   </span>
                 }
               </div>
-              <div class="rs-part-role t-mute" data-testid="setup-card-item-role">
+              <div class="text-caption text-muted" data-testid="setup-card-item-role">
                 {{ itemRoleKey(item.id) | t }}
               </div>
               <div
-                class="progress rs-part-bar"
+                class="progress rs-part-bar mt-xs"
                 [class.is-done]="item.state === 'ready'"
                 data-testid="setup-card-item-progress"
               >
                 <i [style.width.%]="itemPercent(item)"></i>
               </div>
             </div>
-            <div class="rs-part-status" data-testid="setup-card-item-status">
-              <span class="rs-part-state" data-testid="setup-card-item-state">
+            <div
+              class="rs-part-status grid flex-none gap-xxs text-nowrap"
+              data-testid="setup-card-item-status"
+            >
+              <span
+                class="rs-part-state inline-flex items-center gap-xs fs-sm text-muted"
+                data-testid="setup-card-item-state"
+              >
                 <ds-icon [name]="stateIcon(item.state)" [size]="14" />
                 {{ stateKey(item.state) | t }}
               </span>
-              <span class="mono t-mute" data-testid="setup-card-item-bytes">
+              <span class="text-caps text-muted" data-testid="setup-card-item-bytes">
                 {{ itemBytes(item) }}
               </span>
             </div>
@@ -94,21 +115,32 @@
   }
 
   @if (error(); as message) {
-    <div class="ld-warn is-error rs-alert" role="alert" data-testid="setup-card-error">
+    <div
+      class="ld-warn is-error rs-alert flex gap-sm m-0 py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+      role="alert"
+      data-testid="setup-card-error"
+    >
       <ds-icon name="alert" />
       <span>{{ message | t }}</span>
     </div>
   }
   @if (status() === 'offline') {
-    <div class="ld-warn rs-alert" role="alert" data-testid="setup-card-offline">
+    <div
+      class="ld-warn rs-alert flex gap-sm m-0 py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+      role="alert"
+      data-testid="setup-card-offline"
+    >
       <ds-icon name="unlink" />
       <span>{{ 'setup.offlineNote' | t }}</span>
     </div>
   }
 
-  <footer class="rs-foot" data-testid="setup-card-foot">
+  <footer class="flex flex-wrap items-center gap-sm" data-testid="setup-card-foot">
     @if (status() === 'ready') {
-      <span class="rs-note t-mute" data-testid="setup-card-ready-note">
+      <span
+        class="inline-flex items-center gap-sm fs-sm text-muted"
+        data-testid="setup-card-ready-note"
+      >
         <ds-icon name="lock" [size]="14" />
         {{ 'setup.readyNote' | t }}
       </span>

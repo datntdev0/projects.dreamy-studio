@@ -1,9 +1,9 @@
-<div class="nv pj-view" data-testid="project-view">
+<div class="nv flex-1 min-h-0" data-testid="project-view">
   @if (missing()) {
     <div class="empty" data-testid="project-view-empty">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h4 class="t-display-xs">{{ 'project.view.missing' | t }}</h4>
+        <h4 class="display-xs">{{ 'project.view.missing' | t }}</h4>
         <button type="button" class="btn" data-testid="project-view-back" (click)="backToCatalog()">
           {{ 'project.view.back' | t }}
         </button>
@@ -13,8 +13,8 @@
     <div class="nv-bar" data-testid="project-view-header">
       <div class="nv-bar-l" data-testid="project-view-heading">
         <span class="nv-ttl">
-          <ds-icon [name]="labels.iconOf(project.template)" [size]="18" />
-          <span class="t-ink" data-testid="project-view-title">{{ project.name }}</span>
+          <ds-icon [name]="labels.iconOf(project.template)" />
+          <span class="text-ink" data-testid="project-view-title">{{ project.name }}</span>
         </span>
         <div
           class="seg"
@@ -50,10 +50,13 @@
         </div>
       </div>
     } @else {
-      <div class="nv-scroll pw-set" data-testid="project-view-settings">
-        <div class="pw-set-in">
-          <section class="pw-card" data-testid="project-view-info">
-            <h3 class="t-display-xs">{{ 'project.view.details' | t }}</h3>
+      <div class="nv-scroll p-xl" data-testid="project-view-settings">
+        <div class="pw-set-in grid gap-lg mx-auto">
+          <section
+            class="pw-card grid content-start gap-md p-lg bg-card rounded-md"
+            data-testid="project-view-info"
+          >
+            <h3 class="display-xs">{{ 'project.view.details' | t }}</h3>
             <div class="field" data-testid="project-view-name-field">
               <label for="pj-view-name">{{ 'project.view.name' | t }}</label>
               <input
@@ -79,28 +82,40 @@
             </div>
             <div class="field" data-testid="project-view-folder-field">
               <label>{{ 'project.view.folder' | t }}</label>
-              <div class="preview-path path" data-testid="project-view-folder">
+              <div
+                class="path py-sm px-md bg-soft border rounded-md text-ink"
+                data-testid="project-view-folder"
+              >
                 {{ labels.pathOf(project) }}
               </div>
               <span class="field-hint">{{ 'project.view.folderHint' | t }}</span>
             </div>
           </section>
-          <section class="pw-card" data-testid="project-view-source">
-            <h3 class="t-display-xs">{{ 'project.view.sourceTitle' | t }}</h3>
-            <dl class="kv" data-testid="project-view-source-list">
+          <section
+            class="pw-card grid content-start gap-md p-lg bg-card rounded-md"
+            data-testid="project-view-source"
+          >
+            <h3 class="display-xs">{{ 'project.view.sourceTitle' | t }}</h3>
+            <dl
+              class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+              data-testid="project-view-source-list"
+            >
               <dt>{{ 'project.view.novel' | t }}</dt>
               <dd>{{ labels.novelNameOf(project) }}</dd>
               <dt>{{ 'project.view.version' | t }}</dt>
               <dd>{{ labels.versionOf(project) }}</dd>
             </dl>
-            <p class="t-sm t-mute">{{ 'project.view.sourceNote' | t }}</p>
+            <p class="text-body-sm text-muted">{{ 'project.view.sourceNote' | t }}</p>
           </section>
-          <section class="pw-card" data-testid="project-view-modules">
-            <h3 class="t-display-xs">{{ 'project.view.modulesTitle' | t }}</h3>
-            <div class="pj-chk-list" data-testid="project-view-module-list">
+          <section
+            class="pw-card grid content-start gap-md p-lg bg-card rounded-md"
+            data-testid="project-view-modules"
+          >
+            <h3 class="display-xs">{{ 'project.view.modulesTitle' | t }}</h3>
+            <div class="grid gap-xs" data-testid="project-view-module-list">
               @for (module of modules; track module.id) {
                 <label
-                  class="check pj-chk-row"
+                  class="check pj-chk-row border rounded-sm"
                   [attr.data-module-id]="module.id"
                   data-testid="project-view-module"
                 >
@@ -111,9 +126,12 @@
                     data-testid="project-view-module-toggle"
                     (change)="toggleModule(project, module, $event)"
                   />
-                  <ds-icon [name]="module.icon" [size]="16" />
-                  <span class="t-ink">{{ module.labelKey | t }}</span>
-                  <span class="t-sm t-mute" data-testid="project-view-module-hint">
+                  <ds-icon [name]="module.icon" />
+                  <span class="text-ink">{{ module.labelKey | t }}</span>
+                  <span
+                    class="text-body-sm text-end text-truncate text-muted"
+                    data-testid="project-view-module-hint"
+                  >
                     {{
                       isRequired(project, module)
                         ? ('project.view.moduleRequired'
@@ -125,17 +143,23 @@
               }
             </div>
           </section>
-          <section class="pw-card pw-danger" data-testid="project-view-danger">
-            <h3 class="t-display-xs">{{ 'project.view.dangerTitle' | t }}</h3>
-            <div class="pw-danger-r" data-testid="project-view-archive-row">
+          <section
+            class="pw-card pw-danger grid content-start gap-md p-lg bg-card rounded-md"
+            data-testid="project-view-danger"
+          >
+            <h3 class="display-xs">{{ 'project.view.dangerTitle' | t }}</h3>
+            <div
+              class="pw-danger-r flex items-center justify-between gap-lg py-sm"
+              data-testid="project-view-archive-row"
+            >
               <div>
-                <div class="t-ink">
+                <div class="text-ink">
                   {{
                     (project.archived ? 'project.view.unarchiveTitle' : 'project.view.archiveTitle')
                       | t
                   }}
                 </div>
-                <div class="t-sm t-mute">
+                <div class="text-body-sm text-muted">
                   {{
                     (project.archived
                       ? 'project.view.unarchiveDescription'
@@ -150,14 +174,19 @@
                 data-testid="project-view-archive"
                 (click)="toggleArchived(project)"
               >
-                <ds-icon name="archive" [size]="16" />
+                <ds-icon name="archive" />
                 {{ (project.archived ? 'project.action.unarchive' : 'project.action.archive') | t }}
               </button>
             </div>
-            <div class="pw-danger-r" data-testid="project-view-danger-row">
+            <div
+              class="pw-danger-r flex items-center justify-between gap-lg py-sm"
+              data-testid="project-view-danger-row"
+            >
               <div>
-                <div class="t-ink">{{ 'project.view.deleteTitle' | t }}</div>
-                <div class="t-sm t-mute">{{ 'project.view.deleteDescription' | t }}</div>
+                <div class="text-ink">{{ 'project.view.deleteTitle' | t }}</div>
+                <div class="text-body-sm text-muted">
+                  {{ 'project.view.deleteDescription' | t }}
+                </div>
               </div>
               <button
                 type="button"
@@ -165,7 +194,7 @@
                 data-testid="project-view-delete"
                 (click)="requestDelete(project)"
               >
-                <ds-icon name="trash" [size]="16" />
+                <ds-icon name="trash" />
                 {{ 'project.view.deleteButton' | t }}
               </button>
             </div>

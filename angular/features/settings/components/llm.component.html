@@ -1,5 +1,7 @@
 <div class="st llm" data-testid="settings-llm-content">
-  <p class="t-sm t-mute" data-testid="settings-llm-intro">{{ 'settings.llm.intro' | t }}</p>
+  <p class="text-body-sm text-muted" data-testid="settings-llm-intro">
+    {{ 'settings.llm.intro' | t }}
+  </p>
   <ds-tabs
     data-testid="settings-llm-tabs"
     idPrefix="settings-llm"
@@ -11,7 +13,7 @@
   @switch (tab()) {
     @case ('cli') {
       <section
-        class="llm-list"
+        class="grid gap-sm"
         role="tabpanel"
         id="settings-llm-panel-cli"
         aria-labelledby="settings-llm-tab-cli"
@@ -19,10 +21,13 @@
         data-testid="settings-llm-cli"
       >
         @for (p of providers(); track p.id) {
-          <article class="llm-card" [attr.data-testid]="'settings-llm-' + p.id">
-            <header class="llm-card-h">
-              <div class="llm-card-t">
-                <span class="t-ink llm-name" [attr.data-testid]="'settings-llm-' + p.id + '-name'">
+          <article
+            class="llm-card grid gap-sm py-md px-lg min-w-0 border rounded-md bg-card"
+            [attr.data-testid]="'settings-llm-' + p.id"
+          >
+            <header class="flex items-center gap-md">
+              <div class="flex items-center gap-md flex-1 flex-wrap min-w-0">
+                <span class="fs-lg text-ink" [attr.data-testid]="'settings-llm-' + p.id + '-name'">
                   {{ p.name }}
                 </span>
                 <ds-badge
@@ -33,25 +38,31 @@
                 </ds-badge>
               </div>
             </header>
-            <div class="llm-meta">
-              <span class="path t-mute">{{ p.command }}</span>
+            <div class="flex items-center gap-sm flex-wrap">
+              <span class="path text-muted">{{ p.command }}</span>
               @if (p.install.version) {
                 <span
-                  class="t-sm t-mute mono"
+                  class="text-body-sm text-muted text-caps"
                   [attr.data-testid]="'settings-llm-' + p.id + '-version'"
                 >
                   v{{ p.install.version }}
                 </span>
               }
               @if (installed(p) && p.signedIn === true && p.account) {
-                <span class="t-sm t-mute" [attr.data-testid]="'settings-llm-' + p.id + '-account'">
+                <span
+                  class="text-body-sm text-muted"
+                  [attr.data-testid]="'settings-llm-' + p.id + '-account'"
+                >
                   {{ p.account }}
                 </span>
               }
             </div>
             @if (installed(p)) {
               @if (p.signedIn === false) {
-                <div class="llm-guide" [attr.data-testid]="'settings-llm-' + p.id + '-guide'">
+                <div
+                  class="grid gap-sm py-sm px-md rounded-sm bg-soft text-caption text-body"
+                  [attr.data-testid]="'settings-llm-' + p.id + '-guide'"
+                >
                   <span>
                     {{
                       (p.profileDir
@@ -62,18 +73,24 @@
                   </span>
                 </div>
               } @else if (p.signedIn === null && p.status !== 'checking') {
-                <div class="llm-guide" [attr.data-testid]="'settings-llm-' + p.id + '-guide'">
+                <div
+                  class="grid gap-sm py-sm px-md rounded-sm bg-soft text-caption text-body"
+                  [attr.data-testid]="'settings-llm-' + p.id + '-guide'"
+                >
                   <span>
                     {{ 'settings.llm.signin.guideUnknown' | t: { command: p.loginCommand } }}
                   </span>
                 </div>
               }
-              <section class="llm-usage" [attr.data-testid]="'settings-llm-' + p.id + '-usage'">
+              <section
+                class="grid gap-xs py-sm px-md rounded-sm bg-soft"
+                [attr.data-testid]="'settings-llm-' + p.id + '-usage'"
+              >
                 <header
-                  class="llm-usage-h"
+                  class="flex items-center gap-sm"
                   [attr.data-testid]="'settings-llm-' + p.id + '-usage-head'"
                 >
-                  <span class="t-sm t-ink">{{ 'settings.llm.usage' | t }}</span>
+                  <span class="text-body-sm text-ink">{{ 'settings.llm.usage' | t }}</span>
                   @if (p.usage?.plan; as plan) {
                     <ds-badge tone="primary" [attr.data-testid]="'settings-llm-' + p.id + '-plan'">
                       {{ plan }}
@@ -82,7 +99,7 @@
                   <span class="spacer"></span>
                   @if (p.usageLoading) {
                     <span
-                      class="t-sm t-mute llm-usage-state"
+                      class="inline-flex items-center gap-xs text-body-sm text-muted"
                       [attr.data-testid]="'settings-llm-' + p.id + '-usage-loading'"
                     >
                       <span class="dot dot-running"></span>
@@ -90,7 +107,7 @@
                     </span>
                   } @else if (usageChecked(p); as time) {
                     <span
-                      class="t-sm t-mute"
+                      class="text-body-sm text-muted"
                       [attr.data-testid]="'settings-llm-' + p.id + '-usage-checked'"
                     >
                       {{ 'settings.llm.usage.checked' | t: { time } }}
@@ -99,7 +116,7 @@
                 </header>
                 @if (p.usageError) {
                   <span
-                    class="t-sm t-mute"
+                    class="text-body-sm text-muted"
                     [attr.data-testid]="'settings-llm-' + p.id + '-usage-error'"
                   >
                     {{ 'settings.llm.usage.failed' | t: { detail: p.usageError } }}
@@ -107,17 +124,17 @@
                 } @else if (p.usage; as usage) {
                   @for (w of usage.windows; track $index) {
                     <div
-                      class="llm-usage-row"
+                      class="llm-usage-row grid items-center gap-sm"
                       [attr.data-tone]="usageTone(w)"
                       [attr.data-testid]="'settings-llm-' + p.id + '-usage-' + $index"
                       [attr.data-window]="w.window"
                     >
                       @let percent = usagePercent(w);
-                      <span class="t-sm llm-usage-label">
+                      <span class="grid min-w-0 text-body-sm">
                         {{ usageWindowKey(w) | t }}
                         @if (usageGroup(w); as group) {
                           <small
-                            class="t-mute"
+                            class="fs-xs text-truncate text-muted"
                             [attr.data-testid]="
                               'settings-llm-' + p.id + '-usage-' + $index + '-group'
                             "
@@ -128,7 +145,7 @@
                       </span>
                       @if (percent !== null) {
                         <div
-                          class="be-progress"
+                          class="be-progress overflow-hidden rounded-full bg-hairline"
                           role="progressbar"
                           aria-valuemin="0"
                           aria-valuemax="100"
@@ -138,7 +155,7 @@
                           <i [style.width.%]="percent"></i>
                         </div>
                         <b
-                          class="mono t-sm"
+                          class="text-caps text-body-sm text-end"
                           [attr.data-testid]="
                             'settings-llm-' + p.id + '-usage-' + $index + '-percent'
                           "
@@ -147,10 +164,12 @@
                         </b>
                       } @else {
                         <span class="llm-usage-gap"></span>
-                        <b class="mono t-sm">{{ 'settings.llm.usage.unknown' | t }}</b>
+                        <b class="text-caps text-body-sm text-end">
+                          {{ 'settings.llm.usage.unknown' | t }}
+                        </b>
                       }
                       <span
-                        class="t-sm t-mute llm-usage-reset"
+                        class="text-body-sm text-muted llm-usage-reset"
                         [attr.data-testid]="'settings-llm-' + p.id + '-usage-' + $index + '-reset'"
                       >
                         {{ usageReset(w) }}
@@ -158,7 +177,7 @@
                     </div>
                   } @empty {
                     <span
-                      class="t-sm t-mute"
+                      class="text-body-sm text-muted"
                       [attr.data-testid]="'settings-llm-' + p.id + '-usage-none'"
                     >
                       {{ 'settings.llm.usage.none' | t }}
@@ -166,7 +185,7 @@
                   }
                 } @else if (!p.usageLoading) {
                   <span
-                    class="t-sm t-mute"
+                    class="text-body-sm text-muted"
                     [attr.data-testid]="'settings-llm-' + p.id + '-usage-none'"
                   >
                     {{ 'settings.llm.usage.none' | t }}
@@ -175,7 +194,7 @@
               </section>
               @if (p.status === 'error' && p.error) {
                 <div
-                  class="llm-err"
+                  class="llm-err flex items-start gap-sm py-xs px-md rounded-sm bg-danger-soft text-caption text-break text-body"
                   role="alert"
                   [attr.data-testid]="'settings-llm-' + p.id + '-error'"
                 >
@@ -183,10 +202,10 @@
                   <span>{{ p.error }}</span>
                 </div>
               }
-              <footer class="llm-foot">
+              <footer class="flex items-center gap-sm flex-wrap">
                 @let msg = message(p);
                 <div
-                  class="llm-msg t-sm"
+                  class="llm-msg text-body-sm text-break text-muted"
                   [class.is-ok]="msg.tone === 'ok'"
                   [class.is-warn]="msg.tone === 'warn'"
                   role="status"
@@ -225,7 +244,7 @@
                   [attr.data-testid]="'settings-llm-' + p.id + '-signin'"
                   (click)="login(p)"
                 >
-                  <ds-icon name="terminal" [size]="16" />
+                  <ds-icon name="terminal" />
                   {{
                     (p.signedIn === true ? 'settings.llm.signinAgain' : 'settings.llm.signin') | t
                   }}
@@ -238,12 +257,15 @@
                   [attr.data-testid]="'settings-llm-' + p.id + '-check'"
                   (click)="check(p)"
                 >
-                  <ds-icon name="refresh" [size]="16" />
+                  <ds-icon name="refresh" />
                   {{ 'settings.llm.check' | t }}
                 </button>
               </footer>
             } @else {
-              <div class="llm-guide" [attr.data-testid]="'settings-llm-' + p.id + '-install-guide'">
+              <div
+                class="grid gap-sm py-sm px-md rounded-sm bg-soft text-caption text-body"
+                [attr.data-testid]="'settings-llm-' + p.id + '-install-guide'"
+              >
                 <span>
                   {{
                     'settings.llm.install.guide'
@@ -254,7 +276,7 @@
               </div>
               @if (p.install.state === 'error') {
                 <div
-                  class="llm-err"
+                  class="llm-err flex items-start gap-sm py-xs px-md rounded-sm bg-danger-soft text-caption text-break text-body"
                   role="alert"
                   [attr.data-testid]="'settings-llm-' + p.id + '-install-error'"
                 >
@@ -262,15 +284,15 @@
                   <span>{{ p.install.error || ('settings.llm.install.failed' | t) }}</span>
                 </div>
               }
-              <footer class="llm-foot">
+              <footer class="flex items-center gap-sm flex-wrap">
                 @switch (p.install.state) {
                   @case ('downloading') {
                     <div
-                      class="be-dl llm-dl"
+                      class="be-dl flex-1 grid gap-xs"
                       [attr.data-testid]="'settings-llm-' + p.id + '-install-progress'"
                     >
                       <div
-                        class="be-progress"
+                        class="be-progress overflow-hidden rounded-full bg-hairline"
                         role="progressbar"
                         aria-valuemin="0"
                         aria-valuemax="100"
@@ -280,7 +302,7 @@
                         <i [style.width.%]="installPercent(p.install)"></i>
                       </div>
                       <span
-                        class="t-sm t-mute mono"
+                        class="text-body-sm text-muted text-caps"
                         [attr.data-testid]="'settings-llm-' + p.id + '-install-progress-text'"
                       >
                         {{ 'settings.backend.progress' | t: installProgress(p.install) }}
@@ -303,13 +325,13 @@
                       [attr.data-testid]="'settings-llm-' + p.id + '-install-retry'"
                       (click)="install(p)"
                     >
-                      <ds-icon name="refresh" [size]="16" />
+                      <ds-icon name="refresh" />
                       {{ 'settings.backend.retry' | t }}
                     </button>
                   }
                   @default {
                     <span
-                      class="llm-msg t-sm"
+                      class="llm-msg text-body-sm text-break text-muted"
                       role="status"
                       [attr.data-testid]="'settings-llm-' + p.id + '-install-hint'"
                     >
@@ -321,7 +343,7 @@
                       [attr.data-testid]="'settings-llm-' + p.id + '-install'"
                       (click)="install(p)"
                     >
-                      <ds-icon name="download" [size]="16" />
+                      <ds-icon name="download" />
                       {{ 'settings.backend.download' | t }}
                     </button>
                   }
@@ -333,11 +355,11 @@
       </section>
     }
     @case ('features') {
-      <p class="t-sm t-mute" data-testid="settings-llm-features-intro">
+      <p class="text-body-sm text-muted" data-testid="settings-llm-features-intro">
         {{ 'settings.llm.features.intro' | t }}
       </p>
       <section
-        class="llm-list"
+        class="grid gap-sm"
         role="tabpanel"
         id="settings-llm-panel-features"
         aria-labelledby="settings-llm-tab-features"
@@ -345,22 +367,25 @@
         data-testid="settings-llm-features"
       >
         @for (f of features(); track f.id) {
-          <article class="st-card llm-feature" [attr.data-testid]="'settings-llm-feature-' + f.id">
-            <header class="llm-feature-h">
+          <article
+            class="st-card llm-feature grid gap-md p-lg border rounded-md bg-card"
+            [attr.data-testid]="'settings-llm-feature-' + f.id"
+          >
+            <header class="flex items-baseline gap-md flex-wrap">
               <span
-                class="t-ink llm-name"
+                class="fs-lg text-ink"
                 [attr.data-testid]="'settings-llm-feature-' + f.id + '-name'"
               >
                 {{ featureNameKey(f) | t }}
               </span>
               <span
-                class="t-sm t-mute"
+                class="text-body-sm text-muted"
                 [attr.data-testid]="'settings-llm-feature-' + f.id + '-hint'"
               >
                 {{ featureHintKey(f) | t }}
               </span>
             </header>
-            <div class="llm-fields">
+            <div class="llm-fields grid gap-md">
               <div class="field">
                 <label [attr.for]="'settings-llm-feature-' + f.id + '-provider'">
                   {{ 'settings.llm.feature.provider' | t }}

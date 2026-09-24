@@ -21,7 +21,7 @@
           data-testid="cv-menu-item"
           (click)="choose(entry)"
         >
-          <ds-icon [name]="entry.icon" [size]="16" />
+          <ds-icon [name]="entry.icon" />
           <span>{{ entry.key | t: entry.params ?? undefined }}</span>
           <span class="spacer"></span>
           @if (entry.kbdKey) {

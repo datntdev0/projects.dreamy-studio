@@ -17,7 +17,7 @@
     [value]="filter()"
     (valueChange)="onFilter($event)"
   />
-  <span class="t-sm t-mute" data-testid="novel-translation-pipeline-count">
+  <span class="text-body-sm text-muted" data-testid="novel-translation-pipeline-count">
     {{ 'novel.translation.trans.count' | t: { count: count(matching().length) } }}
   </span>
   <span class="spacer"></span>
@@ -28,7 +28,7 @@
     [disabled]="!ready()"
     (click)="start()"
   >
-    <ds-icon name="lang" [size]="16" />
+    <ds-icon name="lang" />
     {{ 'novel.translation.trans.start' | t }}
   </button>
   @if (translation.isTranslating(novelId())) {
@@ -42,7 +42,7 @@
     </button>
   }
 </div>
-<div class="tl-main min-w-0 flex is-flat" data-testid="novel-translation-pipeline-main">
+<div class="flex flex-col overflow-auto min-w-0" data-testid="novel-translation-pipeline-main">
   <table class="table" data-testid="novel-translation-pipeline-table">
     <thead>
       <tr>
@@ -56,8 +56,8 @@
     <tbody>
       @for (row of shown(); track row.id) {
         <tr data-testid="novel-translation-pipeline-row">
-          <td class="mono t-mute">{{ numberOf(row) }}</td>
-          <td class="t-ink">{{ row.title }}</td>
+          <td class="text-caps text-muted">{{ numberOf(row) }}</td>
+          <td class="text-ink">{{ row.title }}</td>
           <td class="num">{{ count(row.wordCount) }}</td>
           <td>
             <span
@@ -84,7 +84,7 @@
       }
       @if (matching().length > shown().length) {
         <tr>
-          <td colspan="5" class="t-sm t-mute pad">
+          <td colspan="5" class="text-body-sm text-muted pad">
             {{
               'novel.translation.trans.more' | t: { shown: limit, total: count(matching().length) }
             }}

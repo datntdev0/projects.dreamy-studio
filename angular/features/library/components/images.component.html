@@ -1,4 +1,4 @@
-<div class="nv lb lb-body" [class.is-drop]="dragging()" data-testid="library-images">
+<div class="nv lb lb-body relative" [class.is-drop]="dragging()" data-testid="library-images">
   <div class="nv-bar" data-testid="library-images-toolbar">
     <div class="nv-bar-l" data-testid="library-images-toolbar-left">
       <label class="search" data-testid="library-images-search-label">
@@ -34,11 +34,7 @@
                 data-testid="library-images-collection-chip-remove"
                 (click)="removeCollectionFilter()"
               >
-                <ds-icon
-                  name="x"
-                  [size]="18"
-                  data-testid="library-images-collection-chip-remove-icon"
-                />
+                <ds-icon name="x" data-testid="library-images-collection-chip-remove-icon" />
               </button>
             </span>
           }
@@ -52,7 +48,7 @@
                 data-testid="library-images-tag-chip-remove"
                 (click)="removeTagFilter(tag)"
               >
-                <ds-icon name="x" [size]="18" data-testid="library-images-tag-chip-remove-icon" />
+                <ds-icon name="x" data-testid="library-images-tag-chip-remove-icon" />
               </button>
             </span>
           }
@@ -70,7 +66,10 @@
     <span class="spacer" data-testid="library-images-toolbar-spacer"></span>
     <div class="nv-bar-r" data-testid="library-images-toolbar-right">
       @if (images.viewMode() === 'grid') {
-        <span class="lb-size" data-testid="library-images-grid-size">
+        <span
+          class="lb-size inline-flex items-center gap-xs text-muted"
+          data-testid="library-images-grid-size"
+        >
           <ds-icon name="image" [size]="14" data-testid="library-images-grid-size-icon" />
           <ds-slider
             [min]="110"
@@ -134,7 +133,7 @@
         data-testid="library-images-upload"
         (click)="openUpload()"
       >
-        <ds-icon name="upload" [size]="16" data-testid="library-images-upload-icon" />
+        <ds-icon name="upload" data-testid="library-images-upload-icon" />
         {{ 'library.image.upload' | t }}
       </button>
     </div>
@@ -150,10 +149,10 @@
           <div class="empty" data-testid="library-images-empty">
             <div class="empty-inner" data-testid="library-images-empty-inner">
               <div class="illus" data-testid="library-images-empty-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-images-empty-title">
+              <h4 class="display-xs" data-testid="library-images-empty-title">
                 {{ 'library.image.empty.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-images-empty-description">
+              <p class="text-body-sm text-muted" data-testid="library-images-empty-description">
                 {{ 'library.image.empty.description' | t }}
               </p>
               <div class="empty-act" data-testid="library-images-empty-actions">
@@ -163,7 +162,7 @@
                   data-testid="library-images-empty-upload"
                   (click)="openUpload()"
                 >
-                  <ds-icon name="plus" [size]="16" data-testid="library-images-empty-upload-icon" />
+                  <ds-icon name="plus" data-testid="library-images-empty-upload-icon" />
                   {{ 'library.image.empty.upload' | t }}
                 </button>
               </div>
@@ -173,10 +172,13 @@
           <div class="empty" data-testid="library-images-empty-filtered">
             <div class="empty-inner" data-testid="library-images-empty-filtered-inner">
               <div class="illus" data-testid="library-images-empty-filtered-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-images-empty-filtered-title">
+              <h4 class="display-xs" data-testid="library-images-empty-filtered-title">
                 {{ 'library.image.emptyFiltered.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-images-empty-filtered-description">
+              <p
+                class="text-body-sm text-muted"
+                data-testid="library-images-empty-filtered-description"
+              >
                 {{ 'library.image.emptyFiltered.description' | t }}
               </p>
               <button
@@ -192,14 +194,14 @@
         }
       } @else if (images.viewMode() === 'grid') {
         <div
-          class="lb-grid"
+          class="lb-grid grid content-start gap-lg p-lg"
           [style.--lb-min]="images.gridSize() + 'px'"
           [style.--lb-ar]="images.gridRatio()"
           data-testid="library-images-grid"
         >
           @for (image of images.visible(); track image.id) {
             <div
-              class="lb-card is-dblclick"
+              class="lb-card is-dblclick grid relative content-start gap-sm p-sm border-transparent rounded-md cursor-pointer select-none"
               [class.is-selected]="isSelected(image)"
               tabindex="0"
               [attr.title]="image.name"
@@ -209,13 +211,19 @@
               (keydown)="onImageKeydown(image, $event)"
             >
               <app-library-image-thumb [image]="image" data-testid="library-images-card-thumb" />
-              <div class="lb-card-b" data-testid="library-images-card-body">
-                <div class="lb-name" data-testid="library-images-card-name">
-                  <span class="t-ink lb-name-t" data-testid="library-images-card-name-text">
+              <div class="grid gap-xxs px-xs min-w-0" data-testid="library-images-card-body">
+                <div
+                  class="flex items-center gap-xs min-w-0 fs-md"
+                  data-testid="library-images-card-name"
+                >
+                  <span class="text-truncate text-ink" data-testid="library-images-card-name-text">
                     {{ image.name }}
                   </span>
                 </div>
-                <div class="t-sm t-mute lb-sub" data-testid="library-images-card-meta">
+                <div
+                  class="text-body-sm text-truncate text-muted"
+                  data-testid="library-images-card-meta"
+                >
                   {{ dimensions(image) }} · {{ formatBytes(image.size) }}
                 </div>
               </div>
@@ -242,15 +250,15 @@
                 variant="row"
                 data-testid="library-images-table-thumb"
               />
-              <div class="lb-rname" data-testid="library-images-table-name-content">
-                <div class="t-ink" data-testid="library-images-table-name-text">
+              <div class="lb-rname min-w-0" data-testid="library-images-table-name-content">
+                <div class="text-ink" data-testid="library-images-table-name-text">
                   {{ imageOf(row).name }}
                 </div>
               </div>
             </div>
           </ng-template>
           <ng-template dsCell="dimensions" let-row>
-            <span class="mono t-mute" data-testid="library-images-table-dimensions">
+            <span class="text-caps text-muted" data-testid="library-images-table-dimensions">
               {{ dimensions(imageOf(row)) }}
             </span>
           </ng-template>
@@ -260,7 +268,7 @@
             </span>
           </ng-template>
           <ng-template dsCell="collection" let-row>
-            <span class="t-sm t-mute" data-testid="library-images-table-collection">
+            <span class="text-body-sm text-muted" data-testid="library-images-table-collection">
               {{ collectionName(imageOf(row)) }}
             </span>
           </ng-template>

@@ -85,7 +85,7 @@ function manyRows(count: number): DatatableRow[] {
           </ds-datatable>
         }
       </div>
-      <div class="note" data-testid="datatable-story-last-action">
+      <div data-testid="datatable-story-last-action">
         Thao tác gần nhất: {{ lastAction || '—' }}
       </div>
     </div>

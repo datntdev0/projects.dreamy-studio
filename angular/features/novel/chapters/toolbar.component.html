@@ -9,7 +9,7 @@
         [attr.data-tip]="'novel.reader.back' | t"
         (click)="back.emit()"
       >
-        <ds-icon name="arrow-left" [size]="17" />
+        <ds-icon name="arrow-left" />
       </button>
       <span class="bar-sep flex-none"></span>
     }
@@ -59,7 +59,7 @@
           (input)="onQuery($event)"
         />
       </label>
-      <span class="t-sm t-mute" data-testid="novel-toolbar-count">
+      <span class="text-body-sm text-muted" data-testid="novel-toolbar-count">
         {{ 'novel.chapters.count' | t: { shown: shown(), total: all().length } }}
       </span>
     }
@@ -75,7 +75,7 @@
         [attr.data-tip]="'novel.reader.prev' | t"
         (click)="prev()"
       >
-        <ds-icon name="chev-l" [size]="17" />
+        <ds-icon name="chev-l" />
       </button>
       <ds-picker
         align="end"
@@ -94,7 +94,7 @@
         [attr.data-tip]="'novel.reader.next' | t"
         (click)="next()"
       >
-        <ds-icon name="chev-r" [size]="17" />
+        <ds-icon name="chev-r" />
       </button>
     } @else {
       <span class="inline-flex gap-lg" data-testid="novel-toolbar-legend">

@@ -1,35 +1,37 @@
-<main class="page" data-testid="components-page">
-  <header class="intro">
+<main class="page mx-auto" data-testid="components-page">
+  <header class="grid gap-sm mb-3xl">
     <span class="eyebrow">Dreamy Studio</span>
-    <h1 class="t-display-md">Components</h1>
-    <p>
+    <h1 class="display-md">Components</h1>
+    <p class="fs-md text-muted">
       Common components dùng token thiết kế của ứng dụng. Đổi dark/light bằng toolbar Storybook.
     </p>
   </header>
 
   <section>
-    <div class="section-head">
-      <h2>Icon</h2>
-      <code>ds-icon</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Icon</h2>
+      <code class="text-code text-primary">ds-icon</code>
     </div>
-    <div class="demo row icon-row">
-      <ds-icon name="folder" [size]="16" label="Folder" />
-      <ds-icon name="book" [size]="18" label="Book" />
+    <div class="flex flex-wrap items-center gap-xl p-xl bg-canvas border rounded-md">
+      <ds-icon name="folder" label="Folder" />
+      <ds-icon name="book" label="Book" />
       <ds-icon name="image" [size]="20" label="Image" />
       <ds-icon name="music" [size]="24" label="Music" />
       <ds-icon name="settings" [size]="24" label="Settings" />
-      <span class="note">16 / 18 / 20 / 24 px · icon có nhãn hoặc mang tính trang trí</span>
+      <span class="fs-md text-muted">
+        16 / 18 / 20 / 24 px · icon có nhãn hoặc mang tính trang trí
+      </span>
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Button</h2>
-      <code>ds-button</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Button</h2>
+      <code class="text-code text-primary">ds-button</code>
     </div>
-    <div class="demo row">
+    <div class="demo flex flex-wrap items-center gap-md">
       <ds-button variant="primary">
-        <ds-icon name="plus" [size]="16" />
+        <ds-icon name="plus" />
         Primary
       </ds-button>
       <ds-button>Outline</ds-button>
@@ -37,19 +39,19 @@
       <ds-button variant="danger">Danger</ds-button>
       <ds-button [disabled]="true">Disabled</ds-button>
       <ds-button size="small">Small</ds-button>
-      <ds-button [iconOnly]="true" label="Search"><ds-icon name="search" [size]="17" /></ds-button>
+      <ds-button [iconOnly]="true" label="Search"><ds-icon name="search" /></ds-button>
       <ds-button [iconOnly]="true" [active]="true" label="Active folder">
-        <ds-icon name="folder" [size]="17" />
+        <ds-icon name="folder" />
       </ds-button>
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Form</h2>
-      <code>ds-form</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Form</h2>
+      <code class="text-code text-primary">ds-form</code>
     </div>
-    <div class="demo grid two">
+    <div class="two demo grid gap-lg">
       <ds-form
         label="Tên workspace"
         value="DreamyWorkspace"
@@ -65,45 +67,45 @@
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Segments</h2>
-      <code>ds-segments</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Segments</h2>
+      <code class="text-code text-primary">ds-segments</code>
     </div>
-    <div class="demo row">
+    <div class="demo flex flex-wrap items-center gap-md">
       <ds-segments label="Cách hiển thị" [options]="viewOptions" [(value)]="view" />
       <ds-segments label="Mật độ" [options]="densityOptions" [(value)]="density" />
-      <span class="note">Đang chọn: {{ view }} · {{ density }}</span>
+      <span class="fs-md text-muted">Đang chọn: {{ view }} · {{ density }}</span>
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Slider</h2>
-      <code>ds-slider</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Slider</h2>
+      <code class="text-code text-primary">ds-slider</code>
     </div>
-    <div class="demo row">
+    <div class="demo flex flex-wrap items-center gap-md">
       <ds-slider label="Cỡ chữ" [min]="12" [max]="24" [step]="1" [(value)]="size" />
-      <span class="note">Đang chọn: {{ size }}</span>
+      <span class="fs-md text-muted">Đang chọn: {{ size }}</span>
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Tabs</h2>
-      <code>ds-tabs</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Tabs</h2>
+      <code class="text-code text-primary">ds-tabs</code>
     </div>
-    <div class="demo">
+    <div class="p-xl bg-canvas border rounded-md">
       <ds-tabs label="Mục cài đặt" idPrefix="demo" [options]="tabOptions" [(value)]="tab" />
-      <span class="note">Đang chọn: {{ tab }} · ← → Home End để chuyển tab</span>
+      <span class="fs-md text-muted">Đang chọn: {{ tab }} · ← → Home End để chuyển tab</span>
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Chip</h2>
-      <code>ds-chip</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Chip</h2>
+      <code class="text-code text-primary">ds-chip</code>
     </div>
-    <div class="demo row">
+    <div class="demo flex flex-wrap items-center gap-md">
       <ds-chip label="Default" />
       <ds-chip label="Selected" [(selected)]="chipSelected" />
       <ds-chip label="Removable" [removable]="true" />
@@ -112,32 +114,32 @@
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Card</h2>
-      <code>ds-card</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Card</h2>
+      <code class="text-code text-primary">ds-card</code>
     </div>
-    <div class="grid three">
+    <div class="three grid gap-lg">
       <ds-card>
-        <strong>Default</strong>
-        <p>Canvas card, viền hairline, padding gọn.</p>
+        <strong class="text-ink fw-medium">Default</strong>
+        <p class="fs-md text-muted">Canvas card, viền hairline, padding gọn.</p>
       </ds-card>
       <ds-card [selected]="true">
-        <strong>Selected</strong>
-        <p>Viền tím và nền primary soft.</p>
+        <strong class="text-ink fw-medium">Selected</strong>
+        <p class="fs-md text-muted">Viền tím và nền primary soft.</p>
       </ds-card>
       <ds-card [spacious]="true">
-        <strong>Spacious</strong>
-        <p>Padding lớn hơn cho nội dung nổi bật.</p>
+        <strong class="text-ink fw-medium">Spacious</strong>
+        <p class="fs-md text-muted">Padding lớn hơn cho nội dung nổi bật.</p>
       </ds-card>
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Badge</h2>
-      <code>ds-badge</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Badge</h2>
+      <code class="text-code text-primary">ds-badge</code>
     </div>
-    <div class="demo row">
+    <div class="demo flex flex-wrap items-center gap-md">
       <ds-badge>Default</ds-badge>
       <ds-badge tone="primary">Primary</ds-badge>
       <ds-badge tone="running">Running</ds-badge>
@@ -149,11 +151,11 @@
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Toast</h2>
-      <code>ds-toast</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Toast</h2>
+      <code class="text-code text-primary">ds-toast</code>
     </div>
-    <div class="demo grid two">
+    <div class="two demo grid gap-lg">
       <ds-toast message="Đã lưu workspace" tone="success" />
       <ds-toast message="Model sắp hết dung lượng" tone="warning" />
       <ds-toast message="Không thể tạo project" tone="danger" />
@@ -162,11 +164,11 @@
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Tooltip</h2>
-      <code>ds-tooltip</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Tooltip</h2>
+      <code class="text-code text-primary">ds-tooltip</code>
     </div>
-    <div class="demo row tooltip-row">
+    <div class="flex flex-wrap items-center gap-md p-xl py-2xl bg-canvas border rounded-md">
       <ds-tooltip text="Mở workspace" position="top">
         <ds-button size="small">Top</ds-button>
       </ds-tooltip>
@@ -176,16 +178,16 @@
       <ds-tooltip text="Mở bảng điều khiển" position="right">
         <ds-button size="small">Right</ds-button>
       </ds-tooltip>
-      <span class="note">Hover hoặc focus để xem.</span>
+      <span class="fs-md text-muted">Hover hoặc focus để xem.</span>
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Breadcrumbs</h2>
-      <code>ds-breadcrumbs</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Breadcrumbs</h2>
+      <code class="text-code text-primary">ds-breadcrumbs</code>
     </div>
-    <div class="demo grid">
+    <div class="demo grid gap-lg">
       <ds-breadcrumbs
         [items]="workspacePath"
         (navigate)="lastBreadcrumb = workspacePath[$event].label"
@@ -195,17 +197,17 @@
         (navigate)="lastBreadcrumb = projectPath[$event].label"
       />
       @if (lastBreadcrumb) {
-      <span class="note">Đã chọn: {{ lastBreadcrumb }}</span>
+      <span class="fs-md text-muted">Đã chọn: {{ lastBreadcrumb }}</span>
       }
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Datatable</h2>
-      <code>ds-datatable</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Datatable</h2>
+      <code class="text-code text-primary">ds-datatable</code>
     </div>
-    <div class="demo grid">
+    <div class="demo grid gap-lg">
       <ds-datatable
         [columns]="columns"
         [rows]="rows"
@@ -227,20 +229,22 @@
           <strong data-testid="components-datatable-name-fill">{{ valueOf(row, "name") }}</strong>
         </ng-template>
       </ds-datatable>
-      <div class="note">Hàng đang chọn: {{ selectedRow + 1 }}</div>
+      <div class="fs-md text-muted">Hàng đang chọn: {{ selectedRow + 1 }}</div>
       <ds-datatable [columns]="columns" [rows]="[]" emptyMessage="Chưa có tài nguyên nào" />
     </div>
   </section>
 
   <section>
-    <div class="section-head">
-      <h2>Dialog</h2>
-      <code>ds-dialog</code>
+    <div class="flex items-baseline gap-md mb-lg">
+      <h2 class="display-sm">Dialog</h2>
+      <code class="text-code text-primary">ds-dialog</code>
     </div>
-    <div class="demo row">
+    <div class="demo flex flex-wrap items-center gap-md">
       <ds-button size="small" (pressed)="openDialog('default')">Mở dialog</ds-button>
       <ds-button size="small" (pressed)="openDialog('large')">Mở dialog lớn</ds-button>
-      <span class="note">Nhấn Esc hoặc nút đóng để đóng; focus được trả về nút đã mở.</span>
+      <span class="fs-md text-muted">
+        Nhấn Esc hoặc nút đóng để đóng; focus được trả về nút đã mở.
+      </span>
     </div>
     @if (dialogSize) {
     <ds-dialog
@@ -250,7 +254,9 @@
       closeLabel="Đóng"
       (closed)="closeDialog()"
     >
-      <p class="t-sm t-mute">Nội dung dialog hiển thị trong vùng thân và cuộn khi dài.</p>
+      <p class="text-body-sm text-muted">
+        Nội dung dialog hiển thị trong vùng thân và cuộn khi dài.
+      </p>
       <ds-button dialogFoot variant="ghost" (pressed)="closeDialog()">Hủy</ds-button>
       <ds-button dialogFoot variant="primary" (pressed)="closeDialog()">Xác nhận</ds-button>
     </ds-dialog>

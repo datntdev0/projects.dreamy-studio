@@ -14,23 +14,25 @@
   >
     @for (item of steps; track item.n) {
     <li
-      class="imw-step flex items-center gap-sm min-w-0 pt-xs pr-md pb-xs pl-sm"
+      class="imw-step flex items-center gap-sm min-w-0 pt-xs pr-md pb-xs pl-sm text-muted"
       [class]="stepClass(item.n)"
       [attr.aria-current]="item.n === step() ? 'step' : null"
       [attr.data-testid]="'novel-import-step-' + item.n"
     >
-      <span class="imw-n flex-none grid place-center">
+      <span
+        class="imw-n grid place-center flex-none size-22 border-strong rounded-full fs-sm fw-medium font-mono lh-none text-body"
+      >
         @if (item.n < step()) {
-        <ds-icon name="check" [size]="13" />
+        <ds-icon class="inline-flex" name="check" [size]="14" />
         } @else { {{ item.n }} }
       </span>
-      <span class="imw-l truncate min-w-0">{{ item.key | t }}</span>
+      <span class="min-w-0 text-label text-truncate">{{ item.key | t }}</span>
     </li>
     }
   </ol>
   @if (step() === 1) {
   <div
-    class="imw-drop flex items-center gap-md"
+    class="imw-drop flex items-center self-start gap-md py-md px-lg rounded-lg bg-soft"
     [class.has-file]="path()"
     [class.is-over]="over()"
     role="group"
@@ -39,12 +41,16 @@
   >
     @if (path(); as picked) {
     <div
-      class="imw-file flex items-center gap-md text-left min-w-0"
+      class="imw-file flex items-center gap-md text-start min-w-0"
       data-testid="novel-import-file"
     >
-      <ds-icon name="package" [size]="22" />
+      <ds-icon class="inline-flex flex-none" name="package" [size]="24" />
       <div class="flex-1 min-w-0 grid gap-xxs" data-testid="novel-import-file-info">
-        <div class="t-ink truncate" [attr.title]="picked" data-testid="novel-import-file-name">
+        <div
+          class="text-ink text-truncate"
+          [attr.title]="picked"
+          data-testid="novel-import-file-name"
+        >
           {{ fileName() }}
         </div>
       </div>
@@ -54,15 +60,15 @@
         data-testid="novel-import-clear"
         (pressed)="clearFile()"
       >
-        <ds-icon name="x" [size]="16" />
+        <ds-icon name="x" />
         {{ "novel.import.file.clear" | t }}
       </ds-button>
     </div>
     } @else {
-    <ds-icon class="imw-up t-primary" name="upload" [size]="24" />
+    <ds-icon class="inline-flex flex-none size-24 text-primary" name="upload" [size]="24" />
     <div class="flex-1 min-w-0 grid gap-xxs">
-      <div class="imw-drop-t t-ink">{{ "novel.import.drop.title" | t }}</div>
-      <div class="t-sm t-mute">{{ "novel.import.drop.accept" | t }}</div>
+      <div class="text-title text-ink">{{ "novel.import.drop.title" | t }}</div>
+      <div class="text-body-sm text-muted">{{ "novel.import.drop.accept" | t }}</div>
     </div>
     <ds-button data-testid="novel-import-pick" (pressed)="pick()">
       {{ "novel.import.drop.pick" | t }}
@@ -80,14 +86,14 @@
     </div>
   </div>
   <div
-    class="ld-steps imw-checks"
+    class="imw-checks gap-y-xxs gap-x-lg grid gap-xxs w-full text-start"
     role="status"
     aria-live="polite"
     data-testid="novel-import-checks"
   >
     @for (item of checks(); track item.step) {
     <div
-      class="ld-step"
+      class="ld-step flex items-center gap-sm px-sm fs-md text-muted"
       [class.is-running]="item.status === 'running'"
       [class.is-done]="item.status === 'ok'"
       [class.is-warn]="item.status === 'warn'"
@@ -95,17 +101,17 @@
       [attr.data-testid]="'novel-import-check-' + item.step"
     >
       @switch (item.status) { @case ("ok") {
-      <ds-icon name="check" [size]="15" />
+      <ds-icon name="check" />
       } @case ("warn") {
-      <ds-icon name="alert" [size]="15" />
+      <ds-icon name="alert" />
       } @case ("fail") {
-      <ds-icon name="x" [size]="15" />
+      <ds-icon name="x" />
       } @default {
       <span class="dot dot-running"></span>
       } }
       <span>{{ checkKey(item.step) | t }}</span>
       @if (item.step === "cover" && item.status === "warn") {
-      <span class="ld-detail">{{ "novel.import.check.coverMissing" | t }}</span>
+      <span class="ld-detail fs-xs text-muted">{{ "novel.import.check.coverMissing" | t }}</span>
       }
     </div>
     }
@@ -118,7 +124,7 @@
     <ds-icon name="check" [size]="20" />
     <div>
       <b>{{ "novel.import.result.ok" | t }}</b>
-      <div class="t-sm">{{ okDetail() }}</div>
+      <div class="text-body-sm">{{ okDetail() }}</div>
     </div>
   </div>
   } @else if (state() === "fail") {
@@ -129,27 +135,30 @@
     <ds-icon name="x" [size]="20" />
     <div>
       <b>{{ "novel.import.result.bad" | t }}</b>
-      <div class="t-sm" data-testid="novel-import-error">{{ error() }}</div>
+      <div class="text-body-sm" data-testid="novel-import-error">{{ error() }}</div>
     </div>
   </div>
   } } @else {
   <div class="imw-form grid gap-xl items-start" data-testid="novel-import-form">
     <div class="imw-pv grid gap-sm justify-items-start" data-testid="novel-import-preview">
       <ds-cover size="lg" [image]="info()?.cover ?? ''" />
-      <dl class="kv" data-testid="novel-import-stats">
+      <dl
+        class="kv grid items-baseline gap-y-xs gap-x-sm m-0 w-full fs-md"
+        data-testid="novel-import-stats"
+      >
         <dt>{{ "novel.import.preview.chapters" | t }}</dt>
         <dd>{{ info()?.chapterCount }}</dd>
         <dt>{{ "novel.import.preview.words" | t }}</dt>
         <dd>{{ wordsText() }}</dd>
       </dl>
     </div>
-    <div class="imw-fields grid gap-md min-w-0" data-testid="novel-import-fields">
+    <div class="grid gap-md min-w-0" data-testid="novel-import-fields">
       <div class="field">
         <label for="imw-display">{{ "novel.form.name" | t }}</label>
         <input
           #displayInput
           id="imw-display"
-          class="input"
+          class="input w-full"
           [value]="form().name"
           [placeholder]="'novel.form.namePlaceholder' | t"
           autocomplete="off"
@@ -162,7 +171,7 @@
         <input
           #titleInput
           id="imw-title"
-          class="input"
+          class="input w-full"
           [class.is-invalid]="titleInvalid()"
           [value]="form().title"
           autocomplete="off"
@@ -179,12 +188,12 @@
         </p>
         }
       </div>
-      <div class="form-2">
+      <div class="form-2 grid gap-md">
         <div class="field">
           <label for="imw-author">{{ "novel.form.author" | t }}</label>
           <input
             id="imw-author"
-            class="input"
+            class="input w-full"
             [value]="form().author"
             autocomplete="off"
             data-testid="novel-import-author"
@@ -195,7 +204,7 @@
           <label for="imw-lang">{{ "novel.form.lang" | t }}</label>
           <select
             id="imw-lang"
-            class="select"
+            class="select w-full"
             data-testid="novel-import-lang"
             (change)="setField('lang', $event)"
           >
@@ -211,7 +220,7 @@
         <label for="imw-desc">{{ "novel.form.description" | t }}</label>
         <textarea
           id="imw-desc"
-          class="textarea"
+          class="textarea w-full"
           rows="3"
           [value]="form().description"
           data-testid="novel-import-description"
@@ -222,7 +231,7 @@
         <label for="imw-tags">{{ "novel.form.tags" | t }}</label>
         <input
           id="imw-tags"
-          class="input"
+          class="input w-full"
           [value]="form().tags"
           [placeholder]="'novel.form.tagsPlaceholder' | t"
           autocomplete="off"
@@ -240,7 +249,7 @@
     data-testid="novel-import-failed"
   >
     <ds-icon name="x" [size]="20" />
-    <div><div class="t-sm">{{ importError() }}</div></div>
+    <div><div class="text-body-sm">{{ importError() }}</div></div>
   </div>
   } }
   <ng-container ngProjectAs="[dialogFoot]">

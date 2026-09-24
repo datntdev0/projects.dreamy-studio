@@ -1,3 +1,5 @@
+@use '../../utilities/type';
+
 .nd {
   position: absolute;
   left: 0;
@@ -6,7 +8,7 @@
   border: 1px solid var(--hairline-strong);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-float);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--body);
 }
 .nd::before {
@@ -47,51 +49,23 @@
 
 .nd-head {
   height: 30px;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-xs);
-  padding: 3px var(--sp-md) 0 2px;
-  border-bottom: 1px solid var(--hairline);
+  padding: 3px var(--sp-md) 0 var(--sp-xxs);
   cursor: grab;
-  background: var(--canvas-soft);
   border-radius: var(--r-md) var(--r-md) 0 0;
 }
 .nd.is-col .nd-head {
   border-bottom: 0;
   border-radius: var(--r-md);
 }
-.nd-col,
-.nd-retry,
-.nd-del {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--mute);
-  border-radius: var(--r-xs);
-  cursor: pointer;
-  padding: 0;
-}
 .nd-col:hover {
   color: var(--ink);
   background: var(--canvas-mid);
 }
-.nd-col .ic {
-  width: 14px;
-  height: 14px;
-}
 .nd-retry,
 .nd-del {
   opacity: 0;
-  flex: none;
 }
 .nd-retry .ic,
-.nd-del .ic {
-  width: 13px;
-  height: 13px;
-}
 .nd:hover .nd-retry,
 .nd.is-sel .nd-retry,
 .nd-retry:focus-visible,
@@ -112,19 +86,9 @@
   color: var(--danger);
   background: var(--danger-soft);
 }
-.nd-title {
-  flex: 1;
-  min-width: 0;
-  color: var(--ink);
-  font-weight: 500;
-  font-size: 12.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .nd-tag {
-  font: 400 10px/14px var(--font-mono);
-  letter-spacing: 0.8px;
+  @include type.font(2xs, $family: mono);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   padding: 0 var(--sp-xs);
   border-radius: var(--r-xs);
@@ -152,24 +116,11 @@
   height: 2px;
 }
 .nd-prog i {
-  display: block;
-  height: 100%;
   background: var(--secondary);
 }
 
 .nd-slots {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  padding: var(--sp-xs) 0;
-}
-.nd-in,
-.nd-out {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 22px;
-  min-width: 0;
-  white-space: nowrap;
 }
 .nd-in {
   grid-column: 1;
@@ -177,16 +128,10 @@
 }
 .nd-out {
   grid-column: 2;
-  justify-content: flex-end;
   padding-right: 14px;
-  color: var(--ink);
 }
 .nd-in.is-opt {
   color: var(--mute);
-}
-.nd-sl {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .sk {
   position: absolute;
@@ -202,11 +147,6 @@
 }
 .sk.is-multi {
   border-radius: var(--r-xs);
-}
-.nd-cnt {
-  margin-left: var(--sp-xs);
-  font: 400 10px/1 var(--font-mono);
-  color: var(--mute);
 }
 .sk::after {
   content: '';
@@ -236,99 +176,26 @@
   transform: scale(1.5);
 }
 
-.nd-err {
-  margin: 0 var(--sp-md) var(--sp-md);
-  padding: var(--sp-xs) var(--sp-sm);
-  display: flex;
-  gap: var(--sp-sm);
-  font-size: 11.5px;
-  line-height: 15px;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border-radius: var(--r-sm);
-}
 .nd-err .ic {
-  width: 13px;
-  height: 13px;
   margin-top: 1px;
-}
-.nd-prev {
-  margin: 0 var(--sp-md) var(--sp-xs);
-  border-radius: var(--r-sm);
-  overflow: hidden;
-  background: var(--canvas-soft);
-  border: 1px solid var(--hairline);
-  position: relative;
 }
 .nd-prev img,
 .nd-prev video {
-  display: block;
-  width: 100%;
   height: auto;
   max-height: 200px;
   object-fit: cover;
   pointer-events: none;
 }
-.nd-ver {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 var(--sp-md) var(--sp-xs);
-  font: 400 11px/14px var(--font-mono);
-  color: var(--mute);
-}
-.nd-res {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  margin: 0 var(--sp-md) var(--sp-sm);
-  padding: 2px var(--sp-sm);
-  border-radius: var(--r-xs);
-  background: var(--canvas-soft);
-  color: var(--body);
-  font-size: 11.5px;
-  line-height: 16px;
-}
-.nd-res span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .nd-res.is-err {
   color: var(--danger);
 }
-.nd-meta {
-  padding: 0 var(--sp-md) var(--sp-md);
-  font: 400 11px/14px var(--font-mono);
-  color: var(--mute);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .nd-txt {
-  margin: 0 var(--sp-md) var(--sp-md);
-  padding: var(--sp-sm) var(--sp-md);
-  font-size: 11.5px;
-  line-height: 16px;
-  color: var(--body);
-  background: var(--canvas-soft);
   border-left: 2px solid var(--ty-text);
-  border-radius: var(--r-xs);
   max-height: 98px;
-  overflow: hidden;
 }
 .nd-note {
-  margin: var(--sp-md);
-  padding: var(--sp-sm) var(--sp-md);
-  min-height: 64px;
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--body);
-  background: var(--warning-soft);
-  border-radius: var(--r-xs);
+  min-height: var(--size-64);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .nd.cat-input .nd-note {
   min-height: 0;

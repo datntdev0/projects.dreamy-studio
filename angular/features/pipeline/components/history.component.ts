@@ -12,7 +12,7 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { PipelineFilter } from '../pipeline.models';
 // prettier-ignore
-import { durationMs, formatDuration, kindIcon, kindKey, kindSize, matchesFilter, matchesQuery, percentOf, PIPELINE_FILTER_KEYS, PIPELINE_FILTERS, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
+import { durationMs, formatDuration, kindIcon, kindKey, matchesFilter, matchesQuery, percentOf, PIPELINE_FILTER_KEYS, PIPELINE_FILTERS, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 import { PipelineStrip } from './strip.component';
 
@@ -81,10 +81,6 @@ export class PipelineHistory implements OnInit {
 
   iconOf(pipeline: PipelineSnapshot): string {
     return kindIcon(pipeline.kind);
-  }
-
-  sizeOf(pipeline: PipelineSnapshot): number {
-    return kindSize(pipeline.kind);
   }
 
   stampOf(pipeline: PipelineSnapshot): string {

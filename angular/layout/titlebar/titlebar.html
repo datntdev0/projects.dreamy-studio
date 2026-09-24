@@ -1,10 +1,10 @@
-<header class="titlebar" data-testid="titlebar">
-  <div class="tb-left" data-testid="titlebar-left">
-    <nav class="tb-menu" [attr.aria-label]="'main.menu.label' | t" data-testid="titlebar-menu">
-      <span class="tb-menu-host" data-testid="titlebar-menu-file-host">
+<header class="titlebar grid items-center bg-card border-b" data-testid="titlebar">
+  <div class="flex items-center gap-sm pl-md min-w-0" data-testid="titlebar-left">
+    <nav class="flex ml-xs" [attr.aria-label]="'main.menu.label' | t" data-testid="titlebar-menu">
+      <span class="inline-flex relative" data-testid="titlebar-menu-file-host">
         <button
           type="button"
-          class="tb-mi"
+          class="tb-mi py-0 px-sm h-24 bg-none border-0 rounded-sm cursor-pointer text-body-sm lh-none text-body"
           [class.is-open]="openMenu() === 'file'"
           aria-haspopup="menu"
           [attr.aria-expanded]="openMenu() === 'file'"
@@ -14,7 +14,7 @@
           {{ "main.menu.file" | t }}
         </button>
         @if (openMenu() === 'file') {
-        <div class="menu tb-dropdown" role="menu" data-testid="titlebar-file-menu">
+        <div class="menu tb-dropdown absolute" role="menu" data-testid="titlebar-file-menu">
           <button
             type="button"
             class="menu-row"
@@ -22,7 +22,7 @@
             data-testid="titlebar-file-new-window"
             (click)="openNewWindow()"
           >
-            <ds-icon name="plus" [size]="16" />
+            <ds-icon name="plus" />
             <span>{{ "main.menu.fileMenu.newWindow" | t }}</span>
           </button>
           <button
@@ -33,16 +33,16 @@
             data-testid="titlebar-file-open-workspace"
             (click)="openSwitchDialog()"
           >
-            <ds-icon name="folder-open" [size]="16" />
+            <ds-icon name="folder-open" />
             <span>{{ "main.menu.fileMenu.openWorkspace" | t }}</span>
           </button>
         </div>
         }
       </span>
-      <span class="tb-menu-host" data-testid="titlebar-menu-view-host">
+      <span class="inline-flex relative" data-testid="titlebar-menu-view-host">
         <button
           type="button"
-          class="tb-mi"
+          class="tb-mi py-0 px-sm h-24 bg-none border-0 rounded-sm cursor-pointer text-body-sm lh-none text-body"
           [class.is-open]="openMenu() === 'view'"
           aria-haspopup="menu"
           [attr.aria-expanded]="openMenu() === 'view'"
@@ -52,7 +52,7 @@
           {{ "main.menu.view" | t }}
         </button>
         @if (openMenu() === 'view') {
-        <div class="menu tb-dropdown" role="menu" data-testid="titlebar-view-menu">
+        <div class="menu tb-dropdown absolute" role="menu" data-testid="titlebar-view-menu">
           <button
             type="button"
             class="menu-row"
@@ -61,10 +61,10 @@
             data-testid="titlebar-view-toggle-left"
             (click)="layout.toggleExplorer()"
           >
-            <ds-icon name="panel-left" [size]="16" />
+            <ds-icon name="panel-left" />
             <span>{{ "main.menu.viewMenu.toggleLeft" | t }}</span>
             @if (layout.explorerOpen()) {
-            <ds-icon class="menu-end" name="check" [size]="14" />
+            <ds-icon class="ml-auto text-muted" name="check" [size]="14" />
             }
           </button>
           <button
@@ -75,10 +75,10 @@
             data-testid="titlebar-view-toggle-right"
             (click)="layout.toggleInspector()"
           >
-            <ds-icon name="panel-right" [size]="16" />
+            <ds-icon name="panel-right" />
             <span>{{ "main.menu.viewMenu.toggleRight" | t }}</span>
             @if (layout.inspectorOpen()) {
-            <ds-icon class="menu-end" name="check" [size]="14" />
+            <ds-icon class="ml-auto text-muted" name="check" [size]="14" />
             }
           </button>
           <button
@@ -89,10 +89,10 @@
             data-testid="titlebar-view-toggle-bottom"
             (click)="layout.toggleBottom()"
           >
-            <ds-icon name="panel-bottom" [size]="16" />
+            <ds-icon name="panel-bottom" />
             <span>{{ "main.menu.viewMenu.toggleBottom" | t }}</span>
             @if (layout.bottomOpen()) {
-            <ds-icon class="menu-end" name="check" [size]="14" />
+            <ds-icon class="ml-auto text-muted" name="check" [size]="14" />
             }
           </button>
           <div class="divider" role="separator"></div>
@@ -103,7 +103,7 @@
             data-testid="titlebar-view-switch-theme"
             (click)="toggleTheme()"
           >
-            <ds-icon [name]="themeIcon()" [size]="16" />
+            <ds-icon [name]="themeIcon()" />
             <span>{{ "main.menu.viewMenu.switchTheme" | t }}</span>
           </button>
           <button
@@ -113,9 +113,9 @@
             data-testid="titlebar-view-change-language"
             (click)="toggleLanguage()"
           >
-            <ds-icon name="lang" [size]="16" />
+            <ds-icon name="lang" />
             <span>{{ "main.menu.viewMenu.changeLanguage" | t }}</span>
-            <span class="menu-end mono" data-testid="titlebar-view-language-name">
+            <span class="ml-auto text-caps text-muted" data-testid="titlebar-view-language-name">
               {{ languageName() }}
             </span>
           </button>
@@ -129,10 +129,14 @@
             (click)="$event.stopPropagation()"
             (keydown.enter)="$event.stopPropagation()"
           >
-            <ds-icon name="book" [size]="16" />
+            <ds-icon name="book" />
             <span>{{ "main.menu.viewMenu.novel" | t }}</span>
-            <ds-icon class="menu-end" name="chev-r" [size]="14" />
-            <div class="menu menu-sub" role="menu" data-testid="titlebar-view-novel-menu">
+            <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
+            <div
+              class="menu menu-sub absolute ml-xxs"
+              role="menu"
+              data-testid="titlebar-view-novel-menu"
+            >
               <button
                 type="button"
                 class="menu-row"
@@ -140,7 +144,7 @@
                 data-testid="titlebar-view-novel-home"
                 (click)="openNovelManagement()"
               >
-                <ds-icon name="home" [size]="16" />
+                <ds-icon name="home" />
                 <span>{{ "main.menu.viewMenu.home" | t }}</span>
               </button>
               <button
@@ -153,7 +157,7 @@
                 data-testid="titlebar-view-novel-translate"
                 (click)="openNovelTool('translation')"
               >
-                <ds-icon name="lang" [size]="16" />
+                <ds-icon name="lang" />
                 <span>{{ "main.menu.viewMenu.translate" | t }}</span>
               </button>
               <button
@@ -166,7 +170,7 @@
                 data-testid="titlebar-view-novel-knowledge"
                 (click)="openNovelTool('knowledge')"
               >
-                <ds-icon name="graph" [size]="16" />
+                <ds-icon name="graph" />
                 <span>{{ "main.menu.viewMenu.knowledge" | t }}</span>
               </button>
             </div>
@@ -174,10 +178,10 @@
         </div>
         }
       </span>
-      <span class="tb-menu-host" data-testid="titlebar-menu-project-host">
+      <span class="inline-flex relative" data-testid="titlebar-menu-project-host">
         <button
           type="button"
-          class="tb-mi"
+          class="tb-mi py-0 px-sm h-24 bg-none border-0 rounded-sm cursor-pointer text-body-sm lh-none text-body"
           [class.is-open]="openMenu() === 'project'"
           aria-haspopup="menu"
           [attr.aria-expanded]="openMenu() === 'project'"
@@ -187,7 +191,7 @@
           {{ "main.menu.project" | t }}
         </button>
         @if (openMenu() === 'project') {
-        <div class="menu tb-dropdown" role="menu" data-testid="titlebar-project-menu">
+        <div class="menu tb-dropdown absolute" role="menu" data-testid="titlebar-project-menu">
           @if (activeProject(); as project) {
           <div
             class="menu-row has-sub"
@@ -198,10 +202,14 @@
             (click)="$event.stopPropagation()"
             (keydown.enter)="$event.stopPropagation()"
           >
-            <ds-icon name="user" [size]="16" />
+            <ds-icon name="user" />
             <span>{{ "main.menu.projectMenu.characters" | t }}</span>
-            <ds-icon class="menu-end" name="chev-r" [size]="14" />
-            <div class="menu menu-sub" role="menu" data-testid="titlebar-project-characters-menu">
+            <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
+            <div
+              class="menu menu-sub absolute ml-xxs"
+              role="menu"
+              data-testid="titlebar-project-characters-menu"
+            >
               <button
                 type="button"
                 class="menu-row"
@@ -229,21 +237,25 @@
           </div>
           } @else {
           <div class="menu-row is-disabled" role="menuitem" data-testid="titlebar-project-none">
-            <ds-icon name="info" [size]="16" />
+            <ds-icon name="info" />
             <span>{{ "main.menu.projectMenu.none" | t }}</span>
           </div>
           }
         </div>
         }
       </span>
-      <button type="button" class="tb-mi" data-testid="titlebar-menu-help">
+      <button
+        type="button"
+        class="tb-mi py-0 px-sm h-24 bg-none border-0 rounded-sm cursor-pointer text-body-sm lh-none text-body"
+        data-testid="titlebar-menu-help"
+      >
         {{ "main.menu.help" | t }}
       </button>
     </nav>
   </div>
-  <div class="tb-center" data-testid="titlebar-center"></div>
-  <div class="tb-right" data-testid="titlebar-right">
-    <span class="tb-actions" data-testid="titlebar-actions">
+  <div class="flex items-center justify-center min-w-0" data-testid="titlebar-center"></div>
+  <div class="flex items-center justify-end pr-sm min-w-0" data-testid="titlebar-right">
+    <span class="flex gap-xxs" data-testid="titlebar-actions">
       <ds-button
         size="small"
         [iconOnly]="true"
@@ -253,7 +265,7 @@
         data-testid="titlebar-toggle-explorer"
         (pressed)="layout.toggleExplorer()"
       >
-        <ds-icon name="panel-left" [size]="17" />
+        <ds-icon name="panel-left" />
       </ds-button>
       <ds-button
         size="small"
@@ -264,7 +276,7 @@
         data-testid="titlebar-toggle-bottom"
         (pressed)="layout.toggleBottom()"
       >
-        <ds-icon name="panel-bottom" [size]="17" />
+        <ds-icon name="panel-bottom" />
       </ds-button>
       <ds-button
         size="small"
@@ -275,7 +287,7 @@
         data-testid="titlebar-toggle-inspector"
         (pressed)="layout.toggleInspector()"
       >
-        <ds-icon name="panel-right" [size]="17" />
+        <ds-icon name="panel-right" />
       </ds-button>
     </span>
   </div>

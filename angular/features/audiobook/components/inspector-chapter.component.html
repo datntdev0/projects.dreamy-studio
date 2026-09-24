@@ -1,11 +1,11 @@
 @if (panel().mix; as mix) {
-  <section class="ins-sec" data-testid="ab-ins-mix">
+  <section class="ins-sec p-md border-b" data-testid="ab-ins-mix">
     <span class="eyebrow">{{ 'audiobook.inspector.assembly' | t }}</span>
     <div class="ins-form" data-testid="audiobook-inspector-chapter-form">
       @for (def of mixFields; track def.field) {
         <div class="field">
           <label [for]="'ab-m-' + def.field">{{ def.labelKey | t }}</label>
-          <div class="ab-mix">
+          <div class="ab-mix flex items-center gap-sm">
             <input
               class="input"
               type="number"
@@ -17,7 +17,7 @@
               [attr.data-testid]="'ab-mix-' + def.field"
               (change)="changeMix(def.field, $event)"
             />
-            <span class="t-sm t-mute">{{ def.unitKey | t }}</span>
+            <span class="text-body-sm text-muted">{{ def.unitKey | t }}</span>
           </div>
         </div>
       }
@@ -28,7 +28,7 @@
   </section>
 }
 @if (blockers().length > 0) {
-  <section class="ins-sec" data-testid="ab-ins-blockers">
+  <section class="ins-sec p-md border-b" data-testid="ab-ins-blockers">
     <span class="eyebrow">
       {{ 'audiobook.inspector.blockers' | t: { count: blockers().length } }}
     </span>

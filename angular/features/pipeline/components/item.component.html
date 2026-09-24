@@ -1,45 +1,53 @@
 @let p = pipeline();
 <button
   type="button"
-  class="pipe-main"
+  class="pipe-main grid items-center gap-lg py-sm pr-0 pl-md min-w-0 bg-none border-0 cursor-pointer text-start"
   [attr.aria-label]="'pipeline.item.open' | t: { id: p.id }"
   [attr.aria-current]="selected() ? 'true' : null"
   data-testid="pipeline-item-open"
   (click)="open()"
 >
-  <span class="pipe-kind" data-testid="pipeline-item-kind">
-    <ds-icon [name]="icon()" [size]="iconSize()" />
+  <span
+    class="pipe-kind inline-grid relative flex-none place-center size-28 bg-soft border rounded-md text-body"
+    data-testid="pipeline-item-kind"
+  >
+    <ds-icon [name]="icon()" />
   </span>
-  <span class="pipe-title" data-testid="pipeline-item-title">
-    <span class="pipe-name t-ink" data-testid="pipeline-item-novel">{{ novel() }}</span>
-    <span class="pipe-sub t-sm t-mute" data-testid="pipeline-item-sub">
+  <span class="pipe-title grid min-w-0" data-testid="pipeline-item-title">
+    <span class="min-w-0 text-truncate text-ink" data-testid="pipeline-item-novel">
+      {{ novel() }}
+    </span>
+    <span class="min-w-0 text-body-sm text-truncate text-muted" data-testid="pipeline-item-sub">
       @if (kind(); as label) {
         {{ label | t }}
       } @else {
         {{ p.kind }}
       }
-      <span class="pipe-sep">·</span>
-      <span class="mono pipe-target" data-testid="pipeline-item-target">{{ p.target }}</span>
-      <span class="pipe-sep">·</span>
-      <span class="mono" data-testid="pipeline-item-id">#{{ p.id }}</span>
+      <span class="pipe-sep mx-xs">·</span>
+      <span class="text-caps pipe-target" data-testid="pipeline-item-target">{{ p.target }}</span>
+      <span class="pipe-sep mx-xs">·</span>
+      <span class="text-caps" data-testid="pipeline-item-id">#{{ p.id }}</span>
     </span>
   </span>
-  <span class="pipe-prog" data-testid="pipeline-item-progress">
+  <span class="pipe-prog grid min-w-0" data-testid="pipeline-item-progress">
     <app-pipeline-strip [pipeline]="p" />
-    <span class="pipe-prog-text t-sm t-mute" data-testid="pipeline-item-progress-text">
-      <span class="mono pipe-pct" data-testid="pipeline-item-percent">{{ percent() }}%</span>
+    <span
+      class="pipe-prog-text flex items-baseline gap-md overflow-hidden min-w-0 text-body-sm text-nowrap text-muted"
+      data-testid="pipeline-item-progress-text"
+    >
+      <span class="text-caps text-ink" data-testid="pipeline-item-percent">{{ percent() }}%</span>
       <span data-testid="pipeline-item-count">
         {{ 'pipeline.progress' | t: { done: p.done, total: p.total } }}
       </span>
       @if (p.failed > 0) {
-        <span class="pipe-prog-failed" data-testid="pipeline-item-failed">
+        <span class="text-danger" data-testid="pipeline-item-failed">
           {{ 'pipeline.failed' | t: { count: p.failed } }}
         </span>
       }
       @if (running()) {
         @for (task of active(); track task.id) {
           <span class="pipe-task" data-testid="pipeline-item-task">
-            <span class="t-ink">
+            <span class="text-ink">
               {{ taskTag(task) }}
             </span>
             {{ task.progress }}%
@@ -51,28 +59,32 @@
           </span>
         }
       } @else if (error()) {
-        <span class="pipe-error" [attr.title]="error()" data-testid="pipeline-item-error">
+        <span
+          class="pipe-error text-danger"
+          [attr.title]="error()"
+          data-testid="pipeline-item-error"
+        >
           {{ error() }}
         </span>
       }
     </span>
   </span>
-  <span class="pipe-when" data-testid="pipeline-item-when">
+  <span class="pipe-when justify-items-end min-w-0" data-testid="pipeline-item-when">
     <span class="badge" [class]="badge()" data-testid="pipeline-item-status">
       {{ statusKey() | t }}
     </span>
     @if (running()) {
-      <span class="t-sm t-mute pipe-nowrap" data-testid="pipeline-item-time">
-        <span class="mono" data-testid="pipeline-item-elapsed">{{ elapsed() }}</span>
+      <span class="text-body-sm text-nowrap text-muted" data-testid="pipeline-item-time">
+        <span class="text-caps text-none" data-testid="pipeline-item-elapsed">{{ elapsed() }}</span>
         @if (eta()) {
-          <span class="pipe-sep">·</span>
+          <span class="pipe-sep mx-xs">·</span>
           <span data-testid="pipeline-item-eta">{{ 'pipeline.eta' | t: { time: eta() } }}</span>
         }
       </span>
     } @else {
-      <span class="t-sm t-mute pipe-nowrap" data-testid="pipeline-item-time">
-        <span class="mono" data-testid="pipeline-item-stamp">{{ stamp() }}</span>
-        <span class="pipe-sep">·</span>
+      <span class="text-body-sm text-nowrap text-muted" data-testid="pipeline-item-time">
+        <span class="text-caps text-none" data-testid="pipeline-item-stamp">{{ stamp() }}</span>
+        <span class="pipe-sep mx-xs">·</span>
         <span data-testid="pipeline-item-duration">{{ duration() }}</span>
       </span>
     }
@@ -81,12 +93,12 @@
 @if (running()) {
   <button
     type="button"
-    class="btn btn-sm pipe-cancel"
+    class="btn btn-sm pipe-cancel justify-self-end"
     [attr.aria-label]="'pipeline.cancel' | t"
     data-testid="pipeline-item-cancel"
     (click)="cancel()"
   >
-    <ds-icon name="stop" [size]="16" />
+    <ds-icon name="stop" />
     <span class="pipe-cancel-text">{{ 'pipeline.cancel' | t }}</span>
   </button>
 }

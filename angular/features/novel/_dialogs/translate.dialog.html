@@ -8,7 +8,7 @@
   (closed)="close()"
 >
   <div class="an-pane grid gap-lg min-w-0" data-testid="novel-translation-run-pane">
-    <div class="form-2 an-fields items-start">
+    <div class="form-2 an-fields items-start grid gap-md">
       <div class="field">
         <label>{{ "novel.translation.run.target" | t }}</label>
         <ds-picker
@@ -21,8 +21,9 @@
         <span class="field-hint">{{ "novel.translation.run.target.hint" | t }}</span>
       </div>
       <div class="field">
-        <span class="an-label t-body">{{ "novel.translation.run.provider" | t }}</span>
+        <span class="text-body text-label">{{ "novel.translation.run.provider" | t }}</span>
         <app-novel-provider-status
+          class="grid gap-xs min-w-0"
           [provider]="provider()"
           testidPrefix="novel-translation-run"
           unsetKey="novel.translation.run.provider.unset"
@@ -39,6 +40,7 @@
     >
       @for (item of modes; track item) {
       <app-novel-mode-option
+        class="grid min-w-0"
         [mode]="item"
         [active]="mode() === item"
         [titleKey]="modeKey(item)"
@@ -47,13 +49,15 @@
         (picked)="onMode(item)"
       >
         @switch (item) { @case ("missing") {
-        <span class="t-sm t-mute">
+        <span class="text-body-sm text-muted">
           @if (summary().missing.length > 0) { {{ "novel.translation.run.mode.missing.count" | t: {
           count: summary().missing.length, range: rangeOf(summary().missing) } }} } @else { {{
           "novel.translation.run.mode.missing.none" | t }} }
         </span>
         } @case ("range") {
-        <span class="t-sm t-mute">{{ "novel.translation.run.mode.range.hint" | t }}</span>
+        <span class="text-body-sm text-muted">
+          {{ "novel.translation.run.mode.range.hint" | t }}
+        </span>
         <app-novel-range-fields
           [from]="from()"
           [to]="to()"
@@ -67,7 +71,7 @@
           (toChanged)="onTo($event)"
         />
         } @case ("all") {
-        <span class="t-sm t-mute">
+        <span class="text-body-sm text-muted">
           {{ "novel.translation.run.mode.all.count" | t: { count: chapters().length } }}
         </span>
         } }
@@ -85,20 +89,22 @@
       <span>
         <b>{{ "novel.translation.run.overwrite" | t }}</b>
         <br />
-        <span class="t-sm t-mute">{{ "novel.translation.run.overwrite.hint" | t }}</span>
+        <span class="text-body-sm text-muted">
+          {{ "novel.translation.run.overwrite.hint" | t }}
+        </span>
       </span>
     </label>
     }
     <div class="card grid gap-md an-sum" data-testid="novel-translation-run-summary">
-      <dl class="kv">
+      <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
         <dt>{{ "novel.translation.run.sum.run" | t }}</dt>
         <dd data-testid="novel-translation-run-run">
           @if (summary().run.length > 0) {
-          <b class="t-ink">
+          <b class="text-ink">
             {{ "novel.translation.run.sum.chapters" | t: { count: summary().run.length } }}
           </b>
           · {{ "novel.translation.run.sum.range" | t: { range: rangeOf(summary().run) } }} } @else {
-          <span class="t-mute">{{ "novel.translation.run.sum.none" | t }}</span>
+          <span class="text-muted">{{ "novel.translation.run.sum.none" | t }}</span>
           }
         </dd>
         <dt>{{ "novel.translation.run.sum.keep" | t }}</dt>
@@ -110,24 +116,33 @@
         <dd data-testid="novel-translation-run-words">{{ count(words()) }}</dd>
       </dl>
       @if (summary().noSource.length > 0) {
-      <div class="ld-warn" data-testid="novel-translation-run-nosource">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        data-testid="novel-translation-run-nosource"
+      >
+        <ds-icon name="alert" />
         <span>
           {{ "novel.translation.run.warn.noSource" | t: { count: summary().noSource.length, range:
           rangeOf(summary().noSource) } }}
         </span>
       </div>
       } @if (summary().busy.length > 0) {
-      <div class="ld-warn" data-testid="novel-translation-run-busy">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        data-testid="novel-translation-run-busy"
+      >
+        <ds-icon name="alert" />
         <span>
           {{ "novel.translation.run.warn.busy" | t: { count: summary().busy.length, range:
           rangeOf(summary().busy) } }}
         </span>
       </div>
       } @if (effectiveOverwrite() && summary().overwrite.length > 0) {
-      <div class="ld-warn" data-testid="novel-translation-run-overwrite-warn">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        data-testid="novel-translation-run-overwrite-warn"
+      >
+        <ds-icon name="alert" />
         <span>
           {{ "novel.translation.run.warn.overwrite" | t: { count: summary().overwrite.length } }}
         </span>
@@ -139,25 +154,43 @@
       [attr.aria-label]="'novel.translation.run.flow' | t"
       data-testid="novel-translation-run-flow"
     >
-      <li>
-        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">1</span>
-        <span>
-          <b>{{ "novel.translation.run.step1" | t }}</b>
-          <small>{{ "novel.translation.run.step1.hint" | t }}</small>
+      <li class="flex items-start gap-sm py-sm px-md border-dashed rounded-md">
+        <span
+          class="an-n grid place-center rounded-full border-strong flex-none fs-xs fw-medium font-mono lh-none text-muted"
+        >
+          1
+        </span>
+        <span class="grid gap-xxs min-w-0">
+          <b class="fs-md fw-medium text-ink">{{ "novel.translation.run.step1" | t }}</b>
+          <small class="text-caption text-muted">
+            {{ "novel.translation.run.step1.hint" | t }}
+          </small>
         </span>
       </li>
-      <li>
-        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">2</span>
-        <span>
-          <b>{{ "novel.translation.run.step2" | t }}</b>
-          <small>{{ "novel.translation.run.step2.hint" | t }}</small>
+      <li class="flex items-start gap-sm py-sm px-md border-dashed rounded-md">
+        <span
+          class="an-n grid place-center rounded-full border-strong flex-none fs-xs fw-medium font-mono lh-none text-muted"
+        >
+          2
+        </span>
+        <span class="grid gap-xxs min-w-0">
+          <b class="fs-md fw-medium text-ink">{{ "novel.translation.run.step2" | t }}</b>
+          <small class="text-caption text-muted">
+            {{ "novel.translation.run.step2.hint" | t }}
+          </small>
         </span>
       </li>
-      <li>
-        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">3</span>
-        <span>
-          <b>{{ "novel.translation.run.step3" | t }}</b>
-          <small>{{ "novel.translation.run.step3.hint" | t }}</small>
+      <li class="flex items-start gap-sm py-sm px-md border-dashed rounded-md">
+        <span
+          class="an-n grid place-center rounded-full border-strong flex-none fs-xs fw-medium font-mono lh-none text-muted"
+        >
+          3
+        </span>
+        <span class="grid gap-xxs min-w-0">
+          <b class="fs-md fw-medium text-ink">{{ "novel.translation.run.step3" | t }}</b>
+          <small class="text-caption text-muted">
+            {{ "novel.translation.run.step3.hint" | t }}
+          </small>
         </span>
       </li>
     </ol>
@@ -173,7 +206,7 @@
     data-testid="novel-translation-run-start"
     (pressed)="start()"
   >
-    <ds-icon name="lang" [size]="16" />
+    <ds-icon name="lang" />
     {{ "novel.translation.run.start" | t }}@if (summary().run.length > 0) { ({{ summary().run.length
     }}) }
   </ds-button>

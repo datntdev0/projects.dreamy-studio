@@ -77,11 +77,16 @@
   </div>
   } } @case ('main') {
   <div class="splash" data-testid="splash-flow-main">
-    <div class="rs ws-first" data-testid="splash-flow-main-card">
+    <div
+      class="rs ws-first grid gap-lg justify-items-center w-full bg-card border rounded-lg text-center"
+      data-testid="splash-flow-main-card"
+    >
       <ds-icon name="check-circle" [size]="32" />
-      <h2 class="t-display-xs" data-testid="splash-flow-main-title">Main page</h2>
-      <p class="path t-mute" data-testid="splash-flow-main-path">{{ opened() }}</p>
-      <p class="t-sm t-mute" data-testid="splash-flow-main-note">navigate → /home (MainPage)</p>
+      <h2 class="display-xs" data-testid="splash-flow-main-title">Main page</h2>
+      <p class="path text-muted" data-testid="splash-flow-main-path">{{ opened() }}</p>
+      <p class="text-body-sm text-muted" data-testid="splash-flow-main-note">
+        navigate → /home (MainPage)
+      </p>
     </div>
   </div>
   } @default {

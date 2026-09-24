@@ -126,7 +126,7 @@
               (keydown.enter)="stopRowEvent($event)"
               (keydown.space)="stopRowEvent($event)"
             >
-              <ds-icon name="more" [size]="16" />
+              <ds-icon name="more" />
             </button>
             }
           </td>
@@ -167,7 +167,7 @@
     (click)="runAction(action)"
   >
     @if (action.icon) {
-    <ds-icon [name]="action.icon" [size]="16" />
+    <ds-icon [name]="action.icon" />
     }
     <span>{{ action.label }}</span>
   </button>

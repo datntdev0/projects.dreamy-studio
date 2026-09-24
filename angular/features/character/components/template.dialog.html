@@ -8,12 +8,12 @@
   (closed)="close()"
 >
   @if (character(); as character) {
-  <div class="cr-tpl-g" data-testid="cr-tpl-fields">
+  <div class="cr-tpl-g grid gap-md" data-testid="cr-tpl-fields">
     <div class="field">
       <label for="cr-tpl-char">{{ 'character.template.character' | t }}</label>
       <select
         id="cr-tpl-char"
-        class="select"
+        class="select w-full"
         data-testid="cr-tpl-char"
         (change)="pickCharacter($event)"
       >
@@ -26,7 +26,7 @@
       <label for="cr-tpl-outfit">{{ 'character.template.outfit' | t }}</label>
       <select
         id="cr-tpl-outfit"
-        class="select"
+        class="select w-full"
         data-testid="cr-tpl-outfit"
         (change)="pickOutfit($event)"
       >
@@ -41,7 +41,7 @@
       <label for="cr-tpl-style">{{ 'character.template.style' | t }}</label>
       <select
         id="cr-tpl-style"
-        class="select"
+        class="select w-full"
         data-testid="cr-tpl-style"
         (change)="pickStyle($event)"
       >
@@ -52,7 +52,7 @@
     </div>
   </div>
   <div class="field" data-testid="cr-tpl-result">
-    <div class="cr-field-h">
+    <div class="cr-field-h flex flex-wrap items-center gap-sm">
       <label for="cr-tpl-text">{{ 'character.template.prompt' | t }}</label>
       <span class="spacer"></span>
       <button
@@ -69,7 +69,7 @@
     </div>
     <textarea
       id="cr-tpl-text"
-      class="textarea cr-ta"
+      class="textarea text-code lh-relaxed"
       rows="10"
       data-testid="cr-tpl-text"
       [value]="text()"
@@ -78,7 +78,9 @@
     ></textarea>
   </div>
   } @else {
-  <p class="t-sm t-mute" data-testid="cr-tpl-empty">{{ 'character.template.empty' | t }}</p>
+  <p class="text-body-sm text-muted" data-testid="cr-tpl-empty">
+    {{ 'character.template.empty' | t }}
+  </p>
   }
   <ds-button dialogFoot data-testid="cr-tpl-close-btn" (pressed)="close()">
     {{ 'character.dialog.close' | t }}

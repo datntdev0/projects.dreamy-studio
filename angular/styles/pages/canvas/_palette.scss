@@ -1,71 +1,19 @@
 .cv-pal {
-  position: absolute;
   z-index: 25;
   width: 320px;
-  background: var(--canvas-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
   box-shadow: var(--shadow-float);
-  overflow: hidden;
-}
-.pal-head {
-  padding: var(--sp-sm);
-  border-bottom: 1px solid var(--hairline);
-  display: grid;
-  gap: var(--sp-sm);
-}
-.pal-filter {
-  font-size: 12px;
-  color: var(--mute);
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
 }
 .pal-filter .badge {
   color: var(--tc);
 }
 .pal-list {
   max-height: 340px;
-  overflow: auto;
-  padding: var(--sp-xs);
-}
-.pal-cat {
-  padding: var(--sp-sm) var(--sp-sm) 2px;
-}
-.pal-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  height: 30px;
-  padding: 0 var(--sp-sm);
-  border-radius: var(--r-sm);
-  cursor: pointer;
-}
-.pal-row .pt {
-  color: var(--ink);
-  font-size: 13px;
-  flex: none;
-}
-.pal-row .io {
-  margin-left: auto;
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  color: var(--mute);
 }
 .pal-row .io i {
   width: 7px;
   height: 7px;
-  border-radius: var(--r-full);
   background: var(--tc);
-  display: inline-block;
 }
 .pal-row.is-active {
   background: var(--primary-soft);
-}
-.pal-empty {
-  padding: var(--sp-lg);
-  text-align: center;
-  color: var(--mute);
-  font-size: 13px;
 }

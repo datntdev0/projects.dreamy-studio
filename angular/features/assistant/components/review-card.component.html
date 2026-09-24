@@ -5,15 +5,21 @@
   [attr.aria-label]="'assistant.review.label' | t"
   data-testid="assistant-review-card"
 >
-  <header class="asst-card-head" data-testid="assistant-review-head">
-    <span class="asst-card-ico" data-testid="assistant-review-icon">
+  <header class="flex items-center gap-sm min-w-0" data-testid="assistant-review-head">
+    <span
+      class="asst-card-ico grid flex-none place-center size-22 rounded-sm bg-primary-soft"
+      data-testid="assistant-review-icon"
+    >
       <ds-icon name="lang" [size]="14" />
     </span>
-    <div class="asst-card-title" data-testid="assistant-review-title">
-      <span class="asst-card-name">
+    <div class="asst-card-title grid flex-1 min-w-0" data-testid="assistant-review-title">
+      <span class="text-label text-truncate text-ink">
         {{ 'assistant.review.title' | t: { n: data.chapter, title: data.chapterTitle } }}
       </span>
-      <span class="asst-card-meta" data-testid="assistant-review-stats">
+      <span
+        class="asst-card-meta m-0 min-w-0 text-caption text-truncate text-muted"
+        data-testid="assistant-review-stats"
+      >
         <span>
           {{
             'assistant.review.meta'
@@ -39,17 +45,20 @@
     </div>
     @if (pending().length === 0) {
       <span class="asst-status is-applied" data-testid="assistant-review-finished">
-        <ds-icon name="check-circle" [size]="13" />
+        <ds-icon name="check-circle" [size]="14" />
         {{ 'assistant.proposal.finished' | t }}
       </span>
     } @else {
-      <span class="asst-card-count" data-testid="assistant-review-progress">
+      <span
+        class="flex-none fs-xs fw-medium font-mono lh-none text-muted"
+        data-testid="assistant-review-progress"
+      >
         {{ done() }}/{{ total() }}
       </span>
     }
   </header>
 
-  <ol class="asst-rows" data-testid="assistant-review-findings">
+  <ol class="asst-rows grid m-0 p-0 min-w-0" data-testid="assistant-review-findings">
     @for (finding of data.findings; track finding.id) {
       @let diff = diffOf(finding);
       <li
@@ -58,26 +67,32 @@
         [attr.data-finding-id]="finding.id"
         data-testid="assistant-review-finding"
       >
-        <div class="asst-row-line" data-testid="assistant-review-finding-top">
+        <div class="flex items-center gap-sm min-w-0" data-testid="assistant-review-finding-top">
           <span
-            class="asst-sev"
+            class="asst-sev flex-none rounded-full"
             [attr.data-severity]="finding.severity"
             [attr.title]="severityKey(finding) | t"
             data-testid="assistant-review-finding-severity"
           >
             <span class="sr-only">{{ severityKey(finding) | t }}</span>
           </span>
-          <span class="asst-row-main" data-testid="assistant-review-finding-category">
+          <span
+            class="asst-row-main flex-1 min-w-0 text-truncate text-ink"
+            data-testid="assistant-review-finding-category"
+          >
             {{ categoryKey(finding) | t }}
           </span>
           <span
-            class="asst-row-end"
+            class="inline-flex flex-none gap-sm fs-xs text-nowrap text-muted"
             [attr.title]="finding.source"
             data-testid="assistant-review-finding-ref"
           >
             ¶{{ finding.n }}
           </span>
-          <span class="asst-row-act" data-testid="assistant-review-finding-actions">
+          <span
+            class="inline-flex flex-none items-center gap-xxs"
+            data-testid="assistant-review-finding-actions"
+          >
             @if (finding.status === 'pending') {
               <button
                 type="button"
@@ -88,7 +103,7 @@
                 data-testid="assistant-review-finding-reject"
                 (click)="rejectOne(finding)"
               >
-                <ds-icon name="x" [size]="13" />
+                <ds-icon name="x" [size]="14" />
               </button>
               <button
                 type="button"
@@ -99,7 +114,7 @@
                 data-testid="assistant-review-finding-apply"
                 (click)="applyOne(finding)"
               >
-                <ds-icon name="check" [size]="13" />
+                <ds-icon name="check" [size]="14" />
               </button>
             } @else {
               <span
@@ -109,7 +124,7 @@
               >
                 <ds-icon
                   [name]="finding.status === 'applied' ? 'check-circle' : 'x-circle'"
-                  [size]="13"
+                  [size]="14"
                 />
                 {{ statusKey(finding.status) | t }}
               </span>
@@ -117,16 +132,25 @@
           </span>
         </div>
         @if (finding.status !== 'rejected') {
-          <p class="asst-inline-diff" data-testid="assistant-review-finding-diff">
+          <p
+            class="asst-inline-diff m-0 text-caption text-break text-body"
+            data-testid="assistant-review-finding-diff"
+          >
             {{ diff.before }}
             @if (diff.removed !== '') {
-              <del data-testid="assistant-review-finding-current">
+              <del
+                class="px-xxs rounded-xs text-danger"
+                data-testid="assistant-review-finding-current"
+              >
                 <span class="sr-only">{{ 'assistant.review.current' | t }}</span>
                 {{ diff.removed }}
               </del>
             }
             @if (diff.added !== '') {
-              <ins data-testid="assistant-review-finding-suggested">
+              <ins
+                class="px-xxs rounded-xs text-success"
+                data-testid="assistant-review-finding-suggested"
+              >
                 <span class="sr-only">{{ 'assistant.review.suggested' | t }}</span>
                 {{ diff.added }}
               </ins>
@@ -134,7 +158,10 @@
             {{ diff.after }}
           </p>
         }
-        <p class="asst-row-sub" data-testid="assistant-review-finding-reason">
+        <p
+          class="m-0 text-caption text-break text-muted"
+          data-testid="assistant-review-finding-reason"
+        >
           {{ finding.reason }}
         </p>
       </li>
@@ -142,11 +169,14 @@
   </ol>
 
   @if (data.dictionary.length > 0) {
-    <div class="asst-card-sec" data-testid="assistant-review-dictionary">
-      <span class="asst-card-label" data-testid="assistant-review-dictionary-label">
+    <div class="grid gap-xxs" data-testid="assistant-review-dictionary">
+      <span
+        class="fs-xs fw-medium text-uppercase ls-wide text-muted"
+        data-testid="assistant-review-dictionary-label"
+      >
         {{ 'assistant.review.dictionary' | t }}
       </span>
-      <ul class="asst-rows" data-testid="assistant-review-dictionary-list">
+      <ul class="asst-rows grid m-0 p-0 min-w-0" data-testid="assistant-review-dictionary-list">
         @for (entry of data.dictionary; track entry.id) {
           <li
             class="asst-row"
@@ -155,17 +185,23 @@
             [attr.title]="entry.note"
             data-testid="assistant-review-dict"
           >
-            <span class="asst-row-main asst-dict-pair" data-testid="assistant-review-dict-main">
+            <span
+              class="asst-row-main asst-dict-pair inline-flex flex-1 items-center gap-xs min-w-0 text-truncate text-ink"
+              data-testid="assistant-review-dict-main"
+            >
               <span>{{ entry.src }}</span>
               <ds-icon name="chev-r" [size]="12" />
               <span>{{ entry.dst }}</span>
             </span>
-            <span class="asst-row-end">
-              <span class="mono">{{ entry.type }}</span>
+            <span class="inline-flex flex-none gap-sm fs-xs text-nowrap text-muted">
+              <span class="text-caps">{{ entry.type }}</span>
               ·
               {{ 'assistant.review.occurrences' | t: { count: entry.occurrences } }}
             </span>
-            <span class="asst-row-act" data-testid="assistant-review-dict-actions">
+            <span
+              class="inline-flex flex-none items-center gap-xxs"
+              data-testid="assistant-review-dict-actions"
+            >
               @if (entry.status === 'pending') {
                 <button
                   type="button"
@@ -176,7 +212,7 @@
                   data-testid="assistant-review-dict-reject"
                   (click)="rejectOne(entry)"
                 >
-                  <ds-icon name="x" [size]="13" />
+                  <ds-icon name="x" [size]="14" />
                 </button>
                 <button
                   type="button"
@@ -187,7 +223,7 @@
                   data-testid="assistant-review-dict-apply"
                   (click)="applyOne(entry)"
                 >
-                  <ds-icon name="plus" [size]="13" />
+                  <ds-icon name="plus" [size]="14" />
                 </button>
               } @else {
                 <span
@@ -197,7 +233,7 @@
                 >
                   <ds-icon
                     [name]="entry.status === 'applied' ? 'check-circle' : 'x-circle'"
-                    [size]="13"
+                    [size]="14"
                   />
                   {{ statusKey(entry.status) | t }}
                 </span>
@@ -210,7 +246,7 @@
   }
 
   @if (pending().length > 0) {
-    <footer class="asst-card-foot" data-testid="assistant-review-foot">
+    <footer class="flex items-center justify-end gap-xs" data-testid="assistant-review-foot">
       <button
         type="button"
         class="btn btn-sm btn-ghost"
@@ -227,7 +263,7 @@
         data-testid="assistant-review-apply-all"
         (click)="applyAll()"
       >
-        <ds-icon name="check" [size]="13" />
+        <ds-icon name="check" [size]="14" />
         {{ 'assistant.proposal.applyAll' | t: { count: pending().length } }}
       </button>
     </footer>

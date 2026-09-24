@@ -4,22 +4,26 @@
   data-testid="ab-rail"
   [style.width.px]="rail.width()"
 >
-  <div class="sc-rail-h" data-testid="audiobook-rail-head">
+  <div class="flex items-center justify-between px-xs" data-testid="audiobook-rail-head">
     <span class="eyebrow">{{ unit() }}</span>
-    <span class="mono t-mute" data-testid="ab-rail-count">
+    <span class="text-caps text-muted" data-testid="ab-rail-count">
       {{
         'audiobook.editor.rail.count'
           | t: { done: ctx().railSummary.done, total: ctx().railSummary.total }
       }}
     </span>
   </div>
-  <div class="progress is-done sc-rail-pg" data-testid="audiobook-rail-progress">
+  <div class="progress is-done mx-xs mb-xs" data-testid="audiobook-rail-progress">
     <i [style.width.%]="ctx().railSummary.percent"></i>
   </div>
-  <div class="sc-units" role="tree" data-testid="ab-units">
+  <div
+    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
+    role="tree"
+    data-testid="ab-units"
+  >
     @for (row of ctx().rail; track row.unit.id) {
       <div
-        class="sc-unit"
+        class="sc-unit flex items-center gap-sm min-w-0 p-sm rounded-sm cursor-pointer"
         role="treeitem"
         tabindex="0"
         [class.is-active]="row.active"
@@ -29,17 +33,17 @@
         (keydown.enter)="selectOnKey($event, row)"
         (keydown.space)="selectOnKey($event, row)"
       >
-        <span class="sc-un mono">{{ labels.pad(row.unit.no) }}</span>
-        <div class="sc-ub">
-          <div class="t-ink ellip">
+        <span class="sc-un flex-none w-20 text-caps text-muted">{{ labels.pad(row.unit.no) }}</span>
+        <div class="grid flex-1 min-w-0">
+          <div class="text-ink ellip">
             {{ labels.unitTitle(ctx(), row.unit.no, row.unit.title) }}
           </div>
-          <div class="t-sm t-mute ellip">{{ labels.railMeta(row) }}</div>
+          <div class="text-body-sm text-muted ellip">{{ labels.railMeta(row) }}</div>
         </div>
         @switch (row.stat.state) {
           @case ('done') {
             <span
-              class="sc-mk is-ok"
+              class="sc-mk is-ok inline-grid flex-none"
               [attr.title]="'audiobook.unit.done' | t"
               data-testid="audiobook-rail-mark"
             >
@@ -48,7 +52,7 @@
           }
           @case ('stale') {
             <span
-              class="sc-mk is-warn"
+              class="sc-mk is-warn inline-grid flex-none"
               [attr.title]="'audiobook.unit.stale' | t"
               data-testid="audiobook-rail-mark"
             >

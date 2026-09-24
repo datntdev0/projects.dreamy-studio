@@ -1,27 +1,88 @@
-.t-caps {
-  font: 400 11px/14px var(--font-mono);
-  letter-spacing: 1px;
+@use 'sass:string';
+@use 'type';
+
+@function role-selector($role) {
+  @if string.index('#{$role}', 'display') == 1 {
+    @return $role;
+  }
+  @return 'text-#{$role}';
+}
+
+@each $role, $spec in type.$roles {
+  .#{role-selector($role)} {
+    @include type.text($role);
+  }
+}
+
+@each $name, $pair in type.$sizes {
+  .fs-#{$name} {
+    font-size: var(--fs-#{$name});
+    line-height: var(--lh-#{$name});
+  }
+}
+@each $name, $value in type.$weights {
+  .fw-#{$name} {
+    font-weight: var(--fw-#{$name});
+  }
+}
+@each $name, $value in type.$leadings {
+  .lh-#{$name} {
+    line-height: var(--lh-#{$name});
+  }
+}
+@each $name, $value in type.$trackings {
+  .ls-#{$name} {
+    letter-spacing: var(--ls-#{$name});
+  }
+}
+@each $name, $value in type.$families {
+  .font-#{$name} {
+    font-family: $value;
+  }
+}
+
+$colors: (
+  ink: ink,
+  body: body,
+  muted: mute,
+  primary: primary-text,
+  secondary: secondary-text,
+  success: success,
+  warning: warning,
+  danger: danger,
+  info: info,
+);
+@each $name, $token in $colors {
+  .text-#{$name} {
+    color: var(--#{$token});
+  }
+}
+
+@each $align in (start, center, end) {
+  .text-#{$align} {
+    text-align: $align;
+  }
+}
+.text-uppercase {
   text-transform: uppercase;
 }
-.truncate {
+.text-none {
+  text-transform: none;
+}
+.text-truncate {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.nowrap {
+.text-nowrap {
   white-space: nowrap;
 }
-.wrap-anywhere {
+.text-break {
   overflow-wrap: anywhere;
 }
-.italic {
+.fst-italic {
   font-style: italic;
 }
-.uppercase {
-  text-transform: uppercase;
-}
-@each $align in (left, center, right) {
-  .text-#{$align} {
-    text-align: $align;
-  }
+.fst-normal {
+  font-style: normal;
 }

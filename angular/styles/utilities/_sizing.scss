@@ -1,0 +1,14 @@
+@use 'scale';
+
+@each $value in scale.$size {
+  .size-#{$value} {
+    width: var(--size-#{$value});
+    height: var(--size-#{$value});
+  }
+  .w-#{$value} {
+    width: var(--size-#{$value});
+  }
+  .h-#{$value} {
+    height: var(--size-#{$value});
+  }
+}

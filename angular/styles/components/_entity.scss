@@ -1,16 +1,14 @@
+@use '../utilities/type';
+
 .type-tag {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-xs);
-  font: 400 11px/14px var(--font-mono);
+  @include type.font(xs, normal, mono);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: var(--ls-caps);
   color: var(--mute);
   white-space: nowrap;
-}
-.type-tag .ic {
-  width: 13px;
-  height: 13px;
 }
 .row-badges {
   display: flex;
@@ -27,8 +25,8 @@
 .nm-title > div {
   min-width: 0;
 }
-.nm-title .t-ink,
-.nm-title .t-sm {
+.nm-title .text-ink,
+.nm-title .text-body-sm {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

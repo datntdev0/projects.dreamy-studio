@@ -1,3 +1,5 @@
+@use '../utilities/type';
+
 ds-form {
   & {
     display: block;
@@ -9,7 +11,7 @@ ds-form {
   }
   .field > label {
     color: var(--body);
-    font: 500 13px/18px var(--font);
+    @include type.font(md, medium);
   }
   .field > label span {
     color: var(--danger);
@@ -22,7 +24,7 @@ ds-form {
     border-radius: var(--r-sm);
     background: var(--canvas-soft);
     color: var(--ink);
-    font: 400 14px/20px var(--font);
+    @include type.font(base);
   }
   .input,
   .select {
@@ -53,7 +55,7 @@ ds-form {
   }
   .field-hint,
   .field-err {
-    font: 400 12.5px/17px var(--font);
+    @include type.font(sm);
   }
   .field-hint {
     color: var(--mute);
@@ -66,11 +68,11 @@ ds-form {
     align-items: flex-start;
     gap: var(--sp-sm);
     color: var(--body);
-    font: 400 13px/18px var(--font);
+    @include type.font(md);
     cursor: pointer;
   }
   .check input {
-    margin: 2px 0 0;
+    margin: var(--sp-xxs) 0 0;
     accent-color: var(--primary);
   }
 }
@@ -80,7 +82,7 @@ ds-form {
   color: var(--ink);
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
-  font: 400 13px/18px var(--font);
+  @include type.font(md);
 }
 .select {
   height: var(--ctl-h);
@@ -91,7 +93,7 @@ ds-form {
   width: 100%;
   padding: var(--sp-sm) var(--sp-md);
   resize: vertical;
-  line-height: 1.6;
+  line-height: var(--lh-relaxed);
 }
 .select:focus,
 .textarea:focus {
@@ -109,13 +111,12 @@ ds-form {
   display: flex;
   align-items: flex-start;
   gap: var(--sp-sm);
-  font-size: 13px;
-  line-height: 18px;
+  @include type.text(body-sm);
   color: var(--body);
   cursor: pointer;
 }
 .check input {
-  margin-top: 2px;
+  margin-top: var(--sp-xxs);
   accent-color: var(--primary);
 }
 input[type='checkbox'] {
@@ -130,14 +131,14 @@ ds-slider {
   min-width: 0;
 }
 .tag-in {
-  height: 22px;
+  height: var(--size-22);
   width: 110px;
   padding: 0 var(--sp-sm);
   border: 1px dashed var(--hairline-strong);
   border-radius: var(--r-full);
   background: transparent;
   color: var(--ink);
-  font: 400 12px/1 var(--font);
+  @include type.font(sm, $leading: none);
 }
 .tag-in:focus {
   outline: 2px solid var(--primary);

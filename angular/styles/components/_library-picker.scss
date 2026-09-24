@@ -1,3 +1,5 @@
+@use '../utilities/type';
+
 app-library-picker {
   .lp {
     display: flex;
@@ -71,8 +73,8 @@ app-library-picker {
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: var(--size-32);
+    height: var(--size-32);
     border-radius: var(--r-sm);
     background: var(--canvas-card);
     color: var(--mute);
@@ -99,7 +101,7 @@ app-library-picker {
   .lp-text {
     margin: 0;
     color: var(--body);
-    font: 13px/20px var(--font);
+    @include type.font(md, $leading: normal);
     white-space: pre-wrap;
     word-break: break-word;
   }

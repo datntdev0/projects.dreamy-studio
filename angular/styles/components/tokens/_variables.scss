@@ -1,3 +1,6 @@
+@use '../../utilities/scale';
+@use '../../utilities/type';
+
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500;600&display=swap');
 
 :root,
@@ -98,6 +101,9 @@
   --r-md: 4px;
   --r-lg: 6px;
   --r-full: 9999px;
+
+  @include type.tokens;
+  @include scale.size-tokens;
 
   --ctl-h: 28px;
   --ctl-h-sm: 24px;

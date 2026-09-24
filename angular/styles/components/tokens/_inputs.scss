@@ -1,3 +1,5 @@
+@use '../../utilities/type';
+
 .input {
   height: var(--ctl-h);
   padding: 0 var(--sp-md);
@@ -6,7 +8,7 @@
   color: var(--ink);
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
-  font: 400 14px/20px var(--font);
+  @include type.font(base);
 }
 .input:focus {
   outline: 2px solid var(--primary);
@@ -24,16 +26,14 @@
   min-width: 0;
 }
 .field > label {
-  font: 500 13px/18px var(--font);
+  @include type.font(md, medium);
   color: var(--body);
 }
 .field-hint {
-  font-size: 12.5px;
-  line-height: 17px;
+  @include type.text(caption);
   color: var(--mute);
 }
 .field-err {
-  font-size: 12.5px;
-  line-height: 17px;
+  @include type.text(caption);
   color: var(--danger);
 }

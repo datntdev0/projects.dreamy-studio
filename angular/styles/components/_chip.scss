@@ -1,14 +1,16 @@
+@use '../utilities/type';
+
 .chip {
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  height: var(--size-20);
   padding: 0 var(--sp-sm);
-  margin: 0 var(--sp-xs) 2px 0;
+  margin: 0 var(--sp-xs) var(--sp-xxs) 0;
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--body);
-  font: 400 12px/1 var(--font);
+  @include type.font(sm, $leading: none);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -33,13 +35,13 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 20px;
+  gap: var(--sp-xxs);
+  height: var(--size-20);
   padding: 0 var(--sp-sm);
   border-radius: var(--r-full);
   background: var(--primary-soft);
   color: var(--primary-text);
-  font: 400 12px/1 var(--font);
+  @include type.font(sm, $leading: none);
   white-space: nowrap;
   flex: none;
 }
@@ -50,15 +52,15 @@
 .tag-x {
   display: inline-grid;
   place-items: center;
-  width: 14px;
-  height: 14px;
+  width: var(--size-14);
+  height: var(--size-14);
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   border-radius: var(--r-full);
-  font-size: 13px;
-  line-height: 1;
+  font-size: var(--fs-md);
+  line-height: var(--lh-none);
   cursor: pointer;
   opacity: 0.7;
 }
@@ -75,7 +77,7 @@ ds-chip {
   .chip {
     display: inline-flex;
     align-items: center;
-    height: 20px;
+    height: var(--size-20);
     padding: 0;
     margin: 0;
     cursor: default;
@@ -83,7 +85,7 @@ ds-chip {
     border-radius: var(--r-sm);
     background: transparent;
     color: var(--body);
-    font: 400 12px/1 var(--font);
+    @include type.font(sm, $leading: none);
     white-space: nowrap;
   }
   .chip:hover {
@@ -111,8 +113,8 @@ ds-chip {
     cursor: not-allowed;
   }
   .chip-remove {
-    font-size: 15px !important;
-    line-height: 1 !important;
+    font-size: var(--fs-base) !important;
+    line-height: var(--lh-none) !important;
     border-left: 1px solid var(--hairline) !important;
   }
 }

@@ -1,10 +1,10 @@
+@use '../../utilities/type';
+
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 1px;
+  gap: var(--sp-xs);
+  @include type.text(caps-sm);
   padding: var(--sp-xxs) var(--sp-sm);
   border-radius: var(--r-xs);
   background: var(--canvas-soft);
@@ -104,9 +104,9 @@
   gap: var(--sp-sm);
 }
 .empty-inner > h4 {
-  font-size: 16px;
-  line-height: 22px;
-  letter-spacing: -0.1px;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  letter-spacing: var(--ls-snug);
 }
 .empty-act {
   display: flex;
@@ -114,8 +114,8 @@
   margin-top: var(--sp-sm);
 }
 .illus {
-  width: 64px;
-  height: 64px;
+  width: var(--size-64);
+  height: var(--size-64);
   border-radius: var(--r-md);
   background: linear-gradient(135deg, var(--acc-twilight), var(--acc-sunset));
   opacity: 0.35;
@@ -166,8 +166,6 @@
   gap: var(--sp-sm);
 }
 .modal-foot .ic {
-  width: 14px;
-  height: 14px;
   vertical-align: -2px;
 }
 .modal-foot .btn-danger {
@@ -203,10 +201,10 @@
   display: flex;
   align-items: center;
   gap: var(--sp-sm);
-  height: 26px;
+  height: var(--size-28);
   padding: 0 var(--sp-sm);
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--body);
   cursor: pointer;
 }
@@ -214,8 +212,6 @@
   background: var(--canvas-soft);
 }
 .menu-row .ic {
-  width: 16px;
-  height: 16px;
   color: var(--mute);
 }
 .menu-row.is-disabled,
@@ -243,10 +239,10 @@
   color: var(--ink);
   border: 1px solid var(--hairline);
   border-radius: var(--r-xs);
-  padding: 3px 8px;
-  font: 400 12px/15px var(--font);
+  padding: 3px var(--sp-md);
+  @include type.font(sm);
   text-transform: none;
-  letter-spacing: 0;
+  letter-spacing: var(--ls-normal);
   box-shadow: var(--shadow-float);
 }
 [data-tip]:hover::after {

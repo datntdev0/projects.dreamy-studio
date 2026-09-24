@@ -1,6 +1,6 @@
 import { Provider, signal, WritableSignal } from '@angular/core';
-import { BrowserSessionView } from '@features/settings/browser-session.models';
 import { BrowserSessionService } from '@features/settings/browser-session.service';
+import { BrowserSessionView } from '@services/models/integration.models';
 
 const CHECK_DELAY_MS = 1200;
 const CHECKED_AGO_MS = 120_000;

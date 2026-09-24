@@ -1,47 +1,23 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { IntegrationStoreService } from '@services/integration-store.service';
+// prettier-ignore
+import { isInstalled, LlmCapability, LlmCliView, LlmFeature, LlmFeatureSettings, LlmInstall, LlmInstallProgress, LlmProbe, LlmProvider, LlmView, uncheckedLlmProvider } from '@services/models/integration.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-
-// prettier-ignore
-import { LlmCapability, LlmCliView, LlmFeature, LlmFeatureSettings, LlmInstall, LlmInstallProgress, LlmProbe, LlmProvider, LlmUsage, LlmView } from './settings.models';
+import { patchById, updateById } from '@shared/utils/collection';
+import { delay, localeTimeOf } from '@shared/utils/time';
 
 const SIGN_IN_POLL_MS = 3000;
 const SIGN_IN_POLL_LIMIT = 100;
 
-export function isInstalled(provider: LlmProvider): boolean {
-  return provider.install.state === 'installed';
-}
-
-export function isReady(provider: LlmProvider): boolean {
-  return isInstalled(provider) && provider.status === 'ok' && provider.signedIn !== false;
-}
-
-function pause(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function fresh(view: Omit<LlmCliView, 'probe'>): LlmProvider {
-  return {
-    ...view,
-    version: '',
-    signedIn: null,
-    account: '',
-    signing: false,
-    status: 'none',
-    error: '',
-    latencyMs: 0,
-    checkedAt: '',
-    usage: null,
-    usageLoading: false,
-    usageError: '',
-  };
+function mergeInstall(change: Partial<LlmInstall>, provider: LlmProvider): LlmProvider {
+  return { ...provider, install: { ...provider.install, ...change } };
 }
 
 @Injectable({ providedIn: 'root' })
 export class LlmService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(IntegrationStoreService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
 
@@ -50,7 +26,7 @@ export class LlmService {
 
   async load(): Promise<void> {
     try {
-      this.apply(await this.ipc.invoke<LlmView>('llm_get'));
+      this.apply(await this.store.llmGet());
     } catch {
       this.toasts.show(this.languageService.translate('settings.llm.loadFailed'), 'danger');
     }
@@ -77,9 +53,8 @@ export class LlmService {
       return;
     }
     this.patchInstall(id, { state: 'downloading', receivedBytes: 0, error: '' });
-    const channel = this.ipc.channel<LlmInstallProgress>(this.onInstallProgress.bind(this, id));
     try {
-      const install = await this.ipc.invoke<LlmInstall>('llm_install', { id, channel });
+      const install = await this.store.llmInstall(id, this.onInstallProgress.bind(this, id));
       this.patchInstall(id, install);
     } catch (error) {
       this.patchInstall(id, { state: 'error', error: this.describe(error) });
@@ -92,7 +67,7 @@ export class LlmService {
 
   async cancelInstall(id: string): Promise<void> {
     try {
-      await this.ipc.invoke<void>('llm_install_cancel', { id });
+      await this.store.llmInstallCancel(id);
     } catch (error) {
       this.fail(error);
     }
@@ -113,7 +88,7 @@ export class LlmService {
       args: next.args,
     };
     try {
-      await this.ipc.invoke<LlmView>('llm_feature_save', { feature: id, config });
+      await this.store.llmFeatureSave(id, config);
     } catch {
       this.features.set(previous);
       this.toasts.show(this.languageService.translate('settings.general.saveFailed'), 'danger');
@@ -126,7 +101,7 @@ export class LlmService {
       return;
     }
     try {
-      await this.ipc.invoke<void>('llm_login', { id });
+      await this.store.llmLogin(id);
     } catch (error) {
       this.fail(error);
       return;
@@ -144,7 +119,7 @@ export class LlmService {
     }
     this.patch(id, { signing: false });
     try {
-      await this.ipc.invoke<void>('llm_logout', { id });
+      await this.store.llmLogout(id);
     } catch (error) {
       this.fail(error);
     }
@@ -162,33 +137,22 @@ export class LlmService {
 
   private toProvider(view: LlmCliView): LlmProvider {
     const { probe, ...rest } = view;
-    const provider = fresh(rest);
+    const provider = uncheckedLlmProvider(rest);
     return probe ? { ...provider, ...this.fromProbe(probe) } : provider;
   }
 
-  private timeOf(ms: number): string {
-    const date = ms > 0 ? new Date(ms) : new Date();
-    return date.toLocaleTimeString(this.languageService.locale());
-  }
-
   private patch(id: string, change: Partial<LlmProvider>): void {
-    this.providers.update((list) =>
-      list.map((item) => (item.id === id ? { ...item, ...change } : item)),
-    );
+    this.providers.update((list) => patchById(list, id, change));
   }
 
   private patchInstall(id: string, change: Partial<LlmInstall>): void {
-    this.providers.update((list) =>
-      list.map((item) =>
-        item.id === id ? { ...item, install: { ...item.install, ...change } } : item,
-      ),
-    );
+    this.providers.update((list) => updateById(list, id, mergeInstall.bind(null, change)));
   }
 
   private async loadUsage(id: string): Promise<void> {
     this.patch(id, { usageLoading: true, usageError: '' });
     try {
-      const usage = await this.ipc.invoke<LlmUsage | null>('llm_usage', { id });
+      const usage = await this.store.llmUsage(id);
       this.patch(id, { usage: usage ?? null, usageLoading: false });
     } catch (error) {
       this.patch(id, { usageLoading: false, usageError: this.describe(error) });
@@ -204,7 +168,7 @@ export class LlmService {
   private async probeProvider(provider: LlmProvider): Promise<void> {
     this.patch(provider.id, { status: 'checking', error: '' });
     try {
-      const probe = await this.ipc.invoke<LlmProbe>('llm_probe', { id: provider.id });
+      const probe = await this.store.llmProbe(provider.id);
       this.patch(provider.id, this.fromProbe(probe));
     } catch (error) {
       this.patch(provider.id, { status: 'error', error: this.describe(error) });
@@ -219,13 +183,13 @@ export class LlmService {
       status: probe.ok ? 'ok' : 'error',
       error: probe.error,
       latencyMs: probe.latencyMs,
-      checkedAt: this.timeOf(probe.checkedAtMs),
+      checkedAt: localeTimeOf(probe.checkedAtMs, this.languageService.locale()),
     };
   }
 
   private async awaitSignIn(id: string): Promise<void> {
     for (let attempt = 0; attempt < SIGN_IN_POLL_LIMIT; attempt++) {
-      await pause(SIGN_IN_POLL_MS);
+      await delay(SIGN_IN_POLL_MS);
       const provider = this.find(id);
       if (!provider?.signing) {
         return;
@@ -239,7 +203,7 @@ export class LlmService {
 
   private async pollSignedIn(provider: LlmProvider): Promise<boolean> {
     try {
-      const probe = await this.ipc.invoke<LlmProbe>('llm_probe', { id: provider.id });
+      const probe = await this.store.llmProbe(provider.id);
       if (!probe.ok || probe.signedIn !== true) {
         return false;
       }

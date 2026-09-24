@@ -17,7 +17,7 @@ import { ProjectList } from '@features/project/components/list.component';
 import { ProjectModuleHost } from '@features/project/components/module-host.component';
 import { ProjectView } from '@features/project/components/project-view.component';
 import { projectModule } from '@features/project/project.rules';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
@@ -57,7 +57,7 @@ export class Editor {
 
   readonly layout = inject(LayoutService);
   readonly tabs = inject(TabsService);
-  readonly workspace = inject(WorkspaceService).current;
+  readonly workspace = inject(WorkspaceContextService).current;
   readonly crumbSection = computed(this.sectionOf.bind(this));
   readonly crumbCurrent = computed(this.currentOf.bind(this));
 

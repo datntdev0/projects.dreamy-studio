@@ -1,19 +1,19 @@
 // prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Badge } from '@components/badge';
+import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
 import { formatBytes } from '@features/library/library.rules';
+import { DownloadState } from '@services/models/backend.models';
+// prettier-ignore
+import { isInstalled, LlmCapability, LlmEffort, LlmFeature, LlmInstall, LlmProvider, LlmUsageWindow, LlmUsageWindowId } from '@services/models/integration.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
-import { DownloadState } from '../backend.models';
 import { downloadPercent } from '../backend.rules';
 import { MODEL_SUGGESTIONS } from '../llm.providers';
-import { isInstalled, LlmService } from '../llm.service';
-// prettier-ignore
-import { LlmCapability, LlmEffort, LlmFeature, LlmInstall, LlmProvider, LlmUsageWindow, LlmUsageWindowId } from '../settings.models';
+import { LlmService } from '../llm.service';
 
 type LlmTab = 'cli' | 'features';
 
@@ -43,7 +43,7 @@ const EFFORT_OPTIONS: EffortOption[] = [
   { value: 'high', key: 'settings.llm.feature.effort.high' },
 ];
 
-const INSTALL_STATUS: Record<Exclude<DownloadState, 'installed'>, [Tone, LanguageKey]> = {
+const INSTALL_STATUS: Record<Exclude<DownloadState, 'installed'>, [BadgeTone, LanguageKey]> = {
   none: ['default', 'settings.llm.status.notInstalled'],
   downloading: ['running', 'settings.llm.status.installing'],
   error: ['danger', 'settings.llm.status.installFailed'],
@@ -69,8 +69,6 @@ const RESET_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 export type UsageTone = 'ok' | 'warning' | 'danger';
-
-type Tone = 'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';
 
 export interface LlmMessage {
   key: LanguageKey;
@@ -151,7 +149,7 @@ export class SettingsLlm implements OnInit {
     return isInstalled(provider);
   }
 
-  statusTone(provider: LlmProvider): Tone {
+  statusTone(provider: LlmProvider): BadgeTone {
     const install = this.installStatus(provider);
     if (install) {
       return install[0];
@@ -159,7 +157,7 @@ export class SettingsLlm implements OnInit {
     if (provider.signedIn === false) {
       return 'warning';
     }
-    const tones: Record<string, Tone> = {
+    const tones: Record<string, BadgeTone> = {
       none: 'default',
       checking: 'running',
       ok: 'success',
@@ -290,7 +288,7 @@ export class SettingsLlm implements OnInit {
     return provider.status !== 'checking';
   }
 
-  private installStatus(provider: LlmProvider): [Tone, LanguageKey] | null {
+  private installStatus(provider: LlmProvider): [BadgeTone, LanguageKey] | null {
     const state = provider.install.state;
     return state === 'installed' ? null : INSTALL_STATUS[state];
   }

@@ -1,9 +1,4 @@
-import { LanguageKey, LanguageParams } from '@shared/language/language.models';
-
-export interface Translatable {
-  key: LanguageKey;
-  params?: LanguageParams;
-}
+import { LanguageKey, Translatable } from '@shared/language/language.models';
 
 export type SetupGroupId = 'runtime' | 'toolbox';
 

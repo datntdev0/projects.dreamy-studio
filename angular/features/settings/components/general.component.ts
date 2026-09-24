@@ -3,12 +3,13 @@ import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
 import { Slider } from '@components/slider';
 import { TabOption, Tabs } from '@components/tabs';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+// prettier-ignore
+import { MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT, SettingsFolderTarget } from '@services/models/settings.models';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { isLanguage, LanguageService } from '@shared/language/language.service';
 import { isTheme, ThemeService } from '@shared/theme/theme.service';
 
-import { MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT, SettingsFolderTarget } from '../settings.models';
 import { SettingsService } from '../settings.service';
 
 type GeneralTab = 'interface' | 'pipelines' | 'storage';
@@ -31,7 +32,7 @@ export class SettingsGeneral {
   private readonly settings = inject(SettingsService);
   private readonly languageService = inject(LanguageService);
   private readonly themes = inject(ThemeService);
-  private readonly workspaces = inject(WorkspaceService);
+  private readonly workspaces = inject(WorkspaceContextService);
 
   readonly language = this.languageService.language;
   readonly theme = this.themes.theme;

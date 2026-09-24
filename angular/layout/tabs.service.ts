@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ProjectModuleId } from '@features/project/project.models';
 import { projectModule } from '@features/project/project.rules';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 
 // prettier-ignore
 import { COLLECTIONS_TAB, collectionTab, collectionTabId, EditorTab, HOME_TAB, HOME_TAB_ID, IMAGES_TAB, moduleTab, moduleTabId, NOVELS_TAB, novelTab, novelTabId, NovelToolKind, novelToolTab, novelToolTabId, PIPELINES_TAB, PROJECTS_TAB, projectTab, projectTabId, PROMPTS_TAB, SOUNDS_TAB, VIDEOS_TAB, VOICES_TAB } from './layout.models';
@@ -23,7 +23,7 @@ export type TabReopenListener = (tab: EditorTab) => void;
 
 @Injectable({ providedIn: 'root' })
 export class TabsService {
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly workspacePath = computed(this.currentPath.bind(this));
   private readonly closedIds = new Set<string>();
   private readonly reopenListeners: TabReopenListener[] = [];

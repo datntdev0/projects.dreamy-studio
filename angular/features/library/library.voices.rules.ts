@@ -1,32 +1,15 @@
 import { SegmentOption } from '@components/segments';
-import { TtsModel, TtsVoicePreset } from '@features/settings/backend.models';
-import { CloudAccount } from '@features/settings/cloud.models';
 import { SettingsSectionId } from '@features/settings/settings.models';
+import { TtsModel, TtsVoicePreset } from '@services/models/backend.models';
+import { CloudAccount } from '@services/models/integration.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { nameWords } from '@shared/utils/monogram';
 
 import { CollectionFilter } from './library.models';
 import { durationText, hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
 import { LibrarySound } from './library.sounds.models';
-import {
-  CloudVoice,
-  LibraryVoice,
-  VOICE_ENGINE_KINDS,
-  VOICE_GENDERS,
-  VOICE_LANGUAGES,
-  VOICE_SOURCES,
-  VoiceEngine,
-  VoiceEngineGroup,
-  VoiceEngineKind,
-  VoiceGender,
-  VoiceInput,
-  VoicePreset,
-  VoicePresetFilter,
-  VoiceReference,
-  VoiceReferenceFile,
-  VoiceReferenceMode,
-  VoiceSource,
-} from './library.voices.models';
+// prettier-ignore
+import { CloudVoice, LibraryVoice, VOICE_ENGINE_KINDS, VOICE_GENDERS, VOICE_LANGUAGES, VOICE_SOURCES, VoiceEngine, VoiceEngineGroup, VoiceEngineKind, VoiceGender, VoiceInput, VoicePreset, VoicePresetFilter, VoiceReference, VoiceReferenceFile, VoiceReferenceMode, VoiceSource } from './library.voices.models';
 import { VoiceRecording } from './library.voices.recorder';
 
 export interface VoiceFilters {

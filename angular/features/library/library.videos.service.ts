@@ -1,10 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { LibraryStoreService } from '@services/library-store.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
 import { noop } from '@shared/utils/noop';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 import { LibraryGrid } from './library.grid';
 import { AssetCheck, AssetPatch, AssetUploadInput, LibraryError } from './library.models';
 import { toLibraryError } from './library.rules';
@@ -20,7 +20,7 @@ const GRID_RATIO_STORAGE_KEY = 'ds.lb.videos.grid-ratio';
 export class LibraryVideoService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly libraryStore = inject(LibraryStoreService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly library = inject(LibraryService);
   private readonly grid = new LibraryGrid(GRID_SIZE_STORAGE_KEY, GRID_RATIO_STORAGE_KEY);
   private readonly posters = signal<Record<number, string>>({});

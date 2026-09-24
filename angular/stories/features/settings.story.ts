@@ -1,5 +1,6 @@
 import { SettingsDialog } from '@features/settings/components/settings.dialog';
-import { LlmFeature, SettingsSectionId } from '@features/settings/settings.models';
+import { SettingsSectionId } from '@features/settings/settings.models';
+import { LlmFeature } from '@services/models/integration.models';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 import { click, waitFor } from '../screens/novel-screen.helpers';

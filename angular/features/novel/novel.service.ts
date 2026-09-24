@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
 import { ChapterRow, CoverEntry, ExportSummary, InspectEvent, LangCount, NovelError, NovelFilters, NovelInput, NovelLang, NovelPatch, NovelSummary, NovelTotals, NovelViewMode, PackageSummary, ParagraphRow, TagAddResult, TagCount } from './novel.models';
 // prettier-ignore
@@ -78,7 +78,7 @@ function replaceChapter(rows: ChapterRow[], next: ChapterRow): ChapterRow[] {
 @Injectable({ providedIn: 'root' })
 export class NovelService {
   private readonly ipc = inject(DesktopIpcService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<NovelSummary[]>([]);
   private readonly selectedNovelId = signal<number | null>(null);
   private readonly rawTags = signal<string[]>([]);

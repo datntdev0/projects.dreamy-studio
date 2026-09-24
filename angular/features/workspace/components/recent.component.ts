@@ -3,13 +3,12 @@ import { ChangeDetectionStrategy, Component, inject, input, OnChanges, output, s
 import { Badge } from '@components/badge';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { RecentWorkspace, RecentWorkspaceReason } from '@services/models/workspace.models';
+import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-
-import { RecentWorkspace, RecentWorkspaceReason } from '../workspace.models';
-import { WorkspaceService } from '../workspace.service';
 
 const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 const KILO = 1024;
@@ -60,7 +59,7 @@ function isMeasurable(row: RecentWorkspace): boolean {
   host: { 'data-testid': 'recent-workspace-list' },
 })
 export class RecentWorkspaceList implements OnChanges {
-  private readonly workspace = inject(WorkspaceService);
+  private readonly store = inject(WorkspaceStoreService);
   private readonly languageService = inject(LanguageService);
   private readonly dialogs = inject(DialogService);
   private readonly requested = new Set<string>();
@@ -120,7 +119,7 @@ export class RecentWorkspaceList implements OnChanges {
   }
 
   private async removeWorkspace(row: RecentWorkspace): Promise<void> {
-    await this.workspace.workspaceDelete(row.path);
+    await this.store.delete(row.path);
     this.deleted.emit();
   }
 
@@ -135,7 +134,7 @@ export class RecentWorkspaceList implements OnChanges {
 
   private async sizeText(path: string): Promise<string> {
     try {
-      return formatSize(await this.workspace.measure(path));
+      return formatSize(await this.store.measure(path));
     } catch {
       return SIZE_UNKNOWN;
     }

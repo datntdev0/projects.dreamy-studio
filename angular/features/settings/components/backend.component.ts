@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Badge } from '@components/badge';
+import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
+import { BackendStatus } from '@services/models/backend.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
-import { BackendStatus } from '../backend.models';
 import { BackendService } from '../backend.service';
 // prettier-ignore
-import { BackendMessage, healthMessage, message, MISSING, orMissing, serverMode, serverTone, serverUptime, Tone } from '../backend.status';
+import { BackendMessage, healthMessage, message, MISSING, orMissing, serverMode, serverTone, serverUptime } from '../backend.status';
 import { BackendPanel } from './backend-panel.component';
 import { BackendStatusLine } from './backend-status.component';
 
@@ -71,7 +71,7 @@ export class SettingsBackend {
     return serverMode(this.server());
   }
 
-  private buildServerTone(): Tone {
+  private buildServerTone(): BadgeTone {
     return serverTone(this.server());
   }
 

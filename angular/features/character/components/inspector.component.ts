@@ -5,7 +5,7 @@ import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
 import { ArtStyle } from '@features/artstyle/artstyle.models';
 import { ArtStyleService } from '@features/artstyle/artstyle.service';
-import { SettingsService } from '@features/settings/settings.service';
+import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -30,7 +30,7 @@ export class CharacterInspector {
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly artStyles = inject(ArtStyleService);
-  private readonly settings = inject(SettingsService);
+  private readonly settingsDialog = inject(SettingsDialogService);
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
@@ -57,7 +57,7 @@ export class CharacterInspector {
   }
 
   manageStyles(): void {
-    this.settings.openDialog('artStyles');
+    this.settingsDialog.openDialog('artStyles');
   }
 
   rename(event: Event): void {

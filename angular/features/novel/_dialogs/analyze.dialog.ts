@@ -4,6 +4,7 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { Picker } from '@components/picker';
 import { TabOption, Tabs } from '@components/tabs';
+import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -11,7 +12,6 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
 
 import { LlmService } from '../../settings/llm.service';
-import { SettingsService } from '../../settings/settings.service';
 import { NovelModeOption } from '../_components/mode-option.component';
 import { AnalyzeProvider, NovelProviderStatus } from '../_components/provider-status.component';
 import { NovelRangeFields } from '../_components/range-fields.component';
@@ -71,7 +71,7 @@ export class NovelAnalyzeDialog {
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly translation = inject(NovelTranslationService);
   private readonly llm = inject(LlmService);
-  private readonly settings = inject(SettingsService);
+  private readonly settingsDialog = inject(SettingsDialogService);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
 
@@ -173,7 +173,7 @@ export class NovelAnalyzeDialog {
 
   openSettings(): void {
     this.close();
-    this.settings.openDialog('llm');
+    this.settingsDialog.openDialog('llm');
   }
 
   async start(): Promise<void> {

@@ -64,3 +64,45 @@ export interface TtsModel extends BackendDownload {
   license: string;
   commercialUse: boolean;
 }
+
+export const NO_SERVER: BackendServer = {
+  status: 'stopped',
+  port: null,
+  version: '',
+  pythonVersion: '',
+  startedAt: null,
+  latencyMs: null,
+  checkedAt: '',
+  error: '',
+};
+
+export const NO_GPU: BackendGpu = {
+  found: false,
+  name: '',
+  vramMb: 0,
+  driver: '',
+  computeCapability: '',
+  cudaSupported: false,
+};
+
+export function toView(raw: Partial<BackendView> | null | undefined): BackendView {
+  return {
+    server: { ...NO_SERVER, ...raw?.server },
+    gpu: { ...NO_GPU, ...raw?.gpu },
+    device: raw?.device === 'cuda' ? 'cuda' : 'cpu',
+    modelsDir: raw?.modelsDir ?? '',
+  };
+}
+
+export function toRemoteView(raw: Partial<RemoteView> | null | undefined): RemoteView {
+  return {
+    ...toView(raw),
+    url: raw?.url ?? '',
+    keyHint: raw?.keyHint ?? '',
+    active: raw?.active === true,
+  };
+}
+
+export function toModels(raw: TtsModel[] | null | undefined): TtsModel[] {
+  return Array.isArray(raw) ? raw : [];
+}

@@ -1,18 +1,13 @@
+import { CloudAccount } from '@services/models/integration.models';
+
 import { LibraryVoice } from '../library/library.voices.models';
 import { engineName } from '../library/library.voices.rules';
 import { PipelineSnapshot, PipelineTask } from '../novel/novel.translation.models';
 import { ScriptBlock, ScriptUnit } from '../scripting/scripting.models';
-import { CloudAccount } from '../settings/cloud.models';
 // prettier-ignore
 import { AudioEnv, AudioStart, CloudBilling, GenerateChapter, GenerateGroup, GeneratePlan, GenerationJob, PreviewRequest, SegmentRequest, SegmentState, VoiceAvailability } from './audiobook.models';
-import {
-  blockersOf,
-  COST_PER_CHAR,
-  segmentInfo,
-  todoBlocks,
-  voicedBlocks,
-  voicingOf,
-} from './audiobook.rules';
+// prettier-ignore
+import { blockersOf, COST_PER_CHAR, segmentInfo, todoBlocks, voicedBlocks, voicingOf } from './audiobook.rules';
 
 export const LOCAL_GROUP = 'local';
 

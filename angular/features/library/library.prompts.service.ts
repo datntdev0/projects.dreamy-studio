@@ -1,9 +1,9 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { LibraryStoreService } from '@services/library-store.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { replaceById, withoutIds } from '@shared/utils/collection';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 import { LibraryError } from './library.models';
 // prettier-ignore
 import { LibraryPrompt, PromptCreateInput, PromptPatch } from './library.prompts.models';
@@ -15,7 +15,7 @@ import { LibraryService } from './library.service';
 export class LibraryPromptService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly libraryStore = inject(LibraryStoreService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly library = inject(LibraryService);
   private readonly workspacePath = computed(() => this.workspace.current()?.path ?? null);
   private epoch = 0;

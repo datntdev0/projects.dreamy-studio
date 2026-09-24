@@ -1,7 +1,7 @@
 import { Provider, signal, WritableSignal } from '@angular/core';
-import { CloudAccount } from '@features/settings/cloud.models';
-import { CLOUD_DISCONNECTED, DEFAULT_CLOUD_ACCOUNTS } from '@features/settings/cloud.providers';
-import { CloudService, keyHintOf } from '@features/settings/cloud.service';
+import { CloudService } from '@features/settings/cloud.service';
+// prettier-ignore
+import { CLOUD_DISCONNECTED, CloudAccount, DEFAULT_CLOUD_ACCOUNTS, keyHintOf } from '@services/models/integration.models';
 
 const CHECK_DELAY_MS = 1200;
 

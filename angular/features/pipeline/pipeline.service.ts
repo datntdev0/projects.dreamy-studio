@@ -12,8 +12,8 @@ import { NovelTranslationService } from '@features/novel/novel.translation.servi
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
-import { WorkspaceService } from '@features/workspace/workspace.service';
 import { LayoutService } from '@layout/layout.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -32,7 +32,7 @@ export class PipelineService {
   private readonly language = inject(LanguageService);
   private readonly projects = inject(ProjectService);
   private readonly scripting = inject(ScriptingService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly layout = inject(LayoutService);
   private readonly records = signal<PipelineSnapshot[]>([]);
   private epoch = 0;

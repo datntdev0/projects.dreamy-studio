@@ -1,18 +1,18 @@
 // prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit } from '@angular/core';
-import { Badge } from '@components/badge';
+import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { formatBytes } from '@features/library/library.rules';
+// prettier-ignore
+import { BrowserRuntime, BrowserSessionView, CloudServiceKind } from '@services/models/integration.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { downloadPercent } from '../backend.rules';
-import { BrowserRuntime, BrowserSessionView } from '../browser-session.models';
 // prettier-ignore
-import { BrowserSessionTone, hasSession, isRuntimeReady, relativeTime, sessionMode, sessionStatusKey, sessionTone } from '../browser-session.rules';
+import { hasSession, isRuntimeReady, relativeTime, sessionMode, sessionStatusKey, sessionTone } from '../browser-session.rules';
 import { BrowserSessionService } from '../browser-session.service';
-import { CloudServiceKind } from '../cloud.models';
 
 const SERVICE_KEYS: Record<CloudServiceKind, LanguageKey> = {
   speech: 'settings.cloud.browser.service.speech',
@@ -65,7 +65,7 @@ export class SettingsBrowserSession implements OnInit {
     return this.browser.awaitingSignIn().includes(view.id) && view.status !== 'signedIn';
   }
 
-  tone(view: BrowserSessionView): BrowserSessionTone {
+  tone(view: BrowserSessionView): BadgeTone {
     return sessionTone(view);
   }
 

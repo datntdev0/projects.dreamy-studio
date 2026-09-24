@@ -1,8 +1,8 @@
 import { EnvironmentProviders, inject, provideAppInitializer, Provider } from '@angular/core';
-import { CloudAccount } from '@features/settings/cloud.models';
-import { SettingsView } from '@features/settings/settings.models';
 import { SettingsService } from '@features/settings/settings.service';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { CloudAccount } from '@services/models/integration.models';
+import { SettingsView } from '@services/models/settings.models';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageService } from '@shared/language/language.service';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
@@ -47,10 +47,10 @@ export function ipcProvider(handlers: IpcHandlers): Provider {
 
 async function startup(): Promise<void> {
   const settings = inject(SettingsService);
-  const workspace = inject(WorkspaceService);
+  const workspace = inject(WorkspaceContextService);
   inject(LanguageService).init();
   await settings.load();
-  await workspace.restoreCurrent();
+  await workspace.restore();
 }
 
 export function screenProviders(

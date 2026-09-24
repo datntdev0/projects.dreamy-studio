@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Badge } from '@components/badge';
+import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
+import { BackendStatus } from '@services/models/backend.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
-import { BackendStatus } from '../backend.models';
 import { isBackendUrl } from '../backend.rules';
 // prettier-ignore
-import { BackendMessage, healthMessage, message, orMissing, serverMode, serverTone, serverUptime, Tone } from '../backend.status';
+import { BackendMessage, healthMessage, message, orMissing, serverMode, serverTone, serverUptime } from '../backend.status';
 import { RemoteBackendService } from '../remote.service';
 import { BackendPanel } from './backend-panel.component';
 import { BackendStatusLine } from './backend-status.component';
@@ -134,7 +134,7 @@ export class SettingsRemote {
     return serverMode(this.server());
   }
 
-  private buildServerTone(): Tone {
+  private buildServerTone(): BadgeTone {
     return serverTone(this.server());
   }
 

@@ -1,6 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { LayoutSettings } from '@features/settings/settings.models';
 import { SettingsService } from '@features/settings/settings.service';
+import { LayoutSettings } from '@services/models/settings.models';
 
 import { BottomTabId, PanelId, RailId, RIGHT_TABS, RightTab, RightTabId } from './layout.models';
 import { TabsService } from './tabs.service';

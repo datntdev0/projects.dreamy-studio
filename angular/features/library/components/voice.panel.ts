@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { SettingsService } from '@features/settings/settings.service';
+import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -26,7 +26,7 @@ import { LibraryVoiceEngine } from './voice-engine.component';
 export class LibraryVoicePanel {
   readonly voiceId = input<number | undefined>();
   readonly voices = inject(LibraryVoiceService);
-  private readonly settings = inject(SettingsService);
+  private readonly settingsDialog = inject(SettingsDialogService);
   private readonly confirms = inject(LibraryConfirmService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -87,7 +87,7 @@ export class LibraryVoicePanel {
   }
 
   openSettings(voice: LibraryVoice): void {
-    this.settings.openDialog(engineSection(voice.engineKind));
+    this.settingsDialog.openDialog(engineSection(voice.engineKind));
   }
 
   remove(voice: LibraryVoice): void {

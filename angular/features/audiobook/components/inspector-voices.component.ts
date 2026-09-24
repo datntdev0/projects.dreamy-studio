@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { engineSection } from '@features/library/library.voices.rules';
-import { SettingsService } from '@features/settings/settings.service';
+import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';
 
@@ -15,17 +15,17 @@ import { AudiobookContext } from '../audiobook.models';
   templateUrl: './inspector-voices.component.html',
 })
 export class AudiobookInspectorVoices {
-  private readonly settings = inject(SettingsService);
+  private readonly settingsDialog = inject(SettingsDialogService);
   private readonly tabs = inject(TabsService);
 
   readonly ctx = input.required<AudiobookContext>();
 
   openLocal(): void {
-    this.settings.openDialog(engineSection('local'));
+    this.settingsDialog.openDialog(engineSection('local'));
   }
 
   openCloud(): void {
-    this.settings.openDialog(engineSection('cloud'));
+    this.settingsDialog.openDialog(engineSection('cloud'));
   }
 
   openLibrary(): void {

@@ -10,7 +10,8 @@ import { NovelService } from '@features/novel/novel.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { SettingsService } from '@features/settings/settings.service';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { WorkspaceSwitchService } from '@features/workspace/workspace-switch.service';
+import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 import { Language } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -36,7 +37,8 @@ const LANGUAGE_NAMES: Record<Language, string> = {
 export class Titlebar {
   private readonly languageService = inject(LanguageService);
   private readonly themes = inject(ThemeService);
-  private readonly workspaceService = inject(WorkspaceService);
+  private readonly workspaceStore = inject(WorkspaceStoreService);
+  private readonly workspaceSwitch = inject(WorkspaceSwitchService);
   private readonly settings = inject(SettingsService);
   private readonly tabs = inject(TabsService);
   private readonly projects = inject(ProjectService);
@@ -66,7 +68,7 @@ export class Titlebar {
 
   openNewWindow(): void {
     this.closeMenus();
-    void this.workspaceService.openNewWindow();
+    void this.workspaceStore.openNewWindow();
   }
 
   async importCharacters(projectId: number): Promise<void> {
@@ -91,7 +93,7 @@ export class Titlebar {
 
   openSwitchDialog(): void {
     this.closeMenus();
-    this.workspaceService.openSwitchDialog();
+    this.workspaceSwitch.openSwitchDialog();
   }
 
   toggleTheme(): void {

@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
 import { ProjectError, ProjectFilters, ProjectInput, ProjectModuleId, ProjectModuleState, ProjectPatch, ProjectStatus, ProjectStatusCount, ProjectSummary, ProjectTemplateCount, ProjectTemplateId, ProjectTotals, ProjectViewMode } from './project.models';
 // prettier-ignore
@@ -133,7 +133,7 @@ function isExpandedKeyKept(removed: Set<number>, key: string): boolean {
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
   private readonly ipc = inject(DesktopIpcService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<ProjectSummary[]>([]);
   private readonly selected = signal<number | null>(null);
   private readonly rawTemplates = signal<ProjectTemplateId[]>([]);

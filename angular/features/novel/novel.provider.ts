@@ -1,5 +1,6 @@
-import { isReady, LlmService } from '../settings/llm.service';
-import { LlmCapability } from '../settings/settings.models';
+import { isReady, LlmCapability } from '@services/models/integration.models';
+
+import { LlmService } from '../settings/llm.service';
 import { AnalyzeProvider } from './_components/provider-status.component';
 
 export function buildFeatureProvider(llm: LlmService, featureId: LlmCapability): AnalyzeProvider {

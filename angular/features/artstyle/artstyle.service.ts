@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { toProjectError } from '@features/project/project.rules';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -18,7 +18,7 @@ const IDLE_PREVIEW: ArtPreview = { state: 'idle', result: null, error: '' };
 @Injectable({ providedIn: 'root' })
 export class ArtStyleService {
   private readonly ipc = inject(DesktopIpcService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();

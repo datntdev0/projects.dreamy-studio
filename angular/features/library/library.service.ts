@@ -1,8 +1,8 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { TabsService } from '@layout/tabs.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
 import { KindCounts, LibraryCollection, LibraryError, LibraryKind, LibrarySummary, LibraryTag, TaxonomySelection } from './library.models';
 import { hasCollectionName, searchTags, sortTags, toLibraryError } from './library.rules';
@@ -64,7 +64,7 @@ function isKnownTag(known: Set<string>, tag: string): boolean {
 @Injectable({ providedIn: 'root' })
 export class LibraryService {
   private readonly ipc = inject(DesktopIpcService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly tabs = inject(TabsService);
   private readonly workspacePath = computed(this.currentPath.bind(this));
   private epoch = 0;

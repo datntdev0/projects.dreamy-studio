@@ -1,5 +1,5 @@
 <div
-  class="an-prov"
+  class="an-prov flex items-center gap-sm pt-0 pr-sm pb-0 pl-md bg-soft"
   [attr.data-state]="provider().state"
   [attr.data-testid]="testidPrefix() + '-provider'"
 >
@@ -17,7 +17,7 @@
 <span class="field-hint">
   <button
     type="button"
-    class="an-link"
+    class="an-link justify-self-start p-0 bg-none cursor-pointer"
     [attr.data-testid]="testidPrefix() + '-settings'"
     (click)="requestChange()"
   >

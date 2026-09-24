@@ -24,7 +24,7 @@
     {{ 'novel.translation.dict.new' | t }}
   </button>
 </div>
-<div class="tl-main is-flat is-fill" data-testid="novel-translation-dict-main">
+<div class="tl-main min-w-0 flex is-flat is-fill" data-testid="novel-translation-dict-main">
   <ds-datatable
     [columns]="tableColumns"
     [rows]="tableRows()"
@@ -87,7 +87,7 @@
     </ng-template>
     <ng-template dsCell="note" let-row>
       @if (isDraft(row)) {
-        <span class="dict-draft-cell">
+        <span class="dict-draft-cell flex items-center gap-xs">
           <input
             class="input is-inline"
             [value]="entryOf(row).note"

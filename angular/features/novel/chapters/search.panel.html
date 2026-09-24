@@ -13,7 +13,7 @@
     />
   </label>
   @if (state().query) {
-  <div class="ns-bar" data-testid="novel-search-bar">
+  <div class="ns-bar flex items-center gap-xs flex-wrap" data-testid="novel-search-bar">
     <div class="seg" role="group" data-testid="novel-search-filter">
       @for (option of filters(); track option.value) {
       <button
@@ -57,20 +57,24 @@
   <p class="t-sm t-mute">{{ "novel.search.empty" | t }}</p>
 </div>
 } @else {
-<p class="ns-sum t-sm t-mute" data-testid="novel-search-summary">
+<p class="m-0 pt-sm px-md pb-0 t-sm t-mute" data-testid="novel-search-summary">
   {{ "novel.search.summary" | t: { count: total(), chapters: chapterCount() } }} @if (limited()) {
   <span data-testid="novel-search-limit">· {{ "novel.search.limit" | t: { max: maxHits } }}</span>
   }
 </p>
 @for (group of visible(); track group.version) {
-<section class="ns-group" [attr.data-version]="group.version" data-testid="novel-search-version">
-  <header class="ns-group-h" data-testid="novel-search-version-head">
+<section
+  class="grid gap-xs pt-sm px-md pb-md border-b"
+  [attr.data-version]="group.version"
+  data-testid="novel-search-version"
+>
+  <header class="flex items-center gap-sm" data-testid="novel-search-version-head">
     <span class="eyebrow">{{ versionLabel(group.version) }}</span>
     <span class="spacer"></span>
     <span class="badge" data-testid="novel-search-version-count">{{ group.count }}</span>
   </header>
   @for (chapter of group.chapters; track chapter.chapterId) {
-  <div class="ns-ch" [attr.data-seq]="chapter.seq" data-testid="novel-search-chapter">
+  <div class="grid" [attr.data-seq]="chapter.seq" data-testid="novel-search-chapter">
     <button
       type="button"
       class="ns-ch-h"
@@ -78,7 +82,7 @@
       (click)="open(group.version, chapter, null)"
     >
       <span class="mono t-mute">{{ "novel.reader.info.title" | t: { n: chapter.seq } }}</span>
-      <span class="ns-ch-t">
+      <span class="truncate">
         <ng-container *ngTemplateOutlet="marked; context: { $implicit: chapter.title }" />
       </span>
       <span class="ns-ch-n mono t-mute">{{ chapter.hits.length }}</span>
@@ -91,8 +95,8 @@
       data-testid="novel-search-hit"
       (click)="open(group.version, chapter, hit)"
     >
-      <span class="ns-hit-n mono">{{ hit.n }}</span>
-      <span class="ns-hit-t">
+      <span class="ns-hit-n t-mute mono">{{ hit.n }}</span>
+      <span class="wrap-anywhere">
         <ng-container *ngTemplateOutlet="marked; context: { $implicit: hit.text }" />
       </span>
     </button>
@@ -104,6 +108,6 @@
 <ng-template #marked let-text>
   @let part = snippet(text);
   <span [textContent]="part.before"></span>
-  <mark class="ns-mark" [textContent]="part.match"></mark>
+  <mark class="ns-mark t-ink" [textContent]="part.match"></mark>
   <span [textContent]="part.after"></span>
 </ng-template>

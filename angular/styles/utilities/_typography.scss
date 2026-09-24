@@ -1,0 +1,27 @@
+.t-caps {
+  font: 400 11px/14px var(--font-mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+.italic {
+  font-style: italic;
+}
+.uppercase {
+  text-transform: uppercase;
+}
+@each $align in (left, center, right) {
+  .text-#{$align} {
+    text-align: $align;
+  }
+}

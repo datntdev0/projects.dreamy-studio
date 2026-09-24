@@ -7,8 +7,8 @@
         <span class="t-ink">{{ nameOf(novel) }}</span>
         <span class="badge">{{ novel.lang }}</span>
       </span>
-      <span class="bar-sep"></span>
-      <label class="bar-field">
+      <span class="bar-sep flex-none"></span>
+      <label class="bar-field inline-flex items-center gap-sm t-mute">
         <span>{{ 'novel.translation.target.label' | t }}</span>
         <ds-picker
           data-testid="novel-translation-target"
@@ -31,7 +31,7 @@
     @for (step of steps; track step; let i = $index; let last = $last) {
     <button
       type="button"
-      class="fs"
+      class="fs flex items-center gap-sm pt-xs pr-md pb-xs pl-sm t-mute cursor-pointer text-left min-w-0"
       data-testid="novel-translation-step"
       [attr.data-step]="step"
       [class.is-active]="step === view().step"
@@ -41,18 +41,18 @@
       [attr.aria-current]="step === view().step"
       (click)="go(step)"
     >
-      <span class="fs-n">
+      <span class="fs-n flex-none grid place-center">
         @if (i < index()) {
         <ds-icon name="check" [size]="13" />
         } @else { {{ i + 1 }} }
       </span>
-      <span class="fs-t">
+      <span class="fs-t grid min-w-0">
         <b>{{ labelKey(step) | t }}</b>
         <small>{{ summary(step) }}</small>
       </span>
     </button>
     @if (!last) {
-    <span class="fs-sep"><ds-icon name="chev-r" [size]="14" /></span>
+    <span class="fs-sep grid place-center flex-none"><ds-icon name="chev-r" [size]="14" /></span>
     } }
   </nav>
   }
@@ -82,7 +82,10 @@
     } } }
   </div>
   @if (hasChapters()) {
-  <footer class="flow-foot" data-testid="novel-translation-foot">
+  <footer
+    class="flex-none flex items-center justify-between gap-md py-sm px-md border-t bg-card"
+    data-testid="novel-translation-foot"
+  >
     @if (previous(); as prev) {
     <button
       type="button"
@@ -96,7 +99,10 @@
     } @else {
     <span></span>
     }
-    <span class="t-sm t-mute flow-hint" data-testid="novel-translation-hint">
+    <span
+      class="t-sm t-mute truncate flex-1 text-center min-w-0"
+      data-testid="novel-translation-hint"
+    >
       {{ hintKey(view().step) | t }}
     </span>
     @if (following(); as next) {

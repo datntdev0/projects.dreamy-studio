@@ -1,5 +1,5 @@
 <div class="tl-sub is-col" data-testid="novel-knowledge-review-sub">
-  <label class="bar-field">
+  <label class="bar-field inline-flex items-center gap-sm t-mute">
     <span>{{ 'novel.knowledge.review.rule' | t }}</span>
     <ds-picker
       data-testid="novel-knowledge-review-rule"
@@ -15,7 +15,10 @@
     {{ 'novel.knowledge.review.hint' | t }}
   </span>
 </div>
-<div class="tl-list rv-list" data-testid="novel-knowledge-review-list">
+<div
+  class="flex-1 overflow-auto p-md grid gap-md content-start rv-list"
+  data-testid="novel-knowledge-review-list"
+>
   @for (card of cards(); track card.issue.id) {
     <article
       class="card iss"
@@ -26,7 +29,7 @@
       (click)="select(card.issue.ids[0])"
       (keydown.enter)="select(card.issue.ids[0])"
     >
-      <div class="iss-top">
+      <div class="flex items-center gap-md flex-wrap">
         <span
           class="badge"
           [class.badge-danger]="card.issue.sev === 'error'"
@@ -43,7 +46,7 @@
         <span class="spacer"></span>
       </div>
       <p data-testid="novel-knowledge-review-message">{{ card.issue.message }}</p>
-      <div class="iss-items">
+      <div class="flex flex-wrap gap-xs">
         @for (chip of card.chips; track chip.id) {
           <button
             type="button"
@@ -56,18 +59,18 @@
         }
       </div>
       @if (card.evidence.length > 0) {
-        <div class="iss-ev">
+        <div class="grid gap-xs">
           @for (evidence of card.evidence; track $index) {
             <blockquote class="quote" [class.is-bad]="!evidence.verified">
               {{ evidence.q }}
-              <span class="kn-ref mono">
+              <span class="kn-ref t-mute nowrap mono">
                 {{ 'novel.knowledge.ref' | t: { chapter: evidence.chapter, p: evidence.p } }}
               </span>
             </blockquote>
           }
         </div>
       }
-      <div class="w-act" (click)="$event.stopPropagation()">
+      <div class="flex gap-sm flex-wrap" (click)="$event.stopPropagation()">
         @switch (card.rule.id) {
           @case ('character_predicate') {
             @for (persona of card.personas; track persona.id) {

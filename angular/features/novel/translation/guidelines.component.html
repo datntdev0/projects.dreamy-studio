@@ -1,12 +1,15 @@
-<div class="tl-center" data-testid="novel-translation-guidelines">
-  <div class="card side-card tl-form">
+<div class="flex-1 overflow-auto py-xl px-lg" data-testid="novel-translation-guidelines">
+  <div class="card grid gap-md tl-form">
     <div class="ins-h">
       <span class="eyebrow" data-testid="novel-translation-guide-title">
         {{ 'novel.translation.guide.title' | t }}
       </span>
     </div>
     <div class="field">
-      <div class="tl-field-head" data-testid="novel-translation-guide-prompt-head">
+      <div
+        class="flex items-center justify-between gap-sm"
+        data-testid="novel-translation-guide-prompt-head"
+      >
         <label for="ntg-prompt">{{ 'novel.translation.guide.prompt' | t }}</label>
         <button
           type="button"

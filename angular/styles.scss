@@ -18,6 +18,13 @@
 @use 'styles/components/graph';
 @use 'styles/components/cover';
 @use 'styles/components/resizer';
+@use 'styles/components/option';
+@use 'styles/components/page';
+@use 'styles/components/toolbar';
+@use 'styles/components/entity';
+@use 'styles/components/explorer';
+@use 'styles/components/inspector';
+@use 'styles/components/callout';
 @use 'styles/pages/workspace';
 @use 'styles/pages/home';
 @use 'styles/pages/foundation';
@@ -35,3 +42,4 @@
 @use 'styles/pages/pipeline';
 @use 'styles/pages/assistant';
 @use 'styles/pages/canvas';
+@use 'styles/utilities';

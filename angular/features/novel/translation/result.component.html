@@ -10,7 +10,7 @@
     <ds-icon name="chev-l" [size]="17" />
   </button>
   <ds-picker
-    class="ch-select"
+    class="ch-select min-w-0"
     data-testid="novel-translation-result-jump"
     [label]="'novel.reader.jump' | t"
     [options]="chapterOptions()"
@@ -39,9 +39,9 @@
 </div>
 @if (chapter(); as chapter) {
   @if (translated(); as translated) {
-    <div class="tl-readwrap" data-testid="novel-translation-result-reader">
-      <div class="tl-pairs">
-        <div class="tl-head">
+    <div class="flex-1 min-h-0 flex" data-testid="novel-translation-result-reader">
+      <div class="flex-1 overflow-auto min-w-0">
+        <div class="tl-head sticky top-0 grid bg-card border-b t-caps t-mute">
           <span>{{ 'novel.translation.result.original' | t: { lang: novel()?.lang ?? '' } }}</span>
           <span>{{ 'novel.translation.result.translation' | t: { lang: (targetKey() | t) } }}</span>
         </div>
@@ -55,13 +55,16 @@
               [class.is-flash]="flash() === paragraph.n"
               [attr.id]="'ntp-' + novelId() + '-' + paragraph.n"
             >
-              <div class="tl-src">
-                <span class="rd-no">{{ indexOf(paragraph) }}</span>
+              <div class="tl-src flex gap-lg t-body">
+                <span class="rd-no flex-none text-right">{{ indexOf(paragraph) }}</span>
                 <span>{{ paragraph.text }}</span>
               </div>
-              <div class="tl-dst">
+              <div class="tl-dst border-l grid gap-sm content-start bg-card">
                 @for (warning of warningsOf(paragraph.n); track warning.id) {
-                  <div class="tl-warn" data-testid="novel-translation-result-warning">
+                  <div
+                    class="tl-warn callout callout-sm flex items-center gap-sm py-xs px-md rounded-sm t-body"
+                    data-testid="novel-translation-result-warning"
+                  >
                     <ds-icon name="alert" [size]="14" />
                     <span>{{ reasonOf(warning) }}</span>
                   </div>
@@ -74,7 +77,7 @@
                     data-testid="novel-translation-result-textarea"
                     [value]="passage.text"
                   ></textarea>
-                  <div class="tl-edit-foot">
+                  <div class="flex gap-sm">
                     <span class="spacer"></span>
                     <button
                       type="button"
@@ -95,7 +98,7 @@
                   </div>
                 } @else {
                   <div
-                    class="tl-text"
+                    class="tl-text py-xxs px-sm rounded-sm t-ink"
                     tabindex="0"
                     data-testid="novel-translation-result-text"
                     [attr.title]="'novel.translation.result.edit' | t"
@@ -106,7 +109,7 @@
                   </div>
                 }
                 @if (noteFor() === paragraph.n) {
-                  <div class="tl-note-in">
+                  <div class="flex gap-sm">
                     <input
                       #noteInput
                       class="input"
@@ -139,7 +142,7 @@
                   </div>
                 } @else if (passage.note) {
                   <div
-                    class="tl-note"
+                    class="tl-note callout callout-sm flex items-start gap-sm py-xs px-md rounded-sm t-body"
                     tabindex="0"
                     data-testid="novel-translation-result-note"
                     [attr.title]="'novel.translation.result.noteEdit' | t"
@@ -150,7 +153,7 @@
                     <span>{{ passage.note }}</span>
                   </div>
                 }
-                <div class="tl-tools">
+                <div class="tl-tools flex items-center gap-xs">
                   @if (stateOf(paragraph.n) === 'review') {
                     <span class="badge badge-warning" data-testid="novel-translation-result-state">
                       {{ 'novel.translation.passage.review' | t }}
@@ -173,7 +176,7 @@
             </div>
           }
         } @empty {
-          <div class="tl-fill">
+          <div class="tl-fill flex-1 grid place-center">
             <div class="empty" data-testid="novel-translation-result-empty">
               <div class="empty-inner">
                 <div class="illus"></div>
@@ -186,7 +189,7 @@
       </div>
     </div>
   } @else {
-    <div class="tl-fill" data-testid="novel-translation-result-none">
+    <div class="tl-fill flex-1 grid place-center" data-testid="novel-translation-result-none">
       <div class="empty">
         <div class="empty-inner">
           <div class="illus"></div>

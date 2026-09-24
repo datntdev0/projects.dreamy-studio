@@ -4,34 +4,10 @@
 .ns-field .input {
   width: 100%;
 }
-.ns-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-xs);
-  flex-wrap: wrap;
-}
 .ns-bar .seg button {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-xs);
-}
-.ns-sum {
-  margin: 0;
-  padding: var(--sp-sm) var(--sp-md) 0;
-}
-.ns-group {
-  display: grid;
-  gap: var(--sp-xs);
-  padding: var(--sp-sm) var(--sp-md) var(--sp-md);
-  border-bottom: 1px solid var(--hairline);
-}
-.ns-group-h {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-}
-.ns-ch {
-  display: grid;
 }
 .ns-ch-h,
 .ns-hit {
@@ -68,24 +44,14 @@
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-.ns-ch-t {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .ns-hit-n {
-  color: var(--mute);
   font-size: 11px;
   text-align: right;
-}
-.ns-hit-t {
-  overflow-wrap: anywhere;
 }
 .ns-mark {
   padding: 0 1px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--primary) 28%, transparent);
-  color: var(--ink);
 }
 .ns-mark:empty {
   display: none;

@@ -1,40 +1,20 @@
-.kb-main {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+app-novel-knowledge-panel,
+app-novel-knowledge-graph,
+app-novel-knowledge-list,
+app-novel-knowledge-review,
+app-novel-knowledge-detail,
+app-novel-omniscient,
+app-novel-knowledge-type,
+app-novel-analyze-dialog,
+app-novel-editor-dialog {
+  display: contents;
+}
+
+.type-tag[class*='gt-'] .ic {
+  color: var(--c);
 }
 .kb-tabbody {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.kb-table {
-  flex: 1;
-  overflow: auto;
-  min-height: 0;
-}
-.iss-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font: 500 11.5px/1 var(--font-mono);
-}
-.iss-dot .ic {
-  width: 13px;
-  height: 13px;
-}
-.iss-dot.is-err {
-  color: var(--danger);
-}
-.iss-dot.is-warn {
-  color: var(--warning);
-}
-.kb-ev {
-  display: grid;
-  gap: var(--sp-xs);
+  --kb-w: 920px;
 }
 .kb-rel,
 .kb-relrow {
@@ -45,26 +25,169 @@
   font-size: 13px;
   padding: var(--sp-xxs) 0;
 }
-.iss-mini {
+.iss-mini .ic {
+  margin-top: 1px;
+}
+.kn-ref {
+  font-size: 11px;
+}
+.kb-table .empty {
+  height: auto;
+}
+.kb-table > ds-datatable,
+.kb-table > ds-datatable.is-fill {
+  flex: 0 1 var(--kb-w);
+  margin-inline: auto;
+  border-inline: 1px solid var(--hairline);
+}
+.tl-sub.is-col {
+  padding-inline: max(var(--sp-md), calc((100% - var(--kb-w)) / 2 + var(--sp-md)));
+}
+
+.kd .ins-sec h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kd-title[class*='gt-'] .ic {
+  flex: none;
+  color: var(--c);
+}
+.kd .kv.is-stack {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--sp-xxs);
+}
+.kd .kv.is-stack dt:not(:first-child) {
+  margin-top: var(--sp-sm);
+}
+
+.an-label {
+  font: 500 13px/18px var(--font);
+}
+.an-prov {
+  min-height: var(--ctl-h);
+  padding-block: var(--sp-xxs);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+}
+.an-prov > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.an-fields ds-picker,
+.an-fields ds-picker .picker,
+.an-fields ds-picker .picker-trigger {
+  display: flex;
+  width: 100%;
+}
+app-novel-provider-status {
+  display: grid;
+  gap: var(--sp-xs);
+  min-width: 0;
+}
+.an-link {
+  border: 0;
+  color: var(--primary);
+  font: 500 13px/18px var(--font);
+}
+.an-link:hover {
+  text-decoration: underline;
+}
+.an-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+.an-prov .mono {
+  margin-left: var(--sp-sm);
+}
+.an-prov .ic {
+  flex: none;
+  color: var(--success);
+}
+.an-prov[data-state='unready'] .ic {
+  color: var(--warning);
+}
+.an-prov[data-state='unset'] .ic {
+  color: var(--danger);
+}
+.an-prov[data-state='unset'],
+.an-prov[data-state='unready'] {
+  border-color: var(--danger);
+}
+.an-flow {
+  list-style: none;
+}
+.an-flow li {
   display: flex;
   gap: var(--sp-sm);
   align-items: flex-start;
-  font-size: 12.5px;
-  line-height: 17px;
-  padding: var(--sp-xs) var(--sp-sm);
-  border-radius: var(--r-sm);
-  background: var(--warning-soft);
+  padding: var(--sp-sm) var(--sp-md);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--r-md);
 }
-.iss-mini.is-error {
-  background: var(--danger-soft);
+.an-flow li > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
-.iss-mini .ic {
-  width: 14px;
-  height: 14px;
+.an-flow b {
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 13px;
+}
+.an-flow small {
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.an-n {
+  width: 22px;
+  height: 22px;
+  font: 500 11.5px/1 var(--font-mono);
+}
+.om-head,
+.om-ctl {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  min-width: 0;
+}
+.om-head ds-segments {
   flex: none;
-  margin-top: 1px;
-  color: var(--warning);
 }
-.iss-mini.is-error .ic {
-  color: var(--danger);
+.om-novel {
+  max-width: 240px;
+}
+.om-ctl,
+.om-track {
+  transition: opacity 0.15s;
+}
+.om-ctl.is-off,
+.om-track.is-off {
+  opacity: 0.4;
+}
+ds-picker.om-select {
+  width: min(340px, 100%);
+}
+ds-picker.om-select .picker,
+ds-picker.om-select .picker-trigger {
+  width: 100%;
+}
+ds-picker.om-select .picker-trigger {
+  height: var(--ctl-h-sm);
+}
+.om-track {
+  padding: 0 8px;
+}
+.om-empty p {
+  margin: 0;
+}
+.iss-ico {
+  vertical-align: -2px;
+}
+.an-pane .yaml {
+  max-height: 46vh;
 }

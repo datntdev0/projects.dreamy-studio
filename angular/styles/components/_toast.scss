@@ -52,3 +52,25 @@ ds-toast {
     color: var(--ink);
   }
 }
+.toast-stack {
+  position: fixed;
+  right: var(--sp-lg);
+  bottom: 32px;
+  display: grid;
+  gap: var(--sp-sm);
+  z-index: 100;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+  min-width: 240px;
+  max-width: 380px;
+  background: var(--canvas-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float);
+  padding: var(--sp-md) var(--sp-lg);
+  font-size: 13px;
+  color: var(--body);
+}

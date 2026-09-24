@@ -1,33 +1,38 @@
-<aside class="kd" aria-label="Knowledge detail" data-testid="novel-knowledge-detail">
-  <header class="kd-head">
-    @if (entity(); as entity) {
-      <app-novel-knowledge-type [type]="entity.type" />
-    } @else {
+<aside class="kd min-h-0" aria-label="Knowledge detail" data-testid="novel-knowledge-detail">
+  <section class="ins-panel-actions" data-testid="novel-knowledge-detail-actions">
+    <button
+      type="button"
+      class="btn btn-sm btn-danger"
+      data-testid="novel-knowledge-detail-delete"
+      (click)="remove()"
+    >
+      <ds-icon name="trash" [size]="15" />
+      {{ 'novel.knowledge.action.delete' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      data-testid="novel-knowledge-detail-edit"
+      (click)="edit()"
+    >
+      <ds-icon name="pen" [size]="15" />
+      {{ 'novel.knowledge.action.edit' | t }}
+    </button>
+  </section>
+  <section class="ins-sec">
+    @if (fact()) {
       <span class="type-tag">{{ factKind() | t }}</span>
     }
-  </header>
-  <section class="ins-sec">
-    <h3 class="t-display-xs" data-testid="novel-knowledge-detail-title">{{ title() }}</h3>
-    <div class="row-badges">
-      <button
-        type="button"
-        class="btn btn-sm btn-primary"
-        data-testid="novel-knowledge-detail-edit"
-        (click)="edit()"
-      >
-        <ds-icon name="pen" [size]="14" />
-        {{ 'novel.knowledge.action.edit' | t }}
-      </button>
-      <button
-        type="button"
-        class="btn btn-sm btn-danger"
-        data-testid="novel-knowledge-detail-delete"
-        (click)="remove()"
-      >
-        <ds-icon name="trash" [size]="14" />
-        {{ 'novel.knowledge.action.delete' | t }}
-      </button>
-    </div>
+    <h3
+      class="kd-title t-display-xs flex items-center gap-sm"
+      [class]="typeDef() ? 'gt-' + typeDef()?.key : ''"
+      data-testid="novel-knowledge-detail-title"
+    >
+      @if (typeDef(); as def) {
+        <ds-icon [name]="def.icon" [size]="18" [attr.data-type]="def.key" />
+      }
+      <span>{{ title() }}</span>
+    </h3>
     @if (stale()) {
       <div class="ld-warn" data-testid="novel-knowledge-detail-stale">
         <ds-icon name="alert" [size]="15" />
@@ -61,7 +66,7 @@
         <button type="button" class="chip" (click)="go(fact.subject)">
           {{ endName(fact.subject) }}
         </button>
-        <span class="ed-pred">
+        <span class="t-primary italic">
           {{ 'novel.knowledge.detail.arrow' | t: { pred: predText(fact.pred) } }}
         </span>
         @if (fact.object !== null) {
@@ -101,7 +106,7 @@
   }
   @if (entity()) {
     <section class="ins-sec" data-testid="novel-knowledge-detail-facts">
-      <div class="kd-title">
+      <div class="flex items-center gap-sm">
         <span class="eyebrow">
           {{ 'novel.knowledge.detail.facts' | t: { count: scalars().length + relations().length } }}
         </span>
@@ -124,7 +129,7 @@
   @if (scalars().length > 0) {
     <section class="ins-sec" data-testid="novel-knowledge-detail-scalars">
       <span class="eyebrow">{{ 'novel.knowledge.detail.scalars' | t }}</span>
-      <dl class="kv">
+      <dl class="kv is-stack">
         @for (line of scalars(); track line.id) {
           <dt>{{ line.pred }}</dt>
           <dd>{{ line.value }}</dd>
@@ -150,7 +155,10 @@
         {{ 'novel.knowledge.detail.issues' | t: { count: issues().length } }}
       </span>
       @for (issue of issues(); track issue.id) {
-        <div class="iss-mini" [class.is-error]="issue.sev === 'error'">
+        <div
+          class="iss-mini callout callout-sm flex gap-sm items-start py-xs px-sm rounded-sm"
+          [class.is-danger]="issue.sev === 'error'"
+        >
           <ds-icon name="alert" [size]="14" />
           <span>{{ issue.message }}</span>
         </div>
@@ -167,14 +175,9 @@
   }
   <section class="ins-sec" data-testid="novel-knowledge-detail-evidence">
     <span class="eyebrow">{{ 'novel.knowledge.detail.evidence' | t }}</span>
-    @for (evidence of item().ev; track $index) {
-      <div class="kb-ev">
-        <blockquote class="quote" [class.is-bad]="!evidence.verified">{{ evidence.q }}</blockquote>
-        <span class="kn-ref mono">
-          {{ 'novel.knowledge.ref' | t: { chapter: evidence.chapter, p: evidence.p } }}
-        </span>
-      </div>
-    } @empty {
+    @if (chapters()) {
+      <span class="mono" data-testid="novel-knowledge-detail-chapters">{{ chapters() }}</span>
+    } @else {
       <p class="t-sm t-mute">{{ 'novel.knowledge.detail.noEvidence' | t }}</p>
     }
   </section>

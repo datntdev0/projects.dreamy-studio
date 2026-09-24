@@ -21,6 +21,7 @@
 .field {
   display: grid;
   gap: var(--sp-xs);
+  min-width: 0;
 }
 .field > label {
   font: 500 13px/18px var(--font);

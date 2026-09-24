@@ -1,5 +1,4 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { Cover } from '@components/cover';
 import { novelTabId, NovelToolKind, novelToolTabId } from '@layout/layout.models';
 import { TabsService } from '@layout/tabs.service';
@@ -21,7 +20,6 @@ export class NovelExplorer {
 
   readonly novels = inject(NovelService);
   readonly tabs = inject(TabsService);
-  readonly filtersOpen = signal(true);
   readonly shown = computed(this.buildShown.bind(this));
 
   constructor() {
@@ -79,10 +77,6 @@ export class NovelExplorer {
 
   toggleGroup(novel: NovelSummary): void {
     this.novels.toggleCollapsed(novel.id);
-  }
-
-  toggleFilters(): void {
-    this.filtersOpen.set(!this.filtersOpen());
   }
 
   private buildShown(): NovelSummary[] {

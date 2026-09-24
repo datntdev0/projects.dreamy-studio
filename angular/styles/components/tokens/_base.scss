@@ -42,6 +42,27 @@ h4 {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+.pad {
+  padding: var(--sp-md) var(--sp-lg);
+}
+.ellip {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-flash {
+  animation: flash 2s ease-out;
+}
+@keyframes flash {
+  0%,
+  45% {
+    background: var(--primary-soft);
+  }
+  100% {
+    background: transparent;
+  }
+}
 
 .t-display-lg {
   font-size: 48px;

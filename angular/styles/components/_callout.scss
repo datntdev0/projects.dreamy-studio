@@ -1,0 +1,27 @@
+.callout {
+  --tone: var(--warning);
+  --tone-soft: var(--warning-soft);
+  background: var(--tone-soft);
+}
+.callout.is-danger {
+  --tone: var(--danger);
+  --tone-soft: var(--danger-soft);
+}
+.callout.is-success {
+  --tone: var(--success);
+  --tone-soft: var(--success-soft);
+}
+.callout.is-info {
+  --tone: var(--info);
+  --tone-soft: var(--info-soft);
+}
+.callout.is-bar {
+  border-left: 3px solid var(--tone);
+}
+.callout .ic {
+  color: var(--tone);
+}
+.callout-sm {
+  font-size: 12.5px;
+  line-height: 17px;
+}

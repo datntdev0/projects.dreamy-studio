@@ -35,8 +35,8 @@
   </button>
   }
 </section>
-<section class="ins-hero" data-testid="novel-panel-hero">
-  <div class="ins-hero-cv" data-testid="novel-panel-cover">
+<section class="ins-hero grid gap-lg p-lg border-b items-stretch" data-testid="novel-panel-hero">
+  <div class="ins-hero-cv flex gap-sm justify-items-stretch" data-testid="novel-panel-cover">
     <ds-cover size="lg" [image]="imageOf(n)">
       <span class="cover-actions" data-testid="novel-panel-cover-actions">
         <button
@@ -71,11 +71,11 @@
       </span>
     </ds-cover>
   </div>
-  <div class="ins-hero-b" data-testid="novel-panel-hero-body">
+  <div class="ins-hero-b grid gap-sm content-start min-w-0" data-testid="novel-panel-hero-body">
     <div class="ins-hero-t" data-testid="novel-panel-name">{{ nameOf(n) }}</div>
     @if (hasOriginal(n)) {
     <div
-      class="t-sm t-mute ins-orig"
+      class="t-sm t-mute ins-orig wrap-anywhere"
       [attr.title]="'novel.panel.originalTitle' | t"
       data-testid="novel-panel-original"
     >
@@ -89,7 +89,7 @@
         {{ "novel.chaptersWords" | t: { chapters: chaptersOf(n), words: wordsOf(n) } }}
       </span>
     </div>
-    <div class="nm-fr" data-testid="novel-panel-progress">
+    <div class="flex gap-lg items-center" data-testid="novel-panel-progress">
       <app-novel-progress-frac
         icon="lang"
         [done]="translatedOf(n)"

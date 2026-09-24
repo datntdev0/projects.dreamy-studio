@@ -1,21 +1,8 @@
-.modal.imw .modal-body {
-  gap: var(--sp-lg);
-}
-
 .imw-steps {
   list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-sm);
 }
 .imw-step {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  min-width: 0;
-  padding: var(--sp-xs) var(--sp-md) var(--sp-xs) var(--sp-sm);
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   color: var(--mute);
@@ -23,9 +10,6 @@
 .imw-n {
   width: 22px;
   height: 22px;
-  flex: none;
-  display: grid;
-  place-items: center;
   border-radius: var(--r-full);
   border: 1px solid var(--hairline-strong);
   font: 500 12px/1 var(--font-mono);
@@ -36,10 +20,6 @@
   height: 13px;
 }
 .imw-l {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font: 500 13px/18px var(--font);
 }
 .imw-step.is-active {
@@ -62,13 +42,9 @@
 }
 
 .imw-drop {
-  display: grid;
   justify-items: center;
-  align-content: center;
-  gap: var(--sp-sm);
   min-height: 170px;
   padding: var(--sp-xl);
-  text-align: center;
   background: var(--canvas-soft);
   border: 1.5px dashed var(--hairline-strong);
   border-radius: var(--r-lg);
@@ -94,38 +70,18 @@
 .imw-up {
   width: 30px;
   height: 30px;
-  color: var(--primary-text);
 }
 .imw-drop-t {
   font: 500 15px/20px var(--font);
-  color: var(--ink);
 }
 .imw-drop label.btn {
   cursor: pointer;
-}
-.imw-file {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-md);
-  text-align: left;
-  min-width: 0;
 }
 .imw-file > .ic {
   width: 22px;
   height: 22px;
   flex: none;
   color: var(--primary-text);
-}
-.imw-file-t {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.imw-file-n {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .imw-checks {
@@ -134,51 +90,13 @@
 .imw-checks .ld-step {
   min-height: 30px;
 }
-.imw-result {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-md);
-  padding: var(--sp-md) var(--sp-lg);
-  border-radius: var(--r-md);
-}
-.imw-result > .ic {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  margin-top: 1px;
-}
-.imw-result.is-ok {
-  background: var(--success-soft);
-}
-.imw-result.is-ok > .ic {
-  color: var(--success);
-}
-.imw-result.is-bad {
-  background: var(--danger-soft);
-}
-.imw-result.is-bad > .ic {
-  color: var(--danger);
-}
 
 .imw-form {
-  display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
-  gap: var(--sp-xl);
-  align-items: start;
-}
-.imw-pv {
-  display: grid;
-  gap: var(--sp-sm);
-  justify-items: start;
 }
 .imw-pv .kv {
   grid-template-columns: 56px minmax(0, 1fr);
   width: 100%;
-}
-.imw-fields {
-  display: grid;
-  gap: var(--sp-md);
-  min-width: 0;
 }
 .imw-fields .input,
 .imw-fields .select,
@@ -200,24 +118,13 @@
 
 .imw-n > ds-icon,
 .imw-up,
-.imw-file > ds-icon,
-.imw-result > ds-icon {
+.imw-file > ds-icon {
   display: inline-flex;
-}
-.imw-up {
-  color: var(--primary-text);
 }
 .imw-file > ds-icon {
   flex: none;
   color: var(--primary-text);
 }
 .imw-result > ds-icon {
-  flex: none;
   margin-top: 1px;
-}
-.imw-result.is-ok > ds-icon {
-  color: var(--success);
-}
-.imw-result.is-bad > ds-icon {
-  color: var(--danger);
 }

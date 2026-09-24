@@ -32,11 +32,14 @@
         <ng-template dsCell="wordCount" let-row>{{ wordsOf(chapterOf(row)) }}</ng-template>
         <ng-template dsCell="status" let-row>
           @let chapter = chapterOf(row);
-          <span class="ch-sts" data-testid="novel-chapter-status">
+          <span
+            class="inline-flex items-center justify-center gap-md"
+            data-testid="novel-chapter-status"
+          >
             @let translation = translationView(chapter);
             @let analysis = analysisView(chapter);
             <span
-              class="ch-st"
+              class="ch-st inline-flex"
               [ngClass]="'is-' + translation.tone"
               [attr.title]="translation.title | t"
               data-testid="novel-chapter-translation"
@@ -44,7 +47,7 @@
               <ds-icon name="lang" [size]="16" />
             </span>
             <span
-              class="ch-st"
+              class="ch-st inline-flex"
               [ngClass]="'is-' + analysis.tone"
               [attr.title]="analysis.title | t"
               data-testid="novel-chapter-analysis"

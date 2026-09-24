@@ -1,0 +1,157 @@
+@use 'scale';
+
+$display: (
+  block: block,
+  inline-block: inline-block,
+  flex: flex,
+  inline-flex: inline-flex,
+  grid: grid,
+  inline-grid: inline-grid,
+  contents: contents,
+  hidden: none,
+);
+$align-items: (
+  start: flex-start,
+  center: center,
+  end: flex-end,
+  stretch: stretch,
+  baseline: baseline,
+);
+$justify: (
+  start: flex-start,
+  center: center,
+  end: flex-end,
+  between: space-between,
+);
+$self: (
+  start: start,
+  center: center,
+  end: end,
+  stretch: stretch,
+);
+
+@each $name, $value in $display {
+  .#{$name} {
+    display: $value;
+  }
+}
+.flex-row {
+  flex-direction: row;
+}
+.flex-col {
+  flex-direction: column;
+}
+.flex-wrap {
+  flex-wrap: wrap;
+}
+.flex-nowrap {
+  flex-wrap: nowrap;
+}
+.flex-1 {
+  flex: 1;
+}
+.flex-auto {
+  flex: auto;
+}
+.flex-none {
+  flex: none;
+}
+@each $name, $value in $align-items {
+  .items-#{$name} {
+    align-items: $value;
+  }
+}
+@each $name, $value in $justify {
+  .justify-#{$name} {
+    justify-content: $value;
+  }
+}
+@each $name, $value in $self {
+  .self-#{$name} {
+    align-self: $value;
+  }
+  .justify-self-#{$name} {
+    justify-self: $value;
+  }
+  .justify-items-#{$name} {
+    justify-items: $value;
+  }
+}
+.content-start {
+  align-content: start;
+}
+.content-center {
+  align-content: center;
+}
+.place-center {
+  place-items: center;
+}
+@for $n from 1 through 4 {
+  .grid-cols-#{$n} {
+    grid-template-columns: repeat($n, minmax(0, 1fr));
+  }
+}
+.col-span-full {
+  grid-column: 1 / -1;
+}
+@each $name, $value in scale.$space {
+  .gap-#{$name} {
+    gap: $value;
+  }
+}
+@each $name, $value in scale.$space {
+  .gap-x-#{$name} {
+    column-gap: $value;
+  }
+  .gap-y-#{$name} {
+    row-gap: $value;
+  }
+}
+
+.relative {
+  position: relative;
+}
+.absolute {
+  position: absolute;
+}
+.sticky {
+  position: sticky;
+}
+.inset-0 {
+  inset: 0;
+}
+.top-0 {
+  top: 0;
+}
+
+.overflow-auto {
+  overflow: auto;
+}
+.overflow-hidden {
+  overflow: hidden;
+}
+.overflow-visible {
+  overflow: visible;
+}
+.overflow-x-auto {
+  overflow-x: auto;
+}
+.overflow-y-auto {
+  overflow-y: auto;
+}
+
+.w-full {
+  width: 100%;
+}
+.h-full {
+  height: 100%;
+}
+.max-w-full {
+  max-width: 100%;
+}
+.min-w-0 {
+  min-width: 0;
+}
+.min-h-0 {
+  min-height: 0;
+}

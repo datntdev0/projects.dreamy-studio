@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 import { waitFor } from './novel-screen.helpers';
 import { withProjects } from './project-management.mocks';
-// prettier-ignore
-import { expandProject, HARROWMERE_PROJECT, openProjectDashboard, openProjects } from './project-screen.helpers';
+import { expandProject, HARROWMERE_PROJECT, openProjectDashboard } from './project-screen.helpers';
+import { openProjects } from './project-screen.helpers';
 
 const meta: Meta<MainPage> = {
   title: 'Screens/Project Management',

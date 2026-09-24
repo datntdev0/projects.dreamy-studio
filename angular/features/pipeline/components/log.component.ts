@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Icon } from '@components/icon';
-import { formatStamp } from '@features/novel/novel.rules';
-// prettier-ignore
-import { PipelineSnapshot, PipelineStatus } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot, PipelineStatus } from '@services/models/pipeline.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { formatStamp } from '@shared/utils/format';
 
 import { PipelineLogEntry } from '../pipeline.models';
-// prettier-ignore
-import { durationMs, formatClock, formatDuration, isActive, kindIcon, kindKey, logOf, percentOf, PIPELINE_LOG_KEYS, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
+import { durationMs, formatClock, formatDuration, isActive, kindIcon } from '../pipeline.rules';
+import { kindKey, logOf, percentOf, PIPELINE_LOG_KEYS } from '../pipeline.rules';
+import { PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 import { PipelineStrip } from './strip.component';
 

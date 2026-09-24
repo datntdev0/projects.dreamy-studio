@@ -3,8 +3,8 @@ import { PipelineList } from '@features/pipeline/components/list.component';
 import { type Meta, moduleMetadata, type StoryObj } from '@storybook/angular-vite';
 
 import { CURRENT_WORKSPACE, withProviders, workspaceProvider } from './mocks';
-// prettier-ignore
-import { mixedHistory, runningAnalysis, runningAudio, runningLarge, runningPipeline, runningRender } from './pipeline.fixtures';
+import { mixedHistory, runningAnalysis, runningAudio, runningLarge } from './pipeline.fixtures';
+import { runningPipeline, runningRender } from './pipeline.fixtures';
 import { pipelineProvider, PipelineScenario } from './pipeline.mocks';
 
 @Component({

@@ -1,21 +1,20 @@
 import { NgClass } from '@angular/common';
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnDestroy, signal, untracked } from '@angular/core';
-// prettier-ignore
-import { Datatable, DatatableAction, DatatableCell, DatatableColumn, DatatableEmpty, DatatableRowEvent } from '@components/datatable';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { OnDestroy, signal, untracked } from '@angular/core';
+import { Datatable, DatatableAction, DatatableCell, DatatableColumn } from '@components/datatable';
+import { DatatableEmpty, DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
+import { ChapterRow, NovelSummary, TargetLang, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { formatCount } from '@shared/utils/format';
 
 import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-// prettier-ignore
-import { AnalysisStatus, ChapterRow, NovelSummary, TargetLang, TranslationStatus } from '../novel.models';
-// prettier-ignore
-import { formatCount, toNovelError } from '../novel.rules';
+import { AnalysisStatus, TranslationStatus } from '../novel.models';
 import { NovelService } from '../novel.service';
 import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';

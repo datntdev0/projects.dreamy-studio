@@ -1,8 +1,8 @@
-import { PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
+import { PipelineTask, TaskRequest } from '@services/models/pipeline.models';
 
 import { CharacterBook, CharacterSheetTask, SheetRef, SheetTarget } from './character.models';
-// prettier-ignore
-import { activeSheet, baseOutfit, findTarget, hasPrompt, refOfKey, taskKey } from './character.rules';
+import { activeSheet, baseOutfit, findTarget, hasPrompt, refOfKey } from './character.rules';
+import { taskKey } from './character.rules';
 
 export const CHARACTER_KIND = 'character';
 

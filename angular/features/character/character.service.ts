@@ -2,13 +2,13 @@ import { inject, Injectable, signal } from '@angular/core';
 import { ArtStyleService } from '@features/artstyle/artstyle.service';
 import { FLOW_SESSION_ID } from '@features/canvas/canvas.defs';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
-// prettier-ignore
-import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@features/novel/novel.translation.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@features/pipeline/pipeline.tracking';
 import { ProjectError, ProjectSummary } from '@features/project/project.models';
 import { toProjectError } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
 import { BrowserSessionService } from '@features/settings/browser-session.service';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineStoreService } from '@services/pipeline-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -16,11 +16,18 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { knowledgeCandidates, lookText } from './character.knowledge';
-// prettier-ignore
-import { Character, CharacterBook, CharacterContext, CharacterEngineId, CharacterOutfit, CharacterRenameResult, CharacterRole, CharacterRunParams, CharacterSheetTask, CharacterStyleId, CharacterView, ImportSheetRequest, KbCandidate, SheetFile, SheetImportSource, SheetRef, SheetTarget } from './character.models';
+import { Character, CharacterBook, CharacterContext, CharacterEngineId } from './character.models';
+import { CharacterOutfit, CharacterRenameResult, CharacterRole } from './character.models';
+import { CharacterRunParams, CharacterSheetTask, CharacterStyleId } from './character.models';
+import { CharacterView, ImportSheetRequest, KbCandidate, SheetFile } from './character.models';
+import { SheetImportSource, SheetRef, SheetTarget } from './character.models';
 import { promptInput, recipeKindOf } from './character.prompt';
-// prettier-ignore
-import { addCharacter, addOutfit, CHARACTER_ROLES, EMPTY_VIEW, findCharacter, findTarget, hasSheetPath, kbCandidates, missingSheets, nameTaken, normalizedBook, progressOf, refOfKey, removeCharacter, removeOutfit, roleGroups, selectedOutfit, sheetKey, uniqueName, updateCharacter, updateOutfit, withActive, withoutVersion, withVersion } from './character.rules';
+import { addCharacter, addOutfit, CHARACTER_ROLES, EMPTY_VIEW } from './character.rules';
+import { findCharacter, findTarget, hasSheetPath, kbCandidates } from './character.rules';
+import { missingSheets, nameTaken, normalizedBook, progressOf, refOfKey } from './character.rules';
+import { removeCharacter, removeOutfit, roleGroups, selectedOutfit } from './character.rules';
+import { sheetKey, uniqueName, updateCharacter, updateOutfit, withActive } from './character.rules';
+import { withoutVersion, withVersion } from './character.rules';
 import { CHARACTER_KIND, refsOfTasks, sheetTasks, taskRequestOf } from './character.run';
 
 export const CHARACTER_NAME_ID = 'cr-cname';
@@ -38,6 +45,7 @@ export function outfitNameId(outfitId: string): string {
 @Injectable({ providedIn: 'root' })
 export class CharacterService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly pipelineStore = inject(PipelineStoreService);
   private readonly projects = inject(ProjectService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly language = inject(LanguageService);
@@ -383,13 +391,10 @@ export class CharacterService {
     this.setRunning(projectId, sheets, true);
     const params: CharacterRunParams = { sheets };
     try {
-      const snapshot = await this.ipc.invoke<PipelineSnapshot>('pipeline_start', {
-        kind: CHARACTER_KIND,
-        projectId,
-        tasks: sheets.map(taskRequestOf),
-        params,
-        onEvent: this.ipc.channel<PipelineEvent>(this.handleEvent.bind(this, projectId)),
-      });
+      const snapshot = await this.pipelineStore.start(
+        { kind: CHARACTER_KIND, projectId, tasks: sheets.map(taskRequestOf), params },
+        this.handleEvent.bind(this, projectId),
+      );
       this.trackStarted(projectId, snapshot);
       return sheets.length;
     } catch (cause) {
@@ -413,7 +418,7 @@ export class CharacterService {
 
   private async stopPipeline(pipelineId: number): Promise<void> {
     try {
-      await this.ipc.invoke<boolean>('pipeline_cancel', { pipelineId });
+      await this.pipelineStore.cancel(pipelineId);
     } catch (cause) {
       this.notify(
         'character.generate.stopFailed',

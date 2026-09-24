@@ -12,8 +12,8 @@ import {
   ScriptDraftDiff,
   ScriptDraftDiffRow,
 } from '../assistant.models';
-// prettier-ignore
-import { canApplyDraft, changedDraftBlocks, DRAFT_COLLAPSED_ROWS, isNewSpeaker, STATUS_KEYS } from '../assistant.proposals';
+import { canApplyDraft, changedDraftBlocks, DRAFT_COLLAPSED_ROWS } from '../assistant.proposals';
+import { isNewSpeaker, STATUS_KEYS } from '../assistant.proposals';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

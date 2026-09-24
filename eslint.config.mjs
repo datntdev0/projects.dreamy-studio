@@ -2,7 +2,6 @@ import js from "@eslint/js";
 import angular from "@angular-eslint/eslint-plugin";
 import angularTemplate from "@angular-eslint/eslint-plugin-template";
 import angularTemplateParser from "@angular-eslint/template-parser";
-import importPlugin from "eslint-plugin-import";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tseslint from "typescript-eslint";
 
@@ -14,7 +13,6 @@ export default tseslint.config(
     files: ["angular/**/*.ts", "playwright/**/*.ts"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     plugins: {
-      import: importPlugin,
       "simple-import-sort": simpleImportSort,
     },
     rules: {
@@ -22,7 +20,6 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "import/no-duplicates": ["error", { "prefer-inline": true }],
       "simple-import-sort/exports": "error",
       "simple-import-sort/imports": "error",
     },

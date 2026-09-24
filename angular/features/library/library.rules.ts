@@ -2,8 +2,8 @@ import { IconSize } from '@components/icon';
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { AssetRights, CollectionFilter, KindCounts, LibraryCollection, LibraryError, LibraryKind, LibraryTag } from './library.models';
+import { AssetRights, CollectionFilter, KindCounts, LibraryCollection } from './library.models';
+import { LibraryError, LibraryKind, LibraryTag } from './library.models';
 
 export interface Dated {
   id: number;

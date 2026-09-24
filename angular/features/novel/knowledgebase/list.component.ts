@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-// prettier-ignore
-import { Datatable, DatatableAction, DatatableCell, DatatableColumn, DatatableEmpty, DatatableRow, DatatableRowEvent } from '@components/datatable';
+import { Datatable, DatatableAction, DatatableCell, DatatableColumn } from '@components/datatable';
+import { DatatableEmpty, DatatableRow, DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
+import { KnowledgeEntity, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked, fieldValue } from '@shared/utils/dom';
 
+import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
-// prettier-ignore
-import { KnowledgeEntity, KnowledgeIssue, KnowledgeView } from '../novel.knowledge.models';
+import { KnowledgeIssue, KnowledgeView } from '../novel.knowledge.models';
 import { chaptersOfItem, entitiesOf, issuesOfItem, matchesList } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { toNovelError } from '../novel.rules';
 import { rangeText } from '../novel.translation.rules';
 import { NovelKnowledgeType } from './type.component';
 
@@ -38,6 +38,7 @@ export interface KnowledgeRow {
 })
 export class NovelKnowledgeList {
   private readonly knowledge = inject(NovelKnowledgeService);
+  private readonly confirms = inject(NovelConfirmService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -99,7 +100,7 @@ export class NovelKnowledgeList {
   async remove(row: DatatableRow): Promise<void> {
     const target = row as KnowledgeRow;
     try {
-      await this.knowledge.confirmRemove(this.novelId(), [target.id], target.name);
+      await this.confirms.deleteKnowledge(this.novelId(), [target.id], target.name);
     } catch (cause) {
       this.toasts.show(
         this.languageService.translate('novel.error.generic', {

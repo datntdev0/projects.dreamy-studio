@@ -1,6 +1,6 @@
-import { PipelineSnapshot } from '@features/novel/novel.translation.models';
-// prettier-ignore
-import { ProjectModuleId, ProjectModuleState, ProjectSummary } from '@features/project/project.models';
+import { ProjectModuleId, ProjectModuleState } from '@features/project/project.models';
+import { ProjectSummary } from '@features/project/project.models';
+import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export interface HomeProjectCard {

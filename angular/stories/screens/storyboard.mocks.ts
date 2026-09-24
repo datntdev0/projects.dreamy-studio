@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ComposeRequest, CutRequest, RenderRequest, RenderResult, Storyboard, StoryboardFrame } from '@features/storyboard/storyboard.models';
+import { ComposeRequest, CutRequest, RenderRequest } from '@features/storyboard/storyboard.models';
+import { RenderResult, Storyboard, StoryboardFrame } from '@features/storyboard/storyboard.models';
 import { SHEET_LAYOUT } from '@features/storyboard/storyboard.rules';
 
 import { delay } from './novel-screen.helpers';

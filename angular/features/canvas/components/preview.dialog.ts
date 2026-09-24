@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from '@angular/core';
 import { Icon } from '@components/icon';
-import { formatStamp } from '@features/novel/novel.rules';
 import { CoreModule } from '@shared/core.module';
+import { formatStamp } from '@shared/utils/format';
 
 import { CanvasNode, CanvasResult } from '../canvas.models';
 import { CanvasService } from '../canvas.service';

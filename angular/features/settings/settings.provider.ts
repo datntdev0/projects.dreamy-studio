@@ -1,5 +1,5 @@
-// prettier-ignore
-import { effect, EnvironmentProviders, inject, provideAppInitializer, untracked } from '@angular/core';
+import { effect, EnvironmentProviders, inject, provideAppInitializer } from '@angular/core';
+import { untracked } from '@angular/core';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 
 import { SettingsService } from './settings.service';

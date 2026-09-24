@@ -16,8 +16,8 @@ import { LanguageKey } from '@shared/language/language.models';
 import { CanvasNode, CanvasResult, CanvasSocketType, CanvasWidgetDef } from '../canvas.models';
 import { CanvasEngineLabels } from '../canvas.output';
 import { CanvasResourceService } from '../canvas.resources.service';
-// prettier-ignore
-import { compatible, engineLabelsOf, hasTextBody, isRetryable, nodeDef, slotOptional, visibleWidgets } from '../canvas.rules';
+import { compatible, engineLabelsOf, hasTextBody, isRetryable, nodeDef } from '../canvas.rules';
+import { slotOptional, visibleWidgets } from '../canvas.rules';
 import { CanvasActions } from './canvas.actions';
 import { SocketDirection } from './canvas.geometry';
 import { DISABLED_TAG, STATUS_TAGS } from './canvas.labels';

@@ -1,21 +1,24 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from '@angular/core';
+import { ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
+import { InspectEvent, InspectStep, NovelLang } from '@services/models/novel.models';
+import { PackageSummary, toNovelError } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
 import { CoreModule } from '@shared/core.module';
-// prettier-ignore
-import { DesktopDragDropEvent, DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
+import { DesktopDragDropEvent, DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { formatCount } from '@shared/utils/format';
 import { noop } from '@shared/utils/noop';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
-// prettier-ignore
-import { InspectCheck, InspectEvent, InspectStep, NovelFormValue, NovelLang, PackageSummary } from '../novel.models';
-// prettier-ignore
-import { applyInspectEvent, fileNameOf, formatCount, inspectPercent, NOVEL_LANGS, toNovelError, toNovelInput } from '../novel.rules';
+import { InspectCheck, NovelFormValue } from '../novel.models';
+import { applyInspectEvent, fileNameOf, inspectPercent, NOVEL_LANGS } from '../novel.rules';
+import { toNovelInput } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
 type ImportStep = 1 | 2 | 3;
@@ -82,6 +85,7 @@ function langOption(value: NovelLang): LangOption {
 export class NovelImportDialog {
   private readonly dialogs = inject(NovelDialogsService);
   private readonly novels = inject(NovelService);
+  private readonly store = inject(NovelStoreService);
   private readonly ipc = inject(DesktopIpcService);
   private readonly languageService = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -144,7 +148,7 @@ export class NovelImportDialog {
   async pick(): Promise<void> {
     let picked: string | null = null;
     try {
-      picked = await this.novels.packagePick();
+      picked = await this.store.packagePick();
     } catch {
       picked = null;
     }
@@ -328,7 +332,7 @@ export class NovelImportDialog {
     this.error.set('');
     this.info.set(null);
     try {
-      const summary = await this.novels.packageInspect(path, this.onInspectEvent.bind(this, mine));
+      const summary = await this.store.packageInspect(path, this.onInspectEvent.bind(this, mine));
       if (mine === this.token) {
         this.finishCheck(path, summary);
       }

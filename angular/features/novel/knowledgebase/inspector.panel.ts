@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { KnowledgeItem } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 
-import { KnowledgeItem } from '../novel.knowledge.models';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { NovelKnowledgeDetail } from './detail.component';
 

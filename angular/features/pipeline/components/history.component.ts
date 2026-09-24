@@ -1,18 +1,19 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-// prettier-ignore
-import { Datatable, DatatableCell, DatatableColumn, DatatableRowEvent } from '@components/datatable';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { signal } from '@angular/core';
+import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
+import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
-import { formatStamp } from '@features/novel/novel.rules';
-import { PipelineSnapshot, PipelineStatus } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot, PipelineStatus } from '@services/models/pipeline.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
+import { formatStamp } from '@shared/utils/format';
 
 import { PipelineFilter } from '../pipeline.models';
-// prettier-ignore
-import { durationMs, formatDuration, kindIcon, kindKey, matchesFilter, matchesQuery, percentOf, PIPELINE_FILTER_KEYS, PIPELINE_FILTERS, PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
+import { durationMs, formatDuration, kindIcon, kindKey, matchesFilter } from '../pipeline.rules';
+import { matchesQuery, percentOf, PIPELINE_FILTER_KEYS, PIPELINE_FILTERS } from '../pipeline.rules';
+import { PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 import { PipelineStrip } from './strip.component';
 

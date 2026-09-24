@@ -3,8 +3,8 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { AssistantCitation, KnowledgeChange, KnowledgeChangeSet, ProposalDecision, ProposalResolution, ProposalStatus } from '../assistant.models';
+import { AssistantCitation, KnowledgeChange, KnowledgeChangeSet } from '../assistant.models';
+import { ProposalDecision, ProposalResolution, ProposalStatus } from '../assistant.models';
 import { OP_ICONS, OP_KEYS, STATUS_KEYS } from '../assistant.proposals';
 
 @Component({

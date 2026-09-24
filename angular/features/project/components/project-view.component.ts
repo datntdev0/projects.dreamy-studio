@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';
@@ -9,8 +9,8 @@ import { ToastService } from '@shared/toast/toast.service';
 import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectLabels } from '../project.labels';
 import { ProjectModule, ProjectSummary } from '../project.models';
-// prettier-ignore
-import { isModuleEnabled, isModuleRequired, PROJECT_MODULES, toProjectError, validateProjectName } from '../project.rules';
+import { isModuleEnabled, isModuleRequired, PROJECT_MODULES } from '../project.rules';
+import { toProjectError, validateProjectName } from '../project.rules';
 import { ProjectService } from '../project.service';
 import { ProjectOverview } from './overview.component';
 

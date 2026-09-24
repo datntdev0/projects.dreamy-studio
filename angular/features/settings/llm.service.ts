@@ -1,7 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { IntegrationStoreService } from '@services/integration-store.service';
-// prettier-ignore
-import { isInstalled, LlmCapability, LlmCliView, LlmFeature, LlmFeatureSettings, LlmInstall, LlmInstallProgress, LlmProbe, LlmProvider, LlmView, uncheckedLlmProvider } from '@services/models/integration.models';
+import { isInstalled, LlmCapability, LlmCliView } from '@services/models/integration.models';
+import { LlmFeature, LlmFeatureSettings, LlmInstall } from '@services/models/integration.models';
+import { LlmInstallProgress, LlmProbe, LlmProvider } from '@services/models/integration.models';
+import { LlmView, uncheckedLlmProvider } from '@services/models/integration.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';

@@ -1,24 +1,26 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { NovelKnowledge, ParagraphRow, TargetLang } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { NovelKnowledge } from '../novel/novel.knowledge.models';
 import { NovelKnowledgeService } from '../novel/novel.knowledge.service';
-import { ParagraphRow, TargetLang } from '../novel/novel.models';
 import { NovelService } from '../novel/novel.service';
 import { NovelTranslationService } from '../novel/novel.translation.service';
 import { ProjectError, ProjectSummary } from '../project/project.models';
 import { toProjectError } from '../project/project.rules';
 import { ProjectService } from '../project/project.service';
-// prettier-ignore
-import { DerivedChapter, derivedChapters, normalizedScript, storedScript, wireScript, wireUnit, withChapterUnits } from './scripting.chapters';
+import { DerivedChapter, derivedChapters, normalizedScript } from './scripting.chapters';
+import { storedScript, wireScript, wireUnit, withChapterUnits } from './scripting.chapters';
 import { buildContext, castFor, unitSources } from './scripting.context';
 import * as edit from './scripting.edit';
 import { kbSnapshotOf } from './scripting.knowledge';
-// prettier-ignore
-import { BlockPatch, BlockType, CastAddResult, CastMember, KbSnapshot, MoveDirection, ResetScope, Script, ScriptChange, ScriptContext, ScriptPreset, ScriptSource, ScriptUnit, ScriptView, SourceParagraph, ViewFocus } from './scripting.models';
-// prettier-ignore
-import { activeUnit, chaptersOf, emptyView, findBlock, findUnit, nextChapterRange, nextUnitChapters } from './scripting.rules';
+import { BlockPatch, BlockType, CastAddResult, CastMember, KbSnapshot } from './scripting.models';
+import { MoveDirection, ResetScope, Script, ScriptChange, ScriptContext } from './scripting.models';
+import { ScriptPreset, ScriptSource, ScriptUnit, ScriptView } from './scripting.models';
+import { SourceParagraph, ViewFocus } from './scripting.models';
+import { activeUnit, chaptersOf, emptyView, findBlock, findUnit } from './scripting.rules';
+import { nextChapterRange, nextUnitChapters } from './scripting.rules';
 import { chapterParagraphs, initialScript, unitSource, usesTranslation } from './scripting.source';
 
 type PersistKind = 'unit' | 'script' | 'cast';
@@ -69,6 +71,7 @@ export class ScriptingService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly projects = inject(ProjectService);
   private readonly novels = inject(NovelService);
+  private readonly store = inject(NovelStoreService);
   private readonly translation = inject(NovelTranslationService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly workspace = inject(WorkspaceContextService);
@@ -623,7 +626,7 @@ export class ScriptingService {
     if (novelId === null || !row || this.originals()[originalKey(novelId, seq)]) {
       return;
     }
-    const rows = await this.novels.readChapter(novelId, row.id);
+    const rows = await this.store.chapterRead(novelId, row.id);
     this.originals.set({ ...this.originals(), [originalKey(novelId, seq)]: rows });
   }
 

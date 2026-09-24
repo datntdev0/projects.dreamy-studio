@@ -5,7 +5,6 @@ import { SettingsDialogService } from '@features/settings/settings-dialog.servic
 import { LoadState } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
 import { WorkspaceSwitchService } from '@features/workspace/workspace-switch.service';
-// prettier-ignore
 import { AppInfo, CurrentWorkspace, RecentWorkspace } from '@services/models/workspace.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { WorkspaceStoreService } from '@services/workspace-store.service';

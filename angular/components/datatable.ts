@@ -1,6 +1,8 @@
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-// prettier-ignore
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, contentChildren, Directive, ElementRef, EventEmitter, HostBinding, HostListener, inject, input, OnChanges, Output, output, signal, SimpleChanges, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core';
+import { contentChildren, Directive, ElementRef, EventEmitter, HostBinding } from '@angular/core';
+import { HostListener, inject, input, OnChanges, Output, output, signal } from '@angular/core';
+import { SimpleChanges, TemplateRef, ViewChild } from '@angular/core';
 import { fieldValue, moveMenuFocus } from '@shared/utils/dom';
 
 import { FormOption } from './form';

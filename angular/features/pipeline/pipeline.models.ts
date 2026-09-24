@@ -1,4 +1,4 @@
-import { PipelineStatus, PipelineTask } from '@features/novel/novel.translation.models';
+import { PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type PipelineFilter = 'all' | PipelineStatus;

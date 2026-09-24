@@ -1,5 +1,5 @@
-import { ParagraphRow } from '../novel/novel.models';
-import { PassageTranslation } from '../novel/novel.translation.models';
+import { ParagraphRow, PassageTranslation } from '@services/models/novel.models';
+
 import { ProjectSummary } from '../project/project.models';
 import { Script, ScriptSource, ScriptUnit, SourceParagraph } from './scripting.models';
 import { appendUnit, chaptersOf, makeSource, newScript, presetOfTemplate } from './scripting.rules';

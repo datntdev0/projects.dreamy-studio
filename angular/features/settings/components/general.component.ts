@@ -3,8 +3,8 @@ import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
 import { Slider } from '@components/slider';
 import { TabOption, Tabs } from '@components/tabs';
-// prettier-ignore
-import { MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT, SettingsFolderTarget } from '@services/models/settings.models';
+import { MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT } from '@services/models/settings.models';
+import { SettingsFolderTarget } from '@services/models/settings.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { isLanguage, LanguageService } from '@shared/language/language.service';

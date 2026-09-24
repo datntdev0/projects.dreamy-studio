@@ -1,10 +1,10 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef, CanvasNodeStatus, CanvasResult, CanvasSlotDef, CanvasWidgetDef } from '../canvas.models';
+import { CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef } from '../canvas.models';
+import { CanvasNodeStatus, CanvasResult, CanvasSlotDef, CanvasWidgetDef } from '../canvas.models';
 import { flowProjectUrl, isFlowSource, remoteEngineLabels } from '../canvas.output';
-// prettier-ignore
-import { hasTextBody, inputLinks, nodeDef, nodeOf, outputLinks, slotOptional, visibleWidgets, widgetLabel } from '../canvas.rules';
+import { hasTextBody, inputLinks, nodeDef, nodeOf, outputLinks } from '../canvas.rules';
+import { slotOptional, visibleWidgets, widgetLabel } from '../canvas.rules';
 
 export type InspectorTone =
   'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';

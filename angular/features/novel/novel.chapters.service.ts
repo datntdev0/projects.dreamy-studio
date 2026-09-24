@@ -1,11 +1,14 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { ChapterRow, NovelError, ParagraphRow, TargetLang } from '@services/models/novel.models';
+import { toNovelError } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
+import { readStored, writeStored } from '@shared/utils/storage';
 
-// prettier-ignore
-import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang, WriteState } from './novel.models';
-// prettier-ignore
-import { clampSeq, matchesChapter, paragraphTexts, READER_PREF_DEFAULT, readerPageStyle, sameTexts, sanitizePrefs, toNovelError } from './novel.rules';
+import { NovelScreen, ParagraphSaveResult, ReaderLang, ReaderLayout } from './novel.models';
+import { ReaderMode, ReaderPrefs, ReaderView, WriteState } from './novel.models';
+import { clampSeq, matchesChapter, paragraphTexts, READER_PREF_DEFAULT } from './novel.rules';
+import { readerPageStyle, sameTexts, sanitizePrefs } from './novel.rules';
 import { NovelService } from './novel.service';
 import { passageTexts, targetsOf } from './novel.translation.rules';
 import { NovelTranslationService } from './novel.translation.service';
@@ -15,20 +18,7 @@ const PREFS_STORAGE_KEY = 'ds.rd.prefs';
 const DEFAULT_VIEW: ReaderView = { lang: 'src', layout: 'single' };
 
 function readPrefs(): ReaderPrefs {
-  try {
-    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
-    return sanitizePrefs(raw === null ? null : JSON.parse(raw));
-  } catch {
-    return { ...READER_PREF_DEFAULT };
-  }
-}
-
-function storePrefs(prefs: ReaderPrefs): void {
-  try {
-    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
-  } catch {
-    return;
-  }
+  return sanitizePrefs(readStored(PREFS_STORAGE_KEY));
 }
 
 function findChapter(rows: ChapterRow[], seq: number): ChapterRow | null {
@@ -42,14 +32,13 @@ function findChapter(rows: ChapterRow[], seq: number): ChapterRow | null {
 
 @Injectable({ providedIn: 'root' })
 export class NovelChaptersService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(NovelStoreService);
   private readonly novels = inject(NovelService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly translation = inject(NovelTranslationService);
   private readonly views = signal<Record<number, ReaderView>>({});
   private readonly screens = signal<Record<number, NovelScreen>>({});
   private token = 0;
-  private workspacePath: string | null | undefined = undefined;
 
   readonly novelId = signal<number | null>(null);
   readonly seq = signal(1);
@@ -74,7 +63,7 @@ export class NovelChaptersService {
   readonly pageStyle = computed(this.buildPageStyle.bind(this));
 
   constructor() {
-    effect(this.syncWorkspace.bind(this));
+    watchWorkspacePath(this.workspace.current, this.applyWorkspace.bind(this));
   }
 
   screenOf(novelId: number): NovelScreen {
@@ -168,11 +157,7 @@ export class NovelChaptersService {
     if (value === chapter.title) {
       return 'unchanged';
     }
-    const row = await this.ipc.invoke<ChapterRow>('novel_chapter_rename', {
-      novelId,
-      chapterId: chapter.id,
-      title: value,
-    });
+    const row = await this.store.chapterRename(novelId, chapter.id, value);
     this.novels.applyChapterUpdate(row);
     return 'saved';
   }
@@ -214,11 +199,7 @@ export class NovelChaptersService {
     }
     this.saving.set(true);
     try {
-      const row = await this.ipc.invoke<ChapterRow>('novel_chapter_write', {
-        novelId,
-        chapterId,
-        text: texts.join('\n'),
-      });
+      const row = await this.store.chapterWrite(novelId, chapterId, texts.join('\n'));
       this.novels.applyChapterUpdate(row);
       if (this.isOpen(chapterId)) {
         await this.reloadQuietly(novelId, chapterId);
@@ -266,12 +247,12 @@ export class NovelChaptersService {
 
   setPref<K extends keyof ReaderPrefs>(key: K, value: ReaderPrefs[K]): void {
     this.prefs.set({ ...this.prefs(), [key]: value });
-    storePrefs(this.prefs());
+    writeStored(PREFS_STORAGE_KEY, this.prefs());
   }
 
   resetPrefs(): void {
     this.prefs.set({ ...READER_PREF_DEFAULT });
-    storePrefs(this.prefs());
+    writeStored(PREFS_STORAGE_KEY, this.prefs());
   }
 
   closeNovels(ids: number[]): void {
@@ -354,10 +335,7 @@ export class NovelChaptersService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const rows = await this.ipc.invoke<ParagraphRow[]>('novel_chapter_read', {
-        novelId,
-        chapterId,
-      });
+      const rows = await this.store.chapterRead(novelId, chapterId);
       if (token === this.token) {
         this.paragraphs.set(rows);
       }
@@ -390,25 +368,14 @@ export class NovelChaptersService {
 
   private async reloadQuietly(novelId: number, chapterId: string): Promise<void> {
     const token = this.token;
-    const rows = await this.ipc.invoke<ParagraphRow[]>('novel_chapter_read', {
-      novelId,
-      chapterId,
-    });
+    const rows = await this.store.chapterRead(novelId, chapterId);
     if (token === this.token) {
       this.paragraphs.set(rows);
     }
   }
 
-  private syncWorkspace(): void {
-    const path = this.workspace.current()?.path ?? null;
-    untracked(this.applyWorkspace.bind(this, path));
-  }
-
-  private applyWorkspace(path: string | null): void {
-    if (path !== this.workspacePath) {
-      this.workspacePath = path;
-      this.reset();
-    }
+  private applyWorkspace(): void {
+    this.reset();
   }
 
   private buildChapters(): ChapterRow[] {

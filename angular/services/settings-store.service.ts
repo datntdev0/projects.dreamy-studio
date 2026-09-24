@@ -2,8 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { Theme } from '@shared/theme/theme.models';
 
-// prettier-ignore
-import { GeneralSettings, LayoutSettings, SettingsFolderTarget, SettingsView } from './models/settings.models';
+import { GeneralSettings, LayoutSettings, SettingsFolderTarget } from './models/settings.models';
+import { SettingsView } from './models/settings.models';
 
 @Injectable({ providedIn: 'root' })
 export class SettingsStoreService {

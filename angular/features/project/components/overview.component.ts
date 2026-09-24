@@ -3,19 +3,21 @@ import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { bookAudioStats, formatSeconds } from '@features/audiobook/audiobook.rules';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
-import { NovelSummary } from '@features/novel/novel.models';
 import { NovelService } from '@features/novel/novel.service';
 import { TabsService } from '@layout/tabs.service';
+import { NovelSummary } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { ProjectLabels } from '../project.labels';
-// prettier-ignore
-import { ProjectModule, ProjectModuleRow, ProjectModuleStage, ProjectModuleState, ProjectSummary } from '../project.models';
-// prettier-ignore
-import { doneModuleCount, enabledModuleRows, enabledModuleStates, isModuleEnabled, moduleBadgeClass, moduleFraction, moduleRows, moduleStateKey, PROJECT_MODULE_STAGES, projectPercent, stageModuleRows, toProjectError } from '../project.rules';
+import { ProjectModule, ProjectModuleRow, ProjectModuleStage } from '../project.models';
+import { ProjectModuleState, ProjectSummary } from '../project.models';
+import { doneModuleCount, enabledModuleRows, enabledModuleStates } from '../project.rules';
+import { isModuleEnabled, moduleBadgeClass, moduleFraction, moduleRows } from '../project.rules';
+import { moduleStateKey, PROJECT_MODULE_STAGES, projectPercent } from '../project.rules';
+import { stageModuleRows, toProjectError } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 export interface ProjectOverviewMetric {

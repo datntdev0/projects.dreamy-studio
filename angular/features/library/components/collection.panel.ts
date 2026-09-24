@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';

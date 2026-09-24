@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-// prettier-ignore
-import { CurrentWorkspace, LoadError, LoadEvent, LoadOutcome, LoadStepId, toLoadError } from '@services/models/workspace.models';
+import { CurrentWorkspace, LoadError, LoadEvent } from '@services/models/workspace.models';
+import { LoadOutcome, LoadStepId, toLoadError } from '@services/models/workspace.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
@@ -10,8 +10,8 @@ import { LanguageService } from '@shared/language/language.service';
 import { delay } from '@shared/utils/time';
 
 import { LoadOrigin, LoadRequest, LoadState } from './workspace.models';
-// prettier-ignore
-import { applyLoadEvent, initialLoadState, loadErrorMessage, markLoadFailed } from './workspace.rules';
+import { applyLoadEvent, initialLoadState, loadErrorMessage } from './workspace.rules';
+import { markLoadFailed } from './workspace.rules';
 import { WorkspaceSwitchService } from './workspace-switch.service';
 
 const FAILURE_HOLD_MS = 1200;

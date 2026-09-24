@@ -1,7 +1,7 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { ScriptDraft, ScriptDraftBlock, ScriptDraftCurrentBlock, ScriptDraftDiff, ScriptDraftDiffKind, ScriptDraftDiffRow } from './assistant.models';
+import { ScriptDraft, ScriptDraftBlock, ScriptDraftCurrentBlock } from './assistant.models';
+import { ScriptDraftDiff, ScriptDraftDiffKind, ScriptDraftDiffRow } from './assistant.models';
 import { draftSpeakerName } from './assistant.proposals';
 
 export const DIFF_SIGNS: Record<ScriptDraftDiffKind, string> = {

@@ -1,14 +1,10 @@
 import { ENGINE_KEY, FLOW_ENGINE, GPT_ENGINE, LOCAL_ENGINE } from '@features/canvas/canvas.defs';
-// prettier-ignore
-import { CanvasGraph, CanvasGroup, CanvasLink, CanvasNode, CanvasNodeOutput, CanvasResult, CanvasValue } from '@features/canvas/canvas.models';
+import { CanvasGraph, CanvasGroup, CanvasLink, CanvasNode } from '@features/canvas/canvas.models';
+import { CanvasNodeOutput, CanvasResult, CanvasValue } from '@features/canvas/canvas.models';
 import { resultOfOutput } from '@features/canvas/canvas.output';
 import { nodeDef, usesFlow, usesRemote } from '@features/canvas/canvas.rules';
 import { CANVAS_KIND } from '@features/canvas/canvas.run';
-import {
-  PipelineSnapshot,
-  PipelineStatus,
-  PipelineTask,
-} from '@features/novel/novel.translation.models';
+import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 
 export type CanvasVariant = 'default' | 'missing-input';
 

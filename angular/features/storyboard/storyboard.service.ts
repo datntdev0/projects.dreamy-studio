@@ -7,10 +7,14 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-// prettier-ignore
-import { ComposeRequest, CutRequest, RenderRequest, RenderResult, Storyboard, StoryboardContext, StoryboardEngine, StoryboardFrame, StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
-// prettier-ignore
-import { activeChapter, appendScene, chapterOfScene, chapterRows, editedPromptState, EMPTY_BOARD_VIEW, findScene, hasPrompt, newScene, patchScene, pendingScenes, progressOf, removeScene, sceneNoIn, selectedFrame, usedPanels } from './storyboard.rules';
+import { ComposeRequest, CutRequest, RenderRequest, RenderResult } from './storyboard.models';
+import { Storyboard, StoryboardContext, StoryboardEngine } from './storyboard.models';
+import { StoryboardFrame, StoryboardFrameRef, StoryboardScene } from './storyboard.models';
+import { StoryboardView } from './storyboard.models';
+import { activeChapter, appendScene, chapterOfScene, chapterRows } from './storyboard.rules';
+import { editedPromptState, EMPTY_BOARD_VIEW, findScene, hasPrompt } from './storyboard.rules';
+import { newScene, patchScene, pendingScenes, progressOf, removeScene } from './storyboard.rules';
+import { sceneNoIn, selectedFrame, usedPanels } from './storyboard.rules';
 
 export type SceneTask = 'compose' | 'render' | 'cut';
 

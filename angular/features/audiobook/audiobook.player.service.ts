@@ -6,8 +6,10 @@ import { LanguageService } from '@shared/language/language.service';
 
 import { previewRequestOf } from './audiobook.generate';
 import { AudiobookContext, PlayerState, PlayItem, PreviewResult } from './audiobook.models';
-// prettier-ignore
-import { advancedPlayer, chapterQueue, currentItem, elapsedSeconds, idlePlayer, isSingleItem, itemPercent, measuredPlayer, overallPercent, previewItem, segmentItem, startPlayer, timedPlayer, toggledPlayer, totalSeconds } from './audiobook.playback';
+import { advancedPlayer, chapterQueue, currentItem, elapsedSeconds } from './audiobook.playback';
+import { idlePlayer, isSingleItem, itemPercent, measuredPlayer } from './audiobook.playback';
+import { overallPercent, previewItem, segmentItem, startPlayer } from './audiobook.playback';
+import { timedPlayer, toggledPlayer, totalSeconds } from './audiobook.playback';
 import { unitAudioOf } from './audiobook.rules';
 import { AudiobookService } from './audiobook.service';
 

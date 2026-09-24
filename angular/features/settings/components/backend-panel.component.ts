@@ -1,12 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, contentChild, inject, input, output, signal, TemplateRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, contentChild, inject } from '@angular/core';
+import { input, output, signal, TemplateRef } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
 import { formatBytes } from '@features/library/library.rules';
-// prettier-ignore
-import { BackendDevice, BackendDownload, BackendGpu, DownloadState, TtsModel } from '@services/models/backend.models';
+import { BackendDevice, BackendDownload, BackendGpu } from '@services/models/backend.models';
+import { DownloadState, TtsModel } from '@services/models/backend.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -14,8 +14,8 @@ import { LanguageService } from '@shared/language/language.service';
 import { modelNoteKey } from '../backend.catalog';
 import { BackendHost } from '../backend.host';
 import { downloadPercent, formatVram } from '../backend.rules';
-// prettier-ignore
-import { BACKEND_COPY, BackendCopy, BackendKind, BackendMessage, message, MISSING, orMissing } from '../backend.status';
+import { BACKEND_COPY, BackendCopy, BackendKind, BackendMessage, message } from '../backend.status';
+import { MISSING, orMissing } from '../backend.status';
 import { BackendStatusLine } from './backend-status.component';
 
 type BackendTab = 'general' | 'models';

@@ -1,17 +1,17 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
-// prettier-ignore
-import { Datatable, DatatableAction, DatatableCell, DatatableCellEdit, DatatableColumn, DatatableEmpty } from '@components/datatable';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
+import { inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Datatable, DatatableAction, DatatableCell } from '@components/datatable';
+import { DatatableCellEdit, DatatableColumn, DatatableEmpty } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption, toPickerOptions } from '@components/picker';
+import { DictChange, DictDraft, DictEntry, DictEntryType } from '@services/models/novel.models';
+import { toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
-import { toNovelError } from '../novel.rules';
-import { DictChange, DictDraft, DictEntry, DictEntryType } from '../novel.translation.models';
 import { DICT_TYPE_KEYS, DICT_TYPES, emptyDraft, filterDict } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 

@@ -1,10 +1,10 @@
-import { effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { inject, Injectable, signal } from '@angular/core';
+import { toNovelError } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 
 import { NovelChaptersService } from './novel.chapters.service';
-import { ChapterMatch, ReaderLang, SearchFilter, SearchState, VersionMatch } from './novel.models';
-import { toNovelError } from './novel.rules';
+import { ReaderLang, SearchFilter, SearchState, VersionMatch } from './novel.models';
 import { EMPTY_SEARCH, matchTranslation, versionMatch } from './novel.search.rules';
 import { NovelService } from './novel.service';
 import { targetsOf } from './novel.translation.rules';
@@ -12,17 +12,16 @@ import { NovelTranslationService } from './novel.translation.service';
 
 @Injectable({ providedIn: 'root' })
 export class NovelSearchService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(NovelStoreService);
   private readonly novels = inject(NovelService);
   private readonly reader = inject(NovelChaptersService);
   private readonly translation = inject(NovelTranslationService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly states = signal<Record<number, SearchState>>({});
   private tickets: Record<number, number> = {};
-  private workspacePath: string | null | undefined = undefined;
 
   constructor() {
-    effect(this.syncWorkspace.bind(this));
+    watchWorkspacePath(this.workspace.current, this.applyWorkspace.bind(this));
   }
 
   stateOf(novelId: number): SearchState {
@@ -73,7 +72,7 @@ export class NovelSearchService {
 
   private async collect(novelId: number, needle: string): Promise<VersionMatch[]> {
     const [source, translated] = await Promise.all([
-      this.ipc.invoke<ChapterMatch[]>('novel_search', { novelId, query: needle }),
+      this.store.novelSearch(novelId, needle),
       this.searchTranslations(novelId, needle),
     ]);
     return [versionMatch('src', source), ...translated];
@@ -100,16 +99,8 @@ export class NovelSearchService {
     this.states.set({ ...this.states(), [novelId]: { ...this.stateOf(novelId), ...patch } });
   }
 
-  private syncWorkspace(): void {
-    const path = this.workspace.current()?.path ?? null;
-    untracked(this.applyWorkspace.bind(this, path));
-  }
-
-  private applyWorkspace(path: string | null): void {
-    if (path !== this.workspacePath) {
-      this.workspacePath = path;
-      this.states.set({});
-      this.tickets = {};
-    }
+  private applyWorkspace(): void {
+    this.states.set({});
+    this.tickets = {};
   }
 }

@@ -1,5 +1,4 @@
-// prettier-ignore
-import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@features/novel/novel.translation.models';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 
 function replaceTask(tasks: PipelineTask[], next: PipelineTask): PipelineTask[] {
   const result: PipelineTask[] = [];

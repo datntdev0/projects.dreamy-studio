@@ -1,6 +1,6 @@
 import { StepsView } from '@features/setup/setup.models';
-// prettier-ignore
-import { LoadError, LoadErrorCode, LoadEvent, LoadMode, LoadStepId } from '@services/models/workspace.models';
+import { LoadError, LoadErrorCode, LoadEvent, LoadMode } from '@services/models/workspace.models';
+import { LoadStepId } from '@services/models/workspace.models';
 import { LanguageKey, LanguageParams, Translatable } from '@shared/language/language.models';
 
 import { LoadOrigin, LoadState, LoadStepItem, LoadStepView } from './workspace.models';

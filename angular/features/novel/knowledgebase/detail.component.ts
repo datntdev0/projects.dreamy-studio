@@ -1,17 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { KnowledgeEntity, KnowledgeFact, KnowledgeItem } from '@services/models/novel.models';
+import { toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
+import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
-// prettier-ignore
-import { EntityTypeDef, KnowledgeEntity, KnowledgeFact, KnowledgeIssue, KnowledgeItem } from '../novel.knowledge.models';
-// prettier-ignore
-import { chaptersOfItem, characterOf, factsAbout, factText, isEntity, isFact, issuesOfItem, mapOf, nameOf, personasOf, predicateLabel } from '../novel.knowledge.rules';
+import { EntityTypeDef, KnowledgeIssue } from '../novel.knowledge.models';
+import { chaptersOfItem, characterOf, factsAbout, factText } from '../novel.knowledge.rules';
+import { isEntity, isFact, issuesOfItem, mapOf, nameOf } from '../novel.knowledge.rules';
+import { personasOf, predicateLabel } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { toNovelError } from '../novel.rules';
 import { rangeText } from '../novel.translation.rules';
 
 export interface DetailLine {
@@ -30,6 +32,7 @@ export interface DetailLine {
 })
 export class NovelKnowledgeDetail {
   private readonly knowledge = inject(NovelKnowledgeService);
+  private readonly confirms = inject(NovelConfirmService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -71,7 +74,7 @@ export class NovelKnowledgeDetail {
 
   async remove(): Promise<void> {
     try {
-      await this.knowledge.confirmRemove(this.novelId(), [this.item().id], this.title());
+      await this.confirms.deleteKnowledge(this.novelId(), [this.item().id], this.title());
     } catch (cause) {
       this.toasts.show(
         this.languageService.translate('novel.error.generic', {

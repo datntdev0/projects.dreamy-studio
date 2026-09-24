@@ -3,8 +3,8 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { ScriptingLabels } from '../../scripting/components/scripting.labels';
-// prettier-ignore
-import { AudiobookContext, Blocker, RailRow, SegmentDisplayState, SegmentRow, UnitSummary } from '../audiobook.models';
+import { AudiobookContext, Blocker, RailRow, SegmentDisplayState } from '../audiobook.models';
+import { SegmentRow, UnitSummary } from '../audiobook.models';
 import { AudiobookService } from '../audiobook.service';
 
 export const STATE_BADGES: Record<SegmentDisplayState, string> = {

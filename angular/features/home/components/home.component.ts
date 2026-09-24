@@ -1,30 +1,30 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { LibraryService } from '@features/library/library.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { NovelSummary } from '@features/novel/novel.models';
-import { displayName } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
-import { PipelineSnapshot } from '@features/novel/novel.translation.models';
 import { formatClock, kindIcon, kindKey } from '@features/pipeline/pipeline.rules';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { ProjectDialogsService } from '@features/project/project.dialogs.service';
 import { ProjectLabels } from '@features/project/project.labels';
-// prettier-ignore
-import { ProjectModuleId, ProjectModuleState, ProjectSummary, ProjectTemplate, ProjectTemplateId } from '@features/project/project.models';
+import { ProjectModuleId, ProjectModuleState } from '@features/project/project.models';
+import { ProjectSummary, ProjectTemplate } from '@features/project/project.models';
+import { ProjectTemplateId } from '@features/project/project.models';
 import { moduleStateKey, PROJECT_TEMPLATES, projectModule } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { displayName, NovelSummary } from '@services/models/novel.models';
+import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { HomeActivity, HomeAttention, HomeProjectCard, HomeStat } from '../home.models';
-// prettier-ignore
-import { failedCount, greetingKey, libraryTotal, moduleAttention, pipelineAttention, projectCard, recentActivity, recentLiveProjects } from '../home.rules';
+import { failedCount, greetingKey, libraryTotal, moduleAttention } from '../home.rules';
+import { pipelineAttention, projectCard, recentActivity, recentLiveProjects } from '../home.rules';
 
 const RECENT_PROJECTS = 3;
 const RECENT_NOVELS = 4;

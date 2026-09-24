@@ -1,9 +1,9 @@
+import { TaskRequest } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { LibraryVoice, VoiceEngine, VoiceEngineKind } from '../library/library.voices.models';
-import { TaskRequest } from '../novel/novel.translation.models';
-// prettier-ignore
-import { CastMember, Script, ScriptBlock, ScriptConfig, ScriptUnit, ScriptUnitKind, SpeakerClass } from '../scripting/scripting.models';
+import { CastMember, Script, ScriptBlock, ScriptConfig } from '../scripting/scripting.models';
+import { ScriptUnit, ScriptUnitKind, SpeakerClass } from '../scripting/scripting.models';
 
 export type AudiobookMode = 'prod' | 'voices';
 

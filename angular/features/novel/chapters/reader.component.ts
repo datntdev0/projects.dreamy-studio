@@ -1,17 +1,19 @@
 import { NgTemplateOutlet } from '@angular/common';
-// prettier-ignore
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, input, signal, untracked, viewChild, viewChildren } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { effect, ElementRef, HostListener, inject, input, signal, untracked } from '@angular/core';
+import { viewChild, viewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
+import { ChapterRow, ChapterTranslation, NovelSummary } from '@services/models/novel.models';
+import { ParagraphRow, PassageTranslation } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { formatCount } from '@shared/utils/format';
 
 import { NovelChaptersService } from '../novel.chapters.service';
-// prettier-ignore
-import { ChapterRow, NovelSummary, ParagraphRow, ReaderMode, WriteSaver, WriteState } from '../novel.models';
-import { formatCount, NOVEL_LANG_KEYS, paragraphTexts } from '../novel.rules';
+import { ReaderMode, WriteSaver, WriteState } from '../novel.models';
+import { NOVEL_LANG_KEYS, paragraphTexts } from '../novel.rules';
 import { NovelService } from '../novel.service';
-import { ChapterTranslation, PassageTranslation } from '../novel.translation.models';
 import { passageState, passageTexts, translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 import { NovelWriter } from './writer.component';

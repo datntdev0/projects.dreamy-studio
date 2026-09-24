@@ -1,13 +1,14 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject } from '@angular/core';
+import { viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { formatStamp } from '@features/novel/novel.rules';
 import { CoreModule } from '@shared/core.module';
+import { formatStamp } from '@shared/utils/format';
 import { openUrl } from '@tauri-apps/plugin-opener';
 
-// prettier-ignore
-import { AssistantAttachment, AssistantMessage, AssistantSession, KnowledgeChangeSet, PipelineRun, PipelineRunLaunch, ProposalResolution, ScriptDraft, TranslationReview } from '../assistant.models';
+import { AssistantAttachment, AssistantMessage, AssistantSession } from '../assistant.models';
+import { KnowledgeChangeSet, PipelineRun, PipelineRunLaunch } from '../assistant.models';
+import { ProposalResolution, ScriptDraft, TranslationReview } from '../assistant.models';
 import { renderMarkdown } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
 import { AssistantChangesCard } from './changes-card.component';

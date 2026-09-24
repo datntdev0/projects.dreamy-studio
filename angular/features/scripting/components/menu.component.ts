@@ -1,5 +1,5 @@
-// prettier-ignore
-import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef } from '@angular/core';
+import { HostListener, inject, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 
 import { ScriptingMenuItem, ScriptingMenuService } from './scripting.menu.service';

@@ -1,7 +1,11 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
+import { inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
+import { ChapterRow, ChapterTranslation, NovelSummary } from '@services/models/novel.models';
+import { ParagraphRow, PassageTranslation, toNovelError } from '@services/models/novel.models';
+import { TranslationWarning } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -9,11 +13,10 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
-import { ChapterRow, NovelSummary, ParagraphRow, ParagraphSaveResult } from '../novel.models';
-import { NOVEL_LANG_KEYS, toNovelError } from '../novel.rules';
+import { ParagraphSaveResult } from '../novel.models';
+import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { NovelService } from '../novel.service';
-// prettier-ignore
-import { ChapterTranslation, PassageState, PassageTranslation, TranslationView, TranslationWarning } from '../novel.translation.models';
+import { PassageState, TranslationView } from '../novel.translation.models';
 import { passageState, warningReason, warningsOfPassage } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
@@ -33,6 +36,7 @@ const SAVE_NOTICES: Record<ParagraphSaveResult, LanguageKey | null> = {
 })
 export class NovelResult {
   private readonly novels = inject(NovelService);
+  private readonly store = inject(NovelStoreService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -236,7 +240,7 @@ export class NovelResult {
       return;
     }
     try {
-      const rows = await this.novels.readChapter(novelId, chapter.id);
+      const rows = await this.store.chapterRead(novelId, chapter.id);
       if (token === this.token) {
         this.source.set(rows);
       }

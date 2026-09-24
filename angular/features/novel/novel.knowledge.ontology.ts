@@ -1,7 +1,8 @@
+import { EntityType, OntologyPredicateView, OntologyTypeView } from '@services/models/novel.models';
+import { OntologyView, RuleId } from '@services/models/novel.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { EntityType, EntityTypeDef, OntologyPredicateView, OntologyTypeView, OntologyView, PredicateDef, RuleDef, RuleId } from './novel.knowledge.models';
+import { EntityTypeDef, PredicateDef, RuleDef } from './novel.knowledge.models';
 
 interface TypeStyle {
   icon: string;

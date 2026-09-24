@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { ArtStyle } from '@features/artstyle/artstyle.models';
@@ -11,9 +11,8 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { CharacterDialogsService } from '../character.dialogs.service';
-// prettier-ignore
-import { Character, CharacterBook, CharacterOutfit, CharacterStyleId, SheetRef } from '../character.models';
-// prettier-ignore
+import { Character, CharacterBook, CharacterOutfit, CharacterStyleId } from '../character.models';
+import { SheetRef } from '../character.models';
 import { findCharacter, selectedOutfit } from '../character.rules';
 import { CharacterService } from '../character.service';
 

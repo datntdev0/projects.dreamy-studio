@@ -3,8 +3,11 @@ import { ProjectModuleId } from '@features/project/project.models';
 import { projectModule } from '@features/project/project.rules';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 
-// prettier-ignore
-import { COLLECTIONS_TAB, collectionTab, collectionTabId, EditorTab, HOME_TAB, HOME_TAB_ID, IMAGES_TAB, moduleTab, moduleTabId, NOVELS_TAB, novelTab, novelTabId, NovelToolKind, novelToolTab, novelToolTabId, PIPELINES_TAB, PROJECTS_TAB, projectTab, projectTabId, PROMPTS_TAB, SOUNDS_TAB, VIDEOS_TAB, VOICES_TAB } from './layout.models';
+import { COLLECTIONS_TAB, collectionTab, collectionTabId, EditorTab } from './layout.models';
+import { HOME_TAB, HOME_TAB_ID, IMAGES_TAB, moduleTab, moduleTabId } from './layout.models';
+import { NOVELS_TAB, novelTab, novelTabId, NovelToolKind, novelToolTab } from './layout.models';
+import { novelToolTabId, PIPELINES_TAB, PROJECTS_TAB, projectTab } from './layout.models';
+import { projectTabId, PROMPTS_TAB, SOUNDS_TAB, VIDEOS_TAB, VOICES_TAB } from './layout.models';
 
 function indexOfTab(tabs: EditorTab[], id: string): number {
   for (let index = 0; index < tabs.length; index++) {

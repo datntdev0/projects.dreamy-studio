@@ -3,8 +3,8 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
 import { StoryboardDialogsService } from '../storyboard.dialogs.service';
-// prettier-ignore
-import { FrameCell, StoryboardContext, StoryboardFrame, StoryboardFrameRef, StoryboardScene } from '../storyboard.models';
+import { FrameCell, StoryboardContext, StoryboardFrame } from '../storyboard.models';
+import { StoryboardFrameRef, StoryboardScene } from '../storyboard.models';
 import { frameCells, hasPrompt, SHEET_PANELS, usedPanels } from '../storyboard.rules';
 import { SceneTask, StoryboardService, taskKey } from '../storyboard.service';
 

@@ -6,8 +6,10 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey, Translatable } from '@shared/language/language.models';
 
 import { SetupGroupId, SetupItem, SetupItemId, SetupItemState, SetupState } from '../setup.models';
-// prettier-ignore
-import { durationText, errorKey, groupKey, groupsOf, isBusy, itemIcon, itemNameKey, itemPercent, itemRoleKey, receivedBytes, receivedOf, remainingSeconds, setupPercent, stateIcon, stateKey, titleKey, totalBytes } from '../setup.rules';
+import { durationText, errorKey, groupKey, groupsOf, isBusy, itemIcon } from '../setup.rules';
+import { itemNameKey, itemPercent, itemRoleKey, receivedBytes, receivedOf } from '../setup.rules';
+import { remainingSeconds, setupPercent, stateIcon, stateKey, titleKey } from '../setup.rules';
+import { totalBytes } from '../setup.rules';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

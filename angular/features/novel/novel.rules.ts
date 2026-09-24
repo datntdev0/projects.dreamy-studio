@@ -1,10 +1,14 @@
 import { PickerOption, toPickerOptions } from '@components/picker';
-import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
+import { analyzedOf, ChapterRow, displayName, InspectEvent } from '@services/models/novel.models';
+import { InspectStep, NovelInput, NovelLang, NovelPatch } from '@services/models/novel.models';
+import { NovelSummary, ParagraphRow, translatedOf } from '@services/models/novel.models';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { isRecord } from '@shared/utils/guards';
 
-// prettier-ignore
-import { ChapterRow, FracState, InspectCheck, InspectEvent, InspectStep, KnowledgeLang, LangCount, NovelError, NovelField, NovelFilters, NovelFormValue, NovelInput, NovelLang, NovelPatch, NovelProgress, NovelSummary, NovelTotals, ParagraphRow, ReaderFont, ReaderPaper, ReaderPrefs, TagCheck, TagCount, TargetLang } from './novel.models';
+import { FracState, InspectCheck, LangCount, NovelField, NovelFilters } from './novel.models';
+import { NovelFormValue, NovelProgress, NovelTotals, ReaderFont } from './novel.models';
+import { ReaderPaper, ReaderPrefs, TagCheck, TagCount } from './novel.models';
 
 export const MAX_TAGS = 12;
 
@@ -107,15 +111,6 @@ export function withoutTag(tags: string[], tag: string): string[] {
     }
   }
   return out;
-}
-
-export function displayName(novel: Pick<NovelSummary, 'name' | 'title'>): string {
-  const name = novel.name.trim();
-  return name ? name : novel.title;
-}
-
-export function hasCustomName(novel: Pick<NovelSummary, 'name' | 'title'>): boolean {
-  return displayName(novel) !== novel.title;
 }
 
 export function compareNewestFirst(a: NovelSummary, b: NovelSummary): number {
@@ -221,25 +216,6 @@ export function filterNovels(
     }
   }
   return out;
-}
-
-function countOf<K extends string>(counts: Partial<Record<K, number>>, key?: K): number {
-  if (key !== undefined) {
-    return counts[key] ?? 0;
-  }
-  let best = 0;
-  for (const value of Object.values<number | undefined>(counts)) {
-    best = Math.max(best, value ?? 0);
-  }
-  return best;
-}
-
-export function translatedOf(novel: NovelSummary, target?: TargetLang): number {
-  return countOf(novel.translated, target);
-}
-
-export function analyzedOf(novel: NovelSummary, lang?: KnowledgeLang): number {
-  return countOf(novel.analyzed, lang);
 }
 
 export function novelProgress(novel: NovelSummary): NovelProgress {
@@ -366,10 +342,6 @@ export function normalizeParagraphText(text: string): string {
   return text.trim().replace(/\s*[\r\n]+\s*/g, ' ');
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 function pickEnum<T extends string>(value: unknown, allowed: T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
@@ -402,21 +374,6 @@ export function sanitizePrefs(stored: unknown): ReaderPrefs {
 export function readerPageStyle(prefs: ReaderPrefs): string {
   const vars = [`--rd-fs:${prefs.size}px`, `--rd-lh:${prefs.lh}`, `--rd-w:${prefs.width}px`];
   return vars.join(';');
-}
-
-function isNovelError(value: unknown): value is NovelError {
-  if (!isRecord(value)) {
-    return false;
-  }
-  return typeof value['code'] === 'string' && typeof value['detail'] === 'string';
-}
-
-export function toNovelError(error: unknown): NovelError {
-  const payload = error instanceof DesktopIpcError ? error.cause : error;
-  if (isNovelError(payload)) {
-    return payload;
-  }
-  return { code: 'unknown', detail: String(payload) };
 }
 
 export function applyInspectEvent(checks: InspectCheck[], event: InspectEvent): InspectCheck[] {
@@ -466,25 +423,4 @@ export function exportFileName(novel: NovelSummary): string {
     .trim();
   const stem = cleaned.replace(/[. ]+$/, '');
   return `${stem || EXPORT_FILE_FALLBACK}${EXPORT_FILE_EXTENSION}`;
-}
-
-export function formatCount(value: number): string {
-  return Number(value).toLocaleString('en-US');
-}
-
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-export function formatStamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-export function formatMonthDay(iso: string): string {
-  return formatStamp(iso).slice(5, 10);
 }

@@ -8,8 +8,12 @@ import { nameWords } from '@shared/utils/monogram';
 import { CollectionFilter } from './library.models';
 import { durationText, hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
 import { LibrarySound } from './library.sounds.models';
-// prettier-ignore
-import { CloudVoice, LibraryVoice, VOICE_ENGINE_KINDS, VOICE_GENDERS, VOICE_LANGUAGES, VOICE_SOURCES, VoiceEngine, VoiceEngineGroup, VoiceEngineKind, VoiceGender, VoiceInput, VoicePreset, VoicePresetFilter, VoiceReference, VoiceReferenceFile, VoiceReferenceMode, VoiceSource } from './library.voices.models';
+import { CloudVoice, LibraryVoice, VOICE_ENGINE_KINDS } from './library.voices.models';
+import { VOICE_GENDERS, VOICE_LANGUAGES, VOICE_SOURCES } from './library.voices.models';
+import { VoiceEngine, VoiceEngineGroup, VoiceEngineKind } from './library.voices.models';
+import { VoiceGender, VoiceInput, VoicePreset, VoicePresetFilter } from './library.voices.models';
+import { VoiceReference, VoiceReferenceFile, VoiceReferenceMode } from './library.voices.models';
+import { VoiceSource } from './library.voices.models';
 import { VoiceRecording } from './library.voices.recorder';
 
 export interface VoiceFilters {

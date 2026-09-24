@@ -3,8 +3,8 @@ import { TabsService } from '@layout/tabs.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-// prettier-ignore
-import { KindCounts, LibraryCollection, LibraryError, LibraryKind, LibrarySummary, LibraryTag, TaxonomySelection } from './library.models';
+import { KindCounts, LibraryCollection, LibraryError, LibraryKind } from './library.models';
+import { LibrarySummary, LibraryTag, TaxonomySelection } from './library.models';
 import { hasCollectionName, searchTags, sortTags, toLibraryError } from './library.rules';
 
 const EMPTY_COUNTS: KindCounts = { image: 0, sound: 0, video: 0, prompt: 0, voice: 0 };

@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, Injectable, input, Provider, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
+import { Injectable, input, Provider, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { SetupCard } from '@features/setup/components/setup-card.component';
@@ -9,15 +9,14 @@ import { LoadRequest, LoadState } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
 import { SplashPage } from '@pages/splash/splash.page';
 import { SplashTools } from '@pages/splash/splash-tools.component';
-// prettier-ignore
 import { AppInfo, CurrentWorkspace, RecentWorkspace } from '@services/models/workspace.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 
 import { APP_INFO, RECENT_WORKSPACES } from './mocks';
-// prettier-ignore
-import { SetupFailure, SetupSimulation, StepsScenario, StepsSimulation, TICK_MS } from './splash.simulation';
+import { SetupFailure, SetupSimulation, StepsScenario, StepsSimulation } from './splash.simulation';
+import { TICK_MS } from './splash.simulation';
 
 const PICKED_FOLDER = 'D:\\Dreamy\\Tieu Thuyet Moi';
 const AUTO_CONTINUE_TICKS = 5;

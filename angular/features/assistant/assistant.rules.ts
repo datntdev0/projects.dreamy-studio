@@ -1,10 +1,10 @@
-import { NovelSummary } from '@features/novel/novel.models';
-import { displayName, formatMonthDay, formatStamp } from '@features/novel/novel.rules';
 import { ProjectSummary } from '@features/project/project.models';
+import { displayName, NovelSummary } from '@services/models/novel.models';
+import { formatMonthDay, formatStamp } from '@shared/utils/format';
 import { marked } from 'marked';
 
-// prettier-ignore
-import { AssistantChangeTarget, AssistantScope, AssistantScopeFilter, AssistantScopeTarget, AssistantSessionSummary } from './assistant.models';
+import { AssistantChangeTarget, AssistantScope, AssistantScopeFilter } from './assistant.models';
+import { AssistantScopeTarget, AssistantSessionSummary } from './assistant.models';
 
 export const RECENT_SESSIONS = 3;
 

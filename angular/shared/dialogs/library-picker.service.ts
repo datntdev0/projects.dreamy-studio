@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-// prettier-ignore
-import { LibraryPickerItem, LibraryPickerOptions, LibraryPickerRequest } from './library-picker.models';
+import { LibraryPickerItem, LibraryPickerOptions } from './library-picker.models';
+import { LibraryPickerRequest } from './library-picker.models';
 
 @Injectable({ providedIn: 'root' })
 export class LibraryPickerService {

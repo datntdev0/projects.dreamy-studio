@@ -1,9 +1,12 @@
+import { AnalyzedChapter, ChapterRow, KnowledgeEntity } from '@services/models/novel.models';
+import { KnowledgeFact, KnowledgeItem, KnowledgeLang } from '@services/models/novel.models';
+import { NovelKnowledge, RuleId } from '@services/models/novel.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 
-// prettier-ignore
-import { AnalyzedChapter, AnalyzeRequest, AnalyzeSummary, GraphLink, KnowledgeEntity, KnowledgeFact, KnowledgeIssue, KnowledgeItem, KnowledgeLang, KnowledgeView, KnowledgeVisibility, NovelKnowledge, RuleCount, RuleId } from './novel.knowledge.models';
+import { AnalyzeRequest, AnalyzeSummary, GraphLink } from './novel.knowledge.models';
+import { KnowledgeIssue, KnowledgeView, KnowledgeVisibility } from './novel.knowledge.models';
+import { RuleCount } from './novel.knowledge.models';
 import { BATCH_SIZE, Ontology, PERSONA_PREDICATE } from './novel.knowledge.ontology';
-import { ChapterRow } from './novel.models';
 
 export type Translate = (key: LanguageKey, params?: LanguageParams) => string;
 

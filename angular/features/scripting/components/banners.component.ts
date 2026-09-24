@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { displayName } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
 import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { displayName } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 
 import { ScriptContext } from '../scripting.models';

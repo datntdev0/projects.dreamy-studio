@@ -1,7 +1,8 @@
 import { LanguageKey, Translatable } from '@shared/language/language.models';
 
-// prettier-ignore
-import { SetupErrorCode, SetupEvent, SetupFailure, SetupGroup, SetupGroupId, SetupItem, SetupItemId, SetupItemState, SetupState, SetupStatus, StartupErrorCode, StartupEvent, StartupStepId, StepItem, StepsView } from './setup.models';
+import { SetupErrorCode, SetupEvent, SetupFailure, SetupGroup, SetupGroupId } from './setup.models';
+import { SetupItem, SetupItemId, SetupItemState, SetupState, SetupStatus } from './setup.models';
+import { StartupErrorCode, StartupEvent, StartupStepId, StepItem, StepsView } from './setup.models';
 
 const GROUP_ORDER: SetupGroupId[] = ['runtime', 'toolbox'];
 

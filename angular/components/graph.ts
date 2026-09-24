@@ -1,11 +1,12 @@
 import 'd3-transition';
 
-// prettier-ignore
-import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, Input, input, OnChanges, output, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef } from '@angular/core';
+import { ElementRef, inject, Input, input, OnChanges, output, SimpleChanges } from '@angular/core';
+import { ViewChild } from '@angular/core';
 import { fieldChecked, fieldValue } from '@shared/utils/dom';
 import { D3DragEvent, drag } from 'd3-drag';
-// prettier-ignore
-import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, Simulation, SimulationLinkDatum, SimulationNodeDatum } from 'd3-force';
+import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3-force';
+import { Simulation, SimulationLinkDatum, SimulationNodeDatum } from 'd3-force';
 import { pointer, select } from 'd3-selection';
 import { D3ZoomEvent, zoom, ZoomBehavior, zoomIdentity, ZoomTransform } from 'd3-zoom';
 

@@ -1,12 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { OnDestroy } from '@angular/core';
+import { ChapterMatch, NovelLang, SearchHit } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
-// prettier-ignore
-import { ChapterMatch, NovelLang, ReaderLang, SearchFilter, SearchHit, SearchSnippet, SearchState, VersionMatch } from '../novel.models';
+import { ReaderLang, SearchFilter, SearchSnippet, SearchState } from '../novel.models';
+import { VersionMatch } from '../novel.models';
 import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { MAX_SEARCH_HITS, searchSnippet, totalMatches } from '../novel.search.rules';
 import { NovelSearchService } from '../novel.search.service';

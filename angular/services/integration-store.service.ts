@@ -1,8 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-// prettier-ignore
-import { BackendCloudAccount, BrowserInstallProgress, BrowserSessionView, CloudCacheStatus, CloudCheckResult, LlmCapability, LlmFeatureSettings, LlmInstall, LlmInstallProgress, LlmProbe, LlmUsage, LlmView } from './models/integration.models';
+import { BackendCloudAccount, BrowserInstallProgress } from './models/integration.models';
+import { BrowserSessionView, CloudCacheStatus } from './models/integration.models';
+import { CloudCheckResult, LlmCapability, LlmFeatureSettings } from './models/integration.models';
+import { LlmInstall, LlmInstallProgress, LlmProbe, LlmUsage } from './models/integration.models';
+import { LlmView } from './models/integration.models';
 
 @Injectable({ providedIn: 'root' })
 export class IntegrationStoreService {

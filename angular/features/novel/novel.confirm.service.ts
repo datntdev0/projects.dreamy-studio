@@ -1,13 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { TabsService } from '@layout/tabs.service';
+import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { DialogItem } from '@shared/dialogs/dialog.models';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { formatCount } from '@shared/utils/format';
 
 import { NovelChaptersService } from './novel.chapters.service';
-import { NovelSummary } from './novel.models';
-import { displayName, formatCount, toNovelError } from './novel.rules';
+import { NovelKnowledgeService } from './novel.knowledge.service';
 import { NovelService } from './novel.service';
 
 @Injectable({ providedIn: 'root' })
@@ -18,6 +19,7 @@ export class NovelConfirmService {
   private readonly tabs = inject(TabsService);
   private readonly novels = inject(NovelService);
   private readonly reader = inject(NovelChaptersService);
+  private readonly knowledge = inject(NovelKnowledgeService);
 
   deleteNovels(ids: number[]): Promise<boolean> {
     const known = this.novels.byId();
@@ -83,6 +85,21 @@ export class NovelConfirmService {
       confirmLabel: this.languageService.translate('novel.chapters.delete.submit'),
       confirmIcon: 'trash',
       onConfirm: this.removeChapter.bind(this, novelId, row.id, row.title),
+    });
+  }
+
+  deleteKnowledge(novelId: number, ids: string[], name: string): Promise<boolean> {
+    return this.dialogs.ask({
+      title: this.languageService.translate('novel.knowledge.remove.title'),
+      eyebrow: this.languageService.translate('novel.knowledge.edit.eyebrow'),
+      message: this.languageService.translate('novel.knowledge.remove.message', { name }),
+      warning: this.languageService.translate('novel.knowledge.remove.warning'),
+      confirmLabel: this.languageService.translate('novel.knowledge.remove.confirm'),
+      confirmIcon: 'trash',
+      cancelLabel: this.languageService.translate('common.cancel'),
+      closeLabel: this.languageService.translate('novel.dialog.close'),
+      tone: 'danger',
+      onConfirm: this.knowledge.remove.bind(this.knowledge, novelId, ids),
     });
   }
 

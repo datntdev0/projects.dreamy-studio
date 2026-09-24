@@ -1,6 +1,6 @@
 import { Audiobook, AudioEnv, MetaState } from '@features/audiobook/audiobook.models';
-// prettier-ignore
-import { emptyBook, emptyUnitAudio, estimateDuration, voicedBlocks, voicingOf } from '@features/audiobook/audiobook.rules';
+import { emptyBook, emptyUnitAudio, estimateDuration } from '@features/audiobook/audiobook.rules';
+import { voicedBlocks, voicingOf } from '@features/audiobook/audiobook.rules';
 import { LibraryVoice } from '@features/library/library.voices.models';
 import { castFor } from '@features/scripting/scripting.context';
 import { Script, ScriptBlock, ScriptUnit } from '@features/scripting/scripting.models';

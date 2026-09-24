@@ -1,6 +1,5 @@
-import { WireKnowledge } from '@features/novel/novel.knowledge.models';
-import { NovelSummary } from '@features/novel/novel.models';
 import { ProjectSummary } from '@features/project/project.models';
+import { NovelSummary, WireKnowledge } from '@services/models/novel.models';
 import type { Decorator } from '@storybook/angular-vite';
 
 import { artStyleHandlers } from '../features/artstyle.mocks';
@@ -10,8 +9,8 @@ import { CanvasVariant } from './canvas.fixtures';
 import { canvasHandlers } from './canvas.mocks';
 import { characterHandlers } from './character.mocks';
 import { knowledgeScreenHandlers } from './novel-knowledge.mocks';
-// prettier-ignore
-import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor, projectModuleStatesFor } from './project-management.fixtures';
+import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor } from './project-management.fixtures';
+import { projectModuleStatesFor } from './project-management.fixtures';
 import { IpcHandlers, withScreen } from './screen.mocks';
 import { createScriptingState, scriptingHandlers } from './scripting.mocks';
 import { storyboardHandlers } from './storyboard.mocks';

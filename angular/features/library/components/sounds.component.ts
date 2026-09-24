@@ -1,10 +1,9 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
-// prettier-ignore
-import { Datatable, DatatableCell, DatatableColumn, DatatableRowEvent } from '@components/datatable';
+import { ChangeDetectionStrategy, Component, HostListener, inject, OnDestroy } from '@angular/core';
+import { OnInit, signal } from '@angular/core';
+import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
+import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
-// prettier-ignore
 import { DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';

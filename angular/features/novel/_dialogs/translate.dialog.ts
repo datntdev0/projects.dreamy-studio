@@ -1,23 +1,25 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { ChapterRow, displayName, NovelSummary, TargetLang } from '@services/models/novel.models';
+import { toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
+import { formatCount } from '@shared/utils/format';
 
 import { LlmService } from '../../settings/llm.service';
 import { NovelModeOption } from '../_components/mode-option.component';
 import { AnalyzeProvider, NovelProviderStatus } from '../_components/provider-status.component';
 import { NovelRangeFields } from '../_components/range-fields.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
-import { ChapterRow, NovelSummary, TargetLang } from '../novel.models';
 import { buildFeatureProvider } from '../novel.provider';
-import { displayName, formatCount, langPickerOptions, toNovelError } from '../novel.rules';
+import { langPickerOptions } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { TranslateMode, TranslateSummary } from '../novel.translation.models';
 import { planTranslation, rangeText, targetsOf } from '../novel.translation.rules';

@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
+import { toNovelError, TranslationWarning, WarningKind } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { NovelChaptersService } from '../novel.chapters.service';
-import { toNovelError } from '../novel.rules';
-import { TranslationWarning, WarningFilter, WarningKind } from '../novel.translation.models';
-// prettier-ignore
-import { filterWarnings, WARNING_FILTER_KEYS, WARNING_FILTERS, WARNING_KIND_BADGES, WARNING_KIND_KEYS, warningReason } from '../novel.translation.rules';
+import { WarningFilter } from '../novel.translation.models';
+import { filterWarnings, WARNING_FILTER_KEYS, WARNING_FILTERS } from '../novel.translation.rules';
+import { WARNING_KIND_BADGES, WARNING_KIND_KEYS, warningReason } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 @Component({

@@ -1,5 +1,5 @@
-// prettier-ignore
-import { Character, CharacterBook, CharacterOutfit, CharacterRole, SheetVersion } from '@features/character/character.models';
+import { Character, CharacterBook, CharacterOutfit } from '@features/character/character.models';
+import { CharacterRole, SheetVersion } from '@features/character/character.models';
 
 import { sheetArt } from './character.art';
 

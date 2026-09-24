@@ -5,8 +5,8 @@ import { PIPELINE_KINDS } from '@features/pipeline/pipeline.rules';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { PipelineRun, PipelineRunLaunch, ProposalResolution, ProposalStatus } from '../assistant.models';
+import { PipelineRun, PipelineRunLaunch, ProposalResolution } from '../assistant.models';
+import { ProposalStatus } from '../assistant.models';
 import { canRun, PIPELINE_MODE_KEYS, runKindOf, STATUS_KEYS } from '../assistant.proposals';
 
 @Component({

@@ -1,7 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { IntegrationStoreService } from '@services/integration-store.service';
-// prettier-ignore
-import { CLOUD_DISCONNECTED, CloudAccount, CloudCacheStatus, CloudCheckResult, DEFAULT_CLOUD_ACCOUNTS, keyHintOf, mergeCloudCatalogue } from '@services/models/integration.models';
+import { CLOUD_DISCONNECTED, CloudAccount } from '@services/models/integration.models';
+import { CloudCacheStatus, CloudCheckResult } from '@services/models/integration.models';
+import { DEFAULT_CLOUD_ACCOUNTS, keyHintOf } from '@services/models/integration.models';
+import { mergeCloudCatalogue } from '@services/models/integration.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';

@@ -1,6 +1,6 @@
 import { WritableSignal } from '@angular/core';
-// prettier-ignore
-import { DesktopDragDropEvent, DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
+import { DesktopDragDropEvent, DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
 
 import { LibraryDialogsService } from './library.dialogs.service';
 import { UploadKind } from './library.models';

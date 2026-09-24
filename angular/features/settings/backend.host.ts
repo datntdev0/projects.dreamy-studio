@@ -1,6 +1,6 @@
 import { Signal } from '@angular/core';
-// prettier-ignore
-import { BackendDevice, BackendGpu, BackendServer, TtsModel } from '@services/models/backend.models';
+import { BackendDevice, BackendGpu, BackendServer } from '@services/models/backend.models';
+import { TtsModel } from '@services/models/backend.models';
 
 export abstract class BackendHost {
   abstract readonly server: Signal<BackendServer>;

@@ -4,17 +4,16 @@ import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import { CanvasService } from '@features/canvas/canvas.service';
 import { CHARACTER_KIND } from '@features/character/character.run';
 import { CharacterService } from '@features/character/character.service';
-import { NovelError, NovelSummary } from '@features/novel/novel.models';
-import { displayName, toNovelError } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
-import { PipelineSnapshot, PipelineTask } from '@features/novel/novel.translation.models';
 import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
 import { LayoutService } from '@layout/layout.service';
+import { displayName, NovelError, NovelSummary, toNovelError } from '@services/models/novel.models';
+import { PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
@@ -23,7 +22,7 @@ import { compareNewestFirst, HISTORY_LIMIT, totalsOf } from './pipeline.rules';
 
 @Injectable({ providedIn: 'root' })
 export class PipelineService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly pipelines = inject(PipelineStoreService);
   private readonly novels = inject(NovelService);
   private readonly translation = inject(NovelTranslationService);
   private readonly audiobook = inject(AudiobookService);
@@ -136,7 +135,7 @@ export class PipelineService {
     this.clearing.set(true);
     this.error.set(null);
     try {
-      await this.ipc.invoke<number>('pipeline_history_clear');
+      await this.pipelines.historyClear();
       this.selectedId.set(null);
       await this.load();
     } catch (cause) {
@@ -224,17 +223,11 @@ export class PipelineService {
   }
 
   private fetchNovel(novel: NovelSummary): Promise<PipelineSnapshot[]> {
-    return this.ipc.invoke<PipelineSnapshot[]>('pipeline_history_list', {
-      novelId: novel.id,
-      limit: HISTORY_LIMIT,
-    });
+    return this.pipelines.historyList({ novelId: novel.id, limit: HISTORY_LIMIT });
   }
 
   private fetchProject(project: ProjectSummary): Promise<PipelineSnapshot[]> {
-    return this.ipc.invoke<PipelineSnapshot[]>('pipeline_history_list', {
-      projectId: project.id,
-      limit: HISTORY_LIMIT,
-    });
+    return this.pipelines.historyList({ projectId: project.id, limit: HISTORY_LIMIT });
   }
 
   private buildRunning(): PipelineSnapshot[] {

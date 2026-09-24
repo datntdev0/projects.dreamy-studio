@@ -1,4 +1,4 @@
-import { PipelineSnapshot } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot } from '@services/models/pipeline.models';
 import type { Decorator } from '@storybook/angular-vite';
 
 import { mixedHistory, pipelineHistory } from '../features/pipeline.fixtures';

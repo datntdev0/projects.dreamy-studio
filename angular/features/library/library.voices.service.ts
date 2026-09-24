@@ -13,11 +13,11 @@ import { replaceById, withoutIds } from '@shared/utils/collection';
 import { fileNameOf, libraryErrorKey, toLibraryError } from './library.rules';
 import { LibraryService } from './library.service';
 import { LibrarySoundService } from './library.sounds.service';
-// prettier-ignore
-import { LibraryVoice, VoiceEngine, VoiceInput, VoicePatch, VoiceReferenceFile } from './library.voices.models';
+import { LibraryVoice, VoiceEngine, VoiceInput, VoicePatch } from './library.voices.models';
+import { VoiceReferenceFile } from './library.voices.models';
 import { LibraryVoicePlayer } from './library.voices.player';
-// prettier-ignore
-import { buildVoiceEngines, engineName, engineReady, filterVoices, voiceById } from './library.voices.rules';
+import { buildVoiceEngines, engineName, engineReady, filterVoices } from './library.voices.rules';
+import { voiceById } from './library.voices.rules';
 import { LibraryWorkspaceSync } from './library.workspace-sync';
 
 function requireVoice(voice: LibraryVoice | null | undefined): LibraryVoice {

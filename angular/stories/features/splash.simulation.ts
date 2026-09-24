@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
-// prettier-ignore
-import { SetupErrorCode, SetupItem, SetupState, StepItem, StepsView } from '@features/setup/setup.models';
+import { SetupErrorCode, SetupItem, SetupState, StepItem } from '@features/setup/setup.models';
+import { StepsView } from '@features/setup/setup.models';
 import { receivedBytes } from '@features/setup/setup.rules';
 import { LanguageKey, Translatable } from '@shared/language/language.models';
 

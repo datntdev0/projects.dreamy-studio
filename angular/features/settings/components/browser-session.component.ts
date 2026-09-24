@@ -1,17 +1,16 @@
-// prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { formatBytes } from '@features/library/library.rules';
-// prettier-ignore
-import { BrowserRuntime, BrowserSessionView, CloudServiceKind } from '@services/models/integration.models';
+import { BrowserRuntime, BrowserSessionView } from '@services/models/integration.models';
+import { CloudServiceKind } from '@services/models/integration.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { downloadPercent } from '../backend.rules';
-// prettier-ignore
-import { hasSession, isRuntimeReady, relativeTime, sessionMode, sessionStatusKey, sessionTone } from '../browser-session.rules';
+import { hasSession, isRuntimeReady, relativeTime, sessionMode } from '../browser-session.rules';
+import { sessionStatusKey, sessionTone } from '../browser-session.rules';
 import { BrowserSessionService } from '../browser-session.service';
 
 const SERVICE_KEYS: Record<CloudServiceKind, LanguageKey> = {

@@ -8,8 +8,8 @@ import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectDialogsService } from '../project.dialogs.service';
 import { ProjectLabels } from '../project.labels';
-// prettier-ignore
-import { ProjectStatus, ProjectSummary, ProjectTemplateId, ProjectViewMode } from '../project.models';
+import { ProjectStatus, ProjectSummary, ProjectTemplateId } from '../project.models';
+import { ProjectViewMode } from '../project.models';
 import { ProjectService } from '../project.service';
 import { ProjectThumb } from './thumb.component';
 

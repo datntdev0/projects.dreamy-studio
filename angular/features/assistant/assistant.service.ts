@@ -1,25 +1,19 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { AudiobookService } from '@features/audiobook/audiobook.service';
-import { PipelineService } from '@features/pipeline/pipeline.service';
 import { ProjectService } from '@features/project/project.service';
-import { ScriptingService } from '@features/scripting/scripting.service';
-import { LayoutService } from '@layout/layout.service';
 import { TabsService } from '@layout/tabs.service';
-import { displayName, KnowledgeLang, TargetLang } from '@services/models/novel.models';
+import { displayName } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
-import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { AssistantChange, AssistantEvent, AssistantScope } from './assistant.models';
-import { AssistantSession, AssistantSessionSummary, AssistantView } from './assistant.models';
-import { PipelineRun, ProposalResolution, ScriptDraft } from './assistant.models';
-import { overwritesAudio, runItemIds } from './assistant.proposals';
-import { compareRecentFirst, isProjectChange, NOVEL_SCOPES, novelScope } from './assistant.rules';
+import { AssistantEvent, AssistantScope } from './assistant.models';
+import { AssistantSession, AssistantSessionSummary } from './assistant.models';
+import { AssistantView } from './assistant.models';
+import { compareRecentFirst, NOVEL_SCOPES, novelScope } from './assistant.rules';
 import { projectScope, RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';
 
 const SCOPE_ICONS: Record<AssistantScope['kind'], string> = {
@@ -27,32 +21,6 @@ const SCOPE_ICONS: Record<AssistantScope['kind'], string> = {
   novel: 'book',
   project: 'folder',
 };
-
-function resolveToastKey(resolution: ProposalResolution): LanguageKey {
-  if (resolution.status === 'rejected') {
-    return 'assistant.toast.rejected';
-  }
-  return resolution.pipelineId === undefined
-    ? 'assistant.toast.applied'
-    : 'assistant.toast.pipelineStarted';
-}
-
-function resolveErrorKey(code: string, scriptDraft: boolean): LanguageKey {
-  if (code !== 'conflict') {
-    return 'assistant.error.resolve';
-  }
-  return scriptDraft ? 'assistant.error.draftConflict' : 'assistant.error.conflict';
-}
-
-function draftOf(session: AssistantSession, resolution: ProposalResolution): ScriptDraft | null {
-  const message = session.messages.find((item) => item.id === resolution.messageId);
-  for (const attachment of message?.attachments ?? []) {
-    if (attachment.kind === 'script_draft' && resolution.itemIds.includes(attachment.id)) {
-      return attachment;
-    }
-  }
-  return null;
-}
 
 function summaryOf(session: AssistantSession): AssistantSessionSummary {
   return {
@@ -63,7 +31,6 @@ function summaryOf(session: AssistantSession): AssistantSessionSummary {
     updatedAt: session.updatedAt,
     messageCount: session.messageCount,
     preview: session.preview,
-    editGranted: session.editGranted,
   };
 }
 
@@ -75,16 +42,9 @@ export class AssistantService {
   private readonly toasts = inject(ToastService);
   private readonly novels = inject(NovelContextService);
   private readonly projects = inject(ProjectService);
-  private readonly knowledge = inject(NovelContextService).knowledge;
-  private readonly translation = inject(NovelContextService).translation;
-  private readonly audiobook = inject(AudiobookService);
-  private readonly scripting = inject(ScriptingService);
-  private readonly pipelines = inject(PipelineService);
   private readonly tabs = inject(TabsService);
-  private readonly layout = inject(LayoutService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<AssistantSessionSummary[]>([]);
-  private readonly launched = new Map<string, number>();
   private epoch = 0;
   private workspacePath: string | null | undefined = undefined;
 
@@ -98,9 +58,6 @@ export class AssistantService {
   readonly pendingText = signal<string | null>(null);
   readonly liveActivities = signal<string[]>([]);
   readonly sendError = signal<string | null>(null);
-  readonly resolving = signal<string | null>(null);
-  readonly launching = signal<string | null>(null);
-  readonly permitting = signal(false);
   readonly draft = signal('');
   readonly draftScope = signal<AssistantScope>(WORKSPACE_SCOPE);
   readonly sessions = computed(this.buildSessions.bind(this));
@@ -205,97 +162,6 @@ export class AssistantService {
     }
   }
 
-  async resolve(resolution: ProposalResolution): Promise<void> {
-    const session = this.active();
-    if (!session || this.resolving() !== null) {
-      return;
-    }
-    const epoch = this.epoch;
-    const draft = draftOf(session, resolution);
-    this.resolving.set(resolution.messageId);
-    try {
-      if (draft !== null && resolution.status === 'applied') {
-        await this.scripting.flush(draft.projectId);
-      }
-      const next = await this.ipc.invoke<AssistantSession>('assistant_proposal_resolve', {
-        sessionId: session.id,
-        ...resolution,
-      });
-      if (epoch === this.epoch && this.active()?.id === next.id) {
-        this.active.set(next);
-        this.upsert(summaryOf(next));
-      }
-      if (resolution.status === 'applied') {
-        void this.reloadReview(next, resolution.messageId).catch(this.ignoreReload.bind(this));
-      }
-      this.toasts.show(
-        this.languageService.translate(resolveToastKey(resolution), {
-          count: resolution.itemIds.length,
-        }),
-        resolution.status === 'applied' ? 'success' : 'info',
-      );
-    } catch (cause) {
-      if (epoch === this.epoch) {
-        this.showResolveError(cause, draft !== null);
-      }
-    } finally {
-      if (epoch === this.epoch) {
-        this.resolving.set(null);
-      }
-    }
-  }
-
-  async runPipelineRun(messageId: string, run: PipelineRun): Promise<void> {
-    if (run.status !== 'pending' || this.launching() !== null || this.resolving() !== null) {
-      return;
-    }
-    const key = `${messageId}:${run.id}`;
-    this.launching.set(messageId);
-    try {
-      const pipelineId = this.launched.get(key) ?? (await this.startRun(key, run));
-      if (pipelineId !== null) {
-        await this.resolve({
-          messageId,
-          itemIds: [run.id],
-          status: 'applied',
-          pipelineId,
-        });
-      }
-    } finally {
-      this.launching.set(null);
-    }
-  }
-
-  openPipeline(pipelineId: number): void {
-    this.tabs.openPipelines();
-    this.pipelines.select(pipelineId);
-  }
-
-  async setEdit(granted: boolean): Promise<void> {
-    const session = this.active();
-    if (!session || this.permitting() || session.editGranted === granted) {
-      return;
-    }
-    if (granted) {
-      await this.dialogs.ask({
-        title: this.languageService.translate('assistant.edit.confirm.title'),
-        eyebrow: this.languageService.translate('assistant.cap'),
-        closeLabel: this.languageService.translate('assistant.dialog.close'),
-        items: [{ name: session.title, meta: this.scopeLabel(session.scope), icon: 'pen' }],
-        warning: this.languageService.translate('assistant.edit.confirm.warn'),
-        confirmLabel: this.languageService.translate('assistant.edit.confirm.ok'),
-        confirmIcon: 'pen',
-        onConfirm: this.permit.bind(this, session.id, true),
-      });
-      return;
-    }
-    try {
-      await this.permit(session.id, false);
-    } catch (cause) {
-      this.toasts.show(cause instanceof Error ? cause.message : String(cause), 'danger');
-    }
-  }
-
   async send(text: string): Promise<boolean> {
     const body = text.trim();
     if (body === '' || this.sending()) {
@@ -393,172 +259,13 @@ export class AssistantService {
     this.pendingText.set(null);
     this.liveActivities.set([]);
     this.sendError.set(null);
-    this.resolving.set(null);
-    this.launching.set(null);
-    this.launched.clear();
-    this.permitting.set(false);
     this.draft.set('');
     this.draftScope.set(WORKSPACE_SCOPE);
     this.view.set('start');
   }
 
   private onEvent(event: AssistantEvent): void {
-    if (event.kind === 'activity') {
-      this.liveActivities.update(this.withLabel.bind(this, event.label));
-    } else {
-      void this.refresh(event);
-    }
-  }
-
-  private async refresh(change: AssistantChange): Promise<void> {
-    if (isProjectChange(change.target)) {
-      await this.refreshProject(change);
-    } else if (change.novelId !== null) {
-      await this.refreshNovel(change, change.novelId);
-    }
-  }
-
-  private async refreshProject(change: AssistantChange): Promise<void> {
-    const projectId = change.projectId;
-    if (projectId === null) {
-      return;
-    }
-    if (change.target === 'script') {
-      await this.reloadScript(projectId);
-    } else if (change.target === 'project') {
-      await this.projects.load();
-    } else {
-      await this.reloadAudiobook(projectId, change.chapterId);
-    }
-  }
-
-  private async reloadScript(projectId: number): Promise<void> {
-    if (this.scripting.isLoaded(projectId)) {
-      await this.scripting.load(projectId);
-    }
-  }
-
-  private async reloadAudiobook(projectId: number, unitId: string | null): Promise<void> {
-    if (!this.audiobook.isLoaded(projectId)) {
-      return;
-    }
-    if (unitId === null) {
-      await this.audiobook.load(projectId);
-    } else {
-      await this.audiobook.reloadUnit(projectId, unitId);
-    }
-  }
-
-  private async refreshNovel(change: AssistantChange, novelId: number): Promise<void> {
-    if (change.target === 'novel') {
-      await this.novels.load();
-    } else if (change.target === 'chapter') {
-      await this.novels.loadChapters(novelId);
-      if (change.chapterId !== null) {
-        this.novels.notifyChapterChanged(novelId, change.chapterId);
-      }
-    } else if (change.target === 'translation') {
-      if (change.translationTarget !== null) {
-        await this.translation.load(novelId, change.translationTarget as TargetLang);
-      }
-    } else if (change.lang !== null) {
-      await this.knowledge.load(novelId, change.lang as KnowledgeLang);
-    }
-  }
-
-  private async startRun(key: string, run: PipelineRun): Promise<number | null> {
-    const epoch = this.epoch;
-    try {
-      const pipelineId = await this.launchRun(run);
-      if (pipelineId === null) {
-        this.showPipelineFailure('assistant.error.pipelineEmpty', run.title);
-      } else if (epoch === this.epoch) {
-        this.launched.set(key, pipelineId);
-      }
-      return pipelineId;
-    } catch (cause) {
-      this.showPipelineFailure('assistant.error.pipelineStart', toNovelError(cause).detail);
-      return null;
-    }
-  }
-
-  private launchRun(run: PipelineRun): Promise<number | null> {
-    const { novelId, projectId } = run.owner;
-    const ids = runItemIds(run);
-    if (run.job === 'synthesis' && projectId !== null) {
-      return this.audiobook.startGeneration(projectId, ids, overwritesAudio(run));
-    }
-    if (run.job === 'analysis' && novelId !== null) {
-      return this.translation.startAnalysis(novelId, run.target ?? 'src', ids);
-    }
-    if (run.job === 'translation' && novelId !== null && run.target !== null) {
-      return this.translation.translate(novelId, ids, run.target as TargetLang);
-    }
-    return Promise.resolve(null);
-  }
-
-  private showPipelineFailure(key: LanguageKey, detail: string): void {
-    this.toasts.show(this.languageService.translate(key, { detail }), 'danger');
-  }
-
-  private showResolveError(cause: unknown, scriptDraft: boolean): void {
-    const error = toNovelError(cause);
-    this.toasts.show(
-      this.languageService.translate(resolveErrorKey(error.code, scriptDraft), {
-        detail: error.detail,
-      }),
-      'danger',
-    );
-  }
-
-  private ignoreReload(): void {
-    return;
-  }
-
-  private async reloadReview(session: AssistantSession, messageId: string): Promise<void> {
-    const message = session.messages.find((item) => item.id === messageId);
-    const review = message?.attachments?.find((item) => item.kind === 'translation_review');
-    if (review?.kind === 'translation_review' && session.scope.novelId !== null) {
-      await this.translation.load(session.scope.novelId, review.target as TargetLang);
-    }
-    const changes = message?.attachments?.find((item) => item.kind === 'knowledge_changes');
-    if (changes?.kind === 'knowledge_changes' && changes.status === 'applied') {
-      const novelId = changes.novelId ?? session.scope.novelId;
-      if (novelId !== null && changes.lang !== undefined) {
-        await this.knowledge.load(novelId, changes.lang as KnowledgeLang);
-      }
-    }
-    const draft = message?.attachments?.find((item) => item.kind === 'script_draft');
-    if (draft?.kind === 'script_draft' && draft.status === 'applied') {
-      await this.reloadScript(draft.projectId);
-    }
-  }
-
-  private async permit(id: string, granted: boolean): Promise<void> {
-    const epoch = this.epoch;
-    this.permitting.set(true);
-    try {
-      const next = await this.ipc.invoke<AssistantSession>('assistant_session_permit', {
-        id,
-        editGranted: granted,
-      });
-      if (epoch === this.epoch) {
-        if (this.active()?.id === next.id) {
-          this.active.set(next);
-        }
-        this.upsert(summaryOf(next));
-      }
-    } catch (cause) {
-      throw new Error(
-        this.languageService.translate('assistant.error.permit', {
-          detail: toNovelError(cause).detail,
-        }),
-      );
-    } finally {
-      if (epoch === this.epoch) {
-        this.permitting.set(false);
-      }
-    }
+    this.liveActivities.update(this.withLabel.bind(this, event.label));
   }
 
   private withLabel(label: string, labels: string[]): string[] {

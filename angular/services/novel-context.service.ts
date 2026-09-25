@@ -11,11 +11,6 @@ import { NovelStoreService } from './novel-store.service';
 import { PipelineStoreService } from './pipeline-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
-export interface ChapterChange {
-  novelId: number;
-  chapterId: string;
-}
-
 function coverKey(novel: NovelSummary): string {
   return `${novel.id}:${novel.updatedAt}`;
 }
@@ -74,7 +69,6 @@ export class NovelContextService {
   private readonly selectedNovelId = signal<number | null>(null);
   private readonly covers = signal<Record<number, CoverEntry>>({});
   private readonly chapterCache = signal<Record<number, ChapterRow[]>>({});
-  private readonly lastChapterChange = signal<ChapterChange | null>(null);
   private readonly pendingCovers = new Set<string>();
   private readonly done = signal(false);
   private readonly busy = signal(false);
@@ -85,7 +79,6 @@ export class NovelContextService {
   readonly loaded = this.done.asReadonly();
   readonly loading = this.busy.asReadonly();
   readonly error = this.failure.asReadonly();
-  readonly chapterChange = this.lastChapterChange.asReadonly();
   readonly byId = computed(this.buildIndex.bind(this));
   readonly selectedId = computed(this.buildSelectedId.bind(this));
   readonly totals = computed(this.buildTotals.bind(this));
@@ -205,10 +198,6 @@ export class NovelContextService {
     return rows;
   }
 
-  notifyChapterChanged(novelId: number, chapterId: string): void {
-    this.lastChapterChange.set({ novelId, chapterId });
-  }
-
   applyChapterUpdate(row: ChapterRow): void {
     const rows = this.chaptersOf(row.novelId);
     const next = replaceChapter(rows, row);
@@ -259,7 +248,6 @@ export class NovelContextService {
     this.selectedNovelId.set(null);
     this.covers.set({});
     this.chapterCache.set({});
-    this.lastChapterChange.set(null);
     this.pendingCovers.clear();
     this.done.set(false);
     this.busy.set(false);

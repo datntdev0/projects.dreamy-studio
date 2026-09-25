@@ -23,26 +23,6 @@
       {{ 'assistant.composer.hint' | t }}
     </span>
     <span class="spacer"></span>
-    @if (assistant.active()) {
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost asst-edit flex-none gap-xs px-sm fs-sm"
-        [attr.aria-pressed]="editOn()"
-        [disabled]="assistant.permitting()"
-        [attr.title]="(editOn() ? 'assistant.edit.on' : 'assistant.edit.off') | t"
-        data-testid="assistant-composer-edit"
-        (click)="toggleEdit()"
-      >
-        <ds-icon
-          [name]="editOn() ? 'pen' : 'lock'"
-          [size]="14"
-          data-testid="assistant-composer-edit-icon"
-        />
-        <span data-testid="assistant-composer-edit-label">
-          {{ (editOn() ? 'assistant.edit.on' : 'assistant.edit.off') | t }}
-        </span>
-      </button>
-    }
     <ds-button
       variant="primary"
       size="small"

@@ -1,6 +1,6 @@
 import type { Meta } from '@storybook/angular-vite';
 
-import { click, waitFor } from '../screens/novel-screen.helpers';
+import { waitFor } from '../screens/novel-screen.helpers';
 import { AssistantPanelStory, AssistantStory, openSession, openStart } from './assistant.host';
 import { panel, send } from './assistant.host';
 
@@ -33,9 +33,3 @@ export const SendFailed: AssistantStory = panel(
     await waitFor(root, '[data-testid="assistant-chat-error"]');
   },
 );
-
-export const ReviewConflict: AssistantStory = panel({ resolveConflict: true }, async (root) => {
-  await openSession(root, 's-review');
-  await click(root, '[data-testid="assistant-review-finding-apply"]');
-  await waitFor(root, '[data-testid="toast-item"]');
-});

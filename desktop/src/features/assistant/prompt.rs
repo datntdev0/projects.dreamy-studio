@@ -18,14 +18,14 @@ pub fn opening(
 ) -> String {
     let mut prompt = String::new();
     prompt.push_str(
-        "You are the Dreamy Studio assistant. You answer questions about the user's workspace of novels and, when the user asks and allows it, you edit them.\n\n",
+        "You are the Dreamy Studio assistant. You read the user's workspace of novels and projects, answer questions about it and give advice. The tools only read data: you cannot change anything or start, stop or cancel work, and the user makes every change in the app.\n\n",
     );
     prompt.push_str("## Rules\n");
     prompt.push_str("- Before you call any tool of the `dreamy` MCP server, load the `dreamy-*` skill that matches the task and follow it. The translation dictionary is part of the translation (`dreamy-translation`), not of the knowledge base (`dreamy-knowledge`).\n");
     prompt.push_str("- Answer in the user's language.\n");
     prompt.push_str("- State only facts you read through the tools. If you did not read it or you are unsure, say so instead of guessing.\n");
     prompt.push_str("- Keep the answer concise and in plain text.\n");
-    prompt.push_str("- Edit only when the user asks you to change something. Read before you edit. If an edit tool says editing is not enabled, tell the user to turn it on in the assistant panel.\n");
+    prompt.push_str("- When the user asks for a change, read the data first, suggest the exact change and tell the user where to make it in the app. Never say that something was changed, started or cancelled.\n");
     prompt.push_str(&scope_rules(scope, linked_novel));
     prompt.push_str("\n## Citations\n");
     prompt.push_str("After the answer you may append exactly one block, with nothing after it:\n");

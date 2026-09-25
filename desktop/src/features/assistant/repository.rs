@@ -12,7 +12,7 @@ use rusqlite::params;
 use serde::de::DeserializeOwned;
 
 const SESSION_COLUMNS: &str = "id, title, scope_kind, novel_id, project_id, message_count, \
-     preview, created_at, updated_at, edit_granted";
+     preview, created_at, updated_at";
 
 pub struct AssistantRepository<'a> {
     conn: &'a Connection,
@@ -28,8 +28,8 @@ impl<'a> AssistantRepository<'a> {
         self.conn.execute(
             "INSERT INTO ws_assistant_sessions \
              (id, title, scope_kind, novel_id, project_id, provider, cli_session, message_count, \
-              preview, created_at, updated_at, edit_granted) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+              preview, created_at, updated_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 summary.id,
                 summary.title,
@@ -41,8 +41,7 @@ impl<'a> AssistantRepository<'a> {
                 summary.message_count,
                 summary.preview,
                 summary.created_at,
-                summary.updated_at,
-                summary.edit_granted
+                summary.updated_at
             ],
         )?;
         Ok(())
@@ -53,8 +52,7 @@ impl<'a> AssistantRepository<'a> {
         self.conn.execute(
             "UPDATE ws_assistant_sessions \
              SET title = ?2, scope_kind = ?3, novel_id = ?4, project_id = ?5, provider = ?6, \
-                 cli_session = ?7, message_count = ?8, preview = ?9, updated_at = ?10, \
-                 edit_granted = ?11 \
+                 cli_session = ?7, message_count = ?8, preview = ?9, updated_at = ?10 \
              WHERE id = ?1",
             params![
                 summary.id,
@@ -66,8 +64,7 @@ impl<'a> AssistantRepository<'a> {
                 record.cli_session,
                 summary.message_count,
                 summary.preview,
-                summary.updated_at,
-                summary.edit_granted
+                summary.updated_at
             ],
         )?;
         Ok(())
@@ -93,8 +90,8 @@ impl<'a> AssistantRepository<'a> {
                 |row| {
                     Ok(SessionRecord {
                         summary: row_to_summary(row)?,
-                        provider: row.get(10)?,
-                        cli_session: row.get(11)?,
+                        provider: row.get(9)?,
+                        cli_session: row.get(10)?,
                     })
                 },
             )
@@ -103,7 +100,7 @@ impl<'a> AssistantRepository<'a> {
 
     pub fn messages(&self, id: &str) -> rusqlite::Result<Vec<AssistantMessage>> {
         let mut statement = self.conn.prepare(
-            "SELECT id, role, text, created_at, activities, citations, attachments \
+            "SELECT id, role, text, created_at, activities, citations \
              FROM ws_assistant_messages WHERE session_id = ?1 ORDER BY seq",
         )?;
         let rows = statement.query_map(params![id], row_to_message)?;
@@ -118,8 +115,8 @@ impl<'a> AssistantRepository<'a> {
         )?;
         self.conn.execute(
             "INSERT INTO ws_assistant_messages \
-             (id, session_id, seq, role, text, activities, citations, attachments, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+             (id, session_id, seq, role, text, activities, citations, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 message.id,
                 session_id,
@@ -128,37 +125,10 @@ impl<'a> AssistantRepository<'a> {
                 message.text,
                 to_json(&message.activities),
                 to_json(&message.citations),
-                to_json(&message.attachments),
                 message.created_at
             ],
         )?;
         Ok(seq)
-    }
-
-    pub fn find_message(
-        &self,
-        session_id: &str,
-        message_id: &str,
-    ) -> rusqlite::Result<Option<AssistantMessage>> {
-        self.conn
-            .query_row(
-                "SELECT id, role, text, created_at, activities, citations, attachments                  FROM ws_assistant_messages WHERE session_id = ?1 AND id = ?2",
-                params![session_id, message_id],
-                row_to_message,
-            )
-            .optional()
-    }
-
-    pub fn update_attachments(
-        &self,
-        message_id: &str,
-        attachments: &[serde_json::Value],
-    ) -> rusqlite::Result<()> {
-        self.conn.execute(
-            "UPDATE ws_assistant_messages SET attachments = ?2 WHERE id = ?1",
-            params![message_id, to_json(attachments)],
-        )?;
-        Ok(())
     }
 
     pub fn remove_message(&self, id: &str) -> rusqlite::Result<()> {
@@ -198,7 +168,6 @@ fn row_to_summary(row: &Row<'_>) -> rusqlite::Result<AssistantSessionSummary> {
         preview: row.get(6)?,
         created_at: row.get(7)?,
         updated_at: row.get(8)?,
-        edit_granted: row.get(9)?,
     })
 }
 
@@ -206,7 +175,6 @@ fn row_to_message(row: &Row<'_>) -> rusqlite::Result<AssistantMessage> {
     let role: String = row.get(1)?;
     let activities: String = row.get(4)?;
     let citations: String = row.get(5)?;
-    let attachments: String = row.get(6)?;
     Ok(AssistantMessage {
         id: row.get(0)?,
         role: Role::parse(&role),
@@ -214,7 +182,6 @@ fn row_to_message(row: &Row<'_>) -> rusqlite::Result<AssistantMessage> {
         created_at: row.get(3)?,
         activities: from_json::<String>(&activities),
         citations: from_json::<AssistantCitation>(&citations),
-        attachments: from_json::<serde_json::Value>(&attachments),
     })
 }
 

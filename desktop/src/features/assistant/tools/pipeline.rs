@@ -9,7 +9,6 @@ use crate::features::assistant::tools::scope::owns_pipeline;
 use crate::features::assistant::tools::scope::owns_snapshot;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::PipelineSnapshot;
-use crate::features::pipeline::models::PipelineStatus;
 use crate::features::pipeline::models::PipelineTask;
 use serde_json::Value;
 use serde_json::json;
@@ -19,38 +18,20 @@ pub const DEFAULT_HISTORY: i64 = 20;
 pub const MAX_HISTORY: i64 = 100;
 
 pub(super) fn definitions() -> Vec<Value> {
-    vec![
-        json!({
-            "name": "read_pipeline",
-            "description": "Check the status of translation, analysis and audio generation runs; use it only when the user asks. Without `pipelineId`, list the latest runs of the current scope, newest first (kind, target, status, progress counts), optionally of one `novelId` or `projectId`. With `pipelineId`, read one run with the status, progress and error of each task.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "pipelineId": { "type": "integer", "description": "Run id; leave out to list the runs." },
-                    "novelId": { "type": "integer", "description": "List only runs of this novel." },
-                    "projectId": { "type": "integer", "description": "List only runs of this project." },
-                    "limit": { "type": "integer", "minimum": 1, "maximum": MAX_HISTORY, "description": "Runs to list, default 20." }
-                },
-                "additionalProperties": false
-            }
-        }),
-        json!({
-            "name": "cancel_pipeline",
-            "description": "Cancel a queued or running run; use it only when the user asks to stop one. `cancelled` is false when the run already finished.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "pipelineId": pipeline_id_property()
-                },
-                "required": ["pipelineId"],
-                "additionalProperties": false
-            }
-        }),
-    ]
-}
-
-fn pipeline_id_property() -> Value {
-    json!({ "type": "integer", "description": "Run id from read_pipeline." })
+    vec![json!({
+        "name": "read_pipeline",
+        "description": "Check the status of translation, analysis and audio generation runs; use it only when the user asks. Without `pipelineId`, list the latest runs of the current scope, newest first (kind, target, status, progress counts), optionally of one `novelId` or `projectId`. With `pipelineId`, read one run with the status, progress and error of each task.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pipelineId": { "type": "integer", "description": "Run id; leave out to list the runs." },
+                "novelId": { "type": "integer", "description": "List only runs of this novel." },
+                "projectId": { "type": "integer", "description": "List only runs of this project." },
+                "limit": { "type": "integer", "minimum": 1, "maximum": MAX_HISTORY, "description": "Runs to list, default 20." }
+            },
+            "additionalProperties": false
+        }
+    })]
 }
 
 pub(super) fn list_pipeline(
@@ -87,22 +68,6 @@ pub(super) fn read_pipeline(
         snapshot.status.as_str()
     );
     Ok(output(snapshot_json(&snapshot, true), label))
-}
-
-pub(super) fn cancel_pipeline(
-    args: &Value,
-    ctx: &ToolContext,
-    sources: &Sources,
-) -> Result<ToolOutput, String> {
-    let snapshot = scoped_snapshot(args, ctx, sources)?;
-    let active = matches!(
-        snapshot.status,
-        PipelineStatus::Queued | PipelineStatus::Running
-    );
-    let cancelled = active && sources.pipelines.cancel(snapshot.id);
-    let label = format!("cancel_pipeline(run {}) → {cancelled}", snapshot.id);
-    let value = json!({ "pipelineId": snapshot.id, "cancelled": cancelled });
-    Ok(output(value, label))
 }
 
 fn scoped_snapshot(

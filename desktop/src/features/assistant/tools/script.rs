@@ -203,36 +203,6 @@ pub(super) fn block_page(
     page_bounds(blocks.len(), from, to)
 }
 
-pub(crate) struct UnitTarget<'a> {
-    pub unit: Option<&'a ScriptUnit>,
-    pub title: String,
-    pub chapter: Option<i64>,
-}
-
-pub(crate) fn unit_target<'a>(
-    script: &'a Script,
-    chapters: &[ProjectChapter],
-    project_id: i64,
-    unit_id: &str,
-) -> Result<UnitTarget<'a>, String> {
-    if let Some(unit) = script.units.iter().find(|unit| unit.id == unit_id) {
-        return Ok(UnitTarget {
-            unit: Some(unit),
-            title: unit_title(unit, chapters),
-            chapter: unit_seq(unit, chapters),
-        });
-    }
-    let chapter = chapters
-        .iter()
-        .find(|chapter| chapter.id == unit_id)
-        .ok_or_else(|| format!("unit {unit_id} not found in project {project_id}"))?;
-    Ok(UnitTarget {
-        unit: None,
-        title: chapter.title.clone(),
-        chapter: Some(chapter.seq),
-    })
-}
-
 pub(super) fn unit_for_chapter<'a>(
     script: Option<&'a Script>,
     chapter_id: &str,
@@ -248,13 +218,6 @@ pub(super) fn unit_title(unit: &ScriptUnit, chapters: &[ProjectChapter]) -> Stri
     match chapter_of(unit, chapters) {
         Some(chapter) => chapter.title.clone(),
         None => unit.title.clone(),
-    }
-}
-
-pub(super) fn unit_seq(unit: &ScriptUnit, chapters: &[ProjectChapter]) -> Option<i64> {
-    match chapter_of(unit, chapters) {
-        Some(chapter) => Some(chapter.seq),
-        None => unit.ch,
     }
 }
 
@@ -403,23 +366,6 @@ fn source_texts(
         .map(|(chapter, _)| chapter)
         .collect();
     source_texts_of(project, sources, &seqs)
-}
-
-pub(super) fn paragraph_counts(
-    project: &ProjectSummary,
-    sources: &Sources,
-    seqs: &BTreeSet<i64>,
-) -> Result<Option<BTreeMap<i64, usize>>, String> {
-    if project.novel_id.is_none() || project.novel_missing {
-        return Ok(None);
-    }
-    let texts = source_texts_of(project, sources, seqs)?;
-    Ok(Some(
-        texts
-            .into_iter()
-            .map(|(seq, paragraphs)| (seq, paragraphs.len()))
-            .collect(),
-    ))
 }
 
 pub(super) fn parse_ref(text: &str) -> Option<(i64, usize)> {

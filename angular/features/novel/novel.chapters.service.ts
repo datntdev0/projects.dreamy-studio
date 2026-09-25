@@ -1,8 +1,8 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { ChapterRow, NovelError, ParagraphRow, TargetLang } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { targetsOf } from '@services/models/novel.models';
-import { ChapterChange, NovelContextService } from '@services/novel-context.service';
+import { NovelContextService } from '@services/novel-context.service';
 import { NovelStoreService } from '@services/novel-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { readStored, writeStored } from '@shared/utils/storage';
@@ -67,7 +67,6 @@ export class NovelChaptersService {
 
   constructor() {
     watchWorkspacePath(this.workspace.current, this.applyWorkspace.bind(this));
-    effect(this.syncChapterChange.bind(this));
   }
 
   screenOf(novelId: number): NovelScreen {
@@ -178,12 +177,6 @@ export class NovelChaptersService {
     const rows = await this.novels.deleteChapter(novelId, chapterId);
     if (this.novelId() === novelId) {
       await this.syncOpenChapter(novelId, rows.length);
-    }
-  }
-
-  async invalidate(novelId: number, chapterId: string): Promise<void> {
-    if (this.novelId() === novelId && this.current()?.id === chapterId) {
-      await this.readParagraphs(novelId, chapterId);
     }
   }
 
@@ -376,17 +369,6 @@ export class NovelChaptersService {
     if (token === this.token) {
       this.paragraphs.set(rows);
     }
-  }
-
-  private syncChapterChange(): void {
-    const change = this.context.chapterChange();
-    if (change) {
-      untracked(this.applyChapterChange.bind(this, change));
-    }
-  }
-
-  private applyChapterChange(change: ChapterChange): void {
-    void this.invalidate(change.novelId, change.chapterId);
   }
 
   private applyWorkspace(): void {

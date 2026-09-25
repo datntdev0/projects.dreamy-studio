@@ -7,7 +7,6 @@ use crate::features::assistant::models::AssistantResult;
 use crate::features::assistant::models::AssistantScope;
 use crate::features::assistant::models::AssistantSession;
 use crate::features::assistant::models::AssistantSessionSummary;
-use crate::features::assistant::models::Decision;
 use crate::features::assistant::server::McpHost;
 use crate::features::assistant::service::AssistantService;
 use crate::features::assistant::sources::ProjectScripts;
@@ -18,7 +17,6 @@ use crate::features::knowledge::service::KnowledgeService;
 use crate::features::library::service::LibraryService;
 use crate::features::novel::models::NovelError;
 use crate::features::novel::service::NovelService;
-use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::usage::QuotaSnapshot;
 use crate::features::project::models::ProjectError;
 use crate::features::project::service::ProjectService;
@@ -50,7 +48,6 @@ impl<R: Runtime> McpHost for AppMcpHost<R> {
         let translation = self.0.state::<TranslationService>();
         let projects = self.0.state::<ProjectService>();
         let library = self.0.state::<LibraryService>();
-        let executor = self.0.state::<PipelineExecutor>();
         let session = self.0.state::<WorkspaceSession>();
         let services = SourceServices {
             novels: &novels,
@@ -58,7 +55,6 @@ impl<R: Runtime> McpHost for AppMcpHost<R> {
             translation: &translation,
             projects: &projects,
             library: &library,
-            executor: &executor,
         };
         open_sources(&services, &session, grant)
     }
@@ -106,10 +102,7 @@ fn build_sources(services: &SourceServices, session: &WorkspaceSession) -> Resul
         scripts: Box::new(ProjectScripts::new(projects.clone())),
         audiobooks: Box::new(AudiobookWorkspace::new(projects.clone())),
         voices: Box::new(library),
-        pipelines: Box::new(WorkspacePipelines::new(
-            PathBuf::from(workspace.path),
-            services.executor.clone(),
-        )),
+        pipelines: Box::new(WorkspacePipelines::new(PathBuf::from(workspace.path))),
         projects: Box::new(projects),
     })
 }
@@ -142,15 +135,6 @@ pub fn create_session(
     workspace.create(scope, &novel_source, &project_source)
 }
 
-pub fn permit_session(
-    service: &AssistantService,
-    session: &WorkspaceSession,
-    id: &str,
-    granted: bool,
-) -> AssistantResult<AssistantSession> {
-    service.open(session)?.permit(id, granted)
-}
-
 pub fn delete_session(
     service: &AssistantService,
     session: &WorkspaceSession,
@@ -170,7 +154,6 @@ pub struct SourceServices<'a> {
     pub translation: &'a TranslationService,
     pub projects: &'a ProjectService,
     pub library: &'a LibraryService,
-    pub executor: &'a PipelineExecutor,
 }
 
 pub fn send_message(
@@ -183,34 +166,6 @@ pub fn send_message(
     let workspace = service.open(session)?;
     let sources = build_sources(services, session).map_err(AssistantError::storage)?;
     workspace.send(input.session_id, input.text, sink, &sources)
-}
-
-pub struct ResolveInput<'a> {
-    pub session_id: &'a str,
-    pub message_id: &'a str,
-    pub item_ids: &'a [String],
-    pub status: &'a str,
-    pub pipeline_id: Option<i64>,
-}
-
-pub fn resolve_proposal(
-    service: &AssistantService,
-    services: &SourceServices,
-    session: &WorkspaceSession,
-    input: ResolveInput,
-) -> AssistantResult<AssistantSession> {
-    let workspace = service.open(session)?;
-    let status = Decision::parse(input.status)
-        .ok_or_else(|| AssistantError::invalid(format!("unknown decision '{}'", input.status)))?;
-    let sources = build_sources(services, session).map_err(AssistantError::storage)?;
-    workspace.resolve(
-        input.session_id,
-        input.message_id,
-        input.item_ids,
-        status,
-        input.pipeline_id,
-        &sources,
-    )
 }
 
 fn novel_failure(error: NovelError) -> AssistantError {
@@ -286,68 +241,18 @@ pub async fn assistant_message_send<R: Runtime>(
         let translation = handle.state::<TranslationService>();
         let projects = handle.state::<ProjectService>();
         let library = handle.state::<LibraryService>();
-        let executor = handle.state::<PipelineExecutor>();
         let services = SourceServices {
             novels,
             knowledge: &knowledge,
             translation: &translation,
             projects: &projects,
             library: &library,
-            executor: &executor,
         };
         let input = SendInput {
             session_id: &session_id,
             text: &text,
         };
         send_message(service, &services, session, input, sink)
-    })
-    .await
-}
-
-#[tauri::command]
-pub async fn assistant_proposal_resolve<R: Runtime>(
-    app: AppHandle<R>,
-    session_id: String,
-    message_id: String,
-    item_ids: Vec<String>,
-    status: String,
-    pipeline_id: Option<i64>,
-) -> AssistantResult<AssistantSession> {
-    let handle = app.clone();
-    run_blocking(app, move |service, novels, session| {
-        let knowledge = handle.state::<KnowledgeService>();
-        let translation = handle.state::<TranslationService>();
-        let projects = handle.state::<ProjectService>();
-        let library = handle.state::<LibraryService>();
-        let executor = handle.state::<PipelineExecutor>();
-        let services = SourceServices {
-            novels,
-            knowledge: &knowledge,
-            translation: &translation,
-            projects: &projects,
-            library: &library,
-            executor: &executor,
-        };
-        let input = ResolveInput {
-            session_id: &session_id,
-            message_id: &message_id,
-            item_ids: &item_ids,
-            status: &status,
-            pipeline_id,
-        };
-        resolve_proposal(service, &services, session, input)
-    })
-    .await
-}
-
-#[tauri::command]
-pub async fn assistant_session_permit<R: Runtime>(
-    app: AppHandle<R>,
-    id: String,
-    edit_granted: bool,
-) -> AssistantResult<AssistantSession> {
-    run_blocking(app, move |service, _, session| {
-        permit_session(service, session, &id, edit_granted)
     })
     .await
 }

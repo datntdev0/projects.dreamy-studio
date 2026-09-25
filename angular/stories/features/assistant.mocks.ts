@@ -1,16 +1,12 @@
-import { AssistantAttachment, AssistantMessage } from '@features/assistant/assistant.models';
-import { AssistantScope, AssistantSession } from '@features/assistant/assistant.models';
-import { AssistantSessionSummary, ProposalDecision } from '@features/assistant/assistant.models';
+import { AssistantMessage, AssistantScope } from '@features/assistant/assistant.models';
+import { AssistantSession, AssistantSessionSummary } from '@features/assistant/assistant.models';
 import { novelScope, projectScope, WORKSPACE_SCOPE } from '@features/assistant/assistant.rules';
 import { NovelSummary } from '@services/models/novel.models';
 import type { Decorator } from '@storybook/angular-vite';
 
 import { knowledgeScreenHandlers } from '../screens/novel-knowledge.mocks';
-import { LANTERN_VI_TITLES } from '../screens/novel-translation.fixtures';
 import { NOVEL_ID } from '../screens/novel-translation.mocks';
 import { IpcHandlers, withScreen } from '../screens/screen.mocks';
-import { knowledgeChanges, pipelineRun, scriptDraft } from './assistant.fixtures';
-import { translationReview } from './assistant.fixtures';
 
 export const SECOND_NOVEL_ID = 2;
 
@@ -21,7 +17,6 @@ const REPLY_DELAY_MS = 900;
 export interface AssistantScenario {
   sessions?: boolean;
   failSend?: boolean;
-  resolveConflict?: boolean;
   replyDelayMs?: number;
   novels?: number;
 }
@@ -38,7 +33,6 @@ interface Turn {
   text: string;
   activities?: string[];
   citations?: AssistantMessage['citations'];
-  attachments?: AssistantAttachment[];
 }
 
 function ago(ms: number): string {
@@ -53,7 +47,6 @@ function message(id: string, turn: Turn, createdAt: string): AssistantMessage {
     createdAt,
     activities: turn.activities ?? [],
     citations: turn.citations ?? [],
-    attachments: structuredClone(turn.attachments ?? []),
   };
 }
 
@@ -78,7 +71,6 @@ function session(
     updatedAt,
     messageCount: messages.length,
     preview: last ? last.text.split('\n')[0] : '',
-    editGranted: false,
     messages,
   };
 }
@@ -104,8 +96,7 @@ const NAMES_TURNS: Turn[] = [
   { role: 'user', text: 'Thêm vào từ điển giúp tôi.' },
   {
     role: 'assistant',
-    text: 'Đã tạo đề xuất gồm 2 mục từ điển và 3 đoạn dịch cần sửa. Bạn xem lại trong thẻ thay đổi và bấm Áp dụng để ghi vào novel.',
-    activities: ['propose_dict(add × 2)', 'propose_passage(ch1 ¶4, ch1 ¶9, ch2 ¶11)'],
+    text: 'Mình chỉ có quyền đọc nên không thể sửa từ điển hay bản dịch. Bạn có thể thêm 2 mục trên trong tab Từ điển, sau đó dịch lại 3 đoạn bị lệch: ch1 ¶4, ch1 ¶9 và ch2 ¶11.',
   },
 ];
 
@@ -140,108 +131,12 @@ const REALM_TURNS: Turn[] = [
   },
 ];
 
-function reviewTurn(chapter: number): Turn {
-  const title = LANTERN_VI_TITLES[chapter - 1] ?? '';
-  return {
-    role: 'assistant',
-    text: `Mình đã rà soát 18 đoạn của chương ${chapter}, đối chiếu với từ điển, hướng dẫn dịch và tên riêng trong knowledgebase.
-
-Có 1 lỗi tên riêng, 2 cảnh báo (lệch từ điển, thiếu ý) và 1 gợi ý văn phong. Ngoài ra nên thêm 2 mục vào từ điển để các chương sau dịch nhất quán. Bạn có thể áp dụng từng đề xuất hoặc tất cả cùng lúc.`,
-    activities: [
-      `read_paragraphs(ch${chapter}, side=both) → 18 đoạn`,
-      'translation_warnings(ch' + chapter + ') → 1 cảnh báo Dict',
-      'name_renderings(kb personas, locations) → 14 tên',
-      'dictionary_list → 8 mục',
-      'propose_passage × 4',
-      'propose_dict(add × 2)',
-    ],
-    attachments: [translationReview(chapter, title)],
-  };
-}
-
-function knowledgeTurn(count: number): Turn {
-  const rest = Math.max(count - 3, 0);
-  const tail =
-    rest > 0
-      ? `
-
-${rest} xung đột còn lại (Evidence, Source changed) cần phân tích lại chương 2 nên mình không đưa vào bộ thay đổi này.`
-      : '';
-  return {
-    role: 'assistant',
-    text: `Mình đã đọc ${count} xung đột trong tab Xem xét cùng các đoạn dẫn chứng. 3 xung đột sửa được ngay mà không cần phân tích lại:
-
-- Hai persona “Wren · người giữ đèn” và “Người giữ đèn” là cùng một nhân dạng, nên gộp lại.
-- Fact resides_at đang gắn vào character Wren thay vì persona.
-- “Kiểm kê” bị xếp nhầm loại term, đúng ra là event.${tail}
-
-Bộ thay đổi dưới đây đã chạy thử với ontology và không tạo xung đột mới.`,
-    activities: [
-      `kb_issues(rule=all) → ${count} xung đột`,
-      'kb_entity × 3',
-      'read_paragraphs(ch1 ¶2–¶5, ch2 ¶3)',
-      'propose_kb(4 edits) → dry-run OK',
-    ],
-    citations: [
-      {
-        novelId: NOVEL_ID,
-        chapter: 1,
-        p: 2,
-        quote: 'Wren là người giữ đèn cuối cùng của Harrowmere.',
-      },
-    ],
-    attachments: [knowledgeChanges()],
-  };
-}
-
-const REVIEW_TURNS: Turn[] = [
-  {
-    role: 'user',
-    text: 'Rà soát bản dịch chương 2 · Viên thư lại từ bến cảng: tên riêng, từ điển, nghĩa và các câu bị sót.',
-  },
-  reviewTurn(2),
-];
-
-const KNOWLEDGE_TURNS: Turn[] = [
-  { role: 'user', text: 'Đề xuất cách sửa 5 xung đột trong phần phân tích knowledgebase.' },
-  knowledgeTurn(5),
-];
-
-const PIPELINE_TURNS: Turn[] = [
-  { role: 'user', text: 'Dịch tiếp chương 3 và 4 sang tiếng Việt giúp tôi.' },
-  {
-    role: 'assistant',
-    text: 'Chương 2 đã có bản dịch VI nên mình bỏ qua. Chương 3 và 4 chưa dịch, mỗi chương một tác vụ. Việc dịch dùng provider đã cấu hình và chỉ bắt đầu khi bạn bấm Chạy.',
-    activities: ['novel_outline → 12 chương', 'translation_status(VI) → 1/12 đã dịch'],
-    attachments: [pipelineRun()],
-  },
-];
-
 const SCRIPT_TURNS: Turn[] = [
-  {
-    role: 'user',
-    text: 'Viết lại chương 1 theo lối dẫn truyện, có lời thoại và chọn đúng người nói.',
-  },
+  { role: 'user', text: 'Script chương 1 có bao nhiêu lời thoại và ai nói nhiều nhất?' },
   {
     role: 'assistant',
-    text: 'Mình đã viết lại chương 1: giữ nguyên đoạn mở đầu, thêm phần dẫn truyện và tách hai lời thoại. Người lạ chưa có trong dàn nhân vật nên mình đề xuất thêm vào cast. Bản này chỉ được ghi khi bạn bấm Áp dụng.',
-    activities: ['read_script → 1 unit', 'read_novel_chapter(1) → 14 đoạn'],
-    attachments: [scriptDraft()],
-  },
-];
-
-const APPROVAL_TURNS: Turn[] = [
-  { role: 'user', text: 'Chuẩn bị giúp tôi các việc cần duyệt cho chương 1–4.' },
-  {
-    role: 'assistant',
-    text: 'Mình đã gom các đề xuất cần bạn duyệt: lượt dịch chương 3–4, bản viết lại script chương 1, rà soát bản dịch chương 3 và bộ sửa knowledgebase.',
-    activities: ['novel_outline → 12 chương', 'propose_passage × 4', 'propose_kb(4 edits)'],
-    attachments: [
-      pipelineRun(),
-      scriptDraft(),
-      translationReview(3, 'Con tàu cuối mùa'),
-      knowledgeChanges(),
-    ],
+    text: 'Script chương 1 có 24 block, trong đó 9 block lời thoại. Wren nói nhiều nhất với 5 lời thoại, Maro Quill có 3 và một người lạ chưa có trong dàn nhân vật có 1.',
+    activities: ['read_script → 1 unit', 'script_speakers(unit 1) → 3 người nói'],
   },
 ];
 
@@ -256,29 +151,7 @@ const WORKSPACE_TURNS: Turn[] = [
 
 function baseSessions(): AssistantSession[] {
   return [
-    session(
-      's-approvals',
-      'Duyệt đề xuất chương 1–4',
-      novelScope(NOVEL_ID),
-      60 * 1000,
-      APPROVAL_TURNS,
-    ),
-    session(
-      's-review',
-      'Rà soát bản dịch chương 2',
-      novelScope(NOVEL_ID),
-      8 * 60 * 1000,
-      REVIEW_TURNS,
-    ),
-    session('s-pipeline', 'Dịch chương 3–4', novelScope(NOVEL_ID), 10 * 60 * 1000, PIPELINE_TURNS),
-    session('s-script', 'Viết lại script chương 1', projectScope(1), 12 * 60 * 1000, SCRIPT_TURNS),
-    session(
-      's-kb-fix',
-      'Sửa xung đột knowledgebase',
-      novelScope(NOVEL_ID),
-      15 * 60 * 1000,
-      KNOWLEDGE_TURNS,
-    ),
+    session('s-script', 'Lời thoại script chương 1', projectScope(1), 12 * 60 * 1000, SCRIPT_TURNS),
     session(
       's-names',
       'Rà soát tên riêng chương 1–2',
@@ -369,7 +242,6 @@ function create(state: MockState, args: Record<string, unknown>): AssistantSessi
     updatedAt: now,
     messageCount: 0,
     preview: '',
-    editGranted: false,
     messages: [],
   };
   state.sessions.unshift(created);
@@ -412,53 +284,6 @@ async function send(state: MockState, args: Record<string, unknown>): Promise<As
   target.updatedAt = now;
   target.messageCount = target.messages.length;
   target.preview = reply.text.split('\n')[0];
-  return clone(target);
-}
-
-function decideAttachment(
-  attachment: AssistantAttachment,
-  ids: Set<string>,
-  status: ProposalDecision,
-  pipelineId: number | null,
-): void {
-  if (attachment.kind === 'pipeline_run') {
-    if (ids.has(attachment.id) && attachment.status === 'pending') {
-      attachment.status = status;
-      attachment.pipelineId = status === 'applied' ? pipelineId : null;
-    }
-    return;
-  }
-  if (attachment.kind === 'knowledge_changes' || attachment.kind === 'script_draft') {
-    if (ids.has(attachment.id) && attachment.status === 'pending') {
-      attachment.status = status;
-    }
-    return;
-  }
-  for (const item of [...attachment.findings, ...attachment.dictionary]) {
-    if (ids.has(item.id) && item.status === 'pending') {
-      item.status = status;
-    }
-  }
-}
-
-async function resolveProposal(
-  state: MockState,
-  args: Record<string, unknown>,
-): Promise<AssistantSession> {
-  await delay(250);
-  if (state.scenario.resolveConflict) {
-    throw { code: 'conflict', detail: 'f2' };
-  }
-  const target = find(state, String(args['sessionId']));
-  const owner = target.messages.find((item) => item.id === String(args['messageId']));
-  if (!owner) {
-    throw { code: 'not_found', detail: `message ${String(args['messageId'])}` };
-  }
-  const ids = new Set((args['itemIds'] as string[]) ?? []);
-  const pipelineId = typeof args['pipelineId'] === 'number' ? args['pipelineId'] : null;
-  for (const attachment of owner.attachments ?? []) {
-    decideAttachment(attachment, ids, args['status'] as ProposalDecision, pipelineId);
-  }
   return clone(target);
 }
 
@@ -564,12 +389,6 @@ function assistantHandlers(scenario: AssistantScenario): IpcHandlers {
     assistant_session_get: (args) => clone(find(state, String(args['id']))),
     assistant_session_create: (args) => create(state, args),
     assistant_message_send: (args) => send(state, args),
-    assistant_proposal_resolve: (args) => resolveProposal(state, args),
-    assistant_session_permit: (args) => {
-      const target = find(state, String(args['id']));
-      target.editGranted = Boolean(args['editGranted']);
-      return clone(target);
-    },
     assistant_session_delete: (args) => {
       state.sessions = state.sessions.filter((item) => item.id !== String(args['id']));
       return null;

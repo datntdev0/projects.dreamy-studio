@@ -1,11 +1,6 @@
-use crate::features::assistant::cards;
-use crate::features::assistant::drafts;
-use crate::features::assistant::drafts::DRAFT_KIND;
 use crate::features::assistant::grants::Grant;
 use crate::features::assistant::grants::McpGrants;
 use crate::features::assistant::grants::TurnSink;
-use crate::features::assistant::grants::next_card_number;
-use crate::features::assistant::models::AssistantChange;
 use crate::features::assistant::models::AssistantCitation;
 use crate::features::assistant::models::AssistantError;
 use crate::features::assistant::models::AssistantEvent;
@@ -15,16 +10,12 @@ use crate::features::assistant::models::AssistantResult;
 use crate::features::assistant::models::AssistantScope;
 use crate::features::assistant::models::AssistantSession;
 use crate::features::assistant::models::AssistantSessionSummary;
-use crate::features::assistant::models::Decision;
 use crate::features::assistant::models::Role;
 use crate::features::assistant::models::ScopeKind;
 use crate::features::assistant::models::SessionRecord;
 use crate::features::assistant::prompt;
-use crate::features::assistant::proposals;
 use crate::features::assistant::reply;
 use crate::features::assistant::repository::AssistantRepository;
-use crate::features::assistant::runs;
-use crate::features::assistant::runs::RUN_KIND;
 use crate::features::assistant::sources::NovelSource;
 use crate::features::assistant::sources::ProjectSource;
 use crate::features::assistant::sources::Sources;
@@ -44,7 +35,6 @@ use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
 use chrono::Local;
 use chrono::Utc;
-use serde_json::Value;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -233,7 +223,6 @@ impl AssistantWorkspace {
                 updated_at: now,
                 message_count: 0,
                 preview: String::new(),
-                edit_granted: false,
             },
             provider: None,
             cli_session: None,
@@ -244,19 +233,6 @@ impl AssistantWorkspace {
         Ok(AssistantSession {
             summary: record.summary,
             messages: Vec::new(),
-        })
-    }
-
-    pub fn permit(&self, id: &str, granted: bool) -> AssistantResult<AssistantSession> {
-        let _gate = lock(&self.service.gate);
-        let db = self.database()?;
-        let repo = AssistantRepository::new(db.connection());
-        let mut record = find(&repo, id)?;
-        record.summary.edit_granted = granted;
-        repo.update_session(&record)?;
-        Ok(AssistantSession {
-            summary: record.summary,
-            messages: repo.messages(id)?,
         })
     }
 
@@ -302,41 +278,6 @@ impl AssistantWorkspace {
         }
     }
 
-    pub fn resolve(
-        &self,
-        session_id: &str,
-        message_id: &str,
-        item_ids: &[String],
-        status: Decision,
-        pipeline_id: Option<i64>,
-        sources: &Sources,
-    ) -> AssistantResult<AssistantSession> {
-        let _guard = self.claim(session_id)?;
-        let record = self.load(session_id)?;
-        let mut message = self
-            .message(session_id, message_id)?
-            .ok_or_else(|| AssistantError::not_found(format!("message {message_id} not found")))?;
-        let outcome = resolve_attachments(
-            &record.summary.scope,
-            &mut message.attachments,
-            Resolution {
-                item_ids,
-                status,
-                pipeline_id,
-            },
-            sources,
-        );
-        let _gate = lock(&self.service.gate);
-        let db = self.database()?;
-        let repo = AssistantRepository::new(db.connection());
-        repo.update_attachments(message_id, &message.attachments)?;
-        outcome?;
-        Ok(AssistantSession {
-            summary: record.summary,
-            messages: repo.messages(session_id)?,
-        })
-    }
-
     fn exchange(
         &self,
         record: &SessionRecord,
@@ -349,13 +290,11 @@ impl AssistantWorkspace {
         let provider = llm.provider().map_err(AssistantError::llm)?;
         let collector = Arc::new(Collector {
             labels: Mutex::new(Vec::new()),
-            attachments: Mutex::new(Vec::new()),
             sink,
         });
         let token = self.service.grants.issue(Grant {
             workspace: self.dir.to_string_lossy().into_owned(),
             scope: record.summary.scope.clone(),
-            can_edit: record.summary.edit_granted,
             sink: collector.clone(),
         });
         let resumable = match (&record.cli_session, &record.provider) {
@@ -383,7 +322,6 @@ impl AssistantWorkspace {
             text: answer,
             citations: reply::verify(citations, sources.novels.as_ref()),
             activities: collector.labels(),
-            attachments: collector.attachments(),
         })
     }
 
@@ -393,14 +331,11 @@ impl AssistantWorkspace {
         user: AssistantMessage,
         done: Exchange,
     ) -> AssistantResult<AssistantSession> {
-        let mut assistant =
-            new_message(Role::Assistant, &done.text, done.activities, done.citations);
-        assistant.attachments = done.attachments;
+        let assistant = new_message(Role::Assistant, &done.text, done.activities, done.citations);
         let id = record.summary.id.clone();
         let _gate = lock(&self.service.gate);
         let db = self.database()?;
         let repo = AssistantRepository::new(db.connection());
-        record.summary.edit_granted = find(&repo, &id)?.summary.edit_granted;
         repo.append(&id, &assistant)?;
         let messages = repo.messages(&id)?;
         if record.summary.title.is_empty() {
@@ -426,11 +361,6 @@ impl AssistantWorkspace {
     fn history(&self, id: &str) -> AssistantResult<Vec<AssistantMessage>> {
         let db = self.database()?;
         Ok(AssistantRepository::new(db.connection()).messages(id)?)
-    }
-
-    fn message(&self, session_id: &str, id: &str) -> AssistantResult<Option<AssistantMessage>> {
-        let db = self.database()?;
-        Ok(AssistantRepository::new(db.connection()).find_message(session_id, id)?)
     }
 
     fn append(&self, session_id: &str, message: &AssistantMessage) -> AssistantResult<()> {
@@ -470,7 +400,6 @@ struct Exchange {
     text: String,
     citations: Vec<AssistantCitation>,
     activities: Vec<String>,
-    attachments: Vec<Value>,
 }
 
 struct BusyGuard {
@@ -486,7 +415,6 @@ impl Drop for BusyGuard {
 
 struct Collector {
     labels: Mutex<Vec<String>>,
-    attachments: Mutex<Vec<Value>>,
     sink: Arc<dyn AssistantEventSink>,
 }
 
@@ -494,80 +422,12 @@ impl Collector {
     fn labels(&self) -> Vec<String> {
         lock(&self.labels).clone()
     }
-
-    fn attachments(&self) -> Vec<Value> {
-        lock(&self.attachments).clone()
-    }
 }
 
 impl TurnSink for Collector {
     fn record(&self, label: String) {
         lock(&self.labels).push(label.clone());
         self.sink.emit(AssistantEvent::Activity { label });
-    }
-
-    fn changed(&self, change: AssistantChange) {
-        self.sink.emit(AssistantEvent::Changed(change));
-    }
-
-    fn attach(&self, attachment: Value) {
-        let mut stored = lock(&self.attachments);
-        match slot_of(&stored, &attachment) {
-            Some(index) => stored[index] = attachment,
-            None => stored.push(attachment),
-        }
-    }
-
-    fn attached(&self, kind: &str) -> usize {
-        lock(&self.attachments)
-            .iter()
-            .filter(|item| item.get("kind").and_then(Value::as_str) == Some(kind))
-            .count()
-    }
-
-    fn next_card(&self, kind: &str) -> usize {
-        next_card_number(&lock(&self.attachments), kind)
-    }
-}
-
-fn slot_of(stored: &[Value], attachment: &Value) -> Option<usize> {
-    let kind = attachment.get("kind");
-    if kind.and_then(Value::as_str) == Some(RUN_KIND) {
-        return None;
-    }
-    let draft = kind.and_then(Value::as_str) == Some(DRAFT_KIND);
-    stored.iter().position(|item| {
-        item.get("kind") == kind && (!draft || item.get("unitId") == attachment.get("unitId"))
-    })
-}
-
-struct Resolution<'a> {
-    item_ids: &'a [String],
-    status: Decision,
-    pipeline_id: Option<i64>,
-}
-
-fn resolve_attachments(
-    scope: &AssistantScope,
-    attachments: &mut [Value],
-    resolution: Resolution,
-    sources: &Sources,
-) -> AssistantResult<Vec<AssistantChange>> {
-    let Resolution {
-        item_ids,
-        status,
-        pipeline_id,
-    } = resolution;
-    match (scope.kind, scope.novel_id) {
-        (ScopeKind::Novel, Some(novel_id)) => {
-            runs::resolve(attachments, item_ids, status, pipeline_id)?;
-            proposals::resolve(attachments, item_ids, status, sources, novel_id)
-        }
-        _ => {
-            cards::require_cards(attachments, item_ids, &[RUN_KIND, DRAFT_KIND])?;
-            runs::resolve(attachments, item_ids, status, pipeline_id)?;
-            drafts::resolve(attachments, item_ids, status, sources)
-        }
     }
 }
 
@@ -619,7 +479,6 @@ fn new_message(
         created_at: now(),
         activities,
         citations,
-        attachments: Vec::new(),
     }
 }
 

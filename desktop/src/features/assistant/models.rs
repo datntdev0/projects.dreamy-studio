@@ -106,7 +106,6 @@ pub struct AssistantMessage {
     pub created_at: String,
     pub activities: Vec<String>,
     pub citations: Vec<AssistantCitation>,
-    pub attachments: Vec<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -119,7 +118,6 @@ pub struct AssistantSessionSummary {
     pub updated_at: String,
     pub message_count: i64,
     pub preview: String,
-    pub edit_granted: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -137,70 +135,10 @@ pub struct SessionRecord {
     pub cli_session: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Decision {
-    Applied,
-    Rejected,
-}
-
-impl Decision {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Decision::Applied => "applied",
-            Decision::Rejected => "rejected",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "applied" => Some(Decision::Applied),
-            "rejected" => Some(Decision::Rejected),
-            _ => None,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum AssistantEvent {
     Activity { label: String },
-    Changed(AssistantChange),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ChangeTarget {
-    Novel,
-    Chapter,
-    Knowledge,
-    Translation,
-    Script,
-    Project,
-    Audiobook,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AssistantChange {
-    pub target: ChangeTarget,
-    pub novel_id: Option<i64>,
-    pub project_id: Option<i64>,
-    pub chapter_id: Option<String>,
-    pub lang: Option<String>,
-    pub translation_target: Option<String>,
-}
-
-impl AssistantChange {
-    pub fn in_project(target: ChangeTarget, project_id: i64, chapter_id: Option<String>) -> Self {
-        Self {
-            target,
-            novel_id: None,
-            project_id: Some(project_id),
-            chapter_id,
-            lang: None,
-            translation_target: None,
-        }
-    }
 }
 
 pub trait AssistantEventSink: Send + Sync {
@@ -216,7 +154,6 @@ pub enum AssistantErrorCode {
     NoWorkspace,
     Llm,
     Storage,
-    Conflict,
 }
 
 impl AssistantErrorCode {
@@ -228,7 +165,6 @@ impl AssistantErrorCode {
             AssistantErrorCode::NoWorkspace => "no_workspace",
             AssistantErrorCode::Llm => "llm",
             AssistantErrorCode::Storage => "storage",
-            AssistantErrorCode::Conflict => "conflict",
         }
     }
 }
@@ -269,10 +205,6 @@ impl AssistantError {
 
     pub fn storage(detail: impl Into<String>) -> Self {
         Self::new(AssistantErrorCode::Storage, detail)
-    }
-
-    pub fn conflict(detail: impl Into<String>) -> Self {
-        Self::new(AssistantErrorCode::Conflict, detail)
     }
 }
 

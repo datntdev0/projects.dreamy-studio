@@ -1,5 +1,5 @@
-import { AssetRow } from './library.assets.models';
-import { LibraryTag } from './library.models';
+import { AssetRow, LibraryTag } from '@services/models/library.models';
+
 import { compareNewest, hasAllTags, matchesNameOrTags, sortTags } from './library.rules';
 
 export interface AssetFilters {

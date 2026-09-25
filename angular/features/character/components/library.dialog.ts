@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { LibraryImage } from '@features/library/library.images.models';
-import { LibraryImageService } from '@features/library/library.images.service';
+import { LibraryContextService } from '@services/library-context.service';
+import { LibraryImage } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 
 import { CharacterDialogsService } from '../character.dialogs.service';
@@ -26,7 +26,7 @@ export class CharacterLibraryDialog {
   private readonly characters = inject(CharacterService);
   private readonly dialogs = inject(CharacterDialogsService);
 
-  readonly images = inject(LibraryImageService);
+  private readonly library = inject(LibraryContextService);
   readonly state = computed(this.buildState.bind(this));
   readonly items = computed(this.buildItems.bind(this));
   readonly picked = signal<number | null>(null);
@@ -37,6 +37,10 @@ export class CharacterLibraryDialog {
 
   close(): void {
     this.dialogs.close();
+  }
+
+  thumb(id: number): string | null {
+    return this.library.imageThumbs.get(id);
   }
 
   pick(image: LibraryImage): void {
@@ -58,7 +62,7 @@ export class CharacterLibraryDialog {
   }
 
   private buildItems(): LibraryImage[] {
-    return [...this.images.items()].sort(characterFirst);
+    return [...this.library.images.items()].sort(characterFirst);
   }
 
   private syncOpen(): void {
@@ -69,6 +73,6 @@ export class CharacterLibraryDialog {
 
   private prepare(): void {
     this.picked.set(null);
-    void this.images.ensureLoaded();
+    void this.library.images.ensureLoaded();
   }
 }

@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Icon } from '@components/icon';
+import { KindCounts, LibraryTag } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { KindCounts, LIBRARY_KINDS, LibraryTag } from '../library.models';
+import { LIBRARY_KINDS } from '../library.models';
 import { sumCounts } from '../library.rules';
 import { LibraryService } from '../library.service';
 

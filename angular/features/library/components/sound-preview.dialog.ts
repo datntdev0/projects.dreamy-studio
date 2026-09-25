@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LibrarySound } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { formatBytes, formatIsoMinute } from '../library.rules';
 import { LibraryService } from '../library.service';
-import { LibrarySound } from '../library.sounds.models';
 import { LibrarySoundPlayer } from '../library.sounds.player';
 import { audioText, durationText, soundCode } from '../library.sounds.rules';
 import { LibrarySoundService } from '../library.sounds.service';

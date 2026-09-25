@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LibraryVoice } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 
-import { LibraryVoice } from '../library.voices.models';
 import { engineIcon } from '../library.voices.rules';
 import { LibraryVoiceService } from '../library.voices.service';
 

@@ -5,7 +5,7 @@ import { BackendCloudAccount, BrowserInstallProgress } from './models/integratio
 import { BrowserSessionView, CloudCacheStatus } from './models/integration.models';
 import { CloudCheckResult, LlmCapability, LlmFeatureSettings } from './models/integration.models';
 import { LlmInstall, LlmInstallProgress, LlmProbe, LlmUsage } from './models/integration.models';
-import { LlmView } from './models/integration.models';
+import { CloudVoice, LlmView } from './models/integration.models';
 
 @Injectable({ providedIn: 'root' })
 export class IntegrationStoreService {
@@ -58,6 +58,12 @@ export class IntegrationStoreService {
 
   cloudAccountCheck(id: string): Promise<CloudCheckResult | undefined> {
     return this.ipc.invoke<CloudCheckResult | undefined>('cloud_account_check', { id });
+  }
+
+  async cloudVoiceSearch(id: string, query: string): Promise<CloudVoice[]> {
+    return (
+      (await this.ipc.invoke<CloudVoice[] | undefined>('cloud_voice_search', { id, query })) ?? []
+    );
   }
 
   cloudCacheStatus(): Promise<CloudCacheStatus> {

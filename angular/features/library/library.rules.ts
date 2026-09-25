@@ -1,9 +1,9 @@
 import { IconSize } from '@components/icon';
-import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
+import { AssetRights, KindCounts, LibraryCollection } from '@services/models/library.models';
+import { LibraryKind, LibraryTag, toLibraryError } from '@services/models/library.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { AssetRights, CollectionFilter, KindCounts, LibraryCollection } from './library.models';
-import { LibraryError, LibraryKind, LibraryTag } from './library.models';
+import { CollectionFilter } from './library.models';
 
 export interface Dated {
   id: number;
@@ -100,15 +100,6 @@ export function hasCollectionName(
   return collections.some(
     isSameCollectionName.bind(null, name.trim().toLocaleLowerCase(), exceptId),
   );
-}
-function isLibraryError(value: unknown): value is LibraryError {
-  if (typeof value !== 'object' || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  return typeof candidate['code'] === 'string' && typeof candidate['detail'] === 'string';
-}
-export function toLibraryError(error: unknown): LibraryError {
-  const payload = error instanceof DesktopIpcError ? error.cause : error;
-  return isLibraryError(payload) ? payload : { code: 'unknown', detail: String(payload) };
 }
 const VOICE_ERROR_KEYS: Record<string, string> = {
   voice_not_found: 'library.error.voiceNotFound',

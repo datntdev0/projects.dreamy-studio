@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { Icon } from '@components/icon';
+import { AssetRights } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ASSET_RIGHTS, AssetRights } from '../library.models';
+import { ASSET_RIGHTS } from '../library.models';
 import { clearTagField, enteredTag, rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
 

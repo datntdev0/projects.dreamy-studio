@@ -1,6 +1,6 @@
+import { VoiceEngineKind } from '@services/models/library.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { VoiceEngineKind } from '../../library/library.voices.models';
 import { voiceGenderKey, voiceLanguageText } from '../../library/library.voices.rules';
 import { VoiceTranslate } from '../../library/library.voices.rules';
 import { SpeakerDeleteBlock, SpeakerRow, VoiceIssue, VoiceOption } from '../audiobook.models';

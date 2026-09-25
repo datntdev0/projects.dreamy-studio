@@ -2,18 +2,20 @@ import { SegmentOption } from '@components/segments';
 import { SettingsSectionId } from '@features/settings/settings.models';
 import { TtsModel, TtsVoicePreset } from '@services/models/backend.models';
 import { CloudAccount } from '@services/models/integration.models';
+import { CloudVoice } from '@services/models/integration.models';
+import { LibrarySound, LibraryVoice, VoiceEngineKind } from '@services/models/library.models';
+import { VoiceGender, VoiceInput, VoiceReference } from '@services/models/library.models';
+import { VoiceSource } from '@services/models/library.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { nameWords } from '@shared/utils/monogram';
 
 import { CollectionFilter } from './library.models';
 import { durationText, hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-import { LibrarySound } from './library.sounds.models';
-import { CloudVoice, LibraryVoice, VOICE_ENGINE_KINDS } from './library.voices.models';
+import { VOICE_ENGINE_KINDS } from './library.voices.models';
 import { VOICE_GENDERS, VOICE_LANGUAGES, VOICE_SOURCES } from './library.voices.models';
-import { VoiceEngine, VoiceEngineGroup, VoiceEngineKind } from './library.voices.models';
-import { VoiceGender, VoiceInput, VoicePreset, VoicePresetFilter } from './library.voices.models';
-import { VoiceReference, VoiceReferenceFile, VoiceReferenceMode } from './library.voices.models';
-import { VoiceSource } from './library.voices.models';
+import { VoiceEngine, VoiceEngineGroup } from './library.voices.models';
+import { VoicePreset, VoicePresetFilter } from './library.voices.models';
+import { VoiceReferenceFile, VoiceReferenceMode } from './library.voices.models';
 import { VoiceRecording } from './library.voices.recorder';
 
 export interface VoiceFilters {

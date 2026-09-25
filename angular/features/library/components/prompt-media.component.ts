@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { LibraryPrompt } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { LibraryPrompt } from '../library.prompts.models';
 import { promptExcerpt } from '../library.prompts.rules';
 
 @Component({

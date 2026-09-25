@@ -1,4 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { LibraryContextService } from '@services/library-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
@@ -67,6 +68,7 @@ export class AudiobookService {
   private readonly projects = inject(ProjectService);
   private readonly scripting = inject(ScriptingService);
   private readonly voices = inject(LibraryVoiceService);
+  private readonly library = inject(LibraryContextService);
   private readonly cloud = inject(CloudService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly languageService = inject(LanguageService);
@@ -120,7 +122,7 @@ export class AudiobookService {
       cast: scripting.cast,
       book,
       view: this.viewOf(projectId),
-      voices: this.voices.items(),
+      voices: this.library.voices.items(),
       availability: this.availability(),
       jobs: this.jobsOf(projectId),
     });
@@ -159,7 +161,7 @@ export class AudiobookService {
     this.error.set(null);
     try {
       await this.scripting.ensureLoaded(projectId);
-      await this.voices.ensureLoaded();
+      await this.library.voices.ensureLoaded();
       const stored = await this.ipc.invoke<Audiobook | null>('audiobook_get', { projectId });
       this.storeBook(projectId, normalizeBook(stored));
       this.loadedIds.set({ ...this.loadedIds(), [projectId]: true });

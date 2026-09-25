@@ -1,7 +1,7 @@
 import { CloudAccount } from '@services/models/integration.models';
+import { LibraryVoice } from '@services/models/library.models';
 import { PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 
-import { LibraryVoice } from '../library/library.voices.models';
 import { engineName } from '../library/library.voices.rules';
 import { ScriptBlock, ScriptUnit } from '../scripting/scripting.models';
 import { AudioEnv, AudioStart, CloudBilling, GenerateChapter } from './audiobook.models';

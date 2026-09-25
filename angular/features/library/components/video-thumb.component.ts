@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LibraryVideo } from '@services/models/library.models';
 
-import { LibraryVideo } from '../library.videos.models';
 import { LibraryVideoService } from '../library.videos.service';
 import { LibraryVideoPlay } from './video-play.component';
 

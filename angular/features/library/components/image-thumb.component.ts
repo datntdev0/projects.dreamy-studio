@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LibraryImage } from '@services/models/library.models';
 
-import { LibraryImage } from '../library.images.models';
 import { LibraryImageService } from '../library.images.service';
 
 @Component({

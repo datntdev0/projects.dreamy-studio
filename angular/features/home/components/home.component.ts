@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
-import { LibraryService } from '@features/library/library.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
 import { NovelService } from '@features/novel/novel.service';
 import { formatClock, kindIcon, kindKey } from '@features/pipeline/pipeline.rules';
@@ -15,6 +14,7 @@ import { ProjectTemplateId } from '@features/project/project.models';
 import { moduleStateKey, PROJECT_TEMPLATES, projectModule } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { LibraryContextService } from '@services/library-context.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
@@ -42,7 +42,7 @@ export class Home {
   private readonly projects = inject(ProjectService);
   private readonly novels = inject(NovelService);
   private readonly reader = inject(NovelChaptersService);
-  private readonly library = inject(LibraryService);
+  private readonly library = inject(LibraryContextService);
   private readonly pipelines = inject(PipelineService);
   private readonly tabs = inject(TabsService);
   private readonly dialogs = inject(ProjectDialogsService);
@@ -282,7 +282,7 @@ export class Home {
   private requestSources(): void {
     void this.projects.ensureLoaded();
     void this.novels.ensureLoaded();
-    void this.library.ensureLoaded();
+    void this.library.ensureTaxonomy();
   }
 
   private loadPipelines(): void {

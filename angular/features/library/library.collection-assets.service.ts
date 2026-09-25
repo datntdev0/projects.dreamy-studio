@@ -1,9 +1,8 @@
 import { computed, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { AssetRef, AssetRow, LibraryTag, toAssetRows } from '@services/models/library.models';
 
-import { AssetRow, toAssetRows } from './library.assets.models';
 import { collectionTags, filterAssetRows } from './library.assets.rules';
 import { LibraryImageService } from './library.images.service';
-import { AssetRef, LibraryTag } from './library.models';
 import { LibraryPromptService } from './library.prompts.service';
 import { LibraryService } from './library.service';
 import { LibrarySoundService } from './library.sounds.service';

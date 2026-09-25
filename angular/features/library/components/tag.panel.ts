@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LibraryKind, LibraryTag } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryConfirmService } from '../library.confirm.service';
-import { LIBRARY_KINDS, LibraryKind, LibraryTag } from '../library.models';
+import { LIBRARY_KINDS } from '../library.models';
 import { normalizeTag, sumCounts } from '../library.rules';
 import { LibraryService } from '../library.service';
 

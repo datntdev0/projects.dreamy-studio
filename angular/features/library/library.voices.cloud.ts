@@ -1,9 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { IntegrationStoreService } from '@services/integration-store.service';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { LanguageService } from '@shared/language/language.service';
 
-import { CloudVoice, VoicePreset } from './library.voices.models';
+import { VoicePreset } from './library.voices.models';
 import { toCloudVoicePreset } from './library.voices.rules';
 
 export type CloudVoiceSearchState = 'idle' | 'searching' | 'done' | 'error';
@@ -12,7 +12,7 @@ const SEARCH_DELAY_MS = 400;
 
 @Injectable({ providedIn: 'root' })
 export class LibraryVoiceCloudSearch {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly integrations = inject(IntegrationStoreService);
   private readonly languageService = inject(LanguageService);
   private readonly translate = this.languageService.translate.bind(this.languageService);
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -44,12 +44,9 @@ export class LibraryVoiceCloudSearch {
   private async run(token: number, engineId: string, query: string): Promise<void> {
     this.timer = null;
     try {
-      const voices = await this.ipc.invoke<CloudVoice[] | undefined>('cloud_voice_search', {
-        id: engineId,
-        query: query.trim(),
-      });
+      const voices = await this.integrations.cloudVoiceSearch(engineId, query.trim());
       if (token !== this.token) return;
-      this.results.set((voices ?? []).map(toCloudVoicePreset.bind(null, this.translate)));
+      this.results.set(voices.map(toCloudVoicePreset.bind(null, this.translate)));
       this.error.set('');
       this.state.set('done');
     } catch (error) {

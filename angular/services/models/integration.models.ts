@@ -2,6 +2,17 @@ import { BackendDownload } from './backend.models';
 
 export type CloudServiceKind = 'speech' | 'image';
 
+export interface CloudVoice {
+  id: string;
+  name: string;
+  gender: string;
+  language: string;
+  accent: string;
+  category: string;
+  description: string;
+  previewUrl: string;
+}
+
 export type CloudCheckStatus = 'none' | 'checking' | 'ok' | 'error';
 
 export interface CloudAccount {

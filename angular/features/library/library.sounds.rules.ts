@@ -1,6 +1,7 @@
+import { LibrarySound } from '@services/models/library.models';
+
 import { CollectionFilter } from './library.models';
 import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-import { LibrarySound } from './library.sounds.models';
 export { durationText } from './library.rules';
 
 export interface SoundFilters {

@@ -1,5 +1,6 @@
+import { LibraryVoice } from '@services/models/library.models';
+
 import { durationText } from '../library/library.rules';
-import { LibraryVoice } from '../library/library.voices.models';
 import { engineName, engineReady, voiceById } from '../library/library.voices.rules';
 import { ProjectModuleState } from '../project/project.models';
 import { CastMember, Script, ScriptBlock, ScriptUnit } from '../scripting/scripting.models';

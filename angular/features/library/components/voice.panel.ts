@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { LibraryVoice, VoicePatch } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -9,7 +10,6 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { formatIsoMinute } from '../library.rules';
-import { LibraryVoice, VoicePatch } from '../library.voices.models';
 import { engineSection, voiceById, voiceGenderKey } from '../library.voices.rules';
 import { voiceLanguageText, voiceSourceDetail, voiceSourceNameKey } from '../library.voices.rules';
 import { LibraryVoiceService } from '../library.voices.service';

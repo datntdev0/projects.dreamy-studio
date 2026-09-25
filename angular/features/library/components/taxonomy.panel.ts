@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LibraryKind } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 
-import { LIBRARY_KINDS, LibraryKind } from '../library.models';
+import { LIBRARY_KINDS } from '../library.models';
 import { sumCounts } from '../library.rules';
 import { LibraryService } from '../library.service';
 

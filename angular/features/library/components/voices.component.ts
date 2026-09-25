@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from
 import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
 import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
+import { LibraryVoice } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
@@ -9,7 +10,6 @@ import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { LibraryService } from '../library.service';
-import { LibraryVoice } from '../library.voices.models';
 import { hasReadyEngine, voiceGenderKey, voiceLanguageText } from '../library.voices.rules';
 import { LibraryVoiceService } from '../library.voices.service';
 import { LibraryVoiceAvatar } from './voice-avatar.component';

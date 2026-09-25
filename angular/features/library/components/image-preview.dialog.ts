@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener } from '@angular/core';
 import { inject, signal, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
+import { AssetRef, LibraryImage } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ImageRights, LibraryImage } from '../library.images.models';
+import { ImageRights } from '../library.images.models';
 import { dimensionsText, formatBytes, imageCode } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-import { AssetRef } from '../library.models';
 import { formatIsoMinute, rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
 

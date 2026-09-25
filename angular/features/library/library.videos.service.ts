@@ -1,37 +1,32 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { LibraryContextService } from '@services/library-context.service';
 import { LibraryStoreService } from '@services/library-store.service';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
-import { replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
+import { AssetCheck, AssetPatch, AssetUploadInput } from '@services/models/library.models';
+import { LibraryVideo } from '@services/models/library.models';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { noop } from '@shared/utils/noop';
 
 import { LibraryGrid } from './library.grid';
-import { AssetCheck, AssetPatch, AssetUploadInput, LibraryError } from './library.models';
-import { toLibraryError } from './library.rules';
 import { LibraryService } from './library.service';
-import { LibraryVideo, VIDEO_STREAM_SCHEME } from './library.videos.models';
 import { filterVideos } from './library.videos.rules';
-import { LibraryWorkspaceSync } from './library.workspace-sync';
 
 const GRID_SIZE_STORAGE_KEY = 'ds.lb.videos.grid-size';
 const GRID_RATIO_STORAGE_KEY = 'ds.lb.videos.grid-ratio';
 
 @Injectable({ providedIn: 'root' })
 export class LibraryVideoService {
-  private readonly ipc = inject(DesktopIpcService);
-  private readonly libraryStore = inject(LibraryStoreService);
+  private readonly store = inject(LibraryStoreService);
+  private readonly context = inject(LibraryContextService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly library = inject(LibraryService);
+  private readonly cache = this.context.videos;
   private readonly grid = new LibraryGrid(GRID_SIZE_STORAGE_KEY, GRID_RATIO_STORAGE_KEY);
-  private readonly posters = signal<Record<number, string>>({});
-  private readonly pendingPosters = new Set<number>();
   private uploadQueue: Promise<void> = Promise.resolve();
-  private epoch = 0;
 
-  readonly items = signal<LibraryVideo[]>([]);
-  readonly loaded = signal(false);
-  readonly loading = signal(false);
-  readonly error = signal<LibraryError | null>(null);
+  readonly items = this.cache.items;
+  readonly loaded = this.cache.loaded;
+  readonly loading = this.cache.loading;
+  readonly error = this.cache.error;
   readonly selectedId = signal<number | null>(null);
   readonly query = signal('');
   readonly gridSize = this.grid.size;
@@ -40,24 +35,24 @@ export class LibraryVideoService {
   readonly visible = computed(this.buildVisible.bind(this));
 
   constructor() {
-    new LibraryWorkspaceSync({
-      workspace: this.workspace,
-      library: this.library,
-      reset: this.reset.bind(this),
-      load: this.load.bind(this),
-      isLoaded: this.loaded,
-    }).start();
+    void this.cache.ensureLoaded();
+    watchWorkspacePath(this.workspace.current, this.resetView.bind(this));
   }
 
-  async ensureLoaded(): Promise<void> {
-    if (!this.loaded() && !this.loading()) await this.load();
+  ensureLoaded(): Promise<void> {
+    return this.cache.ensureLoaded();
+  }
+
+  load(): Promise<void> {
+    return this.cache.load();
   }
 
   pick(): Promise<string[]> {
-    return this.ipc.invoke<string[]>('library_video_pick');
+    return this.store.pick('video');
   }
+
   inspect(paths: string[]): Promise<AssetCheck[]> {
-    return this.ipc.invoke<AssetCheck[]>('library_video_inspect', { paths });
+    return this.store.inspect('video', paths);
   }
 
   upload(path: string, input: AssetUploadInput): Promise<LibraryVideo> {
@@ -67,17 +62,17 @@ export class LibraryVideoService {
   }
 
   async update(id: number, patch: AssetPatch): Promise<LibraryVideo> {
-    const video = await this.ipc.invoke<LibraryVideo>('library_video_update', { id, patch });
-    this.items.set(replaceById(this.items(), video));
+    const video = await this.store.update<LibraryVideo>('video', id, patch);
+    this.cache.replace(video);
     await this.library.refreshTaxonomy();
     return video;
   }
 
   async remove(ids: number[]): Promise<number> {
-    const count = await this.ipc.invoke<number>('library_video_delete', { ids });
+    const count = await this.store.remove('video', ids);
     const deleted = new Set(ids);
-    this.items.set(withoutIds(this.items(), deleted));
-    this.posters.set(withoutKeys(this.posters(), deleted));
+    this.cache.removeIds(deleted);
+    this.context.videoPosters.drop(deleted);
     const selected = this.selectedId();
     if (selected !== null && deleted.has(selected)) this.selectedId.set(null);
     await this.library.refreshTaxonomy();
@@ -85,80 +80,41 @@ export class LibraryVideoService {
   }
 
   poster(id: number): string | null {
-    const dataUrl = this.posters()[id];
-    if (dataUrl !== undefined) return dataUrl;
-    const video = this.items().find(this.hasId.bind(null, id));
-    if (video?.hasPoster && !this.pendingPosters.has(id)) {
-      this.pendingPosters.add(id);
-      void this.fetchPoster(id);
-    }
-    return null;
+    const posters = this.context.videoPosters;
+    return this.cache.find(id)?.hasPoster ? posters.get(id) : posters.peek(id);
   }
 
   source(id: number): string {
-    return this.ipc.mediaUrl(VIDEO_STREAM_SCHEME, String(id));
+    return this.store.videoSource(id);
   }
+
   select(id: number | null): void {
     this.selectedId.set(id);
   }
+
   setGridSize(value: number): void {
     this.grid.setSize(value);
   }
+
   setGridRatio(value: string): void {
     this.grid.setRatio(value);
   }
 
-  async load(): Promise<void> {
-    const epoch = this.epoch;
-    this.loading.set(true);
-    this.error.set(null);
-    try {
-      const videos = await this.libraryStore.listVideos();
-      if (epoch === this.epoch) {
-        this.items.set(videos);
-        this.loaded.set(true);
-      }
-    } catch (cause) {
-      if (epoch === this.epoch) this.error.set(toLibraryError(cause));
-    } finally {
-      if (epoch === this.epoch) this.loading.set(false);
-    }
-  }
-
   private async uploadOne(path: string, input: AssetUploadInput): Promise<LibraryVideo> {
-    const video = await this.ipc.invoke<LibraryVideo>('library_video_upload', { path, input });
-    this.items.set([video, ...this.items()]);
+    const video = await this.store.upload<LibraryVideo>('video', path, input);
+    this.cache.prepend(video);
     await this.library.refreshTaxonomy();
     return video;
   }
 
-  private async fetchPoster(id: number): Promise<void> {
-    const epoch = this.epoch;
-    try {
-      const dataUrl = await this.libraryStore.videoPoster(id);
-      if (epoch === this.epoch && dataUrl) this.posters.set({ ...this.posters(), [id]: dataUrl });
-    } catch {
-      return;
-    } finally {
-      this.pendingPosters.delete(id);
-    }
-  }
-
-  private reset(): void {
-    this.epoch += 1;
-    this.items.set([]);
-    this.posters.set({});
-    this.pendingPosters.clear();
+  private resetView(): void {
     this.selectedId.set(null);
     this.query.set('');
-    this.loaded.set(false);
-    this.loading.set(false);
-    this.error.set(null);
   }
 
   private findSelected(): LibraryVideo | null {
     const id = this.selectedId();
-    return id === null ? null : (this.items().find(this.hasId.bind(null, id)) ?? null);
+    return id === null ? null : (this.cache.find(id) ?? null);
   }
 
   private buildVisible(): LibraryVideo[] {
@@ -167,9 +123,5 @@ export class LibraryVideoService {
       collection: this.library.filterCollection(),
       tags: this.library.filterTags(),
     });
-  }
-
-  private hasId(id: number, video: LibraryVideo): boolean {
-    return video.id === id;
   }
 }

@@ -27,11 +27,9 @@ const USAGE_COMMAND: &str = "/usage";
 const CODEX_TIMEOUT: Duration = Duration::from_secs(20);
 const CODEX_LIMITS_ID: u64 = 2;
 const DAY_MINUTES: i64 = 24 * 60;
-const PERCENT: f64 = 100.0;
 const USED_MARKER: &str = "% used";
 const RESETS_MARKER: &str = "resets ";
 const SESSION_PREFIX: &str = "Current session";
-const AGY_SESSION_WINDOW: &str = "5h";
 const CLAUDE_ARGS: [&str; 5] = [
     "-p",
     USAGE_COMMAND,
@@ -39,7 +37,6 @@ const CLAUDE_ARGS: [&str; 5] = [
     "json",
     "--no-session-persistence",
 ];
-const AGY_ARGS: [&str; 4] = ["-p", USAGE_COMMAND, "--output-format", "json"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -74,7 +71,6 @@ pub fn read_usage(spec: &CliSpec, data_dir: &Path) -> Result<Option<LlmUsage>, S
         .map_err(|error| format!("Could not create {}: {error}", work.display()))?;
     let mut usage = match spec.id {
         "claude" => claude_usage(&run(spec, &path, &CLAUDE_ARGS, data_dir, &work)?)?,
-        "antigravity" => agy_usage(&run(spec, &path, &AGY_ARGS, data_dir, &work)?)?,
         "codex" => codex_usage(&codex_limits(spec, &path, data_dir, &work)?),
         _ => return Ok(None),
     };
@@ -135,51 +131,6 @@ fn claude_window(line: &str) -> Option<UsageWindow> {
         resets_at: None,
         resets_note,
     })
-}
-
-pub fn agy_usage(reply: &Value) -> Result<LlmUsage, String> {
-    let groups = reply["command"]["data"]["groups"]
-        .as_array()
-        .ok_or_else(|| text(&reply["response"]).unwrap_or_default())?;
-    Ok(LlmUsage {
-        plan: None,
-        windows: groups.iter().flat_map(agy_windows).collect(),
-        checked_at_ms: 0,
-    })
-}
-
-fn agy_windows(group: &Value) -> Vec<UsageWindow> {
-    let name = text(&group["name"]);
-    group["buckets"]
-        .as_array()
-        .map(|buckets| {
-            buckets
-                .iter()
-                .map(|bucket| agy_window(name.clone(), bucket))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn agy_window(group: Option<String>, bucket: &Value) -> UsageWindow {
-    let window = if bucket["window"].as_str() == Some(AGY_SESSION_WINDOW) {
-        UsageWindowKind::Session
-    } else {
-        UsageWindowKind::Weekly
-    };
-    UsageWindow {
-        window,
-        group,
-        used_percent: bucket["remaining_fraction"]
-            .as_f64()
-            .map(|remaining| (1.0 - remaining) * PERCENT),
-        resets_at: text(&bucket["reset_time"]).filter(|time| is_future_moment(time)),
-        resets_note: None,
-    }
-}
-
-fn is_future_moment(time: &str) -> bool {
-    DateTime::parse_from_rfc3339(time).is_ok_and(|moment| moment.timestamp() > 0)
 }
 
 pub fn codex_usage(result: &Value) -> LlmUsage {

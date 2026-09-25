@@ -9,7 +9,6 @@ use std::path::Path;
 const DAY_MINUTES: i64 = 24 * 60;
 const PERCENT: f64 = 100.0;
 const API_KEY_FREE: &str = "none";
-const AGY_SUCCESS: &str = "SUCCESS";
 const CLAUDE_WINDOWS: [(&str, QuotaWindow); 2] = [
     ("five_hour", QuotaWindow::Session),
     ("seven_day", QuotaWindow::Weekly),
@@ -122,18 +121,6 @@ pub fn claude_stream(stdout: &str) -> StreamReply {
     reply
 }
 
-pub fn agy_stream(stdout: &str) -> StreamReply {
-    let mut reply = StreamReply::default();
-    for event in events(stdout) {
-        match event.get("event").and_then(Value::as_str) {
-            Some("init") => reply.session = text_of(&event["conversation_id"]).or(reply.session),
-            Some("result") => read_agy_result(&mut reply, &event["result"]),
-            _ => {}
-        }
-    }
-    reply
-}
-
 pub fn codex_rollout(text: &str) -> Usage {
     let mut usage = Usage::default();
     for event in events(text) {
@@ -155,15 +142,6 @@ fn events(text: &str) -> impl Iterator<Item = Value> + '_ {
 
 fn text_of(value: &Value) -> Option<String> {
     value.as_str().map(String::from)
-}
-
-fn read_agy_result(reply: &mut StreamReply, result: &Value) {
-    reply.session = text_of(&result["conversation_id"])
-        .filter(|id| !id.is_empty())
-        .or(reply.session.take());
-    if result["status"].as_str() == Some(AGY_SUCCESS) {
-        reply.text = text_of(&result["response"]).or(reply.text.take());
-    }
 }
 
 fn read_init(state: &mut ClaudeState, event: &Value) {

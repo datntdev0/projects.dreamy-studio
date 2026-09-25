@@ -82,7 +82,6 @@ pub fn skills_dir(cli: &CliSpec, data_dir: &Path) -> Option<PathBuf> {
     let profile = cli.profile_dir(data_dir);
     match cli.id {
         "claude" | "codex" => Some(profile.join("skills")),
-        "antigravity" => Some(profile.join(".gemini").join("config").join("skills")),
         _ => None,
     }
 }

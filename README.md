@@ -29,7 +29,7 @@ Tải bản portable `.zip` (nên dùng), bộ cài `.exe` hoặc `.msi` từ tr
 
 Ngoài ra còn có:
 
-- **Trợ lý AI**: viết lại kịch bản ngay cạnh trình soạn, bạn duyệt rồi mới áp dụng. Dùng Claude Code, Codex hoặc Antigravity CLI với tài khoản của bạn, tải ngay trong phần Cài đặt.
+- **Trợ lý AI**: viết lại kịch bản ngay cạnh trình soạn, bạn duyệt rồi mới áp dụng. Dùng Claude Code hoặc Codex CLI với tài khoản của bạn, tải ngay trong phần Cài đặt.
 - **Giọng đọc**: chọn giọng mẫu có sẵn hoặc nhân bản giọng từ âm thanh mẫu.
 - **Giọng đọc cloud**: ElevenLabs với API key của bạn (key lưu trong Windows Credential Manager) hoặc Microsoft Edge Read Aloud miễn phí, không cần key.
 - **Pipelines**: dịch, phân tích và tạo audio chạy nền với hàng đợi, giới hạn đồng thời, nút hủy và log.

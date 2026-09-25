@@ -47,15 +47,6 @@ const STARTED_PROGRESS: u8 = 10;
 const FINISHED_PROGRESS: u8 = 100;
 const SESSION_DEPTH: usize = 4;
 const CLI_SUFFIX: &str = " CLI";
-const AGY_ID: &str = "antigravity";
-const AGY_HOME: &str = ".gemini/antigravity-cli";
-const AGY_SESSION_DIRS: [&str; 3] = ["conversations", "brain", "presence"];
-const AGY_STREAM: [&str; 4] = [
-    "--input-format",
-    "stream-json",
-    "--output-format",
-    "stream-json",
-];
 
 #[derive(Debug, Clone)]
 pub struct LlmTranslator {
@@ -233,7 +224,6 @@ impl LlmClient {
         match cli.id {
             "claude" => remove_session(&profile.join("projects"), session, SESSION_DEPTH),
             "codex" => remove_session(&profile.join("sessions"), session, SESSION_DEPTH),
-            AGY_ID => remove_agy_session(&profile, session),
             _ => {}
         }
     }
@@ -280,8 +270,7 @@ impl LlmClient {
         let number = log.next_exchange();
         record_call(log, number, purpose, mode, &command, &prompt);
         let started = Instant::now();
-        let input = stdin_of(provider.cli, prompt);
-        let output = run(command, input, self.timeout, cancel)?;
+        let output = run(command, prompt, self.timeout, cancel)?;
         record_output(log, number, purpose, &output, started.elapsed());
         if !output.success {
             return Err(failed(failure_detail(provider.cli, &output)));
@@ -507,8 +496,6 @@ fn base_args(cli: &CliSpec, label: &str, mode: Mode, flags: Flags) -> Result<Vec
         ("claude", Mode::Once) => vec!["-p", "--output-format", "text", "--no-session-persistence"],
         ("claude", Mode::Start(id)) => vec!["-p", "--output-format", format, "--session-id", id],
         ("claude", Mode::Resume(id)) => vec!["-p", "--output-format", format, "--resume", id],
-        (AGY_ID, Mode::Resume(id)) => [AGY_STREAM.as_slice(), &["--conversation", id]].concat(),
-        (AGY_ID, _) => AGY_STREAM.to_vec(),
         ("codex", Mode::Once) => vec![
             "exec",
             "--skip-git-repo-check",
@@ -578,7 +565,6 @@ fn reply_of(
     stdout: String,
 ) -> Result<usage::StreamReply, String> {
     let reply = match (cli.id, mode) {
-        (AGY_ID, _) => usage::agy_stream(&stdout),
         (_, Mode::Once) => return Ok(plain(stdout)),
         ("codex", _) => codex_events(&stdout),
         ("claude", _) if streamed => usage::claude_stream(&stdout),
@@ -588,14 +574,6 @@ fn reply_of(
         Some(_) => Ok(reply),
         None => Err(format!("{} returned no message.", cli.name)),
     }
-}
-
-fn stdin_of(cli: &CliSpec, prompt: String) -> String {
-    if cli.id != AGY_ID {
-        return prompt;
-    }
-    let message = json!({ "event": "user", "message": { "role": "user", "content": prompt } });
-    format!("{message}\n")
 }
 
 fn plain(stdout: String) -> usage::StreamReply {
@@ -731,26 +709,6 @@ fn remove_session(dir: &Path, id: &str, depth: usize) {
             remove_session(&path, id, depth - 1);
         } else if path.is_file() && name.ends_with(&format!("{id}.jsonl")) {
             let _ = std::fs::remove_file(&path);
-        }
-    }
-}
-
-fn remove_agy_session(profile: &Path, id: &str) {
-    let home = profile.join(AGY_HOME);
-    for folder in AGY_SESSION_DIRS {
-        let Ok(entries) = std::fs::read_dir(home.join(folder)) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            if !entry.file_name().to_string_lossy().starts_with(id) {
-                continue;
-            }
-            let path = entry.path();
-            let _ = if path.is_dir() {
-                std::fs::remove_dir_all(&path)
-            } else {
-                std::fs::remove_file(&path)
-            };
         }
     }
 }

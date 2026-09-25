@@ -109,7 +109,7 @@ window.DREAMY_I18N = {
     'home.local.fact2':
       '<strong>Modest hardware.</strong> TTS runs on a CPU; an NVIDIA GPU speeds it up significantly.',
     'home.local.fact3':
-      '<strong>Use your own AI account.</strong> Download Claude Code, Codex or Antigravity CLI right in the app, sign in once and pick a model for each feature.',
+      '<strong>Use your own AI account.</strong> Download Claude Code or Codex CLI right in the app, sign in once and pick a model for each feature.',
     'home.notes.eyebrow': 'Notes',
     'home.notes.title': 'Early release',
     'home.notes.item1': 'Only Windows x64 is supported for now.',

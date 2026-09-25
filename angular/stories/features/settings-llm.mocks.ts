@@ -11,7 +11,6 @@ const INSTALL_TICK_MS = 250;
 const INSTALL_STEPS = 24;
 const USAGE_DELAY_MS = 700;
 const CLAUDE_SIZE = 403083424;
-const AGY_SIZE = 243373976;
 const CODEX_SIZE = 218274372;
 const PROFILE_ROOT = 'C:\\Users\\dreamy\\AppData\\Roaming\\dreamy-studio\\llm';
 
@@ -102,27 +101,9 @@ function codex(): LlmProvider {
   });
 }
 
-function antigravity(install: LlmInstall): LlmProvider {
-  return llmProvider({
-    id: 'antigravity',
-    name: 'Antigravity CLI',
-    command: 'agy',
-    version: '',
-    install,
-    loginCommand: 'agy',
-    canLogout: false,
-    canDetectLogin: false,
-    signedIn: null,
-    account: '',
-    status: 'none',
-  });
-}
-
 function withInstall(provider: LlmProvider, install: LlmInstall): LlmProvider {
   return { ...provider, install, status: 'none', signedIn: null, account: '', version: '' };
 }
-
-const AGY_VERSION = '1.5.17';
 
 export function llmProviders(scenario: LlmInstallScenario = 'mixed'): LlmProvider[] {
   switch (scenario) {
@@ -130,14 +111,13 @@ export function llmProviders(scenario: LlmInstallScenario = 'mixed'): LlmProvide
       return [
         withInstall(claude(), missing('2.1.332', CLAUDE_SIZE)),
         withInstall(codex(), missing('0.172.0', CODEX_SIZE)),
-        antigravity(missing(AGY_VERSION, AGY_SIZE)),
       ];
     case 'downloading':
-      return [claude(), codex(), antigravity(downloading(AGY_VERSION, AGY_SIZE, 0.42))];
+      return [claude(), withInstall(codex(), downloading('0.172.0', CODEX_SIZE, 0.42))];
     case 'failed':
-      return [claude(), codex(), antigravity(failed(AGY_VERSION, AGY_SIZE))];
+      return [claude(), withInstall(codex(), failed('0.172.0', CODEX_SIZE))];
     case 'mixed':
-      return [claude(), codex(), antigravity(missing(AGY_VERSION, AGY_SIZE))];
+      return [claude(), withInstall(codex(), missing('0.172.0', CODEX_SIZE))];
   }
 }
 
@@ -182,29 +162,13 @@ function codexUsage(): LlmUsage {
   };
 }
 
-function antigravityUsage(): LlmUsage {
-  const gemini = 'Gemini Models';
-  const partner = 'Claude and GPT models';
-  return {
-    plan: null,
-    checkedAtMs: Date.now(),
-    windows: [
-      usageWindow('weekly', 4, { group: gemini, resetsAt: ahead(6 * DAY_MS + 21 * HOUR_MS) }),
-      usageWindow('weekly', 0, { group: partner }),
-      usageWindow('session', 0, { group: partner }),
-    ],
-  };
-}
-
 function usageOf(scenario: LlmScenario, id: string): LlmUsage {
   const limited = scenario.usage === 'limited';
   switch (id) {
     case 'claude':
       return limited ? claudeUsage(100, 93) : claudeUsage(27, 41);
-    case 'codex':
-      return codexUsage();
     default:
-      return antigravityUsage();
+      return codexUsage();
   }
 }
 

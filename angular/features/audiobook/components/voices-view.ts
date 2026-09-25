@@ -1,8 +1,8 @@
+import { VoiceTranslate } from '@features/library/library.voices.models';
 import { VoiceEngineKind } from '@services/models/library.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { voiceGenderKey, voiceLanguageText } from '../../library/library.voices.rules';
-import { VoiceTranslate } from '../../library/library.voices.rules';
 import { SpeakerDeleteBlock, SpeakerRow, VoiceIssue, VoiceOption } from '../audiobook.models';
 import { VoiceOptionGroup } from '../audiobook.models';
 

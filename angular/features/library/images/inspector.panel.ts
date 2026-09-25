@@ -1,20 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
+import { AssetPatch, AssetRights } from '@services/models/library.models';
 import { LibraryImage } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldValue } from '@shared/utils/dom';
+import { formatBytes, formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { IMAGE_RIGHTS, ImagePatch, ImageRights } from '../library.images.models';
-import { formatBytes, imageCode, imageInspectorDimensionsText } from '../library.images.rules';
+import { imageCode, imageInspectorDimensionsText } from '../library.images.rules';
 import { imageInspectorFormatText } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-import { clearTagField, enteredTag, formatIsoMinute, libraryErrorKey } from '../library.rules';
-import { rightsKey } from '../library.rules';
+import { clearTagField, collectionIdOf, collectionPickerOptions } from '../library.rules';
+import { collectionPickerValue, enteredTag, libraryErrorKey } from '../library.rules';
+import { NEW_COLLECTION, rightsPickerOptions } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 const MAX_TAGS = 12;
@@ -22,7 +24,7 @@ const MAX_TAGS = 12;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-images-inspector-panel',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'library-images-inspector-panel' },
 })
@@ -34,11 +36,12 @@ export class LibraryImagesInspectorPanel {
   private readonly confirms = inject(LibraryConfirmService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  readonly rightOptions = IMAGE_RIGHTS;
+  readonly collectionOptions = computed(this.buildCollectionOptions.bind(this));
+  readonly rightsOptions = computed(this.buildRightsOptions.bind(this));
   readonly image = computed(this.resolveImage.bind(this));
 
-  rightKey(right: ImageRights): LanguageKey {
-    return rightsKey(right);
+  collectionValue(image: LibraryImage): string {
+    return collectionPickerValue(image.collectionId);
   }
 
   code(image: LibraryImage): string {
@@ -106,20 +109,19 @@ export class LibraryImagesInspectorPanel {
     void this.save(image, { tags: [...image.tags, tag] });
   }
 
-  setCollection(image: LibraryImage, event: Event): void {
-    const value = fieldValue(event);
-    if (value === '__new') {
+  setCollection(image: LibraryImage, value: string): void {
+    if (value === NEW_COLLECTION) {
       this.dialogs.openCreateCollection();
       return;
     }
-    const collectionId = value ? Number(value) : null;
+    const collectionId = collectionIdOf(value);
     if (collectionId !== image.collectionId) {
       void this.save(image, { collectionId });
     }
   }
 
-  setRights(image: LibraryImage, event: Event): void {
-    const rights = fieldValue(event) as ImageRights;
+  setRights(image: LibraryImage, value: string): void {
+    const rights = value as AssetRights;
     if (rights !== image.rights) {
       void this.save(image, { rights });
     }
@@ -145,7 +147,7 @@ export class LibraryImagesInspectorPanel {
     }
   }
 
-  private async save(image: LibraryImage, patch: ImagePatch): Promise<void> {
+  private async save(image: LibraryImage, patch: AssetPatch): Promise<void> {
     try {
       await this.images.update(image.id, patch);
       this.toasts.show(this.languageService.translate('library.image.toast.updated'));
@@ -159,6 +161,18 @@ export class LibraryImagesInspectorPanel {
       this.languageService.translate(libraryErrorKey(cause) as LanguageKey),
       'danger',
     );
+  }
+
+  private buildCollectionOptions(): PickerOption[] {
+    return collectionPickerOptions(
+      this.library.collections(),
+      this.languageService.translate('library.image.field.collectionNoneInspector'),
+      this.languageService.translate('library.image.field.collectionNew'),
+    );
+  }
+
+  private buildRightsOptions(): PickerOption[] {
+    return rightsPickerOptions(this.languageService.translate.bind(this.languageService));
   }
 
   private resolveImage(): LibraryImage | null {

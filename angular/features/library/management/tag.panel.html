@@ -20,24 +20,16 @@
     </div>
     @if (library.tags().length > 1) {
     <div class="field" data-testid="library-tag-panel-merge-field">
-      <label for="library-tag-merge" data-testid="library-tag-panel-merge-label">
-        {{ "library.tag.mergeInto" | t }}
-      </label>
-      <select
-        id="library-tag-merge"
-        class="select"
+      <label data-testid="library-tag-panel-merge-label">{{ "library.tag.mergeInto" | t }}</label>
+      <ds-picker
+        class="is-block"
         data-testid="library-tag-panel-merge"
-        (change)="merge($event)"
-      >
-        <option value="" data-testid="library-tag-panel-merge-placeholder">
-          {{ "library.tag.choose" | t }}
-        </option>
-        @for (other of library.tags(); track other.tag) { @if (other.tag !== item.tag) {
-        <option [value]="other.tag" data-testid="library-tag-panel-merge-option">
-          {{ other.tag }}
-        </option>
-        } }
-      </select>
+        [label]="'library.tag.mergeInto' | t"
+        [options]="mergeOptions()"
+        value=""
+        [placeholder]="'library.tag.choose' | t"
+        (valueChange)="merge($event)"
+      />
     </div>
     }
   </section>

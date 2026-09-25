@@ -1,13 +1,8 @@
 import { LibraryVideo } from '@services/models/library.models';
+import { durationText } from '@shared/utils/format';
 
-import { CollectionFilter } from './library.models';
-import { durationText, hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-
-export interface VideoFilters {
-  query: string;
-  collection: CollectionFilter;
-  tags: string[];
-}
+import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
+import { VideoFilters } from './library.videos.models';
 
 export function videoCode(id: number): string {
   return `VID-${String(id).padStart(4, '0')}`;
@@ -28,3 +23,7 @@ export function filterVideos(items: LibraryVideo[], filters: VideoFilters): Libr
     .filter(matchesCollection.bind(null, filters.collection))
     .filter(hasAllTags.bind(null, filters.tags));
 }
+
+export const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'mkv'] as const;
+
+export const VIDEO_MAX_BYTES = 2 * 1024 * 1024 * 1024;

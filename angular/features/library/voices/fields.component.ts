@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { output } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { AssetRights } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
-import { LanguageKey } from '@shared/language/language.models';
-import { fieldValue } from '@shared/utils/dom';
+import { LanguageService } from '@shared/language/language.service';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ASSET_RIGHTS } from '../library.models';
-import { clearTagField, enteredTag, rightsKey } from '../library.rules';
+import { clearTagField, collectionIdOf, collectionPickerOptions } from '../library.rules';
+import { collectionPickerValue, enteredTag, NEW_COLLECTION } from '../library.rules';
+import { rightsPickerOptions } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 const MAX_TAGS = 12;
-const NEW_COLLECTION = '__new';
 
 function isOtherTag(removed: string, tag: string): boolean {
   return tag !== removed;
@@ -20,7 +21,7 @@ function isOtherTag(removed: string, tag: string): boolean {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-voices-fields',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './fields.component.html',
   host: { 'data-testid': 'library-voices-fields' },
 })
@@ -34,12 +35,11 @@ export class LibraryVoicesFields {
   readonly rightsChange = output<AssetRights>();
   readonly library = inject(LibraryService);
   private readonly dialogs = inject(LibraryDialogsService);
-  readonly rightOptions = ASSET_RIGHTS;
+  private readonly languageService = inject(LanguageService);
   readonly maxTags = MAX_TAGS;
-
-  rightKey(right: AssetRights): LanguageKey {
-    return rightsKey(right);
-  }
+  readonly collectionOptions = computed(this.buildCollectionOptions.bind(this));
+  readonly collectionValue = computed(this.buildCollectionValue.bind(this));
+  readonly rightsOptions = computed(this.buildRightsOptions.bind(this));
 
   isFull(): boolean {
     return this.tags().length >= MAX_TAGS;
@@ -56,16 +56,31 @@ export class LibraryVoicesFields {
     this.tagsChange.emit([...this.tags(), tag]);
   }
 
-  setCollection(event: Event): void {
-    const value = fieldValue(event);
+  setCollection(value: string): void {
     if (value === NEW_COLLECTION) {
       this.dialogs.openCreateCollection();
       return;
     }
-    this.collectionChange.emit(value ? Number(value) : null);
+    this.collectionChange.emit(collectionIdOf(value));
   }
 
-  setRights(event: Event): void {
-    this.rightsChange.emit(fieldValue(event) as AssetRights);
+  setRights(value: string): void {
+    this.rightsChange.emit(value as AssetRights);
+  }
+
+  private buildCollectionOptions(): PickerOption[] {
+    return collectionPickerOptions(
+      this.library.collections(),
+      this.languageService.translate('library.asset.field.collectionNone'),
+      this.languageService.translate('library.asset.field.collectionNew'),
+    );
+  }
+
+  private buildCollectionValue(): string {
+    return collectionPickerValue(this.collectionId());
+  }
+
+  private buildRightsOptions(): PickerOption[] {
+    return rightsPickerOptions(this.languageService.translate.bind(this.languageService));
   }
 }

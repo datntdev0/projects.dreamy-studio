@@ -5,8 +5,7 @@ import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { LIBRARY_KINDS } from '../library.models';
-import { sumCounts } from '../library.rules';
+import { LIBRARY_KINDS, sumCounts } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 @Component({

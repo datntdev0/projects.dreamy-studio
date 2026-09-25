@@ -7,11 +7,12 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { Identified, pickByIds } from '@shared/utils/collection';
+import { formatBytes } from '@shared/utils/format';
 
 import { imageCode } from './library.images.rules';
 import { LibraryImageService } from './library.images.service';
 import { LibraryPromptService } from './library.prompts.service';
-import { formatBytes, libraryErrorKey, sumCounts } from './library.rules';
+import { libraryErrorKey, sumCounts } from './library.rules';
 import { LibraryService } from './library.service';
 import { LibrarySoundService } from './library.sounds.service';
 import { LibraryVideoService } from './library.videos.service';

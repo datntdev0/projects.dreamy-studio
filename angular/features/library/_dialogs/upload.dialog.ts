@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from
 import { inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption, toPickerOptions } from '@components/picker';
+import { AssetCheck, AssetRights, AssetUploadInput } from '@services/models/library.models';
 import { PromptCreateInput, PromptKind } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { DesktopDragDropEvent, DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
@@ -10,19 +12,19 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
+import { formatBytes } from '@shared/utils/format';
 import { noop } from '@shared/utils/noop';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { IMAGE_RIGHTS, ImageCheck, ImageRights, ImageUploadInput } from '../library.images.models';
-import { fileNameOf, formatBytes } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-import { PROMPT_KINDS, PROMPT_NAME_MAX } from '../library.prompts.models';
-import { promptNameTooLong, promptTextTooLarge, promptVariables } from '../library.prompts.rules';
+import { PROMPT_KINDS, PROMPT_NAME_MAX, promptNameTooLong } from '../library.prompts.rules';
+import { promptTextTooLarge, promptVariables } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
-import { libraryErrorKey, normalizeTag } from '../library.rules';
+import { collectionIdOf, collectionPickerOptions, collectionPickerValue } from '../library.rules';
+import { fileNameOf, libraryErrorKey, normalizeTag, rightsPickerOptions } from '../library.rules';
 import { LibraryService } from '../library.service';
 import { LibrarySoundService } from '../library.sounds.service';
-import { VIDEO_MAX_BYTES } from '../library.videos.models';
+import { VIDEO_MAX_BYTES } from '../library.videos.rules';
 import { LibraryVideoService } from '../library.videos.service';
 
 type UploadRunState = '' | 'waiting' | 'uploading' | 'done' | 'error';
@@ -70,7 +72,7 @@ interface UploadItem {
   path: string;
   name: string;
   size: number;
-  check: ImageCheck | null;
+  check: AssetCheck | null;
   run: UploadRunState;
   error: string;
 }
@@ -93,7 +95,7 @@ function parseTags(value: string): string[] {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-upload-dialog',
-  imports: [Button, Icon, CoreModule],
+  imports: [Button, Icon, Picker, CoreModule],
   templateUrl: './upload.dialog.html',
   host: { 'data-testid': 'library-upload-dialog' },
 })
@@ -118,18 +120,20 @@ export class LibraryUploadDialog {
   readonly collectionId = signal<number | null>(null);
   readonly newCollection = signal('');
   readonly tags = signal('');
-  readonly rights = signal<ImageRights | ''>('');
+  readonly rights = signal<AssetRights | ''>('');
   readonly over = signal(false);
   readonly writeName = signal('');
   readonly writeKind = signal<PromptKind>('general');
   readonly writeText = signal('');
   readonly writeTried = signal(false);
   readonly nameMax = PROMPT_NAME_MAX;
-  readonly promptKinds = PROMPT_KINDS;
   readonly isWrite = computed(this.buildIsWrite.bind(this));
   readonly writeVariables = computed(this.buildWriteVariables.bind(this));
   readonly uploading = signal(false);
-  readonly rightOptions = IMAGE_RIGHTS;
+  readonly kindOptions = computed(this.buildKindOptions.bind(this));
+  readonly collectionOptions = computed(this.buildCollectionOptions.bind(this));
+  readonly collectionValue = computed(this.buildCollectionValue.bind(this));
+  readonly rightOptions = computed(this.buildRightOptions.bind(this));
   readonly validCount = computed(this.countValid.bind(this));
   readonly canSubmit = computed(this.buildCanSubmit.bind(this));
 
@@ -172,16 +176,12 @@ export class LibraryUploadDialog {
         : '';
   }
 
-  kindKey(kind: PromptKind): LanguageKey {
-    return `library.prompt.kind.${kind}` as LanguageKey;
-  }
-
   setWriteName(event: Event): void {
     this.writeName.set(fieldValue(event));
   }
 
-  setWriteKind(event: Event): void {
-    this.writeKind.set(fieldValue(event) as PromptKind);
+  setWriteKind(value: string): void {
+    this.writeKind.set(value as PromptKind);
   }
 
   setWriteText(event: Event): void {
@@ -208,10 +208,6 @@ export class LibraryUploadDialog {
       return 'library.promptWrite.textRequired';
     }
     return promptTextTooLarge(this.writeText().trim()) ? 'library.promptWrite.textTooLarge' : null;
-  }
-
-  rightKey(right: ImageRights): LanguageKey {
-    return `library.rights.${right}` as LanguageKey;
   }
 
   message(item: UploadItem): string {
@@ -252,9 +248,8 @@ export class LibraryUploadDialog {
     }
   }
 
-  setCollection(event: Event): void {
-    const value = fieldValue(event);
-    this.collectionId.set(value ? Number(value) : null);
+  setCollection(value: string): void {
+    this.collectionId.set(collectionIdOf(value));
   }
 
   setNewCollection(event: Event): void {
@@ -265,8 +260,8 @@ export class LibraryUploadDialog {
     this.tags.set(fieldValue(event));
   }
 
-  setRights(event: Event): void {
-    this.rights.set(fieldValue(event) as ImageRights | '');
+  setRights(value: string): void {
+    this.rights.set(value as AssetRights | '');
   }
 
   async submit(): Promise<void> {
@@ -295,7 +290,7 @@ export class LibraryUploadDialog {
       );
       return;
     }
-    const input: ImageUploadInput = { tags: parseTags(this.tags()), rights };
+    const input: AssetUploadInput = { tags: parseTags(this.tags()), rights };
     if (collectionId !== undefined) {
       input.collectionId = collectionId;
     }
@@ -334,7 +329,7 @@ export class LibraryUploadDialog {
     }
   }
 
-  private async submitWrite(rights: ImageRights): Promise<void> {
+  private async submitWrite(rights: AssetRights): Promise<void> {
     const name = this.writeName().trim();
     const text = this.writeText().trim();
     this.writeTried.set(true);
@@ -375,6 +370,27 @@ export class LibraryUploadDialog {
 
   private buildIsWrite(): boolean {
     return this.kind() === 'prompt';
+  }
+
+  private buildKindOptions(): PickerOption[] {
+    return toPickerOptions(PROMPT_KINDS, this.kindLabel.bind(this));
+  }
+
+  private kindLabel(kind: PromptKind): string {
+    return this.languageService.translate(`library.prompt.kind.${kind}` as LanguageKey);
+  }
+
+  private buildCollectionOptions(): PickerOption[] {
+    const noneLabel = this.languageService.translate('library.upload.collectionNone');
+    return collectionPickerOptions(this.library.collections(), noneLabel);
+  }
+
+  private buildCollectionValue(): string {
+    return collectionPickerValue(this.collectionId());
+  }
+
+  private buildRightOptions(): PickerOption[] {
+    return rightsPickerOptions(this.languageService.translate.bind(this.languageService));
   }
 
   private buildWriteVariables(): string {
@@ -452,11 +468,11 @@ export class LibraryUploadDialog {
     }
   }
 
-  private applyChecks(checks: ImageCheck[]): void {
+  private applyChecks(checks: AssetCheck[]): void {
     this.items.update((items) => items.map(this.applyCheck.bind(this, checks)));
   }
 
-  private applyCheck(checks: ImageCheck[], item: UploadItem): UploadItem {
+  private applyCheck(checks: AssetCheck[], item: UploadItem): UploadItem {
     const check = checks.find((candidate) => candidate.path === item.path);
     return check ? { ...item, name: check.name, size: check.size, check } : item;
   }
@@ -553,13 +569,13 @@ export class LibraryUploadDialog {
     return this.images.pick();
   }
 
-  private inspectPaths(paths: string[]): Promise<ImageCheck[]> {
+  private inspectPaths(paths: string[]): Promise<AssetCheck[]> {
     if (this.kind() === 'sound') return this.sounds.inspect(paths);
     if (this.kind() === 'video') return this.videos.inspect(paths);
     return this.images.inspect(paths);
   }
 
-  private uploadPath(path: string, input: ImageUploadInput): Promise<unknown> {
+  private uploadPath(path: string, input: AssetUploadInput): Promise<unknown> {
     if (this.kind() === 'sound') return this.sounds.upload(path, input);
     if (this.kind() === 'video') return this.videos.upload(path, input);
     return this.images.upload(path, input);

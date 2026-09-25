@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { LibrarySound } from '@services/models/library.models';
+import { durationText } from '@shared/utils/format';
 
 import { LibrarySoundPlayer } from '../library.sounds.player';
-import { durationText } from '../library.sounds.rules';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

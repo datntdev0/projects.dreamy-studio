@@ -1,12 +1,7 @@
 import { AssetRow, LibraryTag } from '@services/models/library.models';
 
+import { AssetFilters } from './library.models';
 import { compareNewest, hasAllTags, matchesNameOrTags, sortTags } from './library.rules';
-
-export interface AssetFilters {
-  query: string;
-  collection: number | null;
-  tags: string[];
-}
 
 function inCollection(collection: number | null, row: AssetRow): boolean {
   return collection === null || row.collectionId === collection;

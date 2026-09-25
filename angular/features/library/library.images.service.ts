@@ -1,12 +1,13 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { LibraryContextService } from '@services/library-context.service';
 import { LibraryStoreService } from '@services/library-store.service';
+import { AssetCheck, AssetPatch, AssetUploadInput } from '@services/models/library.models';
 import { LibraryImage } from '@services/models/library.models';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { noop } from '@shared/utils/noop';
 
 import { LibraryGrid } from './library.grid';
-import { ImageCheck, ImagePatch, ImageUploadInput, ImageViewMode } from './library.images.models';
+import { ImageViewMode } from './library.images.models';
 import { filterImages } from './library.images.rules';
 import { LibraryService } from './library.service';
 
@@ -52,17 +53,17 @@ export class LibraryImageService {
     return this.store.pick('image');
   }
 
-  inspect(paths: string[]): Promise<ImageCheck[]> {
+  inspect(paths: string[]): Promise<AssetCheck[]> {
     return this.store.inspect('image', paths);
   }
 
-  upload(path: string, input: ImageUploadInput): Promise<LibraryImage> {
+  upload(path: string, input: AssetUploadInput): Promise<LibraryImage> {
     const task = this.uploadQueue.then(this.uploadOne.bind(this, path, input));
     this.uploadQueue = task.then(noop, noop);
     return task;
   }
 
-  async update(id: number, patch: ImagePatch): Promise<LibraryImage> {
+  async update(id: number, patch: AssetPatch): Promise<LibraryImage> {
     const image = await this.store.update<LibraryImage>('image', id, patch);
     this.cache.replace(image);
     await this.library.refreshTaxonomy();
@@ -106,7 +107,7 @@ export class LibraryImageService {
     this.grid.setRatio(value);
   }
 
-  private async uploadOne(path: string, input: ImageUploadInput): Promise<LibraryImage> {
+  private async uploadOne(path: string, input: AssetUploadInput): Promise<LibraryImage> {
     const image = await this.store.upload<LibraryImage>('image', path, input);
     this.cache.prepend(image);
     await this.library.refreshTaxonomy();

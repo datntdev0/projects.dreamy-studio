@@ -10,14 +10,16 @@ import { DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
+import { formatBytes } from '@shared/utils/format';
 
 import { LibraryImageThumb } from '../_components/image-thumb.component';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { listenForLibraryDrops } from '../library.drag-drop';
-import { IMAGE_RATIOS, ImageViewMode } from '../library.images.models';
-import { dimensionsText, formatBytes } from '../library.images.rules';
+import { ImageViewMode } from '../library.images.models';
+import { dimensionsText } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
+import { ASSET_RATIOS } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 @Component({
@@ -35,7 +37,7 @@ export class LibraryImagesPanel implements OnInit, OnDestroy {
   readonly dialogs = inject(LibraryDialogsService);
   private readonly confirms = inject(LibraryConfirmService);
   readonly dragging = signal(false);
-  readonly ratioOptions = IMAGE_RATIOS;
+  readonly ratioOptions = ASSET_RATIOS;
   private unlisten: DesktopUnlisten | null = null;
 
   ngOnInit(): void {

@@ -1,14 +1,7 @@
 import { LibraryImage } from '@services/models/library.models';
 
-import { CollectionFilter } from './library.models';
+import { ImageFilters } from './library.images.models';
 import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-export { fileNameOf, formatBytes } from './library.rules';
-
-export interface ImageFilters {
-  query: string;
-  collection: CollectionFilter;
-  tags: string[];
-}
 
 export function imageCode(id: number): string {
   return `IMG-${String(id).padStart(4, '0')}`;
@@ -37,3 +30,7 @@ export function filterImages(items: LibraryImage[], filters: ImageFilters): Libr
     .filter(matchesCollection.bind(null, filters.collection))
     .filter(hasAllTags.bind(null, filters.tags));
 }
+
+export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'] as const;
+
+export const IMAGE_MAX_BYTES = 25 * 1024 * 1024;

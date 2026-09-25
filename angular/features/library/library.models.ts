@@ -1,22 +1,34 @@
-import { AssetRights, LibraryKind } from '@services/models/library.models';
-import { LanguageKey } from '@shared/language/language.models';
+import { LibraryKind } from '@services/models/library.models';
+import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 
 export type UploadKind = Exclude<LibraryKind, 'voice'>;
 export type CollectionFilter = number | 'none' | null;
-export const LIBRARY_KINDS: { id: LibraryKind; icon: string; labelKey: LanguageKey }[] = [
-  { id: 'image', icon: 'image', labelKey: 'library.kind.image' },
-  { id: 'sound', icon: 'music', labelKey: 'library.kind.sound' },
-  { id: 'video', icon: 'film', labelKey: 'library.kind.video' },
-  { id: 'prompt', icon: 'prompt', labelKey: 'library.kind.prompt' },
-  { id: 'voice', icon: 'voice', labelKey: 'library.kind.voice' },
-];
 export interface TaxonomySelection {
   kind: 'col' | 'tag';
   id: number | string;
 }
-export const ASSET_RIGHTS: AssetRights[] = ['own', 'licensed', 'free', 'other'];
-export const ASSET_RATIOS = [
-  ['1/1', '1:1'],
-  ['16/9', '16:9'],
-  ['9/16', '9:16'],
-] as const;
+
+export interface Dated {
+  id: number;
+  createdAt: string;
+}
+
+export interface Searchable {
+  name: string;
+  tags: string[];
+}
+
+export interface Collectable {
+  tags: string[];
+  collectionId: number | null;
+}
+
+export type PlayButtonSize = 'sm' | 'lg' | null;
+
+export interface AssetFilters {
+  query: string;
+  collection: number | null;
+  tags: string[];
+}
+
+export type LibraryTranslate = (key: LanguageKey, params?: LanguageParams) => string;

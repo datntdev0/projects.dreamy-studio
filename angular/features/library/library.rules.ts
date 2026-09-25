@@ -1,22 +1,11 @@
 import { IconSize } from '@components/icon';
+import { PickerOption, toPickerOptions } from '@components/picker';
 import { AssetRights, KindCounts, LibraryCollection } from '@services/models/library.models';
 import { LibraryKind, LibraryTag, toLibraryError } from '@services/models/library.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { CollectionFilter } from './library.models';
-
-export interface Dated {
-  id: number;
-  createdAt: string;
-}
-export interface Searchable {
-  name: string;
-  tags: string[];
-}
-export interface Collectable {
-  tags: string[];
-  collectionId: number | null;
-}
+import { Collectable, CollectionFilter, Dated, PlayButtonSize, Searchable } from './library.models';
+import { LibraryTranslate } from './library.models';
 export function compareNewest(a: Dated, b: Dated): number {
   return b.createdAt.localeCompare(a.createdAt) || b.id - a.id;
 }
@@ -141,26 +130,8 @@ export function libraryErrorKey(error: unknown): string {
   if (code === 'io') return 'library.error.io';
   return voiceErrorKey(code) ?? 'library.error.generic';
 }
-export function durationText(milliseconds: number): string {
-  const seconds = Math.max(0, Math.round(milliseconds / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainder = seconds % 60;
-  return hours
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
-    : `${minutes}:${String(remainder).padStart(2, '0')}`;
-}
 export function kindCount(counts: KindCounts, kind: LibraryKind): number {
   return counts[kind];
-}
-export function formatIsoMinute(value: string): string {
-  return `${value.slice(0, 10)} ${value.slice(11, 16)}`;
-}
-export function formatBytes(value: number): string {
-  if (value <= 0) return '0 B';
-  if (value >= 1024 * 1024 * 1024) return `${(value / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(value / 1024))} KB`;
 }
 export function fileNameOf(path: string): string {
   const segments = path.split(/[\\/]/);
@@ -168,9 +139,54 @@ export function fileNameOf(path: string): string {
   return last || path;
 }
 
-export type PlayButtonSize = 'sm' | 'lg' | null;
-
 export function playIconSize(size: PlayButtonSize): IconSize {
   if (size === 'lg') return 16;
   return size === 'sm' ? 12 : 14;
+}
+
+export const LIBRARY_KINDS: { id: LibraryKind; icon: string; labelKey: LanguageKey }[] = [
+  { id: 'image', icon: 'image', labelKey: 'library.kind.image' },
+  { id: 'sound', icon: 'music', labelKey: 'library.kind.sound' },
+  { id: 'video', icon: 'film', labelKey: 'library.kind.video' },
+  { id: 'prompt', icon: 'prompt', labelKey: 'library.kind.prompt' },
+  { id: 'voice', icon: 'voice', labelKey: 'library.kind.voice' },
+];
+
+export const ASSET_RIGHTS: AssetRights[] = ['own', 'licensed', 'free', 'other'];
+
+export const ASSET_RATIOS = [
+  ['1/1', '1:1'],
+  ['16/9', '16:9'],
+  ['9/16', '9:16'],
+] as const;
+
+export const NEW_COLLECTION = '__new';
+
+function collectionOption(collection: LibraryCollection): PickerOption {
+  return { value: String(collection.id), label: collection.name };
+}
+
+export function collectionPickerOptions(
+  collections: LibraryCollection[],
+  noneLabel: string,
+  newLabel: string | null = null,
+): PickerOption[] {
+  const options = [{ value: '', label: noneLabel }, ...collections.map(collectionOption)];
+  return newLabel === null ? options : [...options, { value: NEW_COLLECTION, label: newLabel }];
+}
+
+export function collectionPickerValue(id: number | null): string {
+  return id === null ? '' : String(id);
+}
+
+export function collectionIdOf(value: string): number | null {
+  return value ? Number(value) : null;
+}
+
+function rightsLabel(translate: LibraryTranslate, rights: AssetRights): string {
+  return translate(rightsKey(rights));
+}
+
+export function rightsPickerOptions(translate: LibraryTranslate): PickerOption[] {
+  return toPickerOptions(ASSET_RIGHTS, rightsLabel.bind(null, translate));
 }

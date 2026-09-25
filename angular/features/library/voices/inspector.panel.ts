@@ -7,9 +7,9 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
+import { formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryConfirmService } from '../library.confirm.service';
-import { formatIsoMinute } from '../library.rules';
 import { engineSection, voiceById, voiceGenderKey } from '../library.voices.rules';
 import { voiceLanguageText, voiceSourceDetail, voiceSourceNameKey } from '../library.voices.rules';
 import { LibraryVoiceService } from '../library.voices.service';

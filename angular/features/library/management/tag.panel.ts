@@ -1,18 +1,22 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { LibraryKind, LibraryTag } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryConfirmService } from '../library.confirm.service';
-import { LIBRARY_KINDS } from '../library.models';
-import { normalizeTag, sumCounts } from '../library.rules';
+import { LIBRARY_KINDS, normalizeTag, sumCounts } from '../library.rules';
 import { LibraryService } from '../library.service';
+
+function mergeOption(row: LibraryTag): PickerOption {
+  return { value: row.tag, label: row.tag };
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-management-tag-panel',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './tag.panel.html',
   host: { 'data-testid': 'library-management-tag-panel' },
 })
@@ -21,6 +25,7 @@ export class LibraryManagementTagPanel {
   readonly library = inject(LibraryService);
   readonly kinds = LIBRARY_KINDS;
   private readonly confirms = inject(LibraryConfirmService);
+  readonly mergeOptions = computed(this.buildMergeOptions.bind(this));
   row() {
     return this.library.tags().find(this.matchesTag.bind(this));
   }
@@ -40,8 +45,7 @@ export class LibraryManagementTagPanel {
     }
     void this.library.renameTag(old, next);
   }
-  merge(event: Event): void {
-    const target = fieldValue(event);
+  merge(target: string): void {
     if (target) this.confirms.confirmTag('merge', this.tag(), target);
   }
   delete(): void {
@@ -49,6 +53,12 @@ export class LibraryManagementTagPanel {
   }
   viewResources(kind: LibraryKind): void {
     this.library.viewTag(kind, this.tag());
+  }
+  private buildMergeOptions(): PickerOption[] {
+    return this.library.tags().filter(this.isOtherTag.bind(this)).map(mergeOption);
+  }
+  private isOtherTag(row: LibraryTag): boolean {
+    return row.tag !== this.tag();
   }
   private matchesTag(row: LibraryTag): boolean {
     return row.tag === this.tag();

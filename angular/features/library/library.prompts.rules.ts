@@ -1,18 +1,7 @@
-import { LibraryPrompt } from '@services/models/library.models';
+import { LibraryPrompt, PromptKind } from '@services/models/library.models';
 
-import { CollectionFilter } from './library.models';
-import { PROMPT_MAX_BYTES, PROMPT_NAME_MAX } from './library.prompts.models';
+import { PromptFilters, PromptSegment } from './library.prompts.models';
 import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-
-export interface PromptFilters {
-  query: string;
-  collection: CollectionFilter;
-  tags: string[];
-}
-export interface PromptSegment {
-  text: string;
-  variable: boolean;
-}
 const VARIABLE = /\{\{\s*([\w .-]+?)\s*\}\}/g;
 function matchesQuery(needle: string, prompt: LibraryPrompt): boolean {
   return matchesNameOrTags(needle, prompt) || prompt.text.toLocaleLowerCase().includes(needle);
@@ -62,3 +51,11 @@ export function filterPrompts(items: LibraryPrompt[], filters: PromptFilters): L
     .filter(matchesCollection.bind(null, filters.collection))
     .filter(hasAllTags.bind(null, filters.tags));
 }
+
+export const PROMPT_KINDS: PromptKind[] = ['image', 'video', 'voice', 'general'];
+
+export const PROMPT_MAX_BYTES = 256 * 1024;
+
+export const PROMPT_NAME_MAX = 120;
+
+export const PROMPT_EXCERPT = 180;

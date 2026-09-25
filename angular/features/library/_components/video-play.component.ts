@@ -4,7 +4,8 @@ import { LibraryVideo } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { PlayButtonSize, playIconSize } from '../library.rules';
+import { PlayButtonSize } from '../library.models';
+import { playIconSize } from '../library.rules';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

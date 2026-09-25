@@ -4,7 +4,8 @@ import { LibrarySound } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { PlayButtonSize, playIconSize } from '../library.rules';
+import { PlayButtonSize } from '../library.models';
+import { playIconSize } from '../library.rules';
 import { LibrarySoundPlayer } from '../library.sounds.player';
 
 @Component({

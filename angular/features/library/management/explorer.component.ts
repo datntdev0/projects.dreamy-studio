@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { collectionTabId } from '@layout/layout.models';
 import { TabsService } from '@layout/tabs.service';
+import { KindCounts, LibraryCollection } from '@services/models/library.models';
 import { LibraryKind, LibraryTag } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
-import { fieldValue } from '@shared/utils/dom';
+import { LanguageKey } from '@shared/language/language.models';
+import { LanguageService } from '@shared/language/language.service';
 
 import { LibraryCollectionService } from '../library.collection.service';
 import { sumCounts, tagsForKind } from '../library.rules';
@@ -13,7 +16,7 @@ import { LibraryService } from '../library.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-management-explorer',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './explorer.component.html',
   host: { 'data-testid': 'library-management-explorer' },
 })
@@ -21,8 +24,11 @@ export class LibraryManagementExplorer {
   readonly library = inject(LibraryService);
   readonly tabs = inject(TabsService);
   private readonly collectionAssets = inject(LibraryCollectionService);
+  private readonly languageService = inject(LanguageService);
   readonly open = signal(true);
   readonly filtersOpen = signal(true);
+  readonly collectionFilterOptions = computed(this.buildCollectionFilterOptions.bind(this));
+  readonly collectionFilterValue = computed(this.buildCollectionFilterValue.bind(this));
   toggle(): void {
     this.open.set(!this.open());
   }
@@ -98,13 +104,37 @@ export class LibraryManagementExplorer {
     this.library.selectCollection(id);
     this.tabs.openCollection(id, name);
   }
-  setCollectionFilter(event: Event): void {
-    const value = fieldValue(event);
+  setCollectionFilter(value: string): void {
     this.library.setFilterCollection(
       value === '' ? null : value === 'none' ? 'none' : Number(value),
     );
   }
-  count(counts: Parameters<typeof sumCounts>[0]): number {
+  count(counts: KindCounts): number {
     return sumCounts(counts);
+  }
+  private buildCollectionFilterOptions(): PickerOption[] {
+    const summary = this.library.summary();
+    const all = this.filterLabel('library.explorer.filters.allCollections', summary.assets);
+    const unfiled = this.filterLabel('library.explorer.filters.unfiled', summary.unfiled);
+    return [
+      { value: '', label: all },
+      { value: 'none', label: unfiled },
+      ...this.library.collections().map(this.collectionFilterOption.bind(this)),
+    ];
+  }
+  private buildCollectionFilterValue(): string {
+    return String(this.library.filterCollection() ?? '');
+  }
+  private collectionFilterOption(collection: LibraryCollection): PickerOption {
+    return {
+      value: String(collection.id),
+      label: this.countLabel(collection.name, collection.counts),
+    };
+  }
+  private filterLabel(key: LanguageKey, counts: KindCounts): string {
+    return this.countLabel(this.languageService.translate(key), counts);
+  }
+  private countLabel(name: string, counts: KindCounts): string {
+    return `${name} (${this.count(counts)})`;
   }
 }

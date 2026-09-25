@@ -29,11 +29,20 @@ export function handleLibraryDragDrop(
   }
 }
 
+function dispatchLibraryDragDrop(
+  dragging: WritableSignal<boolean>,
+  dialogs: LibraryDialogsService,
+  kind: UploadKind,
+  event: DesktopDragDropEvent,
+): void {
+  handleLibraryDragDrop(event, dragging, dialogs, kind);
+}
+
 export function listenForLibraryDrops(
   ipc: DesktopIpcService,
   dragging: WritableSignal<boolean>,
   dialogs: LibraryDialogsService,
   kind: UploadKind,
 ): Promise<DesktopUnlisten> {
-  return ipc.onDragDrop((event) => handleLibraryDragDrop(event, dragging, dialogs, kind));
+  return ipc.onDragDrop(dispatchLibraryDragDrop.bind(null, dragging, dialogs, kind));
 }

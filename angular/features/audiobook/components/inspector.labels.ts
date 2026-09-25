@@ -1,8 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { durationText } from '@features/library/library.rules';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { formatCount } from '@shared/utils/format';
+import { durationText, formatCount } from '@shared/utils/format';
 
 import { capitalize } from '../../scripting/scripting.dialogs.rules';
 import { ScriptConfig, ScriptUnit } from '../../scripting/scripting.models';

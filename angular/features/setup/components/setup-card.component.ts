@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { formatBytes } from '@features/library/library.rules';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, Translatable } from '@shared/language/language.models';
+import { formatBytes } from '@shared/utils/format';
 
 import { SetupGroupId, SetupItem, SetupItemId, SetupItemState, SetupState } from '../setup.models';
 import { durationText, errorKey, groupKey, groupsOf, isBusy, itemIcon } from '../setup.rules';

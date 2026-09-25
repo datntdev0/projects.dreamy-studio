@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener } from '@angular/core';
 import { inject, signal, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
+import { AssetRights } from '@services/models/library.models';
 import { AssetRef, LibraryImage } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
+import { formatBytes, formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ImageRights } from '../library.images.models';
-import { dimensionsText, formatBytes, imageCode } from '../library.images.rules';
+import { dimensionsText, imageCode } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-import { formatIsoMinute, rightsKey } from '../library.rules';
+import { rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 function sameId(id: number, image: LibraryImage): boolean {
@@ -75,7 +76,7 @@ export class LibraryImagePreviewDialog {
     return formatIsoMinute(image.createdAt);
   }
 
-  rightsKey(rights: ImageRights): LanguageKey {
+  rightsKey(rights: AssetRights): LanguageKey {
     return rightsKey(rights);
   }
 

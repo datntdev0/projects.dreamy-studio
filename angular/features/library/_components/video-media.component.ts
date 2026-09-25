@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { LibraryVideo } from '@services/models/library.models';
+import { durationText } from '@shared/utils/format';
 
-import { durationText } from '../library.rules';
 import { LibraryVideoService } from '../library.videos.service';
 
 @Component({

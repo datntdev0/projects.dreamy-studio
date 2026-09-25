@@ -6,6 +6,8 @@ use crate::features::translation::models::TranslationError;
 use crate::features::translation::models::TranslationErrorCode;
 use crate::features::translation::models::TranslationResult;
 use crate::features::translation::models::TranslationTarget;
+use crate::shared::files::remove_dir_if_exists;
+use crate::shared::files::remove_if_exists;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -117,6 +119,14 @@ impl TranslationFiles {
         target: TranslationTarget,
     ) -> TranslationResult<Vec<String>> {
         Ok(list_chapter_ids(&self.translation_dir(novel_id, target))?)
+    }
+
+    pub fn clear_novel(&self, novel_id: i64) -> TranslationResult<()> {
+        for target in TranslationTarget::ALL {
+            remove_dir_if_exists(&self.translation_dir(novel_id, target))?;
+        }
+        remove_if_exists(&self.guidelines_path(novel_id))?;
+        Ok(())
     }
 
     fn novel_dir(&self, novel_id: i64) -> PathBuf {

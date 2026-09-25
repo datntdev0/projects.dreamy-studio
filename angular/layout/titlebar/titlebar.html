@@ -178,6 +178,68 @@
         </div>
         }
       </span>
+      <span class="inline-flex relative" data-testid="titlebar-menu-edit-host">
+        <button
+          type="button"
+          class="tb-mi py-0 px-sm h-24 bg-none border-0 rounded-sm cursor-pointer text-body-sm lh-none text-body"
+          [class.is-open]="openMenu() === 'edit'"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="openMenu() === 'edit'"
+          data-testid="titlebar-menu-edit"
+          (click)="toggleMenu('edit', $event)"
+        >
+          {{ "main.menu.edit" | t }}
+        </button>
+        @if (openMenu() === 'edit') {
+        <div class="menu tb-dropdown absolute" role="menu" data-testid="titlebar-edit-menu">
+          <div
+            class="menu-row has-sub"
+            role="menuitem"
+            aria-haspopup="menu"
+            tabindex="0"
+            data-testid="titlebar-edit-novel"
+            (click)="$event.stopPropagation()"
+            (keydown.enter)="$event.stopPropagation()"
+          >
+            <ds-icon name="book" />
+            <span>{{ "main.menu.editMenu.novel" | t }}</span>
+            <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
+            <div
+              class="menu menu-sub absolute ml-xxs"
+              role="menu"
+              data-testid="titlebar-edit-novel-menu"
+            >
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeNovel()"
+                [class.is-disabled]="!activeNovel()"
+                [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"
+                data-testid="titlebar-edit-novel-clear-translation"
+                (click)="clearTranslation()"
+              >
+                <ds-icon name="trash" />
+                <span>{{ "main.menu.editMenu.clearTranslation" | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeNovel()"
+                [class.is-disabled]="!activeNovel()"
+                [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"
+                data-testid="titlebar-edit-novel-clear-knowledge"
+                (click)="clearKnowledge()"
+              >
+                <ds-icon name="trash" />
+                <span>{{ "main.menu.editMenu.clearKnowledge" | t }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        }
+      </span>
       <span class="inline-flex relative" data-testid="titlebar-menu-project-host">
         <button
           type="button"

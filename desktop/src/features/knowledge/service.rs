@@ -157,6 +157,12 @@ impl KnowledgeWorkspace {
         Ok(merge(lang, &loaded))
     }
 
+    pub fn clear(&self, novel_id: i64) -> KnowledgeResult<()> {
+        let _gate = lock(&self.gate);
+        self.require_novel(novel_id)?;
+        KnowledgeFiles::new(self.dir.clone()).clear_novel(novel_id)
+    }
+
     pub fn save_analysis(
         &self,
         novel_id: i64,
@@ -193,11 +199,7 @@ impl KnowledgeWorkspace {
     ) -> KnowledgeResult<Vec<LoadedChapter>> {
         let db = self.database()?;
         let repo = NovelRepository::new(db.connection());
-        if repo.find_novel(novel_id)?.is_none() {
-            return Err(KnowledgeError::not_found(format!(
-                "novel {novel_id} does not exist"
-            )));
-        }
+        require_novel(&repo, novel_id)?;
         let files = KnowledgeFiles::new(self.dir.clone());
         let mut loaded = Vec::new();
         for chapter in repo.list_chapters(novel_id)? {
@@ -218,17 +220,18 @@ impl KnowledgeWorkspace {
     fn require_chapter(&self, novel_id: i64, chapter_id: &str) -> KnowledgeResult<()> {
         let db = self.database()?;
         let repo = NovelRepository::new(db.connection());
-        if repo.find_novel(novel_id)?.is_none() {
-            return Err(KnowledgeError::not_found(format!(
-                "novel {novel_id} does not exist"
-            )));
-        }
+        require_novel(&repo, novel_id)?;
         if repo.find_chapter(novel_id, chapter_id)?.is_none() {
             return Err(KnowledgeError::not_found(format!(
                 "chapter {chapter_id} does not exist in novel {novel_id}"
             )));
         }
         Ok(())
+    }
+
+    fn require_novel(&self, novel_id: i64) -> KnowledgeResult<()> {
+        let db = self.database()?;
+        require_novel(&NovelRepository::new(db.connection()), novel_id)
     }
 
     fn database(&self) -> KnowledgeResult<Database> {
@@ -241,6 +244,15 @@ impl KnowledgeWorkspace {
 pub fn parse_lang(raw: &str) -> KnowledgeResult<KnowledgeLang> {
     KnowledgeLang::parse(raw)
         .ok_or_else(|| KnowledgeError::invalid(format!("unsupported lang '{raw}'")))
+}
+
+fn require_novel(repo: &NovelRepository, novel_id: i64) -> KnowledgeResult<()> {
+    if repo.find_novel(novel_id)?.is_none() {
+        return Err(KnowledgeError::not_found(format!(
+            "novel {novel_id} does not exist"
+        )));
+    }
+    Ok(())
 }
 
 fn known_from(knowledge: &WireKnowledge, limit: usize) -> Vec<KnownEntity> {

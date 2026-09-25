@@ -4,6 +4,7 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CharacterDialogsService } from '@features/character/character.dialogs.service';
 import { CharacterService } from '@features/character/character.service';
+import { NovelConfirmService } from '@features/novel/novel.confirm.service';
 import { NovelService } from '@features/novel/novel.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
@@ -20,7 +21,7 @@ import { NovelToolKind } from '../layout.models';
 import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
 
-type TitlebarMenu = 'file' | 'view' | 'project';
+type TitlebarMenu = 'file' | 'edit' | 'view' | 'project';
 
 const LANGUAGE_NAMES: Record<Language, string> = {
   vi: 'Tiếng Việt',
@@ -42,6 +43,7 @@ export class Titlebar {
   private readonly tabs = inject(TabsService);
   private readonly projects = inject(ProjectService);
   private readonly novels = inject(NovelService);
+  private readonly novelConfirm = inject(NovelConfirmService);
   private readonly characters = inject(CharacterService);
   private readonly characterDialogs = inject(CharacterDialogsService);
 
@@ -88,6 +90,22 @@ export class Titlebar {
     }
     this.closeMenus();
     this.tabs.openNovelTool(kind, novel.id, displayName(novel));
+  }
+
+  clearTranslation(): void {
+    const novel = this.activeNovel();
+    if (novel) {
+      this.closeMenus();
+      void this.novelConfirm.clearTranslation(novel.id);
+    }
+  }
+
+  clearKnowledge(): void {
+    const novel = this.activeNovel();
+    if (novel) {
+      this.closeMenus();
+      void this.novelConfirm.clearKnowledge(novel.id);
+    }
   }
 
   openSwitchDialog(): void {

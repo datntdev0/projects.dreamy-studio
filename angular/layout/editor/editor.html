@@ -120,7 +120,9 @@
       }
     </div>
     } @case ("collections") {
-    <div class="nv-host" data-testid="editor-collections-host"><app-library-collections /></div>
+    <div class="nv-host" data-testid="editor-collections-host">
+      <app-library-management-panel />
+    </div>
     } @case ("collection") {
     <div
       class="nv-host"
@@ -128,23 +130,20 @@
       data-testid="editor-collection-host"
     >
       @if (tabs.active().collectionId !== null) {
-      <app-library-collection
-        [collectionId]="tabs.active().collectionId!"
-        data-testid="library-collection"
-      />
+      <app-library-collection-panel [collectionId]="tabs.active().collectionId!" />
       }
     </div>
     } @case ("images") {
     <div class="nv-host" data-testid="editor-images-host">
-      <app-library-images data-testid="editor-images" />
+      <app-library-images-panel />
     </div>
     } @case ("sounds") {
     <div class="nv-host" data-testid="editor-sounds-host">
-      <app-library-sounds data-testid="editor-sounds" />
+      <app-library-sounds-panel />
     </div>
     } @case ("videos") {
     <div class="nv-host" data-testid="editor-videos-host">
-      <app-library-videos data-testid="editor-videos" />
+      <app-library-videos-panel />
     </div>
     } @case ("pipelines") {
     <div class="nv-host" data-testid="editor-pipelines-host">
@@ -152,11 +151,11 @@
     </div>
     } @case ("voices") {
     <div class="nv-host" data-testid="editor-voices-host">
-      <app-library-voices data-testid="editor-voices" />
+      <app-library-voices-panel />
     </div>
     } @case ("prompts") {
     <div class="nv-host" data-testid="editor-prompts-host">
-      <app-library-prompts data-testid="editor-prompts" />
+      <app-library-prompts-panel />
     </div>
     } @default {
     <app-home />

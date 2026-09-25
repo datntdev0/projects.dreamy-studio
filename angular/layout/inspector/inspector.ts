@@ -5,22 +5,22 @@ import { AssistantPanel } from '@features/assistant/components/panel.component';
 import { AudiobookInspector } from '@features/audiobook/components/inspector.component';
 import { CanvasInspector } from '@features/canvas/components/inspector.component';
 import { CharacterInspector } from '@features/character/components/inspector.component';
-import { LibraryCollectionPanel } from '@features/library/components/collection.panel';
-import { LibraryImagePanel } from '@features/library/components/image.panel';
-import { LibraryPromptPanel } from '@features/library/components/prompt.panel';
-import { LibraryPromptsPanel } from '@features/library/components/prompts.panel';
-import { LibrarySoundPanel } from '@features/library/components/sound.panel';
-import { LibraryTagPanel } from '@features/library/components/tag.panel';
-import { LibraryTaxonomyPanel } from '@features/library/components/taxonomy.panel';
-import { LibraryVideoPanel } from '@features/library/components/video.panel';
-import { LibraryVoicePanel } from '@features/library/components/voice.panel';
-import { LibraryCollectionAssetsService } from '@features/library/library.collection-assets.service';
+import { LibraryImagesInspectorPanel } from '@features/library/images/inspector.panel';
+import { LibraryCollectionService } from '@features/library/library.collection.service';
 import { LibraryImageService } from '@features/library/library.images.service';
 import { LibraryPromptService } from '@features/library/library.prompts.service';
 import { LibraryService } from '@features/library/library.service';
 import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
+import { LibraryManagementCollectionPanel } from '@features/library/management/collection.panel';
+import { LibraryManagementInspectorPanel } from '@features/library/management/inspector.panel';
+import { LibraryManagementTagPanel } from '@features/library/management/tag.panel';
+import { LibraryPromptsInspectorPanel } from '@features/library/prompts/inspector.panel';
+import { LibraryPromptsOverviewPanel } from '@features/library/prompts/overview.panel';
+import { LibrarySoundsInspectorPanel } from '@features/library/sounds/inspector.panel';
+import { LibraryVideosInspectorPanel } from '@features/library/videos/inspector.panel';
+import { LibraryVoicesInspectorPanel } from '@features/library/voices/inspector.panel';
 import { NovelInspectorPanel } from '@features/novel/chapters/inspector.panel';
 import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
@@ -57,15 +57,15 @@ import { TabsService } from '../tabs.service';
     StoryboardInspector,
     AudiobookInspector,
     CanvasInspector,
-    LibraryTaxonomyPanel,
-    LibraryCollectionPanel,
-    LibraryImagePanel,
-    LibraryTagPanel,
-    LibrarySoundPanel,
-    LibraryVideoPanel,
-    LibraryPromptPanel,
-    LibraryPromptsPanel,
-    LibraryVoicePanel,
+    LibraryManagementInspectorPanel,
+    LibraryManagementCollectionPanel,
+    LibraryImagesInspectorPanel,
+    LibraryManagementTagPanel,
+    LibrarySoundsInspectorPanel,
+    LibraryVideosInspectorPanel,
+    LibraryPromptsInspectorPanel,
+    LibraryPromptsOverviewPanel,
+    LibraryVoicesInspectorPanel,
   ],
   templateUrl: './inspector.html',
 })
@@ -75,7 +75,7 @@ export class Inspector {
   readonly novels = inject(NovelContextService);
   readonly projects = inject(ProjectService);
   readonly library = inject(LibraryService);
-  readonly collectionAssets = inject(LibraryCollectionAssetsService);
+  readonly collectionAssets = inject(LibraryCollectionService);
   readonly images = inject(LibraryImageService);
   readonly sounds = inject(LibrarySoundService);
   readonly videos = inject(LibraryVideoService);

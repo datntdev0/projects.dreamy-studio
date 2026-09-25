@@ -1,11 +1,11 @@
-app-library-voices,
+app-library-voices-panel,
 app-library-asset-avatar,
 app-library-voice-avatar,
-app-library-voice-play {
+app-library-voices-play {
   display: contents;
 }
 
-app-library-voice-engine,
+app-library-voices-engine,
 app-library-voice-notice {
   display: block;
 }
@@ -56,7 +56,7 @@ app-library-voice-notice {
   color: var(--warning);
 }
 
-app-library-voices .nm-title {
+app-library-voices-panel .nm-title {
   display: flex;
   align-items: center;
   gap: var(--sp-md);

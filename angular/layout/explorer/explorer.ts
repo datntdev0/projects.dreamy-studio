@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { LibraryExplorer } from '@features/library/components/explorer.component';
+import { LibraryManagementExplorer } from '@features/library/management/explorer.component';
 import { NovelExplorer } from '@features/novel/management/explorer.component';
 import { ProjectExplorer } from '@features/project/components/explorer.component';
 import { CoreModule } from '@shared/core.module';
@@ -13,7 +13,7 @@ import { LayoutService } from '../layout.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-explorer',
-  imports: [Button, Icon, CoreModule, NovelExplorer, ProjectExplorer, LibraryExplorer],
+  imports: [Button, Icon, CoreModule, NovelExplorer, ProjectExplorer, LibraryManagementExplorer],
   templateUrl: './explorer.html',
 })
 export class Explorer {

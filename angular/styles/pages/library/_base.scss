@@ -1,12 +1,12 @@
-app-library-explorer,
-app-library-sounds,
-app-library-videos,
-app-library-prompts,
-app-library-collections,
-app-library-collection,
-app-library-taxonomy-panel,
+app-library-management-explorer,
+app-library-sounds-panel,
+app-library-videos-panel,
+app-library-prompts-panel,
+app-library-management-panel,
 app-library-collection-panel,
-app-library-tag-panel {
+app-library-management-inspector-panel,
+app-library-management-collection-panel,
+app-library-management-tag-panel {
   display: contents;
 }
 .lb-ct {
@@ -53,11 +53,11 @@ app-library-tag-panel {
   width: 260px;
   max-width: 100%;
 }
-app-library-prompts .table td {
+app-library-prompts-panel .table td {
   white-space: nowrap;
 }
 
-app-library-asset-fields {
+app-library-voices-fields {
   display: contents;
 }
 .lb-name-row .input {

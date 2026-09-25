@@ -1,0 +1,137 @@
+@if (voice(); as item) {
+<section data-testid="library-voice-panel-content">
+  <section class="ins-sec gap-md p-md border-b" data-testid="library-voice-panel-summary">
+    <div class="flex" data-testid="library-voice-panel-type">
+      <span class="type-tag" data-testid="library-voice-panel-type-tag">
+        <ds-icon name="voice" [size]="14" data-testid="library-voice-panel-type-icon" />
+        {{ 'library.kind.voice' | t }}
+      </span>
+    </div>
+    <div class="field" data-testid="library-voice-panel-name-field">
+      <label for="library-voice-panel-name" data-testid="library-voice-panel-name-label">
+        {{ 'library.voice.field.name' | t }}
+      </label>
+      <div class="lb-name-row flex items-center gap-xs" data-testid="library-voice-panel-name-row">
+        <input
+          id="library-voice-panel-name"
+          class="input"
+          maxlength="255"
+          [value]="item.name"
+          autocomplete="off"
+          data-testid="library-voice-panel-name"
+          (blur)="nameBlur(item, $event)"
+          (keydown)="nameKeydown($event)"
+        />
+        <button
+          type="button"
+          class="btn btn-icon lb-ins-del flex-none text-danger"
+          [attr.aria-label]="'library.voice.delete' | t"
+          [attr.title]="'library.voice.delete' | t"
+          data-testid="library-voice-panel-delete"
+          (click)="remove(item)"
+        >
+          <ds-icon name="trash" data-testid="library-voice-panel-delete-icon" />
+        </button>
+      </div>
+    </div>
+    <app-library-voices-engine [voice]="item" data-testid="library-voice-panel-engine" />
+  </section>
+  @if (!ready(item)) {
+  <section class="ins-sec p-md border-b" data-testid="library-voice-panel-warning">
+    <div
+      class="st-note lb-vo-note flex flex-wrap items-start gap-sm py-sm px-md mx-lg mt-sm bg-soft rounded-md text-caption text-body"
+      role="alert"
+      data-testid="library-voice-panel-warning-note"
+    >
+      <ds-icon name="alert" data-testid="library-voice-panel-warning-icon" />
+      <span class="lb-vo-note-t flex-1" data-testid="library-voice-panel-warning-text">
+        {{ 'library.voice.panel.notReady' | t: { engine: engineName(item) } }}
+      </span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-testid="library-voice-panel-warning-settings"
+        (click)="openSettings(item)"
+      >
+        {{ 'library.voice.panel.openSettings' | t }}
+      </button>
+    </div>
+  </section>
+  }
+  <section class="ins-sec ins-form p-md border-b" data-testid="library-voice-panel-sample">
+    <span class="eyebrow" data-testid="library-voice-panel-sample-title">
+      {{ 'library.voice.panel.sample' | t }}
+    </span>
+    <div class="field" data-testid="library-voice-panel-sample-field">
+      <label for="library-voice-panel-sample-text" data-testid="library-voice-panel-sample-label">
+        {{ 'library.voice.field.sampleText' | t }}
+      </label>
+      <textarea
+        id="library-voice-panel-sample-text"
+        class="textarea"
+        rows="5"
+        [value]="item.sampleText"
+        data-testid="library-voice-panel-sample-text"
+        (change)="sampleChange(item, $event)"
+      ></textarea>
+    </div>
+  </section>
+  <section class="ins-sec ins-form p-md border-b" data-testid="library-voice-panel-fields">
+    <app-library-voices-fields
+      fieldId="library-voice-panel"
+      [tags]="item.tags"
+      [collectionId]="item.collectionId"
+      [rights]="item.rights"
+      data-testid="library-voice-panel-asset-fields"
+      (tagsChange)="save(item, { tags: $event })"
+      (collectionChange)="save(item, { collectionId: $event })"
+      (rightsChange)="save(item, { rights: $event })"
+    />
+  </section>
+  <section class="ins-sec p-md border-b" data-testid="library-voice-panel-info">
+    <span class="eyebrow" data-testid="library-voice-panel-info-title">
+      {{ 'library.voice.info' | t }}
+    </span>
+    <dl
+      class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+      data-testid="library-voice-panel-info-list"
+    >
+      <dt data-testid="library-voice-panel-engine-label">{{ 'library.voice.field.engine' | t }}</dt>
+      <dd data-testid="library-voice-panel-engine-name">{{ engineName(item) }}</dd>
+      <dt data-testid="library-voice-panel-source-label">{{ 'library.voice.info.source' | t }}</dt>
+      <dd data-testid="library-voice-panel-source">
+        <span data-testid="library-voice-panel-source-name">{{ sourceName(item) | t }}</span>
+        <span
+          class="block text-body-sm text-break text-muted"
+          data-testid="library-voice-panel-source-detail"
+        >
+          {{ sourceDetail(item) }}
+        </span>
+      </dd>
+      <dt data-testid="library-voice-panel-language-label">
+        {{ 'library.voice.field.language' | t }}
+      </dt>
+      <dd data-testid="library-voice-panel-language">{{ languageText(item) }}</dd>
+      <dt data-testid="library-voice-panel-gender-label">{{ 'library.voice.field.gender' | t }}</dt>
+      <dd data-testid="library-voice-panel-gender">{{ genderKey(item) | t }}</dd>
+      <dt data-testid="library-voice-panel-created-label">
+        {{ 'library.voice.info.created' | t }}
+      </dt>
+      <dd class="text-caps" data-testid="library-voice-panel-created">{{ createdAt(item) }}</dd>
+      <dt data-testid="library-voice-panel-updated-label">
+        {{ 'library.voice.info.updated' | t }}
+      </dt>
+      <dd class="text-caps" data-testid="library-voice-panel-updated">{{ updatedAt(item) }}</dd>
+    </dl>
+  </section>
+</section>
+} @else {
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="library-voice-panel-empty"
+>
+  <p class="text-body-sm text-muted" data-testid="library-voice-panel-empty-text">
+    {{ 'library.voice.panel.empty' | t }}
+  </p>
+</div>
+}

@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Home } from '@features/home/components/home.component';
-import { LibraryCollectionView } from '@features/library/components/collection.component';
-import { LibraryCollections } from '@features/library/components/collections.component';
-import { LibraryImages } from '@features/library/components/images.component';
-import { LibraryPrompts } from '@features/library/components/prompts.component';
-import { LibrarySounds } from '@features/library/components/sounds.component';
-import { LibraryVideos } from '@features/library/components/videos.component';
-import { LibraryVoices } from '@features/library/components/voices.component';
+import { LibraryCollectionPanel } from '@features/library/collection/container.panel';
+import { LibraryImagesPanel } from '@features/library/images/container.panel';
+import { LibraryManagementPanel } from '@features/library/management/container.panel';
+import { LibraryPromptsPanel } from '@features/library/prompts/container.panel';
+import { LibrarySoundsPanel } from '@features/library/sounds/container.panel';
+import { LibraryVideosPanel } from '@features/library/videos/container.panel';
+import { LibraryVoicesPanel } from '@features/library/voices/container.panel';
 import { NovelContainerPanel } from '@features/novel/chapters/container.panel';
 import { NovelKnowledgePanel } from '@features/novel/knowledgebase/container.panel';
 import { NovelManagementPanel } from '@features/novel/management/container.panel';
@@ -40,13 +40,13 @@ import { TabsService } from '../tabs.service';
     ProjectList,
     ProjectView,
     ProjectModuleHost,
-    LibraryCollections,
-    LibraryCollectionView,
-    LibraryImages,
-    LibrarySounds,
-    LibraryVideos,
-    LibraryPrompts,
-    LibraryVoices,
+    LibraryManagementPanel,
+    LibraryCollectionPanel,
+    LibraryImagesPanel,
+    LibrarySoundsPanel,
+    LibraryVideosPanel,
+    LibraryPromptsPanel,
+    LibraryVoicesPanel,
     PipelineHistory,
     Home,
   ],

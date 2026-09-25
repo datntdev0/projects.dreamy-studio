@@ -1,6 +1,6 @@
 import { ChapterRow, ChapterTranslation, DictDraft } from '@services/models/novel.models';
-import { DictEntry, DictEntryType, NovelLang } from '@services/models/novel.models';
-import { NovelTranslation, TargetLang, TranslationWarning } from '@services/models/novel.models';
+import { DictEntry, DictEntryType } from '@services/models/novel.models';
+import { NovelTranslation, TranslationWarning } from '@services/models/novel.models';
 import { WarningKind } from '@services/models/novel.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { countWords } from '@shared/utils/words';
@@ -10,7 +10,6 @@ import { ChapterFilter, PassageState, TranslateRequest } from './novel.translati
 import { TranslateSummary, TranslationStep, TranslationView } from './novel.translation.models';
 import { WarningFilter } from './novel.translation.models';
 
-export const TARGET_LANGS: TargetLang[] = ['VI', 'EN'];
 export const TRANSLATION_STEPS: TranslationStep[] = ['dict', 'guide', 'trans', 'result', 'warn'];
 export const STEP_ICONS: Record<TranslationStep, string> = {
   dict: 'book',
@@ -98,14 +97,6 @@ export const EMPTY_VIEW: TranslationView = {
   newEntry: false,
 };
 
-export function targetsOf(source: NovelLang | undefined): TargetLang[] {
-  return TARGET_LANGS.filter((lang) => lang !== source);
-}
-
-export function emptyTranslation(): NovelTranslation {
-  return { guidelines: '', dict: [], chapters: {}, warnings: [] };
-}
-
 export function emptyDraft(): DictDraft {
   return { src: '', dst: '', type: 'term', note: '' };
 }
@@ -172,10 +163,6 @@ export function chapterStatus(
   return 'done';
 }
 
-export function translatedCount(translation: NovelTranslation): number {
-  return Object.keys(translation.chapters).length;
-}
-
 export function matchesWarningFilter(kind: WarningKind, filter: WarningFilter): boolean {
   return filter === 'all' || kind === filter;
 }
@@ -213,24 +200,6 @@ export function filterDict(list: DictEntry[], query: string): DictEntry[] {
 
 export function matchesChapterFilter(status: TranslationStatus, filter: ChapterFilter): boolean {
   return filter === 'all' || status === filter;
-}
-
-export function replaceEntry(list: DictEntry[], next: DictEntry): DictEntry[] {
-  const out: DictEntry[] = [];
-  for (const entry of list) {
-    out.push(entry.id === next.id ? next : entry);
-  }
-  return out;
-}
-
-export function withoutEntry(list: DictEntry[], id: number): DictEntry[] {
-  const out: DictEntry[] = [];
-  for (const entry of list) {
-    if (entry.id !== id) {
-      out.push(entry);
-    }
-  }
-  return out;
 }
 
 export function rangeText(numbers: number[]): string {

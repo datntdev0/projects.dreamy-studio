@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { checkCoverFile, prepareCover } from '@features/novel/novel.cover';
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { checkCoverFile, prepareCover } from '@shared/utils/cover';
 
 import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectLabels } from '../project.labels';

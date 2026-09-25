@@ -1,12 +1,18 @@
-<label class="opt" [class.is-on]="active()" [attr.data-testid]="testid()" [attr.data-mode]="mode()">
+<label
+  class="opt relative"
+  [class.is-on]="active()"
+  [attr.data-testid]="testid()"
+  [attr.data-mode]="mode()"
+>
   <input
+    class="sr-only"
     type="radio"
     [name]="groupName()"
     [value]="mode()"
     [checked]="active()"
     (change)="pick()"
   />
-  <span class="opt-b">
+  <span class="opt-b w-full">
     <b>{{ titleKey() | t }}</b>
     <ng-content />
   </span>

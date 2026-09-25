@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { NovelService } from '@features/novel/novel.service';
 import { ProjectService } from '@features/project/project.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue } from '@shared/utils/dom';
@@ -39,7 +39,7 @@ const DAY_KEYS: Record<DayGroup, LanguageKey> = {
 })
 export class AssistantSessions {
   readonly assistant = inject(AssistantService);
-  readonly novels = inject(NovelService);
+  readonly novels = inject(NovelContextService);
   readonly projects = inject(ProjectService);
   readonly query = signal('');
   readonly filter = signal<AssistantScopeFilter>('all');

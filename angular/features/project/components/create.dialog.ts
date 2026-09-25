@@ -2,11 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from
 import { inject, signal, untracked, viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { NovelService } from '@features/novel/novel.service';
-import { targetsOf, translatedCount } from '@features/novel/novel.translation.rules';
-import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { TabsService } from '@layout/tabs.service';
+import { targetsOf, translatedCount } from '@services/models/novel.models';
 import { NovelSummary } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -41,8 +40,8 @@ const EMPTY_FORM: CreateForm = {
 })
 export class ProjectCreateDialog {
   private readonly projects = inject(ProjectService);
-  readonly novels = inject(NovelService);
-  private readonly translations = inject(NovelTranslationService);
+  readonly novels = inject(NovelContextService);
+  private readonly translations = inject(NovelContextService).translation;
   private readonly dialogs = inject(ProjectDialogsService);
   private readonly tabs = inject(TabsService);
   private readonly toasts = inject(ToastService);

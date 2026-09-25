@@ -1,9 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
-import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
-import { NovelService } from '@features/novel/novel.service';
-import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
@@ -11,6 +7,7 @@ import { LayoutService } from '@layout/layout.service';
 import { TabsService } from '@layout/tabs.service';
 import { displayName, KnowledgeLang, TargetLang } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
@@ -76,11 +73,10 @@ export class AssistantService {
   private readonly dialogs = inject(DialogService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  private readonly novels = inject(NovelService);
+  private readonly novels = inject(NovelContextService);
   private readonly projects = inject(ProjectService);
-  private readonly reader = inject(NovelChaptersService);
-  private readonly knowledge = inject(NovelKnowledgeService);
-  private readonly translation = inject(NovelTranslationService);
+  private readonly knowledge = inject(NovelContextService).knowledge;
+  private readonly translation = inject(NovelContextService).translation;
   private readonly audiobook = inject(AudiobookService);
   private readonly scripting = inject(ScriptingService);
   private readonly pipelines = inject(PipelineService);
@@ -459,7 +455,7 @@ export class AssistantService {
     } else if (change.target === 'chapter') {
       await this.novels.loadChapters(novelId);
       if (change.chapterId !== null) {
-        await this.reader.invalidate(novelId, change.chapterId);
+        this.novels.notifyChapterChanged(novelId, change.chapterId);
       }
     } else if (change.target === 'translation') {
       if (change.translationTarget !== null) {

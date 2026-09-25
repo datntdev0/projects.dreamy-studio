@@ -403,3 +403,102 @@ export function fromWireTranslation(
     warnings: fromWireWarnings(wire.warnings, chapters),
   };
 }
+
+export interface NovelTotals {
+  novels: number;
+  chapters: number;
+  words: number;
+  translated: number;
+  analyzed: number;
+}
+
+export interface CoverEntry {
+  updatedAt: string;
+  url: string | null;
+}
+
+export const RECENT_LIMIT = 3;
+
+export function compareNewestFirst(a: NovelSummary, b: NovelSummary): number {
+  return b.id - a.id;
+}
+
+export function compareUpdatedDesc(a: NovelSummary, b: NovelSummary): number {
+  return b.updatedAt.localeCompare(a.updatedAt);
+}
+
+export function novelTotals(novels: NovelSummary[]): NovelTotals {
+  const totals: NovelTotals = {
+    novels: novels.length,
+    chapters: 0,
+    words: 0,
+    translated: 0,
+    analyzed: 0,
+  };
+  for (const novel of novels) {
+    totals.chapters += novel.chapterCount;
+    totals.words += novel.wordCount;
+    totals.translated += translatedOf(novel);
+    totals.analyzed += analyzedOf(novel);
+  }
+  return totals;
+}
+
+export function recentNovels(novels: NovelSummary[], limit: number): NovelSummary[] {
+  return [...novels].sort(compareUpdatedDesc).slice(0, limit);
+}
+
+export function insertChapter(rows: ChapterRow[], added: ChapterRow): ChapterRow[] {
+  const shifted = rows.map((row) => (row.seq >= added.seq ? { ...row, seq: row.seq + 1 } : row));
+  return [...shifted, added].sort((a, b) => a.seq - b.seq);
+}
+
+export const TARGET_LANGS: TargetLang[] = ['VI', 'EN'];
+
+export function targetsOf(source: NovelLang | undefined): TargetLang[] {
+  return TARGET_LANGS.filter((lang) => lang !== source);
+}
+
+export function emptyTranslation(): NovelTranslation {
+  return { guidelines: '', dict: [], chapters: {}, warnings: [] };
+}
+
+export function translatedCount(translation: NovelTranslation): number {
+  return Object.keys(translation.chapters).length;
+}
+
+export function replaceEntry(list: DictEntry[], next: DictEntry): DictEntry[] {
+  const out: DictEntry[] = [];
+  for (const entry of list) {
+    out.push(entry.id === next.id ? next : entry);
+  }
+  return out;
+}
+
+export function withoutEntry(list: DictEntry[], id: number): DictEntry[] {
+  const out: DictEntry[] = [];
+  for (const entry of list) {
+    if (entry.id !== id) {
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
+export const EMPTY_KNOWLEDGE: NovelKnowledge = { lang: 'src', items: [], analyzed: {} };
+
+export function defaultKnowledgeLang(source: NovelLang | undefined): KnowledgeLang {
+  if (source === 'VI') {
+    return 'src';
+  }
+  const targets = targetsOf(source);
+  return targets.includes('VI') ? 'VI' : (targets[0] ?? 'src');
+}
+
+export function knowledgeLangsOf(source: NovelLang | undefined): KnowledgeLang[] {
+  return ['src', ...targetsOf(source)];
+}
+
+export function defaultTargetOf(source: NovelLang | undefined): TargetLang {
+  return targetsOf(source)[0] ?? 'VI';
+}

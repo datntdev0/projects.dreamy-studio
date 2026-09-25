@@ -1,13 +1,13 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { ArtStyleService } from '@features/artstyle/artstyle.service';
 import { FLOW_SESSION_ID } from '@features/canvas/canvas.defs';
-import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
-import { trackPipeline, withoutPipeline, withStarted } from '@features/pipeline/pipeline.tracking';
 import { ProjectError, ProjectSummary } from '@features/project/project.models';
 import { toProjectError } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
 import { BrowserSessionService } from '@features/settings/browser-session.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
@@ -47,7 +47,7 @@ export class CharacterService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly pipelineStore = inject(PipelineStoreService);
   private readonly projects = inject(ProjectService);
-  private readonly knowledge = inject(NovelKnowledgeService);
+  private readonly knowledge = inject(NovelContextService).knowledge;
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly browserSessions = inject(BrowserSessionService);
@@ -625,10 +625,13 @@ export class CharacterService {
 
   private kbOf(projectId: number): KbCandidate[] {
     const novelId = this.projects.projectById(projectId)?.novelId ?? null;
-    if (novelId === null || !this.knowledge.isLoaded(novelId)) {
+    if (novelId === null) {
       return [];
     }
-    return knowledgeCandidates(this.knowledge.of(novelId));
+    const lang = this.knowledge.defaultLangOf(novelId);
+    return this.knowledge.isLoaded(novelId, lang)
+      ? knowledgeCandidates(this.knowledge.of(novelId, lang))
+      : [];
   }
 
   private async loadKnowledge(project: ProjectSummary | undefined): Promise<void> {
@@ -636,7 +639,7 @@ export class CharacterService {
       return;
     }
     try {
-      await this.knowledge.ensure(project.novelId);
+      await this.knowledge.ensure(project.novelId, this.knowledge.defaultLangOf(project.novelId));
     } catch {
       return;
     }

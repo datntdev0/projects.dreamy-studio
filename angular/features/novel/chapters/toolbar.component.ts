@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { ChapterRow, NovelLang, NovelSummary } from '@services/models/novel.models';
+import { targetsOf } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -13,7 +14,6 @@ import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { ReaderLang, ReaderLayout, ReaderView } from '../novel.models';
 import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { NovelService } from '../novel.service';
-import { targetsOf } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 @Component({

@@ -2,10 +2,10 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed } from '@
 import { ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { NovelService } from '@features/novel/novel.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { analyzedOf, displayName, NovelSummary, translatedOf } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
@@ -32,7 +32,7 @@ export class AssistantStart {
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   readonly assistant = inject(AssistantService);
-  readonly novels = inject(NovelService);
+  readonly novels = inject(NovelContextService);
   readonly projects = inject(ProjectService);
   readonly workspaceScope = WORKSPACE_SCOPE;
   readonly novelScopes = NOVEL_SCOPES;

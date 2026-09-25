@@ -1,7 +1,7 @@
 import { inject, Injectable, signal, untracked } from '@angular/core';
 import { replaceById } from '@shared/utils/collection';
 
-import { LibraryAssetCache, LibraryMediaCache } from './library-cache';
+import { LibraryAssetCache, LibraryMediaCache } from './caches/library-cache';
 import { LibraryStoreService } from './library-store.service';
 import { KindCounts, LibraryCollection, LibraryError } from './models/library.models';
 import { LibraryImage, LibraryPrompt, LibrarySound } from './models/library.models';

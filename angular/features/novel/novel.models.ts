@@ -33,14 +33,6 @@ export interface NovelProgress {
   total: number;
 }
 
-export interface NovelTotals {
-  novels: number;
-  chapters: number;
-  words: number;
-  translated: number;
-  analyzed: number;
-}
-
 export type TagCheck = 'ok' | 'empty' | 'duplicate' | 'limit';
 
 export type TagAddResult = 'added' | 'empty' | 'duplicate' | 'limit' | 'missing';
@@ -54,11 +46,6 @@ export interface NovelFormValue {
   lang: NovelLang;
   description: string;
   tags: string;
-}
-
-export interface CoverEntry {
-  updatedAt: string;
-  url: string | null;
 }
 
 export type FracState = '' | 'is-part' | 'is-full';

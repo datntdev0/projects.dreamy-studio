@@ -1,16 +1,13 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { ChapterRow, NovelError, NovelInput, NovelLang } from '@services/models/novel.models';
-import { NovelPatch, NovelSummary, toNovelError } from '@services/models/novel.models';
-import { NovelStoreService } from '@services/novel-store.service';
+import { ChapterRow, NovelInput, NovelLang, NovelPatch } from '@services/models/novel.models';
+import { NovelSummary } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { readStored, writeStored } from '@shared/utils/storage';
 
-import { CoverEntry, LangCount, NovelFilters, NovelTotals, NovelViewMode } from './novel.models';
-import { TagAddResult, TagCount } from './novel.models';
-import { checkTag, compareNewestFirst, filterNovels, insertChapter } from './novel.rules';
-import { isDuplicateTitle, langCounts, normTag, novelTotals, pruneLangs } from './novel.rules';
-import { pruneTags, RECENT_LIMIT, recentNovels, tagCounts, toggled } from './novel.rules';
-import { withoutTag } from './novel.rules';
+import { LangCount, NovelFilters, NovelViewMode, TagAddResult, TagCount } from './novel.models';
+import { checkTag, filterNovels, isDuplicateTitle, langCounts, normTag } from './novel.rules';
+import { pruneLangs, pruneTags, tagCounts, toggled, withoutTag } from './novel.rules';
 
 const VIEW_STORAGE_KEY = 'ds.nm.view';
 
@@ -18,143 +15,62 @@ function readViewMode(): NovelViewMode {
   return readStored(VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
 }
 
-function coverKey(novel: NovelSummary): string {
-  return `${novel.id}:${novel.updatedAt}`;
-}
-
-function replaceById(list: NovelSummary[], next: NovelSummary): NovelSummary[] {
-  const out: NovelSummary[] = [];
-  for (const item of list) {
-    out.push(item.id === next.id ? next : item);
-  }
-  return out;
-}
-
-function withoutIds(list: NovelSummary[], ids: Set<number>): NovelSummary[] {
-  const out: NovelSummary[] = [];
-  for (const item of list) {
-    if (!ids.has(item.id)) {
-      out.push(item);
-    }
-  }
-  return out;
-}
-
-function omitKeys<T>(record: Record<number, T>, ids: Set<number>): Record<number, T> {
-  const out: Record<number, T> = {};
-  for (const key of Object.keys(record)) {
-    const id = Number(key);
-    if (!ids.has(id)) {
-      out[id] = record[id] as T;
-    }
-  }
-  return out;
-}
-
-function sumWords(rows: ChapterRow[]): number {
-  let total = 0;
-  for (const row of rows) {
-    total += row.wordCount;
-  }
-  return total;
-}
-
-function replaceChapter(rows: ChapterRow[], next: ChapterRow): ChapterRow[] {
-  const out: ChapterRow[] = [];
-  for (const row of rows) {
-    out.push(row.id === next.id ? next : row);
-  }
-  return out;
-}
-
 @Injectable({ providedIn: 'root' })
 export class NovelService {
-  private readonly store = inject(NovelStoreService);
+  private readonly context = inject(NovelContextService);
   private readonly workspace = inject(WorkspaceContextService);
-  private readonly items = signal<NovelSummary[]>([]);
-  private readonly selectedNovelId = signal<number | null>(null);
   private readonly rawTags = signal<string[]>([]);
   private readonly rawLangs = signal<NovelLang[]>([]);
-  private readonly covers = signal<Record<number, CoverEntry>>({});
-  private readonly chapterCache = signal<Record<number, ChapterRow[]>>({});
-  private readonly pendingCovers = new Set<string>();
-  private epoch = 0;
 
-  readonly novels = this.items.asReadonly();
-  readonly loaded = signal(false);
-  readonly loading = signal(false);
-  readonly error = signal<NovelError | null>(null);
+  readonly novels = this.context.novels;
+  readonly loaded = this.context.loaded;
+  readonly loading = this.context.loading;
+  readonly error = this.context.error;
+  readonly byId = this.context.byId;
+  readonly selectedId = this.context.selectedId;
+  readonly totals = this.context.totals;
+  readonly recent = this.context.recent;
   readonly view = signal<NovelViewMode>(readViewMode());
   readonly query = signal('');
   readonly chapterQuery = signal('');
   readonly collapsedIds = signal<number[]>([]);
-
-  readonly byId = computed(this.buildIndex.bind(this));
   readonly allTags = computed(this.buildTagCounts.bind(this));
   readonly langCounts = computed(this.buildLangCounts.bind(this));
   readonly filters = computed(this.buildFilters.bind(this));
   readonly filterActive = computed(this.buildFilterActive.bind(this));
   readonly visible = computed(this.buildVisible.bind(this));
-  readonly selectedId = computed(this.buildSelectedId.bind(this));
-  readonly totals = computed(this.buildTotals.bind(this));
-  readonly recent = computed(this.buildRecent.bind(this));
   readonly isEmpty = computed(this.buildIsEmpty.bind(this));
 
   constructor() {
-    watchWorkspacePath(this.workspace.current, this.applyWorkspace.bind(this));
+    watchWorkspacePath(this.workspace.current, this.resetView.bind(this));
   }
 
-  async load(): Promise<void> {
-    const epoch = this.epoch;
-    this.loading.set(true);
-    this.error.set(null);
-    try {
-      const rows = await this.store.novelList();
-      if (epoch === this.epoch) {
-        this.items.set([...rows].sort(compareNewestFirst));
-        this.loaded.set(true);
-      }
-    } catch (cause) {
-      if (epoch === this.epoch) {
-        this.error.set(toNovelError(cause));
-      }
-    } finally {
-      if (epoch === this.epoch) {
-        this.loading.set(false);
-      }
-    }
+  load(): Promise<void> {
+    return this.context.load();
   }
 
-  async ensureLoaded(): Promise<void> {
-    if (!this.loaded() && !this.loading()) {
-      await this.load();
-    }
+  ensureLoaded(): Promise<void> {
+    return this.context.ensureLoaded();
   }
 
   novelById(id: number): NovelSummary | undefined {
-    return this.byId().get(id);
+    return this.context.novelById(id);
   }
 
-  async create(input: NovelInput): Promise<NovelSummary> {
-    const created = await this.store.novelCreate(input);
-    this.items.set([created, ...this.items()]);
-    return created;
+  create(input: NovelInput): Promise<NovelSummary> {
+    return this.context.create(input);
   }
 
-  async update(id: number, patch: NovelPatch): Promise<NovelSummary> {
-    const before = this.novelById(id);
-    const next = await this.store.novelUpdate(id, patch);
-    this.items.set(replaceById(this.items(), next));
-    if (before) {
-      this.carryCover(before, next.updatedAt);
-    }
-    return next;
+  update(id: number, patch: NovelPatch): Promise<NovelSummary> {
+    return this.context.update(id, patch);
   }
 
-  async remove(ids: number[]): Promise<number> {
-    const count = await this.store.novelDelete(ids);
-    this.dropNovels(ids);
-    return count;
+  remove(ids: number[]): Promise<number> {
+    return this.context.remove(ids);
+  }
+
+  packageImport(path: string, meta: NovelInput): Promise<NovelSummary> {
+    return this.context.packageImport(path, meta);
   }
 
   async addTag(id: number, raw: string): Promise<TagAddResult> {
@@ -179,92 +95,55 @@ export class NovelService {
   }
 
   isDuplicateTitle(title: string): boolean {
-    return isDuplicateTitle(this.items(), title);
+    return isDuplicateTitle(this.novels(), title);
   }
 
   coverUrl(novel: NovelSummary): string | null {
-    const entry = this.covers()[novel.id];
-    return entry && entry.updatedAt === novel.updatedAt ? entry.url : null;
+    return this.context.coverUrl(novel);
   }
 
   ensureCover(novel: NovelSummary): void {
-    const entry = this.covers()[novel.id];
-    if (entry && entry.updatedAt === novel.updatedAt) {
-      return;
-    }
-    const key = coverKey(novel);
-    if (!this.pendingCovers.has(key)) {
-      this.pendingCovers.add(key);
-      void this.fetchCover(novel, key);
-    }
+    this.context.ensureCover(novel);
   }
 
-  async setCover(id: number, dataUrl: string): Promise<NovelSummary> {
-    const next = await this.store.novelCoverSet(id, dataUrl);
-    this.items.set(replaceById(this.items(), next));
-    this.storeCover(next, dataUrl);
-    return next;
+  setCover(id: number, dataUrl: string): Promise<NovelSummary> {
+    return this.context.setCover(id, dataUrl);
   }
 
-  async clearCover(id: number): Promise<NovelSummary> {
-    const next = await this.store.novelCoverClear(id);
-    this.items.set(replaceById(this.items(), next));
-    this.storeCover(next, null);
-    return next;
+  clearCover(id: number): Promise<NovelSummary> {
+    return this.context.clearCover(id);
   }
 
   chaptersOf(novelId: number): ChapterRow[] {
-    return this.chapterCache()[novelId] ?? [];
+    return this.context.chaptersOf(novelId);
   }
 
-  async loadChapters(novelId: number): Promise<ChapterRow[]> {
-    const epoch = this.epoch;
-    const rows = await this.store.chapterList(novelId);
-    if (epoch === this.epoch) {
-      this.chapterCache.set({ ...this.chapterCache(), [novelId]: rows });
-    }
-    return rows;
+  loadChapters(novelId: number): Promise<ChapterRow[]> {
+    return this.context.loadChapters(novelId);
   }
 
   applyChapterUpdate(row: ChapterRow): void {
-    const rows = this.chaptersOf(row.novelId);
-    const next = replaceChapter(rows, row);
-    this.chapterCache.set({ ...this.chapterCache(), [row.novelId]: next });
-    const novel = this.novelById(row.novelId);
-    if (novel) {
-      const touched = { ...novel, wordCount: sumWords(next), updatedAt: row.updatedAt };
-      this.items.set(replaceById(this.items(), touched));
-      this.carryCover(novel, touched.updatedAt);
-    }
+    this.context.applyChapterUpdate(row);
   }
 
-  async addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
-    const row = await this.store.chapterAdd(novelId, title, afterSeq);
-    this.storeChapters(novelId, insertChapter(this.chaptersOf(novelId), row), row.updatedAt);
-    return row;
+  addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
+    return this.context.addChapter(novelId, title, afterSeq);
   }
 
-  async deleteChapter(novelId: number, chapterId: string): Promise<ChapterRow[]> {
-    const rows = await this.store.chapterDelete(novelId, chapterId);
-    this.storeChapters(novelId, rows, new Date().toISOString());
-    return rows;
+  deleteChapter(novelId: number, chapterId: string): Promise<ChapterRow[]> {
+    return this.context.deleteChapter(novelId, chapterId);
   }
 
-  async moveChapter(novelId: number, chapterId: string, toSeq: number): Promise<ChapterRow[]> {
-    const rows = await this.store.chapterMove(novelId, chapterId, toSeq);
-    this.storeChapters(novelId, rows, new Date().toISOString());
-    return rows;
+  moveChapter(novelId: number, chapterId: string, toSeq: number): Promise<ChapterRow[]> {
+    return this.context.moveChapter(novelId, chapterId, toSeq);
   }
 
-  async paragraphCount(novelId: number, chapterId: string): Promise<number> {
-    const rows = await this.store.chapterRead(novelId, chapterId);
-    return rows.length;
+  paragraphCount(novelId: number, chapterId: string): Promise<number> {
+    return this.context.paragraphCount(novelId, chapterId);
   }
 
-  async packageImport(path: string, meta: NovelInput): Promise<NovelSummary> {
-    const created = await this.store.packageImport(path, meta);
-    this.items.set([created, ...this.items()]);
-    return created;
+  select(id: number | null): void {
+    this.context.select(id);
   }
 
   setView(mode: NovelViewMode): void {
@@ -302,100 +181,19 @@ export class NovelService {
     this.clearFilters();
   }
 
-  select(id: number | null): void {
-    this.selectedNovelId.set(id);
-  }
-
-  reset(): void {
-    this.epoch += 1;
-    this.items.set([]);
-    this.selectedNovelId.set(null);
-    this.rawTags.set([]);
-    this.rawLangs.set([]);
-    this.covers.set({});
-    this.chapterCache.set({});
+  private resetView(): void {
+    this.clearFilters();
     this.collapsedIds.set([]);
-    this.pendingCovers.clear();
     this.query.set('');
     this.chapterQuery.set('');
-    this.loaded.set(false);
-    this.loading.set(false);
-    this.error.set(null);
-  }
-
-  private applyWorkspace(path: string | null): void {
-    this.reset();
-    if (path !== null) {
-      void this.load();
-    }
-  }
-
-  private async fetchCover(novel: NovelSummary, key: string): Promise<void> {
-    const epoch = this.epoch;
-    let url: string | null = null;
-    try {
-      url = await this.store.novelCoverGet(novel.id);
-    } catch {
-      url = null;
-    }
-    this.pendingCovers.delete(key);
-    if (epoch === this.epoch) {
-      this.storeCover(novel, url);
-    }
-  }
-
-  private storeCover(novel: NovelSummary, url: string | null): void {
-    const entry: CoverEntry = { updatedAt: novel.updatedAt, url };
-    this.covers.set({ ...this.covers(), [novel.id]: entry });
-  }
-
-  private storeChapters(novelId: number, rows: ChapterRow[], stamp: string): void {
-    this.chapterCache.set({ ...this.chapterCache(), [novelId]: rows });
-    const novel = this.novelById(novelId);
-    if (novel) {
-      const touched = {
-        ...novel,
-        chapterCount: rows.length,
-        wordCount: sumWords(rows),
-        updatedAt: stamp,
-      };
-      this.items.set(replaceById(this.items(), touched));
-      this.carryCover(novel, stamp);
-    }
-  }
-
-  private carryCover(before: NovelSummary, updatedAt: string): void {
-    const entry = this.covers()[before.id];
-    if (entry && entry.updatedAt === before.updatedAt) {
-      const carried: CoverEntry = { updatedAt, url: entry.url };
-      this.covers.set({ ...this.covers(), [before.id]: carried });
-    }
-  }
-
-  private dropNovels(ids: number[]): void {
-    const gone = new Set(ids);
-    this.items.set(withoutIds(this.items(), gone));
-    this.covers.set(omitKeys(this.covers(), gone));
-    this.chapterCache.set(omitKeys(this.chapterCache(), gone));
-    if (!this.byId().has(this.selectedNovelId() ?? -1)) {
-      this.selectedNovelId.set(null);
-    }
-  }
-
-  private buildIndex(): Map<number, NovelSummary> {
-    const index = new Map<number, NovelSummary>();
-    for (const novel of this.items()) {
-      index.set(novel.id, novel);
-    }
-    return index;
   }
 
   private buildTagCounts(): TagCount[] {
-    return tagCounts(this.items());
+    return tagCounts(this.novels());
   }
 
   private buildLangCounts(): LangCount[] {
-    return langCounts(this.items());
+    return langCounts(this.novels());
   }
 
   private buildFilters(): NovelFilters {
@@ -405,7 +203,7 @@ export class NovelService {
     }
     return {
       tags: pruneTags(this.rawTags(), known),
-      langs: pruneLangs(this.rawLangs(), this.items()),
+      langs: pruneLangs(this.rawLangs(), this.novels()),
     };
   }
 
@@ -415,23 +213,10 @@ export class NovelService {
   }
 
   private buildVisible(): NovelSummary[] {
-    return filterNovels(this.items(), this.filters(), this.query());
-  }
-
-  private buildSelectedId(): number | null {
-    const id = this.selectedNovelId();
-    return id !== null && this.byId().has(id) ? id : null;
-  }
-
-  private buildTotals(): NovelTotals {
-    return novelTotals(this.items());
-  }
-
-  private buildRecent(): NovelSummary[] {
-    return recentNovels(this.items(), RECENT_LIMIT);
+    return filterNovels(this.novels(), this.filters(), this.query());
   }
 
   private buildIsEmpty(): boolean {
-    return this.loaded() && this.items().length === 0;
+    return this.loaded() && this.novels().length === 0;
   }
 }

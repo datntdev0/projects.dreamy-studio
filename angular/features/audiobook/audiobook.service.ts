@@ -1,6 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { LibraryContextService } from '@services/library-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
@@ -10,7 +11,6 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { LibraryVoiceService } from '../library/library.voices.service';
-import { trackPipeline, withoutPipeline, withStarted } from '../pipeline/pipeline.tracking';
 import { ProjectError } from '../project/project.models';
 import { toProjectError } from '../project/project.rules';
 import { ProjectService } from '../project/project.service';

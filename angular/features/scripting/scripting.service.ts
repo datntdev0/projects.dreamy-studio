@@ -1,12 +1,10 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { NovelKnowledge, ParagraphRow, TargetLang } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { NovelStoreService } from '@services/novel-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { NovelKnowledgeService } from '../novel/novel.knowledge.service';
-import { NovelService } from '../novel/novel.service';
-import { NovelTranslationService } from '../novel/novel.translation.service';
 import { ProjectError, ProjectSummary } from '../project/project.models';
 import { toProjectError } from '../project/project.rules';
 import { ProjectService } from '../project/project.service';
@@ -70,10 +68,10 @@ function stampNow(): string {
 export class ScriptingService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly projects = inject(ProjectService);
-  private readonly novels = inject(NovelService);
+  private readonly novels = inject(NovelContextService);
   private readonly store = inject(NovelStoreService);
-  private readonly translation = inject(NovelTranslationService);
-  private readonly knowledge = inject(NovelKnowledgeService);
+  private readonly translation = inject(NovelContextService).translation;
+  private readonly knowledge = inject(NovelContextService).knowledge;
   private readonly workspace = inject(WorkspaceContextService);
   private readonly stored = signal<Record<number, Script>>({});
   private readonly scripts = computed(this.buildScripts.bind(this));

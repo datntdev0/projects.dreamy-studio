@@ -9,11 +9,9 @@ import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
-import { NovelService } from '@features/novel/novel.service';
-import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
+import { NovelContextService } from '@services/novel-context.service';
 
 import { EditorTab, EditorTabKind } from './layout.models';
 import { TabsService } from './tabs.service';
@@ -26,10 +24,10 @@ interface ListSource {
 @Injectable({ providedIn: 'root' })
 export class TabsRefreshService {
   private readonly tabs = inject(TabsService);
-  private readonly novels = inject(NovelService);
+  private readonly novels = inject(NovelContextService);
   private readonly reader = inject(NovelChaptersService);
-  private readonly translation = inject(NovelTranslationService);
-  private readonly knowledge = inject(NovelKnowledgeService);
+  private readonly translation = inject(NovelContextService).translation;
+  private readonly knowledge = inject(NovelContextService).knowledge;
   private readonly projects = inject(ProjectService);
   private readonly scripting = inject(ScriptingService);
   private readonly audiobook = inject(AudiobookService);

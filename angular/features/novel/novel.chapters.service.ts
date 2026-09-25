@@ -1,6 +1,8 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { ChapterRow, NovelError, ParagraphRow, TargetLang } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
+import { targetsOf } from '@services/models/novel.models';
+import { ChapterChange, NovelContextService } from '@services/novel-context.service';
 import { NovelStoreService } from '@services/novel-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { readStored, writeStored } from '@shared/utils/storage';
@@ -10,7 +12,7 @@ import { ReaderMode, ReaderPrefs, ReaderView, WriteState } from './novel.models'
 import { clampSeq, matchesChapter, paragraphTexts, READER_PREF_DEFAULT } from './novel.rules';
 import { readerPageStyle, sameTexts, sanitizePrefs } from './novel.rules';
 import { NovelService } from './novel.service';
-import { passageTexts, targetsOf } from './novel.translation.rules';
+import { passageTexts } from './novel.translation.rules';
 import { NovelTranslationService } from './novel.translation.service';
 
 const PREFS_STORAGE_KEY = 'ds.rd.prefs';
@@ -34,6 +36,7 @@ function findChapter(rows: ChapterRow[], seq: number): ChapterRow | null {
 export class NovelChaptersService {
   private readonly store = inject(NovelStoreService);
   private readonly novels = inject(NovelService);
+  private readonly context = inject(NovelContextService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly translation = inject(NovelTranslationService);
   private readonly views = signal<Record<number, ReaderView>>({});
@@ -64,6 +67,7 @@ export class NovelChaptersService {
 
   constructor() {
     watchWorkspacePath(this.workspace.current, this.applyWorkspace.bind(this));
+    effect(this.syncChapterChange.bind(this));
   }
 
   screenOf(novelId: number): NovelScreen {
@@ -372,6 +376,17 @@ export class NovelChaptersService {
     if (token === this.token) {
       this.paragraphs.set(rows);
     }
+  }
+
+  private syncChapterChange(): void {
+    const change = this.context.chapterChange();
+    if (change) {
+      untracked(this.applyChapterChange.bind(this, change));
+    }
+  }
+
+  private applyChapterChange(change: ChapterChange): void {
+    void this.invalidate(change.novelId, change.chapterId);
   }
 
   private applyWorkspace(): void {

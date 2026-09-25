@@ -78,19 +78,14 @@
         @if (mergeTarget() !== null) {
         <div class="grid gap-sm" data-testid="novel-editor-merge-form">
           <div class="field">
-            <label for="knowledge-edit-merge">{{ "novel.knowledge.edit.merge.keep" | t }}</label>
-            <select
-              id="knowledge-edit-merge"
-              class="select"
+            <label>{{ "novel.knowledge.edit.merge.keep" | t }}</label>
+            <ds-picker
               data-testid="novel-editor-merge-target"
-              (change)="onMergeTarget($event)"
-            >
-              @for (card of picked(); track card.key) {
-              <option [value]="card.key" [selected]="card.key === mergeTarget()">
-                {{ card.title }}
-              </option>
-              }
-            </select>
+              [label]="'novel.knowledge.edit.merge.keep' | t"
+              [options]="mergeOptions()"
+              [value]="mergeTarget() ?? ''"
+              (valueChange)="onMergeTarget($event)"
+            />
           </div>
           <p class="text-body-sm text-muted">{{ "novel.knowledge.edit.merge.hint" | t }}</p>
           <div class="flex justify-end gap-sm col-span-full">
@@ -208,21 +203,15 @@
             }
           </div>
           <div class="field content-start">
-            <label [attr.for]="'ke-' + card.key + '-type'">
-              {{ "novel.knowledge.edit.field.type" | t }}
-            </label>
-            <select
-              [id]="'ke-' + card.key + '-type'"
-              class="select w-full"
+            <label>{{ "novel.knowledge.edit.field.type" | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="novel-editor-type"
-              (change)="onType(card.key, $event)"
-            >
-              @for (type of types(); track type.key) {
-              <option [value]="type.key" [selected]="entity.type === type.key">
-                {{ type.labelKey | t }}
-              </option>
-              }
-            </select>
+              [label]="'novel.knowledge.edit.field.type' | t"
+              [options]="typeOptions()"
+              [value]="entity.type"
+              (valueChange)="onType(card.key, $event)"
+            />
             @if (typeRefused(entity)) {
             <span class="field-err" data-testid="novel-editor-type-error">
               {{ "novel.knowledge.edit.type.refused" | t }}
@@ -369,71 +358,38 @@
         >
           <div class="form-3 grid gap-md col-span-full">
             <div class="field">
-              <label [attr.for]="'ke-' + card.key + '-subject'">
-                {{ "novel.knowledge.edit.field.subject" | t }}
-              </label>
-              <select
-                [id]="'ke-' + card.key + '-subject'"
-                class="select w-full"
+              <label>{{ "novel.knowledge.edit.field.subject" | t }}</label>
+              <ds-picker
+                class="is-block"
                 data-testid="novel-editor-subject"
-                (change)="onEnd(card.key, 'subject', $event)"
-              >
-                @for (option of card.subjects; track option.value) {
-                <option [value]="option.value" [selected]="fact.subject === option.value">
-                  {{ option.label }}
-                </option>
-                }
-              </select>
+                [label]="'novel.knowledge.edit.field.subject' | t"
+                [options]="card.subjects"
+                [value]="fact.subject"
+                (valueChange)="onEnd(card.key, 'subject', $event)"
+              />
             </div>
             <div class="field">
-              <label [attr.for]="'ke-' + card.key + '-pred'">
-                {{ "novel.knowledge.edit.field.pred" | t }}
-              </label>
-              <select
-                [id]="'ke-' + card.key + '-pred'"
-                class="select w-full"
+              <label>{{ "novel.knowledge.edit.field.pred" | t }}</label>
+              <ds-picker
+                class="is-block"
                 data-testid="novel-editor-pred"
-                (change)="onPred(card.key, $event)"
-              >
-                @if (card.created) {
-                <optgroup [label]="'novel.knowledge.fact.scalar' | t">
-                  @for (pred of scalars(); track pred.key) {
-                  <option [value]="pred.key" [selected]="fact.pred === pred.key">
-                    {{ pred.labelKey | t }}
-                  </option>
-                  }
-                </optgroup>
-                <optgroup [label]="'novel.knowledge.fact.relationship' | t">
-                  @for (pred of relationships(); track pred.key) {
-                  <option [value]="pred.key" [selected]="fact.pred === pred.key">
-                    {{ pred.labelKey | t }}
-                  </option>
-                  }
-                </optgroup>
-                } @else { @for (pred of card.preds; track pred.key) {
-                <option [value]="pred.key" [selected]="fact.pred === pred.key">
-                  {{ pred.labelKey | t }}
-                </option>
-                } }
-              </select>
+                [label]="'novel.knowledge.edit.field.pred' | t"
+                [options]="card.predOptions"
+                [value]="fact.pred"
+                (valueChange)="onPred(card.key, $event)"
+              />
             </div>
             @if (!card.scalar) {
             <div class="field">
-              <label [attr.for]="'ke-' + card.key + '-object'">
-                {{ "novel.knowledge.edit.field.object" | t }}
-              </label>
-              <select
-                [id]="'ke-' + card.key + '-object'"
-                class="select w-full"
+              <label>{{ "novel.knowledge.edit.field.object" | t }}</label>
+              <ds-picker
+                class="is-block"
                 data-testid="novel-editor-object"
-                (change)="onEnd(card.key, 'object', $event)"
-              >
-                @for (option of card.objects; track option.value) {
-                <option [value]="option.value" [selected]="fact.object === option.value">
-                  {{ option.label }}
-                </option>
-                }
-              </select>
+                [label]="'novel.knowledge.edit.field.object' | t"
+                [options]="card.objects"
+                [value]="fact.object ?? ''"
+                (valueChange)="onEnd(card.key, 'object', $event)"
+              />
             </div>
             }
           </div>
@@ -570,21 +526,14 @@
     </span>
     }
     <div class="ed-ev-add grid gap-sm items-start" data-testid="novel-editor-evidence-form">
-      <select
-        class="select w-full"
-        [attr.aria-label]="'novel.knowledge.edit.evidence.chapter' | t"
+      <ds-picker
+        class="is-block"
         data-testid="novel-editor-evidence-chapter"
-        (change)="onDraft(card.key, 'chapter', $event)"
-      >
-        <option value="" [selected]="card.evidence.chapter === ''">
-          {{ "novel.knowledge.edit.evidence.chapter" | t }}
-        </option>
-        @for (option of chapterOptions(); track option.value) {
-        <option [value]="option.value" [selected]="card.evidence.chapter === option.value">
-          {{ option.label }}
-        </option>
-        }
-      </select>
+        [label]="'novel.knowledge.edit.evidence.chapter' | t"
+        [options]="evidenceChapterOptions()"
+        [value]="card.evidence.chapter"
+        (valueChange)="onDraftChapter(card.key, $event)"
+      />
       <input
         class="input w-full max-w-full"
         type="number"

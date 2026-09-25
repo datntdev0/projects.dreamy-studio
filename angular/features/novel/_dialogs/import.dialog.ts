@@ -3,6 +3,7 @@ import { ElementRef, inject, signal, untracked, viewChild } from '@angular/core'
 import { Button } from '@components/button';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { InspectEvent, InspectStep, NovelLang } from '@services/models/novel.models';
 import { PackageSummary, toNovelError } from '@services/models/novel.models';
 import { NovelStoreService } from '@services/novel-store.service';
@@ -17,7 +18,8 @@ import { noop } from '@shared/utils/noop';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { InspectCheck, NovelFormValue } from '../novel.models';
-import { applyInspectEvent, fileNameOf, inspectPercent, NOVEL_LANGS } from '../novel.rules';
+import { applyInspectEvent, fileNameOf, inspectPercent, langPickerOptions } from '../novel.rules';
+import { NOVEL_LANG_KEYS, NOVEL_LANGS } from '../novel.rules';
 import { toNovelInput } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
@@ -27,11 +29,6 @@ type CheckState = 'idle' | 'running' | 'ok' | 'fail';
 
 interface StepItem {
   n: ImportStep;
-  key: LanguageKey;
-}
-
-interface LangOption {
-  value: NovelLang;
   key: LanguageKey;
 }
 
@@ -50,14 +47,6 @@ const CHECK_KEYS: Record<InspectStep, LanguageKey> = {
   cover: 'novel.import.check.step.cover',
 };
 
-const LANG_KEYS: Record<NovelLang, LanguageKey> = {
-  EN: 'novel.lang.EN',
-  VI: 'novel.lang.VI',
-  ZH: 'novel.lang.ZH',
-  JA: 'novel.lang.JA',
-  KO: 'novel.lang.KO',
-};
-
 const EMPTY_FORM: NovelFormValue = {
   title: '',
   name: '',
@@ -71,14 +60,10 @@ function isWarn(check: InspectCheck): boolean {
   return check.status === 'warn';
 }
 
-function langOption(value: NovelLang): LangOption {
-  return { value, key: LANG_KEYS[value] };
-}
-
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-import-dialog',
-  imports: [Button, Icon, CoreModule, Cover],
+  imports: [Button, Icon, CoreModule, Cover, Picker],
   templateUrl: './import.dialog.html',
   host: { 'data-testid': 'novel-import-dialog' },
 })
@@ -99,7 +84,7 @@ export class NovelImportDialog {
 
   readonly open = this.dialogs.importOpen;
   readonly steps = STEP_ITEMS;
-  readonly langOptions = NOVEL_LANGS.map(langOption);
+  readonly langOptions = computed(this.buildLangOptions.bind(this));
   readonly step = signal<ImportStep>(1);
   readonly path = signal<string | null>(null);
   readonly over = signal(false);
@@ -191,6 +176,10 @@ export class NovelImportDialog {
     if (field === 'title' && target.value.trim()) {
       this.titleInvalid.set(false);
     }
+  }
+
+  setLang(value: string): void {
+    this.form.set({ ...this.form(), lang: value as NovelLang });
   }
 
   async submit(): Promise<void> {
@@ -403,7 +392,7 @@ export class NovelImportDialog {
     const base = this.languageService.translate('novel.import.result.okDetail', {
       chapters: info.chapterCount,
       words: formatCount(info.wordCount),
-      lang: this.languageService.translate(LANG_KEYS[info.lang]),
+      lang: this.languageService.translate(NOVEL_LANG_KEYS[info.lang]),
     });
     const warns = this.warnCount();
     if (!warns) {
@@ -421,5 +410,9 @@ export class NovelImportDialog {
 
   private buildDuplicate(): boolean {
     return this.novels.isDuplicateTitle(this.form().title);
+  }
+
+  private buildLangOptions(): PickerOption[] {
+    return langPickerOptions(NOVEL_LANGS, this.languageService);
   }
 }

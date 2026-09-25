@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { TabsService } from '@layout/tabs.service';
 import { analyzedOf, displayName, hasCustomName, NovelLang } from '@services/models/novel.models';
 import { NovelOrigin, NovelPatch, NovelSummary, toNovelError } from '@services/models/novel.models';
@@ -16,7 +17,7 @@ import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelExportService } from '../novel.export.service';
 import { NovelField } from '../novel.models';
-import { fieldPatch, MAX_TAGS, normTag, NOVEL_LANG_KEYS, NOVEL_LANGS } from '../novel.rules';
+import { fieldPatch, langPickerOptions, MAX_TAGS, normTag, NOVEL_LANGS } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
 type EditableElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -42,7 +43,7 @@ function fieldOf(patch: NovelPatch): NovelField {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-management-inspector',
-  imports: [Icon, CoreModule, Cover, NovelProgressFrac],
+  imports: [Icon, CoreModule, Cover, NovelProgressFrac, Picker],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'novel-panel' },
 })
@@ -62,7 +63,7 @@ export class NovelManagementInspector {
   readonly novel = computed(this.buildNovel.bind(this));
   readonly suggestions = computed(this.buildSuggestions.bind(this));
   readonly hasCover = computed(this.buildHasCover.bind(this));
-  readonly langs: NovelLang[] = NOVEL_LANGS;
+  readonly langOptions = computed(this.buildLangOptions.bind(this));
   readonly maxTags = MAX_TAGS;
 
   constructor() {
@@ -99,10 +100,6 @@ export class NovelManagementInspector {
 
   analyzedOf(novel: NovelSummary): number {
     return analyzedOf(novel);
-  }
-
-  langKey(lang: NovelLang): LanguageKey {
-    return NOVEL_LANG_KEYS[lang];
   }
 
   originKey(novel: NovelSummary): LanguageKey {
@@ -146,6 +143,14 @@ export class NovelManagementInspector {
       return;
     }
     await this.save(novel, patch, element);
+  }
+
+  async onLang(novel: NovelSummary, value: string): Promise<void> {
+    try {
+      await this.novels.update(novel.id, { lang: value as NovelLang });
+    } catch (cause) {
+      this.fail(cause);
+    }
   }
 
   async onTagEnter(novel: NovelSummary, event: Event): Promise<void> {
@@ -254,6 +259,10 @@ export class NovelManagementInspector {
     if (novel) {
       this.novels.ensureCover(novel);
     }
+  }
+
+  private buildLangOptions(): PickerOption[] {
+    return langPickerOptions(NOVEL_LANGS, this.languageService);
   }
 
   private buildActiveId(): number | null {

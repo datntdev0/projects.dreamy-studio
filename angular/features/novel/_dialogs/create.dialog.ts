@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
+import { inject } from '@angular/core';
 import { signal, untracked, viewChild } from '@angular/core';
 import { Button } from '@components/button';
+import { Picker, PickerOption } from '@components/picker';
 import { NovelLang, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -10,7 +12,7 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { NovelFormValue } from '../novel.models';
-import { NOVEL_LANG_KEYS, NOVEL_LANGS, titleTooLong, toNovelInput } from '../novel.rules';
+import { langPickerOptions, NOVEL_LANGS, titleTooLong, toNovelInput } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
 type CreateField = keyof NovelFormValue;
@@ -27,7 +29,7 @@ const EMPTY_FORM: NovelFormValue = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-create-dialog',
-  imports: [Button, CoreModule],
+  imports: [Button, CoreModule, Picker],
   templateUrl: './create.dialog.html',
   host: { 'data-testid': 'novel-create-dialog' },
 })
@@ -43,15 +45,11 @@ export class NovelCreateDialog {
   readonly titleInvalid = signal(false);
   readonly titleErrorKey = signal<LanguageKey>('novel.form.titleRequired');
   readonly busy = signal(false);
-  readonly langs: NovelLang[] = NOVEL_LANGS;
+  readonly langOptions = computed(this.buildLangOptions.bind(this));
 
   constructor() {
     effect(this.syncOpen.bind(this));
     effect(this.focusTitle.bind(this));
-  }
-
-  langKey(lang: NovelLang) {
-    return NOVEL_LANG_KEYS[lang];
   }
 
   close(): void {
@@ -66,9 +64,12 @@ export class NovelCreateDialog {
     }
   }
 
-  onLang(event: Event): void {
-    const value = fieldValue(event) as NovelLang;
-    this.form.set({ ...this.form(), lang: value });
+  onLang(value: string): void {
+    this.form.set({ ...this.form(), lang: value as NovelLang });
+  }
+
+  private buildLangOptions(): PickerOption[] {
+    return langPickerOptions(NOVEL_LANGS, this.languageService);
   }
 
   async submit(): Promise<void> {

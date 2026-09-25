@@ -3,13 +3,18 @@
     #trigger
     type="button"
     class="select picker-trigger"
+    [disabled]="disabled()"
     aria-haspopup="listbox"
     [attr.popovertarget]="menuId"
     [attr.aria-expanded]="open()"
     [attr.aria-label]="label()"
     data-testid="picker-trigger"
   >
-    <span class="picker-value" data-testid="picker-value">{{ current()?.label }}</span>
+    @if (current(); as option) {
+    <span class="picker-value" data-testid="picker-value">{{ option.label }}</span>
+    } @else {
+    <span class="picker-value is-placeholder" data-testid="picker-value">{{ placeholder() }}</span>
+    }
     <ds-icon name="chev-d" [size]="14" />
   </button>
   <div
@@ -24,7 +29,11 @@
     (toggle)="onToggle($event)"
     (keydown)="onKeydown($event)"
   >
-    @for (option of options(); track option.value) {
+    @for (option of options(); track option.value) { @if (startsGroup($index)) {
+    <div class="picker-group" role="presentation" data-testid="picker-group">
+      {{ option.group }}
+    </div>
+    }
     <button
       type="button"
       class="menu-row"

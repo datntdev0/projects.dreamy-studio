@@ -1,3 +1,9 @@
+ds-picker.is-block,
+ds-picker.is-block .picker,
+ds-picker.is-block .picker-trigger {
+  display: flex;
+  width: 100%;
+}
 ds-picker {
   & {
     display: inline-flex;
@@ -46,6 +52,18 @@ ds-picker {
   .picker-menu .menu-row:focus-visible {
     background: var(--canvas-soft);
     outline: 0;
+  }
+  .picker-value.is-placeholder {
+    color: var(--mute);
+  }
+  .picker-trigger:disabled {
+    cursor: not-allowed;
+  }
+  .picker-group {
+    padding: var(--sp-xs) var(--sp-sm);
+    color: var(--mute);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
   }
   .picker-label {
     overflow: hidden;

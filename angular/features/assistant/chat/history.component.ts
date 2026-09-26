@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { AssistantSessionSummary } from '@services/models/assistant.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue } from '@shared/utils/dom';
 
-import { AssistantSessionSummary } from '../assistant.models';
 import { AssistantScopeFilter } from '../assistant.models';
 import { dayKey, matchesScopeFilter, matchesSessionQuery } from '../assistant.rules';
 import { parseScopeFilter, scopeFilterValue, shortStamp } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
-import { AssistantPaneHeader } from './pane-header.component';
-import { AssistantScopePicker } from './scope-picker.component';
+import { AssistantChatHeader } from './header.component';
+import { AssistantChatScopePicker } from './scope-picker.component';
 
 type DayGroup = 'today' | 'yesterday' | 'week' | 'older';
 
@@ -32,11 +32,12 @@ const DAY_KEYS: Record<DayGroup, LanguageKey> = {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-assistant-sessions',
-  imports: [Button, Icon, CoreModule, AssistantPaneHeader, AssistantScopePicker],
-  templateUrl: './sessions.component.html',
+  selector: 'app-assistant-chat-history',
+  imports: [Button, Icon, CoreModule, AssistantChatHeader, AssistantChatScopePicker],
+  templateUrl: './history.component.html',
+  host: { 'data-testid': 'assistant-chat-history' },
 })
-export class AssistantSessions {
+export class AssistantChatHistory {
   readonly assistant = inject(AssistantService);
   readonly query = signal('');
   readonly filter = signal<AssistantScopeFilter>('all');

@@ -1,10 +1,10 @@
 import { ProjectSummary } from '@features/project/project.models';
+import { AssistantScope } from '@services/models/assistant.models';
+import { AssistantSessionSummary } from '@services/models/assistant.models';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { formatMonthDay, formatStamp } from '@shared/utils/format';
 import { marked } from 'marked';
 
-import { AssistantScope } from './assistant.models';
-import { AssistantSessionSummary } from './assistant.models';
 import { AssistantScopeFilter } from './assistant.models';
 import { AssistantScopeTarget } from './assistant.models';
 

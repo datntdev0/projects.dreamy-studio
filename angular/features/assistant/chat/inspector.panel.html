@@ -1,0 +1,13 @@
+<div
+  class="asst-panel flex flex-col h-full min-h-0"
+  [attr.data-view]="assistant.view()"
+  data-testid="assistant-panel"
+>
+  @switch (assistant.view()) { @case ('sessions') {
+  <app-assistant-chat-history />
+  } @case ('chat') {
+  <app-assistant-chat-thread />
+  } @default {
+  <app-assistant-chat-start />
+  } }
+</div>

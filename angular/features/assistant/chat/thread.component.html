@@ -4,7 +4,7 @@
   [attr.aria-label]="'assistant.chat.label' | t"
   data-testid="assistant-chat"
 >
-  <app-assistant-pane-header newTestId="assistant-chat-new">
+  <app-assistant-chat-header newTestId="assistant-chat-new">
     <ds-button
       variant="ghost"
       size="small"
@@ -37,7 +37,7 @@
         <ds-icon name="trash" />
       </ds-button>
     }
-  </app-assistant-pane-header>
+  </app-assistant-chat-header>
   <div
     class="flex flex-none items-center gap-sm py-xs px-md min-w-0 border-b text-body-sm"
     data-testid="assistant-chat-scope"
@@ -231,5 +231,5 @@
       }
     }
   </div>
-  <app-assistant-composer />
+  <app-assistant-chat-composer />
 </section>

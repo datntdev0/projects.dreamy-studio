@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 
 import { AssistantService } from '../assistant.service';
-import { AssistantChat } from './chat.component';
-import { AssistantSessions } from './sessions.component';
-import { AssistantStart } from './start.component';
+import { AssistantChatHistory } from './history.component';
+import { AssistantChatStart } from './start.component';
+import { AssistantChatThread } from './thread.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-assistant-panel',
-  imports: [AssistantChat, AssistantSessions, AssistantStart],
-  templateUrl: './panel.component.html',
+  selector: 'app-assistant-chat-inspector-panel',
+  imports: [AssistantChatThread, AssistantChatHistory, AssistantChatStart],
+  templateUrl: './inspector.panel.html',
+  host: { 'data-testid': 'assistant-chat-inspector-panel' },
 })
-export class AssistantPanel implements OnInit {
+export class AssistantChatInspectorPanel implements OnInit {
   readonly assistant = inject(AssistantService);
 
   ngOnInit(): void {

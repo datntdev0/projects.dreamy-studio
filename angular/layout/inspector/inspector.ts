@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { AssistantPanel } from '@features/assistant/components/panel.component';
+import { AssistantChatInspectorPanel } from '@features/assistant/chat/inspector.panel';
 import { AudiobookInspector } from '@features/audiobook/components/inspector.component';
 import { CanvasInspector } from '@features/canvas/components/inspector.component';
 import { CharacterInspector } from '@features/character/components/inspector.component';
@@ -45,7 +45,7 @@ import { TabsService } from '../tabs.service';
     Button,
     Icon,
     CoreModule,
-    AssistantPanel,
+    AssistantChatInspectorPanel,
     NovelKnowledgeInspector,
     NovelManagementInspector,
     NovelInspectorPanel,

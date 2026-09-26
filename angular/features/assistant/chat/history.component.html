@@ -3,7 +3,7 @@
   [attr.aria-label]="'assistant.history.label' | t"
   data-testid="assistant-sessions"
 >
-  <app-assistant-pane-header newTestId="assistant-sessions-new">
+  <app-assistant-chat-header newTestId="assistant-sessions-new">
     <ds-button
       variant="ghost"
       size="small"
@@ -24,7 +24,7 @@
         {{ assistant.sessions().length }}
       </span>
     </span>
-  </app-assistant-pane-header>
+  </app-assistant-chat-header>
   <div
     class="asst-filters flex flex-none gap-xs py-sm px-md border-b"
     data-testid="assistant-sessions-filters"
@@ -40,7 +40,7 @@
         (input)="onQuery($event)"
       />
     </label>
-    <app-assistant-scope-picker
+    <app-assistant-chat-scope-picker
       class="asst-filter-scope"
       [label]="'assistant.history.filter' | t"
       [value]="filterValue()"

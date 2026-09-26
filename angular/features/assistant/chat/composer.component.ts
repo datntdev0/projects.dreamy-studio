@@ -8,11 +8,12 @@ import { AssistantService } from '../assistant.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-assistant-composer',
+  selector: 'app-assistant-chat-composer',
   imports: [Button, Icon, CoreModule],
   templateUrl: './composer.component.html',
+  host: { 'data-testid': 'assistant-chat-composer' },
 })
-export class AssistantComposer {
+export class AssistantChatComposer {
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
 
   readonly assistant = inject(AssistantService);

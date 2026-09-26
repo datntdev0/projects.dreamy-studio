@@ -2,23 +2,24 @@ import { ChangeDetectionStrategy, Component, effect, ElementRef, inject } from '
 import { viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { AssistantMessage, AssistantSession } from '@services/models/assistant.models';
 import { CoreModule } from '@shared/core.module';
 import { formatStamp } from '@shared/utils/format';
 import { openUrl } from '@tauri-apps/plugin-opener';
 
-import { AssistantMessage, AssistantSession } from '../assistant.models';
 import { renderMarkdown } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
-import { AssistantComposer } from './composer.component';
-import { AssistantPaneHeader } from './pane-header.component';
+import { AssistantChatComposer } from './composer.component';
+import { AssistantChatHeader } from './header.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-assistant-chat',
-  imports: [Button, Icon, CoreModule, AssistantComposer, AssistantPaneHeader],
-  templateUrl: './chat.component.html',
+  selector: 'app-assistant-chat-thread',
+  imports: [Button, Icon, CoreModule, AssistantChatComposer, AssistantChatHeader],
+  templateUrl: './thread.component.html',
+  host: { 'data-testid': 'assistant-chat-thread' },
 })
-export class AssistantChat {
+export class AssistantChatThread {
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
   readonly assistant = inject(AssistantService);

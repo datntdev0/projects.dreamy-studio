@@ -22,8 +22,8 @@ import { ScriptingResetDialog } from '@features/scripting/components/reset.dialo
 import { SettingsDialog } from '@features/settings/components/settings.dialog';
 import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { StoryboardPreviewDialog } from '@features/storyboard/components/preview.dialog';
-import { SwitchWorkspaceDialog } from '@features/workspace/components/switch.dialog';
-import { WorkspaceSwitchService } from '@features/workspace/workspace-switch.service';
+import { WorkspaceSwitchDialog } from '@features/workspace/_dialogs/switch.dialog';
+import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
 import { LayoutModule } from '@layout/layout.module';
 import { LayoutService } from '@layout/layout.service';
 import { CurrentWorkspace } from '@services/models/workspace.models';
@@ -41,7 +41,7 @@ const APP_TITLE = 'Dreamy Studio';
     LibraryPicker,
     LayoutModule,
     SettingsDialog,
-    SwitchWorkspaceDialog,
+    WorkspaceSwitchDialog,
     NovelCreateDialog,
     NovelImportDialog,
     ProjectCreateDialog,
@@ -67,7 +67,7 @@ const APP_TITLE = 'Dreamy Studio';
 })
 export class MainPage {
   private readonly title = inject(Title);
-  private readonly workspaceSwitch = inject(WorkspaceSwitchService);
+  private readonly workspaceSwitch = inject(WorkspaceDialogsService);
   private readonly settingsDialog = inject(SettingsDialogService);
 
   readonly layout = inject(LayoutService);

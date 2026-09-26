@@ -2,17 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
-import { StepsView } from '../setup.models';
-import { stepsPercent } from '../setup.rules';
+import { StepsView } from '../workspace.models';
+import { stepsPercent } from '../workspace.rules';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-steps-card',
+  selector: 'app-workspace-steps-card',
   imports: [Icon, CoreModule],
   templateUrl: './steps-card.component.html',
-  host: { 'data-testid': 'steps-card' },
+  host: { 'data-testid': 'workspace-steps-card' },
 })
-export class StepsCard {
+export class WorkspaceStepsCard {
   readonly view = input.required<StepsView>();
 
   readonly status = computed(() => this.view().status);

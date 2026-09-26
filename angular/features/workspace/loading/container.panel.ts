@@ -1,21 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { StepsCard } from '@features/setup/components/steps-card.component';
 import { CoreModule } from '@shared/core.module';
 
+import { WorkspaceStepsCard } from '../_components/steps-card.component';
 import { LoadState } from '../workspace.models';
 import { loadView } from '../workspace.rules';
 import { WorkspaceService } from '../workspace.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-workspace-loading',
-  imports: [Button, Icon, CoreModule, StepsCard],
-  templateUrl: './loading.component.html',
-  host: { 'data-testid': 'workspace-loading' },
+  selector: 'app-workspace-loading-panel',
+  imports: [Button, Icon, CoreModule, WorkspaceStepsCard],
+  templateUrl: './container.panel.html',
+  host: { 'data-testid': 'workspace-loading-panel' },
 })
-export class WorkspaceLoading {
+export class WorkspaceLoadingPanel {
   private readonly workspace = inject(WorkspaceService);
 
   readonly state = input.required<LoadState>();

@@ -1,0 +1,73 @@
+<div class="sp-card grid overflow-hidden bg-card border rounded-lg" data-testid="splash-card">
+  <div class="sp-left flex flex-col gap-md p-2xl" data-testid="splash-intro">
+    <img
+      class="logo"
+      src="/assets/dreamy-studio-mark.svg"
+      alt="Dreamy Studio"
+      data-testid="splash-logo"
+    />
+    <h1 class="display-sm" data-testid="splash-name">{{ info()?.name ?? "Dreamy Studio" }}</h1>
+    @if (info(); as app) {
+    <p class="text-caps text-muted" data-testid="splash-version">V{{ app.version }}</p>
+    }
+    <p class="text-body-sm" data-testid="splash-tagline">{{ "splash.tagline" | t }}</p>
+    <div class="grid gap-sm mt-sm" data-testid="splash-actions">
+      <ds-button
+        variant="primary"
+        [block]="true"
+        data-testid="splash-open-workspace"
+        (pressed)="openWorkspace()"
+      >
+        <ds-icon name="folder-open" />
+        {{ "splash.openWorkspace" | t }}
+      </ds-button>
+    </div>
+    <span class="spacer"></span>
+    <div
+      class="sp-note flex items-start gap-sm text-caption text-muted"
+      data-testid="splash-local-note"
+    >
+      <ds-icon name="lock" />
+      <span>{{ "splash.localNote" | t }}</span>
+    </div>
+  </div>
+  <div class="sp-right flex flex-col overflow-auto p-xl min-w-0" data-testid="splash-recent">
+    @if (notice(); as message) {
+    <div
+      class="ld-warn is-error flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+      role="alert"
+      data-testid="splash-notice"
+    >
+      <ds-icon name="alert" />
+      <span>{{ message }}</span>
+    </div>
+    } @if (recent().length) {
+    <div class="flex items-center gap-sm mb-md" data-testid="splash-recent-head">
+      <span class="eyebrow">{{ "splash.recent.title" | t }}</span>
+      <ds-badge data-testid="splash-recent-count">{{ recent().length }}</ds-badge>
+    </div>
+    <app-workspace-recent-list
+      [rows]="recent()"
+      [lastUsedPath]="lastUsedPath()"
+      [currentOpenable]="true"
+      (opened)="openRecent($event)"
+      (relocated)="relocate($event)"
+      (deleted)="refresh()"
+    />
+    } @else {
+    <div
+      class="ws-first grid justify-items-center gap-sm text-center"
+      data-testid="splash-first-run"
+    >
+      <div class="illus"></div>
+      <h2 class="display-xs">{{ "splash.first.title" | t }}</h2>
+      <p class="text-body-sm text-muted">{{ "splash.first.description" | t }}</p>
+      <p class="text-body-sm text-muted">
+        {{ "splash.first.initPrefix" | t }}
+        <span class="text-caps">workspace.dreamydb</span>
+        {{ "splash.first.initSuffix" | t }}
+      </p>
+    </div>
+    }
+  </div>
+</div>

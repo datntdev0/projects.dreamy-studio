@@ -2,7 +2,7 @@
   @switch (stage()) { @case ('setup') {
   <div class="splash" data-testid="splash-flow-setup">
     <app-splash-tools />
-    <app-setup-card
+    <app-workspace-setup-card
       [state]="setup().state()"
       (paused)="setup().pause()"
       (resumed)="setup().resume()"
@@ -14,7 +14,7 @@
   } @case ('startup') {
   <div class="splash" data-testid="splash-flow-startup">
     <app-splash-tools />
-    <app-steps-card [view]="startup().view()">
+    <app-workspace-steps-card [view]="startup().view()">
       @if (startup().view().status === 'failed') {
       <ds-button
         variant="ghost"
@@ -38,12 +38,12 @@
         {{ 'setup.retry' | t }}
       </ds-button>
       }
-    </app-steps-card>
+    </app-workspace-steps-card>
   </div>
   } @case ('opening') { @if (opening(); as simulation) {
   <div class="splash" data-testid="splash-flow-opening">
     <app-splash-tools />
-    <app-steps-card [view]="simulation.view()">
+    <app-workspace-steps-card [view]="simulation.view()">
       @if (simulation.view().status === 'failed') {
       <ds-button
         variant="ghost"
@@ -73,7 +73,7 @@
         {{ 'common.cancel' | t }}
       </ds-button>
       }
-    </app-steps-card>
+    </app-workspace-steps-card>
   </div>
   } } @case ('main') {
   <div class="splash" data-testid="splash-flow-main">

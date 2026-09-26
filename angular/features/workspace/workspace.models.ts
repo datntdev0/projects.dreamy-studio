@@ -1,5 +1,5 @@
 import { LoadMode, LoadStepId, LoadStepState } from '@services/models/workspace.models';
-import { Translatable } from '@shared/language/language.models';
+import { LanguageKey, Translatable } from '@shared/language/language.models';
 
 export interface LoadRequest {
   path: string;
@@ -26,5 +26,25 @@ export interface LoadState {
   steps: LoadStepItem[];
   percent: number;
   status: LoadStatus;
+  error: Translatable | null;
+}
+
+export type StepState = 'pending' | 'running' | 'done' | 'error';
+
+export type StepsStatus = 'running' | 'failed' | 'done';
+
+export interface StepItem {
+  id: string;
+  label: LanguageKey;
+  state: StepState;
+}
+
+export interface StepsView {
+  eyebrow: LanguageKey;
+  title: string;
+  titleKey: LanguageKey | null;
+  path: string | null;
+  steps: StepItem[];
+  status: StepsStatus;
   error: Translatable | null;
 }

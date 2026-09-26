@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
-import { SetupErrorCode, SetupItem, SetupState, StepItem } from '@features/setup/setup.models';
-import { StepsView } from '@features/setup/setup.models';
-import { receivedBytes } from '@features/setup/setup.rules';
+import { StepItem, StepsView } from '@features/workspace/workspace.models';
+import { SetupErrorCode, SetupItem, SetupState } from '@features/workspace/workspace.setup.models';
+import { receivedBytes } from '@features/workspace/workspace.setup.rules';
 import { LanguageKey, Translatable } from '@shared/language/language.models';
 
 export const MB = 1024 * 1024;

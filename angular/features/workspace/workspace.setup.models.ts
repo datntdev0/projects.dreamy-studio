@@ -1,4 +1,6 @@
-import { LanguageKey, Translatable } from '@shared/language/language.models';
+import { StepState } from './workspace.models';
+
+export type SplashStage = 'setup' | 'startup' | 'workspace';
 
 export type SetupGroupId = 'runtime' | 'toolbox';
 
@@ -33,26 +35,6 @@ export interface SetupState {
 export interface SetupGroup {
   id: SetupGroupId;
   items: SetupItem[];
-}
-
-export type StepState = 'pending' | 'running' | 'done' | 'error';
-
-export type StepsStatus = 'running' | 'failed' | 'done';
-
-export interface StepItem {
-  id: string;
-  label: LanguageKey;
-  state: StepState;
-}
-
-export interface StepsView {
-  eyebrow: LanguageKey;
-  title: string;
-  titleKey: LanguageKey | null;
-  path: string | null;
-  steps: StepItem[];
-  status: StepsStatus;
-  error: Translatable | null;
 }
 
 export type SetupPhase = 'checking' | 'running';

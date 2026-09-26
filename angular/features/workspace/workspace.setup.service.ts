@@ -2,19 +2,20 @@ import { inject, Injectable, signal } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 
-import { SetupEvent, SetupOutcome, SetupState, StartupEvent, StepsView } from './setup.models';
-import { applySetupEvent, applyStartupEvent, canContinue, failedSetupState } from './setup.rules';
-import { failedStartupView, initialSetupState, initialStartupView } from './setup.rules';
-import { isSetupFailure, isStartupFailure } from './setup.rules';
-
-export type SplashStage = 'setup' | 'startup' | 'workspace';
+import { StepsView } from './workspace.models';
+import { SetupEvent, SetupOutcome, SetupState, SplashStage } from './workspace.setup.models';
+import { StartupEvent } from './workspace.setup.models';
+import { applySetupEvent, applyStartupEvent, canContinue } from './workspace.setup.rules';
+import { failedSetupState, failedStartupView } from './workspace.setup.rules';
+import { initialSetupState, initialStartupView } from './workspace.setup.rules';
+import { isSetupFailure, isStartupFailure } from './workspace.setup.rules';
 
 function payloadOf(error: unknown): unknown {
   return error instanceof DesktopIpcError ? error.cause : error;
 }
 
 @Injectable({ providedIn: 'root' })
-export class SetupService {
+export class WorkspaceSetupService {
   private readonly ipc = inject(DesktopIpcService);
   private appVersion = '';
 
@@ -73,6 +74,14 @@ export class SetupService {
     }
     this.startup.update((view) => ({ ...view, status: 'done' }));
     this.stage.set('workspace');
+  }
+
+  openLogs(): Promise<void> {
+    return this.ipc.invoke<void>('backend_logs_open');
+  }
+
+  quit(): Promise<void> {
+    return this.ipc.invoke<void>('app_quit');
   }
 
   private receiveSetup(event: SetupEvent): void {

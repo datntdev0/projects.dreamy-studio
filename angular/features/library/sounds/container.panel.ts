@@ -110,7 +110,7 @@ export class LibrarySoundsPanel implements OnInit, OnDestroy {
   }
 
   unfiledKey(): LanguageKey {
-    return 'library.explorer.filters.unfiled';
+    return 'library.unfiled';
   }
 
   duration(sound: LibrarySound): string {
@@ -135,21 +135,21 @@ export class LibrarySoundsPanel implements OnInit, OnDestroy {
 
   get tableColumns(): DatatableColumn[] {
     return [
-      { key: 'name', label: this.languageService.translate('library.image.column.name') },
+      { key: 'name', label: this.languageService.translate('common.name') },
       {
         key: 'spec',
-        label: this.languageService.translate('library.sound.column.spec'),
+        label: this.languageService.translate('library.image.info.specs'),
         width: '120px',
       },
       {
         key: 'size',
-        label: this.languageService.translate('library.image.column.size'),
+        label: this.languageService.translate('library.image.info.size'),
         align: 'right',
         width: '110px',
       },
       {
         key: 'collection',
-        label: this.languageService.translate('library.image.column.collection'),
+        label: this.languageService.translate('library.collection'),
         width: '180px',
         ellipsis: true,
       },

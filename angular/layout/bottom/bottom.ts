@@ -18,9 +18,9 @@ interface BottomTab {
 }
 
 const BOTTOM_TABS: BottomTab[] = [
-  { id: 'pipelines', labelKey: 'main.bottom.tab.pipelines' },
+  { id: 'pipelines', labelKey: 'common.pipelines' },
   { id: 'output', labelKey: 'main.bottom.tab.output' },
-  { id: 'omniscient', labelKey: 'main.bottom.tab.omniscient' },
+  { id: 'omniscient', labelKey: 'common.omniscient' },
 ];
 
 @Component({

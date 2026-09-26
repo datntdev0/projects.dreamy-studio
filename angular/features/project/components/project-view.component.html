@@ -29,7 +29,7 @@
             data-testid="project-view-tab-overview"
             (click)="setTab('overview')"
           >
-            {{ 'project.view.overview' | t }}
+            {{ 'common.overview' | t }}
           </button>
           <button
             type="button"
@@ -38,7 +38,7 @@
             data-testid="project-view-tab-settings"
             (click)="setTab('settings')"
           >
-            {{ 'project.view.settings' | t }}
+            {{ 'common.settings' | t }}
           </button>
         </div>
       </div>
@@ -70,7 +70,7 @@
               />
             </div>
             <div class="field" data-testid="project-view-description-field">
-              <label for="pj-view-description">{{ 'project.view.description' | t }}</label>
+              <label for="pj-view-description">{{ 'common.description' | t }}</label>
               <textarea
                 id="pj-view-description"
                 class="textarea"
@@ -100,9 +100,9 @@
               class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
               data-testid="project-view-source-list"
             >
-              <dt>{{ 'project.view.novel' | t }}</dt>
+              <dt>{{ 'common.novel' | t }}</dt>
               <dd>{{ labels.novelNameOf(project) }}</dd>
-              <dt>{{ 'project.view.version' | t }}</dt>
+              <dt>{{ 'common.version' | t }}</dt>
               <dd>{{ labels.versionOf(project) }}</dd>
             </dl>
             <p class="text-body-sm text-muted">{{ 'project.view.sourceNote' | t }}</p>

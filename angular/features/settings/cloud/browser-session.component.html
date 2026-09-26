@@ -132,7 +132,7 @@
                 (click)="connect(s)"
               >
                 <ds-icon name="link" />
-                {{ 'settings.cloud.browser.connect' | t }}
+                {{ 'settings.remote.connect' | t }}
               </button>
             }
             <button
@@ -144,7 +144,7 @@
               (click)="check(s)"
             >
               <ds-icon name="refresh" />
-              {{ 'settings.cloud.check' | t }}
+              {{ 'common.check' | t }}
             </button>
           </footer>
         } @else {
@@ -194,7 +194,7 @@
                   [attr.data-testid]="prefix + '-install-cancel'"
                   (click)="cancelInstall(s)"
                 >
-                  {{ 'settings.backend.cancel' | t }}
+                  {{ 'common.cancel' | t }}
                 </button>
               }
               @default {
@@ -208,7 +208,7 @@
                   <ds-icon [name]="s.runtime.state === 'error' ? 'refresh' : 'download'" />
                   {{
                     (s.runtime.state === 'error'
-                      ? 'settings.backend.retry'
+                      ? 'common.retry'
                       : 'settings.cloud.browser.install'
                     ) | t
                   }}

@@ -50,7 +50,7 @@ export class ProjectPanel {
   }
 
   coverKey(): LanguageKey {
-    return this.hasCover() ? 'project.panel.coverChange' : 'project.panel.coverChoose';
+    return this.hasCover() ? 'common.changeCover' : 'common.chooseCover';
   }
 
   async onCoverFile(project: ProjectSummary, event: Event): Promise<void> {
@@ -89,7 +89,7 @@ export class ProjectPanel {
     }
     try {
       await this.projects.setCover(id, dataUrl);
-      this.toasts.show(this.languageService.translate('project.toast.coverChanged'));
+      this.toasts.show(this.languageService.translate('common.coverChanged'));
     } catch (cause) {
       this.fail(cause);
     }
@@ -97,7 +97,7 @@ export class ProjectPanel {
 
   private fail(cause: unknown): void {
     const detail = toProjectError(cause).detail;
-    this.toasts.show(this.languageService.translate('project.error.generic', { detail }), 'danger');
+    this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
   }
 
   private buildHasCover(): boolean {

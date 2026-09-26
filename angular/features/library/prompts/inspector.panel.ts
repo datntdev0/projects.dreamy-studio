@@ -76,7 +76,7 @@ export class LibraryPromptsInspectorPanel {
     const field = event.target as HTMLTextAreaElement;
     if (!field.value.trim()) {
       field.value = item.text;
-      this.toasts.show(this.languageService.translate('library.prompt.toast.emptyText'), 'warning');
+      this.toasts.show(this.languageService.translate('library.error.promptEmpty'), 'warning');
       return;
     }
     void this.save(item, { text: field.value });
@@ -119,7 +119,7 @@ export class LibraryPromptsInspectorPanel {
       const updated = await this.prompts.update(item.id, patch);
       if (renamed && updated.name !== patch.name)
         this.toasts.show(
-          this.languageService.translate('library.prompt.toast.renamed', { name: updated.name }),
+          this.languageService.translate('library.sound.toast.renamed', { name: updated.name }),
           'warning',
         );
     } catch (cause) {
@@ -138,8 +138,8 @@ export class LibraryPromptsInspectorPanel {
   private buildCollectionOptions(): PickerOption[] {
     return collectionPickerOptions(
       this.library.collections(),
-      this.languageService.translate('library.prompt.field.collectionNone'),
-      this.languageService.translate('library.prompt.field.collectionNew'),
+      this.languageService.translate('library.asset.field.collectionNone'),
+      this.languageService.translate('library.asset.field.collectionNew'),
     );
   }
   private buildRightsOptions(): PickerOption[] {

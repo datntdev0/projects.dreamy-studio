@@ -74,10 +74,7 @@ export class ProjectOverview {
       await this.projects.setModuleEnabled(this.project(), module.id, true);
     } catch (cause) {
       const detail = toProjectError(cause).detail;
-      this.toasts.show(
-        this.languageService.translate('project.error.generic', { detail }),
-        'danger',
-      );
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 
@@ -137,7 +134,7 @@ export class ProjectOverview {
     return [
       {
         id: 'progress',
-        labelKey: 'project.overview.progress',
+        labelKey: 'common.progress',
         value: `${projectPercent(states)}%`,
         note: translate('project.overview.modulesDone', {
           done: doneModuleCount(states),
@@ -153,12 +150,12 @@ export class ProjectOverview {
   private audioMetric(): ProjectOverviewMetric {
     const book = this.audiobooks.bookOf(this.project().id);
     if (!book) {
-      return this.unmeasured('audio', 'project.overview.audio', 'project.overview.audioPending');
+      return this.unmeasured('audio', 'common.audio', 'project.overview.audioPending');
     }
     const stats = bookAudioStats(book);
     return {
       id: 'audio',
-      labelKey: 'project.overview.audio',
+      labelKey: 'common.audio',
       value: String(stats.clips),
       note: this.languageService.translate('project.overview.audioNote', {
         duration: formatSeconds(stats.seconds),

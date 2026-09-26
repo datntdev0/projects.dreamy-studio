@@ -15,7 +15,7 @@ export const PIPELINE_FILTERS: PipelineFilter[] = [
 ];
 
 export const PIPELINE_FILTER_KEYS: Record<PipelineFilter, LanguageKey> = {
-  all: 'pipeline.filter.all',
+  all: 'common.allStatuses',
   queued: 'pipeline.status.queued',
   running: 'pipeline.status.running',
   completed: 'pipeline.status.completed',
@@ -40,12 +40,12 @@ export const PIPELINE_STATUS_BADGES: Record<PipelineStatus, string> = {
 };
 
 export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
-  translation: { icon: 'lang', labelKey: 'pipeline.kind.translation' },
-  analysis: { icon: 'graph', labelKey: 'pipeline.kind.analysis' },
+  translation: { icon: 'lang', labelKey: 'common.translate' },
+  analysis: { icon: 'graph', labelKey: 'common.analysis' },
   audio: { icon: 'mic', labelKey: 'pipeline.kind.audio' },
   render: { icon: 'film', labelKey: 'pipeline.kind.render' },
   canvas: { icon: 'nodes', labelKey: 'pipeline.kind.canvas' },
-  character: { icon: 'user', labelKey: 'pipeline.kind.character' },
+  character: { icon: 'user', labelKey: 'common.character' },
 };
 
 export const PIPELINE_FALLBACK_ICON = 'activity';

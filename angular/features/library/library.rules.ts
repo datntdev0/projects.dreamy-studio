@@ -145,10 +145,10 @@ export function playIconSize(size: PlayButtonSize): IconSize {
 }
 
 export const LIBRARY_KINDS: { id: LibraryKind; icon: string; labelKey: LanguageKey }[] = [
-  { id: 'image', icon: 'image', labelKey: 'library.kind.image' },
-  { id: 'sound', icon: 'music', labelKey: 'library.kind.sound' },
+  { id: 'image', icon: 'image', labelKey: 'common.images' },
+  { id: 'sound', icon: 'music', labelKey: 'common.sounds' },
   { id: 'video', icon: 'film', labelKey: 'library.kind.video' },
-  { id: 'prompt', icon: 'prompt', labelKey: 'library.kind.prompt' },
+  { id: 'prompt', icon: 'prompt', labelKey: 'common.prompts' },
   { id: 'voice', icon: 'voice', labelKey: 'library.kind.voice' },
 ];
 

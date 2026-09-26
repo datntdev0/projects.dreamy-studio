@@ -6,7 +6,7 @@
       'storyboard.preview.position'
         | t: { scene: v.sceneNo, index: v.position, count: v.scene.frames.length }
     "
-  [closeLabel]="'storyboard.preview.close' | t"
+  [closeLabel]="'common.closePreview' | t"
   data-testid="sb-preview-panel"
   (closed)="close()"
 >

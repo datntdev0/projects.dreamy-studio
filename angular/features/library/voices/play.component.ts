@@ -40,8 +40,8 @@ export class LibraryVoicesPlay {
     return this.isPlaying() ? 'library.voice.stop' : 'library.voice.play';
   }
   caption(): LanguageKey {
-    if (this.isPreparing()) return 'library.voice.previewPreparing';
-    return this.isPlaying() ? 'library.voice.previewStop' : 'library.voice.preview';
+    if (this.isPreparing()) return 'common.generating';
+    return this.isPlaying() ? 'common.stop' : 'common.preview';
   }
   isolate(event: Event): void {
     event.stopPropagation();

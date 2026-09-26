@@ -29,7 +29,7 @@ export class ProjectLabels {
       return '—';
     }
     const kind = this.languageService.translate(
-      project.srcKind === 'translation' ? 'project.source.translation' : 'project.source.original',
+      project.srcKind === 'translation' ? 'common.translation' : 'common.original',
     );
     return `${kind} ${project.srcLang ?? novel.lang}`;
   }

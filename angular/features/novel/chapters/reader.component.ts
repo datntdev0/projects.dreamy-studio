@@ -281,7 +281,7 @@ export class NovelReader {
       return `${this.langName()} ⇄ ${this.targetName()}`;
     }
     return this.showTranslation()
-      ? this.languageService.translate('novel.reader.langLabel.translated', {
+      ? this.languageService.translate('novel.knowledge.lang.tr', {
           lang: this.targetName(),
         })
       : this.langName();

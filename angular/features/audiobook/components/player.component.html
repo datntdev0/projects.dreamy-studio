@@ -6,9 +6,7 @@
     <button
       type="button"
       class="btn btn-icon btn-sm"
-      [attr.aria-label]="
-        (player.playing() ? 'audiobook.editor.player.pause' : 'audiobook.editor.player.play') | t
-      "
+      [attr.aria-label]="(player.playing() ? 'common.pause' : 'common.play') | t"
       data-testid="ab-pl-toggle"
       (click)="player.toggle()"
     >
@@ -24,8 +22,8 @@
     <button
       type="button"
       class="btn btn-icon btn-sm"
-      [attr.title]="'audiobook.editor.player.stop' | t"
-      [attr.aria-label]="'audiobook.editor.player.stop' | t"
+      [attr.title]="'common.stop' | t"
+      [attr.aria-label]="'common.stop' | t"
       data-testid="ab-pl-stop"
       (click)="player.stop()"
     >

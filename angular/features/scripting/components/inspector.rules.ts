@@ -18,7 +18,7 @@ function deleteKeyOf(member: CastMember, used: number): LanguageKey {
   if (member.kind === 'narrator') {
     return 'scripting.inspector.cast.deleteNarrator';
   }
-  return used > 0 ? 'scripting.inspector.cast.deleteUsed' : 'scripting.inspector.cast.delete';
+  return used > 0 ? 'common.inUse' : 'common.delete';
 }
 
 export function castRowsOf(cast: CastMember[], script: Script): CastRow[] {

@@ -231,6 +231,6 @@ export class AgentsService {
   }
 
   private describe(error: unknown): string {
-    return ipcErrorMessage(error) ?? this.languageService.translate('settings.agents.unknownError');
+    return ipcErrorMessage(error) ?? this.languageService.translate('settings.cloud.unknownError');
   }
 }

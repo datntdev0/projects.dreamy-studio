@@ -29,7 +29,7 @@ export class LibrarySoundPlay {
     return this.isCurrent() && this.player.playing();
   }
   label(): LanguageKey {
-    return this.isPlaying() ? 'library.sound.pause' : 'library.sound.play';
+    return this.isPlaying() ? 'common.pause' : 'common.play';
   }
   toggle(event: Event): void {
     event.stopPropagation();

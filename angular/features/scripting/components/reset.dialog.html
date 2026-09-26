@@ -2,7 +2,7 @@
 <ds-dialog
   [title]="'scripting.dialog.reset.title' | t"
   [eyebrow]="'scripting.dialog.cap' | t"
-  [closeLabel]="'scripting.dialog.close' | t"
+  [closeLabel]="'common.close' | t"
   data-testid="sc-reset-modal"
   (closed)="close()"
 >
@@ -12,7 +12,7 @@
     [innerHTML]="'scripting.dialog.reset.intro' | t"
   ></p>
   <div class="field" data-testid="scripting-reset-scope">
-    <span class="eyebrow">{{ "scripting.dialog.reset.scope" | t }}</span>
+    <span class="eyebrow">{{ "common.scope" | t }}</span>
     <div class="grid gap-xs" role="radiogroup" data-testid="scripting-reset-scopes">
       <label class="check pj-chk-row border rounded-sm" data-testid="sc-reset-scope-unit">
         <input
@@ -56,7 +56,7 @@
   </ds-button>
   <ds-button dialogFoot variant="primary" data-testid="sc-reset-go-btn" (pressed)="confirm()">
     <ds-icon name="refresh" [size]="14" />
-    {{ "scripting.dialog.reset.go" | t }}
+    {{ "common.reset" | t }}
   </ds-button>
 </ds-dialog>
 }

@@ -49,7 +49,7 @@ export class NovelDictionary {
     return [
       {
         key: 'delete',
-        label: this.languageService.translate('novel.translation.dict.delete'),
+        label: this.languageService.translate('common.delete'),
         icon: 'trash',
         danger: true,
         handler: this.removeRow.bind(this),
@@ -69,13 +69,13 @@ export class NovelDictionary {
       },
       {
         key: 'dst',
-        label: this.languageService.translate('novel.translation.dict.col.dst'),
+        label: this.languageService.translate('common.translation'),
         editable: true,
         width: '24%',
       },
       {
         key: 'type',
-        label: this.languageService.translate('novel.translation.dict.col.type'),
+        label: this.languageService.translate('common.type'),
         editable: true,
         editor: 'select',
         options: this.typeOptions(),
@@ -83,7 +83,7 @@ export class NovelDictionary {
       },
       {
         key: 'note',
-        label: this.languageService.translate('novel.translation.dict.col.note'),
+        label: this.languageService.translate('common.note'),
         editable: true,
         ellipsis: true,
       },
@@ -238,7 +238,7 @@ export class NovelDictionary {
       return;
     }
     const detail = error.detail;
-    this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+    this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
   }
 
   private buildAll(): DictEntry[] {

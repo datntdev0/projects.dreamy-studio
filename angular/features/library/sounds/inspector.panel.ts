@@ -146,8 +146,8 @@ export class LibrarySoundsInspectorPanel {
   private buildCollectionOptions(): PickerOption[] {
     return collectionPickerOptions(
       this.library.collections(),
-      this.languageService.translate('library.image.field.collectionNoneInspector'),
-      this.languageService.translate('library.image.field.collectionNew'),
+      this.languageService.translate('library.notInCollection'),
+      this.languageService.translate('library.asset.field.collectionNew'),
     );
   }
   private buildRightsOptions(): PickerOption[] {

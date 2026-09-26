@@ -13,7 +13,7 @@ export const ART_RECIPE_KINDS: ArtRecipeKindDef[] = [
   {
     kind: 'sheet',
     icon: 'user',
-    labelKey: 'artstyle.kind.sheet',
+    labelKey: 'common.characterSheet',
     hintKey: 'artstyle.kind.sheet.hint',
     variables: ['name', 'role', 'gender', 'age', 'occupation', 'appearance'],
   },

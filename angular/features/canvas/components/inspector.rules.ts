@@ -58,24 +58,24 @@ export interface InspectorGroupRect {
 
 export const SHORTCUTS: InspectorShortcut[] = [
   { labelKey: 'canvas.inspector.shortcut.run', capKey: 'canvas.inspector.cap.run' },
-  { labelKey: 'canvas.inspector.shortcut.add', capKey: 'canvas.inspector.cap.add' },
+  { labelKey: 'canvas.toolbar.addNode', capKey: 'canvas.inspector.cap.add' },
   { labelKey: 'canvas.inspector.shortcut.box', capKey: 'canvas.inspector.cap.box' },
   { labelKey: 'canvas.inspector.shortcut.pan', capKey: 'canvas.inspector.cap.pan' },
-  { labelKey: 'canvas.inspector.shortcut.delete', capKey: 'canvas.inspector.cap.delete' },
-  { labelKey: 'canvas.inspector.shortcut.duplicate', capKey: 'canvas.inspector.cap.duplicate' },
+  { labelKey: 'common.delete', capKey: 'canvas.inspector.cap.delete' },
+  { labelKey: 'canvas.menu.duplicate', capKey: 'canvas.inspector.cap.duplicate' },
   { labelKey: 'canvas.inspector.shortcut.copy', capKey: 'canvas.inspector.cap.copy' },
   { labelKey: 'canvas.inspector.shortcut.disable', capKey: 'canvas.inspector.cap.disable' },
-  { labelKey: 'canvas.inspector.shortcut.collapse', capKey: 'canvas.inspector.cap.collapse' },
-  { labelKey: 'canvas.inspector.shortcut.fit', capKey: 'canvas.inspector.cap.fit' },
-  { labelKey: 'canvas.inspector.shortcut.save', capKey: 'canvas.inspector.cap.save' },
+  { labelKey: 'common.collapse', capKey: 'canvas.inspector.cap.collapse' },
+  { labelKey: 'canvas.menu.fitView', capKey: 'canvas.inspector.cap.fit' },
+  { labelKey: 'common.save', capKey: 'canvas.inspector.cap.save' },
 ];
 
 const STATUS_BADGES: Record<Exclude<CanvasNodeStatus, 'done'>, InspectorBadge> = {
   idle: { labelKey: 'canvas.inspector.status.idle', tone: 'default' },
   queued: { labelKey: 'canvas.inspector.status.queued', tone: 'default' },
-  running: { labelKey: 'canvas.inspector.status.running', tone: 'running' },
+  running: { labelKey: 'common.running', tone: 'running' },
   cached: { labelKey: 'canvas.inspector.status.cached', tone: 'success' },
-  error: { labelKey: 'canvas.inspector.status.error', tone: 'danger' },
+  error: { labelKey: 'common.error', tone: 'danger' },
 };
 
 const DONE_BADGE: InspectorBadge = { labelKey: 'canvas.inspector.status.done', tone: 'success' };
@@ -90,8 +90,8 @@ const DISABLED_BADGE: InspectorBadge = {
   tone: 'default',
 };
 
-const NOTE_OPTIONAL: LanguageKey = 'canvas.inspector.io.optional';
-const NOTE_NOT_CONNECTED: LanguageKey = 'canvas.inspector.io.notConnected';
+const NOTE_OPTIONAL: LanguageKey = 'common.optional';
+const NOTE_NOT_CONNECTED: LanguageKey = 'common.notConnected';
 const NOTE_UNUSED: LanguageKey = 'canvas.inspector.io.unused';
 
 const GENERATED_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };

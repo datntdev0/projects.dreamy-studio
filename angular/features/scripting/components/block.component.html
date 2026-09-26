@@ -24,7 +24,7 @@
           class="sc-pz flex items-center gap-sm fs-md text-muted"
           [attr.data-testid]="'sc-pause-' + block().id"
         >
-          <span>{{ 'scripting.editor.block.pause' | t }}</span>
+          <span>{{ 'common.pause' | t }}</span>
           <input
             class="w-64 h-22 px-sm border rounded-sm bg-soft fs-sm font-mono lh-none text-ink"
             type="number"
@@ -36,7 +36,7 @@
             [attr.data-testid]="'sc-pause-input-' + block().id"
             (change)="editSeconds($event)"
           />
-          <span>{{ 'scripting.editor.block.pause.seconds' | t }}</span>
+          <span>{{ 'common.seconds' | t }}</span>
         </div>
       }
       @case ('scene') {
@@ -154,8 +154,8 @@
     <button
       type="button"
       class="btn btn-icon btn-sm"
-      [attr.title]="'scripting.editor.block.delete' | t"
-      [attr.aria-label]="'scripting.editor.block.delete' | t"
+      [attr.title]="'common.delete' | t"
+      [attr.aria-label]="'common.delete' | t"
       [attr.data-testid]="'sc-del-' + block().id"
       (click)="remove()"
     >

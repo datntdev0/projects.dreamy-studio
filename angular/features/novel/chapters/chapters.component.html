@@ -7,7 +7,7 @@
         trackKey="id"
         variant="fill"
         [actions]="tableActions"
-        [actionsLabel]="'novel.chapters.actions' | t"
+        [actionsLabel]="'novel.list.actions' | t"
         rowTestId="novel-chapter-row"
         [rowClass]="tableRowClass"
         data-testid="novel-chapters-table"
@@ -19,7 +19,7 @@
           <span
             [class.text-muted]="isUntranslated(chapterOf(row))"
             [attr.title]="
-              isUntranslated(chapterOf(row)) ? ('novel.chapters.translation.none' | t) : null
+              isUntranslated(chapterOf(row)) ? ('novel.translation.status.none' | t) : null
             "
             data-testid="novel-chapter-title"
           >

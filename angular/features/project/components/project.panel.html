@@ -17,7 +17,7 @@
       (click)="remove(item)"
     >
       <ds-icon name="trash" />
-      {{ "project.action.delete" | t }}
+      {{ "common.delete" | t }}
     </button>
     @if (showOpen()) {
     <button
@@ -27,7 +27,7 @@
       (click)="open(item)"
     >
       <ds-icon name="folder-open" />
-      {{ "project.action.open" | t }}
+      {{ "common.open" | t }}
     </button>
     }
   </section>
@@ -79,23 +79,23 @@
     }
   </section>
   <section class="ins-sec p-md border-b" data-testid="project-panel-details">
-    <span class="eyebrow">{{ "project.panel.details" | t }}</span>
+    <span class="eyebrow">{{ "project.view.details" | t }}</span>
     <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="project-panel-meta">
       <dt>{{ "project.panel.code" | t }}</dt>
       <dd><span class="text-caps">{{ code(item) }}</span></dd>
-      <dt>{{ "project.panel.type" | t }}</dt>
+      <dt>{{ "common.type" | t }}</dt>
       <dd>{{ labels.templateKey(item.template) | t }}</dd>
-      <dt>{{ "project.panel.source" | t }}</dt>
+      <dt>{{ "common.source" | t }}</dt>
       <dd data-testid="project-panel-source">
         @if (item.novelId === null) {
         <span class="text-muted">{{ labels.sourceOf(item) }}</span>
         } @else { {{ labels.sourceOf(item) }} }
       </dd>
-      <dt>{{ "project.panel.folder" | t }}</dt>
+      <dt>{{ "project.view.folder" | t }}</dt>
       <dd><span class="path">{{ labels.pathOf(item) }}</span></dd>
-      <dt>{{ "project.panel.created" | t }}</dt>
+      <dt>{{ "common.created" | t }}</dt>
       <dd><span class="text-caps">{{ labels.stampOf(item.createdAt) }}</span></dd>
-      <dt>{{ "project.panel.updated" | t }}</dt>
+      <dt>{{ "common.updated" | t }}</dt>
       <dd><span class="text-caps">{{ labels.stampOf(item.updatedAt) }}</span></dd>
     </dl>
   </section>

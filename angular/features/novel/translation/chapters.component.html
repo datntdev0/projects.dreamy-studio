@@ -1,24 +1,24 @@
 <div class="tl-sub is-wrap" data-testid="novel-translation-pipeline-sub">
   <label class="search">
-    <span class="sr-only">{{ 'novel.translation.trans.search.label' | t }}</span>
+    <span class="sr-only">{{ 'novel.chapters.search.label' | t }}</span>
     <input
       class="input"
       type="search"
       data-testid="novel-translation-pipeline-search"
       [value]="query()"
-      [attr.placeholder]="'novel.translation.trans.search.placeholder' | t"
+      [attr.placeholder]="'novel.chapters.search.placeholder' | t"
       (input)="onQuery($event)"
     />
   </label>
   <ds-picker
     data-testid="novel-translation-pipeline-filter"
-    [label]="'novel.translation.trans.filter.label' | t"
+    [label]="'common.status' | t"
     [options]="filterOptions()"
     [value]="filter()"
     (valueChange)="onFilter($event)"
   />
   <span class="text-body-sm text-muted" data-testid="novel-translation-pipeline-count">
-    {{ 'novel.translation.trans.count' | t: { count: count(matching().length) } }}
+    {{ 'common.countChapters' | t: { count: count(matching().length) } }}
   </span>
   <span class="spacer"></span>
   <button
@@ -29,7 +29,7 @@
     (click)="start()"
   >
     <ds-icon name="lang" />
-    {{ 'novel.translation.trans.start' | t }}
+    {{ 'novel.translation.step.trans' | t }}
   </button>
   @if (translation.isTranslating(novelId())) {
     <button
@@ -38,59 +38,60 @@
       data-testid="novel-translation-pipeline-cancel"
       (click)="cancel()"
     >
-      {{ 'novel.translation.trans.cancel' | t }}
+      {{ 'common.cancel' | t }}
     </button>
   }
 </div>
-<div class="flex flex-col overflow-auto min-w-0" data-testid="novel-translation-pipeline-main">
-  <table class="table" data-testid="novel-translation-pipeline-table">
-    <thead>
-      <tr>
-        <th>#</th>
-        <th>{{ 'novel.translation.trans.col.chapter' | t }}</th>
-        <th class="num">{{ 'novel.translation.trans.col.words' | t }}</th>
-        <th>{{ 'novel.translation.trans.col.status' | t }}</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of shown(); track row.id) {
-        <tr data-testid="novel-translation-pipeline-row">
-          <td class="text-caps text-muted">{{ numberOf(row) }}</td>
-          <td class="text-ink">{{ row.title }}</td>
-          <td class="num">{{ count(row.wordCount) }}</td>
-          <td>
-            <span
-              class="badge"
-              [class]="badgeOf(statusOf(row))"
-              data-testid="novel-translation-pipeline-status"
-            >
-              {{ statusKey(statusOf(row)) | t }}
-            </span>
-          </td>
-          <td class="row-actions">
-            @if (hasTranslation(row)) {
-              <button
-                type="button"
-                class="btn btn-sm"
-                data-testid="novel-translation-pipeline-read"
-                (click)="read(row)"
-              >
-                {{ 'novel.translation.trans.read' | t }}
-              </button>
-            }
-          </td>
-        </tr>
+<div
+  class="flex flex-col flex-1 overflow-hidden min-w-0 min-h-0"
+  data-testid="novel-translation-pipeline-main"
+>
+  <ds-datatable
+    [columns]="tableColumns"
+    [rows]="shown()"
+    trackKey="id"
+    variant="fill"
+    rowTestId="novel-translation-pipeline-row"
+    [emptyMessage]="'novel.translation.trans.empty' | t"
+    data-testid="novel-translation-pipeline-table"
+  >
+    <ng-template dsCell="seq" let-row>
+      <span class="text-caps text-muted">{{ numberOf(row) }}</span>
+    </ng-template>
+    <ng-template dsCell="title" let-row>
+      <span class="text-ink">{{ chapterOf(row).title }}</span>
+    </ng-template>
+    <ng-template dsCell="wordCount" let-row>
+      {{ count(chapterOf(row).wordCount) }}
+    </ng-template>
+    <ng-template dsCell="status" let-row>
+      <span
+        class="badge"
+        [class]="badgeOf(statusOf(row))"
+        data-testid="novel-translation-pipeline-status"
+      >
+        {{ statusKey(statusOf(row)) | t }}
+      </span>
+    </ng-template>
+    <ng-template dsCell="read" let-row>
+      @if (hasTranslation(row)) {
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-testid="novel-translation-pipeline-read"
+          (click)="read(row)"
+        >
+          {{ 'novel.reader.mode.read' | t }}
+        </button>
       }
-      @if (matching().length > shown().length) {
-        <tr>
-          <td colspan="5" class="text-body-sm text-muted pad">
-            {{
-              'novel.translation.trans.more' | t: { shown: limit, total: count(matching().length) }
-            }}
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
+    </ng-template>
+  </ds-datatable>
+  @if (matching().length > shown().length) {
+    <p
+      class="flex-none m-0 py-xs px-md border-t bg-card text-body-sm text-muted"
+      data-testid="novel-translation-pipeline-more"
+    >
+      {{ 'novel.translation.trans.more' | t: { shown: limit, total: count(matching().length) } }}
+    </p>
+  }
 </div>

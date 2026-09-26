@@ -23,18 +23,18 @@ export interface VoiceChoiceTexts {
 }
 
 const GROUP_KEYS: Record<VoiceEngineKind, LanguageKey> = {
-  local: 'audiobook.voices.group.local',
-  cloud: 'audiobook.voices.group.cloud',
+  local: 'audiobook.inspector.localTts',
+  cloud: 'audiobook.inspector.cloudSpeech',
 };
 
 const DELETE_KEYS: Record<SpeakerDeleteBlock, LanguageKey> = {
   narrator: 'audiobook.voices.delete.narrator',
   kb: 'audiobook.voices.delete.kb',
-  inUse: 'audiobook.voices.delete.inUse',
+  inUse: 'common.inUse',
 };
 
 const STATUS_KEYS = {
-  ready: 'audiobook.voices.status.ready',
+  ready: 'common.ready',
   noVoice: 'audiobook.voices.status.noVoice',
   unused: 'audiobook.voices.status.unused',
   cloud: 'audiobook.voices.status.notConnected',
@@ -70,5 +70,5 @@ export function speakerStatusKey(row: SpeakerRow): LanguageKey {
 }
 
 export function speakerDeleteKey(row: SpeakerRow): LanguageKey {
-  return row.deleteBlock ? DELETE_KEYS[row.deleteBlock] : 'audiobook.voices.delete';
+  return row.deleteBlock ? DELETE_KEYS[row.deleteBlock] : 'common.delete';
 }

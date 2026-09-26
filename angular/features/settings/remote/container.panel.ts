@@ -17,10 +17,10 @@ import { RemoteBackendService } from '../settings.remote.service';
 type RemoteUsage = 'local' | 'remote';
 
 const SERVER_KEYS: Record<BackendStatus, LanguageKey> = {
-  running: 'settings.remote.status.connected',
+  running: 'settings.cloud.status.connected',
   starting: 'settings.remote.status.connecting',
-  stopped: 'settings.remote.status.disconnected',
-  error: 'settings.remote.status.error',
+  stopped: 'common.notConnected',
+  error: 'common.error',
 };
 
 const SERVER_MESSAGES: Record<Exclude<BackendStatus, 'running'>, BackendMessage> = {
@@ -163,7 +163,7 @@ export class SettingsRemotePanel {
       { value: 'local', label: this.languageService.translate('settings.remote.usage.local') },
       {
         value: 'remote',
-        label: this.languageService.translate('settings.remote.usage.remote'),
+        label: this.languageService.translate('settings.remote.server'),
         disabled: !this.remote.connected(),
       },
     ];

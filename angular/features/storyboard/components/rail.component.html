@@ -5,9 +5,9 @@
   [style.width.px]="rail.width()"
 >
   <div class="flex items-center justify-between px-xs" data-testid="storyboard-rail-head">
-    <span class="eyebrow">{{ 'storyboard.rail.title' | t }}</span>
+    <span class="eyebrow">{{ 'common.chapters' | t }}</span>
     <span class="text-caps text-muted" data-testid="sb-rail-count">
-      {{ 'storyboard.rail.count' | t: { done: doneCount(), total: ctx().rows.length } }}
+      {{ 'common.doneTotalDone' | t: { done: doneCount(), total: ctx().rows.length } }}
     </span>
   </div>
   <div class="progress is-done mx-xs mb-xs" data-testid="storyboard-rail-progress">
@@ -47,7 +47,7 @@
         @if (row.progress.status === 'done') {
           <span
             class="sc-mk is-ok inline-grid flex-none"
-            [attr.title]="'storyboard.status.done' | t"
+            [attr.title]="'storyboard.bar.allDone' | t"
           >
             <ds-icon name="check-circle" />
           </span>

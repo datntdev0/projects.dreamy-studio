@@ -35,7 +35,7 @@
             </dd>
           </div>
           <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-backend-version-fact">
-            <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.version' | t }}</dt>
+            <dt class="text-body-sm text-muted">{{ 'common.version' | t }}</dt>
             <dd class="path text-break text-ink" data-testid="settings-backend-version">
               {{ text(server().version) }}
             </dd>
@@ -85,7 +85,7 @@
             (click)="check()"
           >
             <ds-icon name="refresh" />
-            {{ 'settings.backend.check' | t }}
+            {{ 'common.check' | t }}
           </button>
           <button
             type="button"

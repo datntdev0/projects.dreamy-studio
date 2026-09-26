@@ -34,10 +34,10 @@
 
     <div class="grid gap-xs min-w-0" data-testid="assistant-scope">
       <span class="text-caps fs-xs fw-medium text-muted" data-testid="assistant-scope-legend">
-        {{ 'assistant.scope.label' | t }}
+        {{ 'common.scope' | t }}
       </span>
       <app-assistant-chat-scope-picker
-        [label]="'assistant.scope.label' | t"
+        [label]="'common.scope' | t"
         [value]="scopeValue()"
         [block]="true"
         (valueChange)="choose($event)"

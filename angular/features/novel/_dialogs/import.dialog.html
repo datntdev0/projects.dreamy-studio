@@ -3,7 +3,7 @@
   size="large"
   [title]="'novel.import.title' | t"
   [eyebrow]="'novel.cap' | t"
-  [closeLabel]="'switch.close' | t"
+  [closeLabel]="'common.close' | t"
   data-testid="novel-import"
   (closed)="cancel()"
 >
@@ -146,9 +146,9 @@
         class="kv grid items-baseline gap-y-xs gap-x-sm m-0 w-full fs-md"
         data-testid="novel-import-stats"
       >
-        <dt>{{ "novel.import.preview.chapters" | t }}</dt>
+        <dt>{{ "common.chapters" | t }}</dt>
         <dd>{{ info()?.chapterCount }}</dd>
-        <dt>{{ "novel.import.preview.words" | t }}</dt>
+        <dt>{{ "novel.list.col.words" | t }}</dt>
         <dd>{{ wordsText() }}</dd>
       </dl>
     </div>
@@ -213,7 +213,7 @@
         </div>
       </div>
       <div class="field">
-        <label for="imw-desc">{{ "novel.form.description" | t }}</label>
+        <label for="imw-desc">{{ "common.description" | t }}</label>
         <textarea
           id="imw-desc"
           class="textarea w-full"
@@ -224,7 +224,7 @@
         ></textarea>
       </div>
       <div class="field">
-        <label for="imw-tags">{{ "novel.form.tags" | t }}</label>
+        <label for="imw-tags">{{ "common.tags" | t }}</label>
         <input
           id="imw-tags"
           class="input w-full"
@@ -234,7 +234,7 @@
           data-testid="novel-import-tags"
           (input)="setField('tags', $event)"
         />
-        <span class="field-hint">{{ "novel.import.preview.tagsHint" | t }}</span>
+        <span class="field-hint">{{ "common.tagsHint" | t }}</span>
       </div>
     </div>
   </div>
@@ -259,7 +259,7 @@
       data-testid="novel-import-check"
       (pressed)="check()"
     >
-      {{ "novel.import.check.action" | t }}
+      {{ "common.check" | t }}
     </ds-button>
     } @else if (step() === 2) {
     <ds-button data-testid="novel-import-cancel" (pressed)="cancel()">
@@ -287,7 +287,7 @@
     </ds-button>
     <span class="spacer"></span>
     <ds-button [disabled]="importing()" data-testid="novel-import-back" (pressed)="backToCheck()">
-      {{ "novel.import.check.back" | t }}
+      {{ "common.back" | t }}
     </ds-button>
     <ds-button
       variant="primary"

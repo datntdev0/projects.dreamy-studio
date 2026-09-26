@@ -5,7 +5,7 @@
   [style.width.px]="rail.width()"
 >
   <div class="flex items-center justify-between px-xs" data-testid="character-rail-head">
-    <span class="eyebrow">{{ 'character.rail.title' | t }}</span>
+    <span class="eyebrow">{{ 'common.characters' | t }}</span>
     <span class="text-caps text-muted" data-testid="cr-rail-count">
       {{ 'character.rail.ready' | t: { done: ctx().progress.done, total: ctx().progress.total } }}
     </span>
@@ -49,7 +49,7 @@
           @if (isReady(character)) {
             <span
               class="sc-mk is-ok inline-grid flex-none"
-              [attr.title]="'character.rail.allReady' | t"
+              [attr.title]="'character.bar.allReady' | t"
             >
               <ds-icon name="check-circle" />
             </span>

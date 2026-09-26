@@ -23,14 +23,14 @@
     }
   </div>
   <div class="field" data-testid="library-collection-dialog-description-field">
-    <label for="library-collection-description">{{ "library.create.description" | t }}</label>
+    <label for="library-collection-description">{{ "common.description" | t }}</label>
     <textarea
       id="library-collection-description"
       class="textarea"
       rows="3"
       maxlength="500"
       [value]="description()"
-      [attr.placeholder]="'library.create.descriptionPlaceholder' | t"
+      [attr.placeholder]="'common.optional' | t"
       data-testid="library-collection-dialog-description"
       (input)="onDescription($event)"
     ></textarea>
@@ -45,7 +45,7 @@
     data-testid="library-collection-dialog-submit"
     (pressed)="submit()"
   >
-    {{ "library.create.submit" | t }}
+    {{ "library.create.title" | t }}
   </ds-button>
 </ds-dialog>
 }

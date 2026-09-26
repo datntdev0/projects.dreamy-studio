@@ -99,10 +99,10 @@ export class LibraryVoicesPanel implements OnInit {
 
   get tableColumns(): DatatableColumn[] {
     return [
-      { key: 'name', label: this.translate('library.voice.column.name') },
-      { key: 'engine', label: this.translate('library.voice.column.engine'), width: '190px' },
-      { key: 'language', label: this.translate('library.voice.column.language'), width: '120px' },
-      { key: 'gender', label: this.translate('library.voice.column.gender'), width: '90px' },
+      { key: 'name', label: this.translate('common.name') },
+      { key: 'engine', label: this.translate('common.engine'), width: '190px' },
+      { key: 'language', label: this.translate('common.language'), width: '120px' },
+      { key: 'gender', label: this.translate('library.voice.field.gender'), width: '90px' },
       { key: 'actions', label: '', width: '120px' },
     ];
   }

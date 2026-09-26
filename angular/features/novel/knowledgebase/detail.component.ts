@@ -77,7 +77,7 @@ export class NovelKnowledgeDetail {
       await this.confirms.deleteKnowledge(this.novelId(), [this.item().id], this.title());
     } catch (cause) {
       this.toasts.show(
-        this.languageService.translate('novel.error.generic', {
+        this.languageService.translate('common.errorGeneric', {
           detail: toNovelError(cause).detail,
         }),
         'danger',

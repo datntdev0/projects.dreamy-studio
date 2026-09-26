@@ -52,7 +52,7 @@ const LANGUAGE_KEYS: Record<(typeof VOICE_LANGUAGES)[number], LanguageKey> = {
   ja: 'library.voice.language.ja',
   zh: 'library.voice.language.zh',
   ko: 'library.voice.language.ko',
-  multi: 'library.voice.language.multi',
+  multi: 'common.multilingual',
 };
 
 const GENDER_KEYS: Record<VoiceGender, LanguageKey> = {
@@ -67,7 +67,7 @@ const SOURCE_KEYS: Record<VoiceSource, LanguageKey> = {
 };
 
 const SOURCE_NAME_KEYS: Record<VoiceSource, LanguageKey> = {
-  preset: 'library.voice.sourceName.preset',
+  preset: 'library.voice.source.preset',
   clone: 'library.voice.sourceName.clone',
 };
 
@@ -359,7 +359,7 @@ export function presetFilterOptions(
 ): SegmentOption[] {
   const genders = VOICE_GENDERS.filter(presetsHaveGender.bind(null, presets));
   return [
-    { value: 'all', label: translate('library.voice.dialog.presetFilter.all') },
+    { value: 'all', label: translate('common.all') },
     ...genders.map(toGenderOption.bind(null, translate)),
   ];
 }

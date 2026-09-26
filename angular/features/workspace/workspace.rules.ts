@@ -179,7 +179,7 @@ export function reasonKey(reason: RecentWorkspaceReason | undefined): LanguageKe
 }
 
 export function projectsKey(count: number): LanguageKey {
-  return count === 1 ? 'splash.recent.projects.one' : 'splash.recent.projects.other';
+  return count === 1 ? 'common.countProjectsOne' : 'common.countProjects';
 }
 
 export function isAccessible(row: RecentWorkspace): boolean {

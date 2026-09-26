@@ -3,7 +3,7 @@
   size="xl"
   [title]="v.node.title"
   [eyebrow]="v.nav.count > 0 ? ('canvas.preview.position' | t: { no: v.no ?? 0, index: v.nav.index, count: v.nav.count }) : ''"
-  [closeLabel]="'canvas.preview.close' | t"
+  [closeLabel]="'common.closePreview' | t"
   data-testid="cv-preview-dialog-panel"
   (closed)="close()"
 >
@@ -53,7 +53,7 @@
     <aside class="grid content-start gap-lg" data-testid="cv-preview-side">
       <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="cv-preview-info">
         @if (v.no !== null) {
-        <dt>{{ 'canvas.preview.version' | t }}</dt>
+        <dt>{{ 'common.version' | t }}</dt>
         <dd class="text-caps" data-testid="cv-preview-version">v{{ v.no }}</dd>
         <dt>{{ 'canvas.preview.created' | t }}</dt>
         <dd class="text-caps" data-testid="cv-preview-created">{{ v.at }}</dd>

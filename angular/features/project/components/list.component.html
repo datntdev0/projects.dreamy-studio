@@ -14,7 +14,7 @@
       </label>
       <span class="text-body-sm text-muted" data-testid="project-list-count">
         {{
-          (projects.visible().length === 1 ? 'project.count.one' : 'project.count.other')
+          (projects.visible().length === 1 ? 'common.countProjectsOne' : 'common.countProjects')
             | t: { count: projects.visible().length }
         }}
       </span>
@@ -27,7 +27,7 @@
                 type="button"
                 class="tag-x"
                 [attr.aria-label]="
-                  'project.catalog.filter.remove' | t: { label: (templateKey(template) | t) }
+                  'common.removeFilterLabel' | t: { label: (templateKey(template) | t) }
                 "
                 data-testid="project-list-chip-remove"
                 (click)="toggleTemplate(template)"
@@ -43,7 +43,7 @@
                 type="button"
                 class="tag-x"
                 [attr.aria-label]="
-                  'project.catalog.filter.remove' | t: { label: (statusKey(status) | t) }
+                  'common.removeFilterLabel' | t: { label: (statusKey(status) | t) }
                 "
                 data-testid="project-list-chip-remove"
                 (click)="toggleStatus(status)"
@@ -58,7 +58,7 @@
             data-testid="project-list-clear-filters"
             (click)="clearFilters()"
           >
-            {{ 'project.catalog.clearFilters' | t }}
+            {{ 'common.clearFilters' | t }}
           </button>
         </span>
       }
@@ -74,8 +74,8 @@
         <button
           type="button"
           [class.is-active]="isViewActive('grid')"
-          [attr.data-tip]="'project.catalog.view.grid' | t"
-          [attr.aria-label]="'project.catalog.view.grid' | t"
+          [attr.data-tip]="'common.gridView' | t"
+          [attr.aria-label]="'common.gridView' | t"
           [attr.aria-pressed]="isViewActive('grid')"
           data-testid="project-list-view-grid"
           (click)="setView('grid')"
@@ -85,8 +85,8 @@
         <button
           type="button"
           [class.is-active]="isViewActive('list')"
-          [attr.data-tip]="'project.catalog.view.list' | t"
-          [attr.aria-label]="'project.catalog.view.list' | t"
+          [attr.data-tip]="'common.listView' | t"
+          [attr.aria-label]="'common.listView' | t"
           [attr.aria-pressed]="isViewActive('list')"
           data-testid="project-list-view-list"
           (click)="setView('list')"
@@ -101,7 +101,7 @@
         (click)="openCreate()"
       >
         <ds-icon name="plus" />
-        {{ 'project.action.create' | t }}
+        {{ 'common.create' | t }}
       </button>
     </div>
   </div>
@@ -112,7 +112,7 @@
           <div class="empty-inner">
             <div class="illus"></div>
             <p class="text-body-sm text-muted">
-              {{ 'project.error.generic' | t: { detail: failure.detail } }}
+              {{ 'common.errorGeneric' | t: { detail: failure.detail } }}
             </p>
           </div>
         </div>
@@ -131,7 +131,7 @@
                   (click)="openCreate()"
                 >
                   <ds-icon name="plus" />
-                  {{ 'project.action.create' | t }}
+                  {{ 'common.create' | t }}
                 </button>
               </div>
             </div>
@@ -148,7 +148,7 @@
                 data-testid="project-list-empty-clear"
                 (click)="clearFilters()"
               >
-                {{ 'project.catalog.clearFilters' | t }}
+                {{ 'common.clearFilters' | t }}
               </button>
             </div>
           </div>
@@ -187,9 +187,9 @@
         <table class="table" data-testid="project-list-table">
           <thead>
             <tr>
-              <th>{{ 'project.catalog.column.project' | t }}</th>
-              <th>{{ 'project.catalog.column.template' | t }}</th>
-              <th>{{ 'project.catalog.column.updated' | t }}</th>
+              <th>{{ 'common.project' | t }}</th>
+              <th>{{ 'common.type' | t }}</th>
+              <th>{{ 'common.updated' | t }}</th>
             </tr>
           </thead>
           <tbody>

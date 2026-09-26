@@ -48,7 +48,7 @@
             }
           </div>
           <div class="field agents-field-wide">
-            <label for="settings-remote-key">{{ 'settings.remote.key' | t }}</label>
+            <label for="settings-remote-key">{{ 'settings.cloud.key' | t }}</label>
             <div class="agents-row flex items-center gap-xs min-w-0">
               <input
                 id="settings-remote-key"
@@ -93,13 +93,13 @@
             </dd>
           </div>
           <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-remote-key-fact">
-            <dt class="text-body-sm text-muted">{{ 'settings.remote.key' | t }}</dt>
+            <dt class="text-body-sm text-muted">{{ 'settings.cloud.key' | t }}</dt>
             <dd class="path text-break text-ink" data-testid="settings-remote-key-value">
               {{ keyHint() || ('settings.remote.key.none' | t) }}
             </dd>
           </div>
           <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-remote-version-fact">
-            <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.version' | t }}</dt>
+            <dt class="text-body-sm text-muted">{{ 'common.version' | t }}</dt>
             <dd class="path text-break text-ink" data-testid="settings-remote-version">
               {{ text(server().version) }}
             </dd>
@@ -139,7 +139,7 @@
             data-testid="settings-remote-cancel"
             (click)="cancelEdit()"
           >
-            {{ 'settings.backend.cancel' | t }}
+            {{ 'common.cancel' | t }}
           </button>
           }
           <button
@@ -180,7 +180,7 @@
             (click)="check()"
           >
             <ds-icon name="refresh" />
-            {{ 'settings.backend.check' | t }}
+            {{ 'common.check' | t }}
           </button>
           }
         </footer>

@@ -96,13 +96,13 @@ export class LibraryImagesInspectorPanel {
     }
     if (image.tags.includes(tag)) {
       this.toasts.show(
-        this.languageService.translate('library.image.toast.tagExists', { tag }),
+        this.languageService.translate('common.tagTagAlreadyExists', { tag }),
         'warning',
       );
       return;
     }
     if (image.tags.length >= MAX_TAGS) {
-      this.toasts.show(this.languageService.translate('library.image.toast.tagLimit'), 'warning');
+      this.toasts.show(this.languageService.translate('library.error.tagLimit'), 'warning');
       return;
     }
     clearTagField(event);
@@ -166,8 +166,8 @@ export class LibraryImagesInspectorPanel {
   private buildCollectionOptions(): PickerOption[] {
     return collectionPickerOptions(
       this.library.collections(),
-      this.languageService.translate('library.image.field.collectionNoneInspector'),
-      this.languageService.translate('library.image.field.collectionNew'),
+      this.languageService.translate('library.notInCollection'),
+      this.languageService.translate('library.asset.field.collectionNew'),
     );
   }
 

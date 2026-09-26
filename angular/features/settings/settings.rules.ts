@@ -5,9 +5,9 @@ import { SettingsScope, SettingsSection, SettingsSectionGroup } from './settings
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'general', icon: 'settings', labelKey: 'settings.section.general', scope: 'app' },
   { id: 'agents', icon: 'nodes', labelKey: 'settings.section.agents', scope: 'app' },
-  { id: 'backend', icon: 'server', labelKey: 'settings.section.backend', scope: 'app' },
+  { id: 'backend', icon: 'server', labelKey: 'common.localBackend', scope: 'app' },
   { id: 'remote', icon: 'globe', labelKey: 'settings.section.remote', scope: 'app' },
-  { id: 'cloud', icon: 'cloud', labelKey: 'settings.section.cloud', scope: 'app' },
+  { id: 'cloud', icon: 'cloud', labelKey: 'common.cloudProviders', scope: 'app' },
   { id: 'artStyles', icon: 'pen', labelKey: 'settings.section.artStyles', scope: 'workspace' },
 ];
 

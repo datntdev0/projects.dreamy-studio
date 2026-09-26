@@ -29,7 +29,7 @@
         </ds-badge>
       </div>
       <div class="field">
-        <label for="cv-inspector-node-title">{{ 'canvas.inspector.node.title' | t }}</label>
+        <label for="cv-inspector-node-title">{{ 'common.title' | t }}</label>
         <input
           id="cv-inspector-node-title"
           class="input"
@@ -266,10 +266,10 @@
     }
     @if (v.source; as source) {
       <section class="ins-sec p-md border-b" data-testid="cv-inspector-node-source-info">
-        <span class="eyebrow">{{ 'canvas.inspector.section.source' | t }}</span>
+        <span class="eyebrow">{{ 'common.source' | t }}</span>
         <div class="grid gap-sm fs-sm">
           <div class="flex justify-between gap-md">
-            <span>{{ 'canvas.inspector.source.engine' | t }}</span>
+            <span>{{ 'common.engine' | t }}</span>
             <span class="text-muted">{{ source.nameKey | t }}</span>
           </div>
           <div class="flex justify-between gap-md">
@@ -361,7 +361,7 @@
           (click)="addGroup()"
         >
           <ds-icon name="layers" [size]="14" />
-          {{ 'canvas.inspector.multi.group' | t }}
+          {{ 'canvas.toolbar.group' | t }}
         </button>
       </div>
     </section>

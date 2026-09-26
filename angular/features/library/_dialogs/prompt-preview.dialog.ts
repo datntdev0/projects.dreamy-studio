@@ -71,7 +71,7 @@ export class LibraryPromptPreviewDialog {
   }
   async copy(item: LibraryPrompt): Promise<void> {
     if (await this.prompts.copy(item.id))
-      this.toasts.show(this.languageService.translate('library.prompt.toast.copied'));
+      this.toasts.show(this.languageService.translate('common.promptCopied'));
     else
       this.toasts.show(
         this.languageService.translate('library.prompt.toast.copyFailed'),

@@ -94,7 +94,7 @@ export class LibraryVideosInspectorPanel {
     }
     if (video.tags.includes(tag)) {
       this.toasts.show(
-        this.languageService.translate('library.video.toast.tagExists', { tag }),
+        this.languageService.translate('library.sound.toast.tagExists', { tag }),
         'warning',
       );
       return;
@@ -134,7 +134,7 @@ export class LibraryVideosInspectorPanel {
       const updated = await this.videos.update(video.id, { name });
       if (updated.name !== name) {
         this.toasts.show(
-          this.languageService.translate('library.video.toast.renamed', { name: updated.name }),
+          this.languageService.translate('library.sound.toast.renamed', { name: updated.name }),
           'warning',
         );
       } else {
@@ -164,8 +164,8 @@ export class LibraryVideosInspectorPanel {
   private buildCollectionOptions(): PickerOption[] {
     return collectionPickerOptions(
       this.library.collections(),
-      this.languageService.translate('library.image.field.collectionNoneInspector'),
-      this.languageService.translate('library.image.field.collectionNew'),
+      this.languageService.translate('library.notInCollection'),
+      this.languageService.translate('library.asset.field.collectionNew'),
     );
   }
 

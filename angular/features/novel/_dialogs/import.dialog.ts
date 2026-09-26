@@ -34,7 +34,7 @@ interface StepItem {
 
 const STEP_ITEMS: StepItem[] = [
   { n: 1, key: 'novel.import.steps.file' },
-  { n: 2, key: 'novel.import.steps.check' },
+  { n: 2, key: 'common.check' },
   { n: 3, key: 'novel.import.steps.preview' },
 ];
 

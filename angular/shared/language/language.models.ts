@@ -1,4 +1,4 @@
-import VI from './language.vi.json';
+import VI from './locale.vi.json';
 
 export type Language = 'vi' | 'en';
 

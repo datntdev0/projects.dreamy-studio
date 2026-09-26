@@ -3,13 +3,13 @@
     <div class="nv-bar-l" data-testid="library-sounds-toolbar-left">
       <label class="search" data-testid="library-sounds-search-label">
         <span class="sr-only" data-testid="library-sounds-search-label-text">
-          {{ 'library.sound.search' | t }}
+          {{ 'library.image.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="sounds.query()"
-          [attr.placeholder]="'library.sound.searchPlaceholder' | t"
+          [attr.placeholder]="'library.image.searchPlaceholder' | t"
           data-testid="library-sounds-search"
           (input)="onQuery($event)"
         />
@@ -28,7 +28,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.explorer.filters.clear' | t"
+            [attr.aria-label]="'common.clearFilters' | t"
             data-testid="library-sounds-collection-chip-remove"
             (click)="removeCollectionFilter()"
           >
@@ -41,7 +41,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.explorer.filters.clear' | t"
+            [attr.aria-label]="'common.clearFilters' | t"
             data-testid="library-sounds-tag-chip-remove"
             (click)="removeTagFilter(tag)"
           >
@@ -55,7 +55,7 @@
           data-testid="library-sounds-clear-filters"
           (click)="clearAllFilters()"
         >
-          {{ 'library.explorer.filters.clear' | t }}
+          {{ 'common.clearFilters' | t }}
         </button>
       </span>
       }
@@ -65,13 +65,13 @@
       <div
         class="seg"
         role="group"
-        [attr.aria-label]="'library.sound.viewMode' | t"
+        [attr.aria-label]="'common.viewMode' | t"
         data-testid="library-sounds-view"
       >
         <button
           type="button"
           [class.is-active]="library.viewMode() === 'grid'"
-          [attr.aria-label]="'library.sound.view.grid' | t"
+          [attr.aria-label]="'common.gridView' | t"
           [attr.aria-pressed]="library.viewMode() === 'grid'"
           data-testid="library-sounds-view-grid"
           (click)="setView('grid')"
@@ -81,7 +81,7 @@
         <button
           type="button"
           [class.is-active]="library.viewMode() === 'list'"
-          [attr.aria-label]="'library.sound.view.list' | t"
+          [attr.aria-label]="'common.listView' | t"
           [attr.aria-pressed]="library.viewMode() === 'list'"
           data-testid="library-sounds-view-list"
           (click)="setView('list')"
@@ -96,7 +96,7 @@
         (click)="openUpload()"
       >
         <ds-icon name="plus" data-testid="library-sounds-upload-icon" />
-        {{ 'library.sound.upload' | t }}
+        {{ 'library.image.upload' | t }}
       </button>
     </div>
   </div>
@@ -149,7 +149,7 @@
             data-testid="library-sounds-empty-filtered-clear"
             (click)="clearAllFilters()"
           >
-            {{ 'library.sound.emptyFiltered.clear' | t }}
+            {{ 'common.clearFilters' | t }}
           </button>
         </div>
       </div>

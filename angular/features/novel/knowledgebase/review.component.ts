@@ -159,7 +159,7 @@ export class NovelKnowledgeReview {
       this.toasts.show(this.languageService.translate(done));
     } catch (cause) {
       this.toasts.show(
-        this.languageService.translate('novel.error.generic', {
+        this.languageService.translate('common.errorGeneric', {
           detail: toNovelError(cause).detail,
         }),
         'danger',

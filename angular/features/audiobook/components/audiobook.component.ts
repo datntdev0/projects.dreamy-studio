@@ -30,12 +30,12 @@ import { AudiobookVoices } from './voices.component';
 interface ViewOption {
   mode: AudiobookMode;
   icon: string;
-  labelKey: 'audiobook.editor.view.prod' | 'audiobook.editor.view.voices';
+  labelKey: 'audiobook.editor.view.prod' | 'common.voices';
 }
 
 const VIEWS: ViewOption[] = [
   { mode: 'prod', icon: 'mic', labelKey: 'audiobook.editor.view.prod' },
-  { mode: 'voices', icon: 'voice', labelKey: 'audiobook.editor.view.voices' },
+  { mode: 'voices', icon: 'voice', labelKey: 'common.voices' },
 ];
 
 @Component({

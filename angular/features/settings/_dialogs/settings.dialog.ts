@@ -16,7 +16,7 @@ import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../settings.rules';
 
 const GROUP_KEYS: Record<SettingsScope, LanguageKey> = {
   app: 'settings.group.app',
-  workspace: 'settings.group.workspace',
+  workspace: 'common.workspace',
 };
 
 @Component({

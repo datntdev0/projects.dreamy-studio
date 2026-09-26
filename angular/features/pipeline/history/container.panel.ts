@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
 import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { PipelineSnapshot, PipelineStatus } from '@services/models/pipeline.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -20,7 +21,7 @@ import { PipelineService } from '../pipeline.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-pipeline-history-panel',
   host: { 'data-testid': 'pipeline-history-panel' },
-  imports: [Datatable, DatatableCell, Icon, CoreModule, PipelineStrip],
+  imports: [Datatable, DatatableCell, Icon, Picker, CoreModule, PipelineStrip],
   templateUrl: './container.panel.html',
 })
 export class PipelineHistoryPanel implements OnInit {
@@ -32,6 +33,7 @@ export class PipelineHistoryPanel implements OnInit {
   readonly filter = signal<PipelineFilter>('all');
   readonly visible = computed(this.buildVisible.bind(this));
   readonly filterActive = computed(this.buildFilterActive.bind(this));
+  readonly filterOptions = computed(this.buildFilterOptions.bind(this));
   readonly confirmingClear = signal(false);
   readonly canClear = computed(this.buildCanClear.bind(this));
   readonly tableRowClass = this.rowClassOf.bind(this);
@@ -46,12 +48,12 @@ export class PipelineHistoryPanel implements OnInit {
       },
       {
         key: 'status',
-        label: this.languageService.translate('pipeline.col.status'),
+        label: this.languageService.translate('common.status'),
         width: '112px',
       },
       {
         key: 'progress',
-        label: this.languageService.translate('pipeline.col.progress'),
+        label: this.languageService.translate('common.progress'),
         width: '200px',
       },
     ];
@@ -97,16 +99,12 @@ export class PipelineHistoryPanel implements OnInit {
     return PIPELINE_STATUS_BADGES[status];
   }
 
-  filterKey(filter: PipelineFilter): LanguageKey {
-    return PIPELINE_FILTER_KEYS[filter];
-  }
-
   onQuery(event: Event): void {
     this.query.set(fieldValue(event));
   }
 
-  onFilter(event: Event): void {
-    this.filter.set(fieldValue(event) as PipelineFilter);
+  onFilter(filter: string): void {
+    this.filter.set(filter as PipelineFilter);
   }
 
   clearFilters(): void {
@@ -142,6 +140,14 @@ export class PipelineHistoryPanel implements OnInit {
   private buildCanClear(): boolean {
     const busy = this.pipelines.loading() || this.pipelines.clearing();
     return !busy && this.pipelines.history().some(isFinished);
+  }
+
+  private buildFilterOptions(): PickerOption[] {
+    return toPickerOptions(this.filters, this.filterLabel.bind(this));
+  }
+
+  private filterLabel(filter: PipelineFilter): string {
+    return this.languageService.translate(PIPELINE_FILTER_KEYS[filter]);
   }
 
   private buildFilterActive(): boolean {

@@ -119,7 +119,7 @@ export class LibraryImagesPanel implements OnInit, OnDestroy {
   }
 
   unfiledKey(): LanguageKey {
-    return 'library.explorer.filters.unfiled';
+    return 'library.unfiled';
   }
 
   formatBytes(value: number): string {
@@ -148,7 +148,7 @@ export class LibraryImagesPanel implements OnInit, OnDestroy {
 
   get tableColumns(): DatatableColumn[] {
     return [
-      { key: 'name', label: this.languageService.translate('library.image.column.name') },
+      { key: 'name', label: this.languageService.translate('common.name') },
       {
         key: 'dimensions',
         label: this.languageService.translate('library.image.column.dimensions'),
@@ -156,13 +156,13 @@ export class LibraryImagesPanel implements OnInit, OnDestroy {
       },
       {
         key: 'size',
-        label: this.languageService.translate('library.image.column.size'),
+        label: this.languageService.translate('library.image.info.size'),
         align: 'right',
         width: '110px',
       },
       {
         key: 'collection',
-        label: this.languageService.translate('library.image.column.collection'),
+        label: this.languageService.translate('library.collection'),
         width: '180px',
         ellipsis: true,
       },

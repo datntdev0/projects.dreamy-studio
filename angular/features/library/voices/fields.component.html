@@ -1,6 +1,6 @@
 <div class="field" data-testid="library-asset-fields-tags-field">
   <label [for]="fieldId() + '-tags'" data-testid="library-asset-fields-tags-label">
-    {{ 'library.asset.field.tags' | t }}
+    {{ 'common.tags' | t }}
     <span class="text-muted text-caps" data-testid="library-asset-fields-tags-count">
       {{ tags().length }}/{{ maxTags }}
     </span>
@@ -12,7 +12,7 @@
         <button
           type="button"
           class="tag-x"
-          [attr.aria-label]="'library.asset.field.tagRemove' | t: { tag }"
+          [attr.aria-label]="'common.removeTagTag' | t: { tag }"
           data-testid="library-asset-fields-tag-remove"
           (click)="removeTag(tag)"
         >
@@ -21,7 +21,7 @@
       </span>
     } @empty {
       <span class="text-body-sm text-muted" data-testid="library-asset-fields-tags-empty">
-        {{ 'library.asset.field.tagsEmpty' | t }}
+        {{ 'common.noTags' | t }}
       </span>
     }
   </div>
@@ -30,7 +30,7 @@
     [id]="fieldId() + '-tags'"
     [attr.list]="fieldId() + '-tag-suggestions'"
     [disabled]="isFull()"
-    [attr.placeholder]="'library.asset.field.tagsPlaceholder' | t"
+    [attr.placeholder]="'common.tagsPlaceholder' | t"
     autocomplete="off"
     data-testid="library-asset-fields-tag-input"
     (keydown)="addTag($event)"
@@ -46,12 +46,12 @@
 </div>
 <div class="field" data-testid="library-asset-fields-collection-field">
   <label data-testid="library-asset-fields-collection-label">
-    {{ 'library.asset.field.collection' | t }}
+    {{ 'library.collection' | t }}
   </label>
   <ds-picker
     class="is-block"
     data-testid="library-asset-fields-collection"
-    [label]="'library.asset.field.collection' | t"
+    [label]="'library.collection' | t"
     [options]="collectionOptions()"
     [value]="collectionValue()"
     (valueChange)="setCollection($event)"
@@ -59,12 +59,12 @@
 </div>
 <div class="field" data-testid="library-asset-fields-rights-field">
   <label data-testid="library-asset-fields-rights-label">
-    {{ 'library.asset.field.rights' | t }}
+    {{ 'library.upload.rights' | t }}
   </label>
   <ds-picker
     class="is-block"
     data-testid="library-asset-fields-rights"
-    [label]="'library.asset.field.rights' | t"
+    [label]="'library.upload.rights' | t"
     [options]="rightsOptions()"
     [value]="rights()"
     (valueChange)="setRights($event)"

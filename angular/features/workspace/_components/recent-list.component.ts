@@ -76,7 +76,7 @@ export class WorkspaceRecentList implements OnChanges {
         path: row.path,
       }),
       warning: this.languageService.translate('splash.recent.deleteWarning'),
-      confirmLabel: this.languageService.translate('splash.recent.delete'),
+      confirmLabel: this.languageService.translate('common.delete'),
       confirmIcon: 'trash',
       onConfirm: this.removeWorkspace.bind(this, row),
     });

@@ -226,13 +226,13 @@ export class Home {
         icon: 'book',
         labelKey: 'home.stat.novels',
         value: novels.novels,
-        note: t('home.stat.novels.note', { count: novels.chapters }),
+        note: t('common.countChapters', { count: novels.chapters }),
         warn: false,
       },
       {
         id: 'library',
         icon: 'library',
-        labelKey: 'home.stat.library',
+        labelKey: 'common.library',
         value: libraryTotal(this.library.summary()),
         note: t('home.stat.library.note', { count: assets.voice }),
         warn: false,
@@ -240,7 +240,7 @@ export class Home {
       {
         id: 'pipelines',
         icon: 'activity',
-        labelKey: 'home.stat.pipelines',
+        labelKey: 'common.running',
         value: this.pipelineContext.running().length,
         note:
           failed > 0

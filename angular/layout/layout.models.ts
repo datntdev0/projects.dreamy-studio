@@ -102,7 +102,7 @@ export const PROJECTS_TAB: EditorTab = {
   id: PROJECTS_TAB_ID,
   kind: 'projects',
   icon: 'folder',
-  labelKey: 'tabs.projects.title',
+  labelKey: 'common.projectCatalog',
   title: '',
   novelId: null,
   projectId: null,
@@ -116,7 +116,7 @@ export const IMAGES_TAB: EditorTab = {
   id: IMAGES_TAB_ID,
   kind: 'images',
   icon: 'image',
-  labelKey: 'tabs.images.title',
+  labelKey: 'common.images',
   title: '',
   novelId: null,
   projectId: null,
@@ -130,7 +130,7 @@ export const SOUNDS_TAB: EditorTab = {
   id: SOUNDS_TAB_ID,
   kind: 'sounds',
   icon: 'music',
-  labelKey: 'tabs.sounds.title',
+  labelKey: 'common.sounds',
   title: '',
   novelId: null,
   projectId: null,
@@ -158,7 +158,7 @@ export const PROMPTS_TAB: EditorTab = {
   id: PROMPTS_TAB_ID,
   kind: 'prompts',
   icon: 'prompt',
-  labelKey: 'tabs.prompts.title',
+  labelKey: 'common.prompts',
   title: '',
   novelId: null,
   projectId: null,
@@ -172,7 +172,7 @@ export const VOICES_TAB: EditorTab = {
   id: VOICES_TAB_ID,
   kind: 'voices',
   icon: 'voice',
-  labelKey: 'tabs.voices.title',
+  labelKey: 'common.voices',
   title: '',
   novelId: null,
   projectId: null,
@@ -204,9 +204,9 @@ export const RAIL_ITEMS: RailItem[] = [
 ];
 
 export const RIGHT_TABS: RightTab[] = [
-  { id: 'inspector', labelKey: 'main.inspector.tab.inspector' },
-  { id: 'search', labelKey: 'main.inspector.tab.search' },
-  { id: 'assistant', labelKey: 'main.inspector.tab.assistant' },
+  { id: 'inspector', labelKey: 'main.inspector.landmark' },
+  { id: 'search', labelKey: 'common.search' },
+  { id: 'assistant', labelKey: 'common.assistant' },
 ];
 
 export function novelTabId(novelId: number): string {
@@ -300,7 +300,7 @@ export const COLLECTIONS_TAB: EditorTab = {
   id: COLLECTIONS_TAB_ID,
   kind: 'collections',
   icon: 'tag',
-  labelKey: 'tabs.collections.title',
+  labelKey: 'common.collectionsTags',
   title: '',
   novelId: null,
   projectId: null,

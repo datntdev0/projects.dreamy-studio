@@ -24,8 +24,8 @@
     class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
     [class.is-active]="layout.assistantActive()"
     [attr.aria-pressed]="layout.assistantActive()"
-    [attr.aria-label]="'main.rail.assistant' | t"
-    [attr.title]="'main.rail.assistant' | t"
+    [attr.aria-label]="'common.assistant' | t"
+    [attr.title]="'common.assistant' | t"
     data-testid="railbar-assistant"
     (click)="layout.toggleAssistant()"
   >
@@ -36,8 +36,8 @@
     class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
     [class.is-active]="tabs.isActive(pipelinesTabId)"
     [attr.aria-pressed]="tabs.isActive(pipelinesTabId)"
-    [attr.aria-label]="'main.rail.pipelines' | t"
-    [attr.title]="'main.rail.pipelines' | t"
+    [attr.aria-label]="'common.pipelineHistory' | t"
+    [attr.title]="'common.pipelineHistory' | t"
     data-testid="railbar-pipelines"
     (click)="tabs.openPipelines()"
   >

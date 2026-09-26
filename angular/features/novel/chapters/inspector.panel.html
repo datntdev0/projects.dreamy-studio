@@ -4,7 +4,7 @@
     {{ "novel.reader.info.titles" | t: { n: chapter.seq } }}
   </span>
   <div class="field" data-testid="novel-chapter-info-field-title">
-    <label for="ci-title">{{ "novel.reader.info.chapterTitle" | t }}</label>
+    <label for="ci-title">{{ "common.title" | t }}</label>
     <input
       id="ci-title"
       class="input"
@@ -46,7 +46,7 @@
       data-testid="novel-display-reset"
       (click)="reset()"
     >
-      {{ "novel.display.reset" | t }}
+      {{ "common.reset" | t }}
     </button>
   </div>
   <div class="field" data-testid="novel-display-field-font">
@@ -151,7 +151,7 @@
     class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
     data-testid="novel-chapter-info-kv"
   >
-    <dt>{{ "novel.reader.info.words" | t }}</dt>
+    <dt>{{ "novel.list.col.words" | t }}</dt>
     <dd data-testid="novel-chapter-info-words">{{ count(chapter.wordCount) }}</dd>
     @if (isTranslated(chapter)) {
     <dt>{{ "novel.reader.info.translationWords" | t: { lang: (targetKey(chapter) | t) } }}</dt>
@@ -159,7 +159,7 @@
     }
     <dt>{{ "novel.reader.info.paragraphs" | t }}</dt>
     <dd data-testid="novel-chapter-info-paragraphs">{{ reader.paragraphs().length }}</dd>
-    <dt>{{ "novel.reader.info.translation" | t }}</dt>
+    <dt>{{ "novel.translation.step.trans" | t }}</dt>
     <dd>
       <span
         class="badge"

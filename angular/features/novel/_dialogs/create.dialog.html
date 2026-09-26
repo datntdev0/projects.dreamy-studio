@@ -2,7 +2,7 @@
 <ds-dialog
   [title]="'novel.create.title' | t"
   [eyebrow]="'novel.cap' | t"
-  [closeLabel]="'novel.dialog.close' | t"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="novel-create-dialog-panel"
   (closed)="close()"
 >
@@ -65,7 +65,7 @@
     </div>
   </div>
   <div class="field" data-testid="novel-create-tags">
-    <label for="nn-tags">{{ "novel.form.tags" | t }}</label>
+    <label for="nn-tags">{{ "common.tags" | t }}</label>
     <input
       id="nn-tags"
       class="input"
@@ -78,7 +78,7 @@
     <span class="field-hint">{{ "novel.create.tagsHint" | t }}</span>
   </div>
   <div class="field" data-testid="novel-create-description">
-    <label for="nn-desc">{{ "novel.form.description" | t }}</label>
+    <label for="nn-desc">{{ "common.description" | t }}</label>
     <textarea
       id="nn-desc"
       class="textarea"

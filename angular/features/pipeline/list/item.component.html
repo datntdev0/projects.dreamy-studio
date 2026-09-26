@@ -44,7 +44,7 @@
         {{ percent() }}%
       </span>
       <span data-testid="pipeline-list-item-count">
-        {{ 'pipeline.progress' | t: { done: p.done, total: p.total } }}
+        {{ 'common.doneTotalDone' | t: { done: p.done, total: p.total } }}
       </span>
       @if (p.failed > 0) {
         <span class="text-danger" data-testid="pipeline-list-item-failed">
@@ -107,11 +107,11 @@
   <button
     type="button"
     class="btn btn-sm pipe-cancel justify-self-end"
-    [attr.aria-label]="'pipeline.cancel' | t"
+    [attr.aria-label]="'common.cancel' | t"
     data-testid="pipeline-list-item-cancel"
     (click)="cancel()"
   >
     <ds-icon name="stop" />
-    <span class="pipe-cancel-text">{{ 'pipeline.cancel' | t }}</span>
+    <span class="pipe-cancel-text">{{ 'common.cancel' | t }}</span>
   </button>
 }

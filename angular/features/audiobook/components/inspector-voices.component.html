@@ -12,7 +12,7 @@
         </span>
       } @else {
         <span class="badge badge-warning" data-testid="audiobook-inspector-voices-local">
-          {{ 'audiobook.inspector.notInstalled' | t }}
+          {{ 'common.notInstalled' | t }}
         </span>
       }
     </dd>
@@ -24,7 +24,7 @@
         </span>
       } @else {
         <span class="badge badge-warning" data-testid="audiobook-inspector-voices-cloud">
-          {{ 'audiobook.inspector.notConnected' | t }}
+          {{ 'common.notConnected' | t }}
         </span>
       }
     </dd>
@@ -48,6 +48,6 @@
   </button>
 </section>
 <section class="ins-sec p-md border-b" data-testid="audiobook-inspector-voices-note">
-  <span class="eyebrow">{{ 'audiobook.inspector.note' | t }}</span>
+  <span class="eyebrow">{{ 'common.note' | t }}</span>
   <p class="text-body-sm text-muted">{{ 'audiobook.inspector.voicesNote' | t }}</p>
 </section>

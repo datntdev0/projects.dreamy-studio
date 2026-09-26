@@ -7,7 +7,7 @@ import { CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget } from './
 import { SheetVersion } from './character.models';
 
 export const CHARACTER_ENGINES: CharacterEngineDef[] = [
-  { id: 'flow', labelKey: 'character.engine.flow' },
+  { id: 'flow', labelKey: 'common.googleFlow' },
   { id: 'codex', labelKey: 'character.engine.codex' },
 ];
 

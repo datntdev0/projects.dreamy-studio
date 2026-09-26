@@ -7,7 +7,7 @@
     <div class="grid gap-sm min-w-0" [attr.data-mode]="view().spoiler ? 'chapter' : 'omniscient'">
       <header class="flex items-center gap-sm min-w-0" data-testid="novel-omniscient-head">
         <span class="om-label text-caps-sm text-muted text-nowrap">
-          {{ 'novel.knowledge.omniscient.mode' | t }}
+          {{ 'common.viewMode' | t }}
         </span>
         <ds-segments
           class="flex-none"
@@ -38,7 +38,7 @@
         <button
           type="button"
           class="btn btn-icon btn-sm"
-          [attr.aria-label]="'novel.knowledge.omniscient.prev' | t"
+          [attr.aria-label]="'novel.reader.prev' | t"
           [disabled]="cursor() <= 1"
           data-testid="novel-omniscient-prev"
           (click)="step(-1)"
@@ -56,7 +56,7 @@
         <button
           type="button"
           class="btn btn-icon btn-sm"
-          [attr.aria-label]="'novel.knowledge.omniscient.next' | t"
+          [attr.aria-label]="'novel.reader.next' | t"
           [disabled]="cursor() >= total()"
           data-testid="novel-omniscient-next"
           (click)="step(1)"

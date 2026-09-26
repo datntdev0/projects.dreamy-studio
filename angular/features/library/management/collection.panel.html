@@ -3,7 +3,7 @@
   <section class="ins-sec ins-form p-md border-b">
     <span class="eyebrow">{{ "library.collection" | t }}</span>
     <div class="field">
-      <label for="library-panel-name">{{ "library.field.name" | t }}</label>
+      <label for="library-panel-name">{{ "common.name" | t }}</label>
       <input
         id="library-panel-name"
         class="input"
@@ -19,7 +19,7 @@
       }
     </div>
     <div class="field">
-      <label for="library-panel-description">{{ "library.field.description" | t }}</label>
+      <label for="library-panel-description">{{ "common.description" | t }}</label>
       <textarea
         id="library-panel-description"
         class="textarea"
@@ -60,7 +60,7 @@
       (click)="open(item)"
     >
       <ds-icon name="folder-open" />
-      {{ "library.collection.open" | t }}
+      {{ "common.open" | t }}
     </button>
     }
     <button
@@ -70,7 +70,7 @@
       (click)="remove(item)"
     >
       <ds-icon name="trash" />
-      {{ "library.delete.confirm" | t }}
+      {{ "library.delete.title" | t }}
     </button>
   </section>
   <section class="ins-sec p-md border-b">

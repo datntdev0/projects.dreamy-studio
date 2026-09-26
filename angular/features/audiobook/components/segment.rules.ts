@@ -24,7 +24,7 @@ export function segmentActions(row: SegmentRow): SegmentAction[] {
     {
       kind: 'regen',
       icon: 'refresh',
-      labelKey: 'audiobook.editor.seg.regenerate',
+      labelKey: 'common.regenerate',
       disabled: running,
       active: false,
     },

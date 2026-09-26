@@ -4,12 +4,12 @@
     <div class="flex" data-testid="library-image-panel-type">
       <span class="type-tag" data-testid="library-image-panel-type-tag">
         <ds-icon name="image" [size]="14" data-testid="library-image-panel-type-icon" />
-        {{ "library.kind.image" | t }}
+        {{ "common.images" | t }}
       </span>
     </div>
     <div class="field" data-testid="library-image-panel-name-field">
       <label for="library-image-panel-name" data-testid="library-image-panel-name-label">
-        {{ "library.image.field.name" | t }}
+        {{ "common.name" | t }}
       </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-image-panel-name-row">
         <input
@@ -25,8 +25,8 @@
         <button
           type="button"
           class="btn btn-icon lb-ins-del flex-none text-danger"
-          [attr.aria-label]="'library.image.delete' | t"
-          [attr.title]="'library.image.delete' | t"
+          [attr.aria-label]="'common.delete' | t"
+          [attr.title]="'common.delete' | t"
           data-testid="library-image-panel-delete"
           (click)="remove(image)"
         >
@@ -38,7 +38,7 @@
   <section class="ins-sec ins-form p-md border-b" data-testid="library-image-panel-fields">
     <div class="field" data-testid="library-image-panel-tags-field">
       <label for="library-image-panel-tags" data-testid="library-image-panel-tags-label">
-        {{ "library.image.field.tags" | t }}
+        {{ "common.tags" | t }}
         <span class="text-muted text-caps" data-testid="library-image-panel-tags-count">
           {{ image.tags.length }}/12
         </span>
@@ -50,7 +50,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.image.field.tagRemove' | t: { tag }"
+            [attr.aria-label]="'common.removeTagTag' | t: { tag }"
             data-testid="library-image-panel-tag-remove"
             (click)="removeTag(image, tag)"
           >
@@ -59,7 +59,7 @@
         </span>
         } } @else {
         <span class="text-body-sm text-muted" data-testid="library-image-panel-tags-empty">
-          {{ "library.image.field.tagsEmpty" | t }}
+          {{ "common.noTags" | t }}
         </span>
         }
       </div>
@@ -68,7 +68,7 @@
         class="input tag-in"
         list="library-image-panel-tag-suggestions"
         [disabled]="image.tags.length >= 12"
-        [attr.placeholder]="'library.image.field.tagsPlaceholder' | t"
+        [attr.placeholder]="'common.tagsPlaceholder' | t"
         autocomplete="off"
         data-testid="library-image-panel-tags-input"
         (keydown)="addTag(image, $event)"
@@ -84,12 +84,12 @@
     </div>
     <div class="field" data-testid="library-image-panel-collection-field">
       <label data-testid="library-image-panel-collection-label">
-        {{ "library.image.field.collection" | t }}
+        {{ "library.collection" | t }}
       </label>
       <ds-picker
         class="is-block"
         data-testid="library-image-panel-collection"
-        [label]="'library.image.field.collection' | t"
+        [label]="'library.collection' | t"
         [options]="collectionOptions()"
         [value]="collectionValue(image)"
         (valueChange)="setCollection(image, $event)"
@@ -97,12 +97,12 @@
     </div>
     <div class="field" data-testid="library-image-panel-rights-field">
       <label data-testid="library-image-panel-rights-label">
-        {{ "library.image.field.rights" | t }}
+        {{ "library.upload.rights" | t }}
       </label>
       <ds-picker
         class="is-block"
         data-testid="library-image-panel-rights"
-        [label]="'library.image.field.rights' | t"
+        [label]="'library.upload.rights' | t"
         [options]="rightsOptions()"
         [value]="image.rights"
         (valueChange)="setRights(image, $event)"
@@ -114,7 +114,7 @@
   </section>
   <section class="ins-sec p-md border-b" data-testid="library-image-panel-info">
     <span class="eyebrow" data-testid="library-image-panel-info-title">
-      {{ "library.image.info" | t }}
+      {{ "common.information" | t }}
     </span>
     <dl
       class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
@@ -127,7 +127,7 @@
       </dt>
       <dd data-testid="library-image-panel-info-format">{{ format(image) }}</dd>
       <dt data-testid="library-image-panel-info-dimensions-label">
-        {{ "library.image.info.inspectorSize" | t }}
+        {{ "library.image.column.dimensions" | t }}
       </dt>
       <dd data-testid="library-image-panel-info-dimensions">{{ dimensions(image) }}</dd>
       <dt data-testid="library-image-panel-info-size-label">{{ "library.image.info.size" | t }}</dt>
@@ -136,9 +136,7 @@
         {{ "library.image.info.added" | t }}
       </dt>
       <dd class="text-caps" data-testid="library-image-panel-info-added">{{ addedAt(image) }}</dd>
-      <dt data-testid="library-image-panel-info-origin-label">
-        {{ "library.image.info.origin" | t }}
-      </dt>
+      <dt data-testid="library-image-panel-info-origin-label">{{ "common.source" | t }}</dt>
       <dd data-testid="library-image-panel-info-origin">{{ originKey(image) | t }}</dd>
     </dl>
   </section>

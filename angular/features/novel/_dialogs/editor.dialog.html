@@ -1,9 +1,9 @@
 @if (open()) {
 <ds-dialog
   [title]="(issue() ? 'novel.knowledge.edit.title.resolve' : 'novel.knowledge.edit.title') | t"
-  [eyebrow]="'novel.knowledge.edit.eyebrow' | t"
+  [eyebrow]="'novel.explorer.knowledge' | t"
   size="xl"
-  [closeLabel]="'novel.dialog.close' | t"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="novel-editor-panel"
   (closed)="close()"
 >
@@ -55,7 +55,7 @@
             (click)="startMerge()"
           >
             <ds-icon name="merge" [size]="14" />
-            {{ "novel.knowledge.edit.merge" | t }}
+            {{ "common.merge" | t }}
           </button>
           <button
             type="button"
@@ -64,7 +64,7 @@
             (click)="deleteSelected()"
           >
             <ds-icon name="trash" [size]="14" />
-            {{ "novel.knowledge.edit.delete" | t }}
+            {{ "common.delete" | t }}
           </button>
           <button
             type="button"
@@ -104,7 +104,7 @@
               (click)="applyMerge()"
             >
               <ds-icon name="merge" [size]="14" />
-              {{ "novel.knowledge.edit.merge" | t }}
+              {{ "common.merge" | t }}
             </button>
           </div>
         </div>
@@ -169,8 +169,8 @@
           <button
             type="button"
             class="btn btn-icon btn-sm"
-            [attr.aria-label]="'novel.knowledge.edit.delete' | t"
-            [attr.data-tip]="'novel.knowledge.edit.delete' | t"
+            [attr.aria-label]="'common.delete' | t"
+            [attr.data-tip]="'common.delete' | t"
             data-testid="novel-editor-delete"
             (click)="remove(card.key)"
           >
@@ -184,9 +184,7 @@
           data-testid="novel-editor-entity-form"
         >
           <div class="field content-start">
-            <label [attr.for]="'ke-' + card.key + '-name'">
-              {{ "novel.knowledge.edit.field.name" | t }}
-            </label>
+            <label [attr.for]="'ke-' + card.key + '-name'">{{ "common.name" | t }}</label>
             <input
               [id]="'ke-' + card.key + '-name'"
               class="input w-full max-w-full"
@@ -203,11 +201,11 @@
             }
           </div>
           <div class="field content-start">
-            <label>{{ "novel.knowledge.edit.field.type" | t }}</label>
+            <label>{{ "novel.knowledge.list.type" | t }}</label>
             <ds-picker
               class="is-block"
               data-testid="novel-editor-type"
-              [label]="'novel.knowledge.edit.field.type' | t"
+              [label]="'novel.knowledge.list.type' | t"
               [options]="typeOptions()"
               [value]="entity.type"
               (valueChange)="onType(card.key, $event)"
@@ -263,7 +261,7 @@
                 (click)="addValue(card.key, list.field)"
               >
                 <ds-icon name="plus" [size]="14" />
-                {{ "novel.knowledge.edit.list.add" | t }}
+                {{ "common.add" | t }}
               </button>
             </div>
           </div>
@@ -342,8 +340,8 @@
           <button
             type="button"
             class="btn btn-icon btn-sm"
-            [attr.aria-label]="'novel.knowledge.edit.delete' | t"
-            [attr.data-tip]="'novel.knowledge.edit.delete' | t"
+            [attr.aria-label]="'common.delete' | t"
+            [attr.data-tip]="'common.delete' | t"
             data-testid="novel-editor-delete"
             (click)="remove(card.key)"
           >
@@ -529,7 +527,7 @@
       <ds-picker
         class="is-block"
         data-testid="novel-editor-evidence-chapter"
-        [label]="'novel.knowledge.edit.evidence.chapter' | t"
+        [label]="'novel.chapters.col.title' | t"
         [options]="evidenceChapterOptions()"
         [value]="card.evidence.chapter"
         (valueChange)="onDraftChapter(card.key, $event)"
@@ -560,7 +558,7 @@
         (click)="addEvidence(card.key)"
       >
         <ds-icon name="plus" [size]="14" />
-        {{ "novel.knowledge.edit.evidence.add" | t }}
+        {{ "common.add" | t }}
       </button>
     </div>
   </div>

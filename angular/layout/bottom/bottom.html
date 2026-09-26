@@ -49,13 +49,13 @@
   </header>
   <div class="flex-1 overflow-auto min-h-0" data-testid="bottom-body">
     @if (layout.bottomTab() === "pipelines") {
-    <app-pipeline-list data-testid="bottom-pipelines" />
+    <app-pipeline-list-panel />
     } @else if (layout.bottomTab() === "omniscient") {
     <app-novel-omniscient data-testid="bottom-omniscient" />
     } @else if (canvasProjectId(); as projectId) {
     <app-canvas-outputs [projectId]="projectId" data-testid="bottom-output" />
     } @else {
-    <app-pipeline-log data-testid="bottom-output" />
+    <app-pipeline-log-panel />
     }
   </div>
 </section>

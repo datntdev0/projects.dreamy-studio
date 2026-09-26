@@ -8,6 +8,7 @@ import { IntegrationContextService } from '@services/integration-context.service
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
@@ -63,6 +64,10 @@ export class CharacterService {
   readonly loading = signal(false);
   readonly error = signal<ProjectError | null>(null);
   readonly activePipelines = this.pipelines.asReadonly();
+
+  constructor() {
+    inject(PipelineContextService).register(this.activePipelines);
+  }
 
   isLoaded(projectId: number): boolean {
     return this.books()[projectId] !== undefined;

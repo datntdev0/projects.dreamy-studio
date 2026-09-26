@@ -1,9 +1,8 @@
 import { computed, Provider, signal } from '@angular/core';
 import { PipelineChapter } from '@features/pipeline/pipeline.models';
-import { totalsOf } from '@features/pipeline/pipeline.rules';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { NovelError } from '@services/models/novel.models';
-import { PipelineSnapshot } from '@services/models/pipeline.models';
+import { PipelineSnapshot, totalsOf } from '@services/models/pipeline.models';
 
 import { LANTERN_CHAPTERS } from '../screens/novel-translation.fixtures';
 import { NOVEL_NAMES, PROJECT_NAMES } from './pipeline.fixtures';

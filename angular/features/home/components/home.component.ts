@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
-import { formatClock, kindIcon, kindKey } from '@features/pipeline/pipeline.rules';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { ProjectDialogsService } from '@features/project/project.dialogs.service';
 import { ProjectLabels } from '@features/project/project.labels';
@@ -16,10 +15,12 @@ import { LibraryContextService } from '@services/library-context.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { PipelineContextService } from '@services/pipeline-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { formatClock } from '@shared/utils/format';
 
 import { HomeActivity, HomeAttention, HomeProjectCard, HomeStat } from '../home.models';
 import { failedCount, greetingKey, libraryTotal, moduleAttention } from '../home.rules';
@@ -42,6 +43,7 @@ export class Home {
   private readonly novels = inject(NovelContextService);
   private readonly library = inject(LibraryContextService);
   private readonly pipelines = inject(PipelineService);
+  private readonly pipelineContext = inject(PipelineContextService);
   private readonly tabs = inject(TabsService);
   private readonly dialogs = inject(ProjectDialogsService);
   private readonly labels = inject(ProjectLabels);
@@ -158,7 +160,7 @@ export class Home {
       return this.languageService.translate('home.attention.module', { module });
     }
     return this.languageService.translate('home.attention.pipeline', {
-      kind: this.kindLabel(item.pipeline?.kind ?? ''),
+      kind: this.pipelines.kindLabel(item.pipeline?.kind ?? ''),
     });
   }
 
@@ -175,22 +177,17 @@ export class Home {
   }
 
   activityTitle(activity: HomeActivity): string {
-    const kind = this.kindLabel(activity.pipeline.kind);
+    const kind = this.pipelines.kindLabel(activity.pipeline.kind);
     const status = this.languageService.translate(`pipeline.status.${activity.pipeline.status}`);
     return `${kind} · ${status}`;
   }
 
   activityIcon(pipeline: PipelineSnapshot): string {
-    return kindIcon(pipeline.kind);
+    return this.pipelines.kindIcon(pipeline.kind);
   }
 
   clockOf(value: string): string {
     return formatClock(value);
-  }
-
-  private kindLabel(kind: string): string {
-    const key = kindKey(kind);
-    return key ? this.languageService.translate(key) : kind;
   }
 
   private buildRecentProjects(): ProjectSummary[] {
@@ -213,7 +210,7 @@ export class Home {
     const totals = this.projects.totals();
     const novels = this.novels.totals();
     const assets = this.library.summary().assets;
-    const failed = failedCount(this.pipelines.history());
+    const failed = failedCount(this.pipelineContext.history());
     const t = this.languageService.translate.bind(this.languageService);
     return [
       {
@@ -244,7 +241,7 @@ export class Home {
         id: 'pipelines',
         icon: 'activity',
         labelKey: 'home.stat.pipelines',
-        value: this.pipelines.running().length,
+        value: this.pipelineContext.running().length,
         note:
           failed > 0
             ? t('home.stat.pipelines.failed', { count: failed })
@@ -256,7 +253,7 @@ export class Home {
 
   private buildAllAttention(): HomeAttention[] {
     return [
-      ...pipelineAttention(this.pipelines.history(), this.ownerOf),
+      ...pipelineAttention(this.pipelineContext.history(), this.ownerOf),
       ...moduleAttention(this.cards()),
     ];
   }
@@ -266,7 +263,7 @@ export class Home {
   }
 
   private buildActivity(): HomeActivity[] {
-    return recentActivity(this.pipelines.history(), this.ownerOf, HOME_LIST_LIMIT);
+    return recentActivity(this.pipelineContext.history(), this.ownerOf, HOME_LIST_LIMIT);
   }
 
   private loadSources(): void {
@@ -286,8 +283,8 @@ export class Home {
     const workspace = this.workspace();
     const projectsLoaded = this.projects.loaded();
     const novelsLoaded = this.novels.loaded();
-    const loaded = this.pipelines.loaded();
-    const loading = this.pipelines.loading();
+    const loaded = this.pipelineContext.loaded();
+    const loading = this.pipelineContext.loading();
     if (workspace && projectsLoaded && novelsLoaded && !loaded && !loading) {
       untracked(this.requestPipelines.bind(this));
     }

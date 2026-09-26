@@ -3,20 +3,19 @@ import { Icon } from '@components/icon';
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
-import { formatStamp } from '@shared/utils/format';
 
-import { durationMs, elapsedMs, etaMs, firstError, formatDuration } from '../pipeline.rules';
+import { PipelineStrip } from '../_components/strip.component';
+import { durationLabel, elapsedMs, etaMs, firstError, formatDuration } from '../pipeline.rules';
 import { isActive, kindIcon, kindKey, percentOf, PIPELINE_STATUS_BADGES } from '../pipeline.rules';
-import { PIPELINE_STATUS_KEYS, queuedCount, runningTasks } from '../pipeline.rules';
+import { PIPELINE_STATUS_KEYS, queuedCount, runningTasks, startedStamp } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
-import { PipelineStrip } from './strip.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'li[app-pipeline-item]',
+  selector: 'li[app-pipeline-list-item]',
   host: {
     class: 'pipe-item',
-    'data-testid': 'pipeline-item',
+    'data-testid': 'pipeline-list-item',
     '[class.is-running]': 'running()',
     '[class.is-selected]': 'selected()',
     '[attr.data-pipeline-id]': 'pipeline().id',
@@ -26,7 +25,7 @@ import { PipelineStrip } from './strip.component';
   imports: [Icon, CoreModule, PipelineStrip],
   templateUrl: './item.component.html',
 })
-export class PipelineItem {
+export class PipelineListItem {
   readonly pipelines = inject(PipelineService);
 
   readonly pipeline = input.required<PipelineSnapshot>();
@@ -89,12 +88,11 @@ export class PipelineItem {
   }
 
   private buildDuration(): string {
-    return formatDuration(durationMs(this.pipeline()));
+    return durationLabel(this.pipeline());
   }
 
   private buildStamp(): string {
-    const pipeline = this.pipeline();
-    return formatStamp(pipeline.startedAt ?? pipeline.createdAt);
+    return startedStamp(this.pipeline());
   }
 
   private buildNovel(): string {

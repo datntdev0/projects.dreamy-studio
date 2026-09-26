@@ -8,26 +8,22 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
-import { formatStamp } from '@shared/utils/format';
 
+import { PipelineStrip } from '../_components/strip.component';
 import { PipelineFilter } from '../pipeline.models';
-import { durationMs, formatDuration, kindIcon, kindKey, matchesFilter } from '../pipeline.rules';
+import { durationLabel, isFinished, kindIcon, kindKey, matchesFilter } from '../pipeline.rules';
 import { matchesQuery, percentOf, PIPELINE_FILTER_KEYS, PIPELINE_FILTERS } from '../pipeline.rules';
-import { PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
+import { PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS, startedStamp } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
-import { PipelineStrip } from './strip.component';
-
-function isFinished(pipeline: PipelineSnapshot): boolean {
-  return pipeline.status !== 'running' && pipeline.status !== 'queued';
-}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-pipeline-history',
+  selector: 'app-pipeline-history-panel',
+  host: { 'data-testid': 'pipeline-history-panel' },
   imports: [Datatable, DatatableCell, Icon, CoreModule, PipelineStrip],
-  templateUrl: './history.component.html',
+  templateUrl: './container.panel.html',
 })
-export class PipelineHistory implements OnInit {
+export class PipelineHistoryPanel implements OnInit {
   private readonly languageService = inject(LanguageService);
 
   readonly pipelines = inject(PipelineService);
@@ -38,10 +34,7 @@ export class PipelineHistory implements OnInit {
   readonly filterActive = computed(this.buildFilterActive.bind(this));
   readonly confirmingClear = signal(false);
   readonly canClear = computed(this.buildCanClear.bind(this));
-
-  readonly tableRowClass = (row: object): Record<string, boolean> => ({
-    'is-selected': this.pipelines.selectedId() === this.snapshotOf(row).id,
-  });
+  readonly tableRowClass = this.rowClassOf.bind(this);
 
   get tableColumns(): DatatableColumn[] {
     return [
@@ -85,7 +78,7 @@ export class PipelineHistory implements OnInit {
   }
 
   stampOf(pipeline: PipelineSnapshot): string {
-    return formatStamp(pipeline.startedAt ?? pipeline.createdAt);
+    return startedStamp(pipeline);
   }
 
   percent(pipeline: PipelineSnapshot): number {
@@ -93,7 +86,7 @@ export class PipelineHistory implements OnInit {
   }
 
   durationOf(pipeline: PipelineSnapshot): string {
-    return formatDuration(durationMs(pipeline));
+    return durationLabel(pipeline);
   }
 
   statusKey(status: PipelineStatus): LanguageKey {
@@ -140,6 +133,10 @@ export class PipelineHistory implements OnInit {
   async confirmClear(): Promise<void> {
     this.confirmingClear.set(false);
     await this.pipelines.clearHistory();
+  }
+
+  private rowClassOf(row: object): Record<string, boolean> {
+    return { 'is-selected': this.pipelines.selectedId() === this.snapshotOf(row).id };
   }
 
   private buildCanClear(): boolean {

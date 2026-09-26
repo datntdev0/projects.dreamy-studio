@@ -1,8 +1,7 @@
-import { compareNewestFirst } from '@features/pipeline/pipeline.rules';
 import { ProjectModuleState, ProjectSummary } from '@features/project/project.models';
 import { enabledModuleStates, projectPercent } from '@features/project/project.rules';
 import { LibrarySummary } from '@services/models/library.models';
-import { PipelineSnapshot } from '@services/models/pipeline.models';
+import { comparePipelinesNewestFirst, PipelineSnapshot } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { HomeActivity, HomeAttention, HomeProjectCard } from './home.models';
@@ -87,7 +86,7 @@ export function pipelineAttention(
 ): HomeAttention[] {
   return pipelines
     .filter(isFailed)
-    .sort(compareNewestFirst)
+    .sort(comparePipelinesNewestFirst)
     .map(failedAttention.bind(null, ownerOf));
 }
 
@@ -112,7 +111,7 @@ export function recentActivity(
   limit: number,
 ): HomeActivity[] {
   return [...pipelines]
-    .sort(compareNewestFirst)
+    .sort(comparePipelinesNewestFirst)
     .slice(0, limit)
     .map(activityOf.bind(null, ownerOf));
 }

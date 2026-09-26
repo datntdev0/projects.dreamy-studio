@@ -1,11 +1,9 @@
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
+import { formatStamp } from '@shared/utils/format';
 
 import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta } from './pipeline.models';
 import { PipelineLogEntry, PipelineLogKind, PipelineLogLevel } from './pipeline.models';
-import { PipelineTotals } from './pipeline.models';
-
-export const HISTORY_LIMIT = 50;
 
 export const PIPELINE_FILTERS: PipelineFilter[] = [
   'all',
@@ -74,6 +72,14 @@ export function isActive(pipeline: PipelineSnapshot): boolean {
   return pipeline.status === 'running' || pipeline.status === 'queued';
 }
 
+export function isFinished(pipeline: PipelineSnapshot): boolean {
+  return !isActive(pipeline);
+}
+
+export function startedStamp(pipeline: PipelineSnapshot): string {
+  return formatStamp(pipeline.startedAt ?? pipeline.createdAt);
+}
+
 export function kindKey(kind: string): LanguageKey | null {
   return PIPELINE_KINDS[kind]?.labelKey ?? null;
 }
@@ -134,10 +140,6 @@ export function barOf(pipeline: PipelineSnapshot): PipelineBar {
     }
   }
   return bar;
-}
-
-export function compareNewestFirst(a: PipelineSnapshot, b: PipelineSnapshot): number {
-  return b.id - a.id;
 }
 
 export function percentOf(pipeline: PipelineSnapshot): number {
@@ -224,22 +226,8 @@ export function formatDuration(ms: number | null): string {
   return `${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m`;
 }
 
-export function totalsOf(running: PipelineSnapshot[]): PipelineTotals {
-  let done = 0;
-  let total = 0;
-  for (const pipeline of running) {
-    done += pipeline.done + pipeline.failed;
-    total += pipeline.total;
-  }
-  return { count: running.length, done, total };
-}
-
-export function formatClock(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+export function durationLabel(pipeline: PipelineSnapshot): string {
+  return formatDuration(durationMs(pipeline));
 }
 
 function taskEntries(task: PipelineTask, fallback: string): PipelineLogEntry[] {
@@ -278,7 +266,7 @@ export function logOf(pipeline: PipelineSnapshot): PipelineLogEntry[] {
   for (const task of pipeline.tasks) {
     entries.push(...taskEntries(task, pipeline.finishedAt ?? begin));
   }
-  if (!isActive(pipeline)) {
+  if (isFinished(pipeline)) {
     entries.push({
       time: pipeline.finishedAt ?? begin,
       level: PIPELINE_FINISH_LEVELS[pipeline.status],

@@ -35,7 +35,10 @@
   </button>
   }
 </section>
-<section class="ins-hero grid gap-lg p-lg border-b items-stretch" data-testid="novel-panel-hero">
+<section
+  class="ins-hero nv-ins-hero grid gap-md p-lg border-b items-stretch"
+  data-testid="novel-panel-hero"
+>
   <div class="ins-hero-cv flex gap-sm justify-items-stretch" data-testid="novel-panel-cover">
     <ds-cover size="lg" [image]="imageOf(n)">
       <span class="cover-actions" data-testid="novel-panel-cover-actions">
@@ -105,9 +108,9 @@
     </div>
   </div>
 </section>
-<section class="ins-sec ins-form p-md border-b" data-testid="novel-panel-form">
+<section class="ins-sec ins-form nv-ins-form p-md border-b" data-testid="novel-panel-form">
   <span class="eyebrow">{{ "common.information" | t }}</span>
-  <div class="field" data-testid="novel-panel-field-name">
+  <div class="field nv-ins-half" data-testid="novel-panel-field-name">
     <label for="nv-f-display">{{ "novel.form.name" | t }}</label>
     <input
       id="nv-f-display"
@@ -120,7 +123,7 @@
     />
     <span class="field-hint">{{ "novel.form.nameHint" | t }}</span>
   </div>
-  <div class="field" data-testid="novel-panel-field-title">
+  <div class="field nv-ins-half" data-testid="novel-panel-field-title">
     <label for="nv-f-title">{{ "novel.form.title" | t }}</label>
     <input
       id="nv-f-title"
@@ -131,7 +134,7 @@
       (change)="onField(n, 'title', $event)"
     />
   </div>
-  <div class="field" data-testid="novel-panel-field-author">
+  <div class="field nv-ins-half" data-testid="novel-panel-field-author">
     <label for="nv-f-author">{{ "novel.form.author" | t }}</label>
     <input
       id="nv-f-author"
@@ -142,7 +145,7 @@
       (change)="onField(n, 'author', $event)"
     />
   </div>
-  <div class="field" data-testid="novel-panel-field-lang">
+  <div class="field nv-ins-half" data-testid="novel-panel-field-lang">
     <label>{{ "novel.form.lang" | t }}</label>
     <ds-picker
       class="is-block"

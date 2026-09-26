@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { toProjectError } from '@features/project/project.rules';
+import { toProjectError } from '@services/models/project.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';

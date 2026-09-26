@@ -13,9 +13,9 @@ import { NovelKnowledgePanel } from '@features/novel/knowledgebase/container.pan
 import { NovelManagementPanel } from '@features/novel/management/container.panel';
 import { NovelTranslationPanel } from '@features/novel/translation/container.panel';
 import { PipelineHistoryPanel } from '@features/pipeline/history/container.panel';
-import { ProjectList } from '@features/project/components/list.component';
-import { ProjectModuleHost } from '@features/project/components/module-host.component';
-import { ProjectView } from '@features/project/components/project-view.component';
+import { ProjectManagementPanel } from '@features/project/management/container.panel';
+import { ProjectModulePanel } from '@features/project/module/container.panel';
+import { ProjectOverviewPanel } from '@features/project/overview/container.panel';
 import { projectModule } from '@features/project/project.rules';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -37,9 +37,9 @@ import { TabsService } from '../tabs.service';
     NovelKnowledgePanel,
     NovelTranslationPanel,
     NovelManagementPanel,
-    ProjectList,
-    ProjectView,
-    ProjectModuleHost,
+    ProjectManagementPanel,
+    ProjectOverviewPanel,
+    ProjectModulePanel,
     LibraryManagementPanel,
     LibraryCollectionPanel,
     LibraryImagesPanel,

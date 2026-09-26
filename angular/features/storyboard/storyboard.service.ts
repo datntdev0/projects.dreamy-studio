@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { ProjectError } from '@features/project/project.models';
-import { toProjectError } from '@features/project/project.rules';
+import { ProjectError } from '@services/models/project.models';
+import { toProjectError } from '@services/models/project.models';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';

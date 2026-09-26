@@ -1,25 +1,27 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
+import { ProjectThumb } from '../_components/thumb.component';
 import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectDialogsService } from '../project.dialogs.service';
 import { ProjectLabels } from '../project.labels';
-import { ProjectStatus, ProjectSummary, ProjectTemplateId } from '../project.models';
+import { ProjectStatus } from '../project.models';
 import { ProjectViewMode } from '../project.models';
 import { ProjectService } from '../project.service';
-import { ProjectThumb } from './thumb.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-project-list',
+  selector: 'app-project-management-panel',
   imports: [Icon, CoreModule, ProjectThumb],
-  templateUrl: './list.component.html',
+  templateUrl: './container.panel.html',
+  host: { 'data-testid': 'project-management-panel' },
 })
-export class ProjectList {
+export class ProjectManagementPanel {
   private readonly tabs = inject(TabsService);
   readonly projects = inject(ProjectService);
   readonly labels = inject(ProjectLabels);
@@ -54,7 +56,12 @@ export class ProjectList {
     return this.projects.selectedId() === id;
   }
 
-  select(project: ProjectSummary): void {
+  select(project: ProjectSummary, event: Event): void {
+    const second = event instanceof MouseEvent && event.detail >= 2;
+    if (!second && this.isSelected(project.id)) {
+      this.projects.clearSelection();
+      return;
+    }
     this.projects.selectOnly(project.id);
   }
 
@@ -69,7 +76,7 @@ export class ProjectList {
     }
     if (event.key === ' ') {
       event.preventDefault();
-      this.select(project);
+      this.select(project, event);
     }
   }
 

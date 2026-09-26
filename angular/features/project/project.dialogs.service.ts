@@ -1,6 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-
-import { ProjectTemplateId } from './project.models';
+import { ProjectTemplateId } from '@services/models/project.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectDialogsService {

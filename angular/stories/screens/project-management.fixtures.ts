@@ -1,8 +1,8 @@
-import { ProjectModuleId, ProjectModuleState } from '@features/project/project.models';
-import { ProjectModuleStatus, ProjectSummary } from '@features/project/project.models';
-import { ProjectTemplateId } from '@features/project/project.models';
 import { templateModules } from '@features/project/project.rules';
 import { NovelSummary } from '@services/models/novel.models';
+import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
+import { ProjectModuleStatus, ProjectSummary } from '@services/models/project.models';
+import { ProjectTemplateId } from '@services/models/project.models';
 
 const WORKSPACE_ROOT = 'D:/Dreamy/Harrowmere/projects';
 

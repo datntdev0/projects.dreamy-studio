@@ -4,10 +4,10 @@ import { SegmentRequest, UnitAudio } from '@features/audiobook/audiobook.models'
 import { audiobookProgress, clampMix, DEFAULT_MIX } from '@features/audiobook/audiobook.rules';
 import { emptyUnitAudio, estimateDuration, MIX_LIMITS } from '@features/audiobook/audiobook.rules';
 import { stampNow } from '@features/audiobook/audiobook.rules';
-import { ProjectModuleState } from '@features/project/project.models';
 import { findBlock, findUnit } from '@features/scripting/scripting.rules';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
+import { ProjectModuleState } from '@services/models/project.models';
 import { silenceWav } from '@shared/audio/wav';
 
 import { audiobookEnvOf, audiobookVoices, seedAudiobooks } from './audiobook.fixtures';

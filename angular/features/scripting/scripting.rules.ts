@@ -1,4 +1,5 @@
-import { ProjectModuleState, ProjectTemplateId } from '../project/project.models';
+import { ProjectModuleState, ProjectTemplateId } from '@services/models/project.models';
+
 import { BlockIds, BlockType, BlockTypeDef, CastMember, ChapterRange } from './scripting.models';
 import { Script, ScriptBlock, ScriptConfig, ScriptMetrics, ScriptPreset } from './scripting.models';
 import { ScriptPresetDef, ScriptScene, ScriptSource, ScriptUnit } from './scripting.models';

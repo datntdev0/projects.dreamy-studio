@@ -1,10 +1,11 @@
-import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
+import { idleModuleState, moduleStateById } from '@services/models/project.models';
+import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
+import { ProjectModuleStatus, ProjectPatch, ProjectSummary } from '@services/models/project.models';
+import { ProjectTemplateId } from '@services/models/project.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { ProjectError, ProjectFilters, ProjectModule, ProjectModuleId } from './project.models';
-import { ProjectModuleRow, ProjectModuleStage, ProjectModuleState } from './project.models';
-import { ProjectModuleStatus, ProjectStatus, ProjectSummary } from './project.models';
-import { ProjectTemplate, ProjectTemplateId } from './project.models';
+import { ProjectField, ProjectFilters, ProjectModule, ProjectModuleRow } from './project.models';
+import { ProjectModuleStage, ProjectStatus, ProjectTemplate } from './project.models';
 
 export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
@@ -81,6 +82,14 @@ export function validateProjectName(name: string): 'empty' | null {
   return name.trim() ? null : 'empty';
 }
 
+export function projectFieldPatch(field: ProjectField, raw: string): ProjectPatch | null {
+  const value = raw.trim();
+  if (field === 'name') {
+    return validateProjectName(value) === null ? { name: value } : null;
+  }
+  return { description: value };
+}
+
 export function toggled<T>(values: T[], value: T): T[] {
   const index = values.indexOf(value);
   return index < 0 ? [...values, value] : [...values.slice(0, index), ...values.slice(index + 1)];
@@ -107,19 +116,6 @@ export function filterProjects(
 
 export function sortProjects(projects: ProjectSummary[]): ProjectSummary[] {
   return [...projects].sort(compareProjectUpdates);
-}
-
-function isProjectError(value: unknown): value is ProjectError {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const candidate = value as Record<string, unknown>;
-  return typeof candidate['code'] === 'string' && typeof candidate['detail'] === 'string';
-}
-
-export function toProjectError(error: unknown): ProjectError {
-  const payload = error instanceof DesktopIpcError ? error.cause : error;
-  return isProjectError(payload) ? payload : { code: 'unknown', detail: String(payload) };
 }
 
 export function isProjectTemplate(value: string): value is ProjectTemplateId {
@@ -162,35 +158,8 @@ export function projectModule(id: ProjectModuleId): ProjectModule {
   return PROJECT_MODULES[0];
 }
 
-export function idleModuleState(id: ProjectModuleId): ProjectModuleState {
-  return { id, state: 'idle', done: 0, total: 0, note: '' };
-}
-
-function stateById(
-  states: ProjectModuleState[],
-  id: ProjectModuleId,
-): ProjectModuleState | undefined {
-  for (const state of states) {
-    if (state.id === id) {
-      return state;
-    }
-  }
-  return undefined;
-}
-
 function moduleRowOf(states: ProjectModuleState[], module: ProjectModule): ProjectModuleRow {
-  return { module, state: stateById(states, module.id) ?? idleModuleState(module.id) };
-}
-
-export function completeModuleStates(
-  states: ProjectModuleState[] | null | undefined,
-): ProjectModuleState[] {
-  const known = states ?? [];
-  const complete: ProjectModuleState[] = [];
-  for (const module of PROJECT_MODULES) {
-    complete.push(stateById(known, module.id) ?? idleModuleState(module.id));
-  }
-  return complete;
+  return { module, state: moduleStateById(states, module.id) ?? idleModuleState(module.id) };
 }
 
 export function moduleRows(states: ProjectModuleState[]): ProjectModuleRow[] {

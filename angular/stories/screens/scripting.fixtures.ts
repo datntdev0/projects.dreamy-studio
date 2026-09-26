@@ -1,4 +1,3 @@
-import { ProjectSummary } from '@features/project/project.models';
 import { castFor } from '@features/scripting/scripting.context';
 import { defaultAudioBlocks, titleBlocks } from '@features/scripting/scripting.default';
 import { kbSnapshotOf } from '@features/scripting/scripting.knowledge';
@@ -9,6 +8,7 @@ import { makeBlock, makeUnit, newScript } from '@features/scripting/scripting.ru
 import { placeholderMeta, presetOfTemplate } from '@features/scripting/scripting.rules';
 import { unitSource } from '@features/scripting/scripting.source';
 import { KnowledgeEntity, KnowledgeItem } from '@services/models/novel.models';
+import { ProjectSummary } from '@services/models/project.models';
 
 import { evidence, KNOWLEDGE_ANALYZED, KNOWLEDGE_ITEMS } from './novel-knowledge.fixtures';
 import { LANTERN_CHAPTERS, LANTERN_VI, LANTERN_VI_TITLES } from './novel-translation.fixtures';

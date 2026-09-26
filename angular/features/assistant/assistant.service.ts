@@ -1,11 +1,11 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
 import { AssistantEvent, AssistantScope } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
 import { displayName } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
@@ -41,7 +41,7 @@ export class AssistantService {
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly novels = inject(NovelContextService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly tabs = inject(TabsService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<AssistantSessionSummary[]>([]);

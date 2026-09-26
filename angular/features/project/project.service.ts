@@ -1,132 +1,24 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { ProjectInput, ProjectModuleId } from '@services/models/project.models';
+import { ProjectModuleState, ProjectPatch } from '@services/models/project.models';
+import { ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
+import { ProjectContextService } from '@services/project-context.service';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
+import { readStored, writeStored } from '@shared/utils/storage';
 
-import { ProjectError, ProjectFilters, ProjectInput, ProjectModuleId } from './project.models';
-import { ProjectModuleState, ProjectPatch, ProjectStatus } from './project.models';
-import { ProjectStatusCount, ProjectSummary, ProjectTemplateCount } from './project.models';
-import { ProjectTemplateId, ProjectTotals, ProjectViewMode } from './project.models';
-import { completeModuleStates, filterProjects, idleModuleState } from './project.rules';
-import { PROJECT_TEMPLATES, sortProjects, toggled, toProjectError } from './project.rules';
-import { withModuleEnabled } from './project.rules';
+import { ProjectFilters, ProjectStatus, ProjectStatusCount } from './project.models';
+import { ProjectTemplateCount, ProjectViewMode } from './project.models';
+import { filterProjects, PROJECT_TEMPLATES, projectStatus, sortProjects } from './project.rules';
+import { toggled, withModuleEnabled } from './project.rules';
 
 const VIEW_STORAGE_KEY = 'ds.pj.view';
 
 function readViewMode(): ProjectViewMode {
-  try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === '"list"' ? 'list' : 'grid';
-  } catch {
-    return 'grid';
-  }
+  return readStored(VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
 }
 
-function storeViewMode(mode: ProjectViewMode): void {
-  try {
-    localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify(mode));
-  } catch {
-    return;
-  }
-}
-
-function findProject(projects: ProjectSummary[], id: number): ProjectSummary | undefined {
-  for (const project of projects) {
-    if (project.id === id) {
-      return project;
-    }
-  }
-  return undefined;
-}
-
-function replaceProject(
-  projects: ProjectSummary[],
-  id: number,
-  next: ProjectSummary,
-): ProjectSummary[] {
-  const rows: ProjectSummary[] = [];
-  for (const project of projects) {
-    rows.push(project.id === id ? next : project);
-  }
-  return rows;
-}
-
-function archiveProjects(
-  projects: ProjectSummary[],
-  ids: Set<number>,
-  archived: boolean,
-): ProjectSummary[] {
-  const rows: ProjectSummary[] = [];
-  for (const project of projects) {
-    rows.push(ids.has(project.id) ? { ...project, archived } : project);
-  }
-  return rows;
-}
-
-function withoutProjects(projects: ProjectSummary[], ids: Set<number>): ProjectSummary[] {
-  const rows: ProjectSummary[] = [];
-  for (const project of projects) {
-    if (!ids.has(project.id)) {
-      rows.push(project);
-    }
-  }
-  return rows;
-}
-
-function withoutCovers(
-  covers: Record<number, string | null>,
-  removed: Set<number>,
-): Record<number, string | null> {
-  const next: Record<number, string | null> = {};
-  for (const key of Object.keys(covers)) {
-    if (!removed.has(Number(key))) {
-      next[Number(key)] = covers[Number(key)];
-    }
-  }
-  return next;
-}
-
-function matchesName(
-  project: ProjectSummary,
-  needle: string,
-  exceptId: number | undefined,
-): boolean {
-  return project.id !== exceptId && project.name.trim().toLocaleLowerCase() === needle;
-}
-
-function templateOf(project: ProjectSummary): ProjectTemplateId {
-  return project.template;
-}
-
-function statusOf(project: ProjectSummary): ProjectStatus {
-  return project.archived ? 'archived' : 'active';
-}
-
-function compareOpenedAt(a: ProjectSummary, b: ProjectSummary): number {
-  return b.openedAt.localeCompare(a.openedAt);
-}
-
-function isKnownTemplate(known: Set<ProjectTemplateId>, template: ProjectTemplateId): boolean {
-  return known.has(template);
-}
-
-function isKnownStatus(known: Set<ProjectStatus>, status: ProjectStatus): boolean {
-  return known.has(status);
-}
-
-function matchesModule(moduleId: ProjectModuleId, state: ProjectModuleState): boolean {
-  return state.id === moduleId;
-}
-
-function withoutModules(
-  modules: Record<number, ProjectModuleState[]>,
-  removed: Set<number>,
-): Record<number, ProjectModuleState[]> {
-  const next: Record<number, ProjectModuleState[]> = {};
-  for (const key of Object.keys(modules)) {
-    if (!removed.has(Number(key))) {
-      next[Number(key)] = modules[Number(key)];
-    }
-  }
-  return next;
+function isKnown<T>(known: Set<T>, value: T): boolean {
+  return known.has(value);
 }
 
 function isExpandedKeyKept(removed: Set<number>, key: string): boolean {
@@ -135,83 +27,50 @@ function isExpandedKeyKept(removed: Set<number>, key: string): boolean {
 
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly context = inject(ProjectContextService);
   private readonly workspace = inject(WorkspaceContextService);
-  private readonly items = signal<ProjectSummary[]>([]);
-  private readonly selected = signal<number | null>(null);
   private readonly rawTemplates = signal<ProjectTemplateId[]>([]);
   private readonly rawStatuses = signal<ProjectStatus[]>([]);
   private readonly expanded = signal<string[]>([]);
-  private readonly covers = signal<Record<number, string | null>>({});
-  private readonly pendingCovers = new Set<number>();
-  private readonly modules = signal<Record<number, ProjectModuleState[]>>({});
-  private readonly pendingModules = new Map<number, Promise<ProjectModuleState[]>>();
-  private epoch = 0;
-  private workspacePath: string | null | undefined = undefined;
 
-  readonly projects = this.items.asReadonly();
-  readonly loaded = signal(false);
-  readonly loading = signal(false);
-  readonly error = signal<ProjectError | null>(null);
+  readonly projects = this.context.projects;
+  readonly loaded = this.context.loaded;
+  readonly loading = this.context.loading;
+  readonly error = this.context.error;
+  readonly selectedId = this.context.selectedId;
+  readonly totals = this.context.totals;
   readonly view = signal<ProjectViewMode>(readViewMode());
   readonly query = signal('');
   readonly filters = computed(this.buildFilters.bind(this));
   readonly filterActive = computed(this.buildFilterActive.bind(this));
   readonly visible = computed(this.buildVisible.bind(this));
-  readonly selectedId = computed(this.buildSelectedId.bind(this));
-  readonly totals = computed(this.buildTotals.bind(this));
-  readonly recent = computed(this.buildRecent.bind(this));
   readonly isEmpty = computed(this.buildIsEmpty.bind(this));
   readonly templateCounts = computed(this.buildTemplateCounts.bind(this));
   readonly statusCounts = computed(this.buildStatusCounts.bind(this));
   readonly expandedKeys = this.expanded.asReadonly();
 
   constructor() {
-    effect(this.syncWorkspace.bind(this));
+    watchWorkspacePath(this.workspace.current, this.resetView.bind(this));
   }
 
-  async load(): Promise<void> {
-    const epoch = this.epoch;
-    this.loading.set(true);
-    this.error.set(null);
-    try {
-      const rows = await this.ipc.invoke<ProjectSummary[]>('project_list');
-      if (epoch === this.epoch) {
-        this.items.set(rows);
-        this.loaded.set(true);
-        this.pruneSelection();
-      }
-    } catch (cause) {
-      if (epoch === this.epoch) {
-        this.error.set(toProjectError(cause));
-      }
-    } finally {
-      if (epoch === this.epoch) {
-        this.loading.set(false);
-      }
-    }
+  load(): Promise<void> {
+    return this.context.load();
   }
 
-  async ensureLoaded(): Promise<void> {
-    if (!this.loaded() && !this.loading()) {
-      await this.load();
-    }
+  ensureLoaded(): Promise<void> {
+    return this.context.ensureLoaded();
   }
 
   projectById(id: number): ProjectSummary | undefined {
-    return findProject(this.items(), id);
+    return this.context.projectById(id);
   }
 
-  async create(input: ProjectInput): Promise<ProjectSummary> {
-    const created = await this.ipc.invoke<ProjectSummary>('project_create', { input });
-    this.items.set([created, ...this.items()]);
-    return created;
+  create(input: ProjectInput): Promise<ProjectSummary> {
+    return this.context.create(input);
   }
 
-  async update(id: number, patch: ProjectPatch): Promise<ProjectSummary> {
-    const next = await this.ipc.invoke<ProjectSummary>('project_update', { id, patch });
-    this.items.set(replaceProject(this.items(), id, next));
-    return next;
+  update(id: number, patch: ProjectPatch): Promise<ProjectSummary> {
+    return this.context.update(id, patch);
   }
 
   setModuleEnabled(
@@ -222,71 +81,64 @@ export class ProjectService {
     return this.update(project.id, { modules: withModuleEnabled(project, moduleId, enabled) });
   }
 
-  async setArchived(ids: number[], archived: boolean): Promise<void> {
-    await this.ipc.invoke<void>('project_archive', { ids, archived });
-    const selectedIds = new Set(ids);
-    this.items.set(archiveProjects(this.items(), selectedIds, archived));
+  setArchived(ids: number[], archived: boolean): Promise<void> {
+    return this.context.setArchived(ids, archived);
   }
 
   async remove(ids: number[]): Promise<number> {
-    const count = await this.ipc.invoke<number>('project_delete', { ids });
+    const count = await this.context.remove(ids);
     const removed = new Set(ids);
-    this.items.set(withoutProjects(this.items(), removed));
-    this.selected.set(this.selectionAfterRemoval(removed));
-    this.covers.set(withoutCovers(this.covers(), removed));
-    this.modules.set(withoutModules(this.modules(), removed));
     this.expanded.set(this.expanded().filter(isExpandedKeyKept.bind(null, removed)));
     return count;
   }
 
-  coverUrl(id: number): string | null {
-    return this.covers()[id] ?? null;
-  }
-
-  ensureCover(id: number): void {
-    if (this.covers()[id] !== undefined || this.pendingCovers.has(id)) {
-      return;
-    }
-    this.pendingCovers.add(id);
-    void this.fetchCover(id);
-  }
-
-  async setCover(id: number, dataUrl: string): Promise<ProjectSummary> {
-    const next = await this.ipc.invoke<ProjectSummary>('project_cover_set', { id, dataUrl });
-    this.items.set(replaceProject(this.items(), id, next));
-    this.covers.set({ ...this.covers(), [id]: dataUrl });
-    return next;
-  }
-
-  async clearCover(id: number): Promise<ProjectSummary> {
-    const next = await this.ipc.invoke<ProjectSummary>('project_cover_clear', { id });
-    this.items.set(replaceProject(this.items(), id, next));
-    this.covers.set({ ...this.covers(), [id]: null });
-    return next;
-  }
-
-  async open(id: number): Promise<ProjectSummary> {
-    const opened = await this.ipc.invoke<ProjectSummary>('project_open', { id });
-    this.items.set(replaceProject(this.items(), id, opened));
-    return opened;
+  open(id: number): Promise<ProjectSummary> {
+    return this.context.open(id);
   }
 
   isDuplicateName(name: string, exceptId?: number): boolean {
-    const needle = name.trim().toLocaleLowerCase();
-    if (!needle) {
-      return false;
-    }
-    for (const project of this.items()) {
-      if (matchesName(project, needle, exceptId)) {
-        return true;
-      }
-    }
-    return false;
+    return this.context.isDuplicateName(name, exceptId);
+  }
+
+  coverUrl(id: number): string | null {
+    return this.context.coverUrl(id);
+  }
+
+  ensureCover(id: number): void {
+    this.context.ensureCover(id);
+  }
+
+  setCover(id: number, dataUrl: string): Promise<ProjectSummary> {
+    return this.context.setCover(id, dataUrl);
+  }
+
+  clearCover(id: number): Promise<ProjectSummary> {
+    return this.context.clearCover(id);
+  }
+
+  moduleStates(projectId: number): ProjectModuleState[] {
+    return this.context.moduleStates(projectId);
+  }
+
+  moduleStateOf(projectId: number, moduleId: ProjectModuleId): ProjectModuleState {
+    return this.context.moduleStateOf(projectId, moduleId);
+  }
+
+  ensureModules(projectId: number): Promise<ProjectModuleState[]> {
+    return this.context.ensureModules(projectId);
+  }
+
+  selectOnly(id: number): void {
+    this.context.selectOnly(id);
+  }
+
+  clearSelection(): void {
+    this.context.clearSelection();
   }
 
   setView(mode: ProjectViewMode): void {
     this.view.set(mode);
-    storeViewMode(mode);
+    writeStored(VIEW_STORAGE_KEY, mode);
   }
 
   setQuery(value: string): void {
@@ -315,14 +167,6 @@ export class ProjectService {
     this.clearFilters();
   }
 
-  selectOnly(id: number): void {
-    this.selected.set(id);
-  }
-
-  clearSelection(): void {
-    this.selected.set(null);
-  }
-
   toggleExpanded(key: string): void {
     this.expanded.set(toggled(this.expanded(), key));
   }
@@ -331,127 +175,23 @@ export class ProjectService {
     return this.expanded().includes(key);
   }
 
-  moduleStates(projectId: number): ProjectModuleState[] {
-    return this.modules()[projectId] ?? completeModuleStates(null);
-  }
-
-  moduleStateOf(projectId: number, moduleId: ProjectModuleId): ProjectModuleState {
-    return (
-      this.moduleStates(projectId).find(matchesModule.bind(null, moduleId)) ??
-      idleModuleState(moduleId)
-    );
-  }
-
-  async ensureModules(projectId: number): Promise<ProjectModuleState[]> {
-    const cached = this.modules()[projectId];
-    if (cached) {
-      return cached;
-    }
-    const pending = this.pendingModules.get(projectId);
-    if (pending) {
-      return pending;
-    }
-    return this.requestModules(projectId);
-  }
-
-  async refreshModules(projectId: number): Promise<ProjectModuleState[]> {
-    this.pendingModules.delete(projectId);
-    return this.requestModules(projectId);
-  }
-
-  reset(): void {
-    this.epoch += 1;
-    this.items.set([]);
-    this.selected.set(null);
+  private resetView(): void {
     this.rawTemplates.set([]);
     this.rawStatuses.set([]);
     this.expanded.set([]);
-    this.covers.set({});
-    this.pendingCovers.clear();
-    this.modules.set({});
-    this.pendingModules.clear();
     this.query.set('');
-    this.loaded.set(false);
-    this.loading.set(false);
-    this.error.set(null);
-  }
-
-  private async fetchCover(id: number): Promise<void> {
-    const epoch = this.epoch;
-    let url: string | null = null;
-    try {
-      url = await this.ipc.invoke<string | null>('project_cover_get', { id });
-    } catch {
-      url = null;
-    }
-    this.pendingCovers.delete(id);
-    if (epoch === this.epoch) {
-      this.covers.set({ ...this.covers(), [id]: url });
-    }
-  }
-
-  private async requestModules(projectId: number): Promise<ProjectModuleState[]> {
-    const request = this.fetchModules(projectId, this.epoch);
-    this.pendingModules.set(projectId, request);
-    const states = await request;
-    if (this.pendingModules.get(projectId) === request) {
-      this.pendingModules.delete(projectId);
-    }
-    return states;
-  }
-
-  private async fetchModules(projectId: number, epoch: number): Promise<ProjectModuleState[]> {
-    let rows: ProjectModuleState[] | null = null;
-    try {
-      rows = await this.ipc.invoke<ProjectModuleState[] | null>('project_modules', { projectId });
-    } catch {
-      rows = null;
-    }
-    const states = completeModuleStates(rows);
-    if (epoch === this.epoch) {
-      this.modules.set({ ...this.modules(), [projectId]: states });
-    }
-    return states;
-  }
-
-  private syncWorkspace(): void {
-    const path = this.workspace.current()?.path ?? null;
-    untracked(this.applyWorkspace.bind(this, path));
-  }
-
-  private applyWorkspace(path: string | null): void {
-    if (path === this.workspacePath) {
-      return;
-    }
-    this.workspacePath = path;
-    this.reset();
-    if (path !== null) {
-      void this.load();
-    }
-  }
-
-  private pruneSelection(): void {
-    const id = this.selected();
-    if (id !== null && !this.projectById(id)) {
-      this.selected.set(null);
-    }
-  }
-
-  private selectionAfterRemoval(removed: Set<number>): number | null {
-    const id = this.selected();
-    return id !== null && removed.has(id) ? null : id;
   }
 
   private buildFilters(): ProjectFilters {
     const templates = new Set<ProjectTemplateId>();
     const statuses = new Set<ProjectStatus>();
-    for (const project of this.items()) {
-      templates.add(templateOf(project));
-      statuses.add(statusOf(project));
+    for (const project of this.projects()) {
+      templates.add(project.template);
+      statuses.add(projectStatus(project));
     }
     return {
-      templates: this.rawTemplates().filter(isKnownTemplate.bind(null, templates)),
-      status: this.rawStatuses().filter(isKnownStatus.bind(null, statuses)),
+      templates: this.rawTemplates().filter(isKnown.bind(null, templates)),
+      status: this.rawStatuses().filter(isKnown.bind(null, statuses)),
     };
   }
 
@@ -460,33 +200,16 @@ export class ProjectService {
   }
 
   private buildVisible(): ProjectSummary[] {
-    return sortProjects(filterProjects(this.items(), this.filters(), this.query()));
-  }
-
-  private buildSelectedId(): number | null {
-    const id = this.selected();
-    return id !== null && this.projectById(id) ? id : null;
-  }
-
-  private buildTotals(): ProjectTotals {
-    const totals: ProjectTotals = { projects: this.items().length, active: 0, archived: 0 };
-    for (const project of this.items()) {
-      totals[project.archived ? 'archived' : 'active'] += 1;
-    }
-    return totals;
-  }
-
-  private buildRecent(): ProjectSummary[] {
-    return [...this.items()].sort(compareOpenedAt).slice(0, 5);
+    return sortProjects(filterProjects(this.projects(), this.filters(), this.query()));
   }
 
   private buildIsEmpty(): boolean {
-    return this.loaded() && this.items().length === 0;
+    return this.loaded() && this.projects().length === 0;
   }
 
   private buildTemplateCounts(): ProjectTemplateCount[] {
     const counts = new Map<ProjectTemplateId, number>();
-    for (const project of this.items()) {
+    for (const project of this.projects()) {
       counts.set(project.template, (counts.get(project.template) ?? 0) + 1);
     }
     const rows: ProjectTemplateCount[] = [];
@@ -497,18 +220,10 @@ export class ProjectService {
   }
 
   private buildStatusCounts(): ProjectStatusCount[] {
-    let active = 0;
-    let archived = 0;
-    for (const project of this.items()) {
-      if (project.archived) {
-        archived += 1;
-      } else {
-        active += 1;
-      }
-    }
+    const totals = this.totals();
     return [
-      { status: 'active', count: active },
-      { status: 'archived', count: archived },
+      { status: 'active', count: totals.active },
+      { status: 'archived', count: totals.archived },
     ];
   }
 }

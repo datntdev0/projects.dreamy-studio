@@ -5,6 +5,8 @@ import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { targetsOf, translatedCount } from '@services/models/novel.models';
 import { NovelSummary } from '@services/models/novel.models';
+import { ProjectInput, ProjectTemplateId } from '@services/models/project.models';
+import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -13,8 +15,8 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { ProjectDialogsService } from '../project.dialogs.service';
-import { ProjectInput, ProjectTemplateId, ProjectTextVersion } from '../project.models';
-import { PROJECT_TEMPLATES, toProjectError, validateProjectName } from '../project.rules';
+import { ProjectTextVersion } from '../project.models';
+import { PROJECT_TEMPLATES, validateProjectName } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 interface CreateForm {

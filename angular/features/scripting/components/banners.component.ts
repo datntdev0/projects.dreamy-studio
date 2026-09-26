@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
 import { displayName } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { ScriptContext } from '../scripting.models';
@@ -15,7 +15,7 @@ import { ScriptContext } from '../scripting.models';
   templateUrl: './banners.component.html',
 })
 export class ScriptingBanners {
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly novels = inject(NovelContextService);
   private readonly tabs = inject(TabsService);
 

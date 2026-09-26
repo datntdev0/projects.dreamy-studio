@@ -8,9 +8,9 @@ import {
   untracked,
 } from '@angular/core';
 import { Icon } from '@components/icon';
-import { ProjectSummary } from '@features/project/project.models';
 import { projectModule } from '@features/project/project.rules';
-import { ProjectService } from '@features/project/project.service';
+import { ProjectSummary } from '@services/models/project.models';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { CanvasResourceService } from '../canvas.resources.service';
@@ -39,7 +39,7 @@ export class Canvas {
   protected readonly surface = inject(CanvasSurface);
   protected readonly actions = inject(CanvasActions);
   private readonly service = inject(CanvasService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly resources = inject(CanvasResourceService);
 
   readonly projectId = input.required<number>();

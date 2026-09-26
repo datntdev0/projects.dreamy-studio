@@ -1,51 +1,14 @@
 import { TargetLang } from '@services/models/novel.models';
-
-export type ProjectTemplateId = 'audiobook' | 'filmseries' | 'blank';
-
-export type ProjectSrcKind = 'original' | 'translation';
+import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
+import { ProjectTemplateId } from '@services/models/project.models';
 
 export type ProjectStatus = 'active' | 'archived';
 
 export type ProjectViewMode = 'grid' | 'list';
 
-export interface ProjectSummary {
-  id: number;
-  name: string;
-  folder: string;
-  template: ProjectTemplateId;
-  description: string;
-  novelId: number | null;
-  novelMissing: boolean;
-  srcKind: ProjectSrcKind | null;
-  srcLang: string | null;
-  archived: boolean;
-  modules: ProjectModuleId[];
-  createdAt: string;
-  updatedAt: string;
-  openedAt: string;
-}
-
-export interface ProjectInput {
-  name: string;
-  template: ProjectTemplateId;
-  description: string;
-  novelId: number | null;
-  srcKind: ProjectSrcKind | null;
-  srcLang: TargetLang | null;
-}
-
 export type ProjectTextVersion = 'original' | TargetLang;
 
-export interface ProjectPatch {
-  name?: string;
-  description?: string;
-  modules?: ProjectModuleId[];
-}
-
-export interface ProjectError {
-  code: string;
-  detail: string;
-}
+export type ProjectField = 'name' | 'description';
 
 export interface ProjectFilters {
   templates: ProjectTemplateId[];
@@ -70,18 +33,7 @@ export interface ProjectStatusCount {
   count: number;
 }
 
-export interface ProjectTotals {
-  projects: number;
-  active: number;
-  archived: number;
-}
-
-export type ProjectModuleId =
-  'character' | 'scripting' | 'world' | 'storyboard' | 'audiobook' | 'canvas' | 'video';
-
 export type ProjectModuleStage = 'pre' | 'prod' | 'post';
-
-export type ProjectModuleStatus = 'idle' | 'doing' | 'done' | 'stale';
 
 export interface ProjectModule {
   id: ProjectModuleId;
@@ -90,14 +42,6 @@ export interface ProjectModule {
   implemented: boolean;
   labelKey: `project.module.${ProjectModuleId}`;
   blurbKey: `project.module.${ProjectModuleId}.blurb`;
-}
-
-export interface ProjectModuleState {
-  id: ProjectModuleId;
-  state: ProjectModuleStatus;
-  done: number;
-  total: number;
-  note: string;
 }
 
 export interface ProjectModuleRow {

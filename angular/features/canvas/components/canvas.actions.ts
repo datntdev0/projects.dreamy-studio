@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { ProjectLabels } from '@features/project/project.labels';
-import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
@@ -30,7 +30,7 @@ export class CanvasActions {
   private readonly surface = inject(CanvasSurface);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly projectLabels = inject(ProjectLabels);
   private readonly tabs = inject(TabsService);
 

@@ -1,5 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectSummary } from '@services/models/project.models';
+import { toProjectError } from '@services/models/project.models';
 import { DialogItem } from '@shared/dialogs/dialog.models';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
@@ -7,8 +9,6 @@ import { ToastService } from '@shared/toast/toast.service';
 import { pickByIds } from '@shared/utils/collection';
 
 import { ProjectLabels } from './project.labels';
-import { ProjectSummary } from './project.models';
-import { toProjectError } from './project.rules';
 import { ProjectService } from './project.service';
 
 const ITEM_LIMIT = 8;

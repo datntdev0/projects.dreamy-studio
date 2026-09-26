@@ -1,7 +1,7 @@
-import { ProjectModuleState, ProjectSummary } from '@features/project/project.models';
 import { enabledModuleStates, projectPercent } from '@features/project/project.rules';
 import { LibrarySummary } from '@services/models/library.models';
 import { comparePipelinesNewestFirst, PipelineSnapshot } from '@services/models/pipeline.models';
+import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { HomeActivity, HomeAttention, HomeProjectCard } from './home.models';

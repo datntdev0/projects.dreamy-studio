@@ -1,14 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
+import { ProjectSummary } from '@services/models/project.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-import {
-  ProjectModule,
-  ProjectModuleId,
-  ProjectModuleState,
-  ProjectSummary,
-} from '../project.models';
+import { ProjectModule } from '../project.models';
 import { moduleStateKey, projectModule } from '../project.rules';
 import { ProjectService } from '../project.service';
 
@@ -16,7 +13,8 @@ import { ProjectService } from '../project.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-module-placeholder',
   imports: [Icon, CoreModule],
-  templateUrl: './module-placeholder.component.html',
+  templateUrl: './placeholder.component.html',
+  host: { 'data-testid': 'project-module-placeholder' },
 })
 export class ProjectModulePlaceholder {
   private readonly projects = inject(ProjectService);

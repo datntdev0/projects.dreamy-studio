@@ -1,0 +1,197 @@
+@if (project(); as item) {
+<section class="ins-panel-actions" data-testid="project-panel-actions">
+  <button
+    type="button"
+    class="btn btn-sm"
+    data-testid="project-panel-archive"
+    (click)="archive(item)"
+  >
+    <ds-icon name="archive" />
+    {{ (item.archived ? 'project.action.unarchive' : 'project.action.archive') | t }}
+  </button>
+  <button
+    type="button"
+    class="btn btn-sm btn-danger"
+    data-testid="project-panel-delete"
+    (click)="remove(item)"
+  >
+    <ds-icon name="trash" />
+    {{ "common.delete" | t }}
+  </button>
+  @if (showOpen()) {
+  <button
+    type="button"
+    class="btn btn-sm btn-primary"
+    data-testid="project-panel-open"
+    (click)="open(item)"
+  >
+    <ds-icon name="folder-open" />
+    {{ "common.open" | t }}
+  </button>
+  }
+</section>
+<section
+  class="ins-hero pj-ins-hero grid gap-lg p-lg border-b items-stretch"
+  data-testid="project-panel-hero"
+>
+  <div class="ins-hero-cv flex gap-sm justify-items-stretch" data-testid="project-panel-cover">
+    <app-project-thumb kind="hero" [project]="item" data-testid="project-panel-thumb">
+      <span class="cover-actions" data-testid="project-panel-cover-actions">
+        <button
+          type="button"
+          class="cover-action"
+          [attr.data-tip]="coverKey() | t"
+          [attr.aria-label]="coverKey() | t"
+          data-testid="project-panel-cover-pick"
+          (click)="coverInput.click()"
+        >
+          <ds-icon name="image" />
+        </button>
+        <input
+          #coverInput
+          type="file"
+          accept="image/jpeg,image/png"
+          hidden
+          data-testid="project-panel-cover-input"
+          (change)="onCoverFile(item, $event)"
+        />
+        <button
+          type="button"
+          class="cover-action"
+          [attr.data-tip]="'project.panel.coverRemove' | t"
+          [attr.aria-label]="'project.panel.coverRemove' | t"
+          [disabled]="!hasCover()"
+          data-testid="project-panel-cover-remove"
+          (click)="clearCover(item)"
+        >
+          <ds-icon name="x" />
+        </button>
+      </span>
+    </app-project-thumb>
+  </div>
+  <div class="ins-hero-b grid gap-sm content-start min-w-0" data-testid="project-panel-hero-body">
+    <div class="ins-hero-t" data-testid="project-panel-name">{{ item.name }}</div>
+    <div class="text-body-sm text-muted text-break" data-testid="project-panel-source">
+      {{ labels.sourceOf(item) }}
+    </div>
+    <div class="ins-hero-m" data-testid="project-panel-badges">
+      <span class="type-tag">
+        <ds-icon [name]="labels.iconOf(item.template)" [size]="14" />
+        {{ labels.templateKey(item.template) | t }}
+      </span>
+      @if (item.archived) {
+      <span class="badge" data-testid="project-panel-archived">
+        {{ "project.status.archived" | t }}
+      </span>
+      }
+    </div>
+    @if (progress(); as p) {
+    <div class="grid gap-xxs" data-testid="project-panel-progress">
+      <span class="text-body-sm text-muted">
+        {{ "project.overview.modulesDone" | t: { done: p.done, total: p.total } }}
+      </span>
+      <div class="progress" [class.is-done]="p.total > 0 && p.done === p.total">
+        <i [style.width.%]="p.percent"></i>
+      </div>
+    </div>
+    }
+  </div>
+</section>
+<section class="ins-sec ins-form p-md border-b" data-testid="project-panel-form">
+  <span class="eyebrow">{{ "project.view.details" | t }}</span>
+  <div class="field" data-testid="project-panel-field-name">
+    <label for="pj-f-name">{{ "project.view.name" | t }}</label>
+    <input
+      id="pj-f-name"
+      class="input"
+      [value]="item.name"
+      autocomplete="off"
+      data-testid="project-panel-name-input"
+      (change)="onField(item, 'name', $event)"
+    />
+  </div>
+  <div class="field" data-testid="project-panel-field-description">
+    <label for="pj-f-desc">{{ "common.description" | t }}</label>
+    <textarea
+      id="pj-f-desc"
+      class="textarea"
+      rows="4"
+      [value]="item.description"
+      data-testid="project-panel-description-input"
+      (change)="onField(item, 'description', $event)"
+    ></textarea>
+  </div>
+  <div class="field" data-testid="project-panel-field-folder">
+    <label>{{ "project.view.folder" | t }}</label>
+    <div
+      class="path py-sm px-md bg-soft border rounded-md text-ink text-break"
+      data-testid="project-panel-folder"
+    >
+      {{ labels.pathOf(item) }}
+    </div>
+    <span class="field-hint">{{ "project.view.folderHint" | t }}</span>
+  </div>
+</section>
+<section class="ins-sec grid gap-sm p-md border-b" data-testid="project-panel-source-section">
+  <span class="eyebrow">{{ "project.view.sourceTitle" | t }}</span>
+  <dl
+    class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+    data-testid="project-panel-source-list"
+  >
+    <dt>{{ "common.novel" | t }}</dt>
+    <dd>
+      @if (item.novelId === null) {
+      <span class="text-muted">{{ labels.novelNameOf(item) }}</span>
+      } @else { {{ labels.novelNameOf(item) }} }
+    </dd>
+    <dt>{{ "common.version" | t }}</dt>
+    <dd>{{ labels.versionOf(item) }}</dd>
+  </dl>
+  <span class="field-hint">{{ "project.view.sourceNote" | t }}</span>
+</section>
+<section class="ins-sec grid gap-sm p-md border-b" data-testid="project-panel-modules">
+  <span class="eyebrow">{{ "project.view.modulesTitle" | t }}</span>
+  <div class="pj-ins-mods grid gap-xxs" data-testid="project-panel-module-list">
+    @for (module of modules; track module.id) {
+    <label
+      class="check pj-chk-row pj-ins-chk"
+      [attr.data-module-id]="module.id"
+      [attr.title]="moduleHint(item, module)"
+      data-testid="project-panel-module"
+    >
+      <input
+        type="checkbox"
+        [checked]="isEnabled(item, module)"
+        [disabled]="isRequired(item, module)"
+        data-testid="project-panel-module-toggle"
+        (change)="toggleModule(item, module, $event)"
+      />
+      <ds-icon [name]="module.icon" />
+      <span class="text-ink text-truncate">{{ module.labelKey | t }}</span>
+      <span class="pj-ins-chk-hint text-body-sm text-muted" data-testid="project-panel-module-hint">
+        {{ moduleHint(item, module) }}
+      </span>
+    </label>
+    }
+  </div>
+</section>
+<section class="ins-sec p-md border-b" data-testid="project-panel-details">
+  <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="project-panel-meta">
+    <dt>{{ "project.panel.code" | t }}</dt>
+    <dd><span class="text-caps">{{ code(item) }}</span></dd>
+    <dt>{{ "common.type" | t }}</dt>
+    <dd>{{ labels.templateKey(item.template) | t }}</dd>
+    <dt>{{ "common.created" | t }}</dt>
+    <dd><span class="text-caps">{{ labels.stampOf(item.createdAt) }}</span></dd>
+    <dt>{{ "common.updated" | t }}</dt>
+    <dd><span class="text-caps">{{ labels.stampOf(item.updatedAt) }}</span></dd>
+  </dl>
+</section>
+} @else {
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="project-panel-missing"
+>
+  <p class="text-body-sm text-muted">{{ "project.panel.unavailable" | t }}</p>
+</div>
+}

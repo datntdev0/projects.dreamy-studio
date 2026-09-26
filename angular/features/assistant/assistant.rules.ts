@@ -1,7 +1,7 @@
-import { ProjectSummary } from '@features/project/project.models';
 import { AssistantScope } from '@services/models/assistant.models';
 import { AssistantSessionSummary } from '@services/models/assistant.models';
 import { displayName, NovelSummary } from '@services/models/novel.models';
+import { ProjectSummary } from '@services/models/project.models';
 import { formatMonthDay, formatStamp } from '@shared/utils/format';
 import { marked } from 'marked';
 

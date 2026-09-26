@@ -1,11 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { displayName } from '@services/models/novel.models';
+import { ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { formatMonthDay, formatStamp } from '@shared/utils/format';
+import { formatStamp } from '@shared/utils/format';
 
-import { ProjectSummary, ProjectTemplateId } from './project.models';
 import { templateIcon } from './project.rules';
 
 @Injectable({ providedIn: 'root' })
@@ -47,10 +47,6 @@ export class ProjectLabels {
 
   stampOf(value: string): string {
     return formatStamp(value);
-  }
-
-  dayOf(value: string): string {
-    return formatMonthDay(value);
   }
 
   dateOf(value: string): string {

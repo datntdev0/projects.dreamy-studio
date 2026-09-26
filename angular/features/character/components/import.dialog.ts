@@ -3,8 +3,8 @@ import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { toggled } from '@features/project/project.rules';
-import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -24,7 +24,7 @@ import { CharacterService } from '../character.service';
 export class CharacterImportDialog {
   private readonly characters = inject(CharacterService);
   private readonly dialogs = inject(CharacterDialogsService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly tabs = inject(TabsService);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);

@@ -9,9 +9,9 @@ import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectContextService } from '@services/project-context.service';
 
 import { EditorTab, EditorTabKind } from './layout.models';
 import { TabsService } from './tabs.service';
@@ -28,7 +28,7 @@ export class TabsRefreshService {
   private readonly reader = inject(NovelChaptersService);
   private readonly translation = inject(NovelContextService).translation;
   private readonly knowledge = inject(NovelContextService).knowledge;
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingService);
   private readonly audiobook = inject(AudiobookService);
   private readonly canvas = inject(CanvasService);

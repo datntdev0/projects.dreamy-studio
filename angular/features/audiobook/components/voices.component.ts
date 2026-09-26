@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -30,7 +30,7 @@ export class AudiobookVoices {
   private readonly audiobook = inject(AudiobookService);
   private readonly player = inject(AudiobookPlayerService);
   private readonly scripting = inject(ScriptingService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly tabs = inject(TabsService);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);

@@ -1,7 +1,7 @@
+use crate::features::settings::agent::AgentSettings;
 use crate::features::settings::backend::BackendSettings;
 use crate::features::settings::browser::BrowserSettings;
 use crate::features::settings::cloud::CloudSettings;
-use crate::features::settings::llm::LlmSettings;
 use crate::features::settings::window::WindowSettings;
 use serde::Deserialize;
 use serde::Deserializer;
@@ -165,9 +165,10 @@ pub struct AppSettings {
     #[serde(
         default,
         deserialize_with = "lenient",
-        skip_serializing_if = "LlmSettings::is_empty"
+        alias = "llm",
+        skip_serializing_if = "AgentSettings::is_empty"
     )]
-    pub llm: LlmSettings,
+    pub agent: AgentSettings,
     #[serde(
         default,
         deserialize_with = "lenient",

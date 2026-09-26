@@ -1,9 +1,9 @@
+use crate::features::artstyle::composer::agent_failure;
 use crate::features::artstyle::composer::backend_failure;
-use crate::features::artstyle::composer::llm_failure;
 use crate::features::artstyle::models::ArtStyle;
 use crate::features::artstyle::rules::reply_lines;
 use crate::features::artstyle::rules::value_or_unknown;
-use crate::features::pipeline::llm::LlmClient;
+use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::log::RunLog;
 use crate::features::project::models::ProjectResult;
 use crate::features::settings::repository::SettingsRepository;
@@ -18,13 +18,13 @@ const QUOTES: [char; 2] = ['"', '\''];
 
 #[derive(Debug, Clone)]
 pub struct SceneComposer {
-    client: LlmClient,
+    client: AgentClient,
 }
 
 impl SceneComposer {
     pub fn new(repository: SettingsRepository) -> Self {
         Self {
-            client: LlmClient::new(repository, FEATURE, LABEL),
+            client: AgentClient::new(repository, FEATURE, LABEL),
         }
     }
 
@@ -44,7 +44,7 @@ impl SceneComposer {
                 &|_| {},
                 &cancel,
             )
-            .map_err(llm_failure)?;
+            .map_err(agent_failure)?;
         let prompt = clean_prompt(&reply);
         if prompt.is_empty() {
             return Err(backend_failure(format!("{LABEL} returned an empty prompt")));

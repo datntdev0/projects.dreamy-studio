@@ -1,5 +1,5 @@
+use crate::features::settings::agent::spec;
 use crate::features::settings::home;
-use crate::features::settings::llm::spec;
 use crate::infra::logging::Logger;
 use crate::infra::startup::download::Fetch;
 use crate::infra::startup::download::FetchStop;
@@ -18,7 +18,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
 
-const LOG_TARGET: &str = "llm-install";
+const LOG_TARGET: &str = "agent-install";
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(200);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

@@ -1,7 +1,8 @@
 import { computed, Provider, signal, WritableSignal } from '@angular/core';
-import { BackendHost } from '@features/settings/backend.host';
-import { BackendService } from '@features/settings/backend.service';
-import { RemoteBackendService } from '@features/settings/remote.service';
+import { BackendHost } from '@features/settings/settings.backend.host';
+import { BackendService } from '@features/settings/settings.backend.service';
+import { RemoteBackendService } from '@features/settings/settings.remote.service';
+import { BackendContextService } from '@services/backend-context.service';
 import { BackendDevice, BackendDownload, BackendGpu } from '@services/models/backend.models';
 import { BackendServer, NO_GPU, NO_SERVER, TtsModel } from '@services/models/backend.models';
 import { keyHintOf } from '@services/models/integration.models';
@@ -220,7 +221,16 @@ export function backendServiceProvider(scenario: BackendScenario = {}): Provider
     openLogs: () => Promise.resolve(),
     openModelsDir: () => Promise.resolve(),
   };
-  return { provide: BackendService, useValue: mock };
+  const context: Partial<BackendContextService> = {
+    localModels: state.models,
+    remoteModels: signal<TtsModel[]>([]),
+    remoteActive: signal(false),
+    activeModels: state.models,
+  };
+  return [
+    { provide: BackendService, useValue: mock },
+    { provide: BackendContextService, useValue: context },
+  ];
 }
 
 interface RemoteMock {

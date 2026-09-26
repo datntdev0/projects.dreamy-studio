@@ -1,5 +1,5 @@
-use crate::features::settings::llm::CLI_SPECS;
-use crate::features::settings::llm::spec;
+use crate::features::settings::agent::CLI_SPECS;
+use crate::features::settings::agent::spec;
 use crate::features::settings::probe::CliProbe;
 use crate::features::settings::probe::probe;
 use std::collections::BTreeMap;
@@ -13,16 +13,16 @@ use std::time::Duration;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 
-pub trait LlmChecker: Send + Sync {
+pub trait AgentChecker: Send + Sync {
     fn check(&self, cancel: &AtomicBool) -> bool;
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct LlmStatus {
+pub struct AgentStatus {
     probes: Arc<Mutex<BTreeMap<String, CliProbe>>>,
 }
 
-impl LlmStatus {
+impl AgentStatus {
     pub fn snapshot(&self) -> BTreeMap<String, CliProbe> {
         match self.probes.lock() {
             Ok(probes) => probes.clone(),
@@ -39,18 +39,18 @@ impl LlmStatus {
     }
 }
 
-pub struct LlmCheck {
+pub struct AgentCheck {
     data_dir: PathBuf,
-    status: LlmStatus,
+    status: AgentStatus,
 }
 
-impl LlmCheck {
-    pub fn new(data_dir: PathBuf, status: LlmStatus) -> Self {
+impl AgentCheck {
+    pub fn new(data_dir: PathBuf, status: AgentStatus) -> Self {
         Self { data_dir, status }
     }
 }
 
-impl LlmChecker for LlmCheck {
+impl AgentChecker for AgentCheck {
     fn check(&self, cancel: &AtomicBool) -> bool {
         let (sender, receiver) = mpsc::channel();
         let mut pending = 0;
@@ -83,9 +83,9 @@ impl LlmChecker for LlmCheck {
     }
 }
 
-pub struct NoLlmCheck;
+pub struct NoAgentCheck;
 
-impl LlmChecker for NoLlmCheck {
+impl AgentChecker for NoAgentCheck {
     fn check(&self, cancel: &AtomicBool) -> bool {
         !cancel.load(Ordering::SeqCst)
     }

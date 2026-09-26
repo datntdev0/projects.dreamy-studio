@@ -3,45 +3,57 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { BackendCloudAccount, BrowserInstallProgress } from './models/integration.models';
 import { BrowserSessionView, CloudCacheStatus } from './models/integration.models';
-import { CloudCheckResult, LlmCapability, LlmFeatureSettings } from './models/integration.models';
-import { LlmInstall, LlmInstallProgress, LlmProbe, LlmUsage } from './models/integration.models';
-import { CloudVoice, LlmView } from './models/integration.models';
+import {
+  AgentCapability,
+  AgentFeatureSettings,
+  CloudCheckResult,
+} from './models/integration.models';
+import {
+  AgentInstall,
+  AgentInstallProgress,
+  AgentProbe,
+  AgentUsage,
+} from './models/integration.models';
+import { AgentView, CloudVoice } from './models/integration.models';
 
 @Injectable({ providedIn: 'root' })
 export class IntegrationStoreService {
   private readonly ipc = inject(DesktopIpcService);
 
-  llmGet(): Promise<LlmView> {
-    return this.ipc.invoke<LlmView>('llm_get');
+  agentGet(): Promise<AgentView> {
+    return this.ipc.invoke<AgentView>('agent_get');
   }
 
-  llmProbe(id: string): Promise<LlmProbe> {
-    return this.ipc.invoke<LlmProbe>('llm_probe', { id });
+  agentProbe(id: string): Promise<AgentProbe> {
+    return this.ipc.invoke<AgentProbe>('agent_probe', { id });
   }
 
-  llmUsage(id: string): Promise<LlmUsage | null> {
-    return this.ipc.invoke<LlmUsage | null>('llm_usage', { id });
+  agentUsage(id: string): Promise<AgentUsage | null> {
+    return this.ipc.invoke<AgentUsage | null>('agent_usage', { id });
   }
 
-  llmInstall(id: string, onProgress: (progress: LlmInstallProgress) => void): Promise<LlmInstall> {
-    const channel = this.ipc.channel<LlmInstallProgress>(onProgress);
-    return this.ipc.invoke<LlmInstall>('llm_install', { id, channel });
+  agentInstall(
+    id: string,
+    onProgress: (progress: AgentInstallProgress) => void,
+  ): Promise<AgentInstall> {
+    const channel = this.ipc.channel<AgentInstallProgress>(onProgress);
+    return this.ipc.invoke<AgentInstall>('agent_install', { id, channel });
   }
 
-  llmInstallCancel(id: string): Promise<void> {
-    return this.ipc.invoke<void>('llm_install_cancel', { id });
+  agentInstallCancel(id: string): Promise<void> {
+    return this.ipc.invoke<void>('agent_install_cancel', { id });
   }
 
-  llmFeatureSave(feature: LlmCapability, config: LlmFeatureSettings): Promise<LlmView> {
-    return this.ipc.invoke<LlmView>('llm_feature_save', { feature, config });
+  agentFeatureSave(feature: AgentCapability, config: AgentFeatureSettings): Promise<AgentView> {
+    return this.ipc.invoke<AgentView>('agent_feature_save', { feature, config });
   }
 
-  llmLogin(id: string): Promise<void> {
-    return this.ipc.invoke<void>('llm_login', { id });
+  agentLogin(id: string): Promise<void> {
+    return this.ipc.invoke<void>('agent_login', { id });
   }
 
-  llmLogout(id: string): Promise<void> {
-    return this.ipc.invoke<void>('llm_logout', { id });
+  agentLogout(id: string): Promise<void> {
+    return this.ipc.invoke<void>('agent_logout', { id });
   }
 
   cloudAccountList(): Promise<BackendCloudAccount[] | undefined> {

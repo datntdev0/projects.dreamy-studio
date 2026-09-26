@@ -6,9 +6,9 @@ use crate::features::knowledge::ontology::Ontology;
 use crate::features::knowledge::ontology::PredicateKind;
 use crate::features::knowledge::parse::parse_candidates;
 use crate::features::knowledge::parse::parse_facts;
-use crate::features::pipeline::llm::ClientError;
-use crate::features::pipeline::llm::LlmClient;
-use crate::features::pipeline::llm::Turn;
+use crate::features::pipeline::agent::AgentClient;
+use crate::features::pipeline::agent::ClientError;
+use crate::features::pipeline::agent::Turn;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::settings::repository::SettingsRepository;
 use std::sync::atomic::AtomicBool;
@@ -112,14 +112,14 @@ impl From<ClientError> for AnalyzeError {
 }
 
 #[derive(Debug, Clone)]
-pub struct LlmAnalyzer {
-    client: LlmClient,
+pub struct AgentAnalyzer {
+    client: AgentClient,
 }
 
-impl LlmAnalyzer {
+impl AgentAnalyzer {
     pub fn new(repository: SettingsRepository) -> Self {
         Self {
-            client: LlmClient::new(repository, FEATURE, LABEL),
+            client: AgentClient::new(repository, FEATURE, LABEL),
         }
     }
 
@@ -206,7 +206,7 @@ impl LlmAnalyzer {
     }
 }
 
-impl Analyzer for LlmAnalyzer {
+impl Analyzer for AgentAnalyzer {
     fn candidates(
         &self,
         job: &CandidateJob,

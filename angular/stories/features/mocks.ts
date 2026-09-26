@@ -1,7 +1,7 @@
 import { Provider, signal } from '@angular/core';
+import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
 import { SettingsSectionId } from '@features/settings/settings.models';
 import { SettingsService } from '@features/settings/settings.service';
-import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
 import { LoadState } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
@@ -108,7 +108,7 @@ function settingsMock(
   };
 }
 
-function settingsDialogMock(scenario: SettingsScenario): Partial<SettingsDialogService> {
+function settingsDialogMock(scenario: SettingsScenario): Partial<SettingsDialogsService> {
   const section = signal<SettingsSectionId>(scenario.section ?? 'general');
   return {
     open: signal(true),
@@ -126,6 +126,6 @@ export function settingsProvider(scenario: SettingsScenario = {}): Provider {
         settingsMock(languageService, themes, scenario),
       deps: [LanguageService, ThemeService],
     },
-    { provide: SettingsDialogService, useValue: settingsDialogMock(scenario) },
+    { provide: SettingsDialogsService, useValue: settingsDialogMock(scenario) },
   ];
 }

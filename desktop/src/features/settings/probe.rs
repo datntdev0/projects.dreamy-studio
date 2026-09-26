@@ -1,5 +1,5 @@
 use crate::features::settings::account::profile_account;
-use crate::features::settings::llm::CliSpec;
+use crate::features::settings::agent::CliSpec;
 use crate::infra::startup::manifest::installed_executable;
 use crate::shared::config;
 use crate::shared::process::failure_snippet;
@@ -174,7 +174,7 @@ pub(crate) fn command(spec: &CliSpec, path: &Path, args: &[&str], data_dir: &Pat
 pub fn installed(spec: &CliSpec) -> Result<PathBuf, String> {
     installed_executable(config::current(), spec.id).ok_or_else(|| {
         format!(
-            "{} is not installed; download it in Settings > LLM.",
+            "{} is not installed; download it in Settings > Agents.",
             spec.name
         )
     })

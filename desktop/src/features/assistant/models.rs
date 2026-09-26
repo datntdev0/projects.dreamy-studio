@@ -152,7 +152,7 @@ pub enum AssistantErrorCode {
     NotFound,
     Busy,
     NoWorkspace,
-    Llm,
+    Agent,
     Storage,
 }
 
@@ -163,7 +163,7 @@ impl AssistantErrorCode {
             AssistantErrorCode::NotFound => "not_found",
             AssistantErrorCode::Busy => "busy",
             AssistantErrorCode::NoWorkspace => "no_workspace",
-            AssistantErrorCode::Llm => "llm",
+            AssistantErrorCode::Agent => "agent",
             AssistantErrorCode::Storage => "storage",
         }
     }
@@ -199,8 +199,8 @@ impl AssistantError {
         Self::new(AssistantErrorCode::NoWorkspace, detail)
     }
 
-    pub fn llm(detail: impl Into<String>) -> Self {
-        Self::new(AssistantErrorCode::Llm, detail)
+    pub fn agent(detail: impl Into<String>) -> Self {
+        Self::new(AssistantErrorCode::Agent, detail)
     }
 
     pub fn storage(detail: impl Into<String>) -> Self {

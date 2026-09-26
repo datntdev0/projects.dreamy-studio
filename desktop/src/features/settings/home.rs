@@ -1,8 +1,8 @@
 use crate::features::assistant::catalog::SKILL_DOCS;
 use crate::features::assistant::catalog::skill_file;
 use crate::features::novel::files::write_atomic;
-use crate::features::settings::llm::CLI_SPECS;
-use crate::features::settings::llm::CliSpec;
+use crate::features::settings::agent::CLI_SPECS;
+use crate::features::settings::agent::CliSpec;
 use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;

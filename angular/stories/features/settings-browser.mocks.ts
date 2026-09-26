@@ -1,5 +1,6 @@
-import { Provider, signal, WritableSignal } from '@angular/core';
-import { BrowserSessionService } from '@features/settings/browser-session.service';
+import { inject, Provider, signal, WritableSignal } from '@angular/core';
+import { BrowserSessionService } from '@features/settings/settings.browser.service';
+import { IntegrationContextService } from '@services/integration-context.service';
 import { BrowserSessionView } from '@services/models/integration.models';
 
 const CHECK_DELAY_MS = 1200;
@@ -72,15 +73,12 @@ function setShowWindow(list: SessionList, id: string, show: boolean): Promise<vo
   return Promise.resolve();
 }
 
-function isConnected(list: SessionList, id: string): Promise<boolean> {
-  const session = list().find((item) => item.id === id);
-  return Promise.resolve(session?.status === 'signedIn' && session.runtime.state === 'installed');
+export function browserSessionServiceProvider(): Provider {
+  return { provide: BrowserSessionService, useFactory: createBrowserSessionMock };
 }
 
-export function browserSessionServiceProvider(
-  sessions: BrowserSessionView[] = [GOOGLE_FLOW_SESSION],
-): Provider {
-  const list = signal(sessions);
+function createBrowserSessionMock(): Partial<BrowserSessionService> {
+  const list = inject(IntegrationContextService).browserSessions;
   const awaiting = signal<string[]>([]);
   const mock: Partial<BrowserSessionService> = {
     sessions: list,
@@ -91,10 +89,9 @@ export function browserSessionServiceProvider(
     cancelInstall: () => Promise.resolve(),
     connect: connectSession.bind(null, awaiting, list),
     check: checkSession.bind(null, list),
-    isConnected: isConnected.bind(null, list),
     openWindow: () => Promise.resolve(),
     disconnect: disconnectSession.bind(null, list),
     setShowWindow: setShowWindow.bind(null, list),
   };
-  return { provide: BrowserSessionService, useValue: mock };
+  return mock;
 }

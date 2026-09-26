@@ -1,4 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { IntegrationContextService } from '@services/integration-context.service';
 import { LibraryContextService } from '@services/library-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
@@ -17,7 +18,6 @@ import { ProjectService } from '../project/project.service';
 import { CastAddResult, ScriptUnit } from '../scripting/scripting.models';
 import { findBlock, findUnit } from '../scripting/scripting.rules';
 import { ScriptingService } from '../scripting/scripting.service';
-import { CloudService } from '../settings/cloud.service';
 import { buildContext } from './audiobook.context';
 import * as edit from './audiobook.edit';
 import { AUDIO_KIND, audioJobsOf, audioStartOf, generateChaptersOf } from './audiobook.generate';
@@ -69,7 +69,7 @@ export class AudiobookService {
   private readonly scripting = inject(ScriptingService);
   private readonly voices = inject(LibraryVoiceService);
   private readonly library = inject(LibraryContextService);
-  private readonly cloud = inject(CloudService);
+  private readonly integration = inject(IntegrationContextService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -139,7 +139,13 @@ export class AudiobookService {
       return null;
     }
     const units = unitsIn(ctx, unitIds);
-    return generatePlanOf(envOf(ctx), ctx.availability, this.cloud.accounts(), units, overwrite);
+    return generatePlanOf(
+      envOf(ctx),
+      ctx.availability,
+      this.integration.cloudAccounts(),
+      units,
+      overwrite,
+    );
   }
 
   messageText(message: AudiobookMessage): string {

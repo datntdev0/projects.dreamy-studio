@@ -1,0 +1,105 @@
+<div class="st be" data-testid="settings-backend-content">
+  <p class="text-body-sm text-muted" data-testid="settings-backend-intro">
+    {{ 'settings.backend.intro' | t }}
+  </p>
+  <app-settings-backend-runtime
+    [host]="backend"
+    kind="local"
+    prefix="settings-backend"
+    (openFolder)="openModelsDir()"
+  >
+    <ng-template #serverCard>
+      <article
+        class="agents-card grid gap-sm py-md px-lg min-w-0 border rounded-md bg-card"
+        [class]="serverMode()"
+        data-testid="settings-backend-server"
+      >
+        <header class="flex items-center gap-md">
+          <div class="flex items-center gap-md flex-1 flex-wrap min-w-0">
+            <span class="fs-lg text-ink" data-testid="settings-backend-server-name">
+              {{ 'settings.backend.server' | t }}
+            </span>
+            <ds-badge [tone]="serverTone()" data-testid="settings-backend-server-badge">
+              {{ serverKey() | t }}
+            </ds-badge>
+          </div>
+        </header>
+        <dl
+          class="flex flex-wrap gap-y-sm gap-x-xl m-0 py-sm px-md rounded-sm bg-soft"
+          data-testid="settings-backend-facts"
+        >
+          <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-backend-address-fact">
+            <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.address' | t }}</dt>
+            <dd class="path text-break text-ink" data-testid="settings-backend-address">
+              {{ address() }}
+            </dd>
+          </div>
+          <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-backend-version-fact">
+            <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.version' | t }}</dt>
+            <dd class="path text-break text-ink" data-testid="settings-backend-version">
+              {{ text(server().version) }}
+            </dd>
+          </div>
+          <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-backend-python-fact">
+            <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.python' | t }}</dt>
+            <dd class="path text-break text-ink" data-testid="settings-backend-python">
+              {{ text(server().pythonVersion) }}
+            </dd>
+          </div>
+          <div class="be-fact grid gap-xxs min-w-0" data-testid="settings-backend-uptime-fact">
+            <dt class="text-body-sm text-muted">{{ 'settings.backend.fact.uptime' | t }}</dt>
+            <dd class="path text-break text-ink" data-testid="settings-backend-uptime">
+              {{ uptime() }}
+            </dd>
+          </div>
+        </dl>
+        @if (server().error) {
+        <div
+          class="agents-err flex items-start gap-sm py-xs px-md rounded-sm bg-danger-soft text-caption text-break text-body"
+          role="alert"
+          data-testid="settings-backend-server-error"
+        >
+          <ds-icon name="alert" [size]="14" />
+          <span>{{ server().error }}</span>
+        </div>
+        }
+        <footer class="flex items-center gap-sm flex-wrap">
+          <app-settings-backend-status
+            [message]="serverMessage()"
+            testid="settings-backend-status"
+          />
+          <button
+            type="button"
+            class="btn btn-sm"
+            data-testid="settings-backend-logs"
+            (click)="openLogs()"
+          >
+            <ds-icon name="folder-open" />
+            {{ 'settings.backend.logs' | t }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [disabled]="!canCheck()"
+            data-testid="settings-backend-check"
+            (click)="check()"
+          >
+            <ds-icon name="refresh" />
+            {{ 'settings.backend.check' | t }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="server().status === 'stopped' || server().status === 'error'"
+            [disabled]="!canRestart()"
+            data-testid="settings-backend-restart"
+            (click)="restart()"
+          >
+            <ds-icon [name]="server().status === 'running' ? 'refresh' : 'play'" />
+            {{ 'settings.backend.restart' | t }}
+          </button>
+        </footer>
+      </article>
+    </ng-template>
+  </app-settings-backend-runtime>
+</div>

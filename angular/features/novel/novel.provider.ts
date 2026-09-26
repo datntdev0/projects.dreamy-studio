@@ -1,14 +1,21 @@
-import { isReady, LlmCapability } from '@services/models/integration.models';
+import { IntegrationContextService } from '@services/integration-context.service';
+import { agentAssignmentOf, AgentCapability, isReady } from '@services/models/integration.models';
 
-import { LlmService } from '../settings/llm.service';
 import { AnalyzeProvider } from './_components/provider-status.component';
 
-export function buildFeatureProvider(llm: LlmService, featureId: LlmCapability): AnalyzeProvider {
-  const feature = llm.features().find((item) => item.id === featureId);
-  const provider = llm.providers().find((item) => item.id === feature?.provider);
-  if (!feature || !provider) {
+export function buildFeatureProvider(
+  integration: IntegrationContextService,
+  featureId: AgentCapability,
+): AnalyzeProvider {
+  const assignment = agentAssignmentOf(
+    integration.agentFeatures(),
+    integration.agentProviders(),
+    featureId,
+  );
+  if (!assignment) {
     return { name: '', detail: '', state: 'unset' };
   }
+  const { feature, provider } = assignment;
   const effort = feature.effort ?? '—';
   return {
     name: provider.name,

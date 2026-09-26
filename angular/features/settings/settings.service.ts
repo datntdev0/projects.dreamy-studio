@@ -11,21 +11,12 @@ import { Theme } from '@shared/theme/theme.models';
 import { ThemeService } from '@shared/theme/theme.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { BackendService } from './backend.service';
-import { CloudService } from './cloud.service';
-import { LlmService } from './llm.service';
-import { RemoteBackendService } from './remote.service';
-
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
   private readonly store = inject(SettingsStoreService);
   private readonly languageService = inject(LanguageService);
   private readonly themes = inject(ThemeService);
   private readonly toasts = inject(ToastService);
-  private readonly llm = inject(LlmService);
-  private readonly backend = inject(BackendService);
-  private readonly remote = inject(RemoteBackendService);
-  private readonly cloud = inject(CloudService);
 
   readonly dataDir = signal('');
   readonly file = signal('');
@@ -35,17 +26,6 @@ export class SettingsService {
   readonly maxTasks = signal(DEFAULT_MAX_TASKS);
 
   async load(): Promise<void> {
-    await this.store.whenWritten();
-    await Promise.all([
-      this.loadGeneral(),
-      this.llm.load(),
-      this.backend.load(),
-      this.remote.load(),
-      this.cloud.load(),
-    ]);
-  }
-
-  private async loadGeneral(): Promise<void> {
     try {
       const view = await this.store.get();
       this.dataDir.set(view.dataDir);

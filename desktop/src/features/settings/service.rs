@@ -1,10 +1,10 @@
-use crate::features::settings::check::LlmStatus;
-use crate::features::settings::llm::CliSpec;
-use crate::features::settings::llm::FEATURES;
-use crate::features::settings::llm::FeatureSettings;
-use crate::features::settings::llm::LlmSettings;
-use crate::features::settings::llm::LlmView;
-use crate::features::settings::llm::spec;
+use crate::features::settings::agent::AgentSettings;
+use crate::features::settings::agent::AgentView;
+use crate::features::settings::agent::CliSpec;
+use crate::features::settings::agent::FEATURES;
+use crate::features::settings::agent::FeatureSettings;
+use crate::features::settings::agent::spec;
+use crate::features::settings::check::AgentStatus;
 use crate::features::settings::models::GeneralSettings;
 use crate::features::settings::models::KeyStoreView;
 use crate::features::settings::models::LayoutSettings;
@@ -14,7 +14,7 @@ use crate::features::settings::probe::login;
 use crate::features::settings::probe::logout;
 use crate::features::settings::probe::probe;
 use crate::features::settings::repository::SettingsRepository;
-use crate::features::settings::usage::LlmUsage;
+use crate::features::settings::usage::AgentUsage;
 use crate::features::settings::usage::read_usage;
 use crate::features::settings::window::WindowSettings;
 use std::collections::HashMap;
@@ -25,7 +25,7 @@ use std::sync::Mutex;
 pub struct SettingsService {
     repository: SettingsRepository,
     gate: Mutex<()>,
-    status: LlmStatus,
+    status: AgentStatus,
     portable: bool,
     logins: Mutex<HashMap<String, Child>>,
 }
@@ -35,13 +35,13 @@ impl SettingsService {
         Self {
             repository,
             gate: Mutex::new(()),
-            status: LlmStatus::default(),
+            status: AgentStatus::default(),
             portable: false,
             logins: Mutex::new(HashMap::new()),
         }
     }
 
-    pub fn with_status(mut self, status: LlmStatus) -> Self {
+    pub fn with_status(mut self, status: AgentStatus) -> Self {
         self.status = status;
         self
     }
@@ -100,34 +100,34 @@ impl SettingsService {
         Ok(layout)
     }
 
-    pub fn llm(&self) -> LlmSettings {
+    pub fn agent(&self) -> AgentSettings {
         let _guard = self.lock();
         self.repository
             .load()
-            .map(|settings| settings.llm)
+            .map(|settings| settings.agent)
             .unwrap_or_default()
     }
 
-    pub fn llm_view(&self) -> LlmView {
-        self.llm_view_of(&self.llm())
+    pub fn agent_view(&self) -> AgentView {
+        self.agent_view_of(&self.agent())
     }
 
-    fn llm_view_of(&self, llm: &LlmSettings) -> LlmView {
-        llm.view(&self.data_dir(), &self.status.snapshot())
+    fn agent_view_of(&self, agent: &AgentSettings) -> AgentView {
+        agent.view(&self.data_dir(), &self.status.snapshot())
     }
 
-    pub fn save_llm_feature(
+    pub fn save_agent_feature(
         &self,
         feature: &str,
         config: FeatureSettings,
-    ) -> Result<LlmView, String> {
+    ) -> Result<AgentView, String> {
         let Some(id) = FEATURES.iter().find(|id| **id == feature) else {
-            return Err(format!("Unknown LLM feature: {feature}"));
+            return Err(format!("Unknown agent feature: {feature}"));
         };
         let config = config.normalized();
         if let Some(provider) = &config.provider {
             let Some(cli) = spec(provider) else {
-                return Err(format!("Unknown LLM provider: {provider}"));
+                return Err(format!("Unknown agent: {provider}"));
             };
             if !cli.caps.contains(id) {
                 return Err(format!("{provider} does not support {feature}"));
@@ -135,15 +135,15 @@ impl SettingsService {
         }
         let _guard = self.lock();
         let mut settings = self.repository.load().map_err(|error| error.to_string())?;
-        settings.llm.features.insert(id.to_string(), config);
+        settings.agent.features.insert(id.to_string(), config);
         self.repository
             .save(&settings)
             .map_err(|error| error.to_string())?;
-        Ok(self.llm_view_of(&settings.llm))
+        Ok(self.agent_view_of(&settings.agent))
     }
 
-    pub fn probe_llm(&self, id: &str) -> Result<CliProbe, String> {
-        let spec = self.llm_target(id)?;
+    pub fn probe_agent(&self, id: &str) -> Result<CliProbe, String> {
+        let spec = self.agent_target(id)?;
         let result = probe(spec, &self.data_dir());
         self.status.store(result.clone());
         if result.signed_in == Some(true) {
@@ -152,12 +152,12 @@ impl SettingsService {
         Ok(result)
     }
 
-    pub fn llm_usage(&self, id: &str) -> Result<Option<LlmUsage>, String> {
-        read_usage(self.llm_target(id)?, &self.data_dir())
+    pub fn agent_usage(&self, id: &str) -> Result<Option<AgentUsage>, String> {
+        read_usage(self.agent_target(id)?, &self.data_dir())
     }
 
-    pub fn login_llm(&self, id: &str) -> Result<(), String> {
-        let spec = self.llm_target(id)?;
+    pub fn login_agent(&self, id: &str) -> Result<(), String> {
+        let spec = self.agent_target(id)?;
         self.close_login(id);
         let child = login(spec, &self.data_dir())?;
         self.login_processes().insert(id.to_string(), child);
@@ -178,13 +178,13 @@ impl SettingsService {
         }
     }
 
-    pub fn logout_llm(&self, id: &str) -> Result<(), String> {
-        let spec = self.llm_target(id)?;
+    pub fn logout_agent(&self, id: &str) -> Result<(), String> {
+        let spec = self.agent_target(id)?;
         logout(spec, &self.data_dir())
     }
 
-    fn llm_target(&self, id: &str) -> Result<&'static CliSpec, String> {
-        spec(id).ok_or_else(|| format!("Unknown LLM provider: {id}"))
+    fn agent_target(&self, id: &str) -> Result<&'static CliSpec, String> {
+        spec(id).ok_or_else(|| format!("Unknown agent: {id}"))
     }
 
     pub fn window(&self) -> Option<WindowSettings> {

@@ -1,16 +1,16 @@
 use crate::commands::workspace::MAIN_WINDOW_LABEL;
+use crate::features::settings::agent::AgentView;
+use crate::features::settings::agent::FeatureSettings;
 use crate::features::settings::install::CliInstaller;
 use crate::features::settings::install::InstallProgress;
 use crate::features::settings::install::InstallView;
-use crate::features::settings::llm::FeatureSettings;
-use crate::features::settings::llm::LlmView;
 use crate::features::settings::models::GeneralSettings;
 use crate::features::settings::models::LayoutSettings;
 use crate::features::settings::models::SettingsView;
 use crate::features::settings::models::Theme;
 use crate::features::settings::probe::CliProbe;
 use crate::features::settings::service::SettingsService;
-use crate::features::settings::usage::LlmUsage;
+use crate::features::settings::usage::AgentUsage;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::window_state;
 use serde::Deserialize;
@@ -69,14 +69,14 @@ pub async fn settings_layout_save<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn llm_get<R: Runtime>(app: AppHandle<R>) -> Result<LlmView, String> {
+pub async fn agent_get<R: Runtime>(app: AppHandle<R>) -> Result<AgentView, String> {
     let task = spawn_blocking(move || {
-        with_installs(app.state::<SettingsService>().llm_view(), &app.state())
+        with_installs(app.state::<SettingsService>().agent_view(), &app.state())
     });
     task.await.map_err(|error| error.to_string())
 }
 
-pub fn with_installs(mut view: LlmView, installer: &State<'_, CliInstaller>) -> LlmView {
+pub fn with_installs(mut view: AgentView, installer: &State<'_, CliInstaller>) -> AgentView {
     for provider in &mut view.providers {
         provider.install = installer.view(provider.id);
     }
@@ -84,48 +84,48 @@ pub fn with_installs(mut view: LlmView, installer: &State<'_, CliInstaller>) -> 
 }
 
 #[tauri::command]
-pub async fn llm_feature_save<R: Runtime>(
+pub async fn agent_feature_save<R: Runtime>(
     app: AppHandle<R>,
     feature: String,
     config: FeatureSettings,
-) -> Result<LlmView, String> {
+) -> Result<AgentView, String> {
     let task = spawn_blocking(move || {
         app.state::<SettingsService>()
-            .save_llm_feature(&feature, config)
+            .save_agent_feature(&feature, config)
             .map(|view| with_installs(view, &app.state()))
     });
     task.await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-pub async fn llm_probe<R: Runtime>(app: AppHandle<R>, id: String) -> Result<CliProbe, String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().probe_llm(&id));
+pub async fn agent_probe<R: Runtime>(app: AppHandle<R>, id: String) -> Result<CliProbe, String> {
+    let task = spawn_blocking(move || app.state::<SettingsService>().probe_agent(&id));
     task.await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-pub async fn llm_usage<R: Runtime>(
+pub async fn agent_usage<R: Runtime>(
     app: AppHandle<R>,
     id: String,
-) -> Result<Option<LlmUsage>, String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().llm_usage(&id));
+) -> Result<Option<AgentUsage>, String> {
+    let task = spawn_blocking(move || app.state::<SettingsService>().agent_usage(&id));
     task.await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-pub async fn llm_login<R: Runtime>(app: AppHandle<R>, id: String) -> Result<(), String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().login_llm(&id));
+pub async fn agent_login<R: Runtime>(app: AppHandle<R>, id: String) -> Result<(), String> {
+    let task = spawn_blocking(move || app.state::<SettingsService>().login_agent(&id));
     task.await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-pub async fn llm_logout<R: Runtime>(app: AppHandle<R>, id: String) -> Result<(), String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().logout_llm(&id));
+pub async fn agent_logout<R: Runtime>(app: AppHandle<R>, id: String) -> Result<(), String> {
+    let task = spawn_blocking(move || app.state::<SettingsService>().logout_agent(&id));
     task.await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
-pub async fn llm_install<R: Runtime>(
+pub async fn agent_install<R: Runtime>(
     app: AppHandle<R>,
     id: String,
     channel: Channel<InstallProgress>,
@@ -139,7 +139,7 @@ pub async fn llm_install<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn llm_install_cancel<R: Runtime>(app: AppHandle<R>, id: String) {
+pub async fn agent_install_cancel<R: Runtime>(app: AppHandle<R>, id: String) {
     app.state::<CliInstaller>().cancel(&id);
 }
 

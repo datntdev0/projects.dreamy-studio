@@ -1,7 +1,8 @@
-import { Provider, signal, WritableSignal } from '@angular/core';
-import { CloudService } from '@features/settings/cloud.service';
+import { inject, Provider, WritableSignal } from '@angular/core';
+import { CloudService } from '@features/settings/settings.cloud.service';
+import { IntegrationContextService } from '@services/integration-context.service';
 import { CLOUD_DISCONNECTED, CloudAccount } from '@services/models/integration.models';
-import { DEFAULT_CLOUD_ACCOUNTS, keyHintOf } from '@services/models/integration.models';
+import { keyHintOf } from '@services/models/integration.models';
 
 const CHECK_DELAY_MS = 1200;
 
@@ -51,8 +52,12 @@ function checkAccount(list: WritableSignal<CloudAccount[]>, id: string): Promise
   return Promise.resolve();
 }
 
-export function cloudServiceProvider(accounts: CloudAccount[] = DEFAULT_CLOUD_ACCOUNTS): Provider {
-  const list = signal(accounts);
+export function cloudServiceProvider(): Provider {
+  return { provide: CloudService, useFactory: createCloudMock };
+}
+
+function createCloudMock(): Partial<CloudService> {
+  const list = inject(IntegrationContextService).cloudAccounts;
   const mock: Partial<CloudService> = {
     accounts: list,
     load: () => Promise.resolve(),
@@ -60,5 +65,5 @@ export function cloudServiceProvider(accounts: CloudAccount[] = DEFAULT_CLOUD_AC
     removeKey: removeAccountKey.bind(null, list),
     check: checkAccount.bind(null, list),
   };
-  return { provide: CloudService, useValue: mock };
+  return mock;
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Icon } from '@components/icon';
-import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
 import { CoreModule } from '@shared/core.module';
 
 import { PIPELINES_TAB_ID, RAIL_ITEMS } from '../layout.models';
@@ -15,7 +15,7 @@ import { TabsService } from '../tabs.service';
 })
 export class Railbar {
   readonly layout = inject(LayoutService);
-  readonly settingsDialog = inject(SettingsDialogService);
+  readonly settingsDialog = inject(SettingsDialogsService);
   readonly tabs = inject(TabsService);
   readonly pipelinesTabId = PIPELINES_TAB_ID;
   readonly items = RAIL_ITEMS;

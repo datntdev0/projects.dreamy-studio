@@ -18,7 +18,7 @@ use crate::features::artstyle::service::ArtStyleService;
 use crate::features::assistant::grants::McpGrants;
 use crate::features::assistant::server::McpServer;
 use crate::features::assistant::service::AssistantService;
-use crate::features::assistant::service::CliAssistantLlm;
+use crate::features::assistant::service::CliAssistantAgent;
 use crate::features::assistant::service::McpEndpoint;
 use crate::features::backend::cache::SpeechCache;
 use crate::features::backend::cloud::CloudAccountService;
@@ -30,7 +30,8 @@ use crate::features::knowledge::service::KnowledgeService;
 use crate::features::library::models::StreamKind;
 use crate::features::library::service::LibraryService;
 use crate::features::novel::service::NovelService;
-use crate::features::pipeline::analyzer::LlmAnalyzer;
+use crate::features::pipeline::agent::AgentTranslator;
+use crate::features::pipeline::analyzer::AgentAnalyzer;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
@@ -40,7 +41,6 @@ use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::character::CharacterJobFactory;
 use crate::features::pipeline::jobs::character_sheet::CharacterSheetGenerator;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
-use crate::features::pipeline::llm::LlmTranslator;
 use crate::features::project::service::ProjectService;
 use crate::features::settings::install::CliInstaller;
 use crate::features::settings::models::Theme;
@@ -86,14 +86,14 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::settings::settings_general_save,
         commands::settings::settings_folder_open,
         commands::settings::settings_layout_save,
-        commands::settings::llm_get,
-        commands::settings::llm_feature_save,
-        commands::settings::llm_probe,
-        commands::settings::llm_login,
-        commands::settings::llm_install,
-        commands::settings::llm_install_cancel,
-        commands::settings::llm_usage,
-        commands::settings::llm_logout,
+        commands::settings::agent_get,
+        commands::settings::agent_feature_save,
+        commands::settings::agent_probe,
+        commands::settings::agent_login,
+        commands::settings::agent_install,
+        commands::settings::agent_install_cancel,
+        commands::settings::agent_usage,
+        commands::settings::agent_logout,
         commands::settings::window_background_set,
         commands::backend::backend_status,
         commands::backend::backend_restart,
@@ -352,7 +352,7 @@ fn manage_workspace<R: Runtime>(
     let loader = WorkspaceLoader::from_container(container, service.clone());
     app.manage(
         SettingsService::new(container.settings_repository())
-            .with_status(container.llm_status.clone())
+            .with_status(container.agent_status.clone())
             .with_portable(container.config.portable),
     );
     app.manage(WorkspaceSession::new());
@@ -388,7 +388,7 @@ fn manage_setup<R: Runtime>(app: &App<R>, container: &AppContainer) {
     app.manage(SetupService::new(SetupDeps {
         config: container.config.clone(),
         manifest: manifest().startup(),
-        llm: container.llm.clone(),
+        agent: container.agent.clone(),
         runtime_libraries: Some(AppContainer::runtime_libraries_dir()),
         logger: container.logger.clone(),
     }));
@@ -426,12 +426,12 @@ fn cli_installer(container: &AppContainer) -> CliInstaller {
 fn manage_assistant<R: Runtime>(app: &App<R>, container: &AppContainer) {
     let grants = McpGrants::new();
     let endpoint: McpEndpoint = Arc::new(Mutex::new(None));
-    let llm = Arc::new(CliAssistantLlm::new(
+    let agent = Arc::new(CliAssistantAgent::new(
         container.settings_repository(),
         Some(container.directories.logs.clone()),
         endpoint.clone(),
     ));
-    app.manage(AssistantService::new(llm, grants.clone()));
+    app.manage(AssistantService::new(agent, grants.clone()));
     let host = Arc::new(AppMcpHost(app.handle().clone()));
     match McpServer::start(grants.clone(), host) {
         Ok(server) => {
@@ -454,9 +454,9 @@ fn manage_pipeline<R: Runtime>(
     browser: Arc<BrowserSessionService>,
 ) {
     let translation = crate::features::translation::service::TranslationService::new();
-    let translator = std::sync::Arc::new(LlmTranslator::new(container.settings_repository()));
+    let translator = std::sync::Arc::new(AgentTranslator::new(container.settings_repository()));
     let knowledge = KnowledgeService::new();
-    let analyzer = std::sync::Arc::new(LlmAnalyzer::new(container.settings_repository()));
+    let analyzer = std::sync::Arc::new(AgentAnalyzer::new(container.settings_repository()));
     let sheets = CharacterSheetGenerator::new(
         projects.clone(),
         browser.clone(),

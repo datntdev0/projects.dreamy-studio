@@ -5,13 +5,13 @@ use crate::features::artstyle::rules::clean_reply;
 use crate::features::artstyle::rules::compose_prompt;
 use crate::features::artstyle::rules::substitute;
 use crate::features::artstyle::rules::variables;
-use crate::features::pipeline::llm::ClientError;
-use crate::features::pipeline::llm::LlmClient;
+use crate::features::pipeline::agent::AgentClient;
+use crate::features::pipeline::agent::ClientError;
 use crate::features::pipeline::log::RunLog;
 use crate::features::project::models::ProjectError;
 use crate::features::project::models::ProjectErrorCode;
 use crate::features::project::models::ProjectResult;
-use crate::features::settings::llm::spec;
+use crate::features::settings::agent::spec;
 use crate::features::settings::repository::SettingsRepository;
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicBool;
@@ -24,13 +24,13 @@ const UNKNOWN: &str = "(unknown)";
 
 #[derive(Debug, Clone)]
 pub struct PromptComposer {
-    client: LlmClient,
+    client: AgentClient,
 }
 
 impl PromptComposer {
     pub fn new(repository: SettingsRepository) -> Self {
         Self {
-            client: LlmClient::new(repository, FEATURE, LABEL),
+            client: AgentClient::new(repository, FEATURE, LABEL),
         }
     }
 
@@ -47,12 +47,12 @@ impl PromptComposer {
         let reply = self
             .client
             .complete(PURPOSE, request, &log, &|_| {}, &cancel)
-            .map_err(llm_failure)?;
+            .map_err(agent_failure)?;
         let body = clean_reply(&reply);
         if body.is_empty() {
             return Err(backend_failure(format!("{LABEL} returned an empty prompt")));
         }
-        let provider = self.client.provider().map_err(llm_failure)?;
+        let provider = self.client.provider().map_err(agent_failure)?;
         Ok((compose_prompt(recipe, &body), display_name(&provider)))
     }
 }
@@ -99,7 +99,7 @@ pub fn backend_failure(detail: String) -> ProjectError {
     ProjectError::new(ProjectErrorCode::BackendFailed, detail)
 }
 
-pub fn llm_failure(error: ClientError) -> ProjectError {
+pub fn agent_failure(error: ClientError) -> ProjectError {
     match error {
         ClientError::Failed(message) => backend_failure(message),
         ClientError::Cancelled => backend_failure("cancelled".to_string()),

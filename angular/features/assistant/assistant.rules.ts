@@ -41,6 +41,19 @@ export function scopeTargetId(scope: AssistantScope): number | null {
   return scope.kind === 'project' ? scope.projectId : null;
 }
 
+export function scopeValue(scope: AssistantScope): string {
+  const id = scopeTargetId(scope);
+  return id === null ? 'workspace' : `${scope.kind}-${id}`;
+}
+
+export function scopeOfValue(value: string): AssistantScope {
+  const filter = parseScopeFilter(value);
+  if (typeof filter === 'string') {
+    return WORKSPACE_SCOPE;
+  }
+  return filter.kind === 'novel' ? novelScope(filter.id) : projectScope(filter.id);
+}
+
 export function scopeFilterValue(filter: AssistantScopeFilter): string {
   return typeof filter === 'string' ? filter : `${filter.kind}-${filter.id}`;
 }

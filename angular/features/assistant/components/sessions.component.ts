@@ -1,18 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { ProjectService } from '@features/project/project.service';
-import { displayName, NovelSummary } from '@services/models/novel.models';
-import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue } from '@shared/utils/dom';
 
-import { AssistantScopeFilter, AssistantSessionSummary } from '../assistant.models';
+import { AssistantSessionSummary } from '../assistant.models';
+import { AssistantScopeFilter } from '../assistant.models';
 import { dayKey, matchesScopeFilter, matchesSessionQuery } from '../assistant.rules';
 import { parseScopeFilter, scopeFilterValue, shortStamp } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
 import { AssistantPaneHeader } from './pane-header.component';
+import { AssistantScopePicker } from './scope-picker.component';
 
 type DayGroup = 'today' | 'yesterday' | 'week' | 'older';
 
@@ -34,22 +33,16 @@ const DAY_KEYS: Record<DayGroup, LanguageKey> = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-assistant-sessions',
-  imports: [Button, Icon, CoreModule, AssistantPaneHeader],
+  imports: [Button, Icon, CoreModule, AssistantPaneHeader, AssistantScopePicker],
   templateUrl: './sessions.component.html',
 })
 export class AssistantSessions {
   readonly assistant = inject(AssistantService);
-  readonly novels = inject(NovelContextService);
-  readonly projects = inject(ProjectService);
   readonly query = signal('');
   readonly filter = signal<AssistantScopeFilter>('all');
   readonly visible = computed(this.buildVisible.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));
   readonly filterActive = computed(this.buildFilterActive.bind(this));
-
-  nameOf(novel: NovelSummary): string {
-    return displayName(novel);
-  }
 
   filterValue(): string {
     return scopeFilterValue(this.filter());
@@ -67,8 +60,8 @@ export class AssistantSessions {
     this.query.set(fieldValue(event));
   }
 
-  onFilter(event: Event): void {
-    this.filter.set(parseScopeFilter(fieldValue(event)));
+  onFilter(value: string): void {
+    this.filter.set(parseScopeFilter(value));
   }
 
   clearFilters(): void {

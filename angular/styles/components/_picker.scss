@@ -71,3 +71,36 @@ ds-picker {
     white-space: nowrap;
   }
 }
+ds-picker {
+  .picker-trigger .picker-icon {
+    color: var(--body);
+  }
+  .picker-search {
+    display: block;
+    margin-bottom: var(--sp-xs);
+  }
+  .picker-search .input {
+    width: 100%;
+    height: var(--ctl-h-sm);
+  }
+  .picker-label {
+    flex: 1;
+    min-width: 0;
+  }
+  .picker-meta {
+    flex: none;
+    color: var(--mute);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  .picker-check {
+    flex: none;
+  }
+  .picker-empty {
+    margin: 0;
+    padding: var(--sp-sm);
+    color: var(--mute);
+    font-size: var(--fs-sm);
+    text-align: center;
+  }
+}

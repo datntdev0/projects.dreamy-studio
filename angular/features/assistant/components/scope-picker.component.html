@@ -1,0 +1,12 @@
+<ds-picker
+  [class.is-block]="block()"
+  [label]="label()"
+  [options]="options()"
+  [value]="value()"
+  [align]="align()"
+  [searchable]="searchable"
+  [searchPlaceholder]="'assistant.scope.search' | t"
+  [emptyText]="'assistant.scope.noMatch' | t"
+  data-testid="assistant-scope-picker"
+  (valueChange)="valueChange.emit($event)"
+/>

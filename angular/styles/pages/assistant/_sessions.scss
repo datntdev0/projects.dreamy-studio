@@ -1,13 +1,17 @@
-.asst-filters .search .input,
-.asst-filters .select {
+.asst-filters .search .input {
   width: 100%;
   height: var(--ctl-h-sm);
-}
-.asst-filters .search .input {
   padding: 0 var(--sp-md);
 }
-.asst-filters .select {
-  flex: 0 1 132px;
+.asst-filter-scope {
+  display: flex;
+  flex: 0 1 148px;
+  min-width: 0;
+}
+.asst-filter-scope .picker-trigger {
+  width: 100%;
+  height: var(--ctl-h-sm);
+  font-size: var(--fs-sm);
 }
 .asst-list {
   gap: var(--sp-lg);

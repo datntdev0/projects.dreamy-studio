@@ -22,7 +22,7 @@ interface ReasonView {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-segment',
-  host: { 'data-testid': 'audiobook-production-segment' },
+  host: { 'data-testid': 'audiobook-production-segment', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './segment.component.html',
 })

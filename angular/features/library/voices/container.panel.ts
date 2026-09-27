@@ -33,7 +33,7 @@ import { LibraryVoicesPlay } from './play.component';
     LibraryVoiceDialog,
   ],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'library-voices-panel' },
+  host: { 'data-testid': 'library-voices-panel', class: 'contents' },
 })
 export class LibraryVoicesPanel implements OnInit {
   readonly voices = inject(LibraryVoiceService);

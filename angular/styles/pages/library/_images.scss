@@ -1,12 +1,5 @@
 @use '../../utilities/type';
 
-app-library-images-panel,
-app-library-upload-dialog,
-app-library-image-preview-dialog,
-app-library-image-delete-dialog,
-app-library-images-inspector-panel {
-  display: contents;
-}
 app-library-image-thumb {
   display: block;
   min-width: 0;

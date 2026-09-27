@@ -13,6 +13,7 @@ import { NovelService } from '../novel.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-explorer',
+  host: { class: 'contents' },
   imports: [CoreModule, Cover, Icon],
   templateUrl: './explorer.component.html',
 })

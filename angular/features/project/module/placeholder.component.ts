@@ -14,7 +14,7 @@ import { ProjectService } from '../project.service';
   selector: 'app-project-module-placeholder',
   imports: [Icon, CoreModule],
   templateUrl: './placeholder.component.html',
-  host: { 'data-testid': 'project-module-placeholder' },
+  host: { 'data-testid': 'project-module-placeholder', class: 'contents' },
 })
 export class ProjectModulePlaceholder {
   private readonly projects = inject(ProjectService);

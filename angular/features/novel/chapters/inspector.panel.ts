@@ -53,6 +53,7 @@ const PAPER_OPTIONS: DisplayOption<ReaderPaper>[] = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-inspector-panel',
+  host: { class: 'contents' },
   imports: [CoreModule, Slider],
   templateUrl: './inspector.panel.html',
 })

@@ -22,7 +22,7 @@ import { AudiobookProductionRail } from './rail.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-panel',
-  host: { 'data-testid': 'audiobook-production-panel' },
+  host: { 'data-testid': 'audiobook-production-panel', class: 'contents' },
   imports: [
     AudiobookToolbar,
     AudiobookProductionRail,

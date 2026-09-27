@@ -14,7 +14,12 @@ import { CharacterService, outfitNameId } from '../character.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character-outfit',
-  host: { 'data-testid': 'character-outfit', '(focusin)': 'select()', '(click)': 'select()' },
+  host: {
+    'data-testid': 'character-outfit',
+    '(focusin)': 'select()',
+    '(click)': 'select()',
+    class: 'contents',
+  },
   imports: [Icon, CoreModule],
   templateUrl: './outfit.component.html',
 })

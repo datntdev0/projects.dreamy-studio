@@ -9,7 +9,7 @@ import { LibraryCollectionAssets } from './assets.component';
   selector: 'app-library-collection-panel',
   imports: [CoreModule, LibraryCollectionAssets],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'library-collection-panel' },
+  host: { 'data-testid': 'library-collection-panel', class: 'contents' },
 })
 export class LibraryCollectionPanel {
   readonly collectionId = input.required<number>();

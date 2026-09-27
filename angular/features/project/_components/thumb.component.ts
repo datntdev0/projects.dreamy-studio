@@ -14,7 +14,7 @@ const PROJECT_MONOGRAM_LETTERS = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-thumb',
   templateUrl: './thumb.component.html',
-  host: { 'data-testid': 'project-thumb' },
+  host: { 'data-testid': 'project-thumb', class: 'contents' },
 })
 export class ProjectThumb {
   private readonly projects = inject(ProjectService);

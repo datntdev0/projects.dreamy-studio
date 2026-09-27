@@ -12,6 +12,7 @@ import { NovelKnowledgeService } from '../novel.knowledge.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-graph',
+  host: { class: 'contents' },
   imports: [Graph, CoreModule],
   templateUrl: './graph.component.html',
 })

@@ -10,7 +10,7 @@ import { AssistantChatThread } from './thread.component';
   selector: 'app-assistant-chat-inspector-panel',
   imports: [AssistantChatThread, AssistantChatHistory, AssistantChatStart],
   templateUrl: './inspector.panel.html',
-  host: { 'data-testid': 'assistant-chat-inspector-panel' },
+  host: { 'data-testid': 'assistant-chat-inspector-panel', class: 'contents' },
 })
 export class AssistantChatInspectorPanel implements OnInit {
   readonly assistant = inject(AssistantService);

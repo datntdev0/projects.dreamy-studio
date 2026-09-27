@@ -11,7 +11,7 @@ import { AudiobookService } from '../audiobook.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-rail',
-  host: { 'data-testid': 'audiobook-production-rail' },
+  host: { 'data-testid': 'audiobook-production-rail', class: 'contents' },
   imports: [Icon, Resizer, CoreModule],
   templateUrl: './rail.component.html',
 })

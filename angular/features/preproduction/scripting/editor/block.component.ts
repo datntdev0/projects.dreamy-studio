@@ -38,7 +38,7 @@ function timeOption(time: string): PickerOption {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-block',
-  host: { 'data-testid': 'scripting-editor-block' },
+  host: { 'data-testid': 'scripting-editor-block', class: 'contents' },
   imports: [Icon, Picker, CoreModule, NgTemplateOutlet, ScriptingEditorText],
   templateUrl: './block.component.html',
 })

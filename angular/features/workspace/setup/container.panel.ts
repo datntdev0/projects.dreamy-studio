@@ -12,7 +12,7 @@ import { WorkspaceSetupCard } from './card.component';
   selector: 'app-workspace-setup-panel',
   imports: [Button, Icon, CoreModule, WorkspaceSetupCard, WorkspaceStepsCard],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'workspace-setup-panel' },
+  host: { 'data-testid': 'workspace-setup-panel', class: 'contents' },
 })
 export class WorkspaceSetupPanel {
   private readonly setup = inject(WorkspaceSetupService);

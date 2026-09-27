@@ -73,6 +73,7 @@ function alignWriters(left: HTMLElement, right: HTMLElement): void {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-reader',
+  host: { class: 'contents' },
   imports: [NgTemplateOutlet, Icon, CoreModule, NovelWriter],
   templateUrl: './reader.component.html',
 })

@@ -18,7 +18,7 @@ import { LibraryService } from '../library.service';
   selector: 'app-library-prompt-preview-dialog',
   imports: [Button, Icon, CoreModule],
   templateUrl: './prompt-preview.dialog.html',
-  host: { 'data-testid': 'library-prompt-preview-dialog' },
+  host: { 'data-testid': 'library-prompt-preview-dialog', class: 'contents' },
 })
 export class LibraryPromptPreviewDialog {
   private readonly dialogs = inject(LibraryDialogsService);

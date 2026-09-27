@@ -35,7 +35,7 @@ const DAY_KEYS: Record<DayGroup, LanguageKey> = {
   selector: 'app-assistant-chat-history',
   imports: [Button, Icon, CoreModule, AssistantChatHeader, AssistantChatScopePicker],
   templateUrl: './history.component.html',
-  host: { 'data-testid': 'assistant-chat-history' },
+  host: { 'data-testid': 'assistant-chat-history', class: 'contents' },
 })
 export class AssistantChatHistory {
   readonly assistant = inject(AssistantService);

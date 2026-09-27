@@ -31,6 +31,7 @@ const LANGUAGE_NAMES: Record<Language, string> = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-titlebar',
+  host: { class: 'contents' },
   imports: [Button, Icon, CoreModule],
   templateUrl: './titlebar.html',
 })

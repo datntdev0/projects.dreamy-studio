@@ -18,7 +18,7 @@ import { LibraryService } from '../library.service';
   selector: 'app-library-management-explorer',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './explorer.component.html',
-  host: { 'data-testid': 'library-management-explorer' },
+  host: { 'data-testid': 'library-management-explorer', class: 'contents' },
 })
 export class LibraryManagementExplorer {
   readonly library = inject(LibraryService);

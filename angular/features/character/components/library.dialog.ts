@@ -18,7 +18,7 @@ function characterFirst(a: LibraryImage, b: LibraryImage): number {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character-library-dialog',
-  host: { 'data-testid': 'character-library-dialog' },
+  host: { 'data-testid': 'character-library-dialog', class: 'contents' },
   imports: [Button, Icon, CoreModule],
   templateUrl: './library.dialog.html',
 })

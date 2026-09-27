@@ -7,7 +7,7 @@ import { ScriptingEditorPage } from './page.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-body',
-  host: { 'data-testid': 'scripting-editor-body' },
+  host: { 'data-testid': 'scripting-editor-body', class: 'contents' },
   imports: [ScriptingEditorEmpty, ScriptingEditorPage],
   templateUrl: './body.component.html',
 })

@@ -29,7 +29,7 @@ const SPEED_STEP = 0.05;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-voices-panel',
-  host: { 'data-testid': 'audiobook-voices-panel' },
+  host: { 'data-testid': 'audiobook-voices-panel', class: 'contents' },
   imports: [Icon, Picker, CoreModule, AudiobookToolbar],
   templateUrl: './container.panel.html',
 })

@@ -13,7 +13,7 @@ import { WorkspaceService } from '../workspace.service';
   selector: 'app-workspace-loading-panel',
   imports: [Button, Icon, CoreModule, WorkspaceStepsCard],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'workspace-loading-panel' },
+  host: { 'data-testid': 'workspace-loading-panel', class: 'contents' },
 })
 export class WorkspaceLoadingPanel {
   private readonly workspace = inject(WorkspaceService);

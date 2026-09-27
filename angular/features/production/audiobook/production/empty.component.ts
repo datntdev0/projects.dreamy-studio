@@ -10,7 +10,7 @@ import { AudiobookNavigation } from '../audiobook.navigation';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-empty',
-  host: { 'data-testid': 'audiobook-production-empty' },
+  host: { 'data-testid': 'audiobook-production-empty', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './empty.component.html',
 })

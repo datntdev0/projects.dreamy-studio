@@ -9,7 +9,7 @@ import { ScriptingEditorBlock } from './block.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-page',
-  host: { 'data-testid': 'scripting-editor-page' },
+  host: { 'data-testid': 'scripting-editor-page', class: 'contents' },
   imports: [CoreModule, ScriptingEditorBlock],
   templateUrl: './page.component.html',
 })

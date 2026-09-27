@@ -11,7 +11,7 @@ import { AssistantService } from '../assistant.service';
   selector: 'app-assistant-chat-composer',
   imports: [Button, Icon, CoreModule],
   templateUrl: './composer.component.html',
-  host: { 'data-testid': 'assistant-chat-composer' },
+  host: { 'data-testid': 'assistant-chat-composer', class: 'contents' },
 })
 export class AssistantChatComposer {
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');

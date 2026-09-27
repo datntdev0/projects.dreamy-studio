@@ -110,7 +110,7 @@ const OPEN_LIMIT = 2;
   selector: 'app-novel-editor-dialog',
   imports: [NgTemplateOutlet, Button, Icon, Picker, CoreModule, NovelKnowledgeType],
   templateUrl: './editor.dialog.html',
-  host: { class: 'ed-dialog', 'data-testid': 'novel-editor-dialog' },
+  host: { class: 'ed-dialog contents', 'data-testid': 'novel-editor-dialog' },
 })
 export class NovelEditorDialog {
   private readonly dialogs = inject(NovelDialogsService);

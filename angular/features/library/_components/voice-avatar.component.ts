@@ -8,7 +8,7 @@ import { voiceMonogram } from '../library.voices.rules';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-voice-avatar',
   templateUrl: './voice-avatar.component.html',
-  host: { 'data-testid': 'library-voice-avatar' },
+  host: { 'data-testid': 'library-voice-avatar', class: 'contents' },
 })
 export class LibraryVoiceAvatar {
   readonly voice = input.required<LibraryVoice>();

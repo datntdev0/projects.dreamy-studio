@@ -9,7 +9,7 @@ import { ScriptingEditorInspectorUnit } from './inspector-unit.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-inspector-panel',
-  host: { 'data-testid': 'scripting-editor-inspector-panel' },
+  host: { 'data-testid': 'scripting-editor-inspector-panel', class: 'contents' },
   imports: [
     ScriptingEditorInspectorUnit,
     ScriptingEditorInspectorScenes,

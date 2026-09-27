@@ -28,6 +28,7 @@ function isInside(target: EventTarget | null, selector: string): boolean {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-management-panel',
+  host: { class: 'contents' },
   imports: [Datatable, DatatableCell, Icon, CoreModule, Cover, NovelProgressFrac],
   templateUrl: './container.panel.html',
 })

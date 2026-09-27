@@ -53,11 +53,3 @@
   bottom: calc(24px + var(--sp-lg));
   z-index: 95;
 }
-
-app-workspace-recent-list,
-app-workspace-loading-panel,
-app-workspace-switch-dialog,
-app-workspace-setup-panel,
-app-workspace-open-panel {
-  display: contents;
-}

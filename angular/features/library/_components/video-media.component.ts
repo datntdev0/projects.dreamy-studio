@@ -10,7 +10,7 @@ import { LibraryVideoService } from '../library.videos.service';
   selector: 'app-library-video-media',
   imports: [Icon],
   templateUrl: './video-media.component.html',
-  host: { 'data-testid': 'library-video-media' },
+  host: { 'data-testid': 'library-video-media', class: 'contents' },
 })
 export class LibraryVideoMedia {
   readonly video = input.required<LibraryVideo>();

@@ -12,7 +12,7 @@ const CLOCK_MS = 1000;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-pipeline-list-panel',
-  host: { 'data-testid': 'pipeline-list-panel' },
+  host: { 'data-testid': 'pipeline-list-panel', class: 'contents' },
   imports: [Icon, CoreModule, PipelineListItem],
   templateUrl: './container.panel.html',
 })

@@ -26,7 +26,7 @@ import { ScriptingEditorRail } from './rail.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-panel',
-  host: { 'data-testid': 'scripting-editor-panel' },
+  host: { 'data-testid': 'scripting-editor-panel', class: 'contents' },
   imports: [
     Icon,
     Picker,

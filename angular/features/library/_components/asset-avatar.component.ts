@@ -7,7 +7,7 @@ import { nameTone } from '@shared/utils/monogram';
   selector: 'app-library-asset-avatar',
   imports: [Icon],
   templateUrl: './asset-avatar.component.html',
-  host: { 'data-testid': 'library-asset-avatar' },
+  host: { 'data-testid': 'library-asset-avatar', class: 'contents' },
 })
 export class LibraryAssetAvatar {
   readonly name = input.required<string>();

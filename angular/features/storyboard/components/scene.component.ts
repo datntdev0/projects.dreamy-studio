@@ -22,7 +22,7 @@ function valueOf(event: Event): string {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard-scene',
-  host: { 'data-testid': 'storyboard-scene' },
+  host: { 'data-testid': 'storyboard-scene', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './scene.component.html',
 })

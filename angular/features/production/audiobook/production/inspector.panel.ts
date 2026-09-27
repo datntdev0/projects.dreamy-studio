@@ -12,7 +12,7 @@ import { AudiobookService } from '../audiobook.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-inspector-panel',
-  host: { 'data-testid': 'audiobook-production-inspector-panel' },
+  host: { 'data-testid': 'audiobook-production-inspector-panel', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './inspector.panel.html',
 })

@@ -11,7 +11,7 @@ import { LibraryService } from '../library.service';
   selector: 'app-library-management-inspector-panel',
   imports: [Icon, CoreModule],
   templateUrl: './inspector.panel.html',
-  host: { 'data-testid': 'library-management-inspector-panel' },
+  host: { 'data-testid': 'library-management-inspector-panel', class: 'contents' },
 })
 export class LibraryManagementInspectorPanel {
   readonly library = inject(LibraryService);

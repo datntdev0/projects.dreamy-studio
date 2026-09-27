@@ -97,7 +97,7 @@ function parseTags(value: string): string[] {
   selector: 'app-library-upload-dialog',
   imports: [Button, Icon, Picker, CoreModule],
   templateUrl: './upload.dialog.html',
-  host: { 'data-testid': 'library-upload-dialog' },
+  host: { 'data-testid': 'library-upload-dialog', class: 'contents' },
 })
 export class LibraryUploadDialog {
   private readonly dialogs = inject(LibraryDialogsService);

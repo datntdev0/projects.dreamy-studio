@@ -22,7 +22,7 @@ const VARIANT_CHOICES: Record<EmptyVariant, ScriptingChoice[]> = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-empty',
-  host: { 'data-testid': 'scripting-editor-empty' },
+  host: { 'data-testid': 'scripting-editor-empty', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './empty.component.html',
 })

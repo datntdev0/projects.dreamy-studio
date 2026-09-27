@@ -22,7 +22,7 @@ const MAX_TAGS = 12;
   selector: 'app-library-prompts-inspector-panel',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
-  host: { 'data-testid': 'library-prompts-inspector-panel' },
+  host: { 'data-testid': 'library-prompts-inspector-panel', class: 'contents' },
 })
 export class LibraryPromptsInspectorPanel {
   readonly promptId = input<number | undefined>();

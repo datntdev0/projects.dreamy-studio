@@ -1,14 +1,3 @@
-app-library-management-explorer,
-app-library-sounds-panel,
-app-library-videos-panel,
-app-library-prompts-panel,
-app-library-management-panel,
-app-library-collection-panel,
-app-library-management-inspector-panel,
-app-library-management-collection-panel,
-app-library-management-tag-panel {
-  display: contents;
-}
 .lb-ct {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
@@ -57,9 +46,6 @@ app-library-prompts-panel .table td {
   white-space: nowrap;
 }
 
-app-library-voices-fields {
-  display: contents;
-}
 .lb-name-row .input {
   flex: 1;
   min-width: 0;

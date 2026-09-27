@@ -10,7 +10,7 @@ import { AssistantService } from '../assistant.service';
   selector: 'app-assistant-chat-header',
   imports: [Button, Icon, CoreModule],
   templateUrl: './header.component.html',
-  host: { 'data-testid': 'assistant-chat-header' },
+  host: { 'data-testid': 'assistant-chat-header', class: 'contents' },
 })
 export class AssistantChatHeader {
   readonly assistant = inject(AssistantService);

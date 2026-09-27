@@ -13,7 +13,7 @@ import { LibrarySoundPlayer } from '../library.sounds.player';
   selector: 'app-library-sound-play',
   imports: [Icon, CoreModule],
   templateUrl: './sound-play.component.html',
-  host: { 'data-testid': 'library-sound-play' },
+  host: { 'data-testid': 'library-sound-play', class: 'contents' },
 })
 export class LibrarySoundPlay {
   readonly sound = input.required<LibrarySound>();

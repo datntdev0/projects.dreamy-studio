@@ -11,6 +11,7 @@ import { LayoutService } from '../layout.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-statusbar',
+  host: { class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './statusbar.html',
 })

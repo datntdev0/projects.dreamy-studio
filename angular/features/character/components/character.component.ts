@@ -18,7 +18,7 @@ import { CharacterRail } from './rail.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character',
-  host: { 'data-testid': 'character' },
+  host: { 'data-testid': 'character', class: 'contents' },
   imports: [Icon, CoreModule, CharacterRail, CharacterOutfitSection],
   templateUrl: './character.component.html',
 })

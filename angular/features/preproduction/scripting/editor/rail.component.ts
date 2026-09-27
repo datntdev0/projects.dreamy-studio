@@ -13,7 +13,7 @@ import { ScriptingService } from '../scripting.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-rail',
-  host: { 'data-testid': 'scripting-editor-rail' },
+  host: { 'data-testid': 'scripting-editor-rail', class: 'contents' },
   imports: [Icon, Resizer, CoreModule],
   templateUrl: './rail.component.html',
 })

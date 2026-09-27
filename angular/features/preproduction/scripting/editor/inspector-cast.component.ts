@@ -14,7 +14,7 @@ import { ScriptingService } from '../scripting.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-inspector-cast',
-  host: { 'data-testid': 'scripting-editor-inspector-cast' },
+  host: { 'data-testid': 'scripting-editor-inspector-cast', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './inspector-cast.component.html',
 })

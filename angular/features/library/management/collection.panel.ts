@@ -18,7 +18,7 @@ const COLLECTION_NAME_MAX = 80;
   selector: 'app-library-management-collection-panel',
   imports: [Icon, CoreModule],
   templateUrl: './collection.panel.html',
-  host: { 'data-testid': 'library-management-collection-panel' },
+  host: { 'data-testid': 'library-management-collection-panel', class: 'contents' },
 })
 export class LibraryManagementCollectionPanel {
   readonly collectionId = input.required<number>();

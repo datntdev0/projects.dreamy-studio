@@ -25,7 +25,7 @@ import { NovelTranslationService } from '../novel.translation.service';
   selector: 'app-novel-translation-chapters',
   imports: [Datatable, DatatableCell, Icon, Picker, CoreModule],
   templateUrl: './chapters.component.html',
-  host: { 'data-testid': 'novel-translation-pipeline' },
+  host: { 'data-testid': 'novel-translation-pipeline', class: 'contents' },
 })
 export class NovelTranslationChapters {
   private readonly novels = inject(NovelService);

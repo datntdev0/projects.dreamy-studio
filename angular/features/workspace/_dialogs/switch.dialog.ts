@@ -16,7 +16,7 @@ import { WorkspaceService } from '../workspace.service';
   selector: 'app-workspace-switch-dialog',
   imports: [Button, Icon, CoreModule, WorkspaceRecentList],
   templateUrl: './switch.dialog.html',
-  host: { 'data-testid': 'workspace-switch-dialog' },
+  host: { 'data-testid': 'workspace-switch-dialog', class: 'contents' },
 })
 export class WorkspaceSwitchDialog {
   private readonly workspace = inject(WorkspaceService);

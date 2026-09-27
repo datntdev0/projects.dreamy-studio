@@ -39,7 +39,7 @@ function toAssetRef(video: LibraryVideo): AssetRef {
     Slider,
   ],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'library-videos-panel' },
+  host: { 'data-testid': 'library-videos-panel', class: 'contents' },
 })
 export class LibraryVideosPanel implements OnInit, OnDestroy {
   private readonly ipc = inject(DesktopIpcService);

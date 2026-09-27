@@ -29,6 +29,7 @@ import { TabsService } from '../tabs.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-editor',
+  host: { class: 'contents' },
   imports: [
     Icon,
     CoreModule,

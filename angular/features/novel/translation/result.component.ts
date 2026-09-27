@@ -32,7 +32,7 @@ const SAVE_NOTICES: Record<ParagraphSaveResult, LanguageKey | null> = {
   selector: 'app-novel-result',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './result.component.html',
-  host: { 'data-testid': 'novel-translation-result' },
+  host: { 'data-testid': 'novel-translation-result', class: 'contents' },
 })
 export class NovelResult {
   private readonly novels = inject(NovelService);

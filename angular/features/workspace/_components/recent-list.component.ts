@@ -20,7 +20,7 @@ const SIZE_UNKNOWN = '—';
   selector: 'app-workspace-recent-list',
   imports: [Badge, Button, Icon, CoreModule],
   templateUrl: './recent-list.component.html',
-  host: { 'data-testid': 'workspace-recent-list' },
+  host: { 'data-testid': 'workspace-recent-list', class: 'contents' },
 })
 export class WorkspaceRecentList implements OnChanges {
   private readonly store = inject(WorkspaceStoreService);

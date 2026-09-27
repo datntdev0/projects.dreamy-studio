@@ -13,6 +13,7 @@ import { LayoutService } from '../layout.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-explorer',
+  host: { class: 'contents' },
   imports: [
     Button,
     Icon,

@@ -45,7 +45,7 @@ interface MemberView {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-canvas-inspector-node',
-  host: { 'data-testid': 'cv-inspector-node' },
+  host: { 'data-testid': 'cv-inspector-node', class: 'contents' },
   imports: [NgTemplateOutlet, Badge, Icon, CoreModule, CanvasInspectorLegend, CanvasResourcePicker],
   templateUrl: './inspector-node.component.html',
 })

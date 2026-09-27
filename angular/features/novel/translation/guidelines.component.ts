@@ -14,6 +14,7 @@ import { NovelTranslationService } from '../novel.translation.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-guidelines',
+  host: { class: 'contents' },
   imports: [CoreModule, Icon],
   templateUrl: './guidelines.component.html',
 })

@@ -24,7 +24,7 @@ const MAX_TAGS = 12;
   selector: 'app-library-videos-inspector-panel',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
-  host: { 'data-testid': 'library-videos-inspector-panel' },
+  host: { 'data-testid': 'library-videos-inspector-panel', class: 'contents' },
 })
 export class LibraryVideosInspectorPanel {
   readonly videoId = input<number | undefined>();

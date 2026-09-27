@@ -27,6 +27,7 @@ export interface DetailLine {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-detail',
+  host: { class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './detail.component.html',
 })

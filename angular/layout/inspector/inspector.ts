@@ -41,7 +41,7 @@ import { TabsService } from '../tabs.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-inspector',
-  host: { 'data-testid': 'inspector' },
+  host: { 'data-testid': 'inspector', class: 'contents' },
   imports: [
     Button,
     Icon,

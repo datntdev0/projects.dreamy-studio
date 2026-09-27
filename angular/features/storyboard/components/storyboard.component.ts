@@ -16,7 +16,7 @@ import { sceneTitleId, StoryboardSceneCard } from './scene.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard',
-  host: { 'data-testid': 'storyboard' },
+  host: { 'data-testid': 'storyboard', class: 'contents' },
   imports: [Icon, CoreModule, StoryboardRail, StoryboardSceneCard],
   templateUrl: './storyboard.component.html',
 })

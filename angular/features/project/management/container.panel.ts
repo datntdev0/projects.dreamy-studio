@@ -21,7 +21,7 @@ import { ProjectService } from '../project.service';
   selector: 'app-project-management-panel',
   imports: [Datatable, DatatableCell, Icon, CoreModule, ProjectThumb],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'project-management-panel' },
+  host: { 'data-testid': 'project-management-panel', class: 'contents' },
 })
 export class ProjectManagementPanel {
   private readonly tabs = inject(TabsService);

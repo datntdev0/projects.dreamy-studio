@@ -8,7 +8,7 @@ import { barOf } from '../pipeline.rules';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-pipeline-strip',
-  host: { 'data-testid': 'pipeline-strip' },
+  host: { 'data-testid': 'pipeline-strip', class: 'contents' },
   templateUrl: './strip.component.html',
 })
 export class PipelineStrip {

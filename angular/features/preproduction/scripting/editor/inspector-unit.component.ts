@@ -8,7 +8,7 @@ import { ScriptingService } from '../scripting.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-inspector-unit',
-  host: { 'data-testid': 'scripting-editor-inspector-unit' },
+  host: { 'data-testid': 'scripting-editor-inspector-unit', class: 'contents' },
   imports: [CoreModule],
   templateUrl: './inspector-unit.component.html',
 })

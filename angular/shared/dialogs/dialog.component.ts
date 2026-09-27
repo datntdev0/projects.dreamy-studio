@@ -19,6 +19,7 @@ function focusableIn(root: HTMLElement): HTMLElement[] {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-dialog',
+  host: { class: 'contents' },
   imports: [Button, Icon],
   templateUrl: './dialog.component.html',
 })

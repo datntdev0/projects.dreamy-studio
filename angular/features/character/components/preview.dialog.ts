@@ -9,7 +9,7 @@ import { CharacterService } from '../character.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character-preview-dialog',
-  host: { 'data-testid': 'character-preview-dialog' },
+  host: { 'data-testid': 'character-preview-dialog', class: 'contents' },
   imports: [CoreModule],
   templateUrl: './preview.dialog.html',
 })

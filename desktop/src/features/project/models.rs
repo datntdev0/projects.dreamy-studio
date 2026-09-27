@@ -1,8 +1,10 @@
-use crate::features::translation::models::TranslationError;
-use crate::infra::storage::StorageError;
+use crate::features::novel::translation::models::TranslationError;
+use crate::models::error::AppError;
+use crate::models::error::BaseErrorCode;
+use crate::models::error::Error;
+use crate::models::error::error_codes;
 use serde::Deserialize;
 use serde::Serialize;
-use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -71,94 +73,35 @@ impl ProjectModuleState {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProjectErrorCode {
-    NoWorkspace,
-    NotFound,
-    InvalidInput,
-    NovelNotFound,
-    CoverInvalid,
-    CoverTooLarge,
-    BackendFailed,
-    Io,
-    Db,
-    Task,
-}
-
-impl ProjectErrorCode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::NoWorkspace => "no_workspace",
-            Self::NotFound => "not_found",
-            Self::InvalidInput => "invalid_input",
-            Self::NovelNotFound => "novel_not_found",
-            Self::CoverInvalid => "cover_invalid",
-            Self::CoverTooLarge => "cover_too_large",
-            Self::BackendFailed => "backend_failed",
-            Self::Io => "io",
-            Self::Db => "db",
-            Self::Task => "task",
-        }
+error_codes! {
+    pub enum ProjectErrorCode {
+        NovelNotFound => "novel_not_found",
+        CoverInvalid => "cover_invalid",
+        CoverTooLarge => "cover_too_large",
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct ProjectError {
-    pub code: ProjectErrorCode,
-    pub detail: String,
-}
-
-impl ProjectError {
-    pub fn new(code: ProjectErrorCode, detail: impl Into<String>) -> Self {
-        Self {
-            code,
-            detail: detail.into(),
-        }
-    }
-
-    pub fn invalid(detail: impl Into<String>) -> Self {
-        Self::new(ProjectErrorCode::InvalidInput, detail)
-    }
-
-    pub fn not_found(detail: impl Into<String>) -> Self {
-        Self::new(ProjectErrorCode::NotFound, detail)
-    }
-}
-
+pub type ProjectError = Error<ProjectErrorCode>;
 pub type ProjectResult<T> = Result<T, ProjectError>;
 
-impl fmt::Display for ProjectError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} ({})", self.detail, self.code.as_str())
-    }
-}
-
-impl std::error::Error for ProjectError {}
-
-impl From<std::io::Error> for ProjectError {
-    fn from(error: std::io::Error) -> Self {
-        Self::new(ProjectErrorCode::Io, error.to_string())
-    }
-}
-
-impl From<rusqlite::Error> for ProjectError {
-    fn from(error: rusqlite::Error) -> Self {
-        Self::new(ProjectErrorCode::Db, error.to_string())
-    }
-}
-
 impl From<TranslationError> for ProjectError {
-    fn from(error: TranslationError) -> Self {
-        Self::new(ProjectErrorCode::Io, error.to_string())
+    fn from(source: TranslationError) -> Self {
+        source.recode(BaseErrorCode::Io)
     }
 }
 
-impl From<StorageError> for ProjectError {
-    fn from(error: StorageError) -> Self {
-        match error {
-            StorageError::Io(source) => Self::new(ProjectErrorCode::Io, source.to_string()),
-            other => Self::new(ProjectErrorCode::Db, other.to_string()),
-        }
+impl From<ProjectError> for AppError {
+    fn from(source: ProjectError) -> Self {
+        let fallback = match source.code {
+            ProjectErrorCode::NovelNotFound => BaseErrorCode::NotFound,
+            _ => BaseErrorCode::InvalidInput,
+        };
+        source.recode(fallback)
+    }
+}
+
+impl From<AppError> for ProjectError {
+    fn from(source: AppError) -> Self {
+        source.recode(BaseErrorCode::Io)
     }
 }

@@ -1,4 +1,5 @@
 use crate::commands::blocking::run_blocking_with;
+use crate::commands::blocking::task_failure;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::executor::PipelineLimits;
 use crate::features::pipeline::job::JobRegistry;
@@ -122,10 +123,6 @@ pub fn clear_history(session: &WorkspaceSession) -> PipelineResult<usize> {
     Ok(PipelineRepository::new(database.connection()).clear_history()?)
 }
 
-fn task_failure(error: tauri::Error) -> PipelineError {
-    PipelineError::new(PipelineErrorCode::Task, error.to_string())
-}
-
 async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> PipelineResult<T>
 where
     T: Send + 'static,
@@ -194,3 +191,10 @@ pub async fn pipeline_history_list<R: Runtime>(
 pub async fn pipeline_history_clear<R: Runtime>(app: AppHandle<R>) -> PipelineResult<usize> {
     run_blocking(app, move |_, _, session| clear_history(session)).await
 }
+
+command_set!(
+    pipeline_start,
+    pipeline_cancel,
+    pipeline_history_list,
+    pipeline_history_clear,
+);

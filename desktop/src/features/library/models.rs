@@ -1,7 +1,7 @@
-use crate::infra::storage::StorageError;
+use crate::models::error::Error;
+use crate::models::error::error_codes;
 use serde::Deserialize;
 use serde::Serialize;
-use std::fmt;
 
 fn deserialize_optional_collection_id<'de, D>(
     deserializer: D,
@@ -305,29 +305,6 @@ pub struct PromptPatch {
     pub tags: Option<Vec<String>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StreamChunk {
-    pub mime: String,
-    pub total: u64,
-    pub start: u64,
-    pub end: u64,
-    pub bytes: Vec<u8>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StreamKind {
-    Sound,
-    Video,
-}
-impl StreamKind {
-    pub fn max_chunk(self) -> u64 {
-        match self {
-            Self::Sound => 2 * 1024 * 1024,
-            Self::Video => 8 * 1024 * 1024,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum VoiceSource {
@@ -474,125 +451,39 @@ pub struct LibraryVoice {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LibraryErrorCode {
-    NoWorkspace,
-    InvalidInput,
-    CollectionNotFound,
-    CollectionExists,
-    TagExists,
-    TagNotFound,
-    InvalidTag,
-    ImageNotFound,
-    ImageUnsupported,
-    ImageTooLarge,
-    ImageUnreadable,
-    SoundNotFound,
-    SoundUnsupported,
-    SoundTooLarge,
-    SoundUnreadable,
-    VideoNotFound,
-    VideoUnsupported,
-    VideoTooLarge,
-    VideoUnreadable,
-    PromptNotFound,
-    PromptTooLarge,
-    PromptUnreadable,
-    PromptEmpty,
-    PromptNameInvalid,
-    VoiceNotFound,
-    VoiceInvalid,
-    VoiceReferenceInvalid,
-    VoiceEngineUnavailable,
-    VoiceBackendOffline,
-    VoiceSynthesisFailed,
-    TagLimit,
-    Io,
-    Db,
-    Task,
-}
-
-impl LibraryErrorCode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::NoWorkspace => "no_workspace",
-            Self::InvalidInput => "invalid_input",
-            Self::CollectionNotFound => "collection_not_found",
-            Self::CollectionExists => "collection_exists",
-            Self::TagExists => "tag_exists",
-            Self::TagNotFound => "tag_not_found",
-            Self::InvalidTag => "invalid_tag",
-            Self::ImageNotFound => "image_not_found",
-            Self::ImageUnsupported => "image_unsupported",
-            Self::ImageTooLarge => "image_too_large",
-            Self::ImageUnreadable => "image_unreadable",
-            Self::SoundNotFound => "sound_not_found",
-            Self::SoundUnsupported => "sound_unsupported",
-            Self::SoundTooLarge => "sound_too_large",
-            Self::SoundUnreadable => "sound_unreadable",
-            Self::VideoNotFound => "video_not_found",
-            Self::VideoUnsupported => "video_unsupported",
-            Self::VideoTooLarge => "video_too_large",
-            Self::VideoUnreadable => "video_unreadable",
-            Self::PromptNotFound => "prompt_not_found",
-            Self::PromptTooLarge => "prompt_too_large",
-            Self::PromptUnreadable => "prompt_unreadable",
-            Self::PromptEmpty => "prompt_empty",
-            Self::PromptNameInvalid => "prompt_name_invalid",
-            Self::VoiceNotFound => "voice_not_found",
-            Self::VoiceInvalid => "voice_invalid",
-            Self::VoiceReferenceInvalid => "voice_reference_invalid",
-            Self::VoiceEngineUnavailable => "voice_engine_unavailable",
-            Self::VoiceBackendOffline => "voice_backend_offline",
-            Self::VoiceSynthesisFailed => "voice_synthesis_failed",
-            Self::TagLimit => "tag_limit",
-            Self::Io => "io",
-            Self::Db => "db",
-            Self::Task => "task",
-        }
+error_codes! {
+    pub enum LibraryErrorCode {
+        CollectionNotFound => "collection_not_found",
+        CollectionExists => "collection_exists",
+        TagExists => "tag_exists",
+        TagNotFound => "tag_not_found",
+        InvalidTag => "invalid_tag",
+        ImageNotFound => "image_not_found",
+        ImageUnsupported => "image_unsupported",
+        ImageTooLarge => "image_too_large",
+        ImageUnreadable => "image_unreadable",
+        SoundNotFound => "sound_not_found",
+        SoundUnsupported => "sound_unsupported",
+        SoundTooLarge => "sound_too_large",
+        SoundUnreadable => "sound_unreadable",
+        VideoNotFound => "video_not_found",
+        VideoUnsupported => "video_unsupported",
+        VideoTooLarge => "video_too_large",
+        VideoUnreadable => "video_unreadable",
+        PromptNotFound => "prompt_not_found",
+        PromptTooLarge => "prompt_too_large",
+        PromptUnreadable => "prompt_unreadable",
+        PromptEmpty => "prompt_empty",
+        PromptNameInvalid => "prompt_name_invalid",
+        VoiceNotFound => "voice_not_found",
+        VoiceInvalid => "voice_invalid",
+        VoiceReferenceInvalid => "voice_reference_invalid",
+        VoiceEngineUnavailable => "voice_engine_unavailable",
+        VoiceBackendOffline => "voice_backend_offline",
+        VoiceSynthesisFailed => "voice_synthesis_failed",
+        TagLimit => "tag_limit",
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LibraryError {
-    pub code: LibraryErrorCode,
-    pub detail: String,
-}
-
-impl LibraryError {
-    pub fn new(code: LibraryErrorCode, detail: impl Into<String>) -> Self {
-        Self {
-            code,
-            detail: detail.into(),
-        }
-    }
-}
-
+pub type LibraryError = Error<LibraryErrorCode>;
 pub type LibraryResult<T> = Result<T, LibraryError>;
-
-impl fmt::Display for LibraryError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} ({})", self.detail, self.code.as_str())
-    }
-}
-
-impl std::error::Error for LibraryError {}
-
-impl From<rusqlite::Error> for LibraryError {
-    fn from(error: rusqlite::Error) -> Self {
-        Self::new(LibraryErrorCode::Db, error.to_string())
-    }
-}
-
-impl From<StorageError> for LibraryError {
-    fn from(error: StorageError) -> Self {
-        Self::new(LibraryErrorCode::Db, error.to_string())
-    }
-}
-
-impl From<std::io::Error> for LibraryError {
-    fn from(error: std::io::Error) -> Self {
-        Self::new(LibraryErrorCode::Io, error.to_string())
-    }
-}

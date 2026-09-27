@@ -1,6 +1,6 @@
 use crate::commands::blocking::run_blocking_with;
+use crate::commands::blocking::task_failure;
 use crate::commands::project::run_blocking;
-use crate::commands::project::task_failure;
 use crate::commands::workspace::picked_path;
 use crate::features::character::models::CharacterBook;
 use crate::features::character::models::CharacterSheetTask;
@@ -14,10 +14,10 @@ use crate::features::library::service::LibraryService;
 use crate::features::pipeline::jobs::character_sheet::CharacterSheetGenerator;
 use crate::features::pipeline::jobs::image::outcome_failure;
 use crate::features::pipeline::log::RunLog;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
@@ -36,12 +36,12 @@ const SHEET_TASK_LABEL: &str = "character sheet";
 fn character(
     service: &ProjectService,
     session: &WorkspaceSession,
-) -> ProjectResult<CharacterWorkspace> {
+) -> AppResult<CharacterWorkspace> {
     Ok(CharacterWorkspace::new(service.open(session)?))
 }
 
-fn library_failure(error: LibraryError) -> ProjectError {
-    ProjectError::invalid(error.detail)
+fn library_failure(error: LibraryError) -> AppError {
+    AppError::invalid(error.detail)
 }
 
 fn pick_sheet<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
@@ -57,7 +57,7 @@ fn library_image_path(
     library: &LibraryService,
     session: &WorkspaceSession,
     image_id: i64,
-) -> ProjectResult<PathBuf> {
+) -> AppResult<PathBuf> {
     library
         .open(session)
         .and_then(|workspace| workspace.image_path(image_id))
@@ -68,7 +68,7 @@ fn import_source(
     library: &LibraryService,
     session: &WorkspaceSession,
     source: SheetImportSource,
-) -> ProjectResult<(PathBuf, SheetSource)> {
+) -> AppResult<(PathBuf, SheetSource)> {
     match source {
         SheetImportSource::File { path } => Ok((PathBuf::from(path), SheetSource::Uploaded)),
         SheetImportSource::Library { image_id } => Ok((
@@ -83,7 +83,7 @@ pub fn generate_sheet(
     session: &WorkspaceSession,
     project_id: i64,
     sheet: CharacterSheetTask,
-) -> ProjectResult<SheetFile> {
+) -> AppResult<SheetFile> {
     let renderer = generator.open(session, project_id)?;
     renderer.validate(&sheet)?;
     let log = RunLog::none().task(0, SHEET_TASK_LABEL);
@@ -96,7 +96,7 @@ pub fn get_book(
     service: &ProjectService,
     session: &WorkspaceSession,
     project_id: i64,
-) -> ProjectResult<Option<CharacterBook>> {
+) -> AppResult<Option<CharacterBook>> {
     character(service, session)?.get(project_id)
 }
 
@@ -105,7 +105,7 @@ pub fn save_book(
     session: &WorkspaceSession,
     project_id: i64,
     book: CharacterBook,
-) -> ProjectResult<()> {
+) -> AppResult<()> {
     character(service, session)?.save(project_id, book)
 }
 
@@ -114,7 +114,7 @@ pub fn import_sheet(
     library: &LibraryService,
     session: &WorkspaceSession,
     request: SheetImportRequest,
-) -> ProjectResult<SheetFile> {
+) -> AppResult<SheetFile> {
     let (path, origin) = import_source(library, session, request.source)?;
     character(service, session)?.sheet_import(
         request.project_id,
@@ -131,7 +131,7 @@ pub fn sheet_latest(
     project_id: i64,
     character_id: String,
     outfit_id: String,
-) -> ProjectResult<Option<SheetFile>> {
+) -> AppResult<Option<SheetFile>> {
     character(service, session)?.sheet_result(project_id, &character_id, &outfit_id)
 }
 
@@ -139,7 +139,7 @@ pub fn sheet_latest(
 pub async fn character_get<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-) -> ProjectResult<Option<CharacterBook>> {
+) -> AppResult<Option<CharacterBook>> {
     run_blocking(app, move |service, session| {
         get_book(service, session, project_id)
     })
@@ -151,7 +151,7 @@ pub async fn character_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     book: CharacterBook,
-) -> ProjectResult<()> {
+) -> AppResult<()> {
     run_blocking(app, move |service, session| {
         save_book(service, session, project_id, book)
     })
@@ -168,7 +168,7 @@ pub async fn character_sheet_pick<R: Runtime>(app: AppHandle<R>) -> Option<Strin
 pub async fn character_sheet_import<R: Runtime>(
     app: AppHandle<R>,
     request: SheetImportRequest,
-) -> ProjectResult<SheetFile> {
+) -> AppResult<SheetFile> {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<ProjectService>();
         let library = app.state::<LibraryService>();
@@ -184,7 +184,7 @@ pub async fn character_sheet_result<R: Runtime>(
     project_id: i64,
     character_id: String,
     outfit_id: String,
-) -> ProjectResult<Option<SheetFile>> {
+) -> AppResult<Option<SheetFile>> {
     run_blocking(app, move |service, session| {
         sheet_latest(service, session, project_id, character_id, outfit_id)
     })
@@ -196,7 +196,7 @@ pub async fn character_sheet_generate<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     sheet: CharacterSheetTask,
-) -> ProjectResult<SheetFile> {
+) -> AppResult<SheetFile> {
     run_blocking_with(app, task_failure, move |app| {
         let generator = app.state::<CharacterSheetGenerator>();
         let session = app.state::<WorkspaceSession>();
@@ -204,3 +204,12 @@ pub async fn character_sheet_generate<R: Runtime>(
     })
     .await
 }
+
+command_set!(
+    character_get,
+    character_save,
+    character_sheet_pick,
+    character_sheet_import,
+    character_sheet_result,
+    character_sheet_generate,
+);

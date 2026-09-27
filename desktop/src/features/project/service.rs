@@ -1,7 +1,7 @@
-use crate::features::novel::files::CoverKind;
 use crate::features::novel::models::NovelErrorCode;
 use crate::features::novel::service::cover_data_url;
 use crate::features::novel::service::parse_cover_data_url;
+use crate::features::novel::translation::models::TranslationTarget;
 use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::files::ProjectFiles;
 use crate::features::project::models::ProjectError;
@@ -14,11 +14,13 @@ use crate::features::project::modules::extra_modules;
 use crate::features::project::repository::NewProject;
 use crate::features::project::repository::ProjectRepository;
 use crate::features::project::repository::ProjectRow;
-use crate::features::translation::models::TranslationTarget;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
+use crate::models::error::Error;
+use crate::models::error::ErrorCode;
+use crate::models::media::image::CoverKind;
 use chrono::Utc;
 use rusqlite::TransactionBehavior;
 use std::fs;
@@ -289,11 +291,15 @@ impl ProjectWorkspace {
         require_summary(&repo, id)
     }
 
-    pub fn with_project<T>(
+    pub fn with_project<T, C>(
         &self,
         id: i64,
-        job: impl FnOnce(&ProjectSummary, &Path) -> ProjectResult<T>,
-    ) -> ProjectResult<T> {
+        job: impl FnOnce(&ProjectSummary, &Path) -> Result<T, Error<C>>,
+    ) -> Result<T, Error<C>>
+    where
+        C: ErrorCode,
+        Error<C>: From<ProjectError>,
+    {
         let _gate = lock(&self.gate);
         let summary = require_summary(&ProjectRepository::new(self.database()?.connection()), id)?;
         job(&summary, &self.files().project_dir(&summary.folder))

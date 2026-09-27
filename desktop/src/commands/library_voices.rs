@@ -1,23 +1,18 @@
 use crate::commands::blocking::run_blocking_with;
-use crate::features::audiobook::models::MixSettings;
+use crate::commands::blocking::task_failure;
 use crate::features::backend::service::BackendService;
-use crate::features::library::models::LibraryError;
-use crate::features::library::models::LibraryErrorCode;
 use crate::features::library::models::LibraryResult;
 use crate::features::library::models::LibraryVoice;
 use crate::features::library::models::VoiceInput;
 use crate::features::library::models::VoicePatch;
 use crate::features::library::service::LibraryService;
 use crate::features::library::voices;
+use crate::features::production::audiobook::models::MixSettings;
 use crate::features::workspace::session::WorkspaceSession;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::ipc::Response;
-
-fn task_failure(error: tauri::Error) -> LibraryError {
-    LibraryError::new(LibraryErrorCode::Task, error.to_string())
-}
 
 async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> LibraryResult<T>
 where
@@ -119,3 +114,11 @@ pub async fn library_voice_preview<R: Runtime>(
     .await?;
     Ok(Response::new(bytes))
 }
+
+command_set!(
+    library_voice_list,
+    library_voice_create,
+    library_voice_update,
+    library_voice_delete,
+    library_voice_preview,
+);

@@ -4,12 +4,12 @@ use crate::features::character::models::SheetFile;
 use crate::features::character::models::SheetSource;
 use crate::features::character::rules::require_valid_book;
 use crate::features::library::images::IMAGE_MAX_BYTES;
-use crate::features::library::images::ImageFormat;
 use crate::features::library::images::probe;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectResult;
+use crate::features::preproduction::scripting::files::require_safe_id;
 use crate::features::project::service::ProjectWorkspace;
-use crate::features::scripting::files::require_safe_id;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
+use crate::models::media::image::ImageFormat;
 use chrono::Utc;
 use std::fs;
 use std::path::Path;
@@ -24,12 +24,12 @@ impl CharacterWorkspace {
         Self { projects }
     }
 
-    pub fn get(&self, project_id: i64) -> ProjectResult<Option<CharacterBook>> {
+    pub fn get(&self, project_id: i64) -> AppResult<Option<CharacterBook>> {
         self.projects
             .with_project(project_id, |_, dir| CharacterFiles::new(dir).read_book())
     }
 
-    pub fn save(&self, project_id: i64, book: CharacterBook) -> ProjectResult<()> {
+    pub fn save(&self, project_id: i64, book: CharacterBook) -> AppResult<()> {
         require_valid_book(&book)?;
         self.projects.with_project(project_id, |_, dir| {
             let files = CharacterFiles::new(dir);
@@ -45,7 +45,7 @@ impl CharacterWorkspace {
         outfit_id: &str,
         source: &Path,
         origin: SheetSource,
-    ) -> ProjectResult<SheetFile> {
+    ) -> AppResult<SheetFile> {
         require_safe_id("character", character_id)?;
         require_safe_id("outfit", outfit_id)?;
         let format = image_format_of(source)?;
@@ -67,7 +67,7 @@ impl CharacterWorkspace {
         project_id: i64,
         character_id: &str,
         outfit_id: &str,
-    ) -> ProjectResult<Option<SheetFile>> {
+    ) -> AppResult<Option<SheetFile>> {
         require_safe_id("character", character_id)?;
         require_safe_id("outfit", outfit_id)?;
         self.projects.with_project(project_id, |_, dir| {
@@ -76,19 +76,19 @@ impl CharacterWorkspace {
     }
 }
 
-fn image_format_of(source: &Path) -> ProjectResult<ImageFormat> {
+fn image_format_of(source: &Path) -> AppResult<ImageFormat> {
     source
         .extension()
         .and_then(|extension| extension.to_str())
         .and_then(ImageFormat::from_extension)
-        .ok_or_else(|| ProjectError::invalid("sheet image must be a png, jpg, webp or gif file"))
+        .ok_or_else(|| AppError::invalid("sheet image must be a png, jpg, webp or gif file"))
 }
 
-fn read_image(source: &Path, format: ImageFormat) -> ProjectResult<Vec<u8>> {
+fn read_image(source: &Path, format: ImageFormat) -> AppResult<Vec<u8>> {
     if fs::metadata(source)?.len() > IMAGE_MAX_BYTES as u64 {
-        return Err(ProjectError::invalid("sheet image is too large"));
+        return Err(AppError::invalid("sheet image is too large"));
     }
     let bytes = fs::read(source)?;
-    probe(&bytes, format).map_err(|error| ProjectError::invalid(error.detail))?;
+    probe(&bytes, format).map_err(|error| AppError::invalid(error.detail))?;
     Ok(bytes)
 }

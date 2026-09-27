@@ -164,3 +164,19 @@ pub async fn settings_folder_open<R: Runtime>(
         .open_path(path.to_string_lossy().into_owned(), None::<&str>)
         .map_err(|error| error.to_string())
 }
+
+command_set!(
+    settings_get,
+    settings_general_save,
+    settings_folder_open,
+    settings_layout_save,
+    agent_get,
+    agent_feature_save,
+    agent_probe,
+    agent_login,
+    agent_install,
+    agent_install_cancel,
+    agent_usage,
+    agent_logout,
+    window_background_set,
+);

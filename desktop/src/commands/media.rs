@@ -1,6 +1,6 @@
-use crate::features::library::images::ImageFormat;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::media::image::ImageFormat;
 use std::fs;
 use std::path::PathBuf;
 use tauri::AppHandle;

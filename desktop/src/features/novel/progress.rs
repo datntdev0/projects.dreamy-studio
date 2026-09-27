@@ -1,12 +1,12 @@
-use crate::features::knowledge::files::KnowledgeFiles;
-use crate::features::knowledge::models::KnowledgeLang;
+use crate::features::novel::knowledge::files::KnowledgeFiles;
+use crate::features::novel::knowledge::models::KnowledgeLang;
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::NovelError;
 use crate::features::novel::models::NovelErrorCode;
 use crate::features::novel::models::NovelResult;
 use crate::features::novel::models::NovelSummary;
-use crate::features::translation::files::TranslationFiles;
-use crate::features::translation::models::TranslationTarget;
+use crate::features::novel::translation::files::TranslationFiles;
+use crate::features::novel::translation::models::TranslationTarget;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 use std::path::Path;

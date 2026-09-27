@@ -72,7 +72,7 @@ impl<F: Fn(LoadEvent)> LoadEventSink for F {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum ErrorCode {
+pub enum LoadErrorCode {
     FolderMissing,
     FolderNotDirectory,
     FolderNotReadable,
@@ -87,21 +87,21 @@ pub enum ErrorCode {
     BackendTimeout,
 }
 
-impl ErrorCode {
+impl LoadErrorCode {
     pub fn as_str(self) -> &'static str {
         match self {
-            ErrorCode::FolderMissing => "folder_missing",
-            ErrorCode::FolderNotDirectory => "folder_not_directory",
-            ErrorCode::FolderNotReadable => "folder_not_readable",
-            ErrorCode::FolderNotWritable => "folder_not_writable",
-            ErrorCode::DbCorrupt => "db_corrupt",
-            ErrorCode::DbNewerVersion => "db_newer_version",
-            ErrorCode::DbMigrationFailed => "db_migration_failed",
-            ErrorCode::DbIo => "db_io",
-            ErrorCode::LogsFailed => "logs_failed",
-            ErrorCode::BackendMissing => "backend_missing",
-            ErrorCode::BackendStartFailed => "backend_start_failed",
-            ErrorCode::BackendTimeout => "backend_timeout",
+            LoadErrorCode::FolderMissing => "folder_missing",
+            LoadErrorCode::FolderNotDirectory => "folder_not_directory",
+            LoadErrorCode::FolderNotReadable => "folder_not_readable",
+            LoadErrorCode::FolderNotWritable => "folder_not_writable",
+            LoadErrorCode::DbCorrupt => "db_corrupt",
+            LoadErrorCode::DbNewerVersion => "db_newer_version",
+            LoadErrorCode::DbMigrationFailed => "db_migration_failed",
+            LoadErrorCode::DbIo => "db_io",
+            LoadErrorCode::LogsFailed => "logs_failed",
+            LoadErrorCode::BackendMissing => "backend_missing",
+            LoadErrorCode::BackendStartFailed => "backend_start_failed",
+            LoadErrorCode::BackendTimeout => "backend_timeout",
         }
     }
 }
@@ -109,12 +109,12 @@ impl ErrorCode {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LoadError {
     pub step: LoadStep,
-    pub code: ErrorCode,
+    pub code: LoadErrorCode,
     pub detail: String,
 }
 
 impl LoadError {
-    pub fn new(step: LoadStep, code: ErrorCode, detail: impl Into<String>) -> Self {
+    pub fn new(step: LoadStep, code: LoadErrorCode, detail: impl Into<String>) -> Self {
         Self {
             step,
             code,
@@ -128,16 +128,16 @@ impl LoadError {
     }
 }
 
-pub fn storage_failure(error: &StorageError) -> (ErrorCode, String) {
+pub fn storage_failure(error: &StorageError) -> (LoadErrorCode, String) {
     match error {
-        StorageError::Corrupt(detail) => (ErrorCode::DbCorrupt, detail.clone()),
-        StorageError::NewerVersion => (ErrorCode::DbNewerVersion, error.to_string()),
+        StorageError::Corrupt(detail) => (LoadErrorCode::DbCorrupt, detail.clone()),
+        StorageError::NewerVersion => (LoadErrorCode::DbNewerVersion, error.to_string()),
         StorageError::Migration { .. } | StorageError::InvalidScript(_) => {
-            (ErrorCode::DbMigrationFailed, error.to_string())
+            (LoadErrorCode::DbMigrationFailed, error.to_string())
         }
-        StorageError::Io(source) => (ErrorCode::DbIo, source.to_string()),
-        StorageError::Db(source) => (ErrorCode::DbIo, source.to_string()),
-        StorageError::Cancelled => (ErrorCode::DbIo, error.to_string()),
+        StorageError::Io(source) => (LoadErrorCode::DbIo, source.to_string()),
+        StorageError::Db(source) => (LoadErrorCode::DbIo, source.to_string()),
+        StorageError::Cancelled => (LoadErrorCode::DbIo, error.to_string()),
     }
 }
 

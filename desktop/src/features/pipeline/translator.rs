@@ -1,6 +1,6 @@
+use crate::features::novel::translation::models::DictEntry;
+use crate::features::novel::translation::service::TranslatedRun;
 use crate::features::pipeline::log::TaskLog;
-use crate::features::translation::models::DictEntry;
-use crate::features::translation::service::TranslatedRun;
 use std::sync::atomic::AtomicBool;
 
 #[derive(Debug, Clone)]

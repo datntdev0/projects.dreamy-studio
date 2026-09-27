@@ -1,8 +1,8 @@
-use crate::infra::storage::StorageError;
+use crate::models::error::Error;
+use crate::models::error::error_codes;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
-use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -181,100 +181,20 @@ impl InspectSink for NullSink {
     fn emit(&self, _event: InspectEvent) {}
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum NovelErrorCode {
-    NoWorkspace,
-    NotFound,
-    InvalidInput,
-    TagLimit,
-    CoverInvalid,
-    CoverTooLarge,
-    ChapterFileMissing,
-    ParagraphOutOfRange,
-    PackageFormat,
-    PackageOpen,
-    PackageManifest,
-    PackageChapters,
-    PackageLimit,
-    Io,
-    Db,
-    Task,
-}
-
-impl NovelErrorCode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            NovelErrorCode::NoWorkspace => "no_workspace",
-            NovelErrorCode::NotFound => "not_found",
-            NovelErrorCode::InvalidInput => "invalid_input",
-            NovelErrorCode::TagLimit => "tag_limit",
-            NovelErrorCode::CoverInvalid => "cover_invalid",
-            NovelErrorCode::CoverTooLarge => "cover_too_large",
-            NovelErrorCode::ChapterFileMissing => "chapter_file_missing",
-            NovelErrorCode::ParagraphOutOfRange => "paragraph_out_of_range",
-            NovelErrorCode::PackageFormat => "package_format",
-            NovelErrorCode::PackageOpen => "package_open",
-            NovelErrorCode::PackageManifest => "package_manifest",
-            NovelErrorCode::PackageChapters => "package_chapters",
-            NovelErrorCode::PackageLimit => "package_limit",
-            NovelErrorCode::Io => "io",
-            NovelErrorCode::Db => "db",
-            NovelErrorCode::Task => "task",
-        }
+error_codes! {
+    pub enum NovelErrorCode {
+        TagLimit => "tag_limit",
+        CoverInvalid => "cover_invalid",
+        CoverTooLarge => "cover_too_large",
+        ChapterFileMissing => "chapter_file_missing",
+        ParagraphOutOfRange => "paragraph_out_of_range",
+        PackageFormat => "package_format",
+        PackageOpen => "package_open",
+        PackageManifest => "package_manifest",
+        PackageChapters => "package_chapters",
+        PackageLimit => "package_limit",
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct NovelError {
-    pub code: NovelErrorCode,
-    pub detail: String,
-}
-
-impl NovelError {
-    pub fn new(code: NovelErrorCode, detail: impl Into<String>) -> Self {
-        Self {
-            code,
-            detail: detail.into(),
-        }
-    }
-
-    pub fn invalid(detail: impl Into<String>) -> Self {
-        Self::new(NovelErrorCode::InvalidInput, detail)
-    }
-
-    pub fn not_found(detail: impl Into<String>) -> Self {
-        Self::new(NovelErrorCode::NotFound, detail)
-    }
-}
-
+pub type NovelError = Error<NovelErrorCode>;
 pub type NovelResult<T> = Result<T, NovelError>;
-
-impl fmt::Display for NovelError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} ({})", self.detail, self.code.as_str())
-    }
-}
-
-impl std::error::Error for NovelError {}
-
-impl From<std::io::Error> for NovelError {
-    fn from(source: std::io::Error) -> Self {
-        Self::new(NovelErrorCode::Io, source.to_string())
-    }
-}
-
-impl From<rusqlite::Error> for NovelError {
-    fn from(source: rusqlite::Error) -> Self {
-        Self::new(NovelErrorCode::Db, source.to_string())
-    }
-}
-
-impl From<StorageError> for NovelError {
-    fn from(source: StorageError) -> Self {
-        match source {
-            StorageError::Io(error) => Self::new(NovelErrorCode::Io, error.to_string()),
-            other => Self::new(NovelErrorCode::Db, other.to_string()),
-        }
-    }
-}

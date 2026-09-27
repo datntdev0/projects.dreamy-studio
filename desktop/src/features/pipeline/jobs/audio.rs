@@ -1,7 +1,3 @@
-use crate::features::audiobook::models::SegmentRequest;
-use crate::features::audiobook::service::AudiobookWorkspace;
-use crate::features::audiobook::voice::LibrarySpeaker;
-use crate::features::audiobook::voice::SegmentVoice;
 use crate::features::backend::service::Synthesizer;
 use crate::features::library::service::LibraryService;
 use crate::features::pipeline::job::JobFactory;
@@ -14,12 +10,18 @@ use crate::features::pipeline::models::PipelineErrorCode;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::preproduction::scripting::files::require_safe_id;
+use crate::features::preproduction::scripting::files::require_unit_id;
+use crate::features::production::audiobook::models::SegmentRequest;
+use crate::features::production::audiobook::service::AudiobookWorkspace;
+use crate::features::production::audiobook::voice::LibrarySpeaker;
+use crate::features::production::audiobook::voice::SegmentVoice;
 use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectErrorCode;
 use crate::features::project::service::ProjectService;
-use crate::features::scripting::files::require_safe_id;
-use crate::features::scripting::files::require_unit_id;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::error::BaseErrorCode;
+use crate::models::error::Error;
+use crate::models::error::ErrorCode;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -172,7 +174,7 @@ impl JobFactory for AudioJobFactory {
         let project_id = owner.require_project()?;
         let projects = self.projects.open(session).map_err(pipeline_error)?;
         projects
-            .with_project(project_id, |_, _| Ok(()))
+            .with_project(project_id, |_, _| Ok::<_, ProjectError>(()))
             .map_err(pipeline_error)?;
         let library = self
             .library
@@ -208,14 +210,6 @@ fn scope_of(params: &serde_json::Value) -> Option<&str> {
         .filter(|scope| !scope.trim().is_empty())
 }
 
-pub fn pipeline_error(error: ProjectError) -> PipelineError {
-    let code = match error.code {
-        ProjectErrorCode::NoWorkspace => PipelineErrorCode::NoWorkspace,
-        ProjectErrorCode::NotFound => PipelineErrorCode::NotFound,
-        ProjectErrorCode::Io => PipelineErrorCode::Io,
-        ProjectErrorCode::Db => PipelineErrorCode::Db,
-        ProjectErrorCode::Task => PipelineErrorCode::Task,
-        _ => PipelineErrorCode::InvalidInput,
-    };
-    PipelineError::new(code, error.detail)
+pub fn pipeline_error<C: ErrorCode>(error: Error<C>) -> PipelineError {
+    error.recode(BaseErrorCode::InvalidInput)
 }

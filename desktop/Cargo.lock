@@ -911,7 +911,6 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
- "tempfile",
  "tiny_http",
  "toml_edit 0.25.19+spec-1.1.0",
  "unicode-normalization",

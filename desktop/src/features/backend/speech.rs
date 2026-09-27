@@ -1,10 +1,10 @@
-use crate::features::audiobook::audio::encode_wav;
 use crate::features::backend::cache::CloudSpeech;
 use crate::features::backend::models::CloudCheckResult;
 use crate::features::backend::models::SynthesizedAudio;
 use crate::features::library::sounds;
-use crate::features::library::sounds::SoundFormat;
+use crate::features::production::audiobook::audio::encode_wav;
 use crate::infra::backend_client::ClientError;
+use crate::models::media::sound::SoundFormat;
 
 pub const FAILURE_STATUS: u16 = 502;
 pub const INVALID_STATUS: u16 = 422;

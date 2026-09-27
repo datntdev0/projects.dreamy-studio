@@ -2,7 +2,7 @@ use crate::features::character::models::CharacterBook;
 use crate::features::character::models::SheetFile;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
-use crate::features::project::models::ProjectResult;
+use crate::models::error::AppResult;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
@@ -27,11 +27,11 @@ impl CharacterFiles {
         }
     }
 
-    pub fn read_book(&self) -> ProjectResult<Option<CharacterBook>> {
+    pub fn read_book(&self) -> AppResult<Option<CharacterBook>> {
         read_json(&self.dir.join(BOOK_FILE))
     }
 
-    pub fn write_book(&self, book: &CharacterBook) -> ProjectResult<()> {
+    pub fn write_book(&self, book: &CharacterBook) -> AppResult<()> {
         write_json(&self.dir.join(BOOK_FILE), book)
     }
 
@@ -41,17 +41,13 @@ impl CharacterFiles {
         outfit_id: &str,
         generated_at: i64,
         extension: &str,
-    ) -> ProjectResult<PathBuf> {
+    ) -> AppResult<PathBuf> {
         let dir = self.outfit_dir(character_id, outfit_id);
         fs::create_dir_all(&dir)?;
         Ok(dir.join(format!("{generated_at}.{extension}")))
     }
 
-    pub fn read_latest(
-        &self,
-        character_id: &str,
-        outfit_id: &str,
-    ) -> ProjectResult<Option<SheetFile>> {
+    pub fn read_latest(&self, character_id: &str, outfit_id: &str) -> AppResult<Option<SheetFile>> {
         read_json(&self.latest_path(character_id, outfit_id))
     }
 
@@ -60,11 +56,11 @@ impl CharacterFiles {
         character_id: &str,
         outfit_id: &str,
         file: &SheetFile,
-    ) -> ProjectResult<()> {
+    ) -> AppResult<()> {
         write_json(&self.latest_path(character_id, outfit_id), file)
     }
 
-    pub fn prune_sheets(&self, book: &CharacterBook) -> ProjectResult<()> {
+    pub fn prune_sheets(&self, book: &CharacterBook) -> AppResult<()> {
         let keep: HashMap<&str, HashSet<&str>> = book
             .characters
             .iter()
@@ -91,7 +87,7 @@ impl CharacterFiles {
     }
 }
 
-fn child_dirs(dir: &Path) -> ProjectResult<Vec<(String, PathBuf)>> {
+fn child_dirs(dir: &Path) -> AppResult<Vec<(String, PathBuf)>> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
@@ -109,7 +105,7 @@ fn child_dirs(dir: &Path) -> ProjectResult<Vec<(String, PathBuf)>> {
     Ok(dirs)
 }
 
-fn remove_unlisted(dir: &Path, keep: &HashSet<&str>) -> ProjectResult<()> {
+fn remove_unlisted(dir: &Path, keep: &HashSet<&str>) -> AppResult<()> {
     for (name, path) in child_dirs(dir)? {
         if !keep.contains(name.as_str()) {
             fs::remove_dir_all(path)?;

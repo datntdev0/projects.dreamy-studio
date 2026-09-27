@@ -1,16 +1,16 @@
 use crate::commands::project::run_blocking;
 use crate::features::canvas::models::CanvasGraph;
 use crate::features::canvas::service::CanvasWorkspace;
-use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::error::AppResult;
 use serde_json::Value;
 use tauri::AppHandle;
 use tauri::Runtime;
 
 pub const CANVAS_MEDIA_SCHEME: &str = "dreamy-canvas";
 
-fn canvas(service: &ProjectService, session: &WorkspaceSession) -> ProjectResult<CanvasWorkspace> {
+fn canvas(service: &ProjectService, session: &WorkspaceSession) -> AppResult<CanvasWorkspace> {
     Ok(CanvasWorkspace::new(service.open(session)?))
 }
 
@@ -18,7 +18,7 @@ pub fn get_canvas(
     service: &ProjectService,
     session: &WorkspaceSession,
     project_id: i64,
-) -> ProjectResult<CanvasGraph> {
+) -> AppResult<CanvasGraph> {
     canvas(service, session)?.get(project_id)
 }
 
@@ -27,7 +27,7 @@ pub fn save_canvas(
     session: &WorkspaceSession,
     project_id: i64,
     graph: CanvasGraph,
-) -> ProjectResult<()> {
+) -> AppResult<()> {
     canvas(service, session)?.save(project_id, graph)
 }
 
@@ -36,15 +36,12 @@ pub fn canvas_result(
     session: &WorkspaceSession,
     project_id: i64,
     node_id: String,
-) -> ProjectResult<Option<Value>> {
+) -> AppResult<Option<Value>> {
     canvas(service, session)?.node_result(project_id, &node_id)
 }
 
 #[tauri::command]
-pub async fn canvas_get<R: Runtime>(
-    app: AppHandle<R>,
-    project_id: i64,
-) -> ProjectResult<CanvasGraph> {
+pub async fn canvas_get<R: Runtime>(app: AppHandle<R>, project_id: i64) -> AppResult<CanvasGraph> {
     run_blocking(app, move |service, session| {
         get_canvas(service, session, project_id)
     })
@@ -56,7 +53,7 @@ pub async fn canvas_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     graph: CanvasGraph,
-) -> ProjectResult<()> {
+) -> AppResult<()> {
     run_blocking(app, move |service, session| {
         save_canvas(service, session, project_id, graph)
     })
@@ -68,9 +65,11 @@ pub async fn canvas_node_result<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     node_id: String,
-) -> ProjectResult<Option<Value>> {
+) -> AppResult<Option<Value>> {
     run_blocking(app, move |service, session| {
         canvas_result(service, session, project_id, node_id)
     })
     .await
 }
+
+command_set!(canvas_get, canvas_save, canvas_node_result);

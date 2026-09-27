@@ -1,11 +1,10 @@
 use crate::commands::blocking::run_blocking_with;
-use crate::features::knowledge::models::KnowledgeEdit;
-use crate::features::knowledge::models::KnowledgeEditResult;
-use crate::features::knowledge::models::KnowledgeError;
-use crate::features::knowledge::models::KnowledgeErrorCode;
-use crate::features::knowledge::models::KnowledgeResult;
-use crate::features::knowledge::models::WireKnowledge;
-use crate::features::knowledge::service::KnowledgeService;
+use crate::commands::blocking::task_failure;
+use crate::features::novel::knowledge::models::KnowledgeEdit;
+use crate::features::novel::knowledge::models::KnowledgeEditResult;
+use crate::features::novel::knowledge::models::KnowledgeResult;
+use crate::features::novel::knowledge::models::WireKnowledge;
+use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::workspace::session::WorkspaceSession;
 use tauri::AppHandle;
 use tauri::Manager;
@@ -48,10 +47,6 @@ pub fn clear(
     novel_id: i64,
 ) -> KnowledgeResult<()> {
     service.open(session)?.clear(novel_id)
-}
-
-fn task_failure(error: tauri::Error) -> KnowledgeError {
-    KnowledgeError::new(KnowledgeErrorCode::Task, error.to_string())
 }
 
 async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> KnowledgeResult<T>
@@ -112,3 +107,10 @@ pub async fn knowledge_stale_accept<R: Runtime>(
     })
     .await
 }
+
+command_set!(
+    knowledge_get,
+    knowledge_edit,
+    knowledge_stale_accept,
+    knowledge_clear,
+);

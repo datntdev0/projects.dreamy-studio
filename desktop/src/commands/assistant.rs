@@ -12,15 +12,15 @@ use crate::features::assistant::service::AssistantService;
 use crate::features::assistant::sources::ProjectScripts;
 use crate::features::assistant::sources::Sources;
 use crate::features::assistant::sources::WorkspacePipelines;
-use crate::features::audiobook::service::AudiobookWorkspace;
-use crate::features::knowledge::service::KnowledgeService;
 use crate::features::library::service::LibraryService;
+use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::models::NovelError;
 use crate::features::novel::service::NovelService;
+use crate::features::novel::translation::service::TranslationService;
 use crate::features::pipeline::usage::QuotaSnapshot;
+use crate::features::production::audiobook::service::AudiobookWorkspace;
 use crate::features::project::models::ProjectError;
 use crate::features::project::service::ProjectService;
-use crate::features::translation::service::TranslationService;
 use crate::features::workspace::session::WorkspaceSession;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -274,3 +274,12 @@ pub async fn assistant_quota_get<R: Runtime>(
 ) -> AssistantResult<Option<QuotaSnapshot>> {
     run_blocking(app, |service, _, _| Ok(service.quota())).await
 }
+
+command_set!(
+    assistant_session_list,
+    assistant_session_get,
+    assistant_session_create,
+    assistant_message_send,
+    assistant_session_delete,
+    assistant_quota_get,
+);

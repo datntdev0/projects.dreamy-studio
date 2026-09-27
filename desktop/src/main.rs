@@ -5,6 +5,7 @@ mod commands;
 mod container;
 mod features;
 mod infra;
+mod models;
 mod shared;
 
 fn main() {

@@ -1,9 +1,9 @@
 use crate::features::artstyle::models::ArtRecipe;
 use crate::features::artstyle::models::ArtRecipeKind;
 use crate::features::artstyle::models::ArtStyle;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectResult;
-use crate::features::scripting::files::is_safe_id;
+use crate::features::preproduction::scripting::files::is_safe_id;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 
@@ -33,13 +33,13 @@ pub fn recipe_of(style: &ArtStyle, kind: ArtRecipeKind) -> Option<&ArtRecipe> {
     style.recipes.iter().find(|recipe| recipe.kind == kind)
 }
 
-pub fn require_valid_style(style: &ArtStyle) -> ProjectResult<()> {
+pub fn require_valid_style(style: &ArtStyle) -> AppResult<()> {
     if !is_safe_id(&style.id) {
-        return Err(ProjectError::invalid("art style id is malformed"));
+        return Err(AppError::invalid("art style id is malformed"));
     }
     let name = style.name.trim();
     if name.is_empty() || name.chars().count() > NAME_MAX {
-        return Err(ProjectError::invalid(format!(
+        return Err(AppError::invalid(format!(
             "art style name must have 1 to {NAME_MAX} characters"
         )));
     }
@@ -48,9 +48,9 @@ pub fn require_valid_style(style: &ArtStyle) -> ProjectResult<()> {
     require_valid_recipes(&style.recipes)
 }
 
-fn require_valid_tags(tags: &[String]) -> ProjectResult<()> {
+fn require_valid_tags(tags: &[String]) -> AppResult<()> {
     if tags.len() > TAGS_MAX {
-        return Err(ProjectError::invalid(format!(
+        return Err(AppError::invalid(format!(
             "an art style has at most {TAGS_MAX} tags"
         )));
     }
@@ -58,11 +58,11 @@ fn require_valid_tags(tags: &[String]) -> ProjectResult<()> {
         .try_for_each(|tag| require_length("tag", tag, TAG_MAX))
 }
 
-fn require_valid_recipes(recipes: &[ArtRecipe]) -> ProjectResult<()> {
+fn require_valid_recipes(recipes: &[ArtRecipe]) -> AppResult<()> {
     let mut kinds = HashSet::new();
     for recipe in recipes {
         if !kinds.insert(recipe.kind) {
-            return Err(ProjectError::invalid(format!(
+            return Err(AppError::invalid(format!(
                 "art style has two {} recipes",
                 recipe.kind.as_str()
             )));
@@ -75,23 +75,20 @@ fn require_valid_recipes(recipes: &[ArtRecipe]) -> ProjectResult<()> {
     Ok(())
 }
 
-fn require_length(label: &str, value: &str, max: usize) -> ProjectResult<()> {
+fn require_length(label: &str, value: &str, max: usize) -> AppResult<()> {
     if value.chars().count() > max {
-        return Err(ProjectError::invalid(format!(
+        return Err(AppError::invalid(format!(
             "{label} is longer than {max} characters"
         )));
     }
     Ok(())
 }
 
-pub fn require_valid_input(
-    kind: ArtRecipeKind,
-    input: &BTreeMap<String, String>,
-) -> ProjectResult<()> {
+pub fn require_valid_input(kind: ArtRecipeKind, input: &BTreeMap<String, String>) -> AppResult<()> {
     let allowed = variables(kind);
     for (name, value) in input {
         if !allowed.contains(&name.as_str()) {
-            return Err(ProjectError::invalid(format!(
+            return Err(AppError::invalid(format!(
                 "{name} is not an input of {} recipes",
                 kind.as_str()
             )));

@@ -9,11 +9,11 @@ use crate::features::pipeline::jobs::image::WideImage;
 use crate::features::pipeline::jobs::image::WideImageEngines;
 use crate::features::pipeline::jobs::image::project_failure;
 use crate::features::pipeline::log::TaskLog;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectResult;
+use crate::features::preproduction::scripting::files::require_safe_id;
 use crate::features::project::service::ProjectService;
-use crate::features::scripting::files::require_safe_id;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
 use chrono::Utc;
 use std::fs;
 use std::path::Path;
@@ -42,11 +42,7 @@ impl CharacterSheetGenerator {
         }
     }
 
-    pub fn open(
-        &self,
-        session: &WorkspaceSession,
-        project_id: i64,
-    ) -> ProjectResult<SheetRenderer> {
+    pub fn open(&self, session: &WorkspaceSession, project_id: i64) -> AppResult<SheetRenderer> {
         let projects = self.projects.open(session)?;
         let project_dir = projects.project_dir(project_id)?;
         Ok(SheetRenderer {
@@ -78,13 +74,13 @@ impl SheetRenderer {
         self.project_id
     }
 
-    pub fn validate(&self, sheet: &CharacterSheetTask) -> ProjectResult<()> {
+    pub fn validate(&self, sheet: &CharacterSheetTask) -> AppResult<()> {
         require_safe_id("character", &sheet.character_id)?;
         require_safe_id("outfit", &sheet.outfit_id)?;
         if sheet.prompt.trim().is_empty() {
-            return Err(ProjectError::invalid("sheet prompt must not be empty"));
+            return Err(AppError::invalid("sheet prompt must not be empty"));
         }
-        self.reference_of(sheet).map_err(ProjectError::invalid)?;
+        self.reference_of(sheet).map_err(AppError::invalid)?;
         Ok(())
     }
 

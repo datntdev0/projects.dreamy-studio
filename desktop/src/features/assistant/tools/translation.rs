@@ -10,10 +10,10 @@ use crate::features::assistant::tools::paging::page_bounds;
 use crate::features::assistant::tools::scope::chapter_by_seq;
 use crate::features::assistant::tools::scope::find_novel;
 use crate::features::novel::models::ChapterRow;
-use crate::features::translation::models::DictEntry;
-use crate::features::translation::models::TranslationTarget;
-use crate::features::translation::warnings::TranslationWarning;
-use crate::features::translation::warnings::WarningKind;
+use crate::features::novel::translation::models::DictEntry;
+use crate::features::novel::translation::models::TranslationTarget;
+use crate::features::novel::translation::warnings::TranslationWarning;
+use crate::features::novel::translation::warnings::WarningKind;
 use serde_json::Value;
 use serde_json::json;
 

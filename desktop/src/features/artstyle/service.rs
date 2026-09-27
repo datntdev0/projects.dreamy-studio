@@ -11,10 +11,10 @@ use crate::features::artstyle::rules::recipe_of;
 use crate::features::artstyle::rules::require_valid_input;
 use crate::features::artstyle::rules::require_valid_style;
 use crate::features::project::files::write_json;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectResult;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::settings::WorkspaceSettingsFile;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
 use chrono::Utc;
 use std::fs;
 use std::path::Path;
@@ -40,18 +40,18 @@ impl ArtStyleService {
         }
     }
 
-    pub fn list(&self, dir: &Path) -> ProjectResult<Vec<ArtStyle>> {
+    pub fn list(&self, dir: &Path) -> AppResult<Vec<ArtStyle>> {
         all_styles(dir)
     }
 
-    pub fn find(&self, dir: &Path, id: &str) -> ProjectResult<ArtStyle> {
+    pub fn find(&self, dir: &Path, id: &str) -> AppResult<ArtStyle> {
         self.list(dir)?
             .into_iter()
             .find(|style| style.id == id)
-            .ok_or_else(|| ProjectError::not_found("art style no longer exists"))
+            .ok_or_else(|| AppError::not_found("art style no longer exists"))
     }
 
-    pub fn save(&self, dir: &Path, style: ArtStyle) -> ProjectResult<ArtStyle> {
+    pub fn save(&self, dir: &Path, style: ArtStyle) -> AppResult<ArtStyle> {
         require_custom_id(&style.id)?;
         let mut style = normalized(style);
         require_valid_style(&style)?;
@@ -64,7 +64,7 @@ impl ArtStyleService {
         Ok(style)
     }
 
-    pub fn delete(&self, dir: &Path, id: &str) -> ProjectResult<()> {
+    pub fn delete(&self, dir: &Path, id: &str) -> AppResult<()> {
         require_custom_id(id)?;
         let _guard = self.gate.lock().unwrap_or_else(PoisonError::into_inner);
         let mut customs = read_customs(dir)?;
@@ -72,13 +72,13 @@ impl ArtStyleService {
         write_customs(dir, &customs)
     }
 
-    pub fn import(&self, dir: &Path, path: &Path) -> ProjectResult<ArtStyle> {
+    pub fn import(&self, dir: &Path, path: &Path) -> AppResult<ArtStyle> {
         let mut style = read_style_file(path)?;
         style.id = new_style_id();
         self.save(dir, style)
     }
 
-    pub fn export(&self, dir: &Path, id: &str, path: &Path) -> ProjectResult<()> {
+    pub fn export(&self, dir: &Path, id: &str, path: &Path) -> AppResult<()> {
         let style = self.find(dir, id)?;
         write_json(
             path,
@@ -94,13 +94,13 @@ impl ArtStyleService {
         &self,
         dir: &Path,
         request: ArtGenerateRequest,
-    ) -> ProjectResult<ArtGenerateResult> {
+    ) -> AppResult<ArtGenerateResult> {
         let style = self.find(dir, &request.style_id)?;
         require_valid_input(request.kind, &request.input)?;
         let recipe = recipe_of(&style, request.kind)
             .filter(|recipe| !recipe.instruction.trim().is_empty())
             .ok_or_else(|| {
-                ProjectError::invalid(format!(
+                AppError::invalid(format!(
                     "the {} recipe of {} is empty",
                     request.kind.as_str(),
                     style.name
@@ -113,22 +113,20 @@ impl ArtStyleService {
     }
 }
 
-pub fn all_styles(dir: &Path) -> ProjectResult<Vec<ArtStyle>> {
+pub fn all_styles(dir: &Path) -> AppResult<Vec<ArtStyle>> {
     let mut styles = presets().to_vec();
     styles.extend(read_customs(dir)?);
     Ok(styles)
 }
 
-fn require_custom_id(id: &str) -> ProjectResult<()> {
+fn require_custom_id(id: &str) -> AppResult<()> {
     if is_preset(id) {
-        return Err(ProjectError::invalid(
-            "bundled art styles cannot be changed",
-        ));
+        return Err(AppError::invalid("bundled art styles cannot be changed"));
     }
     Ok(())
 }
 
-fn read_customs(dir: &Path) -> ProjectResult<Vec<ArtStyle>> {
+fn read_customs(dir: &Path) -> AppResult<Vec<ArtStyle>> {
     let mut customs: Vec<ArtStyle> = WorkspaceSettingsFile::new(dir).read_section(SECTION_KEY)?;
     for style in &mut customs {
         style.source = ArtStyleSource::Custom;
@@ -136,7 +134,7 @@ fn read_customs(dir: &Path) -> ProjectResult<Vec<ArtStyle>> {
     Ok(customs)
 }
 
-fn write_customs(dir: &Path, customs: &[ArtStyle]) -> ProjectResult<()> {
+fn write_customs(dir: &Path, customs: &[ArtStyle]) -> AppResult<()> {
     WorkspaceSettingsFile::new(dir).write_section(SECTION_KEY, &customs)
 }
 
@@ -147,7 +145,7 @@ fn upsert(customs: &mut Vec<ArtStyle>, style: ArtStyle) {
     }
 }
 
-fn read_style_file(path: &Path) -> ProjectResult<ArtStyle> {
+fn read_style_file(path: &Path) -> AppResult<ArtStyle> {
     let text = fs::read_to_string(path)?;
     let file: ArtStyleFile = serde_json::from_str(&text).map_err(|_| not_a_style())?;
     if file.format != FILE_FORMAT {
@@ -156,8 +154,8 @@ fn read_style_file(path: &Path) -> ProjectResult<ArtStyle> {
     Ok(file.style)
 }
 
-fn not_a_style() -> ProjectError {
-    ProjectError::invalid("file is not a Dreamy art style")
+fn not_a_style() -> AppError {
+    AppError::invalid("file is not a Dreamy art style")
 }
 
 fn new_style_id() -> String {

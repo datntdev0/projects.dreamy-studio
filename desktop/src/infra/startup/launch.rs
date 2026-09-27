@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 
 use crate::features::settings::home;
-use crate::features::workspace::load::ErrorCode;
+use crate::features::workspace::load::LoadErrorCode;
 use crate::features::workspace::load::StepState;
 use crate::features::workspace::load::storage_failure;
 use crate::infra::backend::BackendError;
@@ -60,12 +60,12 @@ impl<F: Fn(StartupEvent)> StartupSink for F {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StartupError {
     pub step: StartupStep,
-    pub code: ErrorCode,
+    pub code: LoadErrorCode,
     pub detail: String,
 }
 
 impl StartupError {
-    pub fn new(step: StartupStep, code: ErrorCode, detail: impl Into<String>) -> Self {
+    pub fn new(step: StartupStep, code: LoadErrorCode, detail: impl Into<String>) -> Self {
         Self {
             step,
             code,
@@ -160,7 +160,7 @@ impl StartupService {
         self.logger.prepare().map_err(|error| {
             StartupError::new(
                 StartupStep::Application,
-                ErrorCode::LogsFailed,
+                LoadErrorCode::LogsFailed,
                 error.to_string(),
             )
         })?;
@@ -205,11 +205,11 @@ impl StartupService {
 
 fn backend_failure(error: BackendError) -> StartupError {
     let (code, detail) = match error {
-        BackendError::Missing(detail) => (ErrorCode::BackendMissing, detail),
-        BackendError::StartFailed(detail) => (ErrorCode::BackendStartFailed, detail),
-        BackendError::Timeout(detail) => (ErrorCode::BackendTimeout, detail),
+        BackendError::Missing(detail) => (LoadErrorCode::BackendMissing, detail),
+        BackendError::StartFailed(detail) => (LoadErrorCode::BackendStartFailed, detail),
+        BackendError::Timeout(detail) => (LoadErrorCode::BackendTimeout, detail),
         BackendError::Cancelled => (
-            ErrorCode::BackendStartFailed,
+            LoadErrorCode::BackendStartFailed,
             BackendError::Cancelled.to_string(),
         ),
     };

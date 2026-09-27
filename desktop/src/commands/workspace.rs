@@ -1,8 +1,8 @@
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::workspace::load::CancelOutcome;
 use crate::features::workspace::load::EnterOutcome;
-use crate::features::workspace::load::ErrorCode;
 use crate::features::workspace::load::LoadError;
+use crate::features::workspace::load::LoadErrorCode;
 use crate::features::workspace::load::LoadEvent;
 use crate::features::workspace::load::LoadEventSink;
 use crate::features::workspace::load::LoadOutcome;
@@ -69,7 +69,7 @@ pub fn picked_path(picked: Option<FilePath>) -> Option<String> {
 }
 
 pub fn task_failure(step: LoadStep, error: tauri::Error) -> LoadError {
-    LoadError::new(step, ErrorCode::DbIo, error.to_string())
+    LoadError::new(step, LoadErrorCode::DbIo, error.to_string())
 }
 
 pub fn perform_load(
@@ -199,3 +199,15 @@ pub async fn workspace_is_current<R: Runtime>(app: AppHandle<R>, path: String) -
 pub async fn workspace_current<R: Runtime>(app: AppHandle<R>) -> Option<CurrentWorkspace> {
     app.state::<WorkspaceSession>().current()
 }
+
+command_set!(
+    recent_list,
+    workspace_measure,
+    workspace_delete,
+    folder_pick,
+    workspace_load,
+    workspace_cancel,
+    workspace_enter,
+    workspace_current,
+    workspace_is_current,
+);

@@ -11,8 +11,8 @@ use crate::features::pipeline::codex_image::CodexImageRequest;
 use crate::features::pipeline::codex_image::CodexImageResult;
 use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::log::TaskLog;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectErrorCode;
+use crate::models::error::AppError;
+use crate::models::error::AppErrorCode;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -196,14 +196,14 @@ pub fn browser_failure(error: BrowserError) -> TaskOutcome {
     }
 }
 
-pub fn project_failure(error: ProjectError) -> TaskOutcome {
+pub fn project_failure(error: AppError) -> TaskOutcome {
     TaskOutcome::Failed(error.detail)
 }
 
-pub fn outcome_failure(outcome: TaskOutcome) -> ProjectError {
+pub fn outcome_failure(outcome: TaskOutcome) -> AppError {
     match outcome {
-        TaskOutcome::Failed(detail) => ProjectError::new(ProjectErrorCode::BackendFailed, detail),
-        TaskOutcome::Cancelled => ProjectError::new(ProjectErrorCode::BackendFailed, "cancelled"),
+        TaskOutcome::Failed(detail) => AppError::new(AppErrorCode::BackendFailed, detail),
+        TaskOutcome::Cancelled => AppError::new(AppErrorCode::BackendFailed, "cancelled"),
     }
 }
 

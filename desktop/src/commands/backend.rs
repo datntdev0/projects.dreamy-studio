@@ -218,3 +218,30 @@ pub async fn cloud_cache_open<R: Runtime>(app: AppHandle<R>) -> Result<(), Strin
     let path = app.state::<Arc<CloudAccountService>>().cache_dir()?;
     open_folder(&app, path)
 }
+
+command_set!(
+    backend_status,
+    backend_restart,
+    backend_logs_open,
+    backend_models_open,
+    backend_model_list,
+    backend_model_download,
+    backend_model_cancel,
+    backend_model_remove,
+    backend_remote_status,
+    backend_remote_connect,
+    backend_remote_disconnect,
+    backend_remote_active_set,
+    backend_remote_model_list,
+    backend_remote_model_download,
+    backend_remote_model_cancel,
+    backend_remote_model_remove,
+    cloud_account_list,
+    cloud_account_key_set,
+    cloud_account_key_remove,
+    cloud_account_check,
+    cloud_voice_search,
+    cloud_cache_status,
+    cloud_cache_clear,
+    cloud_cache_open,
+);

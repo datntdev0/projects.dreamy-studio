@@ -1,5 +1,4 @@
 use crate::commands::workspace::picked_path;
-use crate::features::library::images::IMAGE_EXTENSIONS;
 use crate::features::library::models::AssetCheck;
 use crate::features::library::models::AssetPatch;
 use crate::features::library::models::AssetUploadInput;
@@ -18,9 +17,10 @@ use crate::features::library::models::LibraryVideo;
 use crate::features::library::models::PromptCreateInput;
 use crate::features::library::models::PromptPatch;
 use crate::features::library::service::LibraryService;
-use crate::features::library::sounds::SOUND_EXTENSIONS;
-use crate::features::library::videos::VIDEO_EXTENSIONS;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::media::image::IMAGE_EXTENSIONS;
+use crate::models::media::sound::SOUND_EXTENSIONS;
+use crate::models::media::video::VIDEO_EXTENSIONS;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
@@ -646,3 +646,41 @@ pub async fn library_prompt_delete<R: Runtime>(
     })
     .await
 }
+
+command_set!(
+    library_summary,
+    library_collection_list,
+    library_collection_create,
+    library_collection_update,
+    library_collection_delete,
+    library_tag_list,
+    library_tag_rename,
+    library_tag_merge,
+    library_tag_delete,
+    library_image_pick,
+    library_image_inspect,
+    library_image_upload,
+    library_image_list,
+    library_image_update,
+    library_image_delete,
+    library_image_thumb,
+    library_image_read,
+    library_sound_pick,
+    library_sound_inspect,
+    library_sound_upload,
+    library_sound_list,
+    library_sound_update,
+    library_sound_delete,
+    library_sound_peaks,
+    library_video_pick,
+    library_video_inspect,
+    library_video_upload,
+    library_video_list,
+    library_video_update,
+    library_video_delete,
+    library_video_poster,
+    library_prompt_create,
+    library_prompt_list,
+    library_prompt_update,
+    library_prompt_delete,
+);

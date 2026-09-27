@@ -1,7 +1,7 @@
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectResult;
 use crate::features::storyboard::models::StoryboardFrame;
 use crate::features::storyboard::rules::GRID_SIZE;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
 use image::ImageError;
 use image::ImageFormat;
 use image::ImageReader;
@@ -35,11 +35,7 @@ impl Cell {
     }
 }
 
-pub fn cut_frames(
-    sheet: &Path,
-    out_dir: &Path,
-    panels: u32,
-) -> ProjectResult<Vec<StoryboardFrame>> {
+pub fn cut_frames(sheet: &Path, out_dir: &Path, panels: u32) -> AppResult<Vec<StoryboardFrame>> {
     let image = decode(sheet)?;
     let mut frames = Vec::with_capacity(panels as usize);
     for (index, cell) in (0..panels).zip(grid_cells(&image)) {
@@ -132,7 +128,7 @@ fn is_ink(pixel: &Rgba<u8>) -> bool {
     0.299 * f64::from(red) + 0.587 * f64::from(green) + 0.114 * f64::from(blue) < INK_LUMA
 }
 
-fn decode(path: &Path) -> ProjectResult<RgbaImage> {
+fn decode(path: &Path) -> AppResult<RgbaImage> {
     let reader = ImageReader::open(path)?.with_guessed_format()?;
     Ok(reader.decode().map_err(image_failure)?.to_rgba8())
 }
@@ -142,7 +138,7 @@ fn write_frame(
     out_dir: &Path,
     index: u32,
     cell: Cell,
-) -> ProjectResult<StoryboardFrame> {
+) -> AppResult<StoryboardFrame> {
     let path = out_dir.join(format!("{index}.{FRAME_EXTENSION}"));
     crop_imm(image, cell.x, cell.y, cell.width, cell.height)
         .to_image()
@@ -156,6 +152,6 @@ fn write_frame(
     })
 }
 
-fn image_failure(error: ImageError) -> ProjectError {
-    ProjectError::invalid(format!("cannot cut the storyboard sheet: {error}"))
+fn image_failure(error: ImageError) -> AppError {
+    AppError::invalid(format!("cannot cut the storyboard sheet: {error}"))
 }

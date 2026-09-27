@@ -5,7 +5,7 @@ import { SHEET_LAYOUT } from '@features/storyboard/storyboard.rules';
 import { delay } from './novel-screen.helpers';
 import { IpcHandlers } from './screen.mocks';
 import { StoryboardArtInput, storyboardSheetArt } from './storyboard.art';
-import { composePrompt, framesOf, seedStoryboard, STORYBOARD_STYLE } from './storyboard.fixtures';
+import { composePrompt, framesOf, seedStoryboard } from './storyboard.fixtures';
 
 const COMPOSE_MS = 1200;
 const RENDER_MS = 1800;
@@ -31,9 +31,9 @@ function createState(): StoryboardMockState {
   return { boards: { [board.projectId]: board }, sheets: {}, seq: FIRST_RENDER_SEED };
 }
 
-async function compose(state: StoryboardMockState, request: ComposeRequest): Promise<string> {
+async function compose(request: ComposeRequest): Promise<string> {
   await delay(COMPOSE_MS);
-  return composePrompt(request, state.boards[request.projectId]?.style ?? STORYBOARD_STYLE);
+  return composePrompt(request);
 }
 
 async function render(state: StoryboardMockState, request: RenderRequest): Promise<RenderResult> {
@@ -75,7 +75,7 @@ export function storyboardHandlers(): IpcHandlers {
   return {
     storyboard_get: (args) => getBoard(state, args),
     storyboard_save: (args) => saveBoard(state, args),
-    storyboard_compose: (args) => compose(state, requestOf<ComposeRequest>(args)),
+    storyboard_compose: (args) => compose(requestOf<ComposeRequest>(args)),
     storyboard_render: (args) => render(state, requestOf<RenderRequest>(args)),
     storyboard_cut: (args) => cut(state, requestOf<CutRequest>(args)),
   };

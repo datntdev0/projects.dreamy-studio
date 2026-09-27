@@ -5,8 +5,6 @@ import { sheetArt } from './character.art';
 
 export const CHARACTER_PROJECT = 3;
 
-const STYLE_ID = '2D_chinese_guofeng';
-
 interface OutfitSeed {
   id: string;
   name: string;
@@ -168,7 +166,6 @@ function characterOf(seed: CharacterSeed): Character {
 export function seedCharacterBooks(): Record<number, CharacterBook> {
   const book: CharacterBook = {
     engine: 'flow',
-    style: STYLE_ID,
     characters: SEEDS.map(characterOf),
     seq: 20,
   };

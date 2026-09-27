@@ -2,7 +2,6 @@ import { NovelSummary, WireKnowledge } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
 import type { Decorator } from '@storybook/angular-vite';
 
-import { artStyleHandlers } from '../features/artstyle.mocks';
 import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { audiobookHandlers } from './audiobook.mocks';
 import { CanvasVariant } from './canvas.fixtures';
@@ -109,7 +108,6 @@ export function projectScreenHandlers(scenario: ProjectScenario = {}): IpcHandle
     ...SHELL_HANDLERS,
     ...novelHandlers(base, empty),
     ...projectHandlers(empty ? [] : PROJECT_FIXTURES),
-    ...artStyleHandlers(),
     ...moduleHandlers(base, scenario.modules ?? ALL_PROJECT_MODULES, scenario.canvasVariant),
   };
 }

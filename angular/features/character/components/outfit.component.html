@@ -175,21 +175,7 @@
     </div>
   }
   <div class="field" data-testid="character-outfit-prompt">
-    <div class="cr-field-h flex flex-wrap items-center gap-sm">
-      <label [attr.for]="'cr-prompt-' + outfit().id">{{ 'common.prompt' | t }}</label>
-      <span class="spacer"></span>
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost"
-        [attr.data-testid]="'cr-build-btn-' + outfit().id"
-        [disabled]="building()"
-        [attr.aria-busy]="building()"
-        (click)="buildPrompt()"
-      >
-        <ds-icon name="spark" [size]="14" />
-        {{ (building() ? 'character.prompt.building' : 'character.prompt.build') | t }}
-      </button>
-    </div>
+    <label [attr.for]="'cr-prompt-' + outfit().id">{{ 'common.prompt' | t }}</label>
     <textarea
       class="textarea text-code lh-relaxed"
       rows="10"

@@ -13,7 +13,6 @@ use std::sync::Mutex;
 use crate::commands;
 use crate::commands::audiobook::AppSynthesizer;
 use crate::container::AppContainer;
-use crate::features::artstyle::service::ArtStyleService;
 use crate::features::assistant::service::AssistantService;
 use crate::features::assistant::service::CliAssistantAgent;
 use crate::features::assistant::service::McpEndpoint;
@@ -88,7 +87,6 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::project::commands(),
         commands::canvas::commands(),
         commands::character::commands(),
-        commands::artstyle::commands(),
         commands::storyboard::commands(),
         commands::scripting::commands(),
         commands::audiobook::commands(),
@@ -186,7 +184,6 @@ fn manage_workspace<R: Runtime>(
     app.manage(service);
     app.manage(loader);
     app.manage(NovelService::new());
-    app.manage(ArtStyleService::new(container.settings_repository()));
     let projects = ProjectService::new();
     let library = LibraryService::new();
     manage_pipeline(app, container, &projects, &library, browser);

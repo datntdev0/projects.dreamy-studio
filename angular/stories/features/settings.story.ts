@@ -3,9 +3,7 @@ import { SettingsSectionId } from '@features/settings/settings.models';
 import { AgentFeature } from '@services/models/integration.models';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 
-import { click, waitFor } from '../screens/novel-screen.helpers';
 import { ipcProvider } from '../screens/screen.mocks';
-import { artStyleHandlers, ArtStyleScenario } from './artstyle.mocks';
 import { integrationContextProvider } from './integration.mocks';
 import { CURRENT_WORKSPACE, settingsProvider, withProviders, workspaceProvider } from './mocks';
 import {
@@ -24,7 +22,6 @@ const ASSISTANT_FEATURES: AgentFeature[] = AGENT_FEATURES.map((item) =>
 
 interface SettingsStoryOptions {
   agents?: AgentsScenario;
-  artStyles?: ArtStyleScenario;
   features?: AgentFeature[];
 }
 
@@ -34,7 +31,7 @@ function settings(
 ): StoryObj<SettingsDialog> {
   const agents = options.agents ?? {};
   return withProviders([
-    ipcProvider(artStyleHandlers(options.artStyles)),
+    ipcProvider({}),
     settingsProvider({ section }),
     workspaceProvider({ current: CURRENT_WORKSPACE }),
     integrationContextProvider({
@@ -68,12 +65,3 @@ export const AgentsDownloadFailed: Story = settings('agents', { agents: { instal
 export const AgentsUsageLimited: Story = settings('agents', { agents: { usage: 'limited' } });
 
 export const AgentsUsageFailed: Story = settings('agents', { agents: { usage: 'failed' } });
-
-export const ArtStylePreviewFailed: Story = {
-  ...settings('artStyles', { features: ASSISTANT_FEATURES, artStyles: { previewFails: true } }),
-  play: async ({ canvasElement }) => {
-    await click(canvasElement, '[data-testid="tab-sheet"]');
-    await click(canvasElement, '[data-testid="art-recipe-sheet-run"]');
-    await waitFor(canvasElement, '[data-testid="art-recipe-sheet-error"]');
-  },
-};

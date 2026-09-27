@@ -95,8 +95,6 @@ pub struct Storyboard {
     #[serde(default)]
     pub project_id: i64,
     #[serde(default)]
-    pub style: String,
-    #[serde(default)]
     pub engine: CharacterEngine,
     #[serde(default)]
     pub chapters: Vec<StoryboardChapter>,

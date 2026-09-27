@@ -2,16 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { ArtStyle } from '@features/artstyle/artstyle.models';
-import { DEFAULT_ART_STYLE_ID } from '@features/artstyle/artstyle.rules';
-import { ArtStyleService } from '@features/artstyle/artstyle.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { CharacterDialogsService } from '../character.dialogs.service';
-import { Character, CharacterBook, CharacterOutfit, CharacterStyleId } from '../character.models';
+import { Character, CharacterBook, CharacterOutfit } from '../character.models';
 import { SheetRef } from '../character.models';
 import { findCharacter, selectedOutfit } from '../character.rules';
 import { CharacterService } from '../character.service';
@@ -28,18 +25,14 @@ export class CharacterTemplateDialog {
   private readonly dialogs = inject(CharacterDialogsService);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
-  private readonly artStyles = inject(ArtStyleService);
 
   readonly characterId = signal<string | null>(null);
   readonly outfitId = signal<string | null>(null);
-  readonly style = signal<CharacterStyleId>(DEFAULT_ART_STYLE_ID);
   readonly text = signal('');
-  readonly generating = signal(false);
   readonly state = computed(this.buildState.bind(this));
   readonly book = computed(this.buildBook.bind(this));
   readonly character = computed(this.buildCharacter.bind(this));
   readonly outfit = computed(this.buildOutfit.bind(this));
-  readonly styles = computed(this.buildStyles.bind(this));
 
   constructor() {
     effect(this.syncOpen.bind(this));
@@ -60,11 +53,6 @@ export class CharacterTemplateDialog {
     this.resetText();
   }
 
-  pickStyle(event: Event): void {
-    this.style.set(fieldValue(event) as CharacterStyleId);
-    this.resetText();
-  }
-
   edit(event: Event): void {
     this.text.set(fieldValue(event));
   }
@@ -77,25 +65,6 @@ export class CharacterTemplateDialog {
       const ref = { characterId: character.id, outfitId: outfit.id };
       this.characters.setOutfitPrompt(state.projectId, ref, this.text().trim());
       this.toasts.show(this.language.translate('character.template.applied'));
-    }
-  }
-
-  async generate(): Promise<void> {
-    const state = this.state();
-    const character = this.character();
-    const outfit = this.outfit();
-    if (!state || !character || !outfit || this.generating()) {
-      return;
-    }
-    const ref = { characterId: character.id, outfitId: outfit.id };
-    this.generating.set(true);
-    try {
-      const prompt = await this.characters.generatePrompt(state.projectId, ref, this.style());
-      if (prompt !== null) {
-        this.text.set(prompt);
-      }
-    } finally {
-      this.generating.set(false);
     }
   }
 
@@ -118,10 +87,6 @@ export class CharacterTemplateDialog {
 
   private buildState(): ReturnType<CharacterDialogsService['stateOf']> {
     return this.dialogs.stateOf('template');
-  }
-
-  private buildStyles(): ArtStyle[] {
-    return this.artStyles.sorted();
   }
 
   private buildBook(): CharacterBook | null {
@@ -148,8 +113,6 @@ export class CharacterTemplateDialog {
   private prepare(ref: SheetRef | null): void {
     this.characterId.set(ref?.characterId ?? null);
     this.outfitId.set(ref?.outfitId ?? null);
-    this.style.set(this.book()?.style ?? DEFAULT_ART_STYLE_ID);
     this.resetText();
-    void this.artStyles.ensureLoaded();
   }
 }

@@ -2,8 +2,6 @@ import { LanguageKey } from '@shared/language/language.models';
 
 export type CharacterRole = 'main' | 'support' | 'extra';
 
-export type CharacterStyleId = string;
-
 export type CharacterEngineId = 'flow' | 'codex';
 
 export type SheetSource = 'generated' | 'uploaded' | 'library';
@@ -44,7 +42,6 @@ export interface Character {
 
 export interface CharacterBook {
   engine: CharacterEngineId;
-  style: CharacterStyleId;
   characters: Character[];
   seq: number;
 }

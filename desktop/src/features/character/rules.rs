@@ -3,7 +3,6 @@ use crate::features::character::models::CharacterBook;
 use crate::features::character::models::CharacterOutfit;
 use crate::features::project::limits::require_count;
 use crate::features::project::limits::require_unique_ids;
-use crate::models::error::AppError;
 use crate::models::error::AppResult;
 
 const MAX_CHARACTERS: usize = 500;
@@ -11,9 +10,6 @@ const MAX_OUTFITS: usize = 50;
 const MAX_VERSIONS: usize = 200;
 
 pub fn require_valid_book(book: &CharacterBook) -> AppResult<()> {
-    if book.style.trim().is_empty() {
-        return Err(AppError::invalid("character style must not be empty"));
-    }
     require_count("characters", book.characters.len(), MAX_CHARACTERS)?;
     require_unique_ids("character", book.characters.iter().map(|c| &c.id))?;
     book.characters.iter().try_for_each(require_valid_character)

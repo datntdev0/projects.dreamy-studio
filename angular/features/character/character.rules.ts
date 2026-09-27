@@ -1,4 +1,3 @@
-import { DEFAULT_ART_STYLE_ID } from '@features/artstyle/artstyle.rules';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { Character, CharacterBook, CharacterEngineDef, CharacterOutfit } from './character.models';
@@ -27,14 +26,13 @@ export const CHARACTER_VIEWS: LanguageKey[] = [
 export const EMPTY_VIEW: CharacterView = { characterId: null, outfitId: null, focus: null };
 
 export function emptyBook(): CharacterBook {
-  return { engine: 'flow', style: DEFAULT_ART_STYLE_ID, characters: [], seq: 0 };
+  return { engine: 'flow', characters: [], seq: 0 };
 }
 
 export function normalizedBook(book: Partial<CharacterBook> | null): CharacterBook {
   const base = emptyBook();
   return {
     engine: book?.engine ?? base.engine,
-    style: book?.style ?? base.style,
     characters: book?.characters ?? [],
     seq: book?.seq ?? base.seq,
   };

@@ -7,7 +7,6 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageService } from '@shared/language/language.service';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
-import { artStyleHandlers } from '../features/artstyle.mocks';
 import { integrationContextProvider } from '../features/integration.mocks';
 import { APP_INFO, CURRENT_WORKSPACE } from '../features/mocks';
 import { agentsServiceProvider } from '../features/settings-agents.mocks';
@@ -30,7 +29,6 @@ export function baseHandlers(): IpcHandlers {
     app_info: () => APP_INFO,
     workspace_current: () => CURRENT_WORKSPACE,
     settings_get: () => SETTINGS,
-    ...artStyleHandlers(),
   };
 }
 

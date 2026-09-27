@@ -79,9 +79,7 @@ pub async fn storyboard_compose<R: Runtime>(
     request: StoryboardComposeRequest,
 ) -> AppResult<String> {
     run_blocking_with(app, task_failure, move |app| {
-        let generator = app.state::<StoryboardGenerator>();
-        let session = app.state::<WorkspaceSession>();
-        generator.compose(&session, request)
+        app.state::<StoryboardGenerator>().compose(request)
     })
     .await
 }

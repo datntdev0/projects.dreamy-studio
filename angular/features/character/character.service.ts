@@ -1,5 +1,4 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { ArtStyleService } from '@features/artstyle/artstyle.service';
 import { FLOW_SESSION_ID } from '@features/canvas/canvas.defs';
 import { IntegrationContextService } from '@services/integration-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
@@ -17,13 +16,12 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { knowledgeCandidates, lookText } from './character.knowledge';
-import { Character, CharacterBook, CharacterContext, CharacterEngineId } from './character.models';
+import { CharacterBook, CharacterContext, CharacterEngineId } from './character.models';
 import { CharacterOutfit, CharacterRenameResult, CharacterRole } from './character.models';
-import { CharacterRunParams, CharacterSheetTask, CharacterStyleId } from './character.models';
+import { CharacterRunParams, CharacterSheetTask } from './character.models';
 import { CharacterView, ImportSheetRequest, KbCandidate, SheetFile } from './character.models';
 import { SheetImportSource, SheetRef, SheetTarget } from './character.models';
-import { promptInput, recipeKindOf } from './character.prompt';
-import { addCharacter, addOutfit, CHARACTER_ROLES, EMPTY_VIEW } from './character.rules';
+import { addCharacter, addOutfit, EMPTY_VIEW } from './character.rules';
 import { findCharacter, findTarget, hasSheetPath, kbCandidates } from './character.rules';
 import { missingSheets, nameTaken, normalizedBook, progressOf, refOfKey } from './character.rules';
 import { removeCharacter, removeOutfit, roleGroups, selectedOutfit } from './character.rules';
@@ -52,7 +50,6 @@ export class CharacterService {
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly integration = inject(IntegrationContextService);
-  private readonly artStyles = inject(ArtStyleService);
   private readonly books = signal<Record<number, CharacterBook>>({});
   private readonly views = signal<Record<number, CharacterView>>({});
   private readonly running = signal<Record<number, string[]>>({});
@@ -154,10 +151,6 @@ export class CharacterService {
 
   setEngine(projectId: number, engine: CharacterEngineId): void {
     this.patchBook(projectId, { engine });
-  }
-
-  setStyle(projectId: number, style: CharacterStyleId): void {
-    this.patchBook(projectId, { style });
   }
 
   addCharacter(projectId: number): void {
@@ -359,34 +352,6 @@ export class CharacterService {
     }
   }
 
-  async generatePrompt(projectId: number, ref: SheetRef, styleId: string): Promise<string | null> {
-    const book = this.bookOf(projectId);
-    const target = book ? findTarget(book, ref) : null;
-    if (!target) {
-      return null;
-    }
-    await this.artStyles.ensureLoaded();
-    if (!this.artStyles.find(styleId)) {
-      this.notify('character.template.styleMissing', {}, 'danger');
-      return null;
-    }
-    const { character, outfit } = target;
-    const profile = this.kbOf(projectId).find((item) => item.kbId === character.kbId) ?? null;
-    const kind = recipeKindOf(outfit);
-    const input = promptInput(kind, character, outfit, profile, this.roleLabel(character));
-    try {
-      const result = await this.artStyles.generate({ styleId, kind, input });
-      return result.prompt;
-    } catch (cause) {
-      this.notify(
-        'character.template.generateFailed',
-        { reason: toProjectError(cause).detail },
-        'danger',
-      );
-      return null;
-    }
-  }
-
   async cancel(projectId: number): Promise<void> {
     const pipelineIds = this.runs()[projectId] ?? [];
     await Promise.all(pipelineIds.map(this.stopPipeline.bind(this)));
@@ -559,11 +524,6 @@ export class CharacterService {
 
   private notify(key: LanguageKey, params: LanguageParams, tone: ToastTone = 'info'): void {
     this.toasts.show(this.language.translate(key, params), tone);
-  }
-
-  private roleLabel(character: Character): string {
-    const role = CHARACTER_ROLES.find((item) => item.id === character.role);
-    return role ? this.language.translate(role.labelKey) : character.role;
   }
 
   private mainOutfitName(): string {

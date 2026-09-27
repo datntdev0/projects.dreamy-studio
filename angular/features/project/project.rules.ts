@@ -30,7 +30,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     id: 'storybook',
     icon: 'image',
     modules: ['character', 'scripting', 'storyboard'],
-    enabled: true,
+    enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.storybook',
     blurbKey: 'project.template.storybook.blurb',
@@ -70,26 +70,34 @@ function moduleDef(
   stage: ProjectModuleStage,
   icon: string,
   implemented: boolean,
+  available = true,
 ): ProjectModule {
   return {
     id,
     stage,
     icon,
     implemented,
+    available,
     labelKey: `project.module.${id}`,
     blurbKey: `project.module.${id}.blurb`,
   };
 }
 
 export const PROJECT_MODULES: ProjectModule[] = [
-  moduleDef('character', 'pre', 'user', true),
+  moduleDef('character', 'pre', 'user', true, false),
   moduleDef('scripting', 'pre', 'pen', true),
-  moduleDef('world', 'pre', 'cube', false),
-  moduleDef('storyboard', 'pre', 'frames', true),
+  moduleDef('world', 'pre', 'cube', false, false),
+  moduleDef('storyboard', 'pre', 'frames', true, false),
   moduleDef('audiobook', 'prod', 'mic', true),
-  moduleDef('canvas', 'prod', 'nodes', true),
-  moduleDef('video', 'post', 'film', false),
+  moduleDef('canvas', 'prod', 'nodes', true, false),
+  moduleDef('video', 'post', 'film', false, false),
 ];
+
+function isAvailable(module: ProjectModule): boolean {
+  return module.available;
+}
+
+export const AVAILABLE_PROJECT_MODULES: ProjectModule[] = PROJECT_MODULES.filter(isAvailable);
 
 export const PROJECT_MODULE_STAGES: ProjectModuleStage[] = ['pre', 'prod', 'post'];
 
@@ -188,7 +196,7 @@ function moduleRowOf(states: ProjectModuleState[], module: ProjectModule): Proje
 
 export function moduleRows(states: ProjectModuleState[]): ProjectModuleRow[] {
   const rows: ProjectModuleRow[] = [];
-  for (const module of PROJECT_MODULES) {
+  for (const module of AVAILABLE_PROJECT_MODULES) {
     rows.push(moduleRowOf(states, module));
   }
   return rows;
@@ -248,8 +256,16 @@ export function isModuleRequired(project: ProjectSummary, id: ProjectModuleId): 
   return templateModules(project.template).includes(id);
 }
 
-export function isModuleEnabled(project: ProjectSummary, id: ProjectModuleId): boolean {
+function isModuleSelected(project: ProjectSummary, id: ProjectModuleId): boolean {
   return isModuleRequired(project, id) || project.modules.includes(id);
+}
+
+export function isModuleAvailable(id: ProjectModuleId): boolean {
+  return projectModule(id).available;
+}
+
+export function isModuleEnabled(project: ProjectSummary, id: ProjectModuleId): boolean {
+  return isModuleAvailable(id) && isModuleSelected(project, id);
 }
 
 export function withModuleEnabled(
@@ -259,7 +275,8 @@ export function withModuleEnabled(
 ): ProjectModuleId[] {
   const next: ProjectModuleId[] = [];
   for (const module of PROJECT_MODULES) {
-    const on = module.id === id ? enabled : isModuleEnabled(project, module.id);
+    const on =
+      module.id === id ? enabled && module.available : isModuleSelected(project, module.id);
     if (on || isModuleRequired(project, module.id)) {
       next.push(module.id);
     }

@@ -1,6 +1,3 @@
-use crate::features::artstyle::models::ArtStyle;
-use crate::features::artstyle::service::all_styles;
-use crate::features::character::files::CharacterFiles;
 use crate::features::character::models::CharacterEngine;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::chapters::project_chapters;
@@ -48,7 +45,6 @@ impl StoryboardWorkspace {
             };
             let chapters = project_chapters(&root, project)?;
             let mut board = StoryboardFiles::new(dir).read_board()?;
-            let style = project_style(&root, dir)?.map(|style| style.name);
             let chapters = script
                 .units
                 .into_iter()
@@ -56,7 +52,6 @@ impl StoryboardWorkspace {
                 .collect();
             Ok(Some(Storyboard {
                 project_id,
-                style: style.unwrap_or_default(),
                 engine: board.engine,
                 chapters,
             }))
@@ -85,12 +80,6 @@ impl StoryboardWorkspace {
         })
     }
 
-    pub fn style(&self, project_id: i64) -> AppResult<Option<ArtStyle>> {
-        let root = self.projects.dir().to_path_buf();
-        self.projects
-            .with_project(project_id, |_, dir| project_style(&root, dir))
-    }
-
     pub fn engine(&self, project_id: i64) -> AppResult<(PathBuf, CharacterEngine)> {
         self.projects.with_project(project_id, |_, dir| {
             let board = StoryboardFiles::new(dir).read_board()?;
@@ -115,15 +104,6 @@ pub fn cut_into_frames(
 ) -> AppResult<Vec<StoryboardFrame>> {
     let out_dir = files.frames_dir(scene_id, Utc::now().timestamp_millis())?;
     cut_frames(sheet, &out_dir, panels)
-}
-
-fn project_style(workspace_dir: &Path, project_dir: &Path) -> AppResult<Option<ArtStyle>> {
-    let Some(book) = CharacterFiles::new(project_dir).read_book()? else {
-        return Ok(None);
-    };
-    Ok(all_styles(workspace_dir)?
-        .into_iter()
-        .find(|style| style.id == book.style))
 }
 
 fn unit_ids(dir: &Path) -> AppResult<HashSet<String>> {

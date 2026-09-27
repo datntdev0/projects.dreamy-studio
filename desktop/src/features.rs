@@ -1,4 +1,3 @@
-pub mod artstyle;
 pub mod assistant;
 pub mod backend;
 pub mod browser;

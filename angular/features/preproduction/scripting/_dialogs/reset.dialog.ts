@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
+import { LanguageKey } from '@shared/language/language.models';
 
-import { ALL_CHOICES, needsSource, ScriptingChoice } from '../scripting.choices';
+import { defaultChoiceKind, isSourced, needsSource } from '../scripting.choices';
+import { resetChoicesOf, ScriptingChoice } from '../scripting.choices';
 import { ScriptingChoiceKind, ScriptingChoiceRunner } from '../scripting.choices';
 import { ScriptingLabels } from '../scripting.labels';
 import { ScriptContext } from '../scripting.models';
@@ -20,8 +22,9 @@ export class ScriptingResetDialog extends ScriptingDialogBase {
   private readonly runner = inject(ScriptingChoiceRunner);
   private readonly labels = inject(ScriptingLabels);
 
-  readonly choices = ALL_CHOICES;
   readonly picked = signal<ScriptingChoiceKind | null>(null);
+  readonly choices = computed(this.buildChoices.bind(this));
+  readonly warnKey = computed(this.buildWarnKey.bind(this));
   readonly hasSource = computed(this.buildHasSource.bind(this));
   readonly selected = computed(this.buildSelected.bind(this));
   readonly heading = computed(this.buildHeading.bind(this));
@@ -32,7 +35,8 @@ export class ScriptingResetDialog extends ScriptingDialogBase {
   }
 
   isDisabled(choice: ScriptingChoice): boolean {
-    return needsSource(choice.kind) && !this.hasSource();
+    const ctx = this.ctx();
+    return ctx !== null && needsSource(choice.kind, ctx.config) && !this.hasSource();
   }
 
   pick(choice: ScriptingChoice): void {
@@ -60,6 +64,18 @@ export class ScriptingResetDialog extends ScriptingDialogBase {
     return Boolean(ctx.unit?.blocks);
   }
 
+  private buildChoices(): ScriptingChoice[] {
+    const ctx = this.ctx();
+    return ctx ? resetChoicesOf(ctx.config) : [];
+  }
+
+  private buildWarnKey(): LanguageKey {
+    const ctx = this.ctx();
+    return ctx && isSourced(ctx.config)
+      ? 'scripting.dialog.reset.warn'
+      : 'scripting.dialog.reset.warn.plain';
+  }
+
   private buildHasSource(): boolean {
     return (this.ctx()?.source?.list.length ?? 0) > 0;
   }
@@ -69,7 +85,8 @@ export class ScriptingResetDialog extends ScriptingDialogBase {
     if (picked !== null) {
       return picked;
     }
-    return this.hasSource() ? 'default' : 'start';
+    const ctx = this.ctx();
+    return ctx ? defaultChoiceKind(ctx.config, this.hasSource()) : 'start';
   }
 
   private buildHeading(): string {

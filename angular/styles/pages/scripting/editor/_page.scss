@@ -4,8 +4,8 @@
   padding: var(--sp-2xl) var(--sp-lg) var(--sp-4xl);
 }
 .sc-page {
-  max-width: 840px;
-  padding: var(--sp-3xl) var(--sp-2xl) var(--sp-4xl) var(--sp-sm);
+  max-width: calc(840px + var(--sp-2xl));
+  padding: var(--sp-3xl) calc(var(--sp-2xl) * 2) var(--sp-4xl) var(--sp-sm);
 }
 .sc-page .sc-t,
 .sc-page .sc-slug,
@@ -82,7 +82,7 @@
   font-style: italic;
 }
 .sc-page-ab {
-  padding-right: var(--sp-lg);
+  padding-right: calc(var(--sp-lg) + var(--sp-2xl));
 }
 .sc-page-ab .sc-blk.is-narration .sc-t {
   font-style: normal;

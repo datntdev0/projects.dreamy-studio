@@ -1,7 +1,25 @@
 app-scripting-editor-inspector-panel,
 app-scripting-editor-inspector-unit,
+app-scripting-editor-inspector-scenes,
 app-scripting-editor-inspector-cast {
   display: contents;
+}
+
+.sc-scene-r {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.sc-scene-r:hover {
+  background: var(--canvas-soft);
+}
+.sc-scene-r.is-active {
+  background: var(--primary-soft);
+}
+.sc-scene-r .ellip {
+  max-width: none;
 }
 
 .sc-cast-r {

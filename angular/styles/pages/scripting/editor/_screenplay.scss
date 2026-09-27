@@ -1,0 +1,44 @@
+.sc-slug .sc-sel,
+.sc-shot .sc-sel {
+  flex: none;
+}
+.sc-shot .sc-t,
+.sc-sfx .sc-t {
+  flex: 1;
+  min-width: 0;
+}
+.sc-page .sc-blk.is-shot .sc-t {
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--ls-wide);
+  color: var(--ink);
+  text-transform: uppercase;
+}
+.sc-page .sc-blk.is-shot .sc-cell,
+.sc-page .sc-blk.is-sfx .sc-cell {
+  padding-right: 6%;
+}
+.sc-sfx-label {
+  padding: 1px 0;
+  color: var(--secondary-text);
+}
+.sc-page .sc-blk.is-sfx .sc-t {
+  color: var(--body);
+}
+.sc-page .sc-blk.is-narration.is-dialogue .sc-t {
+  font-style: normal;
+}
+.sc-who .sc-ext {
+  letter-spacing: var(--ls-wide);
+  color: var(--mute);
+}
+.sc-page .sc-blk.is-dialogue .sc-line {
+  flex-wrap: nowrap;
+}
+.sc-page .sc-blk.is-dialogue .sc-par {
+  flex: 0 1 170px;
+  min-width: 0;
+}
+.sc-page .sc-blk.is-dialogue .sc-who {
+  flex: none;
+  white-space: nowrap;
+}

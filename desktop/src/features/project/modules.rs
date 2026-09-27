@@ -21,10 +21,13 @@ const FILMSERIES_MODULES: [&str; 6] = [
     "video",
 ];
 
+const STORYBOOK_MODULES: [&str; 3] = ["scripting", "character", "storyboard"];
+
 pub fn template_modules(template: &str) -> &'static [&'static str] {
     match template {
         "audiobook" => &AUDIOBOOK_MODULES,
         "filmseries" => &FILMSERIES_MODULES,
+        "storybook" => &STORYBOOK_MODULES,
         _ => &[],
     }
 }

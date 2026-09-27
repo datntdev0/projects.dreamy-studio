@@ -3,13 +3,18 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { ScriptContext } from '../scripting.models';
 import { ScriptingService } from '../scripting.service';
 import { ScriptingEditorInspectorCast } from './inspector-cast.component';
+import { ScriptingEditorInspectorScenes } from './inspector-scenes.component';
 import { ScriptingEditorInspectorUnit } from './inspector-unit.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-inspector-panel',
   host: { 'data-testid': 'scripting-editor-inspector-panel' },
-  imports: [ScriptingEditorInspectorUnit, ScriptingEditorInspectorCast],
+  imports: [
+    ScriptingEditorInspectorUnit,
+    ScriptingEditorInspectorScenes,
+    ScriptingEditorInspectorCast,
+  ],
   templateUrl: './inspector.panel.html',
 })
 export class ScriptingEditorInspectorPanel {

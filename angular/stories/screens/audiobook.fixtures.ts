@@ -16,7 +16,7 @@ export const AUDIOBOOK_CLOUD_ACCOUNTS: CloudAccount[] = DEFAULT_CLOUD_ACCOUNTS.m
   account.id === 'elevenlabs' ? { ...account, connected: true, status: 'ok' } : account,
 );
 
-export const AUDIOBOOK_PROJECTS = [1, 4, 5];
+export const AUDIOBOOK_PROJECTS = [1, 5];
 
 const WREN = 'E1';
 const MARO = 'E3';
@@ -25,7 +25,6 @@ const TEA_WOMAN_ID = 'E16';
 const NARRATOR = 'narr';
 const FIRST_AT = '2026-11-07T22:05:00Z';
 const SECOND_AT = '2026-11-08T21:30:00Z';
-const THIRD_AT = '2026-11-06T20:12:00Z';
 const SHORTS_AT = '2026-11-04T19:40:00Z';
 const OUTDATED_SPEED_STEP = 0.05;
 const OUTDATED_MARKER = 'Sevrin';
@@ -98,22 +97,14 @@ function harrowmereBook(script: Script): Audiobook {
     [SEVRIN]: { voice: AUDIOBOOK_NARRATOR_VOICE, speed: 0.9 },
   };
   const env = audiobookEnvOf(script, book);
-  const [first, second, third] = script.units;
+  const [first, second] = script.units;
   fillUnit(book, env, first, { at: FIRST_AT });
   fillUnit(book, env, second, {
     skip: (block) => isTeaWoman(block) || block.ref === '2.5',
     outdated: mentionsSevrin,
     at: SECOND_AT,
   });
-  fillUnit(book, env, third, { at: THIRD_AT });
   fillMetas(book, script, { 4: 'done', 5: 'stale', 6: 'done', 7: 'done', 8: 'done', 9: 'done' });
-  return book;
-}
-
-function trialBook(script: Script): Audiobook {
-  const book = emptyBook();
-  book.voices = { [NARRATOR]: { voice: AUDIOBOOK_NARRATOR_VOICE, speed: 1 } };
-  fillMetas(book, script, { 1: 'done', 2: 'done', 3: 'done' });
   return book;
 }
 
@@ -132,7 +123,6 @@ export function seedAudiobooks(
 ): Record<number, Audiobook> {
   return {
     1: harrowmereBook(scripts[1]),
-    4: trialBook(scripts[4]),
     5: shortsBook(scripts[5]),
   };
 }

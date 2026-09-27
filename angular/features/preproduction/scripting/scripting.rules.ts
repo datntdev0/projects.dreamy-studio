@@ -3,8 +3,12 @@ import { BlockType, CastMember, ChapterRange, Script } from '@services/models/sc
 import { ScriptBlock } from '@services/models/scripting.models';
 import { ScriptConfig, ScriptPreset, ScriptUnit } from '@services/models/scripting.models';
 import { countWords, NARRATOR_ID, UnitMeta } from '@services/models/scripting.models';
+import { DEFAULT_SHOT } from '@services/models/scripting.models';
+import { NARRATOR_EXT, THOUGHT_EXT } from '@services/models/scripting.models';
+import { LanguageKey } from '@shared/language/language.models';
 
-import { BlockIds, BlockTypeDef, ScriptMetrics, ScriptPresetDef } from './scripting.models';
+import { BlockIds, BlockTypeDef, ChoiceDef, ScriptMetrics } from './scripting.models';
+import { ScriptPresetDef } from './scripting.models';
 import { ScriptScene, ScriptSource, SourceParagraph } from './scripting.models';
 
 export const SCRIPT_PRESETS: ScriptPresetDef[] = [
@@ -21,6 +25,13 @@ export const SCRIPT_PRESETS: ScriptPresetDef[] = [
     labelKey: 'scripting.preset.film',
     shortKey: 'scripting.preset.film.short',
     blurbKey: 'scripting.preset.film.blurb',
+  },
+  {
+    id: 'storybook',
+    icon: 'image',
+    labelKey: 'scripting.preset.storybook',
+    shortKey: 'scripting.preset.storybook.short',
+    blurbKey: 'scripting.preset.storybook.blurb',
   },
 ];
 
@@ -51,6 +62,8 @@ export const BLOCK_TYPES: Record<BlockType, BlockTypeDef> = Object.fromEntries([
   blockTypeDef('note', 'info', true, false),
   blockTypeDef('scene', 'frames', false, false),
   blockTypeDef('action', 'film', true, false),
+  blockTypeDef('shot', 'eye', true, false),
+  blockTypeDef('sfx', 'music', true, false),
 ]) as Record<BlockType, BlockTypeDef>;
 
 export const NEXT_BLOCK_TYPE: Record<BlockType, BlockType> = {
@@ -61,19 +74,45 @@ export const NEXT_BLOCK_TYPE: Record<BlockType, BlockType> = {
   note: 'action',
   scene: 'action',
   action: 'action',
+  shot: 'action',
+  sfx: 'action',
+};
+
+export const SCREENPLAY_NEXT_BLOCK_TYPE: Record<BlockType, BlockType> = {
+  ...NEXT_BLOCK_TYPE,
+  narration: 'action',
+  dialogue: 'dialogue',
+  scene: 'shot',
 };
 
 export const SPOKEN_TYPES: BlockType[] = ['heading', 'narration', 'dialogue', 'action'];
 
-export const SCENE_TIMES: string[] = [
-  'DAWN',
-  'MORNING',
-  'NOON',
-  'AFTERNOON',
-  'SUNSET',
-  'NIGHT',
-  'CONTINUOUS',
+export const SPEECH_TYPES: BlockType[] = ['narration', 'dialogue'];
+
+function choice(value: string, labelKey: LanguageKey): ChoiceDef {
+  return { value, labelKey };
+}
+
+export const SHOT_SIZES: ChoiceDef[] = [
+  choice(DEFAULT_SHOT, 'scripting.shot.wide'),
+  choice('MEDIUM', 'scripting.shot.medium'),
+  choice('CLOSE-UP', 'scripting.shot.close'),
+  choice('EXTREME CLOSE-UP', 'scripting.shot.detail'),
+  choice('OVER THE SHOULDER', 'scripting.shot.shoulder'),
+  choice('POV', 'scripting.shot.pov'),
+  choice('HIGH ANGLE', 'scripting.shot.high'),
+  choice('LOW ANGLE', 'scripting.shot.low'),
+  choice('INSERT', 'scripting.shot.insert'),
 ];
+
+export const DIALOGUE_EXTS: ChoiceDef[] = [
+  choice('', 'scripting.ext.none'),
+  choice(NARRATOR_EXT, 'scripting.ext.vo'),
+  choice('O.S.', 'scripting.ext.os'),
+  choice(THOUGHT_EXT, 'scripting.ext.think'),
+];
+
+export const SCENE_TIMES: string[] = ['DAWN', 'MORNING', 'NOON', 'AFTERNOON', 'SUNSET', 'NIGHT'];
 
 export const DEFAULT_SCENE_TIME = 'MORNING';
 
@@ -130,6 +169,8 @@ export function makeBlock(
     ms: 0,
     loc: '',
     time: DEFAULT_SCENE_TIME,
+    shot: DEFAULT_SHOT,
+    ext: '',
     ref: null,
     beat: '',
     refs: [],
@@ -185,6 +226,17 @@ export function paragraphNumber(ref: string): number {
 
 export function paragraphChapter(ref: string): number {
   return parseInt(ref.split('.')[0] ?? '', 10);
+}
+
+export function isScreenplay(config: Pick<ScriptConfig, 'types'>): boolean {
+  return config.types.includes('scene');
+}
+
+export function hasSpeaker(config: ScriptConfig, type: BlockType): boolean {
+  if (type === 'dialogue') {
+    return config.speakers;
+  }
+  return type === 'narration' && isScreenplay(config);
 }
 
 export function firstSpeaker(cast: CastMember[]): string {

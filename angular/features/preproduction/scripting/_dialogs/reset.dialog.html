@@ -24,7 +24,7 @@
     [attr.aria-label]="'scripting.dialog.reset.how' | t"
     data-testid="scripting-reset-choices"
   >
-    @for (choice of choices; track choice.kind) {
+    @for (choice of choices(); track choice.kind) {
     <button
       type="button"
       role="radio"
@@ -49,7 +49,7 @@
   </div>
   <div class="sc-ban is-warn fs-md" data-testid="scripting-reset-banner">
     <ds-icon name="alert" />
-    <span>{{ "scripting.dialog.reset.warn" | t: { unit: unitName() } }}</span>
+    <span>{{ warnKey() | t: { unit: unitName() } }}</span>
   </div>
   <ds-button dialogFoot data-testid="sc-reset-cancel-btn" (pressed)="close()">
     {{ "common.cancel" | t }}

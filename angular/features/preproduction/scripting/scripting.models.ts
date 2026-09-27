@@ -23,6 +23,11 @@ export interface ScriptPresetDef {
   blurbKey: LanguageKey;
 }
 
+export interface ChoiceDef {
+  value: string;
+  labelKey: LanguageKey;
+}
+
 export interface BlockIds {
   seq: number;
 }
@@ -62,6 +67,8 @@ export interface BlockPatch {
   paren?: string;
   loc?: string;
   time?: string;
+  shot?: string;
+  ext?: string;
   beat?: string;
   seconds?: number;
 }

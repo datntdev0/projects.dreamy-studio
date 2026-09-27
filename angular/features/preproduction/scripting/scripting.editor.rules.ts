@@ -1,4 +1,5 @@
 import { CastMember, castUsage, Script } from '@services/models/scripting.models';
+import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export interface CastRow {
@@ -31,4 +32,22 @@ export function castRowsOf(cast: CastMember[], script: Script): CastRow[] {
       deleteKey: deleteKeyOf(member, used),
     };
   });
+}
+
+export interface SceneRow {
+  unit: ScriptUnit;
+  block: ScriptBlock;
+  no: number;
+}
+
+export function sceneRowsOf(script: Script): SceneRow[] {
+  const rows: SceneRow[] = [];
+  for (const unit of script.units) {
+    for (const block of unit.blocks ?? []) {
+      if (block.type === 'scene') {
+        rows.push({ unit, block, no: rows.length + 1 });
+      }
+    }
+  }
+  return rows;
 }

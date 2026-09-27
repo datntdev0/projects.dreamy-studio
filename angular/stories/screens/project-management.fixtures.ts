@@ -124,20 +124,6 @@ const SEEDS: ProjectSeed[] = [
     openedAt: stamp(6, '17:25'),
   },
   {
-    id: 4,
-    name: 'Late Wind — Audiobook trial',
-    slug: 'late-wind-audiobook-trial',
-    template: 'audiobook',
-    description: 'A voice trial for the draft in progress.',
-    novelId: 3,
-    srcKind: 'original',
-    srcLang: 'VI',
-    archived: false,
-    createdAt: stamp(3, '08:20'),
-    updatedAt: stamp(5, '20:40'),
-    openedAt: stamp(5, '20:41'),
-  },
-  {
     id: 5,
     name: 'Harrowmere — Shorts',
     slug: 'harrowmere-shorts',
@@ -165,11 +151,25 @@ const SEEDS: ProjectSeed[] = [
     updatedAt: stamp(2, '10:00'),
     openedAt: stamp(2, '10:00'),
   },
+  {
+    id: 7,
+    name: 'Mây Bông’s Sky',
+    slug: 'may-bong-sky',
+    template: 'storybook',
+    description: 'A little cloud learns to share the sky, told in six illustrated scenes.',
+    novelId: null,
+    srcKind: null,
+    srcLang: null,
+    archived: false,
+    createdAt: stamp(8, '10:15'),
+    updatedAt: stamp(10, '14:30'),
+    openedAt: stamp(10, '14:32'),
+  },
 ];
 
 const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
   1: [
-    ['scripting', 'done', 12, 12, '12/12 chapters'],
+    ['scripting', 'doing', 11, 12, '11/12 chapters'],
     ['character', 'done', 4, 4, '4 characters'],
     ['world', 'idle', 0, 0, ''],
     ['storyboard', 'doing', 5, 12, '5/12 chapters'],
@@ -183,10 +183,6 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
     ['character', 'doing', 1, 3, '1/3 characters'],
     ['storyboard', 'doing', 2, 12, '2/12 chapters'],
   ],
-  4: [
-    ['scripting', 'done', 5, 5, '5/5 chapters'],
-    ['audiobook', 'doing', 3, 5, '3/5 chapters'],
-  ],
   5: [
     ['scripting', 'done', 3, 3, '3/3 chapters'],
     ['storyboard', 'done', 3, 3, '3/3 chapters'],
@@ -197,6 +193,11 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
   6: [
     ['scripting', 'done', 2, 2, '2/2 chapters'],
     ['character', 'doing', 2, 5, '2/5 characters'],
+  ],
+  7: [
+    ['scripting', 'doing', 4, 6, '4/6 scenes'],
+    ['character', 'done', 3, 3, '3 characters'],
+    ['storyboard', 'doing', 2, 6, '2/6 scenes'],
   ],
 };
 

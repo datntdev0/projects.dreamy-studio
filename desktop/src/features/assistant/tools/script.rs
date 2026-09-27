@@ -37,7 +37,7 @@ pub(super) fn definitions() -> Vec<Value> {
     vec![
         json!({
             "name": "read_script",
-            "description": format!("Without `unitId`, read the script of one project: its configuration `cfg` (the block `types` allowed, the unit kind), the cast (the speaker ids a dialogue block can name in `who`) and the outline of the units; each outline row pairs a chapter of the linked novel with its unit (`unit` is null when none is written yet). With `unitId`, read the blocks of that unit (id, type, text, who, paren, ms, loc, time, ref, beat, refs, chars); positions `p` are 1-based. {NEXT_NOTE} `withSource` adds to every block the source paragraphs its `ref` and `refs` (chapter.paragraph) point to."),
+            "description": format!("Without `unitId`, read the script of one project: its configuration `cfg` (the block `types` allowed, the unit kind), the cast (the speaker ids a dialogue block can name in `who`) and the outline of the units; each outline row pairs a chapter of the linked novel with its unit (`unit` is null when none is written yet). With `unitId`, read the blocks of that unit (id, type, text, who, paren, ms, loc, time, ref, beat, refs, chars, shot, ext); positions `p` are 1-based. {NEXT_NOTE} `withSource` adds to every block the source paragraphs its `ref` and `refs` (chapter.paragraph) point to."),
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -327,6 +327,8 @@ fn block_json(position: usize, block: &ScriptBlock, texts: Option<&SourceTexts>)
         "beat": block.beat,
         "refs": block.refs,
         "chars": block.chars,
+        "shot": block.shot,
+        "ext": block.ext,
     });
     if let Some(texts) = texts {
         value["source"] = Value::Array(source_json(block, texts));

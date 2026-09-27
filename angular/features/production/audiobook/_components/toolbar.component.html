@@ -1,0 +1,47 @@
+<div class="nv-bar" data-testid="audiobook-bar">
+  <div class="nv-bar-l" data-testid="audiobook-bar-left">
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [attr.aria-label]="'project.module.back' | t: { name: project()?.name ?? '' }"
+      [attr.data-tip]="'project.module.back' | t: { name: project()?.name ?? '' }"
+      data-testid="ab-back-btn"
+      (click)="back()"
+    >
+      <ds-icon name="arrow-left" />
+    </button>
+    <span class="nv-ttl" data-testid="audiobook-title">
+      <ds-icon name="mic" />
+      <span class="text-ink">{{ moduleLabel | t }}</span>
+    </span>
+    <div class="seg" role="group" data-testid="ab-views">
+      @for (view of views; track view.mode) {
+        <button
+          type="button"
+          [class.is-active]="ctx().view.mode === view.mode"
+          [attr.aria-pressed]="ctx().view.mode === view.mode"
+          [attr.data-testid]="'ab-views-' + view.mode"
+          (click)="setMode(view.mode)"
+        >
+          <ds-icon [name]="view.icon" [size]="14" />
+          {{ view.labelKey | t }}
+        </button>
+      }
+    </div>
+  </div>
+  <span class="spacer"></span>
+  <div class="nv-bar-r" data-testid="audiobook-bar-right">
+    @if (canGenerate()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="ctx().generating"
+        data-testid="ab-generate-btn"
+        (click)="generateAll()"
+      >
+        <ds-icon name="spark" />
+        {{ 'audiobook.editor.bar.generateAll' | t }}
+      </button>
+    }
+  </div>
+</div>

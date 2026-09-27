@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
-import { bookAudioStats, formatSeconds } from '@features/audiobook/audiobook.rules';
-import { AudiobookService } from '@features/audiobook/audiobook.service';
 import { TabsService } from '@layout/tabs.service';
+import { AudiobookContextService } from '@services/audiobook-context.service';
 import { NovelSummary } from '@services/models/novel.models';
 import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
@@ -12,6 +11,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { durationText } from '@shared/utils/format';
 
 import { ProjectLabels } from '../project.labels';
 import { ProjectModule, ProjectModuleRow, ProjectModuleStage } from '../project.models';
@@ -48,7 +48,7 @@ const UNMEASURED = '--';
 export class ProjectOverviewDashboard {
   private readonly projects = inject(ProjectService);
   private readonly novels = inject(NovelContextService);
-  private readonly audiobooks = inject(AudiobookService);
+  private readonly audiobooks = inject(AudiobookContextService);
   private readonly tabs = inject(TabsService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -149,17 +149,16 @@ export class ProjectOverviewDashboard {
   }
 
   private audioMetric(): ProjectOverviewMetric {
-    const book = this.audiobooks.bookOf(this.project().id);
-    if (!book) {
+    const stats = this.audiobooks.statsOf(this.project().id);
+    if (!stats) {
       return this.unmeasured('audio', 'common.audio', 'project.overview.audioPending');
     }
-    const stats = bookAudioStats(book);
     return {
       id: 'audio',
       labelKey: 'common.audio',
       value: String(stats.clips),
       note: this.languageService.translate('project.overview.audioNote', {
-        duration: formatSeconds(stats.seconds),
+        duration: durationText(Math.round(stats.seconds) * 1000),
       }),
     };
   }

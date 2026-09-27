@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, HostListener, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { AudiobookGenerateDialog } from '@features/audiobook/components/generate.dialog';
 import { CanvasPreviewDialog } from '@features/canvas/components/preview.dialog';
 import { CharacterGenerateDialog } from '@features/character/components/generate.dialog';
 import { CharacterImportDialog } from '@features/character/components/import.dialog';
@@ -15,6 +14,7 @@ import { LibraryUploadDialog } from '@features/library/_dialogs/upload.dialog';
 import { LibraryVideoPreviewDialog } from '@features/library/_dialogs/video-preview.dialog';
 import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
 import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
+import { AudiobookGenerateDialog } from '@features/production/audiobook/_dialogs/generate.dialog';
 import { ProjectCreateDialog } from '@features/project/_dialogs/create.dialog';
 import { ScriptingDefaultDialog } from '@features/scripting/components/default.dialog';
 import { ScriptingResetDialog } from '@features/scripting/components/reset.dialog';

@@ -1,6 +1,5 @@
 import { EnvironmentProviders, inject, Injectable, provideAppInitializer } from '@angular/core';
 import { Signal } from '@angular/core';
-import { AudiobookService } from '@features/audiobook/audiobook.service';
 import { CanvasService } from '@features/canvas/canvas.service';
 import { LibraryImageService } from '@features/library/library.images.service';
 import { LibraryPromptService } from '@features/library/library.prompts.service';
@@ -10,6 +9,7 @@ import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
+import { AudiobookContextService } from '@services/audiobook-context.service';
 import { NovelContextService } from '@services/novel-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 
@@ -30,7 +30,7 @@ export class TabsRefreshService {
   private readonly knowledge = inject(NovelContextService).knowledge;
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingService);
-  private readonly audiobook = inject(AudiobookService);
+  private readonly audiobook = inject(AudiobookContextService);
   private readonly canvas = inject(CanvasService);
   private readonly library = inject(LibraryService);
   private readonly images = inject(LibraryImageService);

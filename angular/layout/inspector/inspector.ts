@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { AssistantChatInspectorPanel } from '@features/assistant/chat/inspector.panel';
-import { AudiobookInspector } from '@features/audiobook/components/inspector.component';
 import { CanvasInspector } from '@features/canvas/components/inspector.component';
 import { CharacterInspector } from '@features/character/components/inspector.component';
 import { LibraryImagesInspectorPanel } from '@features/library/images/inspector.panel';
@@ -26,9 +25,12 @@ import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
+import { AudiobookProductionInspectorPanel } from '@features/production/audiobook/production/inspector.panel';
+import { AudiobookVoicesInspectorPanel } from '@features/production/audiobook/voices/inspector.panel';
 import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
 import { ScriptingInspector } from '@features/scripting/components/inspector.component';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
+import { AudiobookContextService } from '@services/audiobook-context.service';
 import { NovelContextService } from '@services/novel-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -53,7 +55,8 @@ import { TabsService } from '../tabs.service';
     CharacterInspector,
     ScriptingInspector,
     StoryboardInspector,
-    AudiobookInspector,
+    AudiobookProductionInspectorPanel,
+    AudiobookVoicesInspectorPanel,
     CanvasInspector,
     LibraryManagementInspectorPanel,
     LibraryManagementCollectionPanel,
@@ -80,4 +83,5 @@ export class Inspector {
   readonly prompts = inject(LibraryPromptService);
   readonly voices = inject(LibraryVoiceService);
   readonly reader = inject(NovelChaptersService);
+  readonly audiobooks = inject(AudiobookContextService);
 }

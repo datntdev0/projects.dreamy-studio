@@ -1,0 +1,17 @@
+@if (ctx(); as c) {
+<div class="nv" data-testid="ab-root">
+  <app-audiobook-toolbar [ctx]="c" />
+  <div class="nv-body" data-testid="audiobook-body">
+    <app-audiobook-production-rail [ctx]="c" />
+    <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="ab-main">
+      <app-audiobook-production-banners [ctx]="c" />
+      <div class="flex-1 overflow-auto min-h-0" data-testid="ab-scroll">
+        <div class="ab-list mx-auto pt-sm px-lg pb-3xl" data-testid="ab-list">
+          <app-audiobook-production-list [ctx]="c" />
+        </div>
+      </div>
+      <app-audiobook-production-player />
+    </div>
+  </div>
+</div>
+}

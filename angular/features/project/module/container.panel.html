@@ -4,9 +4,11 @@
 <app-scripting [projectId]="projectId()" />
 } @else if (moduleId() === 'storyboard') {
 <app-storyboard [projectId]="projectId()" />
-} @else if (moduleId() === 'audiobook') {
-<app-audiobook [projectId]="projectId()" />
-} @else if (moduleId() === 'canvas') {
+} @else if (moduleId() === 'audiobook') { @if (audiobooks.viewOf(projectId()).mode === 'voices') {
+<app-audiobook-voices-panel [projectId]="projectId()" />
+} @else {
+<app-audiobook-production-panel [projectId]="projectId()" />
+} } @else if (moduleId() === 'canvas') {
 <app-canvas [projectId]="projectId()" />
 } @else {
 <app-project-module-frame [projectId]="projectId()" [moduleId]="moduleId()">

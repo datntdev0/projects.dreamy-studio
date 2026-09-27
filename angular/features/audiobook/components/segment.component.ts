@@ -5,7 +5,6 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { BLOCK_TYPES } from '../../scripting/scripting.rules';
-import { AudiobookDialogsService } from '../audiobook.dialogs.service';
 import { SegmentRow, StaleReason } from '../audiobook.models';
 import { AudiobookPlayerService } from '../audiobook.player.service';
 import { AudiobookService } from '../audiobook.service';
@@ -30,7 +29,6 @@ export class AudiobookSegment {
   protected readonly labels = inject(AudiobookLabels);
   protected readonly player = inject(AudiobookPlayerService);
   private readonly audiobook = inject(AudiobookService);
-  private readonly dialogs = inject(AudiobookDialogsService);
   private readonly navigation = inject(AudiobookNavigation);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
@@ -43,7 +41,6 @@ export class AudiobookSegment {
   readonly playing = computed(this.buildPlaying.bind(this));
   readonly progress = computed(this.buildProgress.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
-  readonly flagNote = computed(this.buildFlagNote.bind(this));
   readonly reasons = computed(this.buildReasons.bind(this));
   readonly actions = computed(this.buildActions.bind(this));
 
@@ -54,15 +51,10 @@ export class AudiobookSegment {
   run(kind: SegmentActionKind): void {
     const blockId = this.row().block.id;
     const projectId = this.projectId();
-    switch (kind) {
-      case 'regen':
-        this.regenerate(projectId, blockId);
-        break;
-      case 'flag':
-        this.toggleFlag(projectId, blockId);
-        break;
-      default:
-        this.navigation.editBlock(projectId, blockId);
+    if (kind === 'regen') {
+      this.regenerate(projectId, blockId);
+    } else {
+      this.navigation.editBlock(projectId, blockId);
     }
   }
 
@@ -72,14 +64,6 @@ export class AudiobookSegment {
       if (first) {
         this.toasts.show(this.audiobook.messageText(first.message), 'warning');
       }
-    }
-  }
-
-  private toggleFlag(projectId: number, blockId: string): void {
-    if (this.row().record?.flag) {
-      this.audiobook.clearFlag(projectId, blockId);
-    } else {
-      this.dialogs.openFlag(projectId, blockId);
     }
   }
 
@@ -102,10 +86,6 @@ export class AudiobookSegment {
   private buildDuration(): string {
     const record = this.row().record;
     return record ? this.labels.duration(record.dur) : NO_DURATION;
-  }
-
-  private buildFlagNote(): string {
-    return this.row().record?.flag ?? '';
   }
 
   private buildReasons(): ReasonView[] {

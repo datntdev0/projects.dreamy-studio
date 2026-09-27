@@ -9,7 +9,6 @@ use crate::features::scripting::progress::AUDIOBOOK_MODULE;
 use crate::features::scripting::progress::unit_slots;
 
 pub const NARRATOR_ID: &str = "narr";
-pub const PAUSE_TYPE: &str = "pause";
 pub const DIALOGUE_TYPE: &str = "dialogue";
 const VOICED_TYPES: [&str; 3] = ["heading", "narration", DIALOGUE_TYPE];
 
@@ -18,7 +17,6 @@ pub enum SegmentState {
     None,
     Done,
     Stale,
-    Flag,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,7 +76,6 @@ pub fn is_current(book: &Audiobook, block: &ScriptBlock, record: &AudioRecord) -
 pub fn segment_state(book: &Audiobook, unit_id: &str, block: &ScriptBlock) -> SegmentState {
     match record_of(book, unit_id, &block.id) {
         None => SegmentState::None,
-        Some(record) if !record.flag.is_empty() => SegmentState::Flag,
         Some(record) if is_current(book, block, record) => SegmentState::Done,
         Some(_) => SegmentState::Stale,
     }
@@ -98,7 +95,7 @@ pub fn unit_stat(book: &Audiobook, unit: &ScriptUnit) -> UnitStat {
         match segment_state(book, &unit.id, block) {
             SegmentState::None => stat.none += 1,
             SegmentState::Done => stat.done += 1,
-            SegmentState::Stale | SegmentState::Flag => stat.stale += 1,
+            SegmentState::Stale => stat.stale += 1,
         }
         stat.dur += record_of(book, &unit.id, &block.id).map_or(0.0, |record| record.dur);
     }

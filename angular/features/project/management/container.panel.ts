@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { Datatable, DatatableAction, DatatableCell, DatatableColumn } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
+import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
 import { ProjectThumb } from '../_components/thumb.component';
@@ -17,7 +19,7 @@ import { ProjectService } from '../project.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-management-panel',
-  imports: [Icon, CoreModule, ProjectThumb],
+  imports: [Datatable, DatatableCell, Icon, CoreModule, ProjectThumb],
   templateUrl: './container.panel.html',
   host: { 'data-testid': 'project-management-panel' },
 })
@@ -27,6 +29,38 @@ export class ProjectManagementPanel {
   readonly labels = inject(ProjectLabels);
   readonly dialogs = inject(ProjectDialogsService);
   private readonly confirms = inject(ProjectConfirmService);
+  private readonly languageService = inject(LanguageService);
+
+  readonly tableRowClass = (row: object): Record<string, boolean> => ({
+    'is-selected': this.isSelected(this.projectOf(row).id),
+    'is-muted': this.projectOf(row).archived,
+  });
+
+  readonly tableActions = (row: object): DatatableAction[] => [
+    {
+      key: 'archive',
+      label: this.languageService.translate(
+        this.projectOf(row).archived ? 'project.action.unarchive' : 'project.action.archive',
+      ),
+      icon: 'archive',
+      handler: this.archiveRow.bind(this),
+    },
+    {
+      key: 'delete',
+      label: this.languageService.translate('common.delete'),
+      icon: 'trash',
+      danger: true,
+      handler: this.removeRow.bind(this),
+    },
+  ];
+
+  get tableColumns(): DatatableColumn[] {
+    return [
+      { key: 'name', label: this.languageService.translate('common.project'), ellipsis: true },
+      { key: 'type', label: this.languageService.translate('common.type'), width: '160px' },
+      { key: 'updated', label: this.languageService.translate('common.updated'), width: '128px' },
+    ];
+  }
 
   constructor() {
     void this.projects.ensureLoaded();
@@ -78,6 +112,18 @@ export class ProjectManagementPanel {
       event.preventDefault();
       this.select(project, event);
     }
+  }
+
+  projectOf(row: object): ProjectSummary {
+    return row as ProjectSummary;
+  }
+
+  archiveRow(row: object): void {
+    void this.confirms.toggleArchived(this.projectOf(row));
+  }
+
+  removeRow(row: object): void {
+    this.confirms.deleteProjects([this.projectOf(row).id]);
   }
 
   openCreate(): void {

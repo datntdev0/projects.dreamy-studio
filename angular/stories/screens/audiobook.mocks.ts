@@ -1,5 +1,5 @@
 import { Audiobook, AudiobookConfig, AudioRecord } from '@features/audiobook/audiobook.models';
-import { ExportReply, MixField, MixSettings } from '@features/audiobook/audiobook.models';
+import { MixField, MixSettings } from '@features/audiobook/audiobook.models';
 import { SegmentRequest, UnitAudio } from '@features/audiobook/audiobook.models';
 import { audiobookProgress, clampMix, DEFAULT_MIX } from '@features/audiobook/audiobook.rules';
 import { emptyUnitAudio, estimateDuration, MIX_LIMITS } from '@features/audiobook/audiobook.rules';
@@ -90,19 +90,6 @@ function saveMix(state: AudiobookState, args: Record<string, unknown>): MixSetti
   return clone(book.mix);
 }
 
-function setFlag(state: AudiobookState, args: Record<string, unknown>): AudioRecord {
-  const book = bookOf(state, args);
-  const unit = unitOf(book, String(args['unitId']));
-  const blockId = String(args['blockId']);
-  const record = unit.audio[blockId];
-  if (!record) {
-    throw { code: 'not_found', detail: 'The segment has no audio yet.' };
-  }
-  const next = { ...record, flag: String(args['flag']) };
-  book.units[String(args['unitId'])] = { ...unit, audio: { ...unit.audio, [blockId]: next } };
-  return clone(next);
-}
-
 function recordOf(request: SegmentRequest): AudioRecord {
   return {
     text: request.text,
@@ -112,7 +99,6 @@ function recordOf(request: SegmentRequest): AudioRecord {
     paren: request.paren,
     dur: estimateDuration(request.text, request.speed),
     at: stampNow(),
-    flag: '',
   };
 }
 
@@ -149,12 +135,6 @@ function segmentAudio(state: AudiobookState, args: Record<string, unknown>): Arr
     throw { code: 'not_found', detail: 'The segment has no audio yet.' };
   }
   return silenceWav(record.dur);
-}
-
-function exportUnit(state: AudiobookState, args: Record<string, unknown>): ExportReply {
-  bookOf(state, args);
-  const base = `exports/${numberArg(args, 'projectId')}/${(args['unitIds'] as string[]).join('-')}`;
-  return { wav: `${base}.wav`, srt: `${base}.srt` };
 }
 
 function previewVoice(args: Record<string, unknown>): ArrayBuffer {
@@ -346,11 +326,9 @@ export function audiobookHandlers(
     audiobook_unit_get: (args) => getUnit(state, args),
     audiobook_config_save: (args) => saveConfig(state, args),
     audiobook_mix_save: (args) => saveMix(state, args),
-    audiobook_flag_set: (args) => setFlag(state, args),
     audiobook_segment_generate: (args) => generateSegment(state, scripting, args),
     audiobook_segment_audio: (args) => segmentAudio(state, args),
     audiobook_voice_preview: previewVoice,
-    audiobook_export: (args) => exportUnit(state, args),
     pipeline_start: (args) =>
       args['kind'] === AUDIO_KIND
         ? startAudio(state, scripting, args)

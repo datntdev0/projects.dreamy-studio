@@ -33,16 +33,8 @@ export abstract class ScriptingDialogBase {
     return ctx.unit !== null;
   }
 
-  protected unitWord(kind: ScriptUnitKind, plural = false): string {
-    const key = plural ? `scripting.dialog.plural.${kind}` : `scripting.unit.${kind}`;
-    return this.languageService.translate(key as LanguageKey);
-  }
-
-  protected countOf(kind: ScriptUnitKind, count: number): string {
-    return this.languageService.translate('scripting.dialog.count', {
-      count,
-      noun: this.unitWord(kind, count !== 1),
-    });
+  protected unitWord(kind: ScriptUnitKind): string {
+    return this.languageService.translate(`scripting.unit.${kind}` as LanguageKey);
   }
 
   private buildProjectId(): number | null {

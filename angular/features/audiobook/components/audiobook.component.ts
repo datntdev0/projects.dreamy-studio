@@ -24,7 +24,6 @@ import { AudiobookBanners } from './banners.component';
 import { AudiobookList } from './list.component';
 import { AudiobookPlayer } from './player.component';
 import { AudiobookRail } from './rail.component';
-import { AudiobookSubbar } from './subbar.component';
 import { AudiobookVoices } from './voices.component';
 
 interface ViewOption {
@@ -45,7 +44,6 @@ const VIEWS: ViewOption[] = [
     Icon,
     CoreModule,
     AudiobookRail,
-    AudiobookSubbar,
     AudiobookBanners,
     AudiobookList,
     AudiobookPlayer,

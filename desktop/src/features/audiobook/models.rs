@@ -42,7 +42,6 @@ pub struct AudioRecord {
     pub paren: String,
     pub dur: f64,
     pub at: String,
-    pub flag: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub source: String,
 }
@@ -148,11 +147,4 @@ pub struct SegmentRequest {
 
 fn default_speed() -> f64 {
     SPEED_DEFAULT
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ExportReply {
-    pub wav: String,
-    pub srt: String,
 }

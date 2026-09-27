@@ -60,12 +60,8 @@ export class ProjectManagementInspector {
     this.tabs.openProject(opened.id, opened.name, this.labels.iconOf(opened.template));
   }
 
-  async archive(project: ProjectSummary): Promise<void> {
-    try {
-      await this.projects.setArchived([project.id], !project.archived);
-    } catch (cause) {
-      this.fail(cause);
-    }
+  archive(project: ProjectSummary): Promise<void> {
+    return this.confirms.toggleArchived(project);
   }
 
   remove(project: ProjectSummary): void {

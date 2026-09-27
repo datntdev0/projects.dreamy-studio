@@ -1,12 +1,10 @@
 use crate::features::audiobook::audio::Clip;
 use crate::features::audiobook::audio::render_clip;
 use crate::features::audiobook::audio::require_speed;
-use crate::features::audiobook::export::export_units;
 use crate::features::audiobook::files::AudiobookFiles;
 use crate::features::audiobook::models::AudioRecord;
 use crate::features::audiobook::models::Audiobook;
 use crate::features::audiobook::models::AudiobookConfig;
-use crate::features::audiobook::models::ExportReply;
 use crate::features::audiobook::models::MixSettings;
 use crate::features::audiobook::models::SegmentRequest;
 use crate::features::audiobook::models::UnitAudio;
@@ -16,8 +14,6 @@ use crate::features::novel::files::write_atomic;
 use crate::features::project::models::ProjectError;
 use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectWorkspace;
-use crate::features::scripting::chapters::project_chapters;
-use crate::features::scripting::files::require_safe_id;
 use crate::features::workspace::repository::format_timestamp;
 use crate::shared::files::read_if_exists;
 use crate::shared::files::remove_if_exists;
@@ -61,27 +57,6 @@ impl AudiobookWorkspace {
         self.with_files(project_id, |files| {
             files.update_config(|stored| stored.mix = mix)?;
             Ok(mix)
-        })
-    }
-
-    pub fn flag_set(
-        &self,
-        project_id: i64,
-        unit_id: &str,
-        block_id: &str,
-        flag: &str,
-    ) -> ProjectResult<AudioRecord> {
-        require_safe_id("block", block_id)?;
-        self.with_files(project_id, |files| {
-            let mut unit = files.read_unit(unit_id)?;
-            let record = unit
-                .audio
-                .get_mut(block_id)
-                .ok_or_else(|| missing_record(block_id))?;
-            record.flag = flag.trim().to_string();
-            let updated = record.clone();
-            files.write_unit(unit_id, &unit)?;
-            Ok(updated)
         })
     }
 
@@ -145,7 +120,6 @@ impl AudiobookWorkspace {
             paren: request.paren.clone(),
             dur,
             at: format_timestamp(Utc::now()),
-            flag: String::new(),
             source: speech.source.unwrap_or_default(),
         };
         self.with_files(project_id, |files| {
@@ -173,18 +147,6 @@ impl AudiobookWorkspace {
         let speech = voice.speak(voice_id, &text, mix.sentence_pause_ms())?;
         let (clip, _) = render_clip(&speech.wav, speed, &scratch)?;
         clip.read()
-    }
-
-    pub fn export(&self, project_id: i64, unit_ids: &[String]) -> ProjectResult<ExportReply> {
-        let root = self.projects.dir().to_path_buf();
-        let (wav, srt) = self.projects.with_project(project_id, |summary, dir| {
-            let chapters = project_chapters(&root, summary)?;
-            export_units(dir, &summary.name, &chapters, unit_ids)
-        })?;
-        Ok(ExportReply {
-            wav: wav.to_string_lossy().into_owned(),
-            srt: srt.to_string_lossy().into_owned(),
-        })
     }
 
     fn with_files<T>(

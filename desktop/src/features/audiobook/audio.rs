@@ -1,5 +1,4 @@
 use crate::features::library::sounds;
-use crate::features::library::sounds::DecodedSound;
 use crate::features::library::sounds::SoundFormat;
 use crate::features::project::models::ProjectError;
 use crate::features::project::models::ProjectErrorCode;
@@ -68,15 +67,6 @@ pub fn tempo_options(speed: f64) -> Vec<String> {
     vec!["-filter:a".to_string(), format!("atempo={speed}")]
 }
 
-pub fn format_options(sample_rate: u32, channels: u32) -> Vec<String> {
-    vec![
-        "-ar".to_string(),
-        sample_rate.to_string(),
-        "-ac".to_string(),
-        channels.to_string(),
-    ]
-}
-
 pub fn render_clip(bytes: &[u8], speed: f64, scratch: &Path) -> ProjectResult<(Clip, f64)> {
     fs::create_dir_all(scratch)?;
     let raw = Clip::scratch(scratch);
@@ -106,69 +96,6 @@ pub fn duration_of(path: &Path) -> ProjectResult<f64> {
                 format!("generated audio is unreadable: {}", error.detail),
             )
         })
-}
-
-pub fn decode_wav(path: &Path) -> ProjectResult<DecodedSound> {
-    sounds::decode(path, SoundFormat::Wav).map_err(|error| {
-        ProjectError::new(
-            ProjectErrorCode::Io,
-            format!("cannot read {}: {}", path.display(), error.detail),
-        )
-    })
-}
-
-pub fn decode_all(paths: &[PathBuf], scratch: &Path) -> ProjectResult<Vec<DecodedSound>> {
-    let mut sounds = Vec::with_capacity(paths.len());
-    for path in paths {
-        sounds.push(decode_wav(path)?);
-    }
-    let Some(first) = sounds.first() else {
-        return Ok(sounds);
-    };
-    let layout = (first.sample_rate, first.channels);
-    if sounds
-        .iter()
-        .all(|sound| (sound.sample_rate, sound.channels) == layout)
-    {
-        return Ok(sounds);
-    }
-    normalize_all(paths, &sounds, layout, scratch)
-}
-
-fn normalize_all(
-    paths: &[PathBuf],
-    sounds: &[DecodedSound],
-    (sample_rate, channels): (u32, u32),
-    scratch: &Path,
-) -> ProjectResult<Vec<DecodedSound>> {
-    fs::create_dir_all(scratch)?;
-    let options = format_options(sample_rate, channels);
-    let mut normalized = Vec::with_capacity(sounds.len());
-    for (path, sound) in paths.iter().zip(sounds) {
-        if (sound.sample_rate, sound.channels) == (sample_rate, channels) {
-            normalized.push(sound.clone());
-            continue;
-        }
-        let converted = convert(path, scratch, &options)?;
-        normalized.push(decode_wav(converted.path())?);
-    }
-    Ok(normalized)
-}
-
-pub fn place(buffer: &mut Vec<f32>, sound: &DecodedSound, start_frame: usize) {
-    let channels = sound.channels.max(1) as usize;
-    let offset = start_frame * channels;
-    let end = offset + sound.samples.len();
-    if buffer.len() < end {
-        buffer.resize(end, 0.0);
-    }
-    for (slot, sample) in buffer[offset..end].iter_mut().zip(&sound.samples) {
-        *slot += *sample;
-    }
-}
-
-pub fn gain_of(decibels: f64) -> f32 {
-    10_f64.powf(decibels / 20.0) as f32
 }
 
 pub fn encode_wav(samples: &[f32], sample_rate: u32, channels: u32, gain: f32) -> Vec<u8> {

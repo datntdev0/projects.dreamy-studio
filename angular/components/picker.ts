@@ -16,6 +16,8 @@ export type PickerOption = {
 
 export type PickerAlign = 'start' | 'end';
 
+export type PickerVariant = 'select' | 'primary';
+
 const PICKER_GAP = 4;
 
 let pickerId = 0;
@@ -51,6 +53,8 @@ export class Picker {
   readonly options = input<PickerOption[]>([]);
   readonly value = input('');
   readonly align = input<PickerAlign>('start');
+  readonly variant = input<PickerVariant>('select');
+  readonly icon = input('');
   readonly placeholder = input('');
   readonly disabled = input(false);
   readonly searchable = input(false);

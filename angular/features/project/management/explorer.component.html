@@ -64,75 +64,51 @@
   </div>
 </section>
 <section class="ex-sec" data-testid="project-explorer-filters">
-  <header
-    class="ex-sec-head flex items-center gap-xs py-0 px-sm h-24 cursor-pointer text-caps-sm text-muted"
-    tabindex="0"
-    data-testid="project-explorer-filters-head"
-    (click)="toggleFilters()"
-    (keydown.enter)="toggleFilters()"
-  >
-    <ds-icon [name]="filtersOpen() ? 'chev-d' : 'chev-r'" [size]="14" />
-    <span>{{ 'project.explorer.filters.title' | t }}</span>
-  </header>
-  @if (filtersOpen()) {
-    <div class="px-xs pb-sm min-w-0" role="tree" data-testid="project-explorer-filters-body">
-      <div class="nf-label">{{ 'common.type' | t }}</div>
-      <div class="nf-sel" data-testid="project-explorer-templates">
-        <select
-          class="select"
-          [value]="selectedTemplate()"
-          [attr.aria-label]="'common.type' | t"
-          data-testid="project-explorer-template-select"
-          (change)="setTemplateFilter($event)"
+  <div class="px-xs pb-sm min-w-0" role="tree" data-testid="project-explorer-filters-body">
+    <div class="nf-label">{{ 'common.type' | t }}</div>
+    <div class="nf-sel" data-testid="project-explorer-templates">
+      <ds-picker
+        class="is-block"
+        [label]="'common.type' | t"
+        [options]="templateOptions()"
+        [value]="selectedTemplate()"
+        data-testid="project-explorer-template-select"
+        (valueChange)="setTemplateFilter($event)"
+      />
+    </div>
+    <div class="nf-label">{{ 'common.status' | t }}</div>
+    <div class="nf-pills" data-testid="project-explorer-statuses">
+      @for (entry of projects.statusCounts(); track entry.status) {
+        <button
+          type="button"
+          class="nf-pill"
+          [class.is-on]="isStatusOn(entry.status)"
+          [attr.aria-pressed]="isStatusOn(entry.status)"
+          [attr.title]="
+            'project.explorer.filters.pill'
+              | t: { value: (statusKey(entry.status) | t), count: entry.count }
+          "
+          data-testid="project-explorer-status"
+          (click)="projects.toggleStatusFilter(entry.status)"
         >
-          <option value="" data-testid="project-explorer-template-all">
-            {{ 'project.explorer.filters.allTemplates' | t }} ({{ projects.totals().projects }})
-          </option>
-          @for (entry of projects.templateCounts(); track entry.template) {
-            <option
-              [value]="entry.template"
-              [attr.data-template]="entry.template"
-              data-testid="project-explorer-template"
-            >
-              {{ labels.templateKey(entry.template) | t }} ({{ entry.count }})
-            </option>
-          }
-        </select>
-      </div>
-      <div class="nf-label">{{ 'common.status' | t }}</div>
-      <div class="nf-pills" data-testid="project-explorer-statuses">
-        @for (entry of projects.statusCounts(); track entry.status) {
-          <button
-            type="button"
-            class="nf-pill"
-            [class.is-on]="isStatusOn(entry.status)"
-            [attr.aria-pressed]="isStatusOn(entry.status)"
-            [attr.title]="
-              'project.explorer.filters.pill'
-                | t: { value: (statusKey(entry.status) | t), count: entry.count }
-            "
-            data-testid="project-explorer-status"
-            (click)="projects.toggleStatusFilter(entry.status)"
-          >
-            <span class="nf-t">{{ statusKey(entry.status) | t }}</span>
-            <span class="nf-n text-uppercase ls-wide">{{ entry.count }}</span>
-          </button>
-        }
-      </div>
-      @if (projects.filterActive()) {
-        <div
-          class="tree-row nf-clear flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap"
-          tabindex="0"
-          data-testid="project-explorer-clear"
-          (click)="projects.clearFilters()"
-          (keydown.enter)="projects.clearFilters()"
-        >
-          <ds-icon name="x" />
-          <span class="tree-label flex-1 overflow-hidden min-w-0">
-            {{ 'common.clearFilters' | t }}
-          </span>
-        </div>
+          <span class="nf-t">{{ statusKey(entry.status) | t }}</span>
+          <span class="nf-n text-uppercase ls-wide">{{ entry.count }}</span>
+        </button>
       }
     </div>
-  }
+    @if (projects.filterActive()) {
+      <div
+        class="tree-row nf-clear flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap"
+        tabindex="0"
+        data-testid="project-explorer-clear"
+        (click)="projects.clearFilters()"
+        (keydown.enter)="projects.clearFilters()"
+      >
+        <ds-icon name="x" />
+        <span class="tree-label flex-1 overflow-hidden min-w-0">
+          {{ 'common.clearFilters' | t }}
+        </span>
+      </div>
+    }
+  </div>
 </section>

@@ -1,55 +1,55 @@
 @if (open() && ctx()) {
 <ds-dialog
-  [title]="'scripting.dialog.reset.title' | t"
+  [title]="'scripting.dialog.reset.title' | t: { unit: unitName() }"
   [eyebrow]="'scripting.dialog.cap' | t"
   [closeLabel]="'common.close' | t"
   data-testid="sc-reset-modal"
   (closed)="close()"
 >
-  <p
-    class="text-body-sm"
-    data-testid="scripting-reset-intro"
-    [innerHTML]="'scripting.dialog.reset.intro' | t"
-  ></p>
-  <div class="field" data-testid="scripting-reset-scope">
-    <span class="eyebrow">{{ "common.scope" | t }}</span>
-    <div class="grid gap-xs" role="radiogroup" data-testid="scripting-reset-scopes">
-      <label class="check pj-chk-row border rounded-sm" data-testid="sc-reset-scope-unit">
-        <input
-          type="radio"
-          name="sc-rs"
-          value="unit"
-          [checked]="scope() === 'unit'"
-          data-testid="sc-reset-scope-input-unit"
-          (change)="pick('unit')"
-        />
-        <span>{{ "scripting.dialog.reset.unit" | t: { unit: unitTitle(), no: unitNo() } }}</span>
-        <span class="text-body-sm text-end text-truncate text-muted">
-          {{ "scripting.dialog.reset.unit.hint" | t: { count: blocks() } }}
-        </span>
-      </label>
-      <label
-        class="check pj-chk-row border rounded-sm"
-        [class.is-off]="!allEnabled()"
-        data-testid="sc-reset-scope-all"
-      >
-        <input
-          type="radio"
-          name="sc-rs"
-          value="all"
-          [checked]="scope() === 'all'"
-          [disabled]="!allEnabled()"
-          data-testid="sc-reset-scope-input-all"
-          (change)="pick('all')"
-        />
-        <span>{{ "scripting.dialog.reset.all" | t: { unit: unitName() } }}</span>
-        <span class="text-body-sm text-end text-truncate text-muted">{{ allHint() }}</span>
-      </label>
+  <div
+    class="sc-reset-unit grid gap-xxs py-sm px-md rounded-md bg-soft"
+    data-testid="scripting-reset-unit"
+  >
+    <div class="flex items-center justify-between gap-md">
+      <span class="text-caps text-muted">{{ unitTitle() }} {{ unitNo() }}</span>
+      <span class="text-body-sm text-muted">
+        {{ "scripting.dialog.reset.blocks" | t: { count: blocks() } }}
+      </span>
     </div>
+    <span class="text-ink fw-medium">{{ heading() }}</span>
+  </div>
+  <div
+    class="sc-choices grid gap-xs"
+    role="radiogroup"
+    [attr.aria-label]="'scripting.dialog.reset.how' | t"
+    data-testid="scripting-reset-choices"
+  >
+    @for (choice of choices; track choice.kind) {
+    <button
+      type="button"
+      role="radio"
+      class="sc-choice grid items-center gap-sm py-sm px-md border rounded-md cursor-pointer text-start"
+      [class.is-active]="selected() === choice.kind"
+      [attr.aria-checked]="selected() === choice.kind"
+      [disabled]="isDisabled(choice)"
+      [attr.title]="isDisabled(choice) ? ('scripting.dialog.reset.noSource' | t) : null"
+      [attr.data-testid]="'sc-reset-choice-' + choice.kind"
+      (click)="pick(choice)"
+    >
+      <span class="sc-choice-ic grid place-center size-28 rounded-sm">
+        <ds-icon [name]="choice.icon" />
+      </span>
+      <span class="grid min-w-0">
+        <span class="text-ink fw-medium">{{ choice.titleKey | t }}</span>
+        <span class="text-body-sm text-muted">{{ choice.detailKey | t }}</span>
+      </span>
+      <span class="sc-choice-mark grid place-center size-16 rounded-full"></span>
+    </button>
+    }
   </div>
   <div class="sc-ban is-warn fs-md" data-testid="scripting-reset-banner">
     <ds-icon name="alert" />
-    <span>{{ "scripting.dialog.reset.warn" | t }}</span>
+    <span>{{ "scripting.dialog.reset.warn" | t: { unit: unitName() } }}</span>
   </div>
   <ds-button dialogFoot data-testid="sc-reset-cancel-btn" (pressed)="close()">
     {{ "common.cancel" | t }}

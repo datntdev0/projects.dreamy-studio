@@ -179,47 +179,42 @@
         }
       </div>
       } @else {
-      <table class="table" data-testid="project-list-table">
-        <thead>
-          <tr>
-            <th>{{ 'common.project' | t }}</th>
-            <th>{{ 'common.type' | t }}</th>
-            <th>{{ 'common.updated' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (project of projects.visible(); track project.id) {
-          <tr
-            class="is-dblclick"
-            [class.is-selected]="isSelected(project.id)"
-            [class.is-muted]="project.archived"
-            tabindex="0"
-            [attr.data-project-id]="project.id"
-            data-testid="project-list-row"
-            (click)="select(project, $event)"
-            (dblclick)="open(project)"
-            (keydown)="onKeydown(project, $event)"
-          >
-            <td>
-              <div class="nm-title">
-                <app-project-thumb [project]="project" />
-                <div>
-                  <div class="text-ink">{{ project.name }}</div>
-                  <div class="text-body-sm text-muted ellip">{{ labels.sourceOf(project) }}</div>
-                </div>
-              </div>
-            </td>
-            <td>
-              <span class="type-tag">
-                <ds-icon [name]="labels.iconOf(project.template)" [size]="14" />
-                {{ labels.templateKey(project.template) | t }}
-              </span>
-            </td>
-            <td class="text-caps text-muted">{{ labels.dateOf(project.updatedAt) }}</td>
-          </tr>
-          }
-        </tbody>
-      </table>
+      <ds-datatable
+        [columns]="tableColumns"
+        [rows]="projects.visible()"
+        trackKey="id"
+        minWidth="496px"
+        variant="fill"
+        [actions]="tableActions"
+        [actionsLabel]="'project.list.actions' | t"
+        rowTestId="project-list-row"
+        [rowClass]="tableRowClass"
+        data-testid="project-list-table"
+        (rowClick)="select(projectOf($event.row), $event.event)"
+        (rowDblClick)="open(projectOf($event.row))"
+        (rowEnter)="open(projectOf($event.row))"
+      >
+        <ng-template dsCell="name" let-row>
+          @let project = projectOf(row);
+          <div class="nm-title">
+            <app-project-thumb [project]="project" />
+            <div>
+              <div class="text-ink">{{ project.name }}</div>
+              <div class="text-body-sm text-muted ellip">{{ labels.sourceOf(project) }}</div>
+            </div>
+          </div>
+        </ng-template>
+        <ng-template dsCell="type" let-row>
+          @let project = projectOf(row);
+          <span class="type-tag">
+            <ds-icon [name]="labels.iconOf(project.template)" [size]="14" />
+            {{ labels.templateKey(project.template) | t }}
+          </span>
+        </ng-template>
+        <ng-template dsCell="updated" let-row>
+          <span class="text-caps text-muted">{{ labels.dateOf(projectOf(row).updatedAt) }}</span>
+        </ng-template>
+      </ds-datatable>
       }
     </div>
   </div>

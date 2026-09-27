@@ -45,19 +45,6 @@ export function putRecord(
   return putUnit(book, unitId, { ...unit, audio: { ...unit.audio, [blockId]: record } });
 }
 
-export function setRecordFlag(
-  book: Audiobook,
-  unitId: string,
-  blockId: string,
-  flag: string,
-): Audiobook {
-  const record = unitAudioOf(book, unitId).audio[blockId];
-  if (!record || record.flag === flag) {
-    return book;
-  }
-  return putRecord(book, unitId, blockId, { ...record, flag });
-}
-
 export function putMix(book: Audiobook, mix: MixSettings): Audiobook {
   return { ...book, mix };
 }

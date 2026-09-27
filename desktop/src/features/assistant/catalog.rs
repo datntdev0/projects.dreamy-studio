@@ -34,7 +34,7 @@ pub const SKILL_DOCS: [SkillDoc; 6] = [
     },
     SkillDoc {
         name: AUDIOBOOK_SKILL,
-        description: "Reads the audiobook of a project in Dreamy Studio with the dreamy MCP tools read_audiobook and list_voice. Use it for voices, speaker voice assignment, speed, the audio mix, and the state or flags of generated audio (sách nói, giọng đọc, chọn giọng, tốc độ, âm thanh, audio lỗi thời).",
+        description: "Reads the audiobook of a project in Dreamy Studio with the dreamy MCP tools read_audiobook and list_voice. Use it for voices, speaker voice assignment, speed, the audio mix, and the state of generated audio (sách nói, giọng đọc, chọn giọng, tốc độ, âm thanh, audio lỗi thời).",
         body: include_str!("skills/audiobook.md"),
     },
     SkillDoc {

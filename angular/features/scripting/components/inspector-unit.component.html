@@ -1,0 +1,47 @@
+@if (ctx().unit; as unit) {
+  <section class="ins-sec ins-form p-md border-b" data-testid="sc-ins-unit">
+    <span class="eyebrow">{{ unitName() }}</span>
+    <div class="field">
+      <label for="sc-ins-title">{{ 'scripting.editor.sub.name' | t: { unit: unitLower() } }}</label>
+      <input
+        id="sc-ins-title"
+        class="input"
+        [value]="unit.title"
+        autocomplete="off"
+        data-testid="sc-unit-title"
+        (change)="setTitle($event)"
+      />
+    </div>
+    @if (ctx().config.ranges) {
+      <div class="field" data-testid="sc-chs">
+        <label for="sc-ins-from">{{ 'common.chapters' | t }}</label>
+        <div class="sc-ins-range grid items-center gap-sm">
+          <input
+            id="sc-ins-from"
+            class="input"
+            type="number"
+            min="1"
+            [attr.max]="ctx().chapterMax"
+            [value]="unit.chs ? unit.chs[0] : ''"
+            [disabled]="!ctx().kb.novel"
+            [attr.aria-label]="'common.fromChapter' | t"
+            data-testid="sc-chs-from"
+            (change)="setChapter($event, 0)"
+          />
+          <span class="text-muted">–</span>
+          <input
+            class="input"
+            type="number"
+            min="1"
+            [attr.max]="ctx().chapterMax"
+            [value]="unit.chs ? unit.chs[1] : ''"
+            [disabled]="!ctx().kb.novel"
+            [attr.aria-label]="'common.toChapter' | t"
+            data-testid="sc-chs-to"
+            (change)="setChapter($event, 1)"
+          />
+        </div>
+      </div>
+    }
+  </section>
+}

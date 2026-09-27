@@ -1,6 +1,6 @@
 import { defaultAudioBlocks } from './scripting.default';
 import { BlockIds, BlockPatch, BlockType, CastAddResult, CastMember } from './scripting.models';
-import { ChapterRange, MoveDirection, ResetResult, Script, ScriptBlock } from './scripting.models';
+import { ChapterRange, MoveDirection, Script, ScriptBlock } from './scripting.models';
 import { ScriptChange, ScriptConfig, ScriptPreset, ScriptSource } from './scripting.models';
 import { ScriptUnit } from './scripting.models';
 import { appendUnit, BLOCK_TYPES, configOf, DEFAULT_PAUSE_MS, findBlock } from './scripting.rules';
@@ -302,31 +302,6 @@ export function applyDefault(
     updated: stamp,
   };
   return { ...replaceUnit(script, next), seq: ids.seq };
-}
-
-export function resettableUnits(
-  script: Script,
-  sources: Record<string, ScriptSource | null>,
-): ScriptUnit[] {
-  return script.units.filter((unit) => !unit.meta && (sources[unit.id] ?? null) !== null);
-}
-
-export function resetUnits(
-  script: Script,
-  unitIds: string[],
-  sources: Record<string, ScriptSource | null>,
-  stamp: string,
-): ResetResult {
-  let current = script;
-  let count = 0;
-  for (const unitId of unitIds) {
-    const next = applyDefault(current, unitId, sources[unitId] ?? null, stamp);
-    if (next) {
-      current = next;
-      count += 1;
-    }
-  }
-  return { script: current, count };
 }
 
 export function addExtraMember(

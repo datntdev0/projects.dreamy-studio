@@ -4,7 +4,6 @@ use crate::commands::project::task_failure;
 use crate::features::audiobook::models::AudioRecord;
 use crate::features::audiobook::models::Audiobook;
 use crate::features::audiobook::models::AudiobookConfig;
-use crate::features::audiobook::models::ExportReply;
 use crate::features::audiobook::models::MixSettings;
 use crate::features::audiobook::models::SegmentRequest;
 use crate::features::audiobook::models::UnitAudio;
@@ -94,17 +93,6 @@ pub fn save_mix(
     audiobook(service, session)?.mix_save(project_id, mix)
 }
 
-pub fn set_flag(
-    service: &ProjectService,
-    session: &WorkspaceSession,
-    project_id: i64,
-    segment: (&str, &str),
-    flag: &str,
-) -> ProjectResult<AudioRecord> {
-    let (unit_id, block_id) = segment;
-    audiobook(service, session)?.flag_set(project_id, unit_id, block_id, flag)
-}
-
 pub fn segment_audio(
     service: &ProjectService,
     session: &WorkspaceSession,
@@ -141,15 +129,6 @@ pub fn preview_voice(
     let workspace = audiobook(service, session)?;
     let voice = speaker(context, session)?;
     workspace.preview(project_id, voice_id, speed, text, &voice)
-}
-
-pub fn export_units(
-    service: &ProjectService,
-    session: &WorkspaceSession,
-    project_id: i64,
-    unit_ids: &[String],
-) -> ProjectResult<ExportReply> {
-    audiobook(service, session)?.export(project_id, unit_ids)
 }
 
 async fn run_voiced<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> ProjectResult<T>
@@ -220,20 +199,6 @@ pub async fn audiobook_mix_save<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn audiobook_flag_set<R: Runtime>(
-    app: AppHandle<R>,
-    project_id: i64,
-    unit_id: String,
-    block_id: String,
-    flag: String,
-) -> ProjectResult<AudioRecord> {
-    run_blocking(app, move |service, session| {
-        set_flag(service, session, project_id, (&unit_id, &block_id), &flag)
-    })
-    .await
-}
-
-#[tauri::command]
 pub async fn audiobook_segment_generate<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -277,16 +242,4 @@ pub async fn audiobook_voice_preview<R: Runtime>(
     })
     .await?;
     Ok(Response::new(bytes))
-}
-
-#[tauri::command]
-pub async fn audiobook_export<R: Runtime>(
-    app: AppHandle<R>,
-    project_id: i64,
-    unit_ids: Vec<String>,
-) -> ProjectResult<ExportReply> {
-    run_blocking(app, move |service, session| {
-        export_units(service, session, project_id, &unit_ids)
-    })
-    .await
 }

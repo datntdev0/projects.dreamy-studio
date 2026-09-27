@@ -127,7 +127,7 @@ export function generatePlanOf(
   return {
     unitIds: units.map((unit) => unit.id),
     segments: blocks.length,
-    regenerated: sumStates(env, units, todo, ['stale', 'flag']),
+    regenerated: sumStates(env, units, todo, ['stale']),
     overwritten: sumStates(env, units, todo, ['done']),
     groups,
     cost: groups.reduce((sum, group) => sum + group.cost, 0),

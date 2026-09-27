@@ -66,7 +66,6 @@ function fillUnit(book: Audiobook, env: AudioEnv, unit: ScriptUnit, options: Fil
       paren: block.paren,
       dur: estimateDuration(text, speed),
       at: options.at,
-      flag: '',
     };
   }
 }

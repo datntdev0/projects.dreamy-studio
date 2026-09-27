@@ -2,32 +2,45 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
-import { ScriptingDialogsService } from '../scripting.dialogs.service';
-import { ScriptContext } from '../scripting.models';
-import { ScriptingService } from '../scripting.service';
+import { ScriptContext, SourceParagraph } from '../scripting.models';
+import { AI_CHOICE, DEFAULT_CHOICE, REWRITE_CHOICE, START_CHOICE } from './scripting.choices';
+import { ScriptingChoice, ScriptingChoiceRunner } from './scripting.choices';
 import { formatCount, ScriptingLabels } from './scripting.labels';
 
 export type EmptyVariant = 'meta' | 'default' | 'film' | 'scratch';
+
+const PREVIEW_PARAGRAPHS = 3;
+
+const VARIANT_CHOICES: Record<EmptyVariant, ScriptingChoice[]> = {
+  meta: [REWRITE_CHOICE],
+  default: [DEFAULT_CHOICE, START_CHOICE],
+  film: [START_CHOICE],
+  scratch: [START_CHOICE],
+};
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-empty',
   imports: [Icon, CoreModule],
   templateUrl: './empty.component.html',
+  host: { 'data-testid': 'scripting-empty' },
 })
 export class ScriptingEmpty {
-  protected readonly dialogs = inject(ScriptingDialogsService);
   protected readonly labels = inject(ScriptingLabels);
-  private readonly scripting = inject(ScriptingService);
+  private readonly runner = inject(ScriptingChoiceRunner);
 
   readonly ctx = input.required<ScriptContext>();
   readonly variant = computed(this.buildVariant.bind(this));
+  readonly choices = computed(this.buildChoices.bind(this));
   readonly unit = computed(this.buildUnit.bind(this));
   readonly unitLower = computed(this.buildUnitLower.bind(this));
   readonly words = computed(this.buildWords.bind(this));
+  readonly paragraphs = computed(this.buildParagraphs.bind(this));
+  readonly preview = computed(this.buildPreview.bind(this));
+  readonly moreParagraphs = computed(this.buildMoreParagraphs.bind(this));
 
-  start(): void {
-    this.scripting.startWriting(this.ctx().projectId);
+  run(choice: ScriptingChoice): void {
+    this.runner.run(this.ctx().projectId, choice.kind);
   }
 
   private buildVariant(): EmptyVariant {
@@ -41,6 +54,11 @@ export class ScriptingEmpty {
     return ctx.config.ranges ? 'film' : 'scratch';
   }
 
+  private buildChoices(): ScriptingChoice[] {
+    const choices = VARIANT_CHOICES[this.variant()];
+    return this.paragraphs().length > 0 ? [AI_CHOICE, ...choices] : choices;
+  }
+
   private buildUnit(): string {
     return this.labels.unit(this.ctx().config);
   }
@@ -51,5 +69,17 @@ export class ScriptingEmpty {
 
   private buildWords(): string {
     return formatCount(this.ctx().unit?.meta?.words ?? 0);
+  }
+
+  private buildParagraphs(): SourceParagraph[] {
+    return this.ctx().source?.list ?? [];
+  }
+
+  private buildPreview(): SourceParagraph[] {
+    return this.paragraphs().slice(0, PREVIEW_PARAGRAPHS);
+  }
+
+  private buildMoreParagraphs(): number {
+    return Math.max(0, this.paragraphs().length - PREVIEW_PARAGRAPHS);
   }
 }

@@ -56,6 +56,10 @@ ds-picker {
   .picker-value.is-placeholder {
     color: var(--mute);
   }
+  .btn-primary .ic,
+  .btn-primary .picker-value.is-placeholder {
+    color: inherit;
+  }
   .picker-trigger:disabled {
     cursor: not-allowed;
   }

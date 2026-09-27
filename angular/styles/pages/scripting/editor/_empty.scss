@@ -1,0 +1,55 @@
+.sc-empty {
+  max-width: 720px;
+  padding: var(--sp-2xl) var(--sp-lg) var(--sp-3xl);
+}
+.sc-choices {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sc-choice {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.sc-choice:hover:not(:disabled) {
+  background: var(--canvas-soft);
+  border-color: var(--hairline-strong);
+}
+.sc-choice:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.sc-choice.is-primary,
+.sc-choice.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.sc-choice-ic {
+  background: var(--canvas-soft);
+  color: var(--primary-text);
+}
+.sc-choice-go {
+  color: var(--mute);
+}
+.sc-choice:hover .sc-choice-go {
+  color: var(--ink);
+}
+.sc-empty-src {
+  border: 1px dashed var(--hairline-strong);
+}
+.sc-empty-para {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sc-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.sc-choice-mark {
+  border: 1px solid var(--hairline-strong);
+}
+.sc-choice.is-active .sc-choice-mark {
+  border: 4px solid var(--primary);
+}

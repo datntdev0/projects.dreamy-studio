@@ -2,36 +2,46 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { ModeOption } from '@components/mode-option';
+import { RangeFields } from '@components/range-fields';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldChecked } from '@shared/utils/dom';
+import { rangeText } from '@shared/utils/format';
 
 import { GenerateChapter, GenerateGroup, GeneratePlan } from '../audiobook.models';
 import { AudiobookDialogBase } from './audiobook.dialog.base';
 import { AudiobookInspectorLabels } from './inspector.labels';
 
-type ChapterStatus = 'blocked' | 'empty' | 'complete' | 'todo';
+type GenerateMode = 'missing' | 'range' | 'all';
 
-const STATUS_KEYS: Record<ChapterStatus, LanguageKey> = {
-  blocked: 'audiobook.dialog.generate.blocked',
-  empty: 'audiobook.dialog.generate.empty',
-  complete: 'audiobook.dialog.generate.complete',
-  todo: 'audiobook.dialog.generate.todo',
-};
+const MODES: GenerateMode[] = ['missing', 'range', 'all'];
 
 function isSelectable(chapter: GenerateChapter): boolean {
   return !chapter.blocked && chapter.total > 0;
+}
+
+function isMissing(chapter: GenerateChapter): boolean {
+  return chapter.total > 0 && !chapter.complete;
+}
+
+function isBlocked(chapter: GenerateChapter): boolean {
+  return chapter.blocked;
 }
 
 function unitIdOf(chapter: GenerateChapter): string {
   return chapter.unit.id;
 }
 
+function unitNoOf(chapter: GenerateChapter): number {
+  return chapter.unit.no;
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-generate-dialog',
-  imports: [Button, Icon, CoreModule],
+  imports: [Button, Icon, ModeOption, RangeFields, CoreModule],
   templateUrl: './generate.dialog.html',
   host: { 'data-testid': 'audiobook-generate-dialog' },
 })
@@ -39,12 +49,17 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
   private readonly projects = inject(ProjectContextService);
   readonly labels = inject(AudiobookInspectorLabels);
 
-  readonly selected = signal<string[]>([]);
-  readonly exportAfter = signal(false);
+  readonly modes = MODES;
+  readonly mode = signal<GenerateMode>('range');
+  readonly from = signal(1);
+  readonly to = signal(1);
   readonly overwrite = signal(false);
   readonly chapters = computed(this.buildChapters.bind(this));
-  readonly selectable = computed(this.buildSelectable.bind(this));
-  readonly allSelected = computed(this.buildAllSelected.bind(this));
+  readonly missing = computed(this.buildMissing.bind(this));
+  readonly firstNo = computed(this.buildFirstNo.bind(this));
+  readonly lastNo = computed(this.buildLastNo.bind(this));
+  readonly scope = computed(this.buildScope.bind(this));
+  readonly skipped = computed(this.buildSkipped.bind(this));
   readonly plan = computed(this.buildPlan.bind(this));
   readonly canRun = computed(this.buildCanRun.bind(this));
   readonly introHtml = computed(this.buildIntroHtml.bind(this));
@@ -61,40 +76,37 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
       : 'audiobook.dialog.generate.cloudFree';
   }
 
-  isSelected(chapter: GenerateChapter): boolean {
-    return this.selected().includes(chapter.unit.id);
+  modeKey(mode: GenerateMode): LanguageKey {
+    return `audiobook.dialog.generate.mode.${mode}`;
   }
 
-  chapterTitle(chapter: GenerateChapter): string {
-    const ctx = this.ctx();
-    return ctx ? this.labels.unitTitle(ctx.config, chapter.unit) : chapter.unit.title;
+  rangeOf(chapters: GenerateChapter[]): string {
+    return rangeText(chapters.map(unitNoOf));
   }
 
-  statusOf(chapter: GenerateChapter): ChapterStatus {
-    if (chapter.blocked) return 'blocked';
-    if (chapter.total === 0) return 'empty';
-    return chapter.complete && !this.overwrite() ? 'complete' : 'todo';
+  onMode(mode: GenerateMode): void {
+    this.mode.set(mode);
+    if (mode === 'missing') {
+      this.overwrite.set(false);
+    }
   }
 
-  statusText(chapter: GenerateChapter): string {
-    return this.languageService.translate(STATUS_KEYS[this.statusOf(chapter)], {
-      count: this.overwrite() ? chapter.total : chapter.todo,
-    });
+  onFrom(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const value = this.clampNo(field.value, this.from());
+    field.value = String(value);
+    this.mode.set('range');
+    this.from.set(value);
+    this.to.set(Math.max(this.to(), value));
   }
 
-  toggle(chapter: GenerateChapter, event: Event): void {
-    const checked = fieldChecked(event);
-    const others = this.selected().filter((id) => id !== chapter.unit.id);
-    this.selected.set(checked ? [...others, chapter.unit.id] : others);
-  }
-
-  toggleAll(event: Event): void {
-    const checked = fieldChecked(event);
-    this.selected.set(checked ? this.selectable().map(unitIdOf) : []);
-  }
-
-  setExport(event: Event): void {
-    this.exportAfter.set(fieldChecked(event));
+  onTo(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const value = this.clampNo(field.value, this.to());
+    field.value = String(value);
+    this.mode.set('range');
+    this.to.set(value);
+    this.from.set(Math.min(this.from(), value));
   }
 
   setOverwrite(event: Event): void {
@@ -108,15 +120,21 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
       return;
     }
     const name = this.projects.projectById(projectId)?.name ?? '';
-    const options = { exportAfter: this.exportAfter(), overwrite: this.overwrite() };
+    const overwrite = this.overwrite();
     this.close();
-    if (plan.segments > 0) {
-      this.toasts.show(
-        this.languageService.translate('audiobook.dialog.generate.started', { name }),
-        'info',
-      );
+    this.toasts.show(
+      this.languageService.translate('audiobook.dialog.generate.started', { name }),
+      'info',
+    );
+    await this.audiobook.generate(projectId, plan.unitIds, overwrite);
+  }
+
+  private clampNo(raw: string, fallback: number): number {
+    const value = Number.parseInt(raw, 10);
+    if (Number.isNaN(value)) {
+      return fallback;
     }
-    await this.audiobook.generate(projectId, plan.unitIds, options);
+    return Math.min(this.lastNo(), Math.max(this.firstNo(), value));
   }
 
   private resetSelection(): void {
@@ -126,11 +144,17 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
   }
 
   private selectCurrent(): void {
-    const unit = this.ctx()?.unit;
-    const current = this.selectable().find((chapter) => chapter.unit.id === unit?.id);
-    this.selected.set(current ? [current.unit.id] : []);
-    this.exportAfter.set(false);
+    const current = this.ctx()?.unit?.no ?? null;
     this.overwrite.set(false);
+    if (current !== null) {
+      this.from.set(current);
+      this.to.set(current);
+      this.mode.set('range');
+      return;
+    }
+    this.from.set(this.firstNo());
+    this.to.set(this.lastNo());
+    this.mode.set(this.missing().length > 0 ? 'missing' : 'all');
   }
 
   private buildChapters(): GenerateChapter[] {
@@ -138,20 +162,42 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
     return projectId === null ? [] : this.audiobook.generateChaptersOf(projectId);
   }
 
-  private buildSelectable(): GenerateChapter[] {
-    return this.chapters().filter(isSelectable);
+  private buildMissing(): GenerateChapter[] {
+    return this.chapters().filter(isMissing);
   }
 
-  private buildAllSelected(): boolean {
-    const selectable = this.selectable();
-    return selectable.length > 0 && selectable.every((chapter) => this.isSelected(chapter));
+  private buildFirstNo(): number {
+    const numbers = this.chapters().map(unitNoOf);
+    return numbers.length > 0 ? Math.min(...numbers) : 1;
+  }
+
+  private buildLastNo(): number {
+    const numbers = this.chapters().map(unitNoOf);
+    return numbers.length > 0 ? Math.max(...numbers) : 1;
+  }
+
+  private buildScope(): GenerateChapter[] {
+    const mode = this.mode();
+    if (mode === 'missing') {
+      return this.missing();
+    }
+    if (mode === 'all') {
+      return this.chapters();
+    }
+    return this.chapters().filter(this.isInRange.bind(this));
+  }
+
+  private isInRange(chapter: GenerateChapter): boolean {
+    return chapter.unit.no >= this.from() && chapter.unit.no <= this.to();
+  }
+
+  private buildSkipped(): GenerateChapter[] {
+    return this.scope().filter(isBlocked);
   }
 
   private buildPlan(): GeneratePlan | null {
     const projectId = this.projectId();
-    const ids = this.selectable()
-      .map(unitIdOf)
-      .filter((id) => this.selected().includes(id));
+    const ids = this.scope().filter(isSelectable).map(unitIdOf);
     return projectId === null
       ? null
       : this.audiobook.generatePlanOf(projectId, ids, this.overwrite());
@@ -162,7 +208,7 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
     if (!plan || plan.unitIds.length === 0) {
       return false;
     }
-    return plan.segments > 0 || this.exportAfter();
+    return plan.segments > 0;
   }
 
   private buildIntroHtml(): string {

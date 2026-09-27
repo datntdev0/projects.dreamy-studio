@@ -6,6 +6,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { rangeText } from '@shared/utils/format';
 
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
@@ -14,7 +15,6 @@ import { chaptersOfItem, characterOf, factsAbout, factText } from '../novel.know
 import { isEntity, isFact, issuesOfItem, mapOf, nameOf } from '../novel.knowledge.rules';
 import { personasOf, predicateLabel } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { rangeText } from '../novel.translation.rules';
 
 export interface DetailLine {
   id: string;

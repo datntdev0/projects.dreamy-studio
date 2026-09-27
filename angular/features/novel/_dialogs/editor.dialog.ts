@@ -12,6 +12,7 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
+import { rangeText } from '@shared/utils/format';
 
 import { NovelKnowledgeType } from '../knowledgebase/type.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
@@ -26,7 +27,6 @@ import { chaptersOfItem, entitiesOf, factText, isEntity, isFact } from '../novel
 import { mapOf } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { NovelService } from '../novel.service';
-import { rangeText } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 export type ListField = 'titles' | 'aliases';

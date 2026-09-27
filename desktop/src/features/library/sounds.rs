@@ -96,18 +96,6 @@ pub struct DecodedSound {
     pub samples: Vec<f32>,
 }
 
-pub fn decode(path: &Path, format: SoundFormat) -> LibraryResult<DecodedSound> {
-    let mut samples = Vec::new();
-    let (sample_rate, channels) = decode_with(path, format, &mut |values, _, _| {
-        samples.extend_from_slice(values);
-    })?;
-    Ok(DecodedSound {
-        sample_rate,
-        channels,
-        samples,
-    })
-}
-
 pub fn decode_bytes(bytes: Vec<u8>, format: SoundFormat) -> LibraryResult<DecodedSound> {
     require_format(&bytes, format)?;
     let mut samples = Vec::new();

@@ -1,15 +1,18 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { effect, ElementRef, inject, Injector, input, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { ProjectLabels } from '@features/project/project.labels';
 import { projectModule } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
+import { LanguageService } from '@shared/language/language.service';
 
-import { ScriptContext, ScriptPresetDef, ViewFocus } from '../scripting.models';
-import { presetDef } from '../scripting.rules';
+import { ScriptingDialogsService } from '../scripting.dialogs.service';
+import { BlockType, ScriptContext, ScriptPresetDef, ViewFocus } from '../scripting.models';
+import { BLOCK_TYPES, presetDef } from '../scripting.rules';
 import { ScriptingService } from '../scripting.service';
 import { ScriptingBanners } from './banners.component';
 import { ScriptingBody } from './body.component';
@@ -17,16 +20,16 @@ import { ScriptingMenu } from './menu.component';
 import { ScriptingPresets } from './presets.component';
 import { ScriptingRail } from './rail.component';
 import { placeCaret } from './scripting.caret';
-import { ScriptingSubbar } from './subbar.component';
+import { ScriptingLabels } from './scripting.labels';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting',
   imports: [
     Icon,
+    Picker,
     CoreModule,
     ScriptingRail,
-    ScriptingSubbar,
     ScriptingBanners,
     ScriptingBody,
     ScriptingPresets,
@@ -41,11 +44,16 @@ export class Scripting {
   private readonly tabs = inject(TabsService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly dialogs = inject(ScriptingDialogsService);
+  private readonly languageService = inject(LanguageService);
+  private readonly labels = inject(ScriptingLabels);
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
   readonly project = computed(this.findProject.bind(this));
   readonly preset = computed(this.findPreset.bind(this));
+  readonly unitLower = computed(this.buildUnitLower.bind(this));
+  readonly addOptions = computed(this.buildAddOptions.bind(this));
   readonly moduleLabel = projectModule('scripting').labelKey;
 
   constructor() {
@@ -59,6 +67,29 @@ export class Scripting {
       this.projects.selectOnly(project.id);
       this.tabs.openProject(project.id, project.name, this.projectLabels.iconOf(project.template));
     }
+  }
+
+  reset(): void {
+    this.dialogs.openReset(this.projectId());
+  }
+
+  addBlock(value: string): void {
+    this.scripting.addBlock(this.projectId(), value as BlockType);
+  }
+
+  private buildAddOptions(): PickerOption[] {
+    return (this.ctx()?.config.types ?? []).map(this.addOption.bind(this));
+  }
+
+  private addOption(type: BlockType): PickerOption {
+    const definition = BLOCK_TYPES[type];
+    const label = this.languageService.translate(definition.labelKey);
+    return { value: type, label, icon: definition.icon };
+  }
+
+  private buildUnitLower(): string {
+    const ctx = this.ctx();
+    return ctx ? this.labels.unitLower(ctx.config) : '';
   }
 
   private buildContext(): ScriptContext | null {

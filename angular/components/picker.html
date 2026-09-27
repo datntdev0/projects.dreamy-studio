@@ -2,7 +2,11 @@
   <button
     #trigger
     type="button"
-    class="select picker-trigger"
+    class="picker-trigger"
+    [class.select]="variant() === 'select'"
+    [class.btn]="variant() === 'primary'"
+    [class.btn-sm]="variant() === 'primary'"
+    [class.btn-primary]="variant() === 'primary'"
     [disabled]="disabled()"
     aria-haspopup="listbox"
     [attr.popovertarget]="menuId"
@@ -10,7 +14,9 @@
     [attr.aria-label]="label()"
     data-testid="picker-trigger"
   >
-    @if (current(); as option) { @if (option.icon) {
+    @if (icon()) {
+    <ds-icon [name]="icon()" />
+    } @if (current(); as option) { @if (option.icon) {
     <ds-icon class="picker-icon" [name]="option.icon" [size]="14" />
     }
     <span class="picker-value" data-testid="picker-value">{{ option.label }}</span>

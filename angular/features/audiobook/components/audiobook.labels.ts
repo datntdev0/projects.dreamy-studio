@@ -13,7 +13,6 @@ export const STATE_BADGES: Record<SegmentDisplayState, string> = {
   generating: 'badge badge-running',
   done: 'badge badge-success',
   stale: 'badge badge-warning',
-  flag: 'badge badge-danger',
 };
 
 export function stateKey(state: SegmentDisplayState): LanguageKey {

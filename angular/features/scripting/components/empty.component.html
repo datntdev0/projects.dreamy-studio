@@ -1,6 +1,5 @@
-<div class="empty" data-testid="scripting-empty">
-  <div class="empty-inner">
-    <div class="illus"></div>
+<div class="sc-empty grid content-start gap-lg mx-auto" data-testid="scripting-empty-root">
+  <div class="grid gap-xs" data-testid="scripting-empty-head">
     @switch (variant()) {
       @case ('meta') {
         <h3 class="display-xs">
@@ -12,61 +11,54 @@
               | t: { blocks: ctx().unit?.meta?.blocks ?? 0, words: words() }
           }}
         </p>
-        <div class="empty-act">
-          <button type="button" class="btn" data-testid="sc-empty-start-btn" (click)="start()">
-            {{ 'scripting.editor.empty.meta.rewrite' | t }}
-          </button>
-        </div>
       }
       @case ('default') {
         <h3 class="display-xs">{{ 'scripting.editor.empty.title' | t: { unit: unit() } }}</h3>
-        <p class="text-body-sm text-muted">{{ 'scripting.editor.empty.default.text' | t }}</p>
-        <div class="empty-act">
-          <button
-            type="button"
-            class="btn btn-primary"
-            data-testid="sc-empty-default-btn"
-            (click)="dialogs.openDefault(ctx().projectId)"
-          >
-            <ds-icon name="refresh" />
-            {{ 'scripting.editor.empty.default' | t }}
-          </button>
-          <button type="button" class="btn" data-testid="sc-empty-start-btn" (click)="start()">
-            <ds-icon name="pen" />
-            {{ 'scripting.editor.empty.start' | t }}
-          </button>
-        </div>
+        <p class="text-body-sm text-muted">{{ 'scripting.editor.empty.default.lead' | t }}</p>
       }
       @case ('film') {
         <h3 class="display-xs">{{ 'scripting.editor.empty.title' | t: { unit: unit() } }}</h3>
         <p class="text-body-sm text-muted">{{ 'scripting.editor.empty.film' | t }}</p>
-        <div class="empty-act">
-          <button
-            type="button"
-            class="btn btn-primary"
-            data-testid="sc-empty-start-btn"
-            (click)="start()"
-          >
-            <ds-icon name="pen" />
-            {{ 'scripting.editor.empty.start' | t }}
-          </button>
-        </div>
       }
       @default {
         <h3 class="display-xs">{{ 'scripting.editor.empty.title' | t: { unit: unit() } }}</h3>
         <p class="text-body-sm text-muted">{{ 'scripting.editor.empty.scratch' | t }}</p>
-        <div class="empty-act">
-          <button
-            type="button"
-            class="btn btn-primary"
-            data-testid="sc-empty-start-btn"
-            (click)="start()"
-          >
-            <ds-icon name="pen" />
-            {{ 'scripting.editor.empty.start' | t }}
-          </button>
-        </div>
       }
     }
   </div>
+  <div class="sc-choices grid gap-sm" data-testid="scripting-empty-choices">
+    @for (choice of choices(); track choice.kind) {
+      <button
+        type="button"
+        class="sc-choice grid items-center gap-md p-md border rounded-md cursor-pointer text-start"
+        [class.is-primary]="$first"
+        [attr.data-testid]="choice.testId"
+        (click)="run(choice)"
+      >
+        <span class="sc-choice-ic grid place-center size-32 rounded-sm">
+          <ds-icon [name]="choice.icon" />
+        </span>
+        <span class="grid gap-xxs min-w-0">
+          <span class="text-ink fw-medium">{{ choice.titleKey | t }}</span>
+          <span class="text-body-sm text-muted">{{ choice.detailKey | t }}</span>
+        </span>
+        <ds-icon class="sc-choice-go" name="chev-r" />
+      </button>
+    }
+  </div>
+  @if (preview().length > 0) {
+    <section class="sc-empty-src grid gap-sm p-md rounded-md" data-testid="scripting-empty-source">
+      <span class="eyebrow">
+        {{ 'scripting.editor.empty.source' | t: { count: paragraphs().length } }}
+      </span>
+      @for (paragraph of preview(); track paragraph.id) {
+        <p class="sc-empty-para m-0 text-body-sm text-muted lh-relaxed">{{ paragraph.text }}</p>
+      }
+      @if (moreParagraphs() > 0) {
+        <span class="text-caps text-muted">
+          {{ 'scripting.editor.empty.sourceMore' | t: { count: moreParagraphs() } }}
+        </span>
+      }
+    </section>
+  }
 </div>

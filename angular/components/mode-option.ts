@@ -4,12 +4,12 @@ import { LanguageKey } from '@shared/language/language.models';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-mode-option',
+  selector: 'ds-mode-option',
   imports: [CoreModule],
-  templateUrl: './mode-option.component.html',
-  host: { 'data-testid': 'novel-mode-option' },
+  templateUrl: './mode-option.html',
+  host: { 'data-testid': 'mode-option' },
 })
-export class NovelModeOption {
+export class ModeOption {
   readonly mode = input.required<string>();
   readonly active = input.required<boolean>();
   readonly groupName = input.required<string>();

@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
-import { ResetScope, ScriptContext } from '../scripting.models';
+import { ScriptContext } from '../scripting.models';
+import { ALL_CHOICES, needsSource, ScriptingChoice } from './scripting.choices';
+import { ScriptingChoiceKind, ScriptingChoiceRunner } from './scripting.choices';
 import { ScriptingDialogBase } from './scripting.dialog.base';
+import { ScriptingLabels } from './scripting.labels';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,63 +17,68 @@ import { ScriptingDialogBase } from './scripting.dialog.base';
   host: { 'data-testid': 'scripting-reset-dialog' },
 })
 export class ScriptingResetDialog extends ScriptingDialogBase {
-  readonly picked = signal<ResetScope>('unit');
-  readonly resettable = computed(this.buildResettable.bind(this));
-  readonly allEnabled = computed(this.buildAllEnabled.bind(this));
-  readonly scope = computed(this.buildScope.bind(this));
+  private readonly runner = inject(ScriptingChoiceRunner);
+  private readonly labels = inject(ScriptingLabels);
+
+  readonly choices = ALL_CHOICES;
+  readonly picked = signal<ScriptingChoiceKind | null>(null);
+  readonly hasSource = computed(this.buildHasSource.bind(this));
+  readonly selected = computed(this.buildSelected.bind(this));
+  readonly heading = computed(this.buildHeading.bind(this));
   readonly blocks = computed(this.buildBlocks.bind(this));
-  readonly allHint = computed(this.buildAllHint.bind(this));
 
   constructor() {
     super('reset');
   }
 
-  pick(scope: ResetScope): void {
-    this.picked.set(scope);
+  isDisabled(choice: ScriptingChoice): boolean {
+    return needsSource(choice.kind) && !this.hasSource();
+  }
+
+  pick(choice: ScriptingChoice): void {
+    if (!this.isDisabled(choice)) {
+      this.picked.set(choice.kind);
+    }
+  }
+
+  override close(): void {
+    this.picked.set(null);
+    super.close();
   }
 
   confirm(): void {
     const projectId = this.projectId();
-    const ctx = this.ctx();
-    if (projectId === null || ctx === null) {
+    if (projectId === null) {
       return;
     }
-    const count = this.scripting.resetUnits(projectId, this.scope());
+    const kind = this.selected();
     this.close();
-    this.announce(ctx, count);
+    this.runner.run(projectId, kind);
   }
 
-  private announce(ctx: ScriptContext, count: number): void {
-    if (count === 0) {
-      this.toasts.show(this.languageService.translate('scripting.dialog.reset.none'), 'warning');
-      return;
+  protected override admits(ctx: ScriptContext): boolean {
+    return Boolean(ctx.unit?.blocks);
+  }
+
+  private buildHasSource(): boolean {
+    return (this.ctx()?.source?.list.length ?? 0) > 0;
+  }
+
+  private buildSelected(): ScriptingChoiceKind {
+    const picked = this.picked();
+    if (picked !== null) {
+      return picked;
     }
-    this.toasts.show(
-      this.languageService.translate('scripting.dialog.reset.toast', {
-        what: this.countOf(ctx.config.unit, count),
-      }),
-    );
+    return this.hasSource() ? 'default' : 'start';
   }
 
-  private buildResettable(): number {
-    const projectId = this.projectId();
-    return projectId === null ? 0 : this.scripting.resettableUnitsOf(projectId).length;
-  }
-
-  private buildAllEnabled(): boolean {
-    return this.resettable() >= 2;
-  }
-
-  private buildScope(): ResetScope {
-    return this.allEnabled() ? this.picked() : 'unit';
+  private buildHeading(): string {
+    const ctx = this.ctx();
+    const unit = ctx?.unit;
+    return ctx && unit ? this.labels.unitTitle(ctx.config, unit.no, unit.title) : '';
   }
 
   private buildBlocks(): number {
     return this.ctx()?.unit?.blocks?.length ?? 0;
-  }
-
-  private buildAllHint(): string {
-    const ctx = this.ctx();
-    return ctx ? this.countOf(ctx.config.unit, this.resettable()) : '';
   }
 }

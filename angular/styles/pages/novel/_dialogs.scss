@@ -1,27 +1,6 @@
 .form-3 {
   grid-template-columns: 1fr 1fr 1fr;
 }
-.opt-row .an-num {
-  width: 88px;
-}
-.opts-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.opts-3 .opt-row {
-  gap: var(--sp-sm);
-  flex-wrap: nowrap;
-}
-.opts-3 .opt-row .an-num {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-}
-
-@media (max-width: 720px) {
-  .opts-3 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .an-sum .kv {
   grid-template-columns: 110px minmax(0, 1fr);
 }

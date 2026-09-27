@@ -1,7 +1,7 @@
 @if (moduleId() === 'character') {
 <app-character [projectId]="projectId()" />
 } @else if (moduleId() === 'scripting') {
-<app-scripting [projectId]="projectId()" />
+<app-scripting-editor-panel [projectId]="projectId()" />
 } @else if (moduleId() === 'storyboard') {
 <app-storyboard [projectId]="projectId()" />
 } @else if (moduleId() === 'audiobook') { @if (audiobooks.viewOf(projectId()).mode === 'voices') {

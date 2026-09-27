@@ -3,7 +3,6 @@ import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import { CanvasService } from '@features/canvas/canvas.service';
 import { CHARACTER_KIND } from '@features/character/character.run';
 import { CharacterService } from '@features/character/character.service';
-import { ScriptingService } from '@features/scripting/scripting.service';
 import { LayoutService } from '@layout/layout.service';
 import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { PipelineOwner, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
@@ -11,6 +10,7 @@ import { ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { ProjectContextService } from '@services/project-context.service';
+import { ScriptingContextService } from '@services/scripting-context.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
@@ -26,7 +26,7 @@ export class PipelineService {
   private readonly characters = inject(CharacterService);
   private readonly language = inject(LanguageService);
   private readonly projects = inject(ProjectContextService);
-  private readonly scripting = inject(ScriptingService);
+  private readonly scripting = inject(ScriptingContextService);
   private readonly layout = inject(LayoutService);
 
   readonly loaded = this.context.loaded.asReadonly();

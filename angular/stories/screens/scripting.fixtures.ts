@@ -1,14 +1,17 @@
-import { castFor } from '@features/scripting/scripting.context';
-import { defaultAudioBlocks, titleBlocks } from '@features/scripting/scripting.default';
-import { kbSnapshotOf } from '@features/scripting/scripting.knowledge';
-import { BlockIds, CastMember, Script, ScriptBlock } from '@features/scripting/scripting.models';
-import { ScriptUnit, SourceParagraph } from '@features/scripting/scripting.models';
-import { appendUnit, chaptersOf, firstSpeaker } from '@features/scripting/scripting.rules';
-import { makeBlock, makeUnit, newScript } from '@features/scripting/scripting.rules';
-import { placeholderMeta, presetOfTemplate } from '@features/scripting/scripting.rules';
-import { unitSource } from '@features/scripting/scripting.source';
+import { defaultAudioBlocks } from '@features/preproduction/scripting/scripting.default';
+import { titleBlocks } from '@features/preproduction/scripting/scripting.default';
+import { BlockIds } from '@features/preproduction/scripting/scripting.models';
+import { SourceParagraph } from '@features/preproduction/scripting/scripting.models';
+import { firstSpeaker } from '@features/preproduction/scripting/scripting.rules';
+import { makeBlock } from '@features/preproduction/scripting/scripting.rules';
+import { placeholderMeta } from '@features/preproduction/scripting/scripting.rules';
+import { unitSource } from '@features/preproduction/scripting/scripting.source';
 import { KnowledgeEntity, KnowledgeItem } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
+import { CastMember, Script, ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
+import { appendUnit, castFor, chaptersOf, kbSnapshotOf } from '@services/models/scripting.models';
+import { makeUnit, newScript } from '@services/models/scripting.models';
+import { presetOfTemplate } from '@services/models/scripting.models';
 
 import { evidence, KNOWLEDGE_ANALYZED, KNOWLEDGE_ITEMS } from './novel-knowledge.fixtures';
 import { LANTERN_CHAPTERS, LANTERN_VI, LANTERN_VI_TITLES } from './novel-translation.fixtures';

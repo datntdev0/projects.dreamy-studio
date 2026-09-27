@@ -1,8 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
-import { CastAddResult, ScriptUnit } from '@features/scripting/scripting.models';
-import { findBlock, findUnit } from '@features/scripting/scripting.rules';
-import { ScriptingService } from '@features/scripting/scripting.service';
 import { AudiobookCommit, AudiobookContextService } from '@services/audiobook-context.service';
 import { AudiobookStoreService } from '@services/audiobook-store.service';
 import { IntegrationContextService } from '@services/integration-context.service';
@@ -12,9 +9,11 @@ import { AudioRecord, AudioStart, MixField } from '@services/models/audiobook.mo
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { toProjectError } from '@services/models/project.models';
+import { CastAddResult, findBlock, findUnit, ScriptUnit } from '@services/models/scripting.models';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { ProjectContextService } from '@services/project-context.service';
+import { ScriptingContextService } from '@services/scripting-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -52,7 +51,7 @@ export class AudiobookService {
   private readonly store = inject(AudiobookStoreService);
   private readonly pipelineStore = inject(PipelineStoreService);
   private readonly projects = inject(ProjectContextService);
-  private readonly scripting = inject(ScriptingService);
+  private readonly scripting = inject(ScriptingContextService);
   private readonly voices = inject(LibraryVoiceService);
   private readonly library = inject(LibraryContextService);
   private readonly integration = inject(IntegrationContextService);
@@ -92,15 +91,16 @@ export class AudiobookService {
   }
 
   contextOf(projectId: number): AudiobookContext | null {
-    const scripting = this.scripting.contextOf(projectId);
+    const project = this.projects.projectById(projectId);
+    const script = this.scripting.scriptOf(projectId);
     const book = this.bookOf(projectId);
-    if (!scripting || !book) {
+    if (!project || !script || !book) {
       return null;
     }
     return buildContext({
       projectId,
-      script: scripting.script,
-      cast: scripting.cast,
+      script,
+      cast: this.scripting.castOf(projectId),
       book,
       view: this.viewOf(projectId),
       voices: this.library.voices.items(),

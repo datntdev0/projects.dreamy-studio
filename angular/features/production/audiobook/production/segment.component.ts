@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { BLOCK_TYPES } from '@features/scripting/scripting.rules';
+import { BLOCK_TYPES } from '@features/preproduction/scripting/scripting.rules';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';

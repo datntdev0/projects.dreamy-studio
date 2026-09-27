@@ -1,10 +1,10 @@
 import { engineName, engineReady, voiceById } from '@features/library/library.voices.rules';
-import { CastMember, Script, ScriptBlock, ScriptUnit } from '@features/scripting/scripting.models';
-import { countWords } from '@features/scripting/scripting.rules';
 import { Audiobook, AudioRecord, MetaState, MixField } from '@services/models/audiobook.models';
 import { MixSettings, SpeakerVoice, UnitAudio } from '@services/models/audiobook.models';
 import { LibraryVoice } from '@services/models/library.models';
 import { ProjectModuleState } from '@services/models/project.models';
+import { CastMember, countWords, Script } from '@services/models/scripting.models';
+import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 
 import { AudiobookMessage, AudioEnv, Blocker, SegmentDisplayState } from './audiobook.models';
 import { SegmentInfo, SegmentState, StaleReason, UnitAudioState } from './audiobook.models';

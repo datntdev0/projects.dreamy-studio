@@ -2,11 +2,10 @@ import { AudioEnv } from '@features/production/audiobook/audiobook.models';
 import { emptyUnitAudio } from '@features/production/audiobook/audiobook.rules';
 import { estimateDuration } from '@features/production/audiobook/audiobook.rules';
 import { voicedBlocks, voicingOf } from '@features/production/audiobook/audiobook.rules';
-import { castFor } from '@features/scripting/scripting.context';
-import { Script, ScriptBlock, ScriptUnit } from '@features/scripting/scripting.models';
 import { Audiobook, emptyBook, MetaState } from '@services/models/audiobook.models';
 import { CloudAccount, DEFAULT_CLOUD_ACCOUNTS } from '@services/models/integration.models';
 import { LibraryVoice } from '@services/models/library.models';
+import { castFor, Script, ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 
 import { libraryVoiceFixtures } from './library-management.mocks';
 import { MOCK_KB, seedScripts } from './scripting.fixtures';

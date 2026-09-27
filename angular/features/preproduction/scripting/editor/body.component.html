@@ -1,0 +1,7 @@
+@if (ctx().unit; as unit) {
+  @if (!unit.blocks) {
+    <app-scripting-editor-empty [ctx]="ctx()" />
+  } @else {
+    <app-scripting-editor-page [ctx]="ctx()" />
+  }
+}

@@ -1,0 +1,78 @@
+@if (ctx(); as c) {
+<div class="nv" data-testid="sc-root">
+  <div class="nv-bar" data-testid="scripting-bar">
+    <div class="nv-bar-l" data-testid="scripting-bar-left">
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        [attr.aria-label]="'project.module.back' | t: { name: project()?.name ?? '' }"
+        [attr.data-tip]="'project.module.back' | t: { name: project()?.name ?? '' }"
+        data-testid="sc-back-btn"
+        (click)="back()"
+      >
+        <ds-icon name="arrow-left" />
+      </button>
+      <span class="nv-ttl" data-testid="scripting-title">
+        <ds-icon name="pen" />
+        <span class="text-ink">{{ moduleLabel | t }}</span>
+        @if (preset(); as preset) {
+        <span
+          class="badge badge-primary"
+          [attr.title]="preset.labelKey | t"
+          data-testid="sc-preset-badge"
+        >
+          {{ preset.shortKey | t }}
+        </span>
+        }
+      </span>
+    </div>
+    <span class="spacer"></span>
+    @if (!c.choose && c.unit?.blocks) {
+    <div class="nv-bar-r" data-testid="scripting-bar-right">
+      <button
+        type="button"
+        class="btn btn-sm btn-icon"
+        [attr.title]="'scripting.editor.bar.reset' | t: { unit: unitLower() }"
+        [attr.aria-label]="'scripting.editor.bar.reset' | t: { unit: unitLower() }"
+        aria-haspopup="dialog"
+        data-testid="sc-reset-btn"
+        (click)="reset()"
+      >
+        <ds-icon name="refresh" />
+      </button>
+      <ds-picker
+        align="end"
+        variant="primary"
+        icon="plus"
+        [label]="'scripting.editor.add.label' | t"
+        [placeholder]="'scripting.editor.add.label' | t"
+        [options]="addOptions()"
+        [attr.title]="'scripting.editor.add.shortcuts' | t"
+        data-testid="sc-add-btn"
+        (valueChange)="addBlock($event)"
+      />
+    </div>
+    }
+  </div>
+  <div class="nv-body" data-testid="scripting-body">
+    @if (c.choose) {
+    <app-scripting-editor-presets [ctx]="c" />
+    } @else {
+    <app-scripting-editor-rail [ctx]="c" />
+    <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="sc-main">
+      <app-scripting-editor-banners [ctx]="c" />
+      <div class="sc-scroll flex-1 min-h-0 overflow-auto" data-testid="sc-scroll">
+        <app-scripting-editor-body [ctx]="c" />
+      </div>
+    </div>
+    @if (c.config.ranges) {
+    <datalist id="sc-places" data-testid="sc-places">
+      @for (place of c.places; track place) {
+      <option [value]="place.toUpperCase()"></option>
+      }
+    </datalist>
+    } }
+  </div>
+  <app-scripting-editor-menu />
+</div>
+}

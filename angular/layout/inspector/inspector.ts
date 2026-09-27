@@ -25,10 +25,10 @@ import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
+import { ScriptingEditorInspectorPanel } from '@features/preproduction/scripting/editor/inspector.panel';
 import { AudiobookProductionInspectorPanel } from '@features/production/audiobook/production/inspector.panel';
 import { AudiobookVoicesInspectorPanel } from '@features/production/audiobook/voices/inspector.panel';
 import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
-import { ScriptingInspector } from '@features/scripting/components/inspector.component';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { AudiobookContextService } from '@services/audiobook-context.service';
 import { NovelContextService } from '@services/novel-context.service';
@@ -53,7 +53,7 @@ import { TabsService } from '../tabs.service';
     NovelSearchPanel,
     ProjectManagementInspector,
     CharacterInspector,
-    ScriptingInspector,
+    ScriptingEditorInspectorPanel,
     StoryboardInspector,
     AudiobookProductionInspectorPanel,
     AudiobookVoicesInspectorPanel,

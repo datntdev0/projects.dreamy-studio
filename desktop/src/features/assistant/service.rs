@@ -1,6 +1,3 @@
-use crate::features::assistant::grants::Grant;
-use crate::features::assistant::grants::McpGrants;
-use crate::features::assistant::grants::TurnSink;
 use crate::features::assistant::models::AssistantCitation;
 use crate::features::assistant::models::AssistantError;
 use crate::features::assistant::models::AssistantEvent;
@@ -13,13 +10,9 @@ use crate::features::assistant::models::AssistantSessionSummary;
 use crate::features::assistant::models::Role;
 use crate::features::assistant::models::ScopeKind;
 use crate::features::assistant::models::SessionRecord;
-use crate::features::assistant::prompt;
 use crate::features::assistant::reply;
 use crate::features::assistant::repository::AssistantRepository;
-use crate::features::assistant::sources::NovelSource;
-use crate::features::assistant::sources::ProjectSource;
-use crate::features::assistant::sources::Sources;
-use crate::features::assistant::sources::linked_novel;
+use crate::features::novel::models::NovelSummary;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::agent::ClientError;
 use crate::features::pipeline::agent::Extras;
@@ -33,8 +26,18 @@ use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
+use crate::mcp::contract::CallSink;
+use crate::mcp::contract::McpScope;
+use crate::mcp::grants::Grant;
+use crate::mcp::grants::McpGrants;
+use crate::mcp::sources::NovelSource;
+use crate::mcp::sources::ProjectSource;
+use crate::mcp::sources::Sources;
+use crate::mcp::sources::linked_novel;
 use chrono::Local;
 use chrono::Utc;
+use serde_json::Value;
+use serde_json::json;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -45,6 +48,9 @@ use uuid::Uuid;
 
 const FEATURE: &str = "assistant";
 const HISTORY_LIMIT: usize = 10;
+const HISTORY_CHARS: usize = 600;
+const OPENING_PROMPT: &str = include_str!("prompts/prompt.md");
+const FOLLOW_UP_PROMPT: &str = include_str!("prompts/follow-up.md");
 const TITLE_LIMIT: usize = 48;
 const PREVIEW_LIMIT: usize = 120;
 const SERVER_DOWN: &str = "assistant server is not running";
@@ -294,7 +300,7 @@ impl AssistantWorkspace {
         });
         let token = self.service.grants.issue(Grant {
             workspace: self.dir.to_string_lossy().into_owned(),
-            scope: record.summary.scope.clone(),
+            scope: McpScope::from(&record.summary.scope),
             sink: collector.clone(),
         });
         let resumable = match (&record.cli_session, &record.provider) {
@@ -302,14 +308,14 @@ impl AssistantWorkspace {
             _ => None,
         };
         let turn = match resumable {
-            Some(session) => agent.resume(session, prompt::follow_up(text), &token),
+            Some(session) => agent.resume(session, follow_up_prompt(text), &token),
             None => {
                 let start = history.len().saturating_sub(HISTORY_LIMIT);
                 let novels = sources.novels.list().unwrap_or_default();
                 let scope = &record.summary.scope;
-                let linked = linked_novel(scope, sources.projects.as_ref())
+                let linked = linked_novel(&McpScope::from(scope), sources.projects.as_ref())
                     .map_err(AssistantError::not_found)?;
-                let opening = prompt::opening(scope, &history[start..], text, &novels, linked);
+                let opening = opening_prompt(scope, linked, &history[start..], &novels, text);
                 agent.start(opening, &token)
             }
         };
@@ -424,7 +430,7 @@ impl Collector {
     }
 }
 
-impl TurnSink for Collector {
+impl CallSink for Collector {
     fn record(&self, label: String) {
         lock(&self.labels).push(label.clone());
         self.sink.emit(AssistantEvent::Activity { label });
@@ -510,4 +516,64 @@ fn client_message(error: ClientError) -> String {
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+fn opening_prompt(
+    scope: &AssistantScope,
+    linked_novel: Option<i64>,
+    history: &[AssistantMessage],
+    novels: &[NovelSummary],
+    text: &str,
+) -> String {
+    OPENING_PROMPT
+        .replace("{{scope}}", &scope_json(scope, linked_novel).to_string())
+        .replace("{{novels}}", &novels_json(novels).to_string())
+        .replace("{{history}}", &history_json(history).to_string())
+        .replace("{{question}}", text.trim())
+}
+
+fn follow_up_prompt(text: &str) -> String {
+    FOLLOW_UP_PROMPT.replace("{{question}}", text.trim())
+}
+
+fn scope_json(scope: &AssistantScope, linked_novel: Option<i64>) -> Value {
+    json!({
+        "kind": scope.kind.as_str(),
+        "novelId": scope.novel_id,
+        "projectId": scope.project_id,
+        "linkedNovelId": linked_novel,
+    })
+}
+
+fn novels_json(novels: &[NovelSummary]) -> Value {
+    novels
+        .iter()
+        .map(|novel| {
+            json!({
+                "novelId": novel.id,
+                "name": novel.display_name(),
+                "chapters": novel.chapter_count,
+            })
+        })
+        .collect()
+}
+
+fn history_json(history: &[AssistantMessage]) -> Value {
+    history
+        .iter()
+        .map(|message| {
+            json!({
+                "role": message.role.as_str(),
+                "text": truncate(message.text.trim(), HISTORY_CHARS),
+            })
+        })
+        .collect()
+}
+
+fn truncate(text: &str, limit: usize) -> String {
+    if text.chars().count() <= limit {
+        return text.to_string();
+    }
+    let cut: String = text.chars().take(limit).collect();
+    format!("{cut}…")
 }

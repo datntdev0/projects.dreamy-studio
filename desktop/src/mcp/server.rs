@@ -1,11 +1,12 @@
-use crate::features::assistant::grants::Grant;
-use crate::features::assistant::grants::McpGrants;
-use crate::features::assistant::protocol;
-use crate::features::assistant::protocol::ToolCaller;
-use crate::features::assistant::sources::Sources;
-use crate::features::assistant::sources::linked_novel;
-use crate::features::assistant::tools;
-use crate::features::assistant::tools::ToolContext;
+use crate::mcp::contract::SourceProvider;
+use crate::mcp::grants::Grant;
+use crate::mcp::grants::McpGrants;
+use crate::mcp::protocol;
+use crate::mcp::protocol::McpCaller;
+use crate::mcp::resources;
+use crate::mcp::sources::linked_novel;
+use crate::mcp::tools;
+use crate::mcp::tools::ToolContext;
 use serde_json::Value;
 use serde_json::json;
 use std::io::Read;
@@ -22,10 +23,6 @@ const MCP_PATH: &str = "/mcp";
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const PARSE_ERROR: i64 = -32700;
 
-pub trait McpHost: Send + Sync {
-    fn open(&self, grant: &Grant) -> Result<Sources, String>;
-}
-
 struct Running {
     server: Arc<Server>,
     thread: JoinHandle<()>,
@@ -37,7 +34,10 @@ pub struct McpServer {
 }
 
 impl McpServer {
-    pub fn start(grants: McpGrants, host: Arc<dyn McpHost>) -> std::io::Result<McpServer> {
+    pub fn start(
+        grants: McpGrants,
+        provider: Arc<dyn SourceProvider>,
+    ) -> std::io::Result<McpServer> {
         let server = Server::http("127.0.0.1:0").map_err(std::io::Error::other)?;
         let port = server
             .server_addr()
@@ -48,7 +48,7 @@ impl McpServer {
         let accepting = server.clone();
         let thread = std::thread::Builder::new()
             .name("mcp-server".to_string())
-            .spawn(move || serve(&accepting, &grants, host.as_ref()))?;
+            .spawn(move || serve(&accepting, &grants, provider.as_ref()))?;
         Ok(McpServer {
             port,
             running: Mutex::new(Some(Running { server, thread })),
@@ -80,16 +80,16 @@ impl Drop for McpServer {
 
 struct GrantCaller<'a> {
     grant: &'a Grant,
-    host: &'a dyn McpHost,
+    provider: &'a dyn SourceProvider,
 }
 
-impl ToolCaller for GrantCaller<'_> {
+impl McpCaller for GrantCaller<'_> {
     fn tools(&self) -> Value {
         tools::definitions(&self.grant.scope)
     }
 
     fn call(&self, name: &str, args: &Value) -> Result<String, String> {
-        let sources = self.host.open(self.grant)?;
+        let sources = self.provider.open(self.grant)?;
         let ctx = ToolContext {
             scope: &self.grant.scope,
             linked_novel: linked_novel(&self.grant.scope, sources.projects.as_ref())?,
@@ -98,15 +98,23 @@ impl ToolCaller for GrantCaller<'_> {
         self.grant.sink.record(output.label);
         Ok(output.text)
     }
-}
 
-fn serve(server: &Server, grants: &McpGrants, host: &dyn McpHost) {
-    for request in server.incoming_requests() {
-        handle_request(request, grants, host);
+    fn resources(&self) -> Value {
+        resources::list(&self.grant.scope)
+    }
+
+    fn read_resource(&self, uri: &str) -> Option<Value> {
+        resources::read(&self.grant.scope, uri)
     }
 }
 
-fn handle_request(mut request: Request, grants: &McpGrants, host: &dyn McpHost) {
+fn serve(server: &Server, grants: &McpGrants, provider: &dyn SourceProvider) {
+    for request in server.incoming_requests() {
+        handle_request(request, grants, provider);
+    }
+}
+
+fn handle_request(mut request: Request, grants: &McpGrants, provider: &dyn SourceProvider) {
     let path = request.url().split('?').next().unwrap_or("").to_string();
     if path != MCP_PATH {
         let _ = request.respond(plain(404));
@@ -151,7 +159,7 @@ fn handle_request(mut request: Request, grants: &McpGrants, host: &dyn McpHost) 
     };
     let caller = GrantCaller {
         grant: &grant,
-        host,
+        provider,
     };
     let response = match protocol::handle(&body, &caller) {
         Some(value) => json_response(200, &value),

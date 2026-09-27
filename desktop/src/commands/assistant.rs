@@ -1,5 +1,4 @@
 use crate::commands::blocking::run_blocking_with;
-use crate::features::assistant::grants::Grant;
 use crate::features::assistant::models::AssistantError;
 use crate::features::assistant::models::AssistantEvent;
 use crate::features::assistant::models::AssistantEventSink;
@@ -7,29 +6,22 @@ use crate::features::assistant::models::AssistantResult;
 use crate::features::assistant::models::AssistantScope;
 use crate::features::assistant::models::AssistantSession;
 use crate::features::assistant::models::AssistantSessionSummary;
-use crate::features::assistant::server::McpHost;
 use crate::features::assistant::service::AssistantService;
-use crate::features::assistant::sources::ProjectScripts;
-use crate::features::assistant::sources::Sources;
-use crate::features::assistant::sources::WorkspacePipelines;
-use crate::features::library::service::LibraryService;
 use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::models::NovelError;
 use crate::features::novel::service::NovelService;
 use crate::features::novel::translation::service::TranslationService;
 use crate::features::pipeline::usage::QuotaSnapshot;
-use crate::features::production::audiobook::service::AudiobookWorkspace;
 use crate::features::project::models::ProjectError;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
-use std::path::PathBuf;
+use crate::mcp::provider::SourceServices;
+use crate::mcp::provider::build_sources;
 use std::sync::Arc;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::ipc::Channel;
-
-const WORKSPACE_CLOSED: &str = "workspace is no longer open";
 
 pub struct ChannelSink(pub Channel<AssistantEvent>);
 
@@ -37,74 +29,6 @@ impl AssistantEventSink for ChannelSink {
     fn emit(&self, event: AssistantEvent) {
         let _ = self.0.send(event);
     }
-}
-
-pub struct AppMcpHost<R: Runtime>(pub AppHandle<R>);
-
-impl<R: Runtime> McpHost for AppMcpHost<R> {
-    fn open(&self, grant: &Grant) -> Result<Sources, String> {
-        let novels = self.0.state::<NovelService>();
-        let knowledge = self.0.state::<KnowledgeService>();
-        let translation = self.0.state::<TranslationService>();
-        let projects = self.0.state::<ProjectService>();
-        let library = self.0.state::<LibraryService>();
-        let session = self.0.state::<WorkspaceSession>();
-        let services = SourceServices {
-            novels: &novels,
-            knowledge: &knowledge,
-            translation: &translation,
-            projects: &projects,
-            library: &library,
-        };
-        open_sources(&services, &session, grant)
-    }
-}
-
-pub fn open_sources(
-    services: &SourceServices,
-    session: &WorkspaceSession,
-    grant: &Grant,
-) -> Result<Sources, String> {
-    if !session.is_current(&grant.workspace) {
-        return Err(WORKSPACE_CLOSED.to_string());
-    }
-    build_sources(services, session)
-}
-
-fn build_sources(services: &SourceServices, session: &WorkspaceSession) -> Result<Sources, String> {
-    let novels = services
-        .novels
-        .open(session)
-        .map_err(|error| error.to_string())?;
-    let knowledge = services
-        .knowledge
-        .open(session)
-        .map_err(|error| error.to_string())?;
-    let translation = services
-        .translation
-        .open(session)
-        .map_err(|error| error.to_string())?;
-    let projects = services
-        .projects
-        .open(session)
-        .map_err(|error| error.to_string())?;
-    let library = services
-        .library
-        .open(session)
-        .map_err(|error| error.to_string())?;
-    let workspace = session
-        .current()
-        .ok_or_else(|| WORKSPACE_CLOSED.to_string())?;
-    Ok(Sources {
-        novels: Box::new(novels),
-        knowledge: Box::new(knowledge),
-        translation: Box::new(translation),
-        scripts: Box::new(ProjectScripts::new(projects.clone())),
-        audiobooks: Box::new(AudiobookWorkspace::new(projects.clone())),
-        voices: Box::new(library),
-        pipelines: Box::new(WorkspacePipelines::new(PathBuf::from(workspace.path))),
-        projects: Box::new(projects),
-    })
 }
 
 pub fn list_sessions(
@@ -146,14 +70,6 @@ pub fn delete_session(
 pub struct SendInput<'a> {
     pub session_id: &'a str,
     pub text: &'a str,
-}
-
-pub struct SourceServices<'a> {
-    pub novels: &'a NovelService,
-    pub knowledge: &'a KnowledgeService,
-    pub translation: &'a TranslationService,
-    pub projects: &'a ProjectService,
-    pub library: &'a LibraryService,
 }
 
 pub fn send_message(
@@ -240,13 +156,11 @@ pub async fn assistant_message_send<R: Runtime>(
         let knowledge = handle.state::<KnowledgeService>();
         let translation = handle.state::<TranslationService>();
         let projects = handle.state::<ProjectService>();
-        let library = handle.state::<LibraryService>();
         let services = SourceServices {
             novels,
             knowledge: &knowledge,
             translation: &translation,
             projects: &projects,
-            library: &library,
         };
         let input = SendInput {
             session_id: &session_id,

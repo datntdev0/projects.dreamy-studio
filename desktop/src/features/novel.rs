@@ -1,7 +1,6 @@
 pub mod extras;
 pub mod files;
 pub mod knowledge {
-    pub mod check;
     pub mod edit;
     pub mod files;
     pub mod merge;

@@ -1,3 +1,4 @@
+use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::mcp::grants::Grant;
 use crate::mcp::sources::Sources;
 
@@ -15,8 +16,15 @@ pub struct McpScope {
     pub project_id: Option<i64>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ToolEffect {
+    Proposal(ScriptingProposal),
+}
+
 pub trait CallSink: Send + Sync {
     fn record(&self, label: String);
+
+    fn effect(&self, _effect: ToolEffect) {}
 }
 
 pub trait SourceProvider: Send + Sync {

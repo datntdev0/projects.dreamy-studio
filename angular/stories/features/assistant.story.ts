@@ -5,7 +5,7 @@ import { AssistantPanelStory, AssistantStory, openSession, openStart } from './a
 import { panel, send } from './assistant.host';
 
 const meta: Meta<AssistantPanelStory> = {
-  title: 'Features/Assistant',
+  title: 'Features/Assistant/Panel',
   component: AssistantPanelStory,
   parameters: { layout: 'fullscreen' },
   argTypes: { width: { control: { type: 'range', min: 280, max: 720, step: 20 } } },
@@ -33,3 +33,8 @@ export const SendFailed: AssistantStory = panel(
     await waitFor(root, '[data-testid="assistant-chat-error"]');
   },
 );
+
+export const ActionCards: AssistantStory = panel({ replyDelayMs: 2400 }, async (root) => {
+  await openSession(root, 's-rewrite');
+  await waitFor(root, '[data-testid="assistant-cards-scripting-action"]');
+});

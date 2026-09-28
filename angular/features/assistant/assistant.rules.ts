@@ -1,5 +1,7 @@
-import { AssistantScope } from '@services/models/assistant.models';
-import { AssistantSessionSummary } from '@services/models/assistant.models';
+import { AssistantActionAnswer, AssistantScope } from '@services/models/assistant.models';
+import { AssistantMessage, AssistantScriptingAction } from '@services/models/assistant.models';
+import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
+import { projectScope } from '@services/models/assistant.models';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { formatMonthDay, formatStamp } from '@shared/utils/format';
@@ -22,10 +24,6 @@ const SCOPED_FILTER = /^(novel|project)-(\d+)$/;
 
 export function novelScope(novelId: number): AssistantScope {
   return { kind: 'novel', novelId, projectId: null };
-}
-
-export function projectScope(projectId: number): AssistantScope {
-  return { kind: 'project', novelId: null, projectId };
 }
 
 export function sameScope(left: AssistantScope, right: AssistantScope): boolean {
@@ -170,4 +168,36 @@ export function dayKey(iso: string, now: Date): 'today' | 'yesterday' | 'week' |
 
 export function shortStamp(iso: string, now: Date): string {
   return dayKey(iso, now) === 'today' ? formatStamp(iso).slice(11) : formatMonthDay(iso);
+}
+
+export function answeredAction(
+  action: AssistantScriptingAction,
+  answer: AssistantActionAnswer,
+): AssistantScriptingAction {
+  const note = answer.note.trim();
+  return {
+    ...action,
+    status: answer.decision === 'accept' ? 'accepted' : 'rejected',
+    note: note === '' ? null : note,
+  };
+}
+
+function messageWithAction(
+  action: AssistantScriptingAction,
+  message: AssistantMessage,
+): AssistantMessage {
+  if (!message.actions.some((item) => item.id === action.id)) {
+    return message;
+  }
+  return {
+    ...message,
+    actions: message.actions.map((item) => (item.id === action.id ? action : item)),
+  };
+}
+
+export function sessionWithAction(
+  session: AssistantSession,
+  action: AssistantScriptingAction,
+): AssistantSession {
+  return { ...session, messages: session.messages.map(messageWithAction.bind(null, action)) };
 }

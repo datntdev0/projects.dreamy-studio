@@ -49,16 +49,45 @@ pub struct SendInput<'a> {
     pub text: &'a str,
 }
 
+pub struct ActionInput<'a> {
+    pub session_id: &'a str,
+    pub action_id: &'a str,
+}
+
+pub struct RejectInput<'a> {
+    pub action: ActionInput<'a>,
+    pub note: &'a str,
+}
+
+pub enum AssistantInput<'a> {
+    Send(SendInput<'a>, Arc<dyn AssistantEventSink>),
+    Accept(ActionInput<'a>),
+    Reject(RejectInput<'a>, Arc<dyn AssistantEventSink>),
+}
+
 pub fn send_message(
     service: &AssistantService,
     services: &SourceServices,
     session: &WorkspaceSession,
-    input: SendInput,
-    sink: Arc<dyn AssistantEventSink>,
+    input: AssistantInput,
 ) -> AssistantResult<AssistantSession> {
     let workspace = service.open(session)?;
     let sources = build_sources(services, session).map_err(AssistantError::storage)?;
-    workspace.send(input.session_id, input.text, sink, &sources)
+    match input {
+        AssistantInput::Send(input, sink) => {
+            workspace.send(input.session_id, input.text, sink, &sources)
+        }
+        AssistantInput::Accept(input) => {
+            workspace.accept_action(input.session_id, input.action_id, &sources)
+        }
+        AssistantInput::Reject(input, sink) => workspace.reject_action(
+            input.action.session_id,
+            input.action.action_id,
+            input.note,
+            sink,
+            &sources,
+        ),
+    }
 }
 
 fn novel_failure(error: NovelError) -> AssistantError {
@@ -94,8 +123,7 @@ fn send_with_sources<R: Runtime>(
     service: &AssistantService,
     novels: &NovelService,
     session: &WorkspaceSession,
-    input: SendInput,
-    sink: Arc<dyn AssistantEventSink>,
+    input: AssistantInput,
 ) -> AssistantResult<AssistantSession> {
     let knowledge = app.state::<KnowledgeService>();
     let translation = app.state::<TranslationService>();
@@ -106,7 +134,7 @@ fn send_with_sources<R: Runtime>(
         translation: &translation,
         projects: &projects,
     };
-    send_message(service, &services, session, input, sink)
+    send_message(service, &services, session, input)
 }
 
 #[tauri::command]
@@ -151,11 +179,63 @@ pub async fn assistant_message_send<R: Runtime>(
             service,
             novels,
             session,
-            SendInput {
+            AssistantInput::Send(
+                SendInput {
+                    session_id: &session_id,
+                    text: &text,
+                },
+                Arc::new(ChannelSink(on_event)),
+            ),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn assistant_action_accept<R: Runtime>(
+    app: AppHandle<R>,
+    session_id: String,
+    action_id: String,
+) -> AssistantResult<AssistantSession> {
+    run_blocking(app.clone(), move |service, novels, session| {
+        send_with_sources(
+            &app,
+            service,
+            novels,
+            session,
+            AssistantInput::Accept(ActionInput {
                 session_id: &session_id,
-                text: &text,
-            },
-            Arc::new(ChannelSink(on_event)),
+                action_id: &action_id,
+            }),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn assistant_action_reject<R: Runtime>(
+    app: AppHandle<R>,
+    session_id: String,
+    action_id: String,
+    note: String,
+    on_event: Channel<AssistantEvent>,
+) -> AssistantResult<AssistantSession> {
+    run_blocking(app.clone(), move |service, novels, session| {
+        send_with_sources(
+            &app,
+            service,
+            novels,
+            session,
+            AssistantInput::Reject(
+                RejectInput {
+                    action: ActionInput {
+                        session_id: &session_id,
+                        action_id: &action_id,
+                    },
+                    note: &note,
+                },
+                Arc::new(ChannelSink(on_event)),
+            ),
         )
     })
     .await
@@ -184,6 +264,8 @@ command_set!(
     assistant_session_get,
     assistant_session_create,
     assistant_message_send,
+    assistant_action_accept,
+    assistant_action_reject,
     assistant_session_delete,
     assistant_quota_get,
 );

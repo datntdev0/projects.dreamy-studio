@@ -1,0 +1,282 @@
+@let item = action();
+@let count = stats();
+<article
+  class="asst-card grid min-w-0 border rounded-md bg-card"
+  [attr.data-status]="item.status"
+  [class.is-collapsed]="collapsed()"
+  [attr.aria-label]="
+    'assistant.card.scripting.label' | t: { unit: unitLabel(), no: item.unitTitle }
+  "
+  data-testid="assistant-cards-scripting-action-card"
+>
+  <header
+    class="asst-card-head flex items-start gap-sm py-sm px-md"
+    data-testid="assistant-cards-scripting-action-head"
+  >
+    <span class="asst-card-icon grid flex-none place-center size-20 rounded-sm bg-primary-soft">
+      <ds-icon name="pen" [size]="12" />
+    </span>
+    <div class="grid flex-1 gap-xxs min-w-0">
+      <span
+        class="text-caps fs-2xs text-muted"
+        data-testid="assistant-cards-scripting-action-eyebrow"
+      >
+        {{ 'assistant.card.scripting.eyebrow' | t }} · {{ proposedAt() }}
+      </span>
+      <span
+        class="text-label text-truncate text-ink"
+        [attr.title]="item.unitTitle"
+        data-testid="assistant-cards-scripting-action-unit"
+      >
+        {{ unitLabel() }} · {{ item.unitTitle }}
+      </span>
+    </div>
+    <div
+      class="asst-card-stats flex flex-none items-center gap-xs fs-xs font-mono"
+      data-testid="assistant-cards-scripting-action-stats"
+    >
+      @if (count.added > 0) {
+        <span
+          class="is-added"
+          [attr.title]="'assistant.card.stats.added' | t: { count: count.added }"
+        >
+          +{{ count.added }}
+        </span>
+      }
+      @if (count.removed > 0) {
+        <span
+          class="is-removed"
+          [attr.title]="'assistant.card.stats.removed' | t: { count: count.removed }"
+        >
+          −{{ count.removed }}
+        </span>
+      }
+      @if (count.changed > 0) {
+        <span
+          class="is-changed"
+          [attr.title]="'assistant.card.stats.changed' | t: { count: count.changed }"
+        >
+          ~{{ count.changed }}
+        </span>
+      }
+    </div>
+    @if (!pending()) {
+      <ds-button
+        variant="ghost"
+        size="small"
+        [iconOnly]="true"
+        [label]="(collapsed() ? 'assistant.card.open' : 'assistant.card.close') | t"
+        [attr.title]="(collapsed() ? 'assistant.card.open' : 'assistant.card.close') | t"
+        [attr.aria-expanded]="!collapsed()"
+        data-testid="assistant-cards-scripting-action-fold"
+        (pressed)="toggleOpened()"
+      >
+        <ds-icon [name]="collapsed() ? 'chev-r' : 'chev-d'" [size]="14" />
+      </ds-button>
+    }
+  </header>
+  @if (!collapsed()) {
+    @if (item.summary) {
+      <p
+        class="m-0 py-sm px-md border-b text-body-sm lh-relaxed text-body"
+        data-testid="assistant-cards-scripting-action-summary"
+      >
+        {{ item.summary }}
+      </p>
+    }
+    <div
+      class="asst-diff grid"
+      role="list"
+      [attr.aria-label]="'assistant.card.diff' | t"
+      data-testid="assistant-cards-scripting-action-diff"
+    >
+      @for (entry of entries(); track entry.key) {
+        @if (entry.kind === 'row') {
+          @let row = entry.row;
+          <div
+            class="asst-diff-row grid gap-sm py-xs pr-md"
+            role="listitem"
+            [attr.data-op]="row.op"
+            [attr.data-block-id]="row.block.id"
+            data-testid="assistant-cards-scripting-action-row"
+          >
+            <span class="asst-diff-mark text-center fs-sm font-mono lh-relaxed" aria-hidden="true">
+              {{ mark(row.op) }}
+            </span>
+            <div class="grid gap-xxs min-w-0">
+              <div class="flex flex-wrap items-center gap-xs text-caps fs-2xs text-muted">
+                <ds-icon [name]="icon(row.block.type)" [size]="12" />
+                <span>{{ typeKey(row.block.type) | t }}</span>
+                @if (row.block.who) {
+                  <span
+                    class="asst-diff-who inline-flex items-center gap-xxs text-ink"
+                    [class]="speakerTone(row.block.who)"
+                    data-testid="assistant-cards-scripting-action-who"
+                  >
+                    <i class="rounded-full"></i>
+                    {{ speaker(row.block.who) }}
+                  </span>
+                }
+                @if (row.block.paren) {
+                  <span class="text-body">({{ row.block.paren }})</span>
+                }
+              </div>
+              <div
+                class="asst-diff-text text-body-sm lh-relaxed text-break text-body"
+                data-testid="assistant-cards-scripting-action-text"
+              >
+                @for (segment of row.segments; track $index) {
+                  @switch (segment.kind) {
+                    @case ('added') {
+                      <ins data-testid="assistant-cards-scripting-action-ins">
+                        {{ segment.text }}
+                      </ins>
+                    }
+                    @case ('removed') {
+                      <del data-testid="assistant-cards-scripting-action-del">
+                        {{ segment.text }}
+                      </del>
+                    }
+                    @default {
+                      <span>{{ segment.text }}</span>
+                    }
+                  }
+                }
+              </div>
+              @if (row.fields.length > 0) {
+                <ul
+                  class="flex flex-wrap gap-xs m-0 p-0"
+                  data-testid="assistant-cards-scripting-action-fields"
+                >
+                  @for (change of row.fields; track change.field) {
+                    <li
+                      class="asst-diff-field inline-flex items-center gap-xxs px-sm rounded-sm bg-soft fs-xs text-body"
+                      [attr.data-field]="change.field"
+                      data-testid="assistant-cards-scripting-action-field"
+                    >
+                      <span class="text-muted">{{ fieldLabel(change) | t }}:</span>
+                      <del>{{ fieldValue(change, change.from) }}</del>
+                      <ds-icon name="chev-r" class="inline-flex" [size]="12" />
+                      <ins>{{ fieldValue(change, change.to) }}</ins>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="asst-diff-gap flex items-center gap-xs py-xs px-md border-0 bg-soft cursor-pointer fs-xs text-muted"
+            data-testid="assistant-cards-scripting-action-gap"
+            (click)="toggle()"
+          >
+            <ds-icon name="more" [size]="12" />
+            {{ 'assistant.card.gap' | t: { count: entry.count } }}
+          </button>
+        }
+      } @empty {
+        <p
+          class="m-0 py-md px-md text-body-sm text-center text-muted"
+          data-testid="assistant-cards-scripting-action-empty"
+        >
+          {{ 'assistant.card.noChanges' | t }}
+        </p>
+      }
+    </div>
+    @if (item.status === 'rejected' && item.note) {
+      <blockquote
+        class="asst-card-note m-0 py-sm px-md border-t text-body-sm lh-relaxed text-break text-body"
+        data-testid="assistant-cards-scripting-action-note"
+      >
+        <span class="block text-caps fs-2xs text-muted">{{ 'assistant.card.reason' | t }}</span>
+        {{ item.note }}
+      </blockquote>
+    }
+  }
+  @if (rejecting()) {
+    <div
+      class="grid gap-sm py-sm px-md border-t"
+      data-testid="assistant-cards-scripting-action-reject-form"
+    >
+      <label class="grid gap-xs">
+        <span class="text-caps fs-2xs text-muted">{{ 'assistant.card.reason.optional' | t }}</span>
+        <textarea
+          class="textarea"
+          rows="2"
+          [value]="note()"
+          [attr.placeholder]="'assistant.card.reason.placeholder' | t"
+          data-testid="assistant-cards-scripting-action-reason"
+          (input)="onNoteInput($event)"
+        ></textarea>
+      </label>
+      <div class="flex justify-end gap-sm">
+        <ds-button
+          variant="ghost"
+          size="small"
+          data-testid="assistant-cards-scripting-action-reject-cancel"
+          (pressed)="cancelReject()"
+        >
+          {{ 'common.cancel' | t }}
+        </ds-button>
+        <ds-button
+          variant="danger"
+          size="small"
+          data-testid="assistant-cards-scripting-action-reject-send"
+          (pressed)="sendReject()"
+        >
+          <ds-icon name="send" [size]="14" />
+          {{ 'assistant.card.reject.send' | t }}
+        </ds-button>
+      </div>
+    </div>
+  }
+  <footer
+    class="flex items-center gap-sm py-sm px-md"
+    [class.border-t]="!collapsed()"
+    data-testid="assistant-cards-scripting-action-foot"
+  >
+    <span
+      class="asst-card-status flex flex-1 items-center gap-xs min-w-0 text-body-sm"
+      [attr.data-status]="item.status"
+      role="status"
+      data-testid="assistant-cards-scripting-action-status"
+    >
+      <ds-icon class="inline-flex flex-none" [name]="statusView().icon" [size]="14" />
+      <span class="text-break">
+        {{ statusView().key | t }}
+      </span>
+    </span>
+    @if (collapsible() && !collapsed()) {
+      <ds-button
+        variant="ghost"
+        size="small"
+        data-testid="assistant-cards-scripting-action-toggle"
+        (pressed)="toggle()"
+      >
+        {{ (expanded() ? 'assistant.card.collapse' : 'assistant.card.expand') | t }}
+      </ds-button>
+    }
+    @if (pending() && !rejecting()) {
+      <ds-button
+        size="small"
+        data-testid="assistant-cards-scripting-action-reject"
+        (pressed)="startReject()"
+      >
+        <ds-icon name="x" [size]="14" />
+        {{ 'assistant.card.reject' | t }}
+      </ds-button>
+    }
+    @if (pending() && !rejecting()) {
+      <ds-button
+        variant="primary"
+        size="small"
+        data-testid="assistant-cards-scripting-action-accept"
+        (pressed)="accept()"
+      >
+        <ds-icon name="check" [size]="14" />
+        {{ 'assistant.card.accept' | t }}
+      </ds-button>
+    }
+  </footer>
+</article>

@@ -1,10 +1,12 @@
 use crate::mcp::contract::McpScope;
+use crate::mcp::contract::ToolEffect;
 use crate::mcp::sources::Sources;
 use serde_json::Value;
 
 mod helpers;
 mod novel;
 mod project;
+mod project_scripting;
 
 pub struct Toolset {
     pub name: &'static str,
@@ -38,6 +40,15 @@ pub const PROJECT_TOOLSET: Toolset = Toolset {
     definitions: project::definitions,
 };
 
+pub const PROJECT_SCRIPTING_TOOLSET: Toolset = Toolset {
+    name: "project-scripting",
+    title: "Dreamy project scripting tools",
+    summary: "Project scripts: read units and blocks, and propose a change as a reviewed diff the user accepts or rejects.",
+    guide: include_str!("skills/project-scripting.md"),
+    tools: &["read_project_scripting", "diff_project_scripting"],
+    definitions: project_scripting::definitions,
+};
+
 pub struct ToolContext<'a> {
     pub scope: &'a McpScope,
     pub linked_novel: Option<i64>,
@@ -47,13 +58,14 @@ pub struct ToolContext<'a> {
 pub struct ToolOutput {
     pub text: String,
     pub label: String,
+    pub effects: Vec<ToolEffect>,
 }
 
-const TOOLSETS: [&Toolset; 2] = [&NOVEL_TOOLSET, &PROJECT_TOOLSET];
+const TOOLSETS: [&Toolset; 3] = [&NOVEL_TOOLSET, &PROJECT_TOOLSET, &PROJECT_SCRIPTING_TOOLSET];
 
 pub fn toolsets(scope: &McpScope) -> Vec<&'static Toolset> {
     if helpers::scope::offers_project_tools(scope.kind) {
-        vec![&NOVEL_TOOLSET, &PROJECT_TOOLSET]
+        TOOLSETS.to_vec()
     } else {
         vec![&NOVEL_TOOLSET]
     }
@@ -88,6 +100,8 @@ pub fn call(
         "read_novel_knowledge" => novel::read_novel_knowledge(args, ctx, sources),
         "list_project" => project::list_project(ctx, sources),
         "read_project" => project::read_project(args, ctx, sources),
+        "read_project_scripting" => project_scripting::read_project_scripting(args, ctx, sources),
+        "diff_project_scripting" => project_scripting::diff_project_scripting(args, ctx, sources),
         other => Err(format!("unknown tool '{other}'")),
     }
 }

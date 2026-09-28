@@ -1,3 +1,4 @@
+use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::mcp::contract::McpScope;
 use crate::mcp::contract::McpScopeKind;
 use rusqlite::Error as SqliteError;
@@ -119,6 +120,44 @@ pub struct AssistantCitation {
     pub quote: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AssistantActionStatus {
+    Pending,
+    Accepted,
+    Rejected,
+}
+
+impl AssistantActionStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            AssistantActionStatus::Pending => "pending",
+            AssistantActionStatus::Accepted => "accepted",
+            AssistantActionStatus::Rejected => "rejected",
+        }
+    }
+
+    pub fn parse(value: &str) -> Self {
+        match value {
+            "accepted" => AssistantActionStatus::Accepted,
+            "rejected" => AssistantActionStatus::Rejected,
+            _ => AssistantActionStatus::Pending,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssistantAction {
+    pub id: String,
+    pub kind: String,
+    #[serde(flatten)]
+    pub proposal: ScriptingProposal,
+    pub status: AssistantActionStatus,
+    pub note: Option<String>,
+    pub created_at: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssistantMessage {
@@ -128,6 +167,14 @@ pub struct AssistantMessage {
     pub created_at: String,
     pub activities: Vec<String>,
     pub citations: Vec<AssistantCitation>,
+    pub action_id: Option<String>,
+    pub actions: Vec<AssistantAction>,
+}
+
+impl AssistantMessage {
+    pub fn is_hidden(&self) -> bool {
+        self.role == Role::User && self.action_id.is_some()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

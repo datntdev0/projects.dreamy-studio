@@ -1,68 +1,74 @@
 import { OntologyPredicateView, OntologyRuleView } from '@services/models/novel.models';
 import { OntologyTypeView, OntologyView, Severity } from '@services/models/novel.models';
-import { parse } from 'yaml';
 
-import source from '../../../desktop/src/features/knowledge/ontology.yml?raw';
+const YAML = 'version: 1  # entity_types, scalars, relationships, rules (mock)';
 
-interface TypeDoc {
-  abstract?: boolean;
-  properties?: string[];
+function entityType(key: string, properties: string[] = [], abstract = false): OntologyTypeView {
+  return { key, abstract, properties };
 }
 
-interface PredicateDoc {
-  domain?: string[];
-  range?: string[];
-  single?: boolean;
-  unique_range?: boolean;
+function scalar(key: string, domain: string[], limit = false): OntologyPredicateView {
+  return { key, kind: 'scalar', domain, range: [], limit };
 }
 
-interface RuleDoc {
-  severity: Severity;
+function relationship(
+  key: string,
+  domain: string[],
+  range: string[],
+  limit = false,
+): OntologyPredicateView {
+  return { key, kind: 'relationship', domain, range, limit };
 }
 
-interface OntologyDoc {
-  version: number;
-  entity_types: Record<string, TypeDoc | null>;
-  scalars: Record<string, PredicateDoc | null>;
-  relationships: Record<string, PredicateDoc | null>;
-  rules: Record<string, RuleDoc>;
+function rule(id: string, severity: Severity): OntologyRuleView {
+  return { id, severity };
 }
 
-function typeOf([key, def]: [string, TypeDoc | null]): OntologyTypeView {
-  return { key, abstract: def?.abstract === true, properties: def?.properties ?? [] };
-}
-
-function scalarOf([key, def]: [string, PredicateDoc | null]): OntologyPredicateView {
-  return { key, kind: 'scalar', domain: def?.domain ?? [], range: [], limit: def?.single === true };
-}
-
-function relationshipOf([key, def]: [string, PredicateDoc | null]): OntologyPredicateView {
-  return {
-    key,
-    kind: 'relationship',
-    domain: def?.domain ?? [],
-    range: def?.range ?? [],
-    limit: def?.unique_range === true,
-  };
-}
-
-function ruleOf([id, def]: [string, RuleDoc]): OntologyRuleView {
-  return { id, severity: def.severity };
-}
-
-function ontologyFrom(text: string): OntologyView {
-  const yaml = text.replace(/\r\n/g, '\n');
-  const doc = parse(yaml) as OntologyDoc;
-  return {
-    version: doc.version,
-    yaml,
-    types: Object.entries(doc.entity_types).map(typeOf),
-    predicates: [
-      ...Object.entries(doc.scalars).map(scalarOf),
-      ...Object.entries(doc.relationships).map(relationshipOf),
-    ],
-    rules: Object.entries(doc.rules).map(ruleOf),
-  };
-}
-
-export const ONTOLOGY_VIEW: OntologyView = ontologyFrom(source);
+export const ONTOLOGY_VIEW: OntologyView = {
+  version: 1,
+  yaml: YAML,
+  types: [
+    entityType('character', [], true),
+    entityType('persona', ['titles', 'aliases']),
+    entityType('location'),
+    entityType('organization'),
+    entityType('artifact'),
+    entityType('skill'),
+    entityType('term'),
+    entityType('event'),
+  ],
+  predicates: [
+    scalar('gender', ['persona'], true),
+    scalar('age', ['persona'], true),
+    scalar('appearance', ['persona']),
+    scalar('occupation', ['persona']),
+    scalar('vital_status', ['persona'], true),
+    scalar('founded_at', ['organization'], true),
+    scalar('occurred_at', ['event'], true),
+    scalar('meaning', ['term', 'skill', 'artifact'], true),
+    relationship('persona_of', ['persona'], ['character']),
+    relationship('kin_of', ['persona'], ['persona']),
+    relationship('ally_of', ['persona'], ['persona']),
+    relationship('enemy_of', ['persona'], ['persona']),
+    relationship('mentor_of', ['persona'], ['persona']),
+    relationship('member_of', ['persona'], ['organization']),
+    relationship('leader_of', ['persona'], ['organization'], true),
+    relationship('resides_at', ['persona'], ['location']),
+    relationship('owns', ['persona', 'organization'], ['artifact']),
+    relationship('has_skill', ['persona'], ['skill']),
+    relationship('participates_in', ['persona', 'organization'], ['event']),
+    relationship('occurs_at', ['event'], ['location']),
+    relationship('located_in', ['location', 'organization'], ['location']),
+    relationship('created_by', ['artifact'], ['persona']),
+  ],
+  rules: [
+    rule('character_predicate', 'error'),
+    rule('persona_link', 'error'),
+    rule('relation_signature', 'error'),
+    rule('dangling_ref', 'error'),
+    rule('relation_unique', 'warning'),
+    rule('entity_duplicate', 'warning'),
+    rule('evidence', 'warning'),
+    rule('source_stale', 'warning'),
+  ],
+};

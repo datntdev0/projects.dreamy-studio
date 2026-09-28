@@ -75,6 +75,14 @@
 .asst-text > :last-child {
   margin-bottom: 0;
 }
+.asst-cards {
+  margin-top: var(--sp-xs);
+  margin-left: 28px;
+}
+.asst-cards.is-busy .asst-card[data-status='pending'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
 .asst-md :is(h1, h2, h3, h4, h5, h6) {
   margin: var(--sp-md) 0 var(--sp-xs);
   color: var(--ink);

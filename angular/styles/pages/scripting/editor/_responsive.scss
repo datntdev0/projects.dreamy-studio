@@ -18,7 +18,8 @@
 
 @container sc-page (max-width: 640px) {
   .sc-page {
-    padding: var(--sp-xl) calc(var(--sp-xl) + var(--sp-md)) var(--sp-2xl) var(--sp-xs);
+    padding: var(--sp-xl) calc(var(--ctl-h-sm) + var(--sp-xxs) + var(--sp-sm)) var(--sp-2xl)
+      var(--sp-xs);
   }
   .sc-page .sc-blk {
     grid-template-columns: 22px minmax(0, 1fr);

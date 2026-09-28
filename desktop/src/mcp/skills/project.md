@@ -1,6 +1,6 @@
 # Dreamy project tools
 
-Read the projects of the workspace through the `dreamy` MCP server. The tools only read data: you cannot change a project.
+Read the projects of the workspace through the `dreamy` MCP server. These tools only read a project; to read or change its script, use the `project-scripting` toolset.
 
 ## Tools
 
@@ -17,4 +17,5 @@ Read the projects of the workspace through the `dreamy` MCP server. The tools on
 - Read the project before you answer about it.
 - To read the text the project works from, use the novel tools (see the `novel` toolset): call `read_novel_chapter` with the linked `novelId` and `lang` set to `src` when `srcKind` is `original`, or to `srcLang` when it is `translation`.
 - In a project scope the novel tools accept only the linked novel.
-- When the user wants to change a project, suggest the exact change and tell the user to make it in the project view of the app.
+- To read or change the script of a project, use the `project-scripting` toolset: you propose the change as a diff and the app writes it only after the user accepts it.
+- When the user wants to change anything else in a project, suggest the exact change and tell the user to make it in the project view of the app.

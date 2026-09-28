@@ -8,6 +8,9 @@ use crate::features::novel::translation::service::NovelTranslation;
 use crate::features::novel::translation::service::TranslationWorkspace;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::chapters::project_chapters;
+use crate::features::preproduction::scripting::chapters::with_chapter_units;
+use crate::features::preproduction::scripting::models::Script;
+use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::models::ProjectSummary;
@@ -45,6 +48,8 @@ pub trait ProjectSource {
 pub trait ProjectDetailSource {
     fn chapters(&self, project_id: i64) -> Result<Vec<ProjectChapter>, String>;
     fn modules(&self, project_id: i64) -> Result<Vec<ProjectModuleState>, String>;
+    fn script(&self, project_id: i64) -> Result<Option<Script>, String>;
+    fn unit_save(&self, project_id: i64, unit: ScriptUnit, seq: i64) -> Result<(), String>;
 }
 
 pub struct Sources {
@@ -133,6 +138,24 @@ impl ProjectDetailSource for ProjectDetails {
     fn modules(&self, project_id: i64) -> Result<Vec<ProjectModuleState>, String> {
         self.scripting
             .modules(project_id)
+            .map_err(|error| error.to_string())
+    }
+
+    fn script(&self, project_id: i64) -> Result<Option<Script>, String> {
+        let Some(script) = self
+            .scripting
+            .get(project_id)
+            .map_err(|error| error.to_string())?
+        else {
+            return Ok(None);
+        };
+        let chapters = self.chapters(project_id)?;
+        Ok(Some(with_chapter_units(script, &chapters)))
+    }
+
+    fn unit_save(&self, project_id: i64, unit: ScriptUnit, seq: i64) -> Result<(), String> {
+        self.scripting
+            .unit_save(project_id, unit, seq)
             .map_err(|error| error.to_string())
     }
 }

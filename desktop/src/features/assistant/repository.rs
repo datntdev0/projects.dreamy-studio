@@ -1,3 +1,5 @@
+use crate::features::assistant::models::AssistantAction;
+use crate::features::assistant::models::AssistantActionStatus;
 use crate::features::assistant::models::AssistantCitation;
 use crate::features::assistant::models::AssistantMessage;
 use crate::features::assistant::models::AssistantScope;
@@ -5,14 +7,46 @@ use crate::features::assistant::models::AssistantSessionSummary;
 use crate::features::assistant::models::Role;
 use crate::features::assistant::models::ScopeKind;
 use crate::features::assistant::models::SessionRecord;
+use crate::features::preproduction::scripting::diff::ScriptingDiff;
+use crate::features::preproduction::scripting::diff::ScriptingProposal;
+use crate::features::preproduction::scripting::models::CastMember;
+use crate::features::preproduction::scripting::models::ScriptBlock;
 use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 use rusqlite::Row;
 use rusqlite::params;
+use rusqlite::types::Type;
+use serde::Deserialize;
+use serde::Serialize;
 use serde::de::DeserializeOwned;
+use std::collections::HashMap;
+
+const MESSAGE_COLUMNS: &str = "m.id, m.role, m.text, m.created_at, m.activities, m.citations, a.id";
+
+const ACTION_COLUMNS: &str =
+    "id, message_id, kind, project_id, unit_id, status, note, proposal, created_at";
 
 const SESSION_COLUMNS: &str = "id, title, scope_kind, novel_id, project_id, message_count, \
      preview, created_at, updated_at";
+
+pub struct ActionDecision<'a> {
+    pub status: AssistantActionStatus,
+    pub note: Option<&'a str>,
+    pub answer_message_id: Option<&'a str>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StoredProposal {
+    unit: String,
+    unit_no: i64,
+    unit_title: String,
+    summary: String,
+    cast: Vec<CastMember>,
+    diff: ScriptingDiff,
+    #[serde(default)]
+    incoming: Vec<ScriptBlock>,
+}
 
 pub struct AssistantRepository<'a> {
     conn: &'a Connection,
@@ -99,12 +133,20 @@ impl<'a> AssistantRepository<'a> {
     }
 
     pub fn messages(&self, id: &str) -> rusqlite::Result<Vec<AssistantMessage>> {
-        let mut statement = self.conn.prepare(
-            "SELECT id, role, text, created_at, activities, citations \
-             FROM ws_assistant_messages WHERE session_id = ?1 ORDER BY seq",
-        )?;
+        let mut actions = self.actions_of(id)?;
+        let mut statement = self.conn.prepare(&format!(
+            "SELECT {MESSAGE_COLUMNS} FROM ws_assistant_messages m \
+             LEFT JOIN ws_assistant_actions a ON a.answer_message_id = m.id \
+             WHERE m.session_id = ?1 ORDER BY m.seq"
+        ))?;
         let rows = statement.query_map(params![id], row_to_message)?;
-        rows.collect()
+        rows.map(|row| {
+            row.map(|mut message| {
+                message.actions = actions.remove(&message.id).unwrap_or_default();
+                message
+            })
+        })
+        .collect()
     }
 
     pub fn append(&self, session_id: &str, message: &AssistantMessage) -> rusqlite::Result<i64> {
@@ -131,6 +173,96 @@ impl<'a> AssistantRepository<'a> {
         Ok(seq)
     }
 
+    pub fn insert_actions(
+        &self,
+        session_id: &str,
+        message_id: &str,
+        actions: &[AssistantAction],
+    ) -> rusqlite::Result<()> {
+        for action in actions {
+            self.conn.execute(
+                "INSERT INTO ws_assistant_actions \
+                 (id, session_id, message_id, kind, project_id, unit_id, status, note, proposal, \
+                  created_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![
+                    action.id,
+                    session_id,
+                    message_id,
+                    action.kind,
+                    action.proposal.project_id,
+                    action.proposal.unit_id,
+                    action.status.as_str(),
+                    action.note,
+                    stored_proposal(&action.proposal),
+                    action.created_at
+                ],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn action(
+        &self,
+        session_id: &str,
+        action_id: &str,
+    ) -> rusqlite::Result<Option<AssistantAction>> {
+        self.conn
+            .query_row(
+                &format!(
+                    "SELECT {ACTION_COLUMNS} FROM ws_assistant_actions \
+                     WHERE session_id = ?1 AND id = ?2"
+                ),
+                params![session_id, action_id],
+                row_to_action,
+            )
+            .optional()
+            .map(|found| found.map(|(_, action)| action))
+    }
+
+    pub fn decide(
+        &self,
+        action_id: &str,
+        decision: &ActionDecision<'_>,
+        decided_at: &str,
+    ) -> rusqlite::Result<bool> {
+        let updated = self.conn.execute(
+            "UPDATE ws_assistant_actions              SET status = ?2, note = ?3, decided_at = ?4, answer_message_id = ?5              WHERE id = ?1",
+            params![
+                action_id,
+                decision.status.as_str(),
+                decision.note,
+                decided_at,
+                decision.answer_message_id
+            ],
+        )?;
+        Ok(updated > 0)
+    }
+
+    pub fn clear_answer(&self, action_id: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE ws_assistant_actions SET answer_message_id = NULL WHERE id = ?1",
+            params![action_id],
+        )?;
+        Ok(())
+    }
+
+    fn actions_of(
+        &self,
+        session_id: &str,
+    ) -> rusqlite::Result<HashMap<String, Vec<AssistantAction>>> {
+        let mut statement = self.conn.prepare(&format!(
+            "SELECT {ACTION_COLUMNS} FROM ws_assistant_actions \
+             WHERE session_id = ?1 ORDER BY created_at, rowid"
+        ))?;
+        let mut grouped: HashMap<String, Vec<AssistantAction>> = HashMap::new();
+        for row in statement.query_map(params![session_id], row_to_action)? {
+            let (message_id, action) = row?;
+            grouped.entry(message_id).or_default().push(action);
+        }
+        Ok(grouped)
+    }
+
     pub fn remove_message(&self, id: &str) -> rusqlite::Result<()> {
         self.conn.execute(
             "DELETE FROM ws_assistant_messages WHERE id = ?1",
@@ -141,6 +273,10 @@ impl<'a> AssistantRepository<'a> {
 
     pub fn delete(&self, id: &str) -> rusqlite::Result<bool> {
         let transaction = self.conn.unchecked_transaction()?;
+        transaction.execute(
+            "DELETE FROM ws_assistant_actions WHERE session_id = ?1",
+            params![id],
+        )?;
         transaction.execute(
             "DELETE FROM ws_assistant_messages WHERE session_id = ?1",
             params![id],
@@ -182,7 +318,49 @@ fn row_to_message(row: &Row<'_>) -> rusqlite::Result<AssistantMessage> {
         created_at: row.get(3)?,
         activities: from_json::<String>(&activities),
         citations: from_json::<AssistantCitation>(&citations),
+        action_id: row.get(6)?,
+        actions: Vec::new(),
     })
+}
+
+fn row_to_action(row: &Row<'_>) -> rusqlite::Result<(String, AssistantAction)> {
+    let status: String = row.get(5)?;
+    let raw: String = row.get(7)?;
+    let stored: StoredProposal = serde_json::from_str(&raw).map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(7, Type::Text, Box::new(error))
+    })?;
+    let action = AssistantAction {
+        id: row.get(0)?,
+        kind: row.get(2)?,
+        proposal: ScriptingProposal {
+            project_id: row.get(3)?,
+            unit_id: row.get(4)?,
+            unit: stored.unit,
+            unit_no: stored.unit_no,
+            unit_title: stored.unit_title,
+            summary: stored.summary,
+            cast: stored.cast,
+            diff: stored.diff,
+            incoming: stored.incoming,
+        },
+        status: AssistantActionStatus::parse(&status),
+        note: row.get(6)?,
+        created_at: row.get(8)?,
+    };
+    Ok((row.get(1)?, action))
+}
+
+fn stored_proposal(proposal: &ScriptingProposal) -> String {
+    let stored = StoredProposal {
+        unit: proposal.unit.clone(),
+        unit_no: proposal.unit_no,
+        unit_title: proposal.unit_title.clone(),
+        summary: proposal.summary.clone(),
+        cast: proposal.cast.clone(),
+        diff: proposal.diff.clone(),
+        incoming: proposal.incoming.clone(),
+    };
+    serde_json::to_string(&stored).unwrap_or_default()
 }
 
 fn from_json<T: DeserializeOwned>(raw: &str) -> Vec<T> {

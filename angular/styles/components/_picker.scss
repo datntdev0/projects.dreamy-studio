@@ -39,11 +39,13 @@ ds-picker {
     inset: auto;
     margin: 0;
     min-width: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     color: var(--body);
   }
   .picker-menu .menu-row {
     flex: none;
+    width: 100%;
   }
   .picker-menu .menu-row.is-selected {
     color: var(--ink);

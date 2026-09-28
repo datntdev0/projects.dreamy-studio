@@ -1,0 +1,121 @@
+.asst-card {
+  overflow: hidden;
+}
+.asst-card[data-status='rejected']:not(.is-collapsed) {
+  opacity: 0.75;
+}
+.asst-card-icon {
+  color: var(--primary-text);
+}
+.asst-card-stats .is-added {
+  color: var(--success);
+}
+.asst-card-stats .is-removed {
+  color: var(--danger);
+}
+.asst-card-stats .is-changed {
+  color: var(--warning);
+}
+.asst-diff {
+  max-height: 360px;
+  overflow-y: auto;
+}
+.asst-diff-row {
+  grid-template-columns: 24px minmax(0, 1fr);
+  border-left: 2px solid transparent;
+}
+.asst-diff-row + .asst-diff-row,
+.asst-diff-gap + .asst-diff-row,
+.asst-diff-row + .asst-diff-gap {
+  border-top: 1px solid var(--hairline);
+}
+.asst-diff-row[data-op='added'] {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
+.asst-diff-row[data-op='removed'] {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+.asst-diff-row[data-op='removed'] .asst-diff-text {
+  text-decoration: line-through;
+  color: var(--mute);
+}
+.asst-diff-row[data-op='changed'] {
+  border-left-color: var(--warning);
+}
+.asst-diff-row[data-op='same'] .asst-diff-text {
+  color: var(--mute);
+}
+.asst-diff-mark {
+  color: var(--mute);
+}
+.asst-diff-row[data-op='added'] .asst-diff-mark {
+  color: var(--success);
+}
+.asst-diff-row[data-op='removed'] .asst-diff-mark {
+  color: var(--danger);
+}
+.asst-diff-row[data-op='changed'] .asst-diff-mark {
+  color: var(--warning);
+}
+.asst-diff-text {
+  white-space: pre-wrap;
+}
+.asst-diff ins,
+.asst-diff-field ins {
+  border-radius: 2px;
+  background: var(--success-soft);
+  color: var(--ink);
+  text-decoration: none;
+}
+.asst-diff del,
+.asst-diff-field del {
+  border-radius: 2px;
+  background: var(--danger-soft);
+  color: var(--mute);
+  text-decoration: line-through;
+}
+.asst-diff-row[data-op='added'] ins,
+.asst-diff-row[data-op='removed'] del {
+  background: none;
+}
+.asst-diff-who {
+  text-transform: none;
+}
+.asst-diff-who i {
+  width: 6px;
+  height: 6px;
+  background: var(--spk);
+}
+.asst-diff-field {
+  min-height: 20px;
+}
+.asst-diff-gap {
+  justify-content: center;
+}
+.asst-diff-gap:hover {
+  color: var(--ink);
+}
+.asst-card-status {
+  color: var(--mute);
+}
+.asst-card-status[data-status='pending'] .ic {
+  color: var(--primary-text);
+}
+.asst-card-status[data-status='accepted'] .ic {
+  color: var(--success);
+}
+.asst-card-status[data-status='rejected'] .ic {
+  color: var(--danger);
+}
+.asst-card-note {
+  border-left: 2px solid var(--danger);
+  white-space: pre-wrap;
+}
+.asst-card:not(.is-collapsed) .asst-card-head {
+  border-bottom: 1px solid var(--hairline);
+}
+.asst-card.is-collapsed .asst-card-head {
+  padding-bottom: 0;
+}

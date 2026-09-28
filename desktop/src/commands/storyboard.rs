@@ -3,7 +3,6 @@ use crate::commands::_blocking::task_failure;
 use crate::commands::project::run_blocking;
 use crate::features::project::service::ProjectService;
 use crate::features::storyboard::models::Storyboard;
-use crate::features::storyboard::models::StoryboardComposeRequest;
 use crate::features::storyboard::models::StoryboardCutRequest;
 use crate::features::storyboard::models::StoryboardFrame;
 use crate::features::storyboard::models::StoryboardRenderRequest;
@@ -74,17 +73,6 @@ pub async fn storyboard_save<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn storyboard_compose<R: Runtime>(
-    app: AppHandle<R>,
-    request: StoryboardComposeRequest,
-) -> AppResult<String> {
-    run_blocking_with(app, task_failure, move |app| {
-        app.state::<StoryboardGenerator>().compose(request)
-    })
-    .await
-}
-
-#[tauri::command]
 pub async fn storyboard_render<R: Runtime>(
     app: AppHandle<R>,
     request: StoryboardRenderRequest,
@@ -113,7 +101,6 @@ pub async fn storyboard_cut<R: Runtime>(
 command_set!(
     storyboard_get,
     storyboard_save,
-    storyboard_compose,
     storyboard_render,
     storyboard_cut,
 );

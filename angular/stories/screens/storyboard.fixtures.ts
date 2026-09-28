@@ -1,14 +1,18 @@
-import { ComposeRequest, Storyboard } from '@features/storyboard/storyboard.models';
+import { Storyboard } from '@features/storyboard/storyboard.models';
 import { StoryboardChapter, StoryboardFrame } from '@features/storyboard/storyboard.models';
 import { StoryboardScene } from '@features/storyboard/storyboard.models';
-import { SHEET_LAYOUT, usedPanels } from '@features/storyboard/storyboard.rules';
+import { SHEET_LAYOUT } from '@features/storyboard/storyboard.rules';
 
 import { ENGLISH_TITLES } from './scripting.fixtures';
 import { panelArt, StoryboardArtInput, storyboardSheetArt } from './storyboard.art';
 
 export const STORYBOARD_PROJECT = 3;
 
-export type ComposeInput = Pick<ComposeRequest, 'sceneId' | 'title' | 'description'>;
+export interface ComposeInput {
+  sceneId: string;
+  title: string;
+  description: string;
+}
 
 type SceneStatus = 'done' | 'ready' | 'stale' | 'empty';
 
@@ -17,15 +21,12 @@ interface SceneSeed {
   title: string;
   description: string;
   beats?: string[];
-  mood?: string;
   status?: SceneStatus;
 }
 
-const DEFAULT_MOOD = 'quiet, salt-heavy tension';
 const MIN_PANELS = 3;
 const MAX_PANELS = SHEET_LAYOUT.rows * SHEET_LAYOUT.cols;
-const STALE_FROM = 'Panel 2: medium shot, low angle, slow push-in';
-const STALE_TO = 'Panel 2: close-up, eye level, handheld drift';
+const STALE_EDIT = ' The bell rope sways in the wind.';
 
 const SHOTS = [
   'wide shot',
@@ -52,7 +53,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'Lighthouse gallery at night',
       description:
         'Wren Aldous climbs the last turn of the tower stair, brass lantern swinging. She trims the wick of the great lamp as the fog rolls in over Harrowmere.',
-      mood: 'lonely, wind-bitten vigil',
       status: 'done',
       beats: [
         'the lighthouse stands alone above Harrowmere harbor as fog rolls in from the sea',
@@ -71,7 +71,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'Arrival on the quay at night',
       description:
         'The night ferry noses against the quay. Maro Quill steps off with a ledger pressed to his chest; the harbor master does not offer a hand.',
-      mood: 'cold, suspicious welcome',
       status: 'done',
       beats: [
         'the night ferry noses against the empty quay under one hanging lamp',
@@ -87,7 +86,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'The clerk in the lamp room at night',
       description:
         'Maro, breathless from the stairs, introduces himself as the council\'s clerk. Wren keeps polishing the lens. "The council doesn\'t light the lamp," she says. "I do."',
-      mood: 'guarded, close quarters',
       status: 'ready',
       beats: [
         'the lamp room crowded with brass, glass and coiled rope',
@@ -118,7 +116,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'The scraped ledger',
       description:
         "In the harbor office by day, Maro opens the harbor ledger on the master's desk. Whole pages of ship names have been scraped away with a knife.",
-      mood: 'dusty, uneasy discovery',
       status: 'done',
       beats: [
         'the cramped harbor office, nets and charts hanging from the beams',
@@ -133,7 +130,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'Tea on the Sunken Pier',
       description:
         'On the Sunken Pier an old woman sells Maro a cup of tea and a warning: the lamp keeper does not light the lamp for ships.',
-      mood: 'grey, whispered warning',
       status: 'stale',
       beats: [
         'the half-drowned pier, a tea stall leaning against the pilings',
@@ -202,7 +198,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'Copying names by candlelight at night',
       description:
         "Alone in the harbor office, Maro copies the bell's name into the margin of the ledger. Three more scraped lines share its first letter.",
-      mood: 'candlelit, obsessive focus',
       status: 'done',
       beats: [
         'the harbor office after dark, one candle burning',
@@ -216,7 +211,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'The council steps',
       description:
         'Lady Sevrin meets Maro on the council house steps above the market square and asks, very gently, for the ledger back.',
-      mood: 'polite, public pressure',
       status: 'done',
       beats: [
         'the council house above the market square, gulls on the roof',
@@ -234,7 +228,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'Reading the names at night',
       description:
         'In the lamp room Maro lays the ledger open beside the lamp. Wren reads the names aloud, one by one, as if calling them home.',
-      mood: 'solemn, lamplit remembrance',
       status: 'done',
       beats: [
         'the ledger lies open beside the burning lamp',
@@ -251,7 +244,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'Across the salt flats',
       description:
         "Wren leads Maro across the bleached salt flats to the old glassworks, where the lamp's lenses were once ground.",
-      mood: 'bleached, glaring emptiness',
       status: 'done',
       beats: [
         'white salt flats under a low sky',
@@ -270,7 +262,6 @@ const CHAPTER_SCENES: SceneSeed[][] = [
       title: 'Confession in the glassworks',
       description:
         "Inside the cold furnace room the harbor master is already waiting. He tells Wren and Maro the lens was broken on the council's order.",
-      mood: 'cold, reluctant confession',
       status: 'done',
       beats: [
         'the cold furnace room, light falling through broken skylights',
@@ -441,22 +432,14 @@ function beatsOf(input: ComposeInput): string[] {
   return beats.slice(0, Math.max(MIN_PANELS, Math.min(MAX_PANELS, beats.length)));
 }
 
-function panelPromptLine(beat: string, index: number): string {
+function panelLine(beat: string, index: number): string {
   const shot = SHOTS[index % SHOTS.length];
   const camera = CAMERAS[index % CAMERAS.length];
-  return `Panel ${index + 1}: ${shot}, ${camera} — ${beat}.`;
+  return `${shot}, ${camera}, ${beat}`;
 }
 
-function placeOf(title: string): string {
-  return [title.trim(), 'Harrowmere harbor town'].filter(Boolean).join(', ');
-}
-
-export function composePrompt(input: ComposeInput): string {
-  const mood = seedFor(input.sceneId)?.mood ?? DEFAULT_MOOD;
-  const beats = beatsOf(input);
-  const { rows, cols } = SHEET_LAYOUT;
-  const header = `Ink Wash storyboard sheet, ${rows}×${cols} grid of 16:9 panels separated by thin white gutters on an off-white page, ${beats.length} panels used and unused panels stay blank — ${placeOf(input.title)}; mood: ${mood}; monochrome ink washes with a single warm lamp accent.`;
-  return [header, ...beats.map(panelPromptLine)].join('\n');
+export function composePanels(input: ComposeInput): string[] {
+  return beatsOf(input).map(panelLine);
 }
 
 export function framesOf(input: StoryboardArtInput, panels: number): StoryboardFrame[] {
@@ -473,22 +456,19 @@ function blankScene(seed: SceneSeed): StoryboardScene {
   return {
     id: sceneIdOf(seed.no),
     title: seed.title,
-    description: seed.description,
-    prompt: '',
-    promptState: 'empty',
+    description: '',
+    stale: false,
     sheet: { state: 'none', path: null },
     frames: [],
   };
 }
 
-function renderedScene(scene: StoryboardScene, prompt: string, seed: number): StoryboardScene {
-  const input = { prompt, layout: SHEET_LAYOUT, seed };
+function renderedScene(scene: StoryboardScene, panels: string[], seed: number): StoryboardScene {
+  const input = { panels, layout: SHEET_LAYOUT, seed };
   return {
     ...scene,
-    prompt,
-    promptState: 'ready',
     sheet: { state: 'done', path: storyboardSheetArt(input) },
-    frames: framesOf(input, usedPanels(prompt)),
+    frames: framesOf(input, panels.length),
   };
 }
 
@@ -498,13 +478,18 @@ function sceneOf(seed: SceneSeed): StoryboardScene {
   if (status === 'empty') {
     return scene;
   }
-  const prompt = composePrompt({ sceneId: scene.id, ...scene });
+  const panels = composePanels({
+    sceneId: scene.id,
+    title: seed.title,
+    description: seed.description,
+  });
+  const described = { ...scene, description: seed.description };
   if (status === 'ready') {
-    return { ...scene, prompt, promptState: 'ready' };
+    return described;
   }
-  const rendered = renderedScene(scene, prompt, artSeedOf(seed.no));
+  const rendered = renderedScene(described, panels, artSeedOf(seed.no));
   return status === 'stale'
-    ? { ...rendered, prompt: prompt.replace(STALE_FROM, STALE_TO), promptState: 'stale' }
+    ? { ...rendered, description: `${seed.description}${STALE_EDIT}`, stale: true }
     : rendered;
 }
 

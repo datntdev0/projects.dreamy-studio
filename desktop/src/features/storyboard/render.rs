@@ -6,14 +6,12 @@ use crate::features::pipeline::jobs::image::WideImageEngines;
 use crate::features::pipeline::jobs::image::outcome_failure;
 use crate::features::pipeline::log::RunLog;
 use crate::features::project::service::ProjectService;
-use crate::features::settings::repository::SettingsRepository;
-use crate::features::storyboard::composer::SceneComposer;
 use crate::features::storyboard::files::StoryboardFiles;
-use crate::features::storyboard::models::StoryboardComposeRequest;
 use crate::features::storyboard::models::StoryboardRenderRequest;
 use crate::features::storyboard::models::StoryboardRenderResult;
-use crate::features::storyboard::rules::require_panels;
-use crate::features::storyboard::rules::require_prompt;
+use crate::features::storyboard::prompt::storyboard_prompt;
+use crate::features::storyboard::rules::require_characters;
+use crate::features::storyboard::rules::require_description;
 use crate::features::storyboard::rules::require_scene_id;
 use crate::features::storyboard::service::StoryboardWorkspace;
 use crate::features::storyboard::service::cut_into_frames;
@@ -29,7 +27,6 @@ const TASK_LABEL: &str = "storyboard sheet";
 pub struct StoryboardGenerator {
     projects: ProjectService,
     engines: WideImageEngines,
-    composer: SceneComposer,
 }
 
 impl StoryboardGenerator {
@@ -37,18 +34,11 @@ impl StoryboardGenerator {
         projects: ProjectService,
         browser: Arc<BrowserSessionService>,
         codex: CodexImageGenerator,
-        repository: SettingsRepository,
     ) -> Self {
         Self {
             projects,
             engines: WideImageEngines::new(browser, codex),
-            composer: SceneComposer::new(repository),
         }
-    }
-
-    pub fn compose(&self, request: StoryboardComposeRequest) -> AppResult<String> {
-        require_scene_id(&request.scene_id)?;
-        self.composer.compose(&request)
     }
 
     pub fn render(
@@ -57,15 +47,16 @@ impl StoryboardGenerator {
         request: StoryboardRenderRequest,
     ) -> AppResult<StoryboardRenderResult> {
         require_scene_id(&request.scene_id)?;
-        require_prompt(&request.prompt)?;
-        require_panels(request.panels)?;
+        require_description(&request.description)?;
+        require_characters(&request.characters)?;
         let (project_dir, engine) = self.workspace(session)?.engine(request.project_id)?;
         let files = StoryboardFiles::new(&project_dir);
+        let images = files.reference_images()?;
         let out = files.sheet_path(&request.scene_id, Utc::now().timestamp_millis())?;
         let image = WideImage {
             engine,
-            prompt: request.prompt,
-            images: Vec::new(),
+            prompt: storyboard_prompt(&request.description, &request.characters),
+            images,
             out: out.clone(),
         };
         let log = RunLog::none().task(0, TASK_LABEL);
@@ -79,7 +70,7 @@ impl StoryboardGenerator {
                 &AtomicBool::new(false),
             )
             .map_err(outcome_failure)?;
-        let frames = cut_into_frames(&files, &request.scene_id, &out, request.panels)?;
+        let frames = cut_into_frames(&files, &request.scene_id, &out)?;
         Ok(StoryboardRenderResult {
             sheet: out.to_string_lossy().into_owned(),
             frames,

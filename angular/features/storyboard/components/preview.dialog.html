@@ -60,9 +60,9 @@
           {{ 'storyboard.inspector.cellValue' | t : { row: v.frame.row + 1, col: v.frame.col + 1,
           layout: '3×3' } }}
         </dd>
-        <dt>{{ 'storyboard.inspector.panelPrompt' | t }}</dt>
+        <dt>{{ 'storyboard.inspector.description' | t }}</dt>
         <dd data-testid="sb-preview-prompt">
-          {{ v.prompt || ('storyboard.inspector.noPanelPrompt' | t) }}
+          {{ v.scene.description || ('storyboard.inspector.noDescription' | t) }}
         </dd>
       </dl>
       @if (v.sheetUrl) {

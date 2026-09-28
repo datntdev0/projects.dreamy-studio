@@ -1,9 +1,11 @@
-import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption } from './storyboard.models';
-import { FrameCell, PromptState, SelectedFrame, SheetLayout } from './storyboard.models';
-import { Storyboard, StoryboardChapter, StoryboardFrame } from './storyboard.models';
-import { StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
+import { CastMember, speakerClass } from '@services/models/scripting.models';
 
-const PANEL_LINE = /^\s*panel\s+(\d+)\s*:\s*(.+)$/i;
+import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption } from './storyboard.models';
+import { FigureColor, FigureColorOption, FrameCell } from './storyboard.models';
+import { SelectedFrame, SheetLayout } from './storyboard.models';
+import { Storyboard, StoryboardChapter, StoryboardCharacter } from './storyboard.models';
+import { StoryboardFrame, StoryboardFrameRef, StoryboardScene } from './storyboard.models';
+import { StoryboardView } from './storyboard.models';
 
 export const SHEET_LAYOUT: SheetLayout = { rows: 3, cols: 3 };
 
@@ -16,42 +18,68 @@ export const STORYBOARD_ENGINES: EngineOption[] = [
 
 export const EMPTY_BOARD_VIEW: StoryboardView = { chapterId: null, frame: null, focus: null };
 
-function panelNumbers(prompt: string): number[] {
-  const numbers: number[] = [];
-  for (const line of prompt.split('\n')) {
-    const match = PANEL_LINE.exec(line);
-    if (match) {
-      numbers.push(Number(match[1]));
-    }
-  }
-  return numbers;
+const FIGURE_COLORS: FigureColorOption[] = [
+  { color: 'purple', labelKey: 'storyboard.color.purple' },
+  { color: 'orange', labelKey: 'storyboard.color.orange' },
+  { color: 'blue', labelKey: 'storyboard.color.blue' },
+  { color: 'green', labelKey: 'storyboard.color.green' },
+  { color: 'yellow', labelKey: 'storyboard.color.yellow' },
+  { color: 'red', labelKey: 'storyboard.color.red' },
+];
+
+export function hasDescription(scene: StoryboardScene): boolean {
+  return scene.description.trim().length > 0;
+}
+export function editedStale(scene: StoryboardScene): boolean {
+  return scene.stale || scene.sheet.state === 'done';
 }
 
-export function usedPanels(prompt: string): number {
-  const numbers = panelNumbers(prompt).filter((no) => no >= 1 && no <= SHEET_PANELS);
-  return numbers.length === 0 ? SHEET_PANELS : Math.max(...numbers);
+function isFigure(member: CastMember): boolean {
+  return member.kind !== 'narrator';
 }
 
-export function panelPrompt(prompt: string, index: number): string {
-  for (const line of prompt.split('\n')) {
-    const match = PANEL_LINE.exec(line);
-    if (match && Number(match[1]) === index + 1) {
-      return match[2].trim();
-    }
-  }
-  return '';
+function characterOf(member: CastMember): StoryboardCharacter {
+  const count = FIGURE_COLORS.length;
+  const option = FIGURE_COLORS[((member.c % count) + count) % count];
+  return {
+    id: member.id,
+    name: member.name,
+    color: option.color,
+    colorKey: option.labelKey,
+    swatch: speakerClass(member),
+  };
+}
+
+export function storyboardCharacters(cast: CastMember[]): StoryboardCharacter[] {
+  return cast.filter(isFigure).map(characterOf);
+}
+
+function mentions(text: string, name: string): boolean {
+  return text.toLocaleLowerCase().includes(name.trim().toLocaleLowerCase());
+}
+
+function isMentioned(description: string, character: StoryboardCharacter): boolean {
+  return character.name.trim().length > 0 && mentions(description, character.name);
+}
+
+export function figureColors(
+  description: string,
+  characters: StoryboardCharacter[],
+): FigureColor[] {
+  return characters
+    .filter((character) => isMentioned(description, character))
+    .map((character) => ({ name: character.name, color: character.color }));
 }
 
 function cellState(scene: StoryboardScene, index: number, rendering: boolean): FrameCell {
   const frame = scene.frames.find((item) => item.index === index) ?? null;
-  const used = !scene.prompt.trim() || index < usedPanels(scene.prompt);
   if (rendering) {
-    return { index, frame: null, state: used ? 'loading' : 'unused' };
+    return { index, frame: null, state: 'loading' };
   }
   if (frame) {
     return { index, frame, state: 'frame' };
   }
-  return { index, frame: null, state: used ? 'empty' : 'unused' };
+  return { index, frame: null, state: isRendered(scene) ? 'unused' : 'empty' };
 }
 
 export function frameCells(scene: StoryboardScene, rendering: boolean): FrameCell[] {
@@ -62,28 +90,17 @@ export function isRendered(scene: StoryboardScene): boolean {
   return scene.sheet.state === 'done' && scene.frames.length > 0;
 }
 
-export function hasPrompt(scene: StoryboardScene): boolean {
-  return scene.prompt.trim().length > 0;
-}
-
-export function editedPromptState(scene: StoryboardScene, prompt: string): PromptState {
-  if (prompt.trim().length === 0) {
-    return 'empty';
-  }
-  return scene.sheet.state === 'done' ? 'stale' : 'ready';
-}
-
 function chapterStatus(progress: Omit<ChapterProgress, 'status'>): ChapterStatus {
   if (progress.scenes > 0 && progress.rendered === progress.scenes) {
     return 'done';
   }
-  return progress.prompted > 0 || progress.rendered > 0 ? 'doing' : 'idle';
+  return progress.planned > 0 || progress.rendered > 0 ? 'doing' : 'idle';
 }
 
 export function progressOf(chapter: StoryboardChapter): ChapterProgress {
   const counts = {
     scenes: chapter.scenes.length,
-    prompted: chapter.scenes.filter(hasPrompt).length,
+    planned: chapter.scenes.filter(hasDescription).length,
     rendered: chapter.scenes.filter(isRendered).length,
     frames: chapter.scenes.reduce(sumFrames, 0),
   };
@@ -145,7 +162,6 @@ export function selectedFrame(
     scene,
     sceneNo: sceneNoIn(board, scene.id),
     frame,
-    prompt: panelPrompt(scene.prompt, frame.index),
   };
 }
 
@@ -204,15 +220,18 @@ export function newScene(id: string): StoryboardScene {
     id,
     title: '',
     description: '',
-    prompt: '',
-    promptState: 'empty',
+    stale: false,
     sheet: { state: 'none', path: null },
     frames: [],
   };
 }
 
+function isPending(scene: StoryboardScene): boolean {
+  return hasDescription(scene) && (!isRendered(scene) || scene.stale);
+}
+
 export function pendingScenes(chapter: StoryboardChapter): StoryboardScene[] {
-  return chapter.scenes.filter((scene) => !isRendered(scene) || scene.promptState === 'stale');
+  return chapter.scenes.filter(isPending);
 }
 
 export function neighbourFrame(scene: StoryboardScene, index: number, step: number): number | null {

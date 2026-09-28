@@ -15,14 +15,8 @@
 .sb-scene.is-stale {
   border-color: color-mix(in srgb, var(--warning) 45%, var(--hairline));
 }
-.sb-desc {
+.sb-description {
   resize: vertical;
-}
-.sb-prompt-text {
-  resize: vertical;
-}
-.sb-prompt-text.is-busy {
-  animation: pulse 1.2s ease-in-out infinite;
 }
 
 .sb-add {

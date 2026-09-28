@@ -1,13 +1,12 @@
-import { ComposeRequest, CutRequest, RenderRequest } from '@features/storyboard/storyboard.models';
+import { CutRequest, RenderRequest } from '@features/storyboard/storyboard.models';
 import { RenderResult, Storyboard, StoryboardFrame } from '@features/storyboard/storyboard.models';
 import { SHEET_LAYOUT } from '@features/storyboard/storyboard.rules';
 
 import { delay } from './novel-screen.helpers';
 import { IpcHandlers } from './screen.mocks';
 import { StoryboardArtInput, storyboardSheetArt } from './storyboard.art';
-import { composePrompt, framesOf, seedStoryboard } from './storyboard.fixtures';
+import { composePanels, framesOf, seedStoryboard } from './storyboard.fixtures';
 
-const COMPOSE_MS = 1200;
 const RENDER_MS = 1800;
 const CUT_MS = 300;
 const FIRST_RENDER_SEED = 500;
@@ -31,24 +30,20 @@ function createState(): StoryboardMockState {
   return { boards: { [board.projectId]: board }, sheets: {}, seq: FIRST_RENDER_SEED };
 }
 
-async function compose(request: ComposeRequest): Promise<string> {
-  await delay(COMPOSE_MS);
-  return composePrompt(request);
-}
-
 async function render(state: StoryboardMockState, request: RenderRequest): Promise<RenderResult> {
   await delay(RENDER_MS);
   state.seq += 1;
-  const input = { prompt: request.prompt, layout: SHEET_LAYOUT, seed: state.seq };
+  const panels = composePanels({ ...request, title: '' });
+  const input = { panels, layout: SHEET_LAYOUT, seed: state.seq };
   const sheet = storyboardSheetArt(input);
   state.sheets[sheet] = input;
-  return { sheet, frames: framesOf(input, request.panels) };
+  return { sheet, frames: framesOf(input, panels.length) };
 }
 
 async function cut(state: StoryboardMockState, request: CutRequest): Promise<StoryboardFrame[]> {
   await delay(CUT_MS);
   const input = state.sheets[request.sheet];
-  return input ? framesOf(input, request.panels) : seededFrames(state, request);
+  return input ? framesOf(input, input.panels.length) : seededFrames(state, request);
 }
 
 function seededFrames(state: StoryboardMockState, request: CutRequest): StoryboardFrame[] {
@@ -57,7 +52,7 @@ function seededFrames(state: StoryboardMockState, request: CutRequest): Storyboa
   if (!scene || scene.sheet.path !== request.sheet) {
     throw { code: 'invalid', detail: 'The sheet image is missing.' };
   }
-  return scene.frames.slice(0, request.panels);
+  return scene.frames;
 }
 
 function getBoard(state: StoryboardMockState, args: Record<string, unknown>): Storyboard | null {
@@ -75,7 +70,6 @@ export function storyboardHandlers(): IpcHandlers {
   return {
     storyboard_get: (args) => getBoard(state, args),
     storyboard_save: (args) => saveBoard(state, args),
-    storyboard_compose: (args) => compose(requestOf<ComposeRequest>(args)),
     storyboard_render: (args) => render(state, requestOf<RenderRequest>(args)),
     storyboard_cut: (args) => cut(state, requestOf<CutRequest>(args)),
   };

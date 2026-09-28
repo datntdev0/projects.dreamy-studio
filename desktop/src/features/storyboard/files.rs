@@ -17,6 +17,11 @@ const BOARD_FILE: &str = "board.json";
 const SHEETS_DIR: &str = "sheets";
 const FRAMES_DIR: &str = "frames";
 const SHEET_EXTENSION: &str = "png";
+const REFERENCES_DIR: &str = "references";
+const REFERENCE_IMAGES: [(&str, &[u8]); 2] = [
+    ("grid.png", include_bytes!("references/grid.png")),
+    ("figure.png", include_bytes!("references/figure.png")),
+];
 
 struct SceneFiles {
     sheets: HashSet<String>,
@@ -59,6 +64,16 @@ impl StoryboardFiles {
         Ok(dir)
     }
 
+    pub fn reference_images(&self) -> AppResult<Vec<PathBuf>> {
+        let dir = self.dir.join(REFERENCES_DIR);
+        fs::create_dir_all(&dir)?;
+        let mut paths = Vec::with_capacity(REFERENCE_IMAGES.len());
+        for (name, bytes) in REFERENCE_IMAGES {
+            paths.push(write_reference(&dir.join(name), bytes)?);
+        }
+        Ok(paths)
+    }
+
     pub fn require_sheet(&self, path: &str) -> AppResult<PathBuf> {
         let root = fs::canonicalize(&self.dir).map_err(|_| missing_sheet(path))?;
         match fs::canonicalize(path) {
@@ -77,6 +92,14 @@ impl StoryboardFiles {
         prune_scenes(&self.dir.join(SHEETS_DIR), &keep, rendering, listed_sheets)?;
         prune_scenes(&self.dir.join(FRAMES_DIR), &keep, rendering, listed_frames)
     }
+}
+
+fn write_reference(path: &Path, bytes: &[u8]) -> AppResult<PathBuf> {
+    let current = fs::metadata(path).map(|meta| meta.len()).ok();
+    if current != Some(bytes.len() as u64) {
+        fs::write(path, bytes)?;
+    }
+    Ok(path.to_path_buf())
 }
 
 fn missing_sheet(path: &str) -> AppError {

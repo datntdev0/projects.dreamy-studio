@@ -99,6 +99,8 @@ pub struct LookbookBook {
     #[serde(default)]
     pub engine: ImageEngine,
     #[serde(default)]
+    pub style: String,
+    #[serde(default)]
     pub groups: Vec<LookbookGroup>,
     #[serde(default)]
     pub entries: Vec<LookbookEntry>,

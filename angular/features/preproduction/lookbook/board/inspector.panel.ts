@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
+import { PROMPT_STYLES, styleById } from '@services/models/prompt.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
@@ -27,10 +28,16 @@ export class LookbookBoardInspectorPanel {
   readonly ctx = computed(this.buildContext.bind(this));
   readonly version = computed(this.buildVersion.bind(this));
   readonly engineOptions = computed(this.buildEngineOptions.bind(this));
+  readonly styleId = computed(this.buildStyleId.bind(this));
+  readonly styleOptions = computed(this.buildStyleOptions.bind(this));
   readonly groupOptions = computed(this.buildGroupOptions.bind(this));
 
   changeEngine(engine: string): void {
     this.lookbook.setEngine(this.projectId(), engine as LookbookEngineId);
+  }
+
+  changeStyle(style: string): void {
+    this.lookbook.setStyle(this.projectId(), style);
   }
 
   rename(name: string): void {
@@ -81,6 +88,17 @@ export class LookbookBoardInspectorPanel {
     return LOOKBOOK_ENGINES.map((engine) => ({
       value: engine.id,
       label: this.language.translate(engine.labelKey),
+    }));
+  }
+
+  private buildStyleId(): string {
+    return styleById(this.ctx().book.style).id;
+  }
+
+  private buildStyleOptions(): PickerOption[] {
+    return PROMPT_STYLES.map((style) => ({
+      value: style.id,
+      label: this.language.translate(style.labelKey),
     }));
   }
 

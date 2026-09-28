@@ -29,6 +29,8 @@ export function baseHandlers(): IpcHandlers {
     app_info: () => APP_INFO,
     workspace_current: () => CURRENT_WORKSPACE,
     settings_get: () => SETTINGS,
+    prompt_templates_get: () => null,
+    prompt_templates_save: () => undefined,
   };
 }
 

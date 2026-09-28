@@ -249,3 +249,20 @@ export function unknownVariables(kind: PromptKindId, body: string): string[] {
   const used = [...body.matchAll(VARIABLE_PATTERN)].map((match) => match[1]);
   return [...new Set(used)].filter((key) => !known.has(key));
 }
+
+export interface StoredPrompt {
+  id: string;
+  kind: PromptKindId;
+  name: string;
+  body: string;
+}
+
+export interface PromptTemplatesFile {
+  format: string;
+  version: number;
+  templates: StoredPrompt[];
+  active: Partial<Record<PromptKindId, string>>;
+}
+
+export const PROMPT_FILE_FORMAT = 'dreamy-prompts';
+export const PROMPT_FILE_VERSION = 1;

@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
-import { AudiobookContextService } from '@services/audiobook-context.service';
 import { NovelSummary } from '@services/models/novel.models';
 import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';

@@ -316,9 +316,9 @@ function knowledgeHandlers(state: MockState, base: IpcHandlers): IpcHandlers {
         ...novel,
         analyzed: analyzedCounts(state),
       })),
-    knowledge_get: (args): WireKnowledge => wireOf(state, langOf(args)),
-    knowledge_edit: (args) => editKnowledge(state, args),
-    knowledge_stale_accept: (args) => acceptStale(state, args),
+    novel_knowledge_get: (args): WireKnowledge => wireOf(state, langOf(args)),
+    novel_knowledge_edit: (args) => editKnowledge(state, args),
+    novel_knowledge_stale_accept: (args) => acceptStale(state, args),
     pipeline_start: (args) =>
       args['kind'] === 'analysis' ? startAnalysis(state, args) : base['pipeline_start'](args),
     pipeline_cancel: (args) => {

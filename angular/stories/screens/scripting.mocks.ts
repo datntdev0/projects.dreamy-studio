@@ -113,8 +113,10 @@ function withTeaWoman(wire: WireKnowledge): WireKnowledge {
 }
 
 function knowledgeHandlers(base: IpcHandlers): IpcHandlers {
-  const source = base['knowledge_get'];
-  return source ? { knowledge_get: (args) => withTeaWoman(source(args) as WireKnowledge) } : {};
+  const source = base['novel_knowledge_get'];
+  return source
+    ? { novel_knowledge_get: (args) => withTeaWoman(source(args) as WireKnowledge) }
+    : {};
 }
 
 export function createScriptingState(): ScriptingState {
@@ -126,16 +128,19 @@ export function scriptingHandlers(
   state: ScriptingState = createScriptingState(),
 ): IpcHandlers {
   return {
-    scripting_get: (args) => {
+    preproduction_scripting_get: (args) => {
       const script = state.scripts[numberArg(args, 'projectId')];
       return script ? clone(script) : null;
     },
-    scripting_save: (args) => saveScript(state, args),
-    scripting_unit_save: (args) => saveUnit(state, args),
-    scripting_cast_save: (args) => saveCast(state, args),
+    preproduction_scripting_save: (args) => saveScript(state, args),
+    preproduction_scripting_unit_save: (args) => saveUnit(state, args),
+    preproduction_scripting_cast_save: (args) => saveCast(state, args),
     project_modules: (args) => modulesOf(state, args),
     ...knowledgeHandlers(base),
-    translation_get: (args) =>
-      withThirdChapter(base['translation_get'](args) as WireTranslation, String(args['target'])),
+    novel_translation_get: (args) =>
+      withThirdChapter(
+        base['novel_translation_get'](args) as WireTranslation,
+        String(args['target']),
+      ),
   };
 }

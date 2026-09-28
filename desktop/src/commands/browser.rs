@@ -1,4 +1,4 @@
-use crate::commands::blocking::run_blocking_with;
+use crate::commands::_blocking::run_blocking_with;
 use crate::features::browser::models::BrowserError;
 use crate::features::browser::models::BrowserSessionView;
 use crate::features::browser::service::BrowserSessionService;

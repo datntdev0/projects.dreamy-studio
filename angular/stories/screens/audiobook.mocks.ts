@@ -320,16 +320,16 @@ export function audiobookHandlers(
     nextPipeline: FIRST_PIPELINE_ID,
   };
   return {
-    audiobook_get: (args) => {
+    production_audiobook_get: (args) => {
       const book = state.books[numberArg(args, 'projectId')];
       return book ? clone(book) : null;
     },
-    audiobook_unit_get: (args) => getUnit(state, args),
-    audiobook_config_save: (args) => saveConfig(state, args),
-    audiobook_mix_save: (args) => saveMix(state, args),
-    audiobook_segment_generate: (args) => generateSegment(state, scripting, args),
-    audiobook_segment_audio: (args) => segmentAudio(state, args),
-    audiobook_voice_preview: previewVoice,
+    production_audiobook_unit_get: (args) => getUnit(state, args),
+    production_audiobook_config_save: (args) => saveConfig(state, args),
+    production_audiobook_mix_save: (args) => saveMix(state, args),
+    production_audiobook_segment_generate: (args) => generateSegment(state, scripting, args),
+    production_audiobook_segment_audio: (args) => segmentAudio(state, args),
+    production_audiobook_voice_preview: previewVoice,
     pipeline_start: (args) =>
       args['kind'] === AUDIO_KIND
         ? startAudio(state, scripting, args)

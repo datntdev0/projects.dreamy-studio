@@ -9,15 +9,15 @@ export class AudiobookStoreService {
   private readonly ipc = inject(DesktopIpcService);
 
   audiobookGet(projectId: number): Promise<Audiobook | null> {
-    return this.ipc.invoke<Audiobook | null>('audiobook_get', { projectId });
+    return this.ipc.invoke<Audiobook | null>('production_audiobook_get', { projectId });
   }
 
   audiobookConfigSave(projectId: number, config: AudiobookConfig): Promise<void> {
-    return this.ipc.invoke<void>('audiobook_config_save', { projectId, config });
+    return this.ipc.invoke<void>('production_audiobook_config_save', { projectId, config });
   }
 
   audiobookMixSave(projectId: number, mix: MixSettings): Promise<MixSettings> {
-    return this.ipc.invoke<MixSettings>('audiobook_mix_save', { projectId, mix });
+    return this.ipc.invoke<MixSettings>('production_audiobook_mix_save', { projectId, mix });
   }
 
   audiobookSegmentGenerate(
@@ -26,7 +26,7 @@ export class AudiobookStoreService {
     blockId: string,
     request: SegmentRequest,
   ): Promise<AudioRecord> {
-    return this.ipc.invoke<AudioRecord>('audiobook_segment_generate', {
+    return this.ipc.invoke<AudioRecord>('production_audiobook_segment_generate', {
       projectId,
       unitId,
       blockId,
@@ -35,15 +35,18 @@ export class AudiobookStoreService {
   }
 
   audiobookUnitGet(projectId: number, unitId: string): Promise<UnitAudio> {
-    return this.ipc.invoke<UnitAudio>('audiobook_unit_get', { projectId, unitId });
+    return this.ipc.invoke<UnitAudio>('production_audiobook_unit_get', { projectId, unitId });
   }
 
   audiobookVoicePreview(projectId: number, request: PreviewRequest): Promise<ArrayBuffer> {
-    return this.ipc.invoke<ArrayBuffer>('audiobook_voice_preview', { projectId, ...request });
+    return this.ipc.invoke<ArrayBuffer>('production_audiobook_voice_preview', {
+      projectId,
+      ...request,
+    });
   }
 
   audiobookSegmentAudio(projectId: number, unitId: string, blockId: string): Promise<ArrayBuffer> {
-    return this.ipc.invoke<ArrayBuffer>('audiobook_segment_audio', {
+    return this.ipc.invoke<ArrayBuffer>('production_audiobook_segment_audio', {
       projectId,
       unitId,
       blockId,

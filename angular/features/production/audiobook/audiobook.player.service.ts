@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { AudiobookStoreService } from '@services/audiobook-store.service';
+import { AudiobookStoreService } from '@services/production-audiobook-store.service';
 import { silenceWav } from '@shared/audio/wav';
 import { WavPlayer } from '@shared/audio/wav-player';
 import { LanguageService } from '@shared/language/language.service';

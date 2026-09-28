@@ -46,8 +46,9 @@ pub fn folder_path(
 
 #[tauri::command]
 pub async fn settings_get<R: Runtime>(app: AppHandle<R>) -> Result<SettingsView, String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().view());
-    task.await.map_err(|error| error.to_string())
+    spawn_blocking(move || app.state::<SettingsService>().view())
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -55,8 +56,9 @@ pub async fn settings_general_save<R: Runtime>(
     app: AppHandle<R>,
     general: GeneralSettings,
 ) -> Result<GeneralSettings, String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().save_general(general));
-    task.await.map_err(|error| error.to_string())?
+    spawn_blocking(move || app.state::<SettingsService>().save_general(general))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -64,16 +66,16 @@ pub async fn settings_layout_save<R: Runtime>(
     app: AppHandle<R>,
     layout: LayoutSettings,
 ) -> Result<LayoutSettings, String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().save_layout(layout));
-    task.await.map_err(|error| error.to_string())?
+    spawn_blocking(move || app.state::<SettingsService>().save_layout(layout))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
 pub async fn agent_get<R: Runtime>(app: AppHandle<R>) -> Result<AgentView, String> {
-    let task = spawn_blocking(move || {
-        with_installs(app.state::<SettingsService>().agent_view(), &app.state())
-    });
-    task.await.map_err(|error| error.to_string())
+    spawn_blocking(move || with_installs(app.state::<SettingsService>().agent_view(), &app.state()))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 pub fn with_installs(mut view: AgentView, installer: &State<'_, CliInstaller>) -> AgentView {
@@ -89,18 +91,20 @@ pub async fn agent_feature_save<R: Runtime>(
     feature: String,
     config: FeatureSettings,
 ) -> Result<AgentView, String> {
-    let task = spawn_blocking(move || {
+    spawn_blocking(move || {
         app.state::<SettingsService>()
             .save_agent_feature(&feature, config)
             .map(|view| with_installs(view, &app.state()))
-    });
-    task.await.map_err(|error| error.to_string())?
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
 pub async fn agent_probe<R: Runtime>(app: AppHandle<R>, id: String) -> Result<CliProbe, String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().probe_agent(&id));
-    task.await.map_err(|error| error.to_string())?
+    spawn_blocking(move || app.state::<SettingsService>().probe_agent(&id))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -108,20 +112,23 @@ pub async fn agent_usage<R: Runtime>(
     app: AppHandle<R>,
     id: String,
 ) -> Result<Option<AgentUsage>, String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().agent_usage(&id));
-    task.await.map_err(|error| error.to_string())?
+    spawn_blocking(move || app.state::<SettingsService>().agent_usage(&id))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
 pub async fn agent_login<R: Runtime>(app: AppHandle<R>, id: String) -> Result<(), String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().login_agent(&id));
-    task.await.map_err(|error| error.to_string())?
+    spawn_blocking(move || app.state::<SettingsService>().login_agent(&id))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
 pub async fn agent_logout<R: Runtime>(app: AppHandle<R>, id: String) -> Result<(), String> {
-    let task = spawn_blocking(move || app.state::<SettingsService>().logout_agent(&id));
-    task.await.map_err(|error| error.to_string())?
+    spawn_blocking(move || app.state::<SettingsService>().logout_agent(&id))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -130,12 +137,13 @@ pub async fn agent_install<R: Runtime>(
     id: String,
     channel: Channel<InstallProgress>,
 ) -> Result<InstallView, String> {
-    let task = spawn_blocking(move || {
+    spawn_blocking(move || {
         app.state::<CliInstaller>().install(&id, &|progress| {
             let _ = channel.send(progress);
         })
-    });
-    task.await.map_err(|error| error.to_string())?
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -155,14 +163,16 @@ pub async fn settings_folder_open<R: Runtime>(
     app: AppHandle<R>,
     target: FolderTarget,
 ) -> Result<(), String> {
-    let path = folder_path(
+    folder_path(
         &app.state::<SettingsService>(),
         &app.state::<WorkspaceSession>(),
         target,
-    )?;
-    app.opener()
-        .open_path(path.to_string_lossy().into_owned(), None::<&str>)
-        .map_err(|error| error.to_string())
+    )
+    .and_then(|path| {
+        app.opener()
+            .open_path(path.to_string_lossy().into_owned(), None::<&str>)
+            .map_err(|error| error.to_string())
+    })
 }
 
 command_set!(

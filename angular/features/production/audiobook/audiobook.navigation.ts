@@ -1,8 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { ProjectLabels } from '@features/project/project.labels';
 import { TabsService } from '@layout/tabs.service';
+import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { ProjectContextService } from '@services/project-context.service';
-import { ScriptingContextService } from '@services/scripting-context.service';
 
 import { AudiobookService } from './audiobook.service';
 

@@ -1,5 +1,5 @@
-use crate::commands::blocking::run_blocking_with;
-use crate::commands::blocking::task_failure;
+use crate::commands::_blocking::run_blocking_with;
+use crate::commands::_blocking::task_failure;
 use crate::features::novel::knowledge::models::KnowledgeEdit;
 use crate::features::novel::knowledge::models::KnowledgeEditResult;
 use crate::features::novel::knowledge::models::KnowledgeResult;
@@ -9,45 +9,6 @@ use crate::features::workspace::session::WorkspaceSession;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
-
-pub fn get(
-    service: &KnowledgeService,
-    session: &WorkspaceSession,
-    novel_id: i64,
-    lang: &str,
-) -> KnowledgeResult<WireKnowledge> {
-    service.open(session)?.get(novel_id, lang)
-}
-
-pub fn edit(
-    service: &KnowledgeService,
-    session: &WorkspaceSession,
-    novel_id: i64,
-    lang: &str,
-    edits: Vec<KnowledgeEdit>,
-) -> KnowledgeResult<KnowledgeEditResult> {
-    service.open(session)?.edit(novel_id, lang, edits)
-}
-
-pub fn stale_accept(
-    service: &KnowledgeService,
-    session: &WorkspaceSession,
-    novel_id: i64,
-    lang: &str,
-    chapters: &[i64],
-) -> KnowledgeResult<WireKnowledge> {
-    service
-        .open(session)?
-        .stale_accept(novel_id, lang, chapters)
-}
-
-pub fn clear(
-    service: &KnowledgeService,
-    session: &WorkspaceSession,
-    novel_id: i64,
-) -> KnowledgeResult<()> {
-    service.open(session)?.clear(novel_id)
-}
 
 async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> KnowledgeResult<T>
 where
@@ -63,54 +24,59 @@ where
 }
 
 #[tauri::command]
-pub async fn knowledge_get<R: Runtime>(
+pub async fn novel_knowledge_get<R: Runtime>(
     app: AppHandle<R>,
     novel_id: i64,
     lang: String,
 ) -> KnowledgeResult<WireKnowledge> {
     run_blocking(app, move |service, session| {
-        get(service, session, novel_id, &lang)
+        service.open(session)?.get(novel_id, &lang)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn knowledge_edit<R: Runtime>(
+pub async fn novel_knowledge_edit<R: Runtime>(
     app: AppHandle<R>,
     novel_id: i64,
     lang: String,
     edits: Vec<KnowledgeEdit>,
 ) -> KnowledgeResult<KnowledgeEditResult> {
     run_blocking(app, move |service, session| {
-        edit(service, session, novel_id, &lang, edits)
+        service.open(session)?.edit(novel_id, &lang, edits)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn knowledge_clear<R: Runtime>(app: AppHandle<R>, novel_id: i64) -> KnowledgeResult<()> {
+pub async fn novel_knowledge_clear<R: Runtime>(
+    app: AppHandle<R>,
+    novel_id: i64,
+) -> KnowledgeResult<()> {
     run_blocking(app, move |service, session| {
-        clear(service, session, novel_id)
+        service.open(session)?.clear(novel_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn knowledge_stale_accept<R: Runtime>(
+pub async fn novel_knowledge_stale_accept<R: Runtime>(
     app: AppHandle<R>,
     novel_id: i64,
     lang: String,
     chapters: Vec<i64>,
 ) -> KnowledgeResult<WireKnowledge> {
     run_blocking(app, move |service, session| {
-        stale_accept(service, session, novel_id, &lang, &chapters)
+        service
+            .open(session)?
+            .stale_accept(novel_id, &lang, &chapters)
     })
     .await
 }
 
 command_set!(
-    knowledge_get,
-    knowledge_edit,
-    knowledge_stale_accept,
-    knowledge_clear,
+    novel_knowledge_get,
+    novel_knowledge_edit,
+    novel_knowledge_stale_accept,
+    novel_knowledge_clear,
 );

@@ -8,10 +8,10 @@ import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { AudiobookContextService } from '@services/audiobook-context.service';
 import { NovelContextService } from '@services/novel-context.service';
+import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
+import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { ProjectContextService } from '@services/project-context.service';
-import { ScriptingContextService } from '@services/scripting-context.service';
 
 import { EditorTab, EditorTabKind } from './layout.models';
 import { TabsService } from './tabs.service';

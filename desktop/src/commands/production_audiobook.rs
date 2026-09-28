@@ -1,5 +1,5 @@
-use crate::commands::blocking::run_blocking_with;
-use crate::commands::blocking::task_failure;
+use crate::commands::_blocking::run_blocking_with;
+use crate::commands::_blocking::task_failure;
 use crate::commands::project::run_blocking;
 use crate::features::backend::models::SynthesisRequest;
 use crate::features::backend::models::SynthesizedAudio;
@@ -58,51 +58,6 @@ fn speaker(context: VoiceContext<'_>, session: &WorkspaceSession) -> AppResult<L
     Ok(LibrarySpeaker::new(library, context.synthesizer))
 }
 
-pub fn get_audiobook(
-    service: &ProjectService,
-    session: &WorkspaceSession,
-    project_id: i64,
-) -> AppResult<Option<Audiobook>> {
-    audiobook(service, session)?.get(project_id)
-}
-
-pub fn get_unit(
-    service: &ProjectService,
-    session: &WorkspaceSession,
-    project_id: i64,
-    unit_id: &str,
-) -> AppResult<UnitAudio> {
-    audiobook(service, session)?.unit_get(project_id, unit_id)
-}
-
-pub fn save_config(
-    service: &ProjectService,
-    session: &WorkspaceSession,
-    project_id: i64,
-    config: AudiobookConfig,
-) -> AppResult<()> {
-    audiobook(service, session)?.config_save(project_id, config)
-}
-
-pub fn save_mix(
-    service: &ProjectService,
-    session: &WorkspaceSession,
-    project_id: i64,
-    mix: MixSettings,
-) -> AppResult<MixSettings> {
-    audiobook(service, session)?.mix_save(project_id, mix)
-}
-
-pub fn segment_audio(
-    service: &ProjectService,
-    session: &WorkspaceSession,
-    project_id: i64,
-    segment: (&str, &str),
-) -> AppResult<Vec<u8>> {
-    let (unit_id, block_id) = segment;
-    audiobook(service, session)?.segment_audio(project_id, unit_id, block_id)
-}
-
 pub fn generate_segment(
     service: &ProjectService,
     session: &WorkspaceSession,
@@ -152,54 +107,54 @@ where
 }
 
 #[tauri::command]
-pub async fn audiobook_get<R: Runtime>(
+pub async fn production_audiobook_get<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
 ) -> AppResult<Option<Audiobook>> {
     run_blocking(app, move |service, session| {
-        get_audiobook(service, session, project_id)
+        audiobook(service, session)?.get(project_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn audiobook_unit_get<R: Runtime>(
+pub async fn production_audiobook_unit_get<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     unit_id: String,
 ) -> AppResult<UnitAudio> {
     run_blocking(app, move |service, session| {
-        get_unit(service, session, project_id, &unit_id)
+        audiobook(service, session)?.unit_get(project_id, &unit_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn audiobook_config_save<R: Runtime>(
+pub async fn production_audiobook_config_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     config: AudiobookConfig,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {
-        save_config(service, session, project_id, config)
+        audiobook(service, session)?.config_save(project_id, config)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn audiobook_mix_save<R: Runtime>(
+pub async fn production_audiobook_mix_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     mix: MixSettings,
 ) -> AppResult<MixSettings> {
     run_blocking(app, move |service, session| {
-        save_mix(service, session, project_id, mix)
+        audiobook(service, session)?.mix_save(project_id, mix)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn audiobook_segment_generate<R: Runtime>(
+pub async fn production_audiobook_segment_generate<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     unit_id: String,
@@ -207,49 +162,55 @@ pub async fn audiobook_segment_generate<R: Runtime>(
     request: SegmentRequest,
 ) -> AppResult<AudioRecord> {
     run_voiced(app, move |service, session, context| {
-        let segment = (unit_id.as_str(), block_id.as_str());
-        generate_segment(service, session, context, project_id, segment, &request)
+        generate_segment(
+            service,
+            session,
+            context,
+            project_id,
+            (unit_id.as_str(), block_id.as_str()),
+            &request,
+        )
     })
     .await
 }
 
 #[tauri::command]
-pub async fn audiobook_segment_audio<R: Runtime>(
+pub async fn production_audiobook_segment_audio<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     unit_id: String,
     block_id: String,
 ) -> AppResult<Response> {
-    let bytes = run_blocking(app, move |service, session| {
-        segment_audio(service, session, project_id, (&unit_id, &block_id))
+    run_blocking(app, move |service, session| {
+        audiobook(service, session)?.segment_audio(project_id, &unit_id, &block_id)
     })
-    .await?;
-    Ok(Response::new(bytes))
+    .await
+    .map(Response::new)
 }
 
 #[tauri::command]
-pub async fn audiobook_voice_preview<R: Runtime>(
+pub async fn production_audiobook_voice_preview<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     voice_id: i64,
     speed: f64,
     text: String,
 ) -> AppResult<Response> {
-    let bytes = run_voiced(app, move |service, session, context| {
+    run_voiced(app, move |service, session, context| {
         preview_voice(
             service, session, context, project_id, voice_id, speed, &text,
         )
     })
-    .await?;
-    Ok(Response::new(bytes))
+    .await
+    .map(Response::new)
 }
 
 command_set!(
-    audiobook_get,
-    audiobook_unit_get,
-    audiobook_config_save,
-    audiobook_mix_save,
-    audiobook_segment_generate,
-    audiobook_segment_audio,
-    audiobook_voice_preview,
+    production_audiobook_get,
+    production_audiobook_unit_get,
+    production_audiobook_config_save,
+    production_audiobook_mix_save,
+    production_audiobook_segment_generate,
+    production_audiobook_segment_audio,
+    production_audiobook_voice_preview,
 );

@@ -533,16 +533,16 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
     novel_chapters: () => rows,
     novel_chapter_read: (args) => sourceOf(String(args['chapterId'])),
     novel_cover_get: () => COVER,
-    translation_get: (args) => {
+    novel_translation_get: (args) => {
       const translation = translationFor(state, Number(args['novelId']), String(args['target']));
       refreshWarnings(translation);
       return cloneTranslation(translation);
     },
-    translation_warnings: (args) => {
+    novel_translation_warnings: (args) => {
       const translation = translationFor(state, Number(args['novelId']), String(args['target']));
       return refreshWarnings(translation).map((warning) => ({ ...warning }));
     },
-    translation_guidelines_save: (args) => {
+    novel_translation_guidelines_save: (args) => {
       const translation = translationFor(state, Number(args['novelId']), String(args['target']));
       const text = String(args['text']).trim();
       if (translation.guidelines === text) {
@@ -551,7 +551,7 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
       translation.guidelines = text;
       return true;
     },
-    translation_dict_add: (args) => {
+    novel_translation_dict_add: (args) => {
       const translation = translationFor(state, Number(args['novelId']), String(args['target']));
       const input = args['input'] as Omit<DictEntry, 'id'>;
       const entry: DictEntry = {
@@ -565,7 +565,7 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
       translation.dict.push(entry);
       return { entry: { ...entry }, flagged: dictionaryWarningCount(translation, entry.id) };
     },
-    translation_dict_update: (args) => {
+    novel_translation_dict_update: (args) => {
       const id = Number(args['id']);
       const patch = args['patch'] as Partial<Omit<DictEntry, 'id'>>;
       const translation = Object.values(state.translations).find((item) =>
@@ -578,7 +578,7 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
       Object.assign(entry, patch);
       return { entry: { ...entry }, flagged: dictionaryWarningCount(translation, id) };
     },
-    translation_dict_delete: (args) => {
+    novel_translation_dict_delete: (args) => {
       const id = Number(args['id']);
       for (const translation of Object.values(state.translations)) {
         translation.dict = translation.dict.filter((entry) => entry.id !== id);
@@ -586,10 +586,10 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
       }
       return undefined;
     },
-    translation_passage_save: (args) => resyncPassage(state, args, String(args['text'])),
-    translation_passage_dismiss: (args) => resyncPassage(state, args, null),
-    translation_entry_dismiss: (args) => dismissEntry(state, args),
-    translation_note_save: (args) => {
+    novel_translation_passage_save: (args) => resyncPassage(state, args, String(args['text'])),
+    novel_translation_passage_dismiss: (args) => resyncPassage(state, args, null),
+    novel_translation_entry_dismiss: (args) => dismissEntry(state, args),
+    novel_translation_note_save: (args) => {
       const translation = translationFor(state, Number(args['novelId']), String(args['target']));
       const chapter = chapterFor(translation, String(args['chapterId']));
       const paragraph = chapter.paragraphs.find((item) => item.n === Number(args['n']));

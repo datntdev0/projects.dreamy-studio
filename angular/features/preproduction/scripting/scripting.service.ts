@@ -6,8 +6,11 @@ import { ScriptUnit, ScriptView, ViewFocus } from '@services/models/scripting.mo
 import { activeUnit, chaptersOf } from '@services/models/scripting.models';
 import { targetOf, usesTranslation } from '@services/models/scripting.models';
 import { NovelContextService } from '@services/novel-context.service';
+import {
+  ScriptingContextService,
+  ScriptingPersist,
+} from '@services/preproduction-scripting-context.service';
 import { ProjectContextService } from '@services/project-context.service';
-import { ScriptingContextService, ScriptingPersist } from '@services/scripting-context.service';
 
 import { buildContext } from './scripting.context';
 import * as edit from './scripting.edit';

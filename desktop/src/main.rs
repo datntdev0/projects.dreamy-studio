@@ -7,6 +7,7 @@ mod features;
 mod infra;
 mod mcp;
 mod models;
+mod protocols;
 mod shared;
 
 fn main() {

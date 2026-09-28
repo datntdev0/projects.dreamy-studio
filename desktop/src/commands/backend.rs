@@ -1,4 +1,4 @@
-use crate::commands::blocking::run_blocking_with;
+use crate::commands::_blocking::run_blocking_with;
 use crate::features::backend::cache::CacheStatus;
 use crate::features::backend::cloud::CloudAccountService;
 use crate::features::backend::models::BackendView;
@@ -71,14 +71,16 @@ pub async fn backend_restart<R: Runtime>(app: AppHandle<R>) {
 
 #[tauri::command]
 pub async fn backend_logs_open<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
-    let path = app.state::<BackendService>().logs_dir()?;
-    open_folder(&app, path)
+    app.state::<BackendService>()
+        .logs_dir()
+        .and_then(|path| open_folder(&app, path))
 }
 
 #[tauri::command]
 pub async fn backend_models_open<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
-    let path = app.state::<BackendService>().models_dir()?;
-    open_folder(&app, path)
+    app.state::<BackendService>()
+        .models_dir()
+        .and_then(|path| open_folder(&app, path))
 }
 
 #[tauri::command]
@@ -215,8 +217,9 @@ pub async fn cloud_cache_clear<R: Runtime>(app: AppHandle<R>) -> Result<CacheSta
 
 #[tauri::command]
 pub async fn cloud_cache_open<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
-    let path = app.state::<Arc<CloudAccountService>>().cache_dir()?;
-    open_folder(&app, path)
+    app.state::<Arc<CloudAccountService>>()
+        .cache_dir()
+        .and_then(|path| open_folder(&app, path))
 }
 
 command_set!(

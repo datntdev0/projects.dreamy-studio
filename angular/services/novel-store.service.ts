@@ -9,8 +9,8 @@ import { TranslationWarning, TranslationWrite, WireChapter } from './models/nove
 import { WireKnowledge, WireTranslation, WireWarning } from './models/novel.models';
 
 const DISMISS_COMMANDS: Record<DismissableWarningKind, string> = {
-  source: 'translation_passage_dismiss',
-  dict: 'translation_entry_dismiss',
+  source: 'novel_translation_passage_dismiss',
+  dict: 'novel_translation_entry_dismiss',
 };
 
 export type DismissableWarningKind = Exclude<TranslationWarning['kind'], 'note'>;
@@ -103,15 +103,15 @@ export class NovelStoreService {
   }
 
   translationGet(novelId: number, target: TargetLang): Promise<WireTranslation> {
-    return this.ipc.invoke<WireTranslation>('translation_get', { novelId, target });
+    return this.ipc.invoke<WireTranslation>('novel_translation_get', { novelId, target });
   }
 
   translationWarnings(novelId: number, target: TargetLang): Promise<WireWarning[]> {
-    return this.ipc.invoke<WireWarning[]>('translation_warnings', { novelId, target });
+    return this.ipc.invoke<WireWarning[]>('novel_translation_warnings', { novelId, target });
   }
 
   translationGuidelinesSave(novelId: number, target: TargetLang, text: string): Promise<boolean> {
-    return this.ipc.invoke<boolean>('translation_guidelines_save', { novelId, target, text });
+    return this.ipc.invoke<boolean>('novel_translation_guidelines_save', { novelId, target, text });
   }
 
   translationChapterWrite(
@@ -120,7 +120,7 @@ export class NovelStoreService {
     chapterId: string,
     input: TranslationWrite,
   ): Promise<WireChapter | null> {
-    return this.ipc.invoke<WireChapter | null>('translation_chapter_write', {
+    return this.ipc.invoke<WireChapter | null>('novel_translation_chapter_write', {
       novelId,
       target,
       chapterId,
@@ -135,7 +135,7 @@ export class NovelStoreService {
     n: number,
     text: string,
   ): Promise<WireChapter> {
-    return this.ipc.invoke<WireChapter>('translation_passage_save', {
+    return this.ipc.invoke<WireChapter>('novel_translation_passage_save', {
       novelId,
       target,
       chapterId,
@@ -151,7 +151,7 @@ export class NovelStoreService {
     n: number,
     text: string,
   ): Promise<WireChapter> {
-    return this.ipc.invoke<WireChapter>('translation_note_save', {
+    return this.ipc.invoke<WireChapter>('novel_translation_note_save', {
       novelId,
       target,
       chapterId,
@@ -176,7 +176,11 @@ export class NovelStoreService {
   }
 
   translationDictAdd(novelId: number, target: TargetLang, draft: DictDraft): Promise<DictChange> {
-    return this.ipc.invoke<DictChange>('translation_dict_add', { novelId, target, input: draft });
+    return this.ipc.invoke<DictChange>('novel_translation_dict_add', {
+      novelId,
+      target,
+      input: draft,
+    });
   }
 
   translationDictUpdate(
@@ -184,23 +188,23 @@ export class NovelStoreService {
     id: number,
     patch: Partial<DictDraft>,
   ): Promise<DictChange> {
-    return this.ipc.invoke<DictChange>('translation_dict_update', { novelId, id, patch });
+    return this.ipc.invoke<DictChange>('novel_translation_dict_update', { novelId, id, patch });
   }
 
   translationDictDelete(novelId: number, id: number): Promise<void> {
-    return this.ipc.invoke<void>('translation_dict_delete', { novelId, id });
+    return this.ipc.invoke<void>('novel_translation_dict_delete', { novelId, id });
   }
 
   translationClear(novelId: number): Promise<void> {
-    return this.ipc.invoke<void>('translation_clear', { novelId });
+    return this.ipc.invoke<void>('novel_translation_clear', { novelId });
   }
 
   knowledgeGet(novelId: number, lang: KnowledgeLang): Promise<WireKnowledge> {
-    return this.ipc.invoke<WireKnowledge>('knowledge_get', { novelId, lang });
+    return this.ipc.invoke<WireKnowledge>('novel_knowledge_get', { novelId, lang });
   }
 
   knowledgeClear(novelId: number): Promise<void> {
-    return this.ipc.invoke<void>('knowledge_clear', { novelId });
+    return this.ipc.invoke<void>('novel_knowledge_clear', { novelId });
   }
 
   knowledgeEdit(
@@ -208,7 +212,7 @@ export class NovelStoreService {
     lang: KnowledgeLang,
     edits: KnowledgeEdit[],
   ): Promise<KnowledgeEditResult> {
-    return this.ipc.invoke<KnowledgeEditResult>('knowledge_edit', { novelId, lang, edits });
+    return this.ipc.invoke<KnowledgeEditResult>('novel_knowledge_edit', { novelId, lang, edits });
   }
 
   knowledgeStaleAccept(
@@ -216,6 +220,10 @@ export class NovelStoreService {
     lang: KnowledgeLang,
     chapters: number[],
   ): Promise<WireKnowledge> {
-    return this.ipc.invoke<WireKnowledge>('knowledge_stale_accept', { novelId, lang, chapters });
+    return this.ipc.invoke<WireKnowledge>('novel_knowledge_stale_accept', {
+      novelId,
+      lang,
+      chapters,
+    });
   }
 }

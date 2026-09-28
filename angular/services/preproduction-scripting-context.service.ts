@@ -16,8 +16,8 @@ import { KbSnapshot, Script, ScriptChange, ScriptView, ViewFocus } from './model
 import { usesTranslation, wireScript, wireUnit, withChapterUnits } from './models/scripting.models';
 import { NovelContextService } from './novel-context.service';
 import { NovelStoreService } from './novel-store.service';
+import { ScriptingStoreService } from './preproduction-scripting-store.service';
 import { ProjectContextService } from './project-context.service';
-import { ScriptingStoreService } from './scripting-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
 export type ScriptingPersistKind = 'unit' | 'script' | 'cast';

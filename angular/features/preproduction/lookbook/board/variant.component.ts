@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
+import { LookbookImagePipe } from '../_components/image.pipe';
 import { commitInlineName } from '../lookbook.board';
 import { LookbookDialogsService } from '../lookbook.dialogs.service';
+import { LookbookGenerationService } from '../lookbook.generation.service';
 import { LookbookContext, LookbookEntry, LookbookVariant } from '../lookbook.models';
 import { LookbookVersion } from '../lookbook.models';
 import { activeVersion, baseOf, canGenerate } from '../lookbook.rules';
@@ -18,13 +20,13 @@ import { LookbookService } from '../lookbook.service';
     '(click)': 'select()',
     class: 'contents',
   },
-  imports: [Icon, CoreModule],
+  imports: [Icon, CoreModule, LookbookImagePipe],
   templateUrl: './variant.component.html',
 })
 export class LookbookBoardVariant {
   private readonly lookbook = inject(LookbookService);
   private readonly dialogs = inject(LookbookDialogsService);
-  private readonly pickedNo = signal<number | null>(null);
+  private readonly generation = inject(LookbookGenerationService);
 
   readonly ctx = input.required<LookbookContext>();
   readonly entry = input.required<LookbookEntry>();
@@ -34,6 +36,7 @@ export class LookbookBoardVariant {
   readonly removable = computed(this.buildRemovable.bind(this));
   readonly generatable = computed(this.buildGeneratable.bind(this));
   readonly baseImage = computed(this.buildBaseImage.bind(this));
+  readonly busy = computed(this.buildBusy.bind(this));
 
   select(): void {
     this.lookbook.selectVariant(this.ctx().projectId, this.variant().id);
@@ -64,7 +67,23 @@ export class LookbookBoardVariant {
   }
 
   pick(version: LookbookVersion): void {
-    this.pickedNo.set(version.no);
+    this.lookbook.pickVersion(this.ctx().projectId, this.entry().id, this.variant().id, version.no);
+  }
+
+  generate(): void {
+    void this.generation.generate(this.ctx().projectId, this.entry().id, this.variant().id);
+  }
+
+  upload(): void {
+    void this.generation.upload(this.ctx().projectId, this.entry().id, this.variant().id);
+  }
+
+  pickFromLibrary(): void {
+    this.dialogs.openLibrary({
+      projectId: this.ctx().projectId,
+      entryId: this.entry().id,
+      variantId: this.variant().id,
+    });
   }
 
   preview(): void {
@@ -89,11 +108,14 @@ export class LookbookBoardVariant {
 
   private buildBaseImage(): string | null {
     const base = this.variant().base ? null : baseOf(this.entry());
-    return base ? (activeVersion(base)?.image ?? null) : null;
+    return base ? (activeVersion(base)?.path ?? null) : null;
   }
 
   private buildShown(): LookbookVersion | null {
-    const picked = this.variant().versions.find((version) => version.no === this.pickedNo());
-    return picked ?? activeVersion(this.variant());
+    return activeVersion(this.variant());
+  }
+
+  private buildBusy(): boolean {
+    return this.generation.isBusy(this.ctx().projectId, this.variant().id);
   }
 }

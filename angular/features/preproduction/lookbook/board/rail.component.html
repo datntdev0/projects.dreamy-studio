@@ -85,7 +85,7 @@
         >
           <span class="lk-thumb grid place-center flex-none overflow-hidden rounded-sm">
             @if (coverOf(entry); as cover) {
-              <img class="lk-thumb-img block w-full h-full" alt="" [src]="cover" />
+              <img class="lk-thumb-img block w-full h-full" alt="" [src]="cover | lookbookImage" />
             } @else {
               <ds-icon class="text-muted" [name]="ctx().kind.icon" [size]="14" />
             }

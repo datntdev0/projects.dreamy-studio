@@ -1,6 +1,21 @@
-import { LookbookGroup, LookbookKind, LookbookSeed, LookbookSeedEntry } from './lookbook.models';
-import { LookbookVariant, LookbookVersion } from './lookbook.models';
-import { assetUrl } from './lookbook.rules';
+import {
+  LookbookBook,
+  LookbookEntry,
+  LookbookGroup,
+  LookbookKind,
+} from '@features/preproduction/lookbook/lookbook.models';
+import { LookbookVariant, LookbookVersion } from '@features/preproduction/lookbook/lookbook.models';
+
+const ASSET_DIR = 'assets/lookbook';
+
+export interface LookbookSeedEntry extends Omit<LookbookEntry, 'kbId'> {
+  kbName: string | null;
+}
+
+export interface LookbookSeed {
+  groups: LookbookGroup[];
+  entries: LookbookSeedEntry[];
+}
 
 const SHEET_AT = '2026-12-07T09:00:00Z';
 const CHARACTER_BASE =
@@ -9,7 +24,7 @@ const LOCATION_BASE =
   'Clean black ink lineart sketch, no color, no shading: layout, structures and perspective of the place.';
 
 function version(file: string, no: number): LookbookVersion {
-  return { no, image: assetUrl(`${file}.jpg`), at: SHEET_AT };
+  return { no, path: `${ASSET_DIR}/${file}.jpg`, at: SHEET_AT, source: 'generated' };
 }
 
 function variant(id: string, name: string, prompt: string, files: string[] = []): LookbookVariant {
@@ -18,6 +33,7 @@ function variant(id: string, name: string, prompt: string, files: string[] = [])
     name,
     base: false,
     prompt,
+    active: null,
     versions: files.map((file, index) => version(file, index + 1)),
   };
 }
@@ -374,3 +390,30 @@ export const LOOKBOOK_SEED: LookbookSeed = {
   groups: GROUPS,
   entries: [...CHARACTERS, ...LOCATIONS, ...ARTIFACTS],
 };
+
+export interface LookbookDemoSubject {
+  kbId: string;
+  kind: string;
+  name: string;
+}
+
+function resolveEntry(subjects: LookbookDemoSubject[], seed: LookbookSeedEntry): LookbookEntry {
+  const { kbName, ...entry } = seed;
+  const subject = subjects.find((item) => item.kind === seed.kind && item.name === kbName);
+  return { ...entry, kbId: subject?.kbId ?? null };
+}
+
+export function demoBook(subjects: LookbookDemoSubject[]): LookbookBook | null {
+  const entries = LOOKBOOK_SEED.entries.map(resolveEntry.bind(null, subjects));
+  if (!entries.some((entry) => entry.kbId !== null)) {
+    return null;
+  }
+  return { engine: 'codex', groups: LOOKBOOK_SEED.groups, entries, seq: entries.length };
+}
+
+export const DEMO_IMAGE_PATHS = [
+  `${ASSET_DIR}/lang-vu-hac-y.jpg`,
+  `${ASSET_DIR}/lang-vu-bach-y.jpg`,
+  `${ASSET_DIR}/lang-vu-hac-y-v2.jpg`,
+  `${ASSET_DIR}/lang-vu-hac-y-v3.jpg`,
+];

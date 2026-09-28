@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CoreModule } from '@shared/core.module';
 
+import { LookbookImagePipe } from '../_components/image.pipe';
 import { LookbookDialogsService } from '../lookbook.dialogs.service';
 import { LookbookEntry, LookbookVariant, LookbookVersion } from '../lookbook.models';
 import { activeVersion } from '../lookbook.rules';
@@ -15,7 +16,7 @@ interface PreviewSelection {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-lookbook-preview-dialog',
   host: { 'data-testid': 'lookbook-preview-dialog', class: 'contents' },
-  imports: [CoreModule],
+  imports: [CoreModule, LookbookImagePipe],
   templateUrl: './preview.dialog.html',
 })
 export class LookbookPreviewDialog {

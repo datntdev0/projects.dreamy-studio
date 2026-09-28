@@ -2,11 +2,13 @@ import { PromptKindId, PromptValues } from '@services/models/prompt.models';
 
 import { KbSubject, LookbookBook, LookbookContext, LookbookEngineDef } from './lookbook.models';
 import { LookbookEntry, LookbookGroup, LookbookKind, LookbookKindDef } from './lookbook.models';
-import { LookbookProgress, LookbookSection } from './lookbook.models';
-import { LookbookSeed, LookbookSeedEntry, LookbookTab, LookbookVariant } from './lookbook.models';
+import { LookbookImage, LookbookProgress, LookbookSection, LookbookTab } from './lookbook.models';
+import { LookbookTarget, LookbookVariant, LookbookVariantRef } from './lookbook.models';
 import { LookbookVersion, LookbookView } from './lookbook.models';
 
-export const LOOKBOOK_ASSET_DIR = 'assets/lookbook';
+export const LOOKBOOK_MEDIA_SCHEME = 'dreamy-lookbook';
+
+const STATIC_IMAGE_PREFIXES = ['assets/', 'http', 'data:', 'blob:'];
 
 export const LOOKBOOK_KINDS: LookbookKindDef[] = [
   {
@@ -63,8 +65,8 @@ export function emptyBook(): LookbookBook {
   return { engine: 'codex', groups: [], entries: [], seq: 0 };
 }
 
-export function assetUrl(file: string): string {
-  return `${LOOKBOOK_ASSET_DIR}/${file}`;
+export function isStaticImage(path: string): boolean {
+  return STATIC_IMAGE_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 
 export function kindDef(kind: LookbookKind): LookbookKindDef {
@@ -72,7 +74,8 @@ export function kindDef(kind: LookbookKind): LookbookKindDef {
 }
 
 export function activeVersion(variant: LookbookVariant): LookbookVersion | null {
-  return variant.versions.at(-1) ?? null;
+  const chosen = variant.versions.find((version) => version.no === variant.active);
+  return chosen ?? variant.versions.at(-1) ?? null;
 }
 
 export function hasImage(variant: LookbookVariant): boolean {
@@ -90,7 +93,7 @@ export function isReady(entry: LookbookEntry): boolean {
 export function coverOf(entry: LookbookEntry): string | null {
   const ready = entry.variants.filter(hasImage);
   const variant = ready.find((item) => !item.base) ?? ready[0];
-  return variant ? (activeVersion(variant)?.image ?? null) : null;
+  return variant ? (activeVersion(variant)?.path ?? null) : null;
 }
 
 export function entriesOf(entries: LookbookEntry[], kind: LookbookKind): LookbookEntry[] {
@@ -206,20 +209,6 @@ export function promptValuesOf(
   };
 }
 
-function resolveSeedEntry(subjects: KbSubject[], seed: LookbookSeedEntry): LookbookEntry {
-  const { kbName, ...entry } = seed;
-  const subject = subjects.find((item) => item.kind === seed.kind && item.name === kbName);
-  return { ...entry, kbId: subject?.kbId ?? null };
-}
-
-export function seededBook(seed: LookbookSeed, subjects: KbSubject[]): LookbookBook {
-  const entries = seed.entries.map(resolveSeedEntry.bind(null, subjects));
-  if (!entries.some((entry) => entry.kbId !== null)) {
-    return emptyBook();
-  }
-  return { ...emptyBook(), groups: seed.groups, entries, seq: entries.length };
-}
-
 export function nextSeq(book: LookbookBook): LookbookBook {
   return { ...book, seq: book.seq + 1 };
 }
@@ -247,7 +236,7 @@ export function mapVariant(
 }
 
 export function blankVariant(id: string, name: string, base = false): LookbookVariant {
-  return { id, name, base, prompt: '', versions: [] };
+  return { id, name, base, prompt: '', active: null, versions: [] };
 }
 
 export function entryFromSubject(
@@ -266,4 +255,47 @@ export function entryFromSubject(
     variants: [],
   };
   return { ...entry, variants: [variant] };
+}
+
+export function findTarget(
+  book: LookbookBook,
+  entryId: string,
+  variantId: string,
+): LookbookTarget | null {
+  const entry = book.entries.find((item) => item.id === entryId);
+  const variant = entry?.variants.find((item) => item.id === variantId);
+  return entry && variant ? { entry, variant } : null;
+}
+
+export function nextVersionNo(variant: LookbookVariant): number {
+  return Math.max(0, ...variant.versions.map((version) => version.no)) + 1;
+}
+
+export function withVersion(variant: LookbookVariant, image: LookbookImage): LookbookVariant {
+  const no = nextVersionNo(variant);
+  return { ...variant, active: no, versions: [...variant.versions, { no, ...image }] };
+}
+
+export function withActive(variant: LookbookVariant, no: number): LookbookVariant {
+  return variant.versions.some((version) => version.no === no)
+    ? { ...variant, active: no }
+    : variant;
+}
+
+export function referencePathOf(entry: LookbookEntry, variant: LookbookVariant): string | null {
+  const base = variant.base ? null : baseOf(entry);
+  return base ? (activeVersion(base)?.path ?? null) : null;
+}
+
+function missingRefsOf(entries: LookbookEntry[], base: boolean): LookbookVariantRef[] {
+  return entries.flatMap((entry) =>
+    entry.variants
+      .filter((variant) => variant.base === base && !hasImage(variant))
+      .map((variant) => ({ entryId: entry.id, variantId: variant.id })),
+  );
+}
+
+export function missingRefs(book: LookbookBook, kind: LookbookKind): LookbookVariantRef[] {
+  const entries = entriesOf(book.entries, kind);
+  return [...missingRefsOf(entries, true), ...missingRefsOf(entries, false)];
 }

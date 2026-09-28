@@ -10,6 +10,7 @@ import { LibraryVideoPreviewDialog } from '@features/library/_dialogs/video-prev
 import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
 import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
 import { LookbookImportDialog } from '@features/preproduction/lookbook/_dialogs/import.dialog';
+import { LookbookLibraryDialog } from '@features/preproduction/lookbook/_dialogs/library.dialog';
 import { LookbookPreviewDialog } from '@features/preproduction/lookbook/_dialogs/preview.dialog';
 import { ScriptingDefaultDialog } from '@features/preproduction/scripting/_dialogs/default.dialog';
 import { ScriptingResetDialog } from '@features/preproduction/scripting/_dialogs/reset.dialog';
@@ -42,6 +43,7 @@ const APP_TITLE = 'Dreamy Studio';
     NovelImportDialog,
     ProjectCreateDialog,
     LookbookImportDialog,
+    LookbookLibraryDialog,
     LookbookPreviewDialog,
     ScriptingResetDialog,
     ScriptingDefaultDialog,

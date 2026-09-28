@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-import { LookbookKind } from './lookbook.models';
+import { LookbookKind, LookbookVariantRef } from './lookbook.models';
 
 export interface LookbookPreviewState {
   projectId: number;
@@ -13,13 +13,19 @@ export interface LookbookImportState {
   kind: LookbookKind;
 }
 
+export interface LookbookLibraryState extends LookbookVariantRef {
+  projectId: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LookbookDialogsService {
   private readonly previewState = signal<LookbookPreviewState | null>(null);
   private readonly importState = signal<LookbookImportState | null>(null);
+  private readonly libraryState = signal<LookbookLibraryState | null>(null);
 
   readonly preview = this.previewState.asReadonly();
   readonly import = this.importState.asReadonly();
+  readonly library = this.libraryState.asReadonly();
 
   openPreview(state: LookbookPreviewState): void {
     this.previewState.set(state);
@@ -29,8 +35,13 @@ export class LookbookDialogsService {
     this.importState.set(state);
   }
 
+  openLibrary(state: LookbookLibraryState): void {
+    this.libraryState.set(state);
+  }
+
   close(): void {
     this.previewState.set(null);
     this.importState.set(null);
+    this.libraryState.set(null);
   }
 }

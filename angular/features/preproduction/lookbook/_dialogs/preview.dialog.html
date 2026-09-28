@@ -11,7 +11,7 @@
     class="lk-prev-img block w-full border rounded-md bg-soft"
     alt=""
     data-testid="lookbook-preview-img"
-    [src]="current.image"
+    [src]="current.path | lookbookImage"
   />
   @if (v.versions.length > 1) {
   <div
@@ -30,7 +30,7 @@
       [attr.data-testid]="'lookbook-preview-version-' + item.no"
       (click)="select(item.no)"
     >
-      <img class="block w-full h-full" alt="" [src]="item.image" />
+      <img class="block w-full h-full" alt="" [src]="item.path | lookbookImage" />
     </button>
     }
   </div>

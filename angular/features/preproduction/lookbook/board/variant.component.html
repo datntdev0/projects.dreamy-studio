@@ -37,12 +37,21 @@
       type="button"
       class="btn btn-sm"
       [class.btn-primary]="!shown()"
-      [disabled]="!generatable()"
+      [disabled]="!generatable() || busy()"
       [attr.title]="generatable() ? null : ('lookbook.base.needed' | t)"
       [attr.data-testid]="'lb-gen-' + variant().id"
+      (click)="generate()"
     >
-      <ds-icon [name]="shown() ? 'refresh' : 'spark'" [size]="14" />
-      {{ (shown() ? 'common.regenerate' : 'lookbook.variant.generate') | t }}
+      <ds-icon
+        [class.lk-spin]="busy()"
+        [name]="busy() || shown() ? 'refresh' : 'spark'"
+        [size]="14"
+      />
+      @if (busy()) {
+        {{ 'common.generating' | t }}
+      } @else {
+        {{ (shown() ? 'common.regenerate' : 'lookbook.variant.generate') | t }}
+      }
     </button>
   </header>
   @if (variant().base && ctx().kind.base; as base) {
@@ -54,7 +63,7 @@
       class="flex items-center gap-sm text-body-sm text-muted"
       [attr.data-testid]="'lb-base-ref-' + variant().id"
     >
-      <img class="lk-ref border rounded-sm" alt="" [src]="image" />
+      <img class="lk-ref border rounded-sm" alt="" [src]="image | lookbookImage" />
       <span>{{ 'lookbook.base.reference' | t }}</span>
     </div>
   }
@@ -68,7 +77,7 @@
       <img
         class="lk-img block w-full h-full"
         alt=""
-        [src]="version.image"
+        [src]="version.path | lookbookImage"
         [attr.data-testid]="'lb-img-' + variant().id"
       />
       <div
@@ -90,7 +99,9 @@
           class="btn btn-icon btn-sm"
           [attr.title]="'lookbook.variant.upload' | t"
           [attr.aria-label]="'lookbook.variant.upload' | t"
+          [disabled]="busy()"
           [attr.data-testid]="'lb-up-' + variant().id"
+          (click)="upload()"
         >
           <ds-icon name="upload" />
         </button>
@@ -99,7 +110,9 @@
           class="btn btn-icon btn-sm"
           [attr.title]="'lookbook.variant.library' | t"
           [attr.aria-label]="'lookbook.variant.library' | t"
+          [disabled]="busy()"
           [attr.data-testid]="'lb-pick-' + variant().id"
+          (click)="pickFromLibrary()"
         >
           <ds-icon name="library" />
         </button>
@@ -110,13 +123,27 @@
         [attr.data-testid]="'lb-empty-' + variant().id"
       >
         <ds-icon [name]="ctx().kind.icon" [size]="28" />
-        <span class="text-body-sm">{{ 'lookbook.variant.empty' | t }}</span>
+        <span class="text-body-sm">
+          {{ (busy() ? 'common.generating' : 'lookbook.variant.empty') | t }}
+        </span>
         <div class="flex flex-wrap justify-center gap-sm">
-          <button type="button" class="btn btn-sm">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [disabled]="busy()"
+            [attr.data-testid]="'lb-up-' + variant().id"
+            (click)="upload()"
+          >
             <ds-icon name="upload" [size]="14" />
             {{ 'lookbook.variant.upload' | t }}
           </button>
-          <button type="button" class="btn btn-sm">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [disabled]="busy()"
+            [attr.data-testid]="'lb-pick-' + variant().id"
+            (click)="pickFromLibrary()"
+          >
             <ds-icon name="library" [size]="14" />
             {{ 'common.library' | t }}
           </button>

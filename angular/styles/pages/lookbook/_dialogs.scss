@@ -5,3 +5,22 @@
 .check.lk-imp-row input {
   margin-top: 3px;
 }
+
+.lk-lib {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  max-height: 320px;
+}
+.lk-lib-i:hover {
+  border-color: var(--hairline-strong);
+}
+.lk-lib-i.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.lk-lib-th {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.lk-lib-i .ellip {
+  max-width: none;
+}

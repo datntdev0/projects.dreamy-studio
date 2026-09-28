@@ -1,0 +1,48 @@
+@if (state()) {
+<ds-dialog
+  size="large"
+  [title]="'lookbook.library.title' | t"
+  [eyebrow]="'project.module.lookbook' | t"
+  [closeLabel]="'common.close' | t"
+  data-testid="lookbook-library-modal"
+  (closed)="close()"
+>
+  <p class="m-0 mb-sm text-body-sm text-muted">{{ 'lookbook.library.hint' | t }}</p>
+  <div class="lk-lib grid gap-md overflow-auto" data-testid="lookbook-library-grid">
+    @for (image of items(); track image.id) {
+    <button
+      type="button"
+      class="lk-lib-i grid gap-xs p-xs min-w-0 border rounded-sm bg-none cursor-pointer text-start text-body"
+      [class.is-on]="picked() === image.id"
+      [attr.aria-pressed]="picked() === image.id"
+      [attr.data-testid]="'lookbook-library-item-' + image.id"
+      (click)="pick(image)"
+    >
+      @if (thumb(image.id); as src) {
+      <img class="lk-lib-th block w-full rounded-xs bg-soft" alt="" [src]="src" />
+      } @else {
+      <span class="lk-lib-th block w-full rounded-xs bg-soft"></span>
+      }
+      <span class="text-body-sm ellip">{{ image.name }}</span>
+    </button>
+    } @empty {
+    <p class="text-body-sm text-muted" data-testid="lookbook-library-empty">
+      {{ 'lookbook.library.empty' | t }}
+    </p>
+    }
+  </div>
+  <ds-button dialogFoot data-testid="lookbook-library-cancel-btn" (pressed)="close()">
+    {{ 'common.cancel' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    data-testid="lookbook-library-ok-btn"
+    [disabled]="picked() === null"
+    (pressed)="confirm()"
+  >
+    <ds-icon name="check" [size]="14" />
+    {{ 'lookbook.library.go' | t }}
+  </ds-button>
+</ds-dialog>
+}

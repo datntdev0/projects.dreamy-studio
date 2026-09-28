@@ -43,10 +43,13 @@ export interface LookbookGroup {
   name: string;
 }
 
+export type LookbookSource = 'generated' | 'uploaded' | 'library';
+
 export interface LookbookVersion {
   no: number;
-  image: string;
+  path: string;
   at: string;
+  source: LookbookSource;
 }
 
 export interface LookbookVariant {
@@ -54,6 +57,7 @@ export interface LookbookVariant {
   name: string;
   base: boolean;
   prompt: string;
+  active: number | null;
   versions: LookbookVersion[];
 }
 
@@ -74,13 +78,39 @@ export interface LookbookBook {
   seq: number;
 }
 
-export interface LookbookSeedEntry extends Omit<LookbookEntry, 'kbId'> {
-  kbName: string | null;
+export interface LookbookImage {
+  path: string;
+  at: string;
+  source: LookbookSource;
 }
 
-export interface LookbookSeed {
-  groups: LookbookGroup[];
-  entries: LookbookSeedEntry[];
+export interface LookbookGenerateRequest {
+  projectId: number;
+  entryId: string;
+  variantId: string;
+  engine: LookbookEngineId;
+  prompt: string;
+  referencePath: string | null;
+}
+
+export type LookbookImportSource =
+  { kind: 'file'; path: string } | { kind: 'library'; imageId: number };
+
+export interface LookbookImportRequest {
+  projectId: number;
+  entryId: string;
+  variantId: string;
+  source: LookbookImportSource;
+}
+
+export interface LookbookTarget {
+  entry: LookbookEntry;
+  variant: LookbookVariant;
+}
+
+export interface LookbookVariantRef {
+  entryId: string;
+  variantId: string;
 }
 
 export interface LookbookView {

@@ -8,7 +8,9 @@ import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
+import { LookbookImagePipe } from '../_components/image.pipe';
 import { LookbookDialogsService } from '../lookbook.dialogs.service';
+import { LookbookGenerationService } from '../lookbook.generation.service';
 import { LookbookContext, LookbookEntry, LookbookKind } from '../lookbook.models';
 import { coverOf } from '../lookbook.rules';
 import { LookbookService } from '../lookbook.service';
@@ -19,12 +21,13 @@ import { LookbookBoardVariant } from './variant.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-lookbook-board-panel',
   host: { 'data-testid': 'lookbook-board-panel', class: 'contents' },
-  imports: [Icon, CoreModule, LookbookBoardRail, LookbookBoardVariant],
+  imports: [Icon, CoreModule, LookbookBoardRail, LookbookBoardVariant, LookbookImagePipe],
   templateUrl: './container.panel.html',
 })
 export class LookbookBoardPanel {
   private readonly lookbook = inject(LookbookService);
   private readonly dialogs = inject(LookbookDialogsService);
+  private readonly generation = inject(LookbookGenerationService);
   private readonly projects = inject(ProjectContextService);
   private readonly projectLabels = inject(ProjectLabels);
   private readonly tabs = inject(TabsService);
@@ -33,6 +36,7 @@ export class LookbookBoardPanel {
   readonly ctx = computed(this.buildContext.bind(this));
   readonly project = computed(this.findProject.bind(this));
   readonly missing = computed(this.buildMissing.bind(this));
+  readonly batching = computed(this.buildBatching.bind(this));
   readonly moduleLabel = projectModule('lookbook').labelKey;
   readonly coverOf = coverOf;
 
@@ -46,6 +50,10 @@ export class LookbookBoardPanel {
       this.projects.selectOnly(project.id);
       this.tabs.openProject(project.id, project.name, this.projectLabels.iconOf(project.template));
     }
+  }
+
+  generateMissing(): void {
+    void this.generation.generateMissing(this.projectId());
   }
 
   selectKind(kind: LookbookKind): void {
@@ -75,6 +83,10 @@ export class LookbookBoardPanel {
   private buildMissing(): number {
     const { done, total } = this.ctx().progress;
     return total - done;
+  }
+
+  private buildBatching(): boolean {
+    return this.generation.isBatching(this.projectId());
   }
 
   private ensureData(): void {

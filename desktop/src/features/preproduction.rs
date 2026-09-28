@@ -1,3 +1,12 @@
+pub mod lookbook {
+    pub mod files;
+    pub mod models;
+    pub mod progress;
+    pub mod render;
+    pub mod rules;
+    pub mod service;
+}
+
 pub mod scripting {
     pub mod apply;
     pub mod chapters;

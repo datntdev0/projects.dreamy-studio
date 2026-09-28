@@ -33,9 +33,8 @@ use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
-use crate::features::pipeline::jobs::character::CharacterJobFactory;
-use crate::features::pipeline::jobs::character_sheet::CharacterSheetGenerator;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
+use crate::features::preproduction::lookbook::render::LookbookGenerator;
 use crate::features::project::service::ProjectService;
 use crate::features::settings::install::CliInstaller;
 use crate::features::settings::models::Theme;
@@ -71,8 +70,11 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     let builder = register_stream(builder, "dreamy-sound", StreamKind::Sound);
     let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
     let builder = register_media(builder, commands::canvas::CANVAS_MEDIA_SCHEME);
-    let builder = register_media(builder, commands::character::CHARACTER_MEDIA_SCHEME);
     let builder = register_media(builder, commands::storyboard::STORYBOARD_MEDIA_SCHEME);
+    let builder = register_media(
+        builder,
+        commands::preproduction_lookbook::LOOKBOOK_MEDIA_SCHEME,
+    );
     builder.invoke_handler(commands::router(vec![
         commands::app::commands(),
         commands::setup::commands(),
@@ -86,10 +88,10 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::assistant::commands(),
         commands::pipeline::commands(),
         commands::project::commands(),
-        commands::canvas::commands(),
-        commands::character::commands(),
         commands::prompts::commands(),
+        commands::canvas::commands(),
         commands::storyboard::commands(),
+        commands::preproduction_lookbook::commands(),
         commands::preproduction_scripting::commands(),
         commands::production_audiobook::commands(),
         commands::library::commands(),
@@ -282,11 +284,6 @@ fn manage_pipeline<R: Runtime>(
     let translator = std::sync::Arc::new(AgentTranslator::new(container.settings_repository()));
     let knowledge = KnowledgeService::new();
     let analyzer = std::sync::Arc::new(AgentAnalyzer::new(container.settings_repository()));
-    let sheets = CharacterSheetGenerator::new(
-        projects.clone(),
-        browser.clone(),
-        CodexImageGenerator::new(container.settings_repository()),
-    );
     app.manage(translation.clone());
     app.manage(knowledge.clone());
     app.manage(PipelineExecutor::with_logs(
@@ -311,11 +308,14 @@ fn manage_pipeline<R: Runtime>(
                 library.clone(),
                 browser.clone(),
                 CodexImageGenerator::new(container.settings_repository()),
-            )))
-            .register(Arc::new(CharacterJobFactory::new(sheets.clone()))),
+            ))),
     );
-    app.manage(sheets);
     app.manage(StoryboardGenerator::new(
+        projects.clone(),
+        browser.clone(),
+        CodexImageGenerator::new(container.settings_repository()),
+    ));
+    app.manage(LookbookGenerator::new(
         projects.clone(),
         browser,
         CodexImageGenerator::new(container.settings_repository()),

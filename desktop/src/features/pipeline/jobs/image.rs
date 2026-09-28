@@ -4,7 +4,6 @@ use crate::features::browser::models::BrowserError;
 use crate::features::browser::models::BrowserErrorCode;
 use crate::features::browser::service::BrowserSessionService;
 use crate::features::canvas::files::CanvasFiles;
-use crate::features::character::models::CharacterEngine;
 use crate::features::library::models::LibraryError;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::codex_image::CodexImageRequest;
@@ -13,6 +12,8 @@ use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::log::TaskLog;
 use crate::models::error::AppError;
 use crate::models::error::AppErrorCode;
+use serde::Deserialize;
+use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -32,8 +33,16 @@ pub struct FlowSettings<'a> {
     pub images: Vec<PathBuf>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ImageEngine {
+    #[default]
+    Flow,
+    Codex,
+}
+
 pub struct WideImage {
-    pub engine: CharacterEngine,
+    pub engine: ImageEngine,
     pub prompt: String,
     pub images: Vec<PathBuf>,
     pub out: PathBuf,
@@ -65,10 +74,10 @@ impl WideImageEngines {
         cancel: &AtomicBool,
     ) -> Result<(), TaskOutcome> {
         match image.engine {
-            CharacterEngine::Flow => {
+            ImageEngine::Flow => {
                 self.render_flow(flow_files, project_id, image, log, progress, cancel)
             }
-            CharacterEngine::Codex => self.render_codex(image, log, progress, cancel),
+            ImageEngine::Codex => self.render_codex(image, log, progress, cancel),
         }
     }
 

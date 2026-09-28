@@ -1,3 +1,4 @@
+import { PromptValues } from '@services/models/prompt.models';
 import { CastMember, speakerClass } from '@services/models/scripting.models';
 
 import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption } from './storyboard.models';
@@ -69,6 +70,23 @@ export function figureColors(
   return characters
     .filter((character) => isMentioned(description, character))
     .map((character) => ({ name: character.name, color: character.color }));
+}
+
+function characterLine(figure: FigureColor): string {
+  return `- ${figure.name.trim()}: ${figure.color}`;
+}
+
+export function sheetPromptValues(
+  scene: StoryboardScene,
+  characters: StoryboardCharacter[],
+): PromptValues {
+  const description = scene.description.trim();
+  return {
+    'scene.title': scene.title.trim(),
+    'scene.description': description,
+    characters: figureColors(description, characters).map(characterLine).join('\n'),
+    'panels.max': String(SHEET_PANELS),
+  };
 }
 
 function cellState(scene: StoryboardScene, index: number, rendering: boolean): FrameCell {
@@ -220,6 +238,7 @@ export function newScene(id: string): StoryboardScene {
     id,
     title: '',
     description: '',
+    prompt: '',
     stale: false,
     sheet: { state: 'none', path: null },
     frames: [],

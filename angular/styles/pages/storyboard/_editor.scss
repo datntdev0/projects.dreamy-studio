@@ -15,7 +15,8 @@
 .sb-scene.is-stale {
   border-color: color-mix(in srgb, var(--warning) 45%, var(--hairline));
 }
-.sb-description {
+.sb-description,
+.sb-prompt {
   resize: vertical;
 }
 

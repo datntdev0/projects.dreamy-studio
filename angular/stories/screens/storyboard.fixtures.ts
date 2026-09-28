@@ -458,6 +458,7 @@ function blankScene(seed: SceneSeed): StoryboardScene {
     id: sceneIdOf(seed.no),
     title: seed.title,
     description: '',
+    prompt: '',
     stale: false,
     sheet: { state: 'none', path: null },
     frames: [],

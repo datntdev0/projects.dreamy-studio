@@ -55,7 +55,7 @@ impl StoryboardGenerator {
         let out = files.sheet_path(&request.scene_id, Utc::now().timestamp_millis())?;
         let image = WideImage {
             engine,
-            prompt: storyboard_prompt(&request.description, &request.characters),
+            prompt: sheet_prompt(&request),
             images,
             out: out.clone(),
         };
@@ -79,5 +79,13 @@ impl StoryboardGenerator {
 
     fn workspace(&self, session: &WorkspaceSession) -> AppResult<StoryboardWorkspace> {
         Ok(StoryboardWorkspace::new(self.projects.open(session)?))
+    }
+}
+
+fn sheet_prompt(request: &StoryboardRenderRequest) -> String {
+    if request.prompt.trim().is_empty() {
+        storyboard_prompt(&request.description, &request.characters)
+    } else {
+        request.prompt.trim().to_string()
     }
 }

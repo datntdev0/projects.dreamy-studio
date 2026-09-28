@@ -64,6 +64,33 @@
     ></textarea>
     <span class="field-hint">{{ 'storyboard.description.hint' | t: { total: total } }}</span>
   </div>
+  <div class="field" data-testid="sb-prompt">
+    <div class="flex items-center gap-sm">
+      <label class="eyebrow" [for]="promptId()">{{ 'storyboard.prompt.label' | t }}</label>
+      <span class="spacer"></span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="!canBuildPrompt()"
+        data-testid="sb-prompt-build-btn"
+        (click)="buildPrompt()"
+      >
+        <ds-icon name="prompt" [size]="14" />
+        {{ 'storyboard.prompt.generate' | t }}
+      </button>
+    </div>
+    <textarea
+      class="textarea sb-prompt"
+      rows="6"
+      [id]="promptId()"
+      [value]="scene().prompt"
+      [readOnly]="rendering()"
+      [placeholder]="'storyboard.prompt.placeholder' | t"
+      data-testid="sb-prompt-text"
+      (change)="editPrompt($event)"
+    ></textarea>
+    <span class="field-hint">{{ 'storyboard.prompt.hint' | t }}</span>
+  </div>
   <div class="flex flex-wrap items-center gap-sm" data-testid="sb-frames-head">
     <span class="eyebrow">
       {{ 'storyboard.frames.title' | t: { n: scene().frames.length, total: total } }}

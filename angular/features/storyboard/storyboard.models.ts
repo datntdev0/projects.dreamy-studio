@@ -27,6 +27,7 @@ export interface StoryboardScene {
   id: string;
   title: string;
   description: string;
+  prompt: string;
   stale: boolean;
   sheet: StoryboardSheet;
   frames: StoryboardFrame[];
@@ -110,6 +111,7 @@ export interface RenderRequest {
   projectId: number;
   sceneId: string;
   description: string;
+  prompt: string;
   characters: FigureColor[];
 }
 

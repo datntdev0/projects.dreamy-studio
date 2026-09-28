@@ -1,0 +1,187 @@
+<section class="st-card grid p-lg border rounded-md bg-card" data-testid="settings-prompts-config">
+  <div class="min-w-0">
+    <div
+      class="st-row st-pr-row grid gap-lg items-center py-md"
+      data-testid="settings-prompts-kind-row"
+    >
+      <div class="field">
+        <span class="text-ink">{{ 'settings.prompts.kind' | t }}</span>
+        <span class="field-hint">
+          {{ 'settings.prompts.kind.hint' | t: { refs: (def().referencesKey | t) } }}
+        </span>
+      </div>
+      <ds-picker
+        class="st-pr-ctl is-block"
+        data-testid="settings-prompts-kind"
+        [label]="'settings.prompts.kind' | t"
+        [options]="kindOptions()"
+        [value]="kind()"
+        (valueChange)="pickKind($event)"
+      />
+    </div>
+    <div
+      class="st-row st-pr-row grid gap-lg items-center py-md"
+      data-testid="settings-prompts-template-row"
+    >
+      <div class="field">
+        <span class="text-ink">{{ 'settings.prompts.template' | t }}</span>
+        <span class="field-hint">
+          {{
+            (editable() ? 'settings.prompts.template.customHint' : 'settings.prompts.builtinNote')
+              | t
+          }}
+        </span>
+      </div>
+      <div class="st-pr-ctl flex items-center gap-xs">
+        @if (renaming()) {
+          <input
+            #nameField
+            class="input flex-1 min-w-0"
+            [value]="template().name"
+            [attr.aria-label]="'settings.prompts.renameField' | t"
+            data-testid="settings-prompts-rename-input"
+            (keydown.enter)="commitRename(nameField.value)"
+            (keydown.escape)="cancelRename()"
+            (blur)="commitRename(nameField.value)"
+          />
+        } @else {
+          <ds-picker
+            class="is-block flex-1 min-w-0"
+            data-testid="settings-prompts-template"
+            [label]="'settings.prompts.template' | t"
+            [options]="options()"
+            [value]="template().id"
+            (valueChange)="select($event)"
+          />
+        }
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.aria-label]="'settings.prompts.duplicate' | t"
+          [attr.data-tip]="'settings.prompts.duplicate' | t"
+          data-testid="settings-prompts-duplicate"
+          (click)="duplicate()"
+        >
+          <ds-icon name="copy" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [disabled]="!editable()"
+          [attr.aria-label]="'settings.prompts.rename' | t"
+          [attr.data-tip]="'settings.prompts.rename' | t"
+          data-testid="settings-prompts-rename"
+          (click)="startRename()"
+        >
+          <ds-icon name="pen" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [disabled]="!editable()"
+          [attr.aria-label]="'common.delete' | t"
+          [attr.data-tip]="'common.delete' | t"
+          data-testid="settings-prompts-delete"
+          (click)="remove()"
+        >
+          <ds-icon name="trash" />
+        </button>
+      </div>
+    </div>
+    <div
+      class="st-row st-pr-row grid gap-lg items-center py-md"
+      data-testid="settings-prompts-active-row"
+    >
+      <div class="field">
+        <span class="text-ink">{{ 'settings.prompts.active' | t }}</span>
+        <span class="field-hint">{{ 'settings.prompts.active.hint' | t }}</span>
+      </div>
+      <div class="st-pr-ctl flex justify-end">
+        @if (inUse()) {
+          <ds-badge tone="success" data-testid="settings-prompts-in-use">
+            <ds-icon name="check" [size]="12" />
+            {{ 'common.inUse' | t }}
+          </ds-badge>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            data-testid="settings-prompts-use"
+            (click)="use()"
+          >
+            <ds-icon name="check" />
+            {{ 'settings.prompts.use' | t }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+<section
+  class="st-card grid p-lg border rounded-md bg-card"
+  data-testid="settings-prompts-content-card"
+>
+  <header class="flex items-center gap-lg">
+    <div class="field flex-1 min-w-0">
+      <span class="text-ink">{{ 'settings.prompts.body' | t }}</span>
+      <span class="field-hint">
+        {{
+          (mode() === 'preview'
+            ? 'settings.prompts.preview.hint'
+            : editable()
+              ? 'settings.prompts.variables.hint'
+              : 'settings.prompts.readonly'
+          ) | t
+        }}
+      </span>
+    </div>
+    <ds-segments
+      data-testid="settings-prompts-mode"
+      [label]="'settings.prompts.body' | t"
+      [options]="modeOptions()"
+      [value]="mode()"
+      (valueChange)="setMode($event)"
+    />
+  </header>
+  @if (mode() === 'edit') {
+    <div class="flex flex-wrap items-center gap-xs" data-testid="settings-prompts-variables">
+      @for (item of def().variables; track item.key) {
+        <button
+          type="button"
+          class="chip st-pr-var"
+          [disabled]="!editable()"
+          [attr.data-tip]="tokenOf(item.key)"
+          [attr.data-testid]="'settings-prompts-var-' + item.key"
+          (click)="insertVariable(item.key)"
+        >
+          <ds-icon name="plus" [size]="12" />
+          {{ item.labelKey | t }}
+        </button>
+      }
+    </div>
+    <textarea
+      #bodyField
+      class="textarea st-pr-body"
+      spellcheck="false"
+      [attr.aria-label]="'settings.prompts.body' | t"
+      [readOnly]="!editable()"
+      [value]="template().body"
+      data-testid="settings-prompts-body"
+      (input)="onBody($event)"
+    ></textarea>
+    @if (unknownNames()) {
+      <span
+        class="field-hint st-pr-warn flex items-center gap-xs"
+        data-testid="settings-prompts-unknown"
+      >
+        <ds-icon name="alert" [size]="14" />
+        {{ 'settings.prompts.unknown' | t: { names: unknownNames() } }}
+      </span>
+    }
+  } @else {
+    <pre
+      class="st-pr-body st-pr-preview p-md border rounded-sm bg-soft"
+      data-testid="settings-prompts-preview"
+      >{{ preview() }}</pre>
+  }
+</section>

@@ -6,7 +6,7 @@ import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { audiobookHandlers } from './audiobook.mocks';
 import { CanvasVariant } from './canvas.fixtures';
 import { canvasHandlers } from './canvas.mocks';
-import { characterHandlers } from './character.mocks';
+import { lookbookHandlers } from './lookbook.mocks';
 import { knowledgeScreenHandlers } from './novel-knowledge.mocks';
 import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor } from './project-management.fixtures';
 import { projectModuleStatesFor } from './project-management.fixtures';
@@ -24,7 +24,7 @@ const SHELL_HANDLERS: IpcHandlers = {
   library_summary: () => ({ assets: NO_ASSETS, unfiled: NO_ASSETS }),
 };
 
-export type ProjectModuleMock = 'character' | 'scripting' | 'audiobook' | 'canvas' | 'storyboard';
+export type ProjectModuleMock = 'scripting' | 'audiobook' | 'canvas' | 'storyboard' | 'lookbook';
 
 export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook', 'canvas'];
 
@@ -98,8 +98,8 @@ function moduleHandlers(
   return {
     ...scripted,
     ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
-    ...(modules.includes('character') ? characterHandlers(fallback) : {}),
     ...(modules.includes('storyboard') ? storyboardHandlers() : {}),
+    ...(modules.includes('lookbook') ? lookbookHandlers(fallback) : {}),
   };
 }
 

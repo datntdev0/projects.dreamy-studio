@@ -1,0 +1,183 @@
+@use '../../utilities/type';
+
+.lk-page {
+  max-width: 1180px;
+}
+
+.lk-tabs {
+  display: inline-flex;
+  flex: none;
+  margin-left: var(--sp-md);
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+}
+.lk-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  height: var(--size-22);
+  padding: 0 var(--sp-md);
+  border: 0;
+  background: transparent;
+  color: var(--mute);
+  @include type.font(sm, $leading: none);
+  cursor: pointer;
+}
+.lk-tab + .lk-tab {
+  border-left: 1px solid var(--hairline);
+}
+.lk-tab:hover {
+  color: var(--body);
+}
+.lk-tab.is-active {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.lk-tab-n {
+  opacity: 0.7;
+}
+
+.lk-cover {
+  width: 144px;
+  background: var(--canvas-soft);
+}
+.lk-cover.is-portrait {
+  aspect-ratio: 2 / 3;
+  width: 112px;
+}
+.lk-cover.is-landscape {
+  aspect-ratio: 3 / 2;
+}
+.lk-cover.is-square {
+  aspect-ratio: 1;
+  width: 120px;
+}
+.lk-cover-img {
+  object-fit: cover;
+}
+
+.lk-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+}
+.lk-grid.is-portrait {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.lk-grid.is-square {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+.lk-add {
+  min-height: 160px;
+}
+.lk-add:hover {
+  color: var(--ink);
+  border-color: var(--primary);
+}
+
+.lk-thumb {
+  width: var(--size-28);
+  height: var(--size-28);
+  background: var(--canvas-mid);
+}
+.lk-thumb-img {
+  object-fit: cover;
+}
+
+.lk-card.is-base {
+  background: var(--canvas-card);
+}
+.lk-ref {
+  width: 48px;
+  height: 32px;
+  object-fit: cover;
+}
+.lk-card.is-sel {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--hairline));
+}
+.lk-frame {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--canvas-mid) 50%, var(--canvas-card)),
+    color-mix(in srgb, var(--canvas-mid) 80%, var(--canvas-card))
+  );
+}
+.lk-frame.is-landscape {
+  aspect-ratio: 3 / 2;
+}
+.lk-frame.is-portrait {
+  aspect-ratio: 2 / 3;
+}
+.lk-frame.is-square {
+  aspect-ratio: 1;
+}
+.lk-frame.is-none {
+  border-style: dashed;
+  background: transparent;
+}
+.lk-img {
+  object-fit: contain;
+}
+.lk-ph {
+  place-content: center;
+}
+.lk-tools {
+  top: var(--sp-sm);
+  right: var(--sp-sm);
+  z-index: 1;
+  gap: 1px;
+  padding: 1px;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  pointer-events: none;
+}
+.lk-frame:hover .lk-tools,
+.lk-tools:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lk-ver {
+  height: var(--size-20);
+  padding: 0 var(--sp-sm);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--mute);
+  @include type.font(sm, $leading: none);
+  cursor: pointer;
+}
+.lk-ver:hover {
+  color: var(--ink);
+}
+.lk-ver.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.lk-inline {
+  min-width: 0;
+  padding: var(--sp-xxs) var(--sp-xs);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.lk-inline:hover {
+  border-color: var(--hairline);
+}
+.lk-inline:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--canvas-card);
+}
+
+.lk-grp-tools {
+  opacity: 0;
+}
+.lk-grp:hover .lk-grp-tools,
+.lk-grp-tools:focus-within {
+  opacity: 1;
+}

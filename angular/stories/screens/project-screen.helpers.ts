@@ -1,5 +1,6 @@
+import { ProjectModuleId } from '@services/models/project.models';
+
 import { click, waitFor } from './novel-screen.helpers';
-import { ProjectModuleMock } from './project-management.mocks';
 
 export const HARROWMERE_PROJECT = 1;
 
@@ -35,7 +36,7 @@ export async function openProjectDashboard(root: HTMLElement, projectId: number)
 export async function openProjectModule(
   root: HTMLElement,
   projectId: number,
-  module: ProjectModuleMock,
+  module: ProjectModuleId,
 ): Promise<void> {
   await expandProject(root, projectId);
   await click(

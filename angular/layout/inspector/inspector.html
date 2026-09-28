@@ -82,8 +82,8 @@
     } @case ("module") {
     <div [attr.data-project-id]="editorTabs.active().projectId" data-testid="inspector-module-host">
       @if (editorTabs.active().projectId; as projectId) { @if (editorTabs.active().moduleId ===
-      "character") {
-      <app-character-inspector [projectId]="projectId" />
+      "lookbook") {
+      <app-lookbook-board-inspector-panel [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "scripting") {
       <app-scripting-editor-inspector-panel [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "storyboard") {

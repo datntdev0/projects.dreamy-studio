@@ -1,4 +1,4 @@
-version: 1
+version: 2
 
 entity_types:
   character: { abstract: true, hint: "The real person behind one or more personas. Never used directly; it is reached only through persona_of facts, and it may have several personas." }
@@ -13,7 +13,7 @@ entity_types:
 scalars:
   gender: { domain: [persona], single: true, hint: "The text states the gender of the persona. Quote the sentence that says it." }
   age: { domain: [persona], single: true, hint: "The text states the age or the age range of the persona. Quote the sentence that says it." }
-  appearance: { domain: [persona], hint: "The text describes how the persona looks. Quote the description." }
+  appearance: { domain: [persona, location, artifact], hint: "The text describes how the persona, place or object looks: build, face, hair, clothing, colors, shape, materials, architecture, scenery or atmosphere. Quote the description." }
   occupation: { domain: [persona], hint: "The text states the job, profession or social role of the persona. Quote the sentence that says it." }
   vital_status: { domain: [persona], single: true, hint: "The text states whether the persona is alive, dead or missing. Quote the sentence that says it." }
   founded_at: { domain: [organization], single: true, hint: "The text states when the organization was founded. Quote the sentence that says it." }

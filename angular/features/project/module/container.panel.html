@@ -2,8 +2,8 @@
 <app-project-module-frame [projectId]="projectId()" [moduleId]="moduleId()">
   <app-project-module-placeholder [projectId]="projectId()" [moduleId]="moduleId()" />
 </app-project-module-frame>
-} @else if (moduleId() === 'character') {
-<app-character [projectId]="projectId()" />
+} @else if (moduleId() === 'lookbook') {
+<app-lookbook-board-panel [projectId]="projectId()" />
 } @else if (moduleId() === 'scripting') {
 <app-scripting-editor-panel [projectId]="projectId()" />
 } @else if (moduleId() === 'storyboard') {

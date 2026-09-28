@@ -13,7 +13,7 @@ export const SHEET_PANELS = SHEET_LAYOUT.rows * SHEET_LAYOUT.cols;
 
 export const STORYBOARD_ENGINES: EngineOption[] = [
   { id: 'flow', labelKey: 'common.googleFlow' },
-  { id: 'codex', labelKey: 'character.engine.codex' },
+  { id: 'codex', labelKey: 'canvas.engine.gpt.name' },
 ];
 
 export const EMPTY_BOARD_VIEW: StoryboardView = { chapterId: null, frame: null, focus: null };

@@ -1,0 +1,279 @@
+import { inject, Injectable, signal } from '@angular/core';
+import { NovelKnowledge } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
+import { ProjectContextService } from '@services/project-context.service';
+import { PromptContextService } from '@services/prompt-context.service';
+import { LanguageService } from '@shared/language/language.service';
+
+import { LOOKBOOK_SEED } from './lookbook.fixtures';
+import { knowledgeSubjects, lookText } from './lookbook.knowledge';
+import { KbSubject, LookbookBook, LookbookContext, LookbookEngineId } from './lookbook.models';
+import { LookbookEntry, LookbookKind, LookbookVariant, LookbookView } from './lookbook.models';
+import { blankVariant, buildContext, DEFAULT_VIEW } from './lookbook.rules';
+import { entryFromSubject, kindDef, mapEntry, mapVariant } from './lookbook.rules';
+import { nextSeq, promptKindOf, promptValuesOf, seededBook } from './lookbook.rules';
+
+@Injectable({ providedIn: 'root' })
+export class LookbookService {
+  private readonly novels = inject(NovelContextService);
+  private readonly knowledge = this.novels.knowledge;
+  private readonly projects = inject(ProjectContextService);
+  private readonly language = inject(LanguageService);
+  private readonly prompts = inject(PromptContextService);
+  private readonly books = signal<Record<number, LookbookBook>>({});
+  private readonly views = signal<Record<number, LookbookView>>({});
+  private readonly projections = new WeakMap<NovelKnowledge, KbSubject[]>();
+
+  async ensureLoaded(projectId: number): Promise<void> {
+    await Promise.all([this.projects.ensureLoaded(), this.novels.ensureLoaded()]);
+    const novelId = this.novelOf(projectId);
+    if (novelId !== null) {
+      await this.knowledge.ensure(novelId, this.knowledge.defaultLangOf(novelId));
+    }
+  }
+
+  viewOf(projectId: number): LookbookView {
+    return this.views()[projectId] ?? DEFAULT_VIEW;
+  }
+
+  bookOf(projectId: number): LookbookBook {
+    return this.books()[projectId] ?? seededBook(LOOKBOOK_SEED, this.subjectsOf(projectId));
+  }
+
+  subjectsOf(projectId: number): KbSubject[] {
+    const knowledge = this.knowledgeOf(projectId);
+    if (!knowledge) {
+      return [];
+    }
+    const cached = this.projections.get(knowledge);
+    if (cached) {
+      return cached;
+    }
+    const subjects = knowledgeSubjects(knowledge);
+    this.projections.set(knowledge, subjects);
+    return subjects;
+  }
+
+  contextOf(projectId: number): LookbookContext {
+    return buildContext(
+      projectId,
+      this.bookOf(projectId),
+      this.subjectsOf(projectId),
+      this.viewOf(projectId),
+    );
+  }
+
+  selectKind(projectId: number, kind: LookbookKind): void {
+    this.patchView(projectId, { kind, entryId: null, variantId: null });
+  }
+
+  selectEntry(projectId: number, entryId: string): void {
+    const entry = this.bookOf(projectId).entries.find((item) => item.id === entryId);
+    if (entry) {
+      this.patchView(projectId, { kind: entry.kind, entryId, variantId: null });
+    }
+  }
+
+  selectVariant(projectId: number, variantId: string): void {
+    this.patchView(projectId, { variantId });
+  }
+
+  setEngine(projectId: number, engine: LookbookEngineId): void {
+    this.updateBook(projectId, (book) => ({ ...book, engine }));
+  }
+
+  addGroup(projectId: number, kind: LookbookKind, name?: string): string | null {
+    const clean = (name ?? this.language.translate('lookbook.new.group')).trim();
+    if (!clean) {
+      return null;
+    }
+    const book = nextSeq(this.bookOf(projectId));
+    const id = `g-${book.seq}`;
+    this.setBook(projectId, { ...book, groups: [...book.groups, { id, kind, name: clean }] });
+    return id;
+  }
+
+  renameGroup(projectId: number, groupId: string, name: string): void {
+    const clean = name.trim();
+    if (clean) {
+      this.updateBook(projectId, (book) => ({
+        ...book,
+        groups: book.groups.map((group) =>
+          group.id === groupId ? { ...group, name: clean } : group,
+        ),
+      }));
+    }
+  }
+
+  removeGroup(projectId: number, groupId: string): void {
+    this.updateBook(projectId, (book) => ({
+      ...book,
+      groups: book.groups.filter((group) => group.id !== groupId),
+      entries: book.entries.map((entry) =>
+        entry.groupId === groupId ? { ...entry, groupId: null } : entry,
+      ),
+    }));
+  }
+
+  setEntryGroup(projectId: number, entryId: string, groupId: string | null): void {
+    this.changeEntry(projectId, entryId, (entry) => ({ ...entry, groupId }));
+  }
+
+  addEntry(projectId: number, kind: LookbookKind): void {
+    const book = nextSeq(this.bookOf(projectId));
+    const id = `e-${book.seq}`;
+    const entry: LookbookEntry = {
+      id,
+      kind,
+      kbId: null,
+      name: this.language.translate(kindDef(kind).newNameKey),
+      groupId: null,
+      description: '',
+      variants: [this.firstVariant(kind, `v-${book.seq}`)],
+    };
+    this.setBook(projectId, { ...book, entries: [...book.entries, entry] });
+    this.patchView(projectId, { kind, entryId: id, variantId: null });
+  }
+
+  importSubjects(projectId: number, kbIds: string[]): void {
+    const subjects = this.subjectsOf(projectId).filter((subject) => kbIds.includes(subject.kbId));
+    let book = this.bookOf(projectId);
+    for (const subject of subjects) {
+      book = nextSeq(book);
+      const variant = this.firstVariant(subject.kind, `v-${book.seq}`);
+      const entry = entryFromSubject(`e-${book.seq}`, subject, variant, lookText(subject));
+      const ready = mapVariant(entry, variant.id, this.withPrompt.bind(this, book, entry));
+      book = { ...book, entries: [...book.entries, ready] };
+    }
+    this.setBook(projectId, book);
+  }
+
+  renameEntry(projectId: number, entryId: string, name: string): void {
+    const clean = name.trim();
+    if (clean) {
+      this.changeEntry(projectId, entryId, (entry) => ({ ...entry, name: clean }));
+    }
+  }
+
+  setDescription(projectId: number, entryId: string, description: string): void {
+    this.changeEntry(projectId, entryId, (entry) => ({ ...entry, description }));
+  }
+
+  resetDescription(projectId: number, entryId: string): void {
+    const entry = this.bookOf(projectId).entries.find((item) => item.id === entryId);
+    const subject = this.subjectsOf(projectId).find((item) => item.kbId === entry?.kbId);
+    if (subject) {
+      this.setDescription(projectId, entryId, lookText(subject));
+    }
+  }
+
+  removeEntry(projectId: number, entryId: string): void {
+    this.updateBook(projectId, (book) => ({
+      ...book,
+      entries: book.entries.filter((entry) => entry.id !== entryId),
+    }));
+  }
+
+  addVariant(projectId: number, entryId: string): void {
+    const name = this.language.translate('lookbook.new.variant');
+    const book = nextSeq(this.bookOf(projectId));
+    const variantId = `v-${book.seq}`;
+    this.setBook(
+      projectId,
+      mapEntry(book, entryId, (entry) => ({
+        ...entry,
+        variants: [...entry.variants, blankVariant(variantId, name)],
+      })),
+    );
+    this.patchView(projectId, { entryId, variantId });
+  }
+
+  renameVariant(projectId: number, entryId: string, variantId: string, name: string): void {
+    const clean = name.trim();
+    if (clean) {
+      this.changeVariant(projectId, entryId, variantId, (variant) =>
+        variant.base ? variant : { ...variant, name: clean },
+      );
+    }
+  }
+
+  setVariantPrompt(projectId: number, entryId: string, variantId: string, prompt: string): void {
+    this.changeVariant(projectId, entryId, variantId, (variant) => ({ ...variant, prompt }));
+  }
+
+  buildPrompt(projectId: number, entryId: string, variantId: string): void {
+    const book = this.bookOf(projectId);
+    this.changeEntry(projectId, entryId, (entry) =>
+      mapVariant(entry, variantId, this.withPrompt.bind(this, book, entry)),
+    );
+  }
+
+  removeVariant(projectId: number, entryId: string, variantId: string): void {
+    this.changeEntry(projectId, entryId, (entry) => ({
+      ...entry,
+      variants: entry.variants.filter((variant) => variant.base || variant.id !== variantId),
+    }));
+  }
+
+  private withPrompt(
+    book: LookbookBook,
+    entry: LookbookEntry,
+    variant: LookbookVariant,
+  ): LookbookVariant {
+    const group = book.groups.find((item) => item.id === entry.groupId) ?? null;
+    const values = promptValuesOf(entry, variant, group);
+    return { ...variant, prompt: this.prompts.render(promptKindOf(entry, variant), values) };
+  }
+
+  private firstVariant(kind: LookbookKind, id: string): LookbookVariant {
+    const base = kindDef(kind).base;
+    return base
+      ? blankVariant(id, this.language.translate(base.nameKey), true)
+      : blankVariant(id, this.language.translate('lookbook.variant.default'));
+  }
+
+  private novelOf(projectId: number): number | null {
+    return this.projects.projectById(projectId)?.novelId ?? null;
+  }
+
+  private knowledgeOf(projectId: number): NovelKnowledge | null {
+    const novelId = this.novelOf(projectId);
+    if (novelId === null) {
+      return null;
+    }
+    const lang = this.knowledge.defaultLangOf(novelId);
+    return this.knowledge.isLoaded(novelId, lang) ? this.knowledge.of(novelId, lang) : null;
+  }
+
+  private changeEntry(
+    projectId: number,
+    entryId: string,
+    change: (entry: LookbookEntry) => LookbookEntry,
+  ): void {
+    this.updateBook(projectId, (book) => mapEntry(book, entryId, change));
+  }
+
+  private changeVariant(
+    projectId: number,
+    entryId: string,
+    variantId: string,
+    change: (variant: LookbookVariant) => LookbookVariant,
+  ): void {
+    this.changeEntry(projectId, entryId, (entry) => mapVariant(entry, variantId, change));
+  }
+
+  private updateBook(projectId: number, change: (book: LookbookBook) => LookbookBook): void {
+    this.setBook(projectId, change(this.bookOf(projectId)));
+  }
+
+  private setBook(projectId: number, book: LookbookBook): void {
+    this.books.update((books) => ({ ...books, [projectId]: book }));
+  }
+
+  private patchView(projectId: number, patch: Partial<LookbookView>): void {
+    this.views.update((views) => ({
+      ...views,
+      [projectId]: { ...(views[projectId] ?? DEFAULT_VIEW), ...patch },
+    }));
+  }
+}

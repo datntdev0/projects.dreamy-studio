@@ -17,7 +17,7 @@ export default meta;
 type Story = StoryObj<MainPage>;
 
 function storyboardScreen(): ReturnType<typeof withProjects> {
-  return withProjects({ modules: ['storyboard', 'character', 'scripting'] });
+  return withProjects({ modules: ['storyboard', 'scripting'] });
 }
 
 async function openStoryboard(root: HTMLElement): Promise<void> {

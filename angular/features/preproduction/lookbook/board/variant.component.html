@@ -1,0 +1,169 @@
+<section
+  class="lk-card grid content-start gap-md p-lg min-w-0 border rounded-lg bg-canvas"
+  [class.is-sel]="selected()"
+  [class.is-base]="variant().base"
+  [attr.data-testid]="'lb-card-' + variant().id"
+>
+  <header class="flex items-center gap-md min-w-0" data-testid="lookbook-variant-head">
+    @if (variant().base) {
+      <span class="flex flex-1 items-center gap-sm min-w-0 text-ink fw-medium">
+        <ds-icon name="layers" [size]="14" />
+        {{ variant().name }}
+      </span>
+    } @else {
+      <input
+        #nameInput
+        class="lk-inline flex-1 min-w-0 text-ink"
+        autocomplete="off"
+        [attr.aria-label]="'lookbook.variant.name' | t"
+        [value]="variant().name"
+        [attr.data-testid]="'lb-vname-' + variant().id"
+        (change)="rename(nameInput)"
+        (keydown.enter)="nameInput.blur()"
+      />
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        [disabled]="!removable()"
+        [attr.title]="'lookbook.variant.remove' | t"
+        [attr.aria-label]="'lookbook.variant.remove' | t"
+        [attr.data-testid]="'lb-remove-' + variant().id"
+        (click)="remove()"
+      >
+        <ds-icon name="trash" [size]="14" />
+      </button>
+    }
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="!shown()"
+      [disabled]="!generatable()"
+      [attr.title]="generatable() ? null : ('lookbook.base.needed' | t)"
+      [attr.data-testid]="'lb-gen-' + variant().id"
+    >
+      <ds-icon [name]="shown() ? 'refresh' : 'spark'" [size]="14" />
+      {{ (shown() ? 'common.regenerate' : 'lookbook.variant.generate') | t }}
+    </button>
+  </header>
+  @if (variant().base && ctx().kind.base; as base) {
+    <p class="m-0 text-body-sm text-muted" [attr.data-testid]="'lb-base-hint-' + variant().id">
+      {{ base.hintKey | t }}
+    </p>
+  } @else if (baseImage(); as image) {
+    <div
+      class="flex items-center gap-sm text-body-sm text-muted"
+      [attr.data-testid]="'lb-base-ref-' + variant().id"
+    >
+      <img class="lk-ref border rounded-sm" alt="" [src]="image" />
+      <span>{{ 'lookbook.base.reference' | t }}</span>
+    </div>
+  }
+  <div
+    class="lk-frame relative overflow-hidden border rounded-md"
+    [class]="'is-' + ctx().kind.aspect"
+    [class.is-none]="!shown()"
+    [attr.data-testid]="'lb-frame-' + variant().id"
+  >
+    @if (shown(); as version) {
+      <img
+        class="lk-img block w-full h-full"
+        alt=""
+        [src]="version.image"
+        [attr.data-testid]="'lb-img-' + variant().id"
+      />
+      <div
+        class="lk-tools absolute flex border rounded-sm bg-card"
+        [attr.data-testid]="'lb-tools-' + variant().id"
+      >
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'lookbook.variant.view' | t"
+          [attr.aria-label]="'lookbook.variant.view' | t"
+          [attr.data-testid]="'lb-view-' + variant().id"
+          (click)="preview()"
+        >
+          <ds-icon name="eye" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'lookbook.variant.upload' | t"
+          [attr.aria-label]="'lookbook.variant.upload' | t"
+          [attr.data-testid]="'lb-up-' + variant().id"
+        >
+          <ds-icon name="upload" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'lookbook.variant.library' | t"
+          [attr.aria-label]="'lookbook.variant.library' | t"
+          [attr.data-testid]="'lb-pick-' + variant().id"
+        >
+          <ds-icon name="library" />
+        </button>
+      </div>
+    } @else {
+      <div
+        class="lk-ph absolute inset-0 grid justify-items-center gap-md p-md text-center text-muted"
+        [attr.data-testid]="'lb-empty-' + variant().id"
+      >
+        <ds-icon [name]="ctx().kind.icon" [size]="28" />
+        <span class="text-body-sm">{{ 'lookbook.variant.empty' | t }}</span>
+        <div class="flex flex-wrap justify-center gap-sm">
+          <button type="button" class="btn btn-sm">
+            <ds-icon name="upload" [size]="14" />
+            {{ 'lookbook.variant.upload' | t }}
+          </button>
+          <button type="button" class="btn btn-sm">
+            <ds-icon name="library" [size]="14" />
+            {{ 'common.library' | t }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+  @if (variant().versions.length > 0) {
+    <div
+      class="flex flex-wrap items-center gap-xs"
+      [attr.data-testid]="'lb-versions-' + variant().id"
+    >
+      <span class="eyebrow">{{ 'lookbook.variant.versions' | t }}</span>
+      @for (version of variant().versions; track version.no) {
+        <button
+          type="button"
+          class="lk-ver"
+          [class.is-active]="version.no === shown()?.no"
+          [attr.data-testid]="'lb-ver-' + variant().id + '-' + version.no"
+          (click)="pick(version)"
+        >
+          v{{ version.no }}
+        </button>
+      }
+    </div>
+  }
+  <div class="field" [attr.data-testid]="'lb-prompt-' + variant().id">
+    <div class="flex items-center gap-sm">
+      <span class="eyebrow flex-1">{{ 'lookbook.inspector.prompt' | t }}</span>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        [attr.data-testid]="'lb-build-' + variant().id"
+        (click)="buildPrompt()"
+      >
+        <ds-icon name="prompt" [size]="14" />
+        {{ 'lookbook.variant.buildPrompt' | t }}
+      </button>
+    </div>
+    <textarea
+      #promptInput
+      class="textarea w-full text-code lh-relaxed"
+      rows="5"
+      [attr.aria-label]="'lookbook.inspector.prompt' | t"
+      [value]="variant().prompt"
+      [attr.data-testid]="'lb-prompt-input-' + variant().id"
+      (change)="setPrompt(promptInput.value)"
+    ></textarea>
+  </div>
+</section>

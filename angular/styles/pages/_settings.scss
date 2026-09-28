@@ -197,3 +197,39 @@
   flex: none;
   color: var(--mute);
 }
+.st-pr-row {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+.st-pr-ctl {
+  width: 100%;
+  min-width: 0;
+}
+.st-pr-var {
+  gap: var(--sp-xxs);
+  margin: 0;
+}
+.st-pr-var:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.st-pr-body {
+  height: 320px;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+  resize: vertical;
+}
+.st-pr-body[readonly] {
+  color: var(--body);
+  cursor: default;
+}
+.st-pr-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--body);
+}
+.st-pr-warn {
+  color: var(--warning);
+}

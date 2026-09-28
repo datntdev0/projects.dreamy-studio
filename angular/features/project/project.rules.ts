@@ -20,7 +20,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'filmseries',
     icon: 'film',
-    modules: ['character', 'scripting', 'world', 'storyboard', 'canvas', 'video'],
+    modules: ['lookbook', 'scripting', 'world', 'storyboard', 'canvas', 'video'],
     enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.filmseries',
@@ -29,7 +29,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'storybook',
     icon: 'image',
-    modules: ['character', 'scripting', 'storyboard'],
+    modules: ['lookbook', 'scripting', 'storyboard'],
     enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.storybook',
@@ -84,7 +84,7 @@ function moduleDef(
 }
 
 export const PROJECT_MODULES: ProjectModule[] = [
-  moduleDef('character', 'pre', 'user', true, false),
+  moduleDef('lookbook', 'pre', 'layers', true),
   moduleDef('scripting', 'pre', 'pen', true),
   moduleDef('world', 'pre', 'cube', false, false),
   moduleDef('storyboard', 'pre', 'frames', true),

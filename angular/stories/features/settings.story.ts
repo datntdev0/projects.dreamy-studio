@@ -65,3 +65,5 @@ export const AgentsDownloadFailed: Story = settings('agents', { agents: { instal
 export const AgentsUsageLimited: Story = settings('agents', { agents: { usage: 'limited' } });
 
 export const AgentsUsageFailed: Story = settings('agents', { agents: { usage: 'failed' } });
+
+export const Prompts: Story = settings('prompts');

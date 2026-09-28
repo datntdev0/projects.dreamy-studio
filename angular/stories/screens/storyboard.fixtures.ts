@@ -5,6 +5,7 @@ import { SHEET_LAYOUT } from '@features/storyboard/storyboard.rules';
 
 import { ENGLISH_TITLES } from './scripting.fixtures';
 import { panelArt, StoryboardArtInput, storyboardSheetArt } from './storyboard.art';
+import { demoRender } from './storyboard.demo';
 
 export const STORYBOARD_PROJECT = 3;
 
@@ -464,6 +465,10 @@ function blankScene(seed: SceneSeed): StoryboardScene {
 }
 
 function renderedScene(scene: StoryboardScene, panels: string[], seed: number): StoryboardScene {
+  const demo = demoRender(scene.id);
+  if (demo) {
+    return { ...scene, sheet: { state: 'done', path: demo.sheet }, frames: demo.frames };
+  }
   const input = { panels, layout: SHEET_LAYOUT, seed };
   return {
     ...scene,

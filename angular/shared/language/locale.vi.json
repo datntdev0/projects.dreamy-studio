@@ -2163,7 +2163,6 @@
   "lookbook.group.remove": "Xoá nhóm (các mục chuyển về Chưa phân nhóm)",
   "lookbook.entry.description": "Mô tả ngoại hình",
   "lookbook.entry.descriptionHint": "Mô tả dùng để sinh prompt. Khi import sẽ lấy sẵn từ các câu mô tả ngoại hình trong truyện.",
-  "lookbook.entry.resetDescription": "Lấy lại từ knowledgebase",
   "lookbook.variant.name": "Tên biến thể",
   "lookbook.variant.buildPrompt": "Sinh prompt từ mô tả",
   "lookbook.variant.remove": "Xoá biến thể",

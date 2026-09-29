@@ -29,17 +29,6 @@
 <section class="ins-sec p-md border-b" data-testid="lookbook-ins-entry">
   <div class="flex items-center gap-xs" data-testid="lookbook-ins-entry-head">
     <span class="eyebrow flex-1">{{ 'lookbook.inspector.entry' | t }}</span>
-    @if (entry.kbId) {
-    <button
-      type="button"
-      class="btn btn-sm"
-      data-testid="lookbook-ins-reset"
-      (click)="resetDescription()"
-    >
-      <ds-icon name="refresh" [size]="14" />
-      {{ 'lookbook.entry.resetDescription' | t }}
-    </button>
-    }
     <button
       type="button"
       class="btn btn-sm"

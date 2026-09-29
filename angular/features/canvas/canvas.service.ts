@@ -487,7 +487,7 @@ export class CanvasService {
   }
 
   private async launch(projectId: number): Promise<void> {
-    await this.resources.ensureLoaded();
+    await this.resources.ensureLoaded(projectId);
     const state = this.stateOf(projectId);
     if (!state) {
       return;

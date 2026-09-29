@@ -137,7 +137,7 @@ export class Canvas {
     untracked(() => {
       void this.projects.ensureLoaded();
       void this.service.ensureLoaded(projectId);
-      void this.resources.ensureLoaded();
+      void this.resources.ensureLoaded(projectId);
     });
   }
 }

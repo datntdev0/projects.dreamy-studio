@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
+import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue } from '@shared/utils/dom';
 
 import { CanvasResourceSource } from '../canvas.models';
@@ -17,6 +18,8 @@ import { CanvasResourceService } from '../canvas.resources.service';
 import { thumbStyle } from './outputs.rules';
 
 export type CanvasResourcePickerMode = 'select' | 'insert';
+
+const VISUAL_SOURCES: CanvasResourceSource[] = ['image', 'project'];
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +43,7 @@ export class CanvasResourcePicker {
   readonly missing = computed(this.buildMissing.bind(this));
   readonly options = computed(this.buildOptions.bind(this));
   readonly visual = computed(this.buildVisual.bind(this));
+  readonly searchKey = computed(this.buildSearchKey.bind(this));
 
   thumb(ref: string): string | null {
     return thumbStyle(this.resources.thumb(ref));
@@ -78,6 +82,10 @@ export class CanvasResourcePicker {
   }
 
   private buildVisual(): boolean {
-    return this.source() === 'image';
+    return VISUAL_SOURCES.includes(this.source());
+  }
+
+  private buildSearchKey(): LanguageKey {
+    return this.source() === 'project' ? 'canvas.resource.searchProject' : 'canvas.resource.search';
   }
 }

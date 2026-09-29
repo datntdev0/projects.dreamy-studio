@@ -8,7 +8,7 @@ export type CanvasGroupColor = 'primary' | 'info' | 'secondary' | 'success' | 'w
 
 export type CanvasWidgetType = 'num' | 'combo' | 'str' | 'text' | 'bool' | 'resource';
 
-export type CanvasResourceSource = 'image' | 'voice' | 'prompt';
+export type CanvasResourceSource = 'image' | 'voice' | 'prompt' | 'project';
 
 export type CanvasValue = string | number | boolean;
 
@@ -178,4 +178,58 @@ export interface CanvasPendingLink {
 export interface CanvasClipboard {
   nodes: CanvasNode[];
   links: CanvasLink[];
+}
+
+export type ProjectImageOrigin = 'storyboard' | 'lookbook';
+
+export interface ProjectFrameWire {
+  index: number;
+  path: string;
+}
+
+export interface ProjectSceneWire {
+  title: string;
+  frames: ProjectFrameWire[];
+}
+
+export interface ProjectChapterWire {
+  no: number;
+  scenes: ProjectSceneWire[];
+}
+
+export interface ProjectStoryboardWire {
+  chapters: ProjectChapterWire[];
+}
+
+export interface ProjectLookbookVersionWire {
+  no: number;
+  path: string;
+}
+
+export interface ProjectLookbookVariantWire {
+  name: string;
+  active: number | null;
+  versions: ProjectLookbookVersionWire[];
+}
+
+export interface ProjectLookbookEntryWire {
+  kind: string;
+  name: string;
+  variants: ProjectLookbookVariantWire[];
+}
+
+export interface ProjectLookbookWire {
+  entries: ProjectLookbookEntryWire[];
+}
+
+export interface ProjectImageLabels {
+  storyboard: string;
+  frame: string;
+  kinds: Record<string, string>;
+}
+
+export interface ProjectImageSet {
+  projectId: number;
+  storyboard: ProjectStoryboardWire | null;
+  lookbook: ProjectLookbookWire | null;
 }

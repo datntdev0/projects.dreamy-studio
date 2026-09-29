@@ -1,17 +1,25 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { LanguageService } from '@shared/language/language.service';
 
+import { BUILTIN_STYLES, BuiltinStyleDef, builtinStyleDef } from './models/prompt.models';
 import { defaultTemplate, defaultTemplateId, interpolate } from './models/prompt.models';
-import { PROMPT_FILE_FORMAT, PROMPT_FILE_VERSION } from './models/prompt.models';
-import { PromptKindId, PromptTemplate, PromptTemplatesFile } from './models/prompt.models';
-import { PromptValues, StoredPrompt } from './models/prompt.models';
+import { DEFAULT_STYLE_ID, PROMPT_FILE_FORMAT, PROMPT_FILE_VERSION } from './models/prompt.models';
+import { PromptKindId, PromptStyle, PromptTemplate } from './models/prompt.models';
+import { PromptTemplatesFile, PromptValues, StoredPrompt } from './models/prompt.models';
+import { StoredStyle, styleValues } from './models/prompt.models';
 import { PromptStoreService } from './prompt-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
 const BODY_SAVE_DELAY_MS = 400;
 
-function newTemplateId(): string {
+export interface PromptStylePatch {
+  text?: string;
+  avoid?: string;
+}
+
+function newId(prefix: string): string {
   const random = Math.random().toString(36).slice(2, 6);
-  return `custom-${Date.now().toString(36)}${random}`;
+  return `${prefix}-${Date.now().toString(36)}${random}`;
 }
 
 function toTemplate(stored: StoredPrompt): PromptTemplate {
@@ -22,11 +30,21 @@ function toStored(template: PromptTemplate): StoredPrompt {
   return { id: template.id, kind: template.kind, name: template.name, body: template.body };
 }
 
+function toStyle(stored: StoredStyle): PromptStyle {
+  return { ...stored, builtin: false };
+}
+
+function toStoredStyle(style: PromptStyle): StoredStyle {
+  return { id: style.id, name: style.name, text: style.text, avoid: style.avoid };
+}
+
 @Injectable({ providedIn: 'root' })
 export class PromptContextService {
   private readonly store = inject(PromptStoreService);
   private readonly workspace = inject(WorkspaceContextService);
+  private readonly language = inject(LanguageService);
   private readonly custom = signal<PromptTemplate[]>([]);
+  private readonly customStyles = signal<PromptStyle[]>([]);
   private readonly active = signal<Partial<Record<PromptKindId, string>>>({});
   private loading: Promise<void> | null = null;
   private loadedPath: string | null = null;
@@ -65,8 +83,49 @@ export class PromptContextService {
     return this.templateById(kind, this.activeId(kind));
   }
 
+  styles(): PromptStyle[] {
+    this.language.language();
+    return [...BUILTIN_STYLES.map(this.builtinStyle.bind(this)), ...this.customStyles()];
+  }
+
+  styleById(id: string): PromptStyle {
+    const found = this.styles().find((item) => item.id === id);
+    return found ?? this.builtinStyle(builtinStyleDef(DEFAULT_STYLE_ID));
+  }
+
+  styleValuesOf(styleId: string): PromptValues {
+    return styleValues(this.styleById(styleId));
+  }
+
   render(kind: PromptKindId, values: PromptValues): string {
     return interpolate(this.activeOf(kind).body, values).trim();
+  }
+
+  duplicateStyle(sourceId: string, name: string): string {
+    const source = this.styleById(sourceId);
+    const id = newId('style');
+    const copy: PromptStyle = { id, name, text: source.text, avoid: source.avoid, builtin: false };
+    this.customStyles.update((items) => [...items, copy]);
+    this.persist();
+    return id;
+  }
+
+  renameStyle(id: string, name: string): void {
+    const clean = name.trim();
+    if (clean) {
+      this.updateCustomStyle(id, (item) => ({ ...item, name: clean }));
+      this.persist();
+    }
+  }
+
+  updateStyle(id: string, patch: PromptStylePatch): void {
+    this.updateCustomStyle(id, (item) => ({ ...item, ...patch }));
+    this.scheduleBodySave();
+  }
+
+  removeStyle(id: string): void {
+    this.customStyles.update((items) => items.filter((item) => item.id !== id));
+    this.persist();
   }
 
   setActive(kind: PromptKindId, id: string): void {
@@ -76,7 +135,7 @@ export class PromptContextService {
 
   duplicate(kind: PromptKindId, sourceId: string, name: string): string {
     const source = this.templateById(kind, sourceId);
-    const id = newTemplateId();
+    const id = newId('custom');
     const copy: PromptTemplate = { id, kind, name, body: source.body, builtin: false };
     this.custom.update((items) => [...items, copy]);
     this.persist();
@@ -108,6 +167,17 @@ export class PromptContextService {
     this.custom.update((items) => items.map((item) => (item.id === id ? change(item) : item)));
   }
 
+  private updateCustomStyle(id: string, change: (item: PromptStyle) => PromptStyle): void {
+    this.customStyles.update((items) =>
+      items.map((item) => (item.id === id ? change(item) : item)),
+    );
+  }
+
+  private builtinStyle(def: BuiltinStyleDef): PromptStyle {
+    const name = this.language.translate(def.labelKey);
+    return { id: def.id, name, text: def.text, avoid: def.avoid, builtin: true };
+  }
+
   private switchTo(path: string | null): void {
     if (path === this.loadedPath) {
       return;
@@ -118,6 +188,7 @@ export class PromptContextService {
     this.cancelBodySave();
     this.custom.set([]);
     this.active.set({});
+    this.customStyles.set([]);
   }
 
   private async load(generation: number): Promise<void> {
@@ -127,6 +198,7 @@ export class PromptContextService {
     }
     this.custom.set((file?.templates ?? []).map(toTemplate));
     this.active.set(file?.active ?? {});
+    this.customStyles.set((file?.styles ?? []).map(toStyle));
   }
 
   private scheduleBodySave(): void {
@@ -163,6 +235,7 @@ export class PromptContextService {
       version: PROMPT_FILE_VERSION,
       templates: this.custom().map(toStored),
       active: this.active(),
+      styles: this.customStyles().map(toStoredStyle),
     };
   }
 }

@@ -67,3 +67,5 @@ export const AgentsUsageLimited: Story = settings('agents', { agents: { usage: '
 export const AgentsUsageFailed: Story = settings('agents', { agents: { usage: 'failed' } });
 
 export const Prompts: Story = settings('prompts');
+
+export const Styles: Story = settings('styles');

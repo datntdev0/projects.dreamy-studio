@@ -221,6 +221,9 @@
   line-height: var(--lh-relaxed);
   resize: vertical;
 }
+.st-sty-field {
+  height: 96px;
+}
 .st-pr-body[readonly] {
   color: var(--body);
   cursor: default;

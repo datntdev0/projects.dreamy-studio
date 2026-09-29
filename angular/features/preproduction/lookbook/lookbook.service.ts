@@ -262,7 +262,10 @@ export class LookbookService {
     variant: LookbookVariant,
   ): LookbookVariant {
     const group = book.groups.find((item) => item.id === entry.groupId) ?? null;
-    const values = promptValuesOf(entry, variant, group, book.style);
+    const values = {
+      ...this.prompts.styleValuesOf(book.style),
+      ...promptValuesOf(entry, variant, group),
+    };
     return { ...variant, prompt: this.prompts.render(promptKindOf(entry, variant), values) };
   }
 

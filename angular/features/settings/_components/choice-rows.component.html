@@ -1,0 +1,95 @@
+<div
+  class="st-row st-pr-row grid gap-lg items-center py-md"
+  [attr.data-testid]="testPrefix() + '-' + itemKey() + '-row'"
+>
+  <div class="field">
+    <span class="text-ink">{{ labels().heading | t }}</span>
+    <span class="field-hint">
+      {{ (editable() ? labels().customHint : labels().builtinHint) | t }}
+    </span>
+  </div>
+  <div class="st-pr-ctl flex items-center gap-xs">
+    @if (renaming()) {
+      <input
+        #nameField
+        class="input flex-1 min-w-0"
+        [value]="name()"
+        [attr.aria-label]="labels().renameField | t"
+        [attr.data-testid]="testPrefix() + '-rename-input'"
+        (keydown.enter)="commitRename(nameField.value)"
+        (keydown.escape)="cancelRename()"
+        (blur)="commitRename(nameField.value)"
+      />
+    } @else {
+      <ds-picker
+        class="is-block flex-1 min-w-0"
+        [attr.data-testid]="testPrefix() + '-' + itemKey()"
+        [label]="labels().heading | t"
+        [options]="options()"
+        [value]="value()"
+        (valueChange)="picked.emit($event)"
+      />
+    }
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [attr.aria-label]="labels().duplicate | t"
+      [attr.data-tip]="labels().duplicate | t"
+      [attr.data-testid]="testPrefix() + '-duplicate'"
+      (click)="duplicated.emit()"
+    >
+      <ds-icon name="copy" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [disabled]="!editable()"
+      [attr.aria-label]="labels().rename | t"
+      [attr.data-tip]="labels().rename | t"
+      [attr.data-testid]="testPrefix() + '-rename'"
+      (click)="startRename()"
+    >
+      <ds-icon name="pen" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [disabled]="!editable()"
+      [attr.aria-label]="'common.delete' | t"
+      [attr.data-tip]="'common.delete' | t"
+      [attr.data-testid]="testPrefix() + '-delete'"
+      (click)="remove()"
+    >
+      <ds-icon name="trash" />
+    </button>
+  </div>
+</div>
+@if (usageLabels(); as usage) {
+  <div
+    class="st-row st-pr-row grid gap-lg items-center py-md"
+    [attr.data-testid]="testPrefix() + '-active-row'"
+  >
+    <div class="field">
+      <span class="text-ink">{{ usage.heading | t }}</span>
+      <span class="field-hint">{{ usage.hint | t }}</span>
+    </div>
+    <div class="st-pr-ctl flex justify-end">
+      @if (inUse()) {
+        <ds-badge tone="success" [attr.data-testid]="testPrefix() + '-in-use'">
+          <ds-icon name="check" [size]="12" />
+          {{ 'common.inUse' | t }}
+        </ds-badge>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [attr.data-testid]="testPrefix() + '-use'"
+          (click)="used.emit()"
+        >
+          <ds-icon name="check" />
+          {{ usage.use | t }}
+        </button>
+      }
+    </div>
+  </div>
+}

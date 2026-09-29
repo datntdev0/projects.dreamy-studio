@@ -9,6 +9,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'remote', icon: 'globe', labelKey: 'settings.section.remote', scope: 'app' },
   { id: 'cloud', icon: 'cloud', labelKey: 'common.cloudProviders', scope: 'app' },
   { id: 'prompts', icon: 'prompt', labelKey: 'settings.section.prompts', scope: 'workspace' },
+  { id: 'styles', icon: 'image', labelKey: 'settings.section.styles', scope: 'workspace' },
 ];
 
 const SETTINGS_SCOPES: SettingsScope[] = ['app', 'workspace'];

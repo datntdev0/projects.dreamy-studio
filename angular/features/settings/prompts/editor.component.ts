@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject } from '@angular/core';
 import { input, output, signal, viewChild } from '@angular/core';
-import { Badge } from '@components/badge';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { SegmentOption, Segments } from '@components/segments';
@@ -12,12 +11,30 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
+import { SettingsChoiceRows } from '../_components/choice-rows.component';
+import { SettingsChoiceLabels, SettingsChoiceUsageLabels } from '../settings.models';
+
 type PromptViewMode = 'edit' | 'preview';
+
+const CHOICE_LABELS: SettingsChoiceLabels = {
+  heading: 'settings.prompts.template',
+  customHint: 'settings.prompts.template.customHint',
+  builtinHint: 'settings.prompts.builtinNote',
+  duplicate: 'settings.prompts.duplicate',
+  rename: 'settings.prompts.rename',
+  renameField: 'settings.prompts.renameField',
+};
+
+const USAGE_LABELS: SettingsChoiceUsageLabels = {
+  heading: 'settings.prompts.active',
+  hint: 'settings.prompts.active.hint',
+  use: 'settings.prompts.use',
+};
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings-prompts-editor',
-  imports: [Badge, Icon, CoreModule, Picker, Segments],
+  imports: [Icon, CoreModule, Picker, Segments, SettingsChoiceRows],
   templateUrl: './editor.component.html',
   host: { 'data-testid': 'settings-prompts-editor', class: 'contents' },
 })
@@ -31,14 +48,14 @@ export class SettingsPromptsEditor {
   readonly kindChange = output<PromptKindId>();
   readonly mode = signal<PromptViewMode>('edit');
   readonly modeOptions = computed(this.buildModeOptions.bind(this));
+  readonly choiceLabels = CHOICE_LABELS;
+  readonly usageLabels = USAGE_LABELS;
   readonly viewedIds = signal<Partial<Record<PromptKindId, string>>>({});
-  readonly renamingId = signal<string | null>(null);
   readonly def = computed(this.buildDef.bind(this));
   readonly template = computed(this.buildTemplate.bind(this));
   readonly options = computed(this.buildOptions.bind(this));
   readonly inUse = computed(this.buildInUse.bind(this));
   readonly editable = computed(this.buildEditable.bind(this));
-  readonly renaming = computed(this.buildRenaming.bind(this));
   readonly unknownNames = computed(this.buildUnknownNames.bind(this));
   readonly preview = computed(this.buildPreview.bind(this));
 
@@ -55,7 +72,6 @@ export class SettingsPromptsEditor {
 
   select(id: string): void {
     this.setViewed(id);
-    this.renamingId.set(null);
   }
 
   use(): void {
@@ -68,22 +84,12 @@ export class SettingsPromptsEditor {
     this.select(this.prompts.duplicate(this.kind(), source.id, name));
   }
 
-  startRename(): void {
-    this.renamingId.set(this.template().id);
-  }
-
-  commitRename(name: string): void {
+  rename(name: string): void {
     this.prompts.rename(this.template().id, name);
-    this.renamingId.set(null);
-  }
-
-  cancelRename(): void {
-    this.renamingId.set(null);
   }
 
   remove(): void {
     this.prompts.remove(this.template().id);
-    this.renamingId.set(null);
     this.setViewed(undefined);
   }
 
@@ -147,10 +153,6 @@ export class SettingsPromptsEditor {
 
   private buildEditable(): boolean {
     return !this.template().builtin;
-  }
-
-  private buildRenaming(): boolean {
-    return this.editable() && this.renamingId() === this.template().id;
   }
 
   private buildUnknownNames(): string {

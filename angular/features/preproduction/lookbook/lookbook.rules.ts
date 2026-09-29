@@ -1,5 +1,4 @@
 import { DEFAULT_STYLE_ID, PromptKindId, PromptValues } from '@services/models/prompt.models';
-import { styleById, styleValues } from '@services/models/prompt.models';
 
 import { KbSubject, LookbookBook, LookbookContext, LookbookEngineDef } from './lookbook.models';
 import { LookbookEntry, LookbookGroup, LookbookKind, LookbookKindDef } from './lookbook.models';
@@ -201,10 +200,8 @@ export function promptValuesOf(
   entry: LookbookEntry,
   variant: LookbookVariant,
   group: LookbookGroup | null,
-  styleId: string,
 ): PromptValues {
   return {
-    ...styleValues(styleById(styleId)),
     'entry.name': entry.name,
     'entry.description': entry.description.trim(),
     'entry.group': group?.name ?? '',

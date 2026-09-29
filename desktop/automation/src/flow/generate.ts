@@ -33,6 +33,7 @@ export interface GenerateImageResult {
   height: number;
   mime: string;
   prompt: string;
+  reusedImages: number;
 }
 
 export interface GenerateContext {
@@ -79,8 +80,11 @@ export async function generateImage(
   progress('session');
   await token.guard(startNewSession(page));
   progress('upload');
+  let reusedImages = 0;
   for (const image of request.images) {
-    await attachImage(page, image, token);
+    if ((await attachImage(page, image, token)) === 'library') {
+      reusedImages += 1;
+    }
   }
   progress('generating');
   const media = await generate(page, request.prompt, request.aspect, flowProjectId, token);
@@ -95,6 +99,7 @@ export async function generateImage(
     height: media.height,
     mime: media.mime,
     prompt: media.prompt,
+    reusedImages,
   };
 }
 

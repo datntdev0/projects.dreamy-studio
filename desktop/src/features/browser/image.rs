@@ -41,6 +41,8 @@ pub struct FlowImageResult {
     pub mime: String,
     #[serde(default)]
     pub prompt: String,
+    #[serde(default)]
+    pub reused_images: usize,
 }
 
 impl BrowserSessionService {

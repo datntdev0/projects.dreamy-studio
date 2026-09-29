@@ -157,6 +157,11 @@ pub fn generate_flow(
     let result = browser
         .generate_image(request, progress, cancel)
         .map_err(browser_failure)?;
+    log.line(&format!(
+        "reused {} of {} reference images from the Google Flow library",
+        result.reused_images,
+        request.images.len()
+    ));
     remember_flow_project(files, request, &result)?;
     Ok(result)
 }

@@ -16,6 +16,7 @@ import { LookbookView } from './lookbook.models';
 import { blankVariant, buildContext, DEFAULT_VIEW, emptyBook } from './lookbook.rules';
 import { entryFromSubject, findTarget, kindDef, mapEntry, mapVariant } from './lookbook.rules';
 import { nextSeq, promptKindOf, promptValuesOf, withActive, withVersion } from './lookbook.rules';
+import { withoutVersion } from './lookbook.rules';
 import { LookbookStoreService } from './lookbook.store.service';
 
 const EMPTY_BOOK = emptyBook();
@@ -105,6 +106,10 @@ export class LookbookService {
 
   pickVersion(projectId: number, entryId: string, variantId: string, no: number): void {
     this.changeVariant(projectId, entryId, variantId, (variant) => withActive(variant, no));
+  }
+
+  deleteVersion(projectId: number, entryId: string, variantId: string, no: number): void {
+    this.changeVariant(projectId, entryId, variantId, (variant) => withoutVersion(variant, no));
   }
 
   addVersion(projectId: number, entryId: string, variantId: string, image: LookbookImage): void {

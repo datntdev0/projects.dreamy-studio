@@ -7,7 +7,8 @@ import { LanguageService } from '@shared/language/language.service';
 
 import { LookbookImagePipe } from '../_components/image.pipe';
 import { LookbookContext, LookbookEngineId, LookbookVersion } from '../lookbook.models';
-import { activeVersion, LOOKBOOK_ENGINES } from '../lookbook.rules';
+import { LookbookVersionNav } from '../lookbook.models';
+import { activeVersion, LOOKBOOK_ENGINES, versionNav } from '../lookbook.rules';
 import { LookbookService } from '../lookbook.service';
 
 const NO_GROUP = '';
@@ -28,6 +29,7 @@ export class LookbookBoardInspectorPanel {
   readonly noGroup = NO_GROUP;
   readonly ctx = computed(this.buildContext.bind(this));
   readonly version = computed(this.buildVersion.bind(this));
+  readonly nav = computed(this.buildNav.bind(this));
   readonly engineOptions = computed(this.buildEngineOptions.bind(this));
   readonly styleId = computed(this.buildStyleId.bind(this));
   readonly styleOptions = computed(this.buildStyleOptions.bind(this));
@@ -62,6 +64,20 @@ export class LookbookBoardInspectorPanel {
     }
   }
 
+  pickVersion(no: number | null): void {
+    const { entry, variant } = this.ctx();
+    if (entry && variant && no !== null) {
+      this.lookbook.pickVersion(this.projectId(), entry.id, variant.id, no);
+    }
+  }
+
+  deleteVersion(no: number): void {
+    const { entry, variant } = this.ctx();
+    if (entry && variant) {
+      this.lookbook.deleteVersion(this.projectId(), entry.id, variant.id, no);
+    }
+  }
+
   removeEntry(): void {
     const entry = this.ctx().entry;
     if (entry) {
@@ -76,6 +92,11 @@ export class LookbookBoardInspectorPanel {
   private buildVersion(): LookbookVersion | null {
     const variant = this.ctx().variant;
     return variant ? activeVersion(variant) : null;
+  }
+
+  private buildNav(): LookbookVersionNav | null {
+    const variant = this.ctx().variant;
+    return variant ? versionNav(variant) : null;
   }
 
   private buildEngineOptions(): PickerOption[] {

@@ -4,6 +4,21 @@
 .lk-ins-img {
   object-fit: contain;
 }
+.lk-ins-ver img {
+  object-fit: cover;
+}
+.lk-ins-ver:hover {
+  border-color: var(--hairline-strong);
+}
+.lk-ins-ver.is-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.lk-ins-ver-no {
+  right: var(--sp-xxs);
+  bottom: 1px;
+  padding: 0 3px;
+}
 
 .lk-prev-img {
   max-height: 70vh;

@@ -4,7 +4,7 @@ import { KbSubject, LookbookBook, LookbookContext, LookbookEngineDef } from './l
 import { LookbookEntry, LookbookGroup, LookbookKind, LookbookKindDef } from './lookbook.models';
 import { LookbookImage, LookbookProgress, LookbookSection, LookbookTab } from './lookbook.models';
 import { LookbookTarget, LookbookVariant, LookbookVariantRef } from './lookbook.models';
-import { LookbookVersion, LookbookView } from './lookbook.models';
+import { LookbookVersion, LookbookVersionNav, LookbookView } from './lookbook.models';
 
 export const LOOKBOOK_MEDIA_SCHEME = 'dreamy-lookbook';
 
@@ -274,6 +274,30 @@ export function nextVersionNo(variant: LookbookVariant): number {
 export function withVersion(variant: LookbookVariant, image: LookbookImage): LookbookVariant {
   const no = nextVersionNo(variant);
   return { ...variant, active: no, versions: [...variant.versions, { no, ...image }] };
+}
+
+export function withoutVersion(variant: LookbookVariant, no: number): LookbookVariant {
+  const versions = variant.versions.filter((version) => version.no !== no);
+  if (versions.length === variant.versions.length) {
+    return variant;
+  }
+  const keepActive = variant.active !== no && versions.some((v) => v.no === variant.active);
+  return {
+    ...variant,
+    versions,
+    active: keepActive ? variant.active : (versions.at(-1)?.no ?? null),
+  };
+}
+
+export function versionNav(variant: LookbookVariant): LookbookVersionNav {
+  const current = activeVersion(variant);
+  const index = current ? variant.versions.indexOf(current) : -1;
+  return {
+    index: index + 1,
+    count: variant.versions.length,
+    prev: variant.versions[index - 1]?.no ?? null,
+    next: index >= 0 ? (variant.versions[index + 1]?.no ?? null) : null,
+  };
 }
 
 export function withActive(variant: LookbookVariant, no: number): LookbookVariant {

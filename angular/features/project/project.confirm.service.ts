@@ -1,9 +1,13 @@
 import { inject, Injectable } from '@angular/core';
+import { CanvasService } from '@features/canvas/canvas.service';
+import { LookbookService } from '@features/preproduction/lookbook/lookbook.service';
+import { StoryboardService } from '@features/storyboard/storyboard.service';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
 import { DialogItem } from '@shared/dialogs/dialog.models';
 import { DialogService } from '@shared/dialogs/dialog.service';
+import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { pickByIds } from '@shared/utils/collection';
@@ -13,6 +17,15 @@ import { ProjectService } from './project.service';
 
 const ITEM_LIMIT = 8;
 
+interface ClearSpec {
+  title: LanguageKey;
+  message: LanguageKey;
+  warning: LanguageKey;
+  done: LanguageKey;
+  working: boolean;
+  run: () => Promise<void>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProjectConfirmService {
   private readonly dialogs = inject(DialogService);
@@ -21,6 +34,9 @@ export class ProjectConfirmService {
   private readonly tabs = inject(TabsService);
   private readonly projects = inject(ProjectService);
   private readonly labels = inject(ProjectLabels);
+  private readonly storyboard = inject(StoryboardService);
+  private readonly lookbook = inject(LookbookService);
+  private readonly canvas = inject(CanvasService);
 
   deleteProjects(ids: number[]): Promise<boolean> {
     const rows = pickByIds(this.projects.projects(), ids);
@@ -55,6 +71,80 @@ export class ProjectConfirmService {
     });
   }
 
+  clearStoryboard(projectId: number): Promise<boolean> {
+    return this.askClear(projectId, {
+      title: 'project.clearStoryboard.title',
+      message: 'project.clearStoryboard.message',
+      warning: 'project.clearStoryboard.warning',
+      done: 'project.clearStoryboard.done',
+      working: this.storyboard.isWorking(projectId),
+      run: this.storyboard.clear.bind(this.storyboard, projectId),
+    });
+  }
+
+  clearLookbook(projectId: number): Promise<boolean> {
+    return this.askClear(projectId, {
+      title: 'project.clearLookbook.title',
+      message: 'project.clearLookbook.message',
+      warning: 'project.clearLookbook.warning',
+      done: 'project.clearLookbook.done',
+      working: false,
+      run: this.lookbook.clear.bind(this.lookbook, projectId),
+    });
+  }
+
+  clearCanvas(projectId: number): Promise<boolean> {
+    return this.askClear(projectId, {
+      title: 'project.clearCanvas.title',
+      message: 'project.clearCanvas.message',
+      warning: 'project.clearCanvas.warning',
+      done: 'project.clearCanvas.done',
+      working: this.canvas.isRunning(projectId),
+      run: this.canvas.clear.bind(this.canvas, projectId),
+    });
+  }
+
+  private askClear(projectId: number, spec: ClearSpec): Promise<boolean> {
+    const project = this.projects.projectById(projectId);
+    if (!project) {
+      return Promise.resolve(false);
+    }
+    if (spec.working) {
+      this.toasts.show(this.languageService.translate('project.clear.working'), 'warning');
+      return Promise.resolve(false);
+    }
+    const name = project.name;
+    return this.dialogs.ask({
+      title: this.languageService.translate(spec.title),
+      eyebrow: this.languageService.translate('project.cap'),
+      message: this.languageService.translate(spec.message, { name }),
+      warning: this.languageService.translate(spec.warning),
+      confirmLabel: this.languageService.translate(spec.title),
+      confirmIcon: 'trash',
+      cancelLabel: this.languageService.translate('common.cancel'),
+      closeLabel: this.languageService.translate('common.closeEsc'),
+      tone: 'danger',
+      onConfirm: this.runClear.bind(this, spec, name),
+    });
+  }
+
+  private async runClear(spec: ClearSpec, name: string): Promise<void> {
+    try {
+      await spec.run();
+    } catch (cause) {
+      throw this.failure(cause);
+    }
+    this.toasts.show(this.languageService.translate(spec.done, { name }));
+  }
+
+  private failure(cause: unknown): Error {
+    return new Error(
+      this.languageService.translate('common.errorGeneric', {
+        detail: toProjectError(cause).detail,
+      }),
+    );
+  }
+
   private toItem(project: ProjectSummary): DialogItem {
     const template = this.languageService.translate(`project.template.${project.template}`);
     this.projects.ensureCover(project.id);
@@ -80,11 +170,7 @@ export class ProjectConfirmService {
       await this.projects.remove(ids);
       this.tabs.closeProjects(ids);
     } catch (cause) {
-      throw new Error(
-        this.languageService.translate('common.errorGeneric', {
-          detail: toProjectError(cause).detail,
-        }),
-      );
+      throw this.failure(cause);
     }
     const key = rows.length === 1 ? 'project.delete.toast.one' : 'project.delete.toast.other';
     this.toasts.show(

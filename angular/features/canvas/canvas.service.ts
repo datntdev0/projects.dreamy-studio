@@ -362,6 +362,23 @@ export class CanvasService {
     this.focusRequest.set({ projectId, nodeId, seq: this.focusSeq });
   }
 
+  isRunning(projectId: number): boolean {
+    return (this.stateOf(projectId)?.run ?? null) !== null;
+  }
+
+  async clear(projectId: number): Promise<void> {
+    const state = this.stateOf(projectId);
+    const view = state?.view ?? null;
+    const graph: CanvasGraph = { nodes: [], links: [], groups: [] };
+    await this.ipc.invoke<void>('canvas_save', { projectId, graph: toDocument(graph, view) });
+    if (state) {
+      this.store(projectId, { ...state, graph, selection: [], unsaved: false });
+    }
+    if (this.preview()?.projectId === projectId) {
+      this.preview.set(null);
+    }
+  }
+
   async save(projectId: number, view: CanvasView | null): Promise<void> {
     const graph = this.stateOf(projectId)?.graph;
     if (!graph) {

@@ -6,9 +6,9 @@ const LEGACY_CHARACTER_MODULE: &str = "character";
 
 pub const MODULES: [&str; 7] = [
     "scripting",
-    "lookbook",
     "world",
     "storyboard",
+    "lookbook",
     "audiobook",
     "canvas",
     "video",
@@ -17,14 +17,14 @@ pub const MODULES: [&str; 7] = [
 const AUDIOBOOK_MODULES: [&str; 2] = ["scripting", "audiobook"];
 const FILMSERIES_MODULES: [&str; 6] = [
     "scripting",
-    "lookbook",
     "world",
     "storyboard",
+    "lookbook",
     "canvas",
     "video",
 ];
 
-const STORYBOOK_MODULES: [&str; 3] = ["scripting", "lookbook", "storyboard"];
+const STORYBOOK_MODULES: [&str; 3] = ["scripting", "storyboard", "lookbook"];
 
 pub fn template_modules(template: &str) -> &'static [&'static str] {
     match template {

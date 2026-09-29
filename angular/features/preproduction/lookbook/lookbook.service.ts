@@ -116,6 +116,15 @@ export class LookbookService {
     this.changeVariant(projectId, entryId, variantId, (variant) => withVersion(variant, image));
   }
 
+  async clear(projectId: number): Promise<void> {
+    await this.loadBook(projectId);
+    await this.saves.get(projectId);
+    const book: LookbookBook = { ...this.bookOf(projectId), groups: [], entries: [] };
+    await this.store.save(projectId, book);
+    this.books.update((books) => ({ ...books, [projectId]: book }));
+    this.views.update((views) => ({ ...views, [projectId]: DEFAULT_VIEW }));
+  }
+
   fail(key: LanguageKey, cause: unknown): void {
     const detail = toProjectError(cause).detail;
     this.toasts.show(`${this.language.translate(key)} ${detail}`.trim(), 'danger');

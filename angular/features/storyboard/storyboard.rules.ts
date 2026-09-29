@@ -233,6 +233,14 @@ export function removeScene(board: Storyboard, sceneId: string): Storyboard {
   return mapChapters(board, removeIn.bind(null, sceneId));
 }
 
+function withoutScenes(chapter: StoryboardChapter): StoryboardChapter {
+  return { ...chapter, scenes: [] };
+}
+
+export function clearedBoard(board: Storyboard): Storyboard {
+  return mapChapters(board, withoutScenes);
+}
+
 export function newScene(id: string): StoryboardScene {
   return {
     id,

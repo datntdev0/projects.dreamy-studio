@@ -1,8 +1,7 @@
 import { RenderResult, StoryboardFrame } from '@features/storyboard/storyboard.models';
 import { SHEET_LAYOUT } from '@features/storyboard/storyboard.rules';
 
-const DEMO_DIR = 'assets/storyboard';
-const SHEET_FILE = 'sheet.jpg';
+import { MOCKUP_IMAGE } from './mockup';
 
 const STORYBOARD_DEMO: Record<string, number[]> = {
   's1-1': [0, 1, 2, 3, 4, 5, 6, 7, 8],
@@ -18,7 +17,7 @@ const STORYBOARD_DEMO: Record<string, number[]> = {
 };
 
 function sheetPathOf(sceneId: string): string {
-  return `${DEMO_DIR}/${sceneId}/${SHEET_FILE}`;
+  return `${MOCKUP_IMAGE}#${sceneId}`;
 }
 
 function frameOf(sceneId: string, index: number): StoryboardFrame {
@@ -26,7 +25,7 @@ function frameOf(sceneId: string, index: number): StoryboardFrame {
     index,
     row: Math.floor(index / SHEET_LAYOUT.cols),
     col: index % SHEET_LAYOUT.cols,
-    path: `${DEMO_DIR}/${sceneId}/${index}.jpg`,
+    path: MOCKUP_IMAGE,
   };
 }
 

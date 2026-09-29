@@ -4,8 +4,9 @@
       <ds-toast
         [message]="item.message"
         [tone]="item.tone"
-        [dismissible]="false"
+        [dismissible]="isSticky(item.tone)"
         data-testid="toast-item"
+        (dismissed)="dismiss(item.id)"
       />
     }
   </div>

@@ -10,6 +10,21 @@
         <span class="spacer"></span>
         <button
           type="button"
+          class="btn btn-sm btn-primary"
+          [disabled]="c.running"
+          data-testid="sb-hf-ins-regenerate"
+          (click)="regenerate(s)"
+        >
+          <ds-icon name="refresh" [size]="14" />
+          {{
+            (s.row.state.renders.length > 0
+              ? 'storyboard.hifi.ins.regenerate'
+              : 'storyboard.hifi.ins.generate'
+            ) | t
+          }}
+        </button>
+        <button
+          type="button"
           class="btn btn-icon btn-sm btn-ghost"
           [attr.aria-label]="'common.clearSelection' | t"
           [attr.title]="'common.clearSelection' | t"
@@ -20,14 +35,47 @@
         </button>
       </div>
       <div
-        class="sb-ins-img overflow-hidden border-strong rounded-md bg-soft"
+        class="sb-ins-img sb-hf-viewer relative overflow-hidden border-strong rounded-md bg-soft"
         [class.sb-hf-loading]="busy(s)"
         data-testid="sb-hf-ins-viewer"
       >
         @if (s.row.render; as render) {
           <img class="block w-full h-full" [src]="renderUrl(render)" alt="" />
+          <div class="sb-hf-tools absolute flex border rounded-sm bg-card">
+            <button
+              type="button"
+              class="btn btn-icon btn-sm"
+              [attr.title]="'storyboard.hifi.ins.view' | t"
+              [attr.aria-label]="'storyboard.hifi.ins.view' | t"
+              data-testid="sb-hf-ins-view"
+              (click)="openPreview()"
+            >
+              <ds-icon name="eye" />
+            </button>
+          </div>
         }
       </div>
+      @if (previewing()) {
+        @if (s.row.render; as render) {
+          <ds-dialog
+            size="preview"
+            [title]="s.view.scene.title || ('storyboard.scene.untitled' | t)"
+            [eyebrow]="
+              'storyboard.inspector.frame' | t: { scene: s.view.no, no: s.row.frame.index + 1 }
+            "
+            [closeLabel]="'common.closePreview' | t"
+            data-testid="sb-hf-preview"
+            (closed)="closePreview()"
+          >
+            <img
+              class="lbp-img block w-full bg-soft border-strong rounded-md"
+              alt=""
+              data-testid="sb-hf-preview-image"
+              [src]="renderUrl(render)"
+            />
+          </ds-dialog>
+        }
+      }
       @if (s.row.state.renders.length > 0) {
         <div class="flex flex-wrap items-center gap-xs" data-testid="sb-hf-ins-versions">
           <span class="text-caps text-muted">{{ 'storyboard.hifi.ins.versions' | t }}</span>
@@ -62,23 +110,6 @@
           <span class="text-body-sm text-ink">{{ 'storyboard.hifi.ins.stale' | t }}</span>
         </div>
       }
-      <div class="flex gap-sm">
-        <button
-          type="button"
-          class="btn btn-sm btn-primary flex-1"
-          [disabled]="c.running"
-          data-testid="sb-hf-ins-regenerate"
-          (click)="regenerate(s)"
-        >
-          <ds-icon name="refresh" [size]="14" />
-          {{
-            (s.row.state.renders.length > 0
-              ? 'storyboard.hifi.ins.regenerate'
-              : 'storyboard.hifi.ins.generate'
-            ) | t
-          }}
-        </button>
-      </div>
     </section>
 
     <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-hf-ins-refs">
@@ -90,7 +121,7 @@
         <span class="spacer"></span>
         <button
           type="button"
-          class="btn btn-xs btn-ghost"
+          class="btn btn-sm btn-ghost"
           [disabled]="!s.customRefs"
           [attr.title]="'storyboard.hifi.ins.refsResetTitle' | t"
           data-testid="sb-hf-ins-refs-reset"
@@ -208,7 +239,7 @@
       </div>
       <textarea
         class="textarea sb-prompt"
-        rows="8"
+        rows="15"
         [value]="s.row.state.prompt"
         [readOnly]="busy(s)"
         [attr.aria-label]="'storyboard.hifi.ins.prompt' | t"

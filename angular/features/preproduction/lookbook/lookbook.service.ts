@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { LookbookContextService } from '@services/lookbook-context.service';
 import { NovelKnowledge } from '@services/models/novel.models';
 import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
@@ -29,6 +30,7 @@ export class LookbookService {
   private readonly language = inject(LanguageService);
   private readonly prompts = inject(PromptContextService);
   private readonly store = inject(LookbookStoreService);
+  private readonly context = inject(LookbookContextService);
   private readonly toasts = inject(ToastService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly books = signal<Record<number, LookbookBook>>({});
@@ -122,6 +124,7 @@ export class LookbookService {
     const book: LookbookBook = { ...this.bookOf(projectId), groups: [], entries: [] };
     await this.store.save(projectId, book);
     this.books.update((books) => ({ ...books, [projectId]: book }));
+    this.context.markSaved(projectId);
     this.views.update((views) => ({ ...views, [projectId]: DEFAULT_VIEW }));
   }
 
@@ -359,6 +362,7 @@ export class LookbookService {
   private async flushBook(projectId: number): Promise<void> {
     try {
       await this.store.save(projectId, this.bookOf(projectId));
+      this.context.markSaved(projectId);
     } catch (cause) {
       this.fail('lookbook.toast.saveFailed', cause);
     }

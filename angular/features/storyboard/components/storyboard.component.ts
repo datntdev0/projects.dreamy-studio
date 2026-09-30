@@ -4,6 +4,7 @@ import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
 import { projectModule, templateKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
+import { LookbookContextService } from '@services/lookbook-context.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -48,6 +49,7 @@ export class StoryboardModule {
   private readonly storyboards = inject(StoryboardService);
   private readonly hifi = inject(StoryboardHifiService);
   private readonly projects = inject(ProjectContextService);
+  private readonly lookbooks = inject(LookbookContextService);
   private readonly projectLabels = inject(ProjectLabels);
   private readonly tabs = inject(TabsService);
   private readonly injector = inject(Injector);
@@ -68,6 +70,7 @@ export class StoryboardModule {
 
   constructor() {
     effect(this.ensureData.bind(this));
+    effect(this.syncLookbook.bind(this));
     effect(this.resetScroll.bind(this));
     effect(this.watchFocus.bind(this));
   }
@@ -155,6 +158,13 @@ export class StoryboardModule {
       void this.projects.ensureLoaded();
       void this.hifi.ensureLoaded(projectId);
     });
+  }
+
+  private syncLookbook(): void {
+    const projectId = this.projectId();
+    if (this.lookbooks.revisionOf(projectId) > 0) {
+      untracked(() => void this.storyboards.reloadLookbook(projectId));
+    }
   }
 
   private resetScroll(): void {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, input } from '@angular/core';
 import { output, signal, ViewChild } from '@angular/core';
 import { fieldValue, moveMenuFocus } from '@shared/utils/dom';
+import { placePopover, PopoverAlign } from '@shared/utils/popover';
 
 import { Icon } from './icon';
 
@@ -14,11 +15,9 @@ export type PickerOption = {
   keywords?: string;
 };
 
-export type PickerAlign = 'start' | 'end';
+export type PickerAlign = PopoverAlign;
 
 export type PickerVariant = 'select' | 'primary';
-
-const PICKER_GAP = 4;
 
 let pickerId = 0;
 
@@ -126,35 +125,7 @@ export class Picker {
   }
 
   private place(): void {
-    const anchor = this.trigger.nativeElement.getBoundingClientRect();
-    const style = this.menu.nativeElement.style;
-    const below = window.innerHeight - anchor.bottom - PICKER_GAP * 2;
-    const above = anchor.top - PICKER_GAP * 2;
-    style.minWidth = `${anchor.width}px`;
-    this.placeHorizontally(anchor, style);
-    if (below >= above) {
-      style.top = `${anchor.bottom + PICKER_GAP}px`;
-      style.bottom = 'auto';
-      style.maxHeight = `${below}px`;
-      return;
-    }
-    style.top = 'auto';
-    style.bottom = `${window.innerHeight - anchor.top + PICKER_GAP}px`;
-    style.maxHeight = `${above}px`;
-  }
-
-  private placeHorizontally(anchor: DOMRect, style: CSSStyleDeclaration): void {
-    if (this.align() === 'end') {
-      const right = Math.max(PICKER_GAP, window.innerWidth - anchor.right);
-      style.left = 'auto';
-      style.right = `${right}px`;
-      style.maxWidth = `${window.innerWidth - right - PICKER_GAP}px`;
-      return;
-    }
-    const left = Math.max(PICKER_GAP, anchor.left);
-    style.left = `${left}px`;
-    style.right = 'auto';
-    style.maxWidth = `${window.innerWidth - left - PICKER_GAP}px`;
+    placePopover(this.trigger.nativeElement, this.menu.nativeElement, this.align());
   }
 
   private focusSelected(): void {

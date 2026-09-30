@@ -1,0 +1,94 @@
+<span
+  #box
+  class="combobox"
+  [class.is-disabled]="disabled()"
+  [class.is-linked]="value() !== null"
+  data-testid="combobox"
+>
+  <input
+    #field
+    class="combobox-input"
+    type="text"
+    autocomplete="off"
+    role="combobox"
+    aria-autocomplete="list"
+    [attr.aria-controls]="menuId"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="label()"
+    [value]="shown()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    data-testid="combobox-input"
+    (focus)="onFocus()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur()"
+  />
+  @if (text() && !disabled()) {
+  <button
+    type="button"
+    class="combobox-btn"
+    tabindex="-1"
+    [attr.aria-label]="label()"
+    data-testid="combobox-clear"
+    (mousedown)="keepFocus($event)"
+    (click)="clear()"
+  >
+    <ds-icon name="x" [size]="12" />
+  </button>
+  }
+  <button
+    type="button"
+    class="combobox-btn"
+    tabindex="-1"
+    [disabled]="disabled()"
+    [attr.aria-label]="label()"
+    data-testid="combobox-toggle"
+    (mousedown)="keepFocus($event)"
+    (click)="toggle()"
+  >
+    <ds-icon name="chev-d" [size]="14" />
+  </button>
+</span>
+<div
+  #menu
+  class="menu combobox-menu"
+  popover="manual"
+  role="listbox"
+  [id]="menuId"
+  [attr.aria-label]="label()"
+  data-testid="combobox-menu"
+>
+  @for (option of visible(); track option.value; let index = $index) { @if (startsGroup(index)) {
+  <div class="combobox-group" role="presentation" data-testid="combobox-group">
+    {{ option.group }}
+  </div>
+  }
+  <button
+    type="button"
+    class="menu-row"
+    role="option"
+    tabindex="-1"
+    [class.is-active]="index === active()"
+    [class.is-selected]="option.value === value()"
+    [attr.aria-selected]="option.value === value()"
+    [attr.data-value]="option.value"
+    [attr.title]="option.label"
+    data-testid="combobox-option"
+    (mousedown)="keepFocus($event)"
+    (click)="pick(option)"
+  >
+    @if (option.icon) {
+    <ds-icon [name]="option.icon" [size]="14" />
+    }
+    <span class="combobox-label">{{ option.label }}</span>
+    @if (option.meta) {
+    <span class="combobox-meta">{{ option.meta }}</span>
+    } @if (option.value === value()) {
+    <ds-icon class="text-muted" name="check" [size]="14" />
+    }
+  </button>
+  } @empty { @if (emptyText()) {
+  <p class="combobox-empty" role="status" data-testid="combobox-empty">{{ emptyText() }}</p>
+  } }
+</div>

@@ -1,6 +1,7 @@
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::features::storyboard::models::BoardFile;
+use crate::features::storyboard::models::HifiFile;
 use crate::features::storyboard::models::SheetState;
 use crate::features::storyboard::models::StoryboardScene;
 use crate::models::error::AppError;
@@ -14,6 +15,8 @@ use std::path::PathBuf;
 
 const STORYBOARD_DIR: &str = "storyboard";
 const BOARD_FILE: &str = "board.json";
+const HIFI_FILE: &str = "hifi.json";
+const HIFI_DIR: &str = "hifi";
 const SHEETS_DIR: &str = "sheets";
 const FRAMES_DIR: &str = "frames";
 const SHEET_EXTENSION: &str = "png";
@@ -46,6 +49,24 @@ impl StoryboardFiles {
 
     pub fn write_board(&self, board: &BoardFile) -> AppResult<()> {
         write_json(&self.dir.join(BOARD_FILE), board)
+    }
+
+    pub fn read_hifi(&self) -> AppResult<HifiFile> {
+        Ok(read_json(&self.dir.join(HIFI_FILE))?.unwrap_or_default())
+    }
+
+    pub fn write_hifi(&self, hifi: &HifiFile) -> AppResult<()> {
+        write_json(&self.dir.join(HIFI_FILE), hifi)
+    }
+
+    pub fn hifi_path(&self, scene_id: &str, index: u32, generated_at: i64) -> AppResult<PathBuf> {
+        let dir = self
+            .dir
+            .join(HIFI_DIR)
+            .join(scene_id)
+            .join(index.to_string());
+        fs::create_dir_all(&dir)?;
+        Ok(dir.join(format!("{generated_at}.{SHEET_EXTENSION}")))
     }
 
     pub fn sheet_path(&self, scene_id: &str, generated_at: i64) -> AppResult<PathBuf> {

@@ -130,6 +130,7 @@ export interface RenderRequest {
   description: string;
   prompt: string;
   characters: FigureColor[];
+  references: string[];
 }
 
 export interface RenderResult {

@@ -1,6 +1,10 @@
 use crate::features::preproduction::scripting::files::require_safe_id;
+use crate::features::storyboard::models::HifiFile;
+use crate::features::storyboard::models::HifiFrameState;
+use crate::features::storyboard::models::HifiStatus;
 use crate::features::storyboard::models::SheetState;
 use crate::features::storyboard::models::StoryboardCharacter;
+use crate::features::storyboard::models::StoryboardHifi;
 use crate::features::storyboard::models::StoryboardScene;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
@@ -64,4 +68,56 @@ pub fn require_characters(characters: &[StoryboardCharacter]) -> AppResult<()> {
 
 fn is_blank(text: &str) -> bool {
     text.trim().is_empty()
+}
+
+pub fn settled_hifi(project_id: i64, file: HifiFile) -> StoryboardHifi {
+    StoryboardHifi {
+        project_id,
+        settings: file.settings,
+        scenes: file.scenes,
+        frames: file
+            .frames
+            .into_iter()
+            .map(|(key, frame)| (key, settled_frame(frame)))
+            .collect(),
+    }
+}
+
+fn settled_frame(mut frame: HifiFrameState) -> HifiFrameState {
+    if matches!(
+        frame.status,
+        HifiStatus::Queued | HifiStatus::Resolving | HifiStatus::Generating
+    ) {
+        frame.status = if frame.renders.is_empty() {
+            HifiStatus::Pending
+        } else {
+            HifiStatus::Done
+        };
+    }
+    frame
+}
+
+pub fn stored_hifi(hifi: StoryboardHifi) -> HifiFile {
+    HifiFile {
+        settings: hifi.settings,
+        scenes: hifi.scenes,
+        frames: hifi.frames,
+        ..HifiFile::default()
+    }
+}
+
+pub fn require_prompt(prompt: &str) -> AppResult<()> {
+    if is_blank(prompt) {
+        return Err(AppError::invalid("hi-fi prompt must not be empty"));
+    }
+    Ok(())
+}
+
+pub fn require_references(references: &[String]) -> AppResult<()> {
+    if references.is_empty() {
+        return Err(AppError::invalid(
+            "hi-fi frame needs at least one reference image",
+        ));
+    }
+    Ok(())
 }

@@ -4,15 +4,17 @@ import { NovelKnowledge } from '@services/models/novel.models';
 import { PromptValues } from '@services/models/prompt.models';
 import { LanguageKey, Translatable } from '@shared/language/language.models';
 
-import { HifiCastMember, HifiContinuity, HifiDisplayStatus } from './storyboard.hifi.models';
+import { HifiCastMember, HifiDisplayStatus } from './storyboard.hifi.models';
 import { HifiFrameState } from './storyboard.hifi.models';
 import { HifiIssue, HifiLookEntryWire, HifiLookKind, HifiLookPick } from './storyboard.hifi.models';
 import { HifiLookbookWire, HifiLookVariantWire, HifiPickSource } from './storyboard.hifi.models';
 import { HifiProgress, HifiRefRole, HifiRefSlot, HifiRender } from './storyboard.hifi.models';
 import { HifiResolution, HifiResolveInput, HifiSceneState } from './storyboard.hifi.models';
+import { HifiLocationChoice, HifiSketchInputs } from './storyboard.hifi.models';
 import { HifiSettings } from './storyboard.hifi.models';
 import { HifiStatus, HifiSubject, StoryboardHifi } from './storyboard.hifi.models';
-import { StoryboardCharacter, StoryboardEngine, StoryboardScene } from './storyboard.models';
+import { AssetPick, StoryboardCharacter, StoryboardEngine } from './storyboard.models';
+import { StoryboardScene } from './storyboard.models';
 
 export interface HifiStatusMeta {
   labelKey: LanguageKey;
@@ -33,12 +35,11 @@ export const HIFI_LOOKBOOK_SCHEME = 'dreamy-lookbook';
 
 const STATIC_PREFIXES = ['data:', 'assets/', 'http:', 'https:', 'blob:'];
 
-export const HIFI_ACTIVITY_LIMIT = 40;
+
+export const EMPTY_LOOKBOOK: HifiLookbookWire = { entries: [] };
 
 export const HIFI_DEFAULT_SETTINGS: HifiSettings = {
   refPolicy: 'gate',
-  approvePolicy: 'auto',
-  continuity: true,
 };
 
 export const HIFI_STATUS: Record<HifiDisplayStatus, HifiStatusMeta> = {
@@ -50,12 +51,7 @@ export const HIFI_STATUS: Record<HifiDisplayStatus, HifiStatusMeta> = {
     badge: 'badge-running',
     icon: 'spark',
   },
-  review: { labelKey: 'storyboard.hifi.status.review', badge: 'badge-warning', icon: 'eye' },
-  approved: {
-    labelKey: 'storyboard.hifi.status.approved',
-    badge: 'badge-success',
-    icon: 'check-circle',
-  },
+  done: { labelKey: 'storyboard.hifi.status.done', badge: 'badge-success', icon: 'check-circle' },
   blocked: { labelKey: 'storyboard.hifi.status.blocked', badge: 'badge-danger', icon: 'alert' },
   failed: { labelKey: 'storyboard.hifi.status.failed', badge: 'badge-danger', icon: 'x-circle' },
   stale: { labelKey: 'storyboard.hifi.status.stale', badge: 'badge-warning', icon: 'refresh' },
@@ -66,7 +62,6 @@ export const HIFI_ROLE_KEYS: Record<HifiRefRole, LanguageKey> = {
   character: 'storyboard.hifi.role.character',
   location: 'storyboard.hifi.role.location',
   artifact: 'storyboard.hifi.role.artifact',
-  continuity: 'storyboard.hifi.role.continuity',
 };
 
 const PICK_REASONS: Record<HifiPickSource, LanguageKey> = {
@@ -82,10 +77,9 @@ const HIFI_KINDS: HifiLookKind[] = ['character', 'location', 'artifact'];
 const PERSONA_OF = 'persona_of';
 const RUNNABLE: HifiDisplayStatus[] = ['pending', 'failed', 'blocked', 'stale'];
 const ACTIVE: HifiStatus[] = ['queued', 'resolving', 'generating'];
-const LEAD_RANK = 1;
-const LOCATION_RANK = 2;
+const LOCATION_RANK = 1;
+const LEAD_RANK = 2;
 const SUPPORT_RANK = 3;
-const CONTINUITY_RANK = 4;
 const PROP_RANK = 5;
 const EXTRA_RANK = 6;
 const TIME_WORDS: string[][] = [
@@ -108,7 +102,16 @@ export function emptyFrameState(): HifiFrameState {
     extra: [],
     removed: [],
     note: '',
+    prompt: '',
   };
+}
+
+export function frameStateOf(stored: Partial<HifiFrameState> | undefined): HifiFrameState {
+  return { ...emptyFrameState(), ...stored };
+}
+
+export function hasCustomRefs(state: HifiFrameState): boolean {
+  return state.cast !== null || state.extra.length > 0 || state.removed.length > 0;
 }
 
 export function emptySceneState(): HifiSceneState {
@@ -119,21 +122,12 @@ export function sceneStateOf(stored: Partial<HifiSceneState> | undefined): HifiS
   return { ...emptySceneState(), ...stored };
 }
 
-export function withLook(
-  scene: HifiSceneState,
-  kbId: string,
-  variantId: string | null,
-): HifiSceneState {
-  const looks = Object.fromEntries(Object.entries(scene.looks).filter(([id]) => id !== kbId));
-  return { ...scene, looks: variantId ? { ...looks, [kbId]: variantId } : looks };
-}
-
 export function isStaticPath(path: string): boolean {
   return STATIC_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 
 export function isLookbookRole(role: HifiRefRole): boolean {
-  return role !== 'layout' && role !== 'continuity';
+  return role !== 'layout';
 }
 
 export function hifiFrameKey(sceneId: string, index: number): string {
@@ -351,13 +345,30 @@ function pickCostume(input: HifiResolveInput, entry: HifiLookEntryWire): HifiLoo
     : null;
 }
 
+const SETTING_PATTERN = /^lb:([^/]+)(?:\/(.+))?$/;
+
+export function sketchLocation(
+  book: HifiLookbookWire,
+  scene: StoryboardScene,
+): HifiLocationChoice | null {
+  const match = SETTING_PATTERN.exec(scene.setting?.id ?? '');
+  const entry = match ? entryById(book, match[1]) : null;
+  return entry ? { entry, variantId: match?.[2] ?? null } : null;
+}
+
+export function locationBaseImage(book: HifiLookbookWire, scene: StoryboardScene): string | null {
+  const entry = sketchLocation(book, scene)?.entry;
+  const variant = entry ? baseVariant(entry) : null;
+  return variant ? activePath(variant) : null;
+}
+
 export function pickLocation(input: HifiResolveInput): HifiLookPick | null {
-  const assigned = entryById(input.book, input.sceneState.location);
-  const entry = assigned ?? detectLocation(input.scene, input.locations, input.book);
+  const assigned = sketchLocation(input.book, input.scene);
+  const entry = assigned?.entry ?? detectLocation(input.scene, input.locations, input.book);
   if (!entry) {
     return null;
   }
-  const chosen = variantById(entry, input.sceneState.locationVariant);
+  const chosen = variantById(entry, assigned?.variantId ?? null);
   if (chosen) {
     return { entry, variant: chosen, source: 'scene' };
   }
@@ -369,7 +380,7 @@ export function pickLocation(input: HifiResolveInput): HifiLookPick | null {
   return variant ? { entry, variant, source: assigned ? 'scene' : 'single' } : null;
 }
 
-function labelOf(pick: HifiLookPick): string {
+function lookLabel(pick: HifiLookPick): string {
   return pick.variant.base ? pick.entry.name : `${pick.entry.name} · ${pick.variant.name}`;
 }
 
@@ -389,7 +400,7 @@ function slotOf(
     key,
     no: 0,
     role,
-    label: labelOf(pick),
+    label: lookLabel(pick),
     source: sourceOf(pick),
     path: activePath(pick.variant) ?? '',
     reason,
@@ -446,7 +457,7 @@ function castSlot(
   if (pick.source === 'guessed') {
     issues.push({
       code: 'guessed',
-      text: { key: 'storyboard.hifi.issue.guessed', params: { name: labelOf(pick) } },
+      text: { key: 'storyboard.hifi.issue.guessed', params: { name: lookLabel(pick) } },
       blocking: false,
       entryId: entry.id,
     });
@@ -478,30 +489,9 @@ function locationReason(input: HifiResolveInput, pick: HifiLookPick): LanguageKe
   if (pick.source === 'time') {
     return PICK_REASONS.time;
   }
-  return input.sceneState.location
+  return sketchLocation(input.book, input.scene)
     ? 'storyboard.hifi.reason.assigned'
     : 'storyboard.hifi.reason.detected';
-}
-
-function continuitySlot(input: HifiResolveInput): RankedSlot | null {
-  const previous: HifiContinuity | null = input.continuity;
-  if (!input.settings.continuity || !previous) {
-    return null;
-  }
-  const label = `Hi-fi ${hifiFrameLabel(input.sceneNo, previous.index)}`;
-  const slot: HifiRefSlot = {
-    key: 'continuity',
-    no: 0,
-    role: 'continuity',
-    label,
-    source: `Storyboard › Hi-fi › ${label}`,
-    path: previous.path,
-    reason: { key: 'storyboard.hifi.reason.continuity' },
-    color: null,
-    locked: false,
-    guessed: false,
-  };
-  return { rank: CONTINUITY_RANK, slot };
 }
 
 function entrySlot(
@@ -546,6 +536,36 @@ export function detectProps(
   );
 }
 
+function outfitVariant(pick: AssetPick): string | null {
+  return SETTING_PATTERN.exec(pick.id ?? '')?.[2] ?? null;
+}
+
+function sketchLooks(scene: StoryboardScene): Record<string, string> {
+  const looks: Record<string, string> = {};
+  for (const [kbId, pick] of Object.entries(scene.outfits)) {
+    const variantId = outfitVariant(pick);
+    if (variantId) {
+      looks[kbId] = variantId;
+    }
+  }
+  return looks;
+}
+
+export function sketchSceneState(
+  stored: HifiSceneState,
+  scene: StoryboardScene,
+  inputs: HifiSketchInputs,
+): HifiSceneState {
+  return {
+    ...stored,
+    looks: sketchLooks(scene),
+    location: null,
+    locationVariant: null,
+    cast: sketchCast(scene, inputs.cast).map((member) => member.kbId),
+    props: detectProps(scene, inputs.book, inputs.subjects).map((entry) => entry.id),
+  };
+}
+
 function isPresent(item: RankedSlot | null): item is RankedSlot {
   return item !== null;
 }
@@ -576,7 +596,6 @@ export function resolveHifiRefs(
   const ranked = [
     ...members.map((member, order) => castSlot(input, member, order, issues)),
     locationSlot(input, issues),
-    continuitySlot(input),
     ...input.sceneState.props.map((id) => propSlot(input, id)),
     ...input.frameState.extra.map((id) => extraSlot(input, id)),
   ]
@@ -612,9 +631,6 @@ function mappingLine(slot: HifiRefSlot): string {
   if (slot.role === 'location') {
     return `- background and setting → ${slot.label} from ${image}`;
   }
-  if (slot.role === 'continuity') {
-    return `- keep lighting, palette and outfits consistent with ${image} (previous approved frame)`;
-  }
   return `- ${slot.label} → match ${image}`;
 }
 
@@ -625,7 +641,6 @@ export function hifiPromptValues(
 ): PromptValues {
   return {
     'scene.title': scene.title.trim(),
-    'scene.description': scene.description.trim(),
     'frame.no': String(index + 1),
     'characters.mapping': slots
       .filter((slot) => slot.role !== 'layout')
@@ -637,7 +652,7 @@ export function hifiPromptValues(
 
 function lookPaths(slots: HifiRefSlot[]): string[] {
   return slots
-    .filter((slot) => slot.role !== 'layout' && slot.role !== 'continuity')
+    .filter((slot) => slot.role !== 'layout')
     .map((slot) => slot.path)
     .sort();
 }
@@ -651,8 +666,7 @@ export function hifiDisplayStatus(
   render: HifiRender | null,
   resolution: HifiResolution,
 ): HifiDisplayStatus {
-  const done = state.status === 'approved' || state.status === 'review';
-  if (!done || !render) {
+  if (state.status !== 'done' || !render) {
     return state.status;
   }
   const current = lookPaths(resolution.slots).join('|');
@@ -662,8 +676,7 @@ export function hifiDisplayStatus(
 export function hifiProgress(statuses: HifiDisplayStatus[]): HifiProgress {
   return {
     total: statuses.length,
-    approved: statuses.filter((status) => status === 'approved').length,
-    review: statuses.filter((status) => status === 'review').length,
+    done: statuses.filter((status) => status === 'done').length,
     blocked: statuses.filter((status) => status === 'blocked' || status === 'failed').length,
     pending: statuses.filter(isHifiRunnable).length,
   };

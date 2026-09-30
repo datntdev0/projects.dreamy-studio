@@ -82,9 +82,7 @@ export class StoryboardModule {
 
   selectTab(tab: StoryboardTab): void {
     this.storyboards.selectTab(this.projectId(), tab);
-    if (tab === 'hifi') {
-      void this.hifi.reloadLookbook(this.projectId());
-    }
+    void this.storyboards.reloadLookbook(this.projectId());
   }
 
   tabCount(tab: StoryboardTab): string {
@@ -93,7 +91,7 @@ export class StoryboardModule {
       return String(progress?.frames ?? 0);
     }
     const hifi = this.hifiCtx()?.progress;
-    return `${hifi?.approved ?? 0}/${hifi?.total ?? progress?.frames ?? 0}`;
+    return `${hifi?.done ?? 0}/${hifi?.total ?? progress?.frames ?? 0}`;
   }
 
   runHifi(): void {

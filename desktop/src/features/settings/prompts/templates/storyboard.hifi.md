@@ -3,7 +3,6 @@ Keep exactly the composition, camera angle, framing, character positions, poses 
 Replace each colored figure with the matching character from the character sheets:
 {{characters.mapping}}
 Each character must match their character sheet exactly: face, hairstyle, outfit, colors, props, proportions.
-Scene: {{scene.description}}
 Art style: follow the art style of the character sheets, applied consistently to characters and background.
 Aspect ratio: {{aspect}}. Single image, no panel borders.
 Avoid: leftover colored figures or flat-color silhouettes, lineart sketch look, panel numbers, text,

@@ -4,7 +4,7 @@ Draw every character as the simple lineart figure from Image 2: same body propor
 no facial details, no clothing, no hair. Each character is filled with one unique flat color and keeps
 that color in every panel.
 Location: {{scene.location}}
-Draw the backgrounds of every panel in this location.
+{{location.reference}}
 Character colors (draw only these characters):
 {{characters}}
 Scene description:

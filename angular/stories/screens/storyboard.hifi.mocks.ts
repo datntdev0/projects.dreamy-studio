@@ -112,14 +112,9 @@ function sceneRefs(variant: string): string[] {
   return [wren, activeOf('E11', 'night')].sort();
 }
 
-function approvedFrame(
-  sceneId: string,
-  index: number,
-  refs: string[],
-  status: HifiFrameState['status'],
-): HifiFrameState {
+function renderedFrame(sceneId: string, index: number, refs: string[]): HifiFrameState {
   return {
-    status,
+    status: 'done',
     renders: [
       {
         no: 1,
@@ -133,6 +128,7 @@ function approvedFrame(
     extra: [],
     removed: [],
     note: '',
+    prompt: '',
   };
 }
 
@@ -140,7 +136,7 @@ function defaultDoc(projectId: number): StoryboardHifi {
   const refs = sceneRefs('current');
   return {
     projectId,
-    settings: { refPolicy: 'gate', approvePolicy: 'auto', continuity: true },
+    settings: { refPolicy: 'gate' },
     scenes: {
       's1-1': {
         looks: { [WREN]: OILSKIN },
@@ -151,11 +147,11 @@ function defaultDoc(projectId: number): StoryboardHifi {
       },
     },
     frames: {
-      's1-1#0': approvedFrame('s1-1', 0, refs, 'approved'),
-      's1-1#1': approvedFrame('s1-1', 1, refs, 'approved'),
-      's1-1#2': approvedFrame('s1-1', 2, sceneRefs(RESTYLED), 'approved'),
-      's1-1#3': approvedFrame('s1-1', 3, refs, 'approved'),
-      's1-2#0': approvedFrame('s1-2', 0, [activeOf(MARO, 'grey-coat')], 'review'),
+      's1-1#0': renderedFrame('s1-1', 0, refs),
+      's1-1#1': renderedFrame('s1-1', 1, refs),
+      's1-1#2': renderedFrame('s1-1', 2, sceneRefs(RESTYLED)),
+      's1-1#3': renderedFrame('s1-1', 3, refs),
+      's1-2#0': renderedFrame('s1-2', 0, [activeOf(MARO, 'grey-coat')]),
     },
   };
 }

@@ -6,16 +6,14 @@ import { StoryboardScene } from './storyboard.models';
 
 export type HifiLookKind = 'character' | 'location' | 'artifact';
 
-export type HifiRefRole = 'layout' | 'character' | 'location' | 'artifact' | 'continuity';
+export type HifiRefRole = 'layout' | 'character' | 'location' | 'artifact';
 
 export type HifiStatus =
-  'pending' | 'queued' | 'resolving' | 'generating' | 'review' | 'approved' | 'blocked' | 'failed';
+  'pending' | 'queued' | 'resolving' | 'generating' | 'done' | 'blocked' | 'failed';
 
 export type HifiDisplayStatus = HifiStatus | 'stale';
 
 export type HifiRefPolicy = 'gate' | 'guess';
-
-export type HifiApprovePolicy = 'auto' | 'manual';
 
 export type HifiIssueCode = 'ambiguous' | 'missing' | 'noLocation' | 'overBudget' | 'guessed';
 
@@ -68,6 +66,7 @@ export interface HifiFrameState {
   extra: string[];
   removed: string[];
   note: string;
+  prompt: string;
 }
 
 export interface HifiSceneState {
@@ -80,8 +79,6 @@ export interface HifiSceneState {
 
 export interface HifiSettings {
   refPolicy: HifiRefPolicy;
-  approvePolicy: HifiApprovePolicy;
-  continuity: boolean;
 }
 
 export interface StoryboardHifi {
@@ -137,12 +134,6 @@ export interface HifiResolveInput {
   frameState: HifiFrameState;
   cast: HifiCastMember[];
   locations: HifiSubject[];
-  continuity: HifiContinuity | null;
-}
-
-export interface HifiContinuity {
-  index: number;
-  path: string;
 }
 
 export interface HifiLookPick {
@@ -162,41 +153,27 @@ export interface HifiRow {
   current: boolean;
 }
 
-export interface HifiLookRow {
-  member: HifiCastMember;
-  entry: HifiLookEntryWire | null;
-  costumes: HifiLookVariantWire[];
-  assigned: string | null;
-  inherited: string | null;
-  detected: boolean;
+export interface HifiSketchInputs {
+  book: HifiLookbookWire;
+  cast: HifiCastMember[];
+  subjects: HifiSubject[];
 }
 
-export interface HifiLocationRow {
-  entries: HifiLookEntryWire[];
-  entry: HifiLookEntryWire | null;
+export interface HifiLocationChoice {
+  entry: HifiLookEntryWire;
   variantId: string | null;
-  detected: boolean;
 }
 
 export interface HifiSceneView {
   scene: StoryboardScene;
   no: string;
   rows: HifiRow[];
-  looks: HifiLookRow[];
-  location: HifiLocationRow;
   progress: HifiProgress;
-  castCustom: boolean;
-  castIds: string[];
-  props: HifiLookEntryWire[];
-  suggestions: HifiLookEntryWire[];
-  addableCast: HifiCastMember[];
-  addableProps: HifiLookEntryWire[];
 }
 
 export interface HifiProgress {
   total: number;
-  approved: number;
-  review: number;
+  done: number;
   blocked: number;
   pending: number;
 }
@@ -204,20 +181,10 @@ export interface HifiProgress {
 export interface HifiSelection {
   view: HifiSceneView;
   row: HifiRow;
-  prompt: string;
   removed: HifiRefSlot[];
-  addable: HifiLookEntryWire[];
+  addable: PickerOption[];
+  customRefs: boolean;
 }
-
-export interface HifiActivity {
-  id: number;
-  at: string;
-  frame: string;
-  text: Translatable;
-  tone: 'muted' | 'info' | 'success' | 'warning' | 'danger';
-}
-
-export type HifiCompareMode = 'sketch' | 'hifi' | 'split';
 
 export interface HifiContext {
   projectId: number;
@@ -226,12 +193,10 @@ export interface HifiContext {
   scenes: HifiSceneView[];
   progress: HifiProgress;
   runnable: string[];
-  review: string[];
   selection: HifiSelection | null;
   settings: HifiSettings;
   running: boolean;
   paused: boolean;
-  activity: HifiActivity[];
   maxRefs: number;
 }
 

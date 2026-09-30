@@ -16,9 +16,12 @@ use crate::features::storyboard::models::Storyboard;
 use crate::features::storyboard::models::StoryboardChapter;
 use crate::features::storyboard::models::StoryboardCutRequest;
 use crate::features::storyboard::models::StoryboardFrame;
+use crate::features::storyboard::models::StoryboardHifi;
 use crate::features::storyboard::models::StoryboardScene;
 use crate::features::storyboard::rules::require_scene_id;
 use crate::features::storyboard::rules::settled;
+use crate::features::storyboard::rules::settled_hifi;
+use crate::features::storyboard::rules::stored_hifi;
 use crate::models::error::AppResult;
 use chrono::Utc;
 use std::collections::BTreeMap;
@@ -76,6 +79,19 @@ impl StoryboardWorkspace {
             let files = StoryboardFiles::new(dir);
             files.write_board(&stored)?;
             files.prune(&stored, &rendering)
+        })
+    }
+
+    pub fn get_hifi(&self, project_id: i64) -> AppResult<StoryboardHifi> {
+        self.projects.with_project(project_id, |_, dir| {
+            let file = StoryboardFiles::new(dir).read_hifi()?;
+            Ok(settled_hifi(project_id, file))
+        })
+    }
+
+    pub fn save_hifi(&self, project_id: i64, hifi: StoryboardHifi) -> AppResult<()> {
+        self.projects.with_project(project_id, |_, dir| {
+            StoryboardFiles::new(dir).write_hifi(&stored_hifi(hifi))
         })
     }
 

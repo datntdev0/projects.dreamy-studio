@@ -51,3 +51,12 @@ export const Empty: Story = {
     await openChapter(canvasElement, 'ch3', 's3-1');
   },
 };
+
+export const HifiSceneAssets: Story = {
+  ...storyboardScreen(),
+  play: async ({ canvasElement }) => {
+    await openStoryboard(canvasElement);
+    await click(canvasElement, '[data-testid="sb-tab-hifi"]');
+    await waitFor(canvasElement, '[data-testid="sb-hf-looks"]');
+  },
+};

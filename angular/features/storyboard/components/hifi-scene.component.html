@@ -35,7 +35,46 @@
     </p>
   } @else {
     <div class="field" data-testid="sb-hf-looks">
-      <span class="eyebrow">{{ 'storyboard.hifi.looks.label' | t }}</span>
+      <div class="flex items-center gap-sm">
+        <span class="eyebrow">{{ 'storyboard.hifi.looks.label' | t }}</span>
+        <span class="spacer"></span>
+        @if (v.castCustom) {
+          <button
+            type="button"
+            class="btn btn-sm btn-ghost"
+            [attr.title]="'storyboard.hifi.looks.resetTitle' | t"
+            data-testid="sb-hf-cast-reset"
+            (click)="resetCast()"
+          >
+            <ds-icon name="undo" [size]="12" />
+            {{ 'storyboard.hifi.looks.reset' | t }}
+          </button>
+        }
+        @if (v.addableCast.length > 0 || v.addableProps.length > 0) {
+          <select
+            class="select sb-hf-add"
+            [attr.aria-label]="'storyboard.hifi.looks.addLabel' | t"
+            data-testid="sb-hf-asset-add"
+            (change)="addAsset($event)"
+          >
+            <option value="" selected>{{ 'storyboard.hifi.looks.add' | t }}</option>
+            @if (v.addableCast.length > 0) {
+              <optgroup [label]="'storyboard.hifi.looks.groupCast' | t">
+                @for (member of v.addableCast; track member.kbId) {
+                  <option [value]="'cast:' + member.kbId">{{ member.name }}</option>
+                }
+              </optgroup>
+            }
+            @if (v.addableProps.length > 0) {
+              <optgroup [label]="'storyboard.hifi.looks.groupProps' | t">
+                @for (entry of v.addableProps; track entry.id) {
+                  <option [value]="'prop:' + entry.id">{{ entry.name }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        }
+      </div>
       <div class="sb-hf-looks grid gap-sm">
         @for (look of v.looks; track look.member.kbId) {
           <div
@@ -49,6 +88,15 @@
           >
             <i class="sc-dot flex-none {{ look.member.swatch }}"></i>
             <span class="flex-1 min-w-0 text-ink ellip">{{ look.member.name }}</span>
+            @if (!look.detected) {
+              <span
+                class="badge badge-info flex-none"
+                [attr.title]="'storyboard.hifi.looks.addedTip' | t"
+                data-testid="sb-hf-look-added"
+              >
+                {{ 'storyboard.hifi.looks.added' | t }}
+              </span>
+            }
             @if (look.entry) {
               <select
                 class="select sb-hf-look-select"
@@ -76,6 +124,16 @@
                 {{ 'storyboard.hifi.looks.missing' | t }}
               </span>
             }
+            <button
+              type="button"
+              class="btn btn-icon btn-xs btn-ghost flex-none"
+              [attr.aria-label]="'storyboard.hifi.looks.remove' | t: { name: look.member.name }"
+              [attr.title]="'storyboard.hifi.looks.remove' | t: { name: look.member.name }"
+              data-testid="sb-hf-look-remove"
+              (click)="toggleCast(look.member.kbId)"
+            >
+              <ds-icon name="x" [size]="12" />
+            </button>
           </div>
         }
         <div
@@ -121,7 +179,44 @@
             </select>
           }
         </div>
+        @for (entry of v.props; track entry.id) {
+          <div
+            class="sb-hf-look flex items-center gap-sm min-w-0 py-xs px-sm rounded-md bg-soft"
+            [attr.data-entry-id]="entry.id"
+            data-testid="sb-hf-prop"
+          >
+            <ds-icon class="flex-none text-muted" name="cube" [size]="14" />
+            <span class="flex-1 min-w-0 text-ink ellip">{{ entry.name }}</span>
+            <button
+              type="button"
+              class="btn btn-icon btn-xs btn-ghost flex-none"
+              [attr.aria-label]="'storyboard.hifi.looks.remove' | t: { name: entry.name }"
+              [attr.title]="'storyboard.hifi.looks.remove' | t: { name: entry.name }"
+              data-testid="sb-hf-prop-remove"
+              (click)="toggleProp(entry.id)"
+            >
+              <ds-icon name="x" [size]="12" />
+            </button>
+          </div>
+        }
       </div>
+      @if (v.suggestions.length > 0) {
+        <div class="flex flex-wrap items-center gap-xs" data-testid="sb-hf-suggest">
+          <span class="text-body-sm text-muted">{{ 'storyboard.hifi.looks.suggest' | t }}</span>
+          @for (entry of v.suggestions; track entry.id) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [attr.title]="'storyboard.hifi.looks.suggestAdd' | t: { name: entry.name }"
+              data-testid="sb-hf-suggest-btn"
+              (click)="toggleProp(entry.id)"
+            >
+              <ds-icon name="plus" [size]="12" />
+              {{ entry.name }}
+            </button>
+          }
+        </div>
+      }
       <span class="field-hint">{{ 'storyboard.hifi.looks.hint' | t }}</span>
     </div>
 

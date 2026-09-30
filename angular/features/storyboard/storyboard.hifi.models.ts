@@ -1,6 +1,8 @@
+import { PickerOption } from '@components/picker';
 import { Translatable } from '@shared/language/language.models';
 
-import { StoryboardEngine, StoryboardFrame, StoryboardScene } from './storyboard.models';
+import { AssetPick, StoryboardEngine, StoryboardFrame } from './storyboard.models';
+import { StoryboardScene } from './storyboard.models';
 
 export type HifiLookKind = 'character' | 'location' | 'artifact';
 
@@ -72,6 +74,8 @@ export interface HifiSceneState {
   looks: Record<string, string>;
   location: string | null;
   locationVariant: string | null;
+  cast: string[] | null;
+  props: string[];
 }
 
 export interface HifiSettings {
@@ -164,6 +168,7 @@ export interface HifiLookRow {
   costumes: HifiLookVariantWire[];
   assigned: string | null;
   inherited: string | null;
+  detected: boolean;
 }
 
 export interface HifiLocationRow {
@@ -180,6 +185,12 @@ export interface HifiSceneView {
   looks: HifiLookRow[];
   location: HifiLocationRow;
   progress: HifiProgress;
+  castCustom: boolean;
+  castIds: string[];
+  props: HifiLookEntryWire[];
+  suggestions: HifiLookEntryWire[];
+  addableCast: HifiCastMember[];
+  addableProps: HifiLookEntryWire[];
 }
 
 export interface HifiProgress {
@@ -240,4 +251,20 @@ export interface HifiGenerateResult {
 export interface HifiRunTarget {
   sceneId: string;
   index: number;
+}
+
+export interface SketchAssetGroups {
+  lookbook: string;
+  knowledge: string;
+}
+
+export interface SketchCastRow {
+  member: HifiCastMember;
+  pick: AssetPick | null;
+  options: PickerOption[];
+}
+
+export interface SketchAssets {
+  settingOptions: PickerOption[];
+  cast: SketchCastRow[];
 }

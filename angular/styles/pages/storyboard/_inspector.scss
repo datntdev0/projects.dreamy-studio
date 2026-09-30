@@ -11,3 +11,6 @@ app-storyboard-inspector {
 .sb-ins-prompt {
   white-space: pre-wrap;
 }
+.sb-ins-outfit {
+  grid-template-columns: 8px minmax(0, 96px) minmax(0, 1fr);
+}

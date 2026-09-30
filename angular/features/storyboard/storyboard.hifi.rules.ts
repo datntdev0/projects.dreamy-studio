@@ -1,3 +1,4 @@
+import { PickerOption } from '@components/picker';
 import { KnowledgeEntity, KnowledgeFact, KnowledgeItem } from '@services/models/novel.models';
 import { NovelKnowledge } from '@services/models/novel.models';
 import { PromptValues } from '@services/models/prompt.models';
@@ -9,7 +10,7 @@ import { HifiIssue, HifiLookEntryWire, HifiLookKind, HifiLookPick } from './stor
 import { HifiLookbookWire, HifiLookVariantWire, HifiPickSource } from './storyboard.hifi.models';
 import { HifiProgress, HifiRefRole, HifiRefSlot, HifiRender } from './storyboard.hifi.models';
 import { HifiResolution, HifiResolveInput, HifiSceneState } from './storyboard.hifi.models';
-import { HifiSettings } from './storyboard.hifi.models';
+import { HifiSettings, SketchAssetGroups } from './storyboard.hifi.models';
 import { HifiStatus, HifiSubject, StoryboardHifi } from './storyboard.hifi.models';
 import { StoryboardCharacter, StoryboardEngine, StoryboardScene } from './storyboard.models';
 
@@ -85,7 +86,8 @@ const LEAD_RANK = 1;
 const LOCATION_RANK = 2;
 const SUPPORT_RANK = 3;
 const CONTINUITY_RANK = 4;
-const EXTRA_RANK = 5;
+const PROP_RANK = 5;
+const EXTRA_RANK = 6;
 const TIME_WORDS: string[][] = [
   ['night', 'đêm'],
   ['dusk', 'sunset', 'hoàng hôn', 'chạng vạng'],
@@ -110,7 +112,11 @@ export function emptyFrameState(): HifiFrameState {
 }
 
 export function emptySceneState(): HifiSceneState {
-  return { looks: {}, location: null, locationVariant: null };
+  return { looks: {}, location: null, locationVariant: null, cast: null, props: [] };
+}
+
+export function sceneStateOf(stored: Partial<HifiSceneState> | undefined): HifiSceneState {
+  return { ...emptySceneState(), ...stored };
 }
 
 export function withLook(
@@ -251,7 +257,7 @@ export function detectCast(scene: StoryboardScene, cast: HifiCastMember[]): Hifi
 }
 
 export function frameCast(
-  state: HifiFrameState,
+  state: Pick<HifiFrameState, 'cast'>,
   detected: HifiCastMember[],
   cast: HifiCastMember[],
 ): HifiCastMember[] {
@@ -498,7 +504,13 @@ function continuitySlot(input: HifiResolveInput): RankedSlot | null {
   return { rank: CONTINUITY_RANK, slot };
 }
 
-function extraSlot(input: HifiResolveInput, entryId: string): RankedSlot | null {
+function entrySlot(
+  input: HifiResolveInput,
+  entryId: string,
+  prefix: string,
+  reason: Translatable,
+  rank: number,
+): RankedSlot | null {
   const entry = entryById(input.book, entryId);
   const variant = entry ? baseVariant(entry) : null;
   if (!entry || !variant) {
@@ -506,8 +518,32 @@ function extraSlot(input: HifiResolveInput, entryId: string): RankedSlot | null 
   }
   const role: HifiRefRole = isHifiKind(entry.kind) ? (entry.kind as HifiRefRole) : 'artifact';
   const pick: HifiLookPick = { entry, variant, source: 'frame' };
-  const reason = { key: PICK_REASONS.frame };
-  return { rank: EXTRA_RANK, slot: slotOf(`extra:${entry.id}`, role, pick, reason, null) };
+  return { rank, slot: slotOf(`${prefix}:${entry.id}`, role, pick, reason, null) };
+}
+
+function extraSlot(input: HifiResolveInput, entryId: string): RankedSlot | null {
+  return entrySlot(input, entryId, 'extra', { key: PICK_REASONS.frame }, EXTRA_RANK);
+}
+
+function propSlot(input: HifiResolveInput, entryId: string): RankedSlot | null {
+  const reason = { key: 'storyboard.hifi.reason.prop' as const, params: { no: input.sceneNo } };
+  return entrySlot(input, entryId, 'prop', reason, PROP_RANK);
+}
+
+function entryNames(entry: HifiLookEntryWire, subjects: HifiSubject[]): string[] {
+  const subject = subjects.find((item) => item.kbId === entry.kbId);
+  return [entry.name, ...(subject?.names ?? [])];
+}
+
+export function detectProps(
+  scene: StoryboardScene,
+  book: HifiLookbookWire,
+  subjects: HifiSubject[],
+): HifiLookEntryWire[] {
+  const text = sceneText(scene);
+  return lookEntries(book, 'artifact').filter(
+    (entry) => hasLookImage(entry) && firstMention(text, entryNames(entry, subjects)) >= 0,
+  );
 }
 
 function isPresent(item: RankedSlot | null): item is RankedSlot {
@@ -541,6 +577,7 @@ export function resolveHifiRefs(
     ...members.map((member, order) => castSlot(input, member, order, issues)),
     locationSlot(input, issues),
     continuitySlot(input),
+    ...input.sceneState.props.map((id) => propSlot(input, id)),
     ...input.frameState.extra.map((id) => extraSlot(input, id)),
   ]
     .filter(isPresent)
@@ -630,4 +667,63 @@ export function hifiProgress(statuses: HifiDisplayStatus[]): HifiProgress {
     blocked: statuses.filter((status) => status === 'blocked' || status === 'failed').length,
     pending: statuses.filter(isHifiRunnable).length,
   };
+}
+
+function lookbookOption(
+  entry: HifiLookEntryWire,
+  variant: HifiLookVariantWire | null,
+  group: string,
+): PickerOption {
+  return {
+    value: variant ? `lb:${entry.id}/${variant.id}` : `lb:${entry.id}`,
+    label: variant ? `${entry.name} · ${variant.name}` : entry.name,
+    group,
+    icon: 'globe',
+  };
+}
+
+function locationOptions(entry: HifiLookEntryWire, group: string): PickerOption[] {
+  const variants = entry.variants.filter((variant) => !variant.base);
+  return [
+    lookbookOption(entry, null, group),
+    ...variants.map((variant) => lookbookOption(entry, variant, group)),
+  ];
+}
+
+function knowledgeOption(subject: HifiSubject, group: string): PickerOption {
+  return { value: `kb:${subject.kbId}`, label: subject.name, group, icon: 'book' };
+}
+
+export function settingOptions(
+  book: HifiLookbookWire,
+  locations: HifiSubject[],
+  groups: SketchAssetGroups,
+): PickerOption[] {
+  const entries = lookEntries(book, 'location');
+  const linked = new Set(entries.map((entry) => entry.kbId));
+  return [
+    ...entries.flatMap((entry) => locationOptions(entry, groups.lookbook)),
+    ...locations
+      .filter((subject) => !linked.has(subject.kbId))
+      .map((subject) => knowledgeOption(subject, groups.knowledge)),
+  ];
+}
+
+export function outfitOptions(
+  book: HifiLookbookWire,
+  member: HifiCastMember,
+  groups: SketchAssetGroups,
+): PickerOption[] {
+  const entry = entryOfKb(book, member.kbId);
+  if (!entry) {
+    return [];
+  }
+  return entry.variants
+    .filter((variant) => !variant.base)
+    .map((variant) => ({
+      value: `lb:${entry.id}/${variant.id}`,
+      label: variant.name,
+      group: groups.lookbook,
+      icon: 'shirt',
+    }));
 }

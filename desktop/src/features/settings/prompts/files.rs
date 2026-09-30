@@ -1,6 +1,6 @@
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
-use crate::features::prompts::models::PromptTemplatesFile;
+use crate::features::settings::prompts::models::PromptTemplatesFile;
 use crate::models::error::AppResult;
 use std::path::Path;
 use std::path::PathBuf;

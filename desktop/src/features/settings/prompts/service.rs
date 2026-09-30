@@ -1,9 +1,9 @@
 use crate::features::project::limits::require_unique_ids;
 use crate::features::project::service::ProjectWorkspace;
-use crate::features::prompts::files::PromptFiles;
-use crate::features::prompts::models::PROMPTS_FORMAT;
-use crate::features::prompts::models::PROMPTS_VERSION;
-use crate::features::prompts::models::PromptTemplatesFile;
+use crate::features::settings::prompts::files::PromptFiles;
+use crate::features::settings::prompts::models::PROMPTS_FORMAT;
+use crate::features::settings::prompts::models::PROMPTS_VERSION;
+use crate::features::settings::prompts::models::PromptTemplatesFile;
 use crate::models::error::AppResult;
 
 #[derive(Debug, Clone)]

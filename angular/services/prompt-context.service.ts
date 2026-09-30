@@ -4,7 +4,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { BUILTIN_STYLES, BuiltinStyleDef, builtinStyleDef } from './models/prompt.models';
 import { defaultTemplate, defaultTemplateId, interpolate } from './models/prompt.models';
 import { DEFAULT_STYLE_ID, PROMPT_FILE_FORMAT, PROMPT_FILE_VERSION } from './models/prompt.models';
-import { PromptKindId, PromptStyle, PromptTemplate } from './models/prompt.models';
+import { PromptDefault, PromptKindId, PromptStyle, PromptTemplate } from './models/prompt.models';
 import { PromptTemplatesFile, PromptValues, StoredPrompt } from './models/prompt.models';
 import { StoredStyle, styleValues } from './models/prompt.models';
 import { PromptStoreService } from './prompt-store.service';
@@ -30,6 +30,10 @@ function toStored(template: PromptTemplate): StoredPrompt {
   return { id: template.id, kind: template.kind, name: template.name, body: template.body };
 }
 
+function toDefaultEntry(item: PromptDefault): [PromptKindId, string] {
+  return [item.kind, item.body];
+}
+
 function toStyle(stored: StoredStyle): PromptStyle {
   return { ...stored, builtin: false };
 }
@@ -46,6 +50,8 @@ export class PromptContextService {
   private readonly custom = signal<PromptTemplate[]>([]);
   private readonly customStyles = signal<PromptStyle[]>([]);
   private readonly active = signal<Partial<Record<PromptKindId, string>>>({});
+  private readonly defaults = signal<Partial<Record<PromptKindId, string>>>({});
+  private defaultsLoading: Promise<void> | null = null;
   private loading: Promise<void> | null = null;
   private loadedPath: string | null = null;
   private generation = 0;
@@ -56,22 +62,22 @@ export class PromptContextService {
     watchWorkspacePath(this.workspace.current, this.switchTo.bind(this));
   }
 
-  ensureLoaded(): Promise<void> {
+  async ensureLoaded(): Promise<void> {
     const path = this.workspace.current()?.path ?? null;
     this.switchTo(path);
-    if (path === null) {
-      return Promise.resolve();
+    this.defaultsLoading ??= this.loadDefaults();
+    if (path !== null) {
+      this.loading ??= this.load(this.generation);
     }
-    this.loading ??= this.load(this.generation);
-    return this.loading;
+    await Promise.all([this.defaultsLoading, this.loading]);
   }
 
   templatesOf(kind: PromptKindId): PromptTemplate[] {
-    return [defaultTemplate(kind), ...this.custom().filter((item) => item.kind === kind)];
+    return [this.defaultOf(kind), ...this.custom().filter((item) => item.kind === kind)];
   }
 
   templateById(kind: PromptKindId, id: string): PromptTemplate {
-    return this.templatesOf(kind).find((item) => item.id === id) ?? defaultTemplate(kind);
+    return this.templatesOf(kind).find((item) => item.id === id) ?? this.defaultOf(kind);
   }
 
   activeId(kind: PromptKindId): string {
@@ -171,6 +177,20 @@ export class PromptContextService {
     this.customStyles.update((items) =>
       items.map((item) => (item.id === id ? change(item) : item)),
     );
+  }
+
+  private defaultOf(kind: PromptKindId): PromptTemplate {
+    return defaultTemplate(kind, this.defaults()[kind] ?? '');
+  }
+
+  private async loadDefaults(): Promise<void> {
+    try {
+      const defaults = await this.store.defaultsGet();
+      this.defaults.set(Object.fromEntries(defaults.map(toDefaultEntry)));
+    } catch (cause) {
+      this.defaultsLoading = null;
+      throw cause;
+    }
   }
 
   private builtinStyle(def: BuiltinStyleDef): PromptStyle {

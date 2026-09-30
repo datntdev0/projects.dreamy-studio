@@ -88,7 +88,6 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::assistant::commands(),
         commands::pipeline::commands(),
         commands::project::commands(),
-        commands::prompts::commands(),
         commands::canvas::commands(),
         commands::storyboard::commands(),
         commands::preproduction_lookbook::commands(),

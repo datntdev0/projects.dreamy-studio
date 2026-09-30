@@ -225,87 +225,18 @@ export const PROMPT_KINDS: PromptKindDef[] = [
   },
 ];
 
-const CHARACTER_SHEET = `Character design sheet, horizontal 3:2, pure white background, clean layout with clear spacing.
-Left: close-up head portrait.
-Right: full-body turnaround — front view, 90-degree side view, back view — all three views
-same height and proportion, neutral standing pose, arms relaxed at sides.`;
-
-const SHEET_STYLE = 'Style: {{style}}.';
-
-const SHEET_AVOID =
-  'Avoid: watermark, text artifacts, blur, extra fingers, inconsistent details between views{{style.avoid}}.';
-
-const DEFAULT_BODIES: Record<PromptKindId, string> = {
-  'storyboard.sheet': `Create a storyboard on the 3x3 grid layout of Image 1. Keep the grid borders, panel size and order
-(left to right, top to bottom) exactly as Image 1.
-Draw every character as the simple lineart figure from Image 2: same body proportions and line style,
-no facial details, no clothing, no hair. Each character is filled with one unique flat color and keeps
-that color in every panel.
-Character colors:
-{{characters}}
-Scene description:
-{{scene.description}}
-Break the scene description into at most {{panels.max}} sequential shots, one shot per panel,
-following the story order from panel 1. Pick the shot type and camera angle that tell each beat best.
-Use only as many panels as the scene needs; leave every unused panel plain white inside its borders.
-Rough sketch quality, monochrome lineart backgrounds, clear silhouettes and staging,
-consistent character scale across panels, small panel number at the top-left corner of each drawn panel.
-Avoid: detailed rendering, realistic faces, shading, text other than panel numbers,
-swapped or mixed character colors, characters crossing panel borders.`,
-  'storyboard.hifi': `Create a high-fidelity image based on Image 1 (storyboard frame {{frame.no}}).
-Keep exactly the composition, camera angle, framing, character positions, poses and scale from Image 1.
-Replace each colored figure with the matching character from the character sheets:
-{{characters.mapping}}
-Each character must match their character sheet exactly: face, hairstyle, outfit, colors, props, proportions.
-Scene: {{scene.description}}
-Art style: follow the art style of the character sheets, applied consistently to characters and background.
-Aspect ratio: {{aspect}}. Single image, no panel borders.
-Avoid: leftover colored figures or flat-color silhouettes, lineart sketch look, panel numbers, text,
-watermark, mixing features between characters, changed outfits, extra characters, extra fingers.`,
-  'lookbook.character.base': `${CHARACTER_SHEET}
-Base look: plain white fitted short-sleeve top and plain white knee-length shorts, barefoot,
-no accessories, no hair ornaments, no patterns.
-Character: {{entry.name}}. {{entry.description}}
-Keep face, hairstyle, colors and proportions identical across all views.
-${SHEET_STYLE}
-${SHEET_AVOID}`,
-  'lookbook.character.outfit': `Use the attached base look image (Image 1) as the reference: keep the same face, hairstyle,
-body proportions and sheet layout, then dress the character in the outfit below.
-${CHARACTER_SHEET}
-Character: {{entry.name}}. {{entry.description}}
-Outfit: {{variant.name}}.
-Keep outfit, colors, proportions and details identical across all views.
-${SHEET_STYLE}
-${SHEET_AVOID}`,
-  'lookbook.location.base': `Clean black ink lineart sketch on plain white paper, no color, no shading, no fills.
-Architectural concept sketch with clear construction lines and perspective, wide establishing shot.
-Place: {{entry.name}}. {{entry.description}}
-Avoid: people, text, watermark, color, shading.`,
-  'lookbook.location.variant': `Use the attached lineart sketch (Image 1) as the reference: keep exactly the same layout,
-structures, perspective and composition, then paint it as finished environment concept art.
-Place: {{entry.name}}. {{entry.description}}
-Variant: {{variant.name}} — apply its colors, lighting, weather and time of day.
-Style: {{style}}. Environment concept art, wide establishing shot.
-Avoid: people, text, watermark, changed layout{{style.avoid}}.`,
-  'lookbook.artifact': `Prop design sheet, clean light gray background, front, back and 3/4 views plus a detail close-up.
-Object: {{entry.name}}. {{entry.description}}
-Variant: {{variant.name}}.
-Style: {{style}}.
-Avoid: readable text, watermark, hands, people{{style.avoid}}.`,
-};
-
 export const DEFAULT_TEMPLATE_PREFIX = 'default:';
 
 export function defaultTemplateId(kind: PromptKindId): string {
   return `${DEFAULT_TEMPLATE_PREFIX}${kind}`;
 }
 
-export function defaultTemplate(kind: PromptKindId): PromptTemplate {
+export function defaultTemplate(kind: PromptKindId, body: string): PromptTemplate {
   return {
     id: defaultTemplateId(kind),
     kind,
     name: 'Default',
-    body: DEFAULT_BODIES[kind],
+    body,
     builtin: true,
   };
 }
@@ -348,6 +279,11 @@ export interface StoredStyle {
   name: string;
   text: string;
   avoid: string;
+}
+
+export interface PromptDefault {
+  kind: PromptKindId;
+  body: string;
 }
 
 export interface PromptTemplatesFile {

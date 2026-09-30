@@ -8,7 +8,6 @@ pub mod pipeline;
 pub mod preproduction;
 pub mod production;
 pub mod project;
-pub mod prompts;
 pub mod settings;
 pub mod storyboard;
 pub mod workspace;

@@ -1,4 +1,6 @@
+use crate::commands::project::run_blocking;
 use crate::commands::workspace::MAIN_WINDOW_LABEL;
+use crate::features::project::service::ProjectService;
 use crate::features::settings::agent::AgentView;
 use crate::features::settings::agent::FeatureSettings;
 use crate::features::settings::install::CliInstaller;
@@ -9,10 +11,15 @@ use crate::features::settings::models::LayoutSettings;
 use crate::features::settings::models::SettingsView;
 use crate::features::settings::models::Theme;
 use crate::features::settings::probe::CliProbe;
+use crate::features::settings::prompts::defaults::default_prompts;
+use crate::features::settings::prompts::models::PromptDefault;
+use crate::features::settings::prompts::models::PromptTemplatesFile;
+use crate::features::settings::prompts::service::PromptWorkspace;
 use crate::features::settings::service::SettingsService;
 use crate::features::settings::usage::AgentUsage;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::window_state;
+use crate::models::error::AppResult;
 use serde::Deserialize;
 use std::path::PathBuf;
 use tauri::AppHandle;
@@ -175,6 +182,31 @@ pub async fn settings_folder_open<R: Runtime>(
     })
 }
 
+fn prompts(service: &ProjectService, session: &WorkspaceSession) -> AppResult<PromptWorkspace> {
+    Ok(PromptWorkspace::new(service.open(session)?))
+}
+
+#[tauri::command]
+pub fn prompt_defaults_get() -> Vec<PromptDefault> {
+    default_prompts()
+}
+
+#[tauri::command]
+pub async fn prompt_templates_get<R: Runtime>(app: AppHandle<R>) -> AppResult<PromptTemplatesFile> {
+    run_blocking(app, |service, session| prompts(service, session)?.get()).await
+}
+
+#[tauri::command]
+pub async fn prompt_templates_save<R: Runtime>(
+    app: AppHandle<R>,
+    file: PromptTemplatesFile,
+) -> AppResult<()> {
+    run_blocking(app, move |service, session| {
+        prompts(service, session)?.save(file)
+    })
+    .await
+}
+
 command_set!(
     settings_get,
     settings_general_save,
@@ -189,4 +221,7 @@ command_set!(
     agent_usage,
     agent_logout,
     window_background_set,
+    prompt_defaults_get,
+    prompt_templates_get,
+    prompt_templates_save,
 );

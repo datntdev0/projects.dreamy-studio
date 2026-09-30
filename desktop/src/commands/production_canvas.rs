@@ -1,6 +1,6 @@
 use crate::commands::project::run_blocking;
-use crate::features::canvas::models::CanvasGraph;
-use crate::features::canvas::service::CanvasWorkspace;
+use crate::features::production::canvas::models::CanvasGraph;
+use crate::features::production::canvas::service::CanvasWorkspace;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppResult;

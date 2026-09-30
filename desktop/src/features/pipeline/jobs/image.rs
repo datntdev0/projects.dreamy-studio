@@ -3,7 +3,7 @@ use crate::features::browser::image::FlowImageResult;
 use crate::features::browser::models::BrowserError;
 use crate::features::browser::models::BrowserErrorCode;
 use crate::features::browser::service::BrowserSessionService;
-use crate::features::canvas::files::CanvasFiles;
+use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::library::models::LibraryError;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::codex_image::CodexImageRequest;

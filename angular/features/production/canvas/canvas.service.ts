@@ -380,16 +380,8 @@ export class CanvasService {
   }
 
   async save(projectId: number, view: CanvasView | null): Promise<void> {
-    const graph = this.stateOf(projectId)?.graph;
-    if (!graph) {
-      return;
-    }
-    try {
-      await this.ipc.invoke<void>('canvas_save', { projectId, graph: toDocument(graph, view) });
-      this.commit(projectId, (state) => ({ ...state, view, unsaved: state.graph !== graph }));
+    if (await this.persist(projectId, view)) {
       this.notify('canvas.toast.saved', {}, 'success');
-    } catch (cause) {
-      this.notify('canvas.toast.saveFailed', { reason: toProjectError(cause).detail }, 'danger');
     }
   }
 
@@ -652,6 +644,23 @@ export class CanvasService {
       this.commit(projectId, (state) => withResult(state, nodeId, result, at));
     } catch (cause) {
       this.notify('canvas.toast.resultFailed', { reason: toProjectError(cause).detail }, 'danger');
+      return;
+    }
+    await this.persist(projectId, this.stateOf(projectId)?.view ?? null);
+  }
+
+  private async persist(projectId: number, view: CanvasView | null): Promise<boolean> {
+    const graph = this.stateOf(projectId)?.graph;
+    if (!graph) {
+      return false;
+    }
+    try {
+      await this.ipc.invoke<void>('canvas_save', { projectId, graph: toDocument(graph, view) });
+      this.commit(projectId, (state) => ({ ...state, view, unsaved: state.graph !== graph }));
+      return true;
+    } catch (cause) {
+      this.notify('canvas.toast.saveFailed', { reason: toProjectError(cause).detail }, 'danger');
+      return false;
     }
   }
 

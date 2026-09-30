@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, HostListener, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { CanvasPreviewDialog } from '@features/canvas/components/preview.dialog';
 import { LibraryCollectionDialog } from '@features/library/_dialogs/collection.dialog';
 import { LibraryImagePreviewDialog } from '@features/library/_dialogs/image-preview.dialog';
 import { LibraryPromptPreviewDialog } from '@features/library/_dialogs/prompt-preview.dialog';
@@ -15,6 +14,7 @@ import { LookbookPreviewDialog } from '@features/preproduction/lookbook/_dialogs
 import { ScriptingDefaultDialog } from '@features/preproduction/scripting/_dialogs/default.dialog';
 import { ScriptingResetDialog } from '@features/preproduction/scripting/_dialogs/reset.dialog';
 import { AudiobookGenerateDialog } from '@features/production/audiobook/_dialogs/generate.dialog';
+import { CanvasPreviewDialog } from '@features/production/canvas/components/preview.dialog';
 import { ProjectCreateDialog } from '@features/project/_dialogs/create.dialog';
 import { SettingsDialog } from '@features/settings/_dialogs/settings.dialog';
 import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';

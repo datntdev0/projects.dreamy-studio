@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { CanvasService } from '@features/canvas/canvas.service';
 import { LookbookService } from '@features/preproduction/lookbook/lookbook.service';
+import { CanvasService } from '@features/production/canvas/canvas.service';
 import { StoryboardService } from '@features/storyboard/storyboard.service';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';

@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { CanvasOutputs } from '@features/canvas/components/outputs.component';
 import { NovelOmniscient } from '@features/novel/knowledgebase/omniscient.component';
 import { PipelineListPanel } from '@features/pipeline/list/container.panel';
 import { PipelineLogPanel } from '@features/pipeline/log/container.panel';
+import { CanvasOutputs } from '@features/production/canvas/components/outputs.component';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 

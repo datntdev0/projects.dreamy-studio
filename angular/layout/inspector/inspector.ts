@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { AssistantChatInspectorPanel } from '@features/assistant/chat/inspector.panel';
-import { CanvasInspector } from '@features/canvas/components/inspector.component';
 import { LibraryImagesInspectorPanel } from '@features/library/images/inspector.panel';
 import { LibraryCollectionService } from '@features/library/library.collection.service';
 import { LibraryImageService } from '@features/library/library.images.service';
@@ -28,6 +27,7 @@ import { LookbookBoardInspectorPanel } from '@features/preproduction/lookbook/bo
 import { ScriptingEditorInspectorPanel } from '@features/preproduction/scripting/editor/inspector.panel';
 import { AudiobookProductionInspectorPanel } from '@features/production/audiobook/production/inspector.panel';
 import { AudiobookVoicesInspectorPanel } from '@features/production/audiobook/voices/inspector.panel';
+import { CanvasInspector } from '@features/production/canvas/components/inspector.component';
 import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { NovelContextService } from '@services/novel-context.service';

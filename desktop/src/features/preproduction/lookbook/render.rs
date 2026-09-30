@@ -1,5 +1,5 @@
 use crate::features::browser::service::BrowserSessionService;
-use crate::features::canvas::files::CanvasFiles;
+use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::jobs::image::WideImage;
 use crate::features::pipeline::jobs::image::WideImageEngines;

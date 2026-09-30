@@ -1,9 +1,9 @@
-import { ENGINE_KEY, FLOW_ENGINE, GPT_ENGINE, LOCAL_ENGINE } from '@features/canvas/canvas.defs';
-import { CanvasGraph, CanvasGroup, CanvasLink, CanvasNode } from '@features/canvas/canvas.models';
-import { CanvasNodeOutput, CanvasResult, CanvasValue } from '@features/canvas/canvas.models';
-import { resultOfOutput } from '@features/canvas/canvas.output';
-import { nodeDef, usesFlow, usesRemote } from '@features/canvas/canvas.rules';
-import { CANVAS_KIND } from '@features/canvas/canvas.run';
+import { ENGINE_KEY, FLOW_ENGINE, GPT_ENGINE, LOCAL_ENGINE } from '@features/production/canvas/canvas.defs';
+import { CanvasGraph, CanvasGroup, CanvasLink, CanvasNode } from '@features/production/canvas/canvas.models';
+import { CanvasNodeOutput, CanvasResult, CanvasValue } from '@features/production/canvas/canvas.models';
+import { resultOfOutput } from '@features/production/canvas/canvas.output';
+import { nodeDef, usesFlow, usesRemote } from '@features/production/canvas/canvas.rules';
+import { CANVAS_KIND } from '@features/production/canvas/canvas.run';
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 
 export type CanvasVariant = 'default' | 'missing-input';

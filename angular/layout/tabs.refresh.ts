@@ -1,6 +1,5 @@
 import { EnvironmentProviders, inject, Injectable, provideAppInitializer } from '@angular/core';
 import { Signal } from '@angular/core';
-import { CanvasService } from '@features/canvas/canvas.service';
 import { LibraryImageService } from '@features/library/library.images.service';
 import { LibraryPromptService } from '@features/library/library.prompts.service';
 import { LibraryService } from '@features/library/library.service';
@@ -8,6 +7,7 @@ import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
+import { CanvasService } from '@features/production/canvas/canvas.service';
 import { NovelContextService } from '@services/novel-context.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';

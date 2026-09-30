@@ -116,9 +116,6 @@ function deleteBlockOf(member: CastMember, uses: number): SpeakerDeleteBlock | n
   if (member.kind === 'narrator') {
     return 'narrator';
   }
-  if (member.kind === 'kb') {
-    return 'kb';
-  }
   return uses > 0 ? 'inUse' : null;
 }
 

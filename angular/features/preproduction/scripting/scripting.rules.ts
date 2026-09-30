@@ -187,22 +187,6 @@ export function replaceUnit(script: Script, unit: ScriptUnit): Script {
   return { ...script, units: script.units.map((item) => (item.id === unit.id ? unit : item)) };
 }
 
-export function nextChapterRange(
-  current: ChapterRange | null,
-  index: 0 | 1,
-  raw: number,
-  max: number,
-): ChapterRange {
-  const base: ChapterRange = current ?? [1, 1];
-  const value = Math.max(1, Math.min(max, Math.trunc(raw) || base[index]));
-  const next: ChapterRange = [base[0], base[1]];
-  next[index] = value;
-  if (next[0] > next[1]) {
-    next[index === 0 ? 1 : 0] = value;
-  }
-  return next;
-}
-
 export function nextUnitChapters(script: Script, novelChapters: number): ChapterRange | null {
   const last = script.units[script.units.length - 1];
   if (!last?.chs) {

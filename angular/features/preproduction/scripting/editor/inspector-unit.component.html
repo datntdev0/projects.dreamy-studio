@@ -12,36 +12,5 @@
         (change)="setTitle($event)"
       />
     </div>
-    @if (ctx().config.ranges) {
-      <div class="field" data-testid="sc-chs">
-        <label for="sc-ins-from">{{ 'common.chapters' | t }}</label>
-        <div class="sc-ins-range grid items-center gap-sm">
-          <input
-            id="sc-ins-from"
-            class="input"
-            type="number"
-            min="1"
-            [attr.max]="ctx().chapterMax"
-            [value]="unit.chs ? unit.chs[0] : ''"
-            [disabled]="!ctx().kb.novel"
-            [attr.aria-label]="'common.fromChapter' | t"
-            data-testid="sc-chs-from"
-            (change)="setChapter($event, 0)"
-          />
-          <span class="text-muted">–</span>
-          <input
-            class="input"
-            type="number"
-            min="1"
-            [attr.max]="ctx().chapterMax"
-            [value]="unit.chs ? unit.chs[1] : ''"
-            [disabled]="!ctx().kb.novel"
-            [attr.aria-label]="'common.toChapter' | t"
-            data-testid="sc-chs-to"
-            (change)="setChapter($event, 1)"
-          />
-        </div>
-      </div>
-    }
   </section>
 }

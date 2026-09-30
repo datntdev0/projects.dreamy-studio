@@ -1,7 +1,26 @@
 <section class="ins-sec p-md border-b" data-testid="sc-ins-cast">
-  <span class="eyebrow">
-    {{ 'scripting.inspector.cast' | t: { n: ctx().cast.length } }}
-  </span>
+  <div class="flex items-center gap-sm">
+    <span class="eyebrow">
+      {{ 'scripting.inspector.cast' | t: { n: ctx().cast.length } }}
+    </span>
+    <span class="spacer"></span>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="!ctx().kb.available"
+      [attr.title]="
+        (ctx().kb.available
+          ? 'scripting.inspector.cast.importTitle'
+          : 'scripting.inspector.cast.importUnavailable'
+        ) | t
+      "
+      data-testid="sc-cast-import-btn"
+      (click)="importKb()"
+    >
+      <ds-icon name="download" [size]="14" />
+      {{ 'scripting.inspector.cast.import' | t }}
+    </button>
+  </div>
   <div class="grid gap-xs" data-testid="scripting-inspector-cast-list">
     @for (row of rows(); track row.member.id) {
       <div
@@ -12,7 +31,7 @@
         <input
           class="input h-24"
           [value]="labels.speakerName(row.member)"
-          [disabled]="!row.manual"
+          [disabled]="!row.editable"
           [attr.aria-label]="'common.name' | t"
           [attr.data-testid]="'sc-cast-name-' + row.member.id"
           (change)="rename(row, $event)"
@@ -72,11 +91,6 @@
     </button>
   </div>
   <span class="field-hint" data-testid="scripting-inspector-cast-hint">
-    {{
-      (ctx().kb.available
-        ? 'scripting.inspector.cast.hintKb'
-        : 'scripting.inspector.cast.hintManual'
-      ) | t
-    }}
+    {{ 'scripting.inspector.cast.hint' | t }}
   </span>
 </section>

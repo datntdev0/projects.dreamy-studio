@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 
 import { NovelKnowledge, ParagraphRow } from './models/novel.models';
 import { ProjectError, ProjectSummary, toProjectError } from './models/project.models';
-import { activeUnit, addExtraMember, castFor, chaptersOf } from './models/scripting.models';
+import { activeUnit, addCastMember, castFor, chaptersOf } from './models/scripting.models';
 import {
   CastAddResult,
   CastMember,
@@ -11,8 +11,9 @@ import {
 } from './models/scripting.models';
 import { emptyView, findBlock, findUnit, initialScript } from './models/scripting.models';
 import { kbSnapshotOf } from './models/scripting.models';
-import { knowledgeLangOf, normalizedScript, removeExtraMember } from './models/scripting.models';
-import { renameExtraMember, storedScript, targetOf } from './models/scripting.models';
+import { importKbCast, knowledgeLangOf, normalizedScript } from './models/scripting.models';
+import { removeCastMember, renameCastMember } from './models/scripting.models';
+import { storedScript, targetOf } from './models/scripting.models';
 import { KbSnapshot, Script, ScriptChange, ScriptView, ViewFocus } from './models/scripting.models';
 import { usesTranslation, wireScript, wireUnit, withChapterUnits } from './models/scripting.models';
 import { NovelContextService } from './novel-context.service';
@@ -250,9 +251,19 @@ export class ScriptingContextService {
       return 'empty';
     }
     const cast = this.castOf(projectId);
-    const added = addExtraMember(script, cast, name, newCastId(cast));
+    const added = addCastMember(script, this.kbOf(projectId), name, newCastId(cast));
     this.commit(projectId, { script: added.script, view: {} }, CAST_PERSIST);
     return added.result;
+  }
+
+  importKbCast(projectId: number): number {
+    const script = this.scriptOf(projectId);
+    if (!script) {
+      return 0;
+    }
+    const imported = importKbCast(script, this.kbOf(projectId));
+    this.commit(projectId, { script: imported.script, view: {} }, CAST_PERSIST);
+    return imported.added;
   }
 
   renameCastMember(projectId: number, id: string, name: string): void {
@@ -260,7 +271,7 @@ export class ScriptingContextService {
     if (script) {
       this.commit(
         projectId,
-        { script: renameExtraMember(script, id, name), view: {} },
+        { script: renameCastMember(script, this.kbOf(projectId), id, name), view: {} },
         CAST_PERSIST,
       );
     }
@@ -271,7 +282,7 @@ export class ScriptingContextService {
     if (!script) {
       return false;
     }
-    const next = removeExtraMember(script, id);
+    const next = removeCastMember(script, this.kbOf(projectId), id);
     this.commit(projectId, { script: next, view: {} }, CAST_PERSIST);
     return next !== script;
   }
@@ -361,7 +372,7 @@ export class ScriptingContextService {
     if (persist.kind === 'script') {
       await this.store.scriptingSave(projectId, wireScript(script));
     } else if (persist.kind === 'cast') {
-      await this.store.scriptingCastSave(projectId, script.extraCast);
+      await this.store.scriptingCastSave(projectId, script.cast ?? []);
     } else {
       await this.writeUnit(projectId, script, persist.unitId);
     }

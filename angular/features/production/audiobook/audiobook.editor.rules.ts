@@ -16,7 +16,6 @@ const GROUP_KEYS: Record<VoiceEngineKind, LanguageKey> = {
 
 const DELETE_KEYS: Record<SpeakerDeleteBlock, LanguageKey> = {
   narrator: 'audiobook.voices.delete.narrator',
-  kb: 'audiobook.voices.delete.kb',
   inUse: 'common.inUse',
 };
 

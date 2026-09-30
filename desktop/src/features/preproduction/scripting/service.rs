@@ -42,11 +42,11 @@ impl ScriptingWorkspace {
             .with_project(project_id, |_, dir| write_unit(dir, unit, seq))
     }
 
-    pub fn cast_save(&self, project_id: i64, extra_cast: Vec<CastMember>) -> AppResult<()> {
+    pub fn cast_save(&self, project_id: i64, cast: Vec<CastMember>) -> AppResult<()> {
         self.projects.with_project(project_id, |_, dir| {
             let files = ScriptFiles::new(dir);
             let mut stored = require_script(&files)?;
-            stored.extra_cast = extra_cast;
+            stored.cast = Some(cast);
             files.write_script(&stored)
         })
     }
@@ -86,6 +86,7 @@ fn read_script(files: &ScriptFiles) -> AppResult<Option<Script>> {
         cfg: stored.cfg,
         choose: stored.choose,
         extra_cast: stored.extra_cast,
+        cast: stored.cast,
         units,
         seq: stored.seq,
         useq: stored.useq,
@@ -110,6 +111,7 @@ fn write_script(dir: &Path, script: Script) -> AppResult<()> {
         cfg: script.cfg,
         choose: script.choose,
         extra_cast: script.extra_cast,
+        cast: script.cast,
         units: heads,
         seq: script.seq,
         useq: script.useq,

@@ -1,53 +1,33 @@
 import { CastMember, castUsage, Script } from '@services/models/scripting.models';
-import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export interface CastRow {
   member: CastMember;
   used: number;
-  manual: boolean;
+  editable: boolean;
   removable: boolean;
   deleteKey: LanguageKey;
 }
 
 function deleteKeyOf(member: CastMember, used: number): LanguageKey {
-  if (member.kind === 'kb') {
-    return 'scripting.inspector.cast.deleteKb';
-  }
   if (member.kind === 'narrator') {
     return 'scripting.inspector.cast.deleteNarrator';
   }
   return used > 0 ? 'common.inUse' : 'common.delete';
 }
 
+function castRowOf(script: Script, member: CastMember): CastRow {
+  const used = castUsage(script, member.id);
+  const editable = member.kind !== 'narrator';
+  return {
+    member,
+    used,
+    editable,
+    removable: editable && used === 0,
+    deleteKey: deleteKeyOf(member, used),
+  };
+}
+
 export function castRowsOf(cast: CastMember[], script: Script): CastRow[] {
-  return cast.map((member) => {
-    const used = castUsage(script, member.id);
-    const manual = member.kind === 'extra';
-    return {
-      member,
-      used,
-      manual,
-      removable: manual && used === 0,
-      deleteKey: deleteKeyOf(member, used),
-    };
-  });
-}
-
-export interface SceneRow {
-  unit: ScriptUnit;
-  block: ScriptBlock;
-  no: number;
-}
-
-export function sceneRowsOf(script: Script): SceneRow[] {
-  const rows: SceneRow[] = [];
-  for (const unit of script.units) {
-    for (const block of unit.blocks ?? []) {
-      if (block.type === 'scene') {
-        rows.push({ unit, block, no: rows.length + 1 });
-      }
-    }
-  }
-  return rows;
+  return cast.map(castRowOf.bind(null, script));
 }

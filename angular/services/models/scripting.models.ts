@@ -83,6 +83,7 @@ export interface Script {
   cfg: ScriptConfig;
   choose: boolean;
   extraCast: CastMember[];
+  cast: CastMember[] | null;
   units: ScriptUnit[];
   seq: number;
   useq: number;
@@ -204,6 +205,7 @@ export function newScript(preset: ScriptPreset, overrides: Partial<Script> = {})
     cfg: configOf(preset),
     choose: false,
     extraCast: [],
+    cast: [],
     units: [],
     seq: 0,
     useq: 0,
@@ -389,7 +391,12 @@ function normalizedUnit(unit: ScriptUnit): ScriptUnit {
 }
 
 export function normalizedScript(script: Script): Script {
-  return { ...script, units: script.units.map(normalizedUnit) };
+  return {
+    ...script,
+    extraCast: script.extraCast ?? [],
+    cast: script.cast ?? null,
+    units: script.units.map(normalizedUnit),
+  };
 }
 
 export function wireUnit(unit: ScriptUnit): WireUnit {
@@ -454,8 +461,50 @@ export function kbCharactersOf(kb: KbSnapshot | null): KbCharacter[] {
   return kb?.characters ?? [];
 }
 
+export function ownedCast(script: Script, kb: KbSnapshot | null): CastMember[] {
+  if (script.cast !== null) {
+    return script.cast;
+  }
+  return castOf(script.cfg.preset, kbCharactersOf(kb), script.extraCast).filter(
+    (member) => member.kind !== 'narrator',
+  );
+}
+
 export function castFor(script: Script, kb: KbSnapshot | null): CastMember[] {
-  return castOf(script.cfg.preset, kbCharactersOf(kb), script.extraCast);
+  const narrator = hasNarrator(script.cfg.preset) ? [narratorMember()] : [];
+  return [...narrator, ...ownedCast(script, kb)];
+}
+
+function sameName(first: string, second: string): boolean {
+  return first.trim().toLowerCase() === second.trim().toLowerCase();
+}
+
+function nextColor(cast: CastMember[]): number {
+  return cast.reduce((max, member) => Math.max(max, member.c), -1) + 1;
+}
+
+function withCast(script: Script, cast: CastMember[]): Script {
+  return { ...script, cast };
+}
+
+export interface CastImportResult {
+  script: Script;
+  added: number;
+}
+
+export function importKbCast(script: Script, kb: KbSnapshot | null): CastImportResult {
+  const cast = [...ownedCast(script, kb)];
+  let added = 0;
+  for (const character of kbCharactersOf(kb)) {
+    const taken = cast.some(
+      (member) => member.id === character.id || sameName(member.name, character.name),
+    );
+    if (!taken && character.name.trim()) {
+      cast.push({ id: character.id, name: character.name.trim(), kind: 'kb', c: nextColor(cast) });
+      added += 1;
+    }
+  }
+  return { script: withCast(script, cast), added };
 }
 
 function refOf(evidence: KnowledgeEvidence): string {
@@ -515,9 +564,9 @@ export function kbSnapshotOf(knowledge: NovelKnowledge): KbSnapshot {
   };
 }
 
-export function addExtraMember(
+export function addCastMember(
   script: Script,
-  cast: CastMember[],
+  kb: KbSnapshot | null,
   name: string,
   id: string,
 ): { script: Script; result: CastAddResult } {
@@ -525,22 +574,30 @@ export function addExtraMember(
   if (!clean) {
     return { script, result: 'empty' };
   }
-  if (cast.some((member) => member.name.toLowerCase() === clean.toLowerCase())) {
+  const cast = ownedCast(script, kb);
+  if (cast.some((member) => sameName(member.name, clean))) {
     return { script, result: 'duplicate' };
   }
-  const member: CastMember = { id, name: clean, kind: 'extra', c: cast.length };
-  return { script: { ...script, extraCast: [...script.extraCast, member] }, result: 'added' };
+  const member: CastMember = { id, name: clean, kind: 'extra', c: nextColor(cast) };
+  return { script: withCast(script, [...cast, member]), result: 'added' };
 }
 
-export function renameExtraMember(script: Script, id: string, name: string): Script {
+export function renameCastMember(
+  script: Script,
+  kb: KbSnapshot | null,
+  id: string,
+  name: string,
+): Script {
   const clean = name.trim();
-  if (!clean || !script.extraCast.some((member) => member.id === id)) {
+  const cast = ownedCast(script, kb);
+  const clash = cast.some((member) => member.id !== id && sameName(member.name, clean));
+  if (!clean || clash || !cast.some((member) => member.id === id)) {
     return script;
   }
-  const extraCast = script.extraCast.map((member) =>
-    member.id === id ? { ...member, name: clean } : member,
+  return withCast(
+    script,
+    cast.map((member) => (member.id === id ? { ...member, name: clean } : member)),
   );
-  return { ...script, extraCast };
 }
 
 export function castUsage(script: Script, id: string): number {
@@ -551,9 +608,13 @@ export function castUsage(script: Script, id: string): number {
   return used;
 }
 
-export function removeExtraMember(script: Script, id: string): Script {
-  if (!script.extraCast.some((member) => member.id === id) || castUsage(script, id) > 0) {
+export function removeCastMember(script: Script, kb: KbSnapshot | null, id: string): Script {
+  const cast = ownedCast(script, kb);
+  if (!cast.some((member) => member.id === id) || castUsage(script, id) > 0) {
     return script;
   }
-  return { ...script, extraCast: script.extraCast.filter((member) => member.id !== id) };
+  return withCast(
+    script,
+    cast.filter((member) => member.id !== id),
+  );
 }

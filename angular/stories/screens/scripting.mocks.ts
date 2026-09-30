@@ -75,8 +75,8 @@ function saveUnit(state: ScriptingState, args: Record<string, unknown>): void {
 
 function saveCast(state: ScriptingState, args: Record<string, unknown>): void {
   const script = scriptOf(state, args);
-  const extraCast = clone(args['extraCast'] as CastMember[]);
-  store(state, numberArg(args, 'projectId'), { ...script, extraCast });
+  const cast = clone(args['cast'] as CastMember[]);
+  store(state, numberArg(args, 'projectId'), { ...script, cast });
 }
 
 function modulesOf(state: ScriptingState, args: Record<string, unknown>): ProjectModuleState[] {

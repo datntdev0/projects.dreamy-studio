@@ -1,4 +1,19 @@
 const TEXT_SELECTOR = '.sc-t[data-id]';
+const PAGE_WRAP_SELECTOR = '.sc-pagewrap';
+const PAGE_SELECTOR = '.sc-page';
+
+export function guardPageMargin(event: MouseEvent): void {
+  const target = event.target instanceof Element ? event.target : null;
+  const onMargin = target === event.currentTarget || !!target?.closest(PAGE_WRAP_SELECTOR);
+  if (!target || !onMargin || target.closest(PAGE_SELECTOR)) {
+    return;
+  }
+  event.preventDefault();
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest(PAGE_SELECTOR)) {
+    active.blur();
+  }
+}
 
 export function placeCaret(element: HTMLElement): void {
   element.focus();

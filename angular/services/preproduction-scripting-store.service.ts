@@ -15,8 +15,8 @@ export class ScriptingStoreService {
     return this.ipc.invoke<void>('preproduction_scripting_save', { projectId, script });
   }
 
-  scriptingCastSave(projectId: number, extraCast: CastMember[]): Promise<void> {
-    return this.ipc.invoke<void>('preproduction_scripting_cast_save', { projectId, extraCast });
+  scriptingCastSave(projectId: number, cast: CastMember[]): Promise<void> {
+    return this.ipc.invoke<void>('preproduction_scripting_cast_save', { projectId, cast });
   }
 
   scriptingUnitSave(projectId: number, unit: WireUnit, seq: number): Promise<void> {

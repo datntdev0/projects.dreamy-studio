@@ -294,16 +294,6 @@ export function setUnitTitle(script: Script, unitId: string, title: string, stam
   return unit ? replaceUnit(script, { ...unit, title: title.trim(), updated: stamp }) : script;
 }
 
-export function setUnitChapters(
-  script: Script,
-  unitId: string,
-  chs: ChapterRange,
-  stamp: string,
-): Script {
-  const unit = findUnit(script, unitId);
-  return unit ? replaceUnit(script, { ...unit, chs, updated: stamp }) : script;
-}
-
 export function addUnitWith(script: Script, chs: ChapterRange | null): Script {
   return appendUnit(script, { chs });
 }

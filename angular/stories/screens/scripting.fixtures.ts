@@ -11,6 +11,7 @@ import { ProjectSummary } from '@services/models/project.models';
 import { CastMember, Script, ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 import { NARRATOR_EXT, NARRATOR_ID, THOUGHT_EXT } from '@services/models/scripting.models';
 import { appendUnit, castFor, chaptersOf, kbSnapshotOf } from '@services/models/scripting.models';
+import { importKbCast } from '@services/models/scripting.models';
 import { hasFreeUnits, makeUnit, newScript } from '@services/models/scripting.models';
 import { presetOfTemplate } from '@services/models/scripting.models';
 
@@ -189,7 +190,7 @@ function audioBlocks(
 }
 
 function seedAudio(project: ProjectSummary, split: boolean, chapters: number): Script {
-  const base = newScript('audiobook');
+  const base = newScript('audiobook', { cast: null });
   const cast = castFor(base, MOCK_KB);
   const ids: BlockIds = { seq: 0 };
   let script = base;
@@ -291,6 +292,12 @@ function filmScene(
   ];
 }
 
+function filmBase(): Script {
+  const imported = importKbCast(newScript('film'), MOCK_KB).script;
+  const cast = (imported.cast ?? []).filter((member) => member.id !== TEA_WOMAN.id);
+  return { ...imported, cast };
+}
+
 function seedFilm(): Script {
   const ids: BlockIds = { seq: 0 };
   const [wren, maro, severin, tea] = ['E1', 'E3', 'E5', TEA_WOMAN.id];
@@ -373,7 +380,7 @@ function seedFilm(): Script {
       [],
     ),
   ];
-  const base = newScript('film');
+  const base = filmBase();
   const first = makeUnit(base, { no: 1, chs: [1, 2], title: LANTERN_VI_TITLES[0], blocks });
   const withFirst: Script = { ...base, units: [first], useq: 1, seq: ids.seq };
   return appendUnit(withFirst, { no: 2, chs: [3, 3], title: LANTERN_VI_TITLES[2] });
@@ -425,7 +432,7 @@ function seedStorybook(): Script {
     ),
   ];
   const base = newScript('storybook', {
-    extraCast: [
+    cast: [
       { id: cloud, name: 'Mây Bông', kind: 'extra', c: 1 },
       { id: sparrow, name: 'Chim Sẻ Nâu', kind: 'extra', c: 2 },
     ],

@@ -8,7 +8,7 @@ import { LanguageKey } from '@shared/language/language.models';
 
 import { ProjectLabels } from '../project.labels';
 import { ProjectModule } from '../project.models';
-import { moduleBadgeClass, moduleStateKey, projectModule } from '../project.rules';
+import { moduleBadgeClass, moduleStateKey, projectModule, templateKey } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 @Component({
@@ -26,6 +26,7 @@ export class ProjectModuleFrame {
   readonly projectId = input.required<number>();
   readonly moduleId = input.required<ProjectModuleId>();
   readonly project = computed(this.findProject.bind(this));
+  readonly templateKey = templateKey;
   readonly module = computed(this.findModule.bind(this));
   readonly state = computed(this.findState.bind(this));
   readonly stateKey = computed(this.buildStateKey.bind(this));

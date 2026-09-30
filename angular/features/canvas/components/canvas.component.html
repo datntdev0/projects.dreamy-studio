@@ -15,6 +15,11 @@
         <span class="nv-ttl" data-testid="cv-title">
           <ds-icon name="nodes" />
           <span class="text-ink">{{ moduleLabel | t }}</span>
+          @if (project(); as p) {
+            <span class="badge badge-primary" data-testid="cv-template-badge">
+              {{ templateKey(p.template) | t }}
+            </span>
+          }
         </span>
       </div>
       <span class="spacer"></span>

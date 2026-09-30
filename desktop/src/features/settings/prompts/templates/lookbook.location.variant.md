@@ -1,6 +1,14 @@
-Use the attached lineart sketch (Image 1) as the reference: keep exactly the same layout,
-structures, perspective and composition, then paint it as finished environment concept art.
-Place: {{entry.name}}. {{entry.description}}
-Variant: {{variant.name}} — apply its colors, lighting, weather and time of day.
-Style: {{style}}. Environment concept art, wide establishing shot.
-Avoid: people, text, watermark, changed layout{{style.avoid}}.
+Use the attached lineart view sheet (Image 1) as the reference: keep exactly the same six-panel sheet layout,
+and in every panel the same structures, camera position, perspective and composition.
+Paint it as finished environment concept art; panel 1 stays a clean colored top-down plan with its camera arrows.
+
+Place: {{entry.name}}.
+Space layout (ground truth, identical in every panel): {{entry.description}}
+Variant: {{variant.name}} — apply its colors, lighting, weather and time of day consistently to all six panels.
+Light direction: choose one compass direction for the key light (sun or moon) and keep it in every panel,
+with shadows falling the same way on the plan and in every view.
+A sun or moon disc may appear only in panels whose camera faces that direction; other panels show only its light.
+The same object keeps the same materials and colors in every panel.
+Style: {{style}}. Environment concept art.
+Avoid: people, text other than panel numbers and "N", watermark, changed layout,
+objects that move, appear or disappear between panels, a second sun or moon{{style.avoid}}.

@@ -1,6 +1,6 @@
 @if (view(); as v) {
 <ds-dialog
-  size="xl"
+  size="preview"
   [title]="v.node.title"
   [eyebrow]="v.nav.count > 0 ? ('canvas.preview.position' | t: { no: v.no ?? 0, index: v.nav.index, count: v.nav.count }) : ''"
   [closeLabel]="'common.closePreview' | t"

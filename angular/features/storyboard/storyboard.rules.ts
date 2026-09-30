@@ -5,7 +5,7 @@ import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption } from './stor
 import { FigureColor, FigureColorOption, FrameCell } from './storyboard.models';
 import { SelectedFrame, SheetLayout } from './storyboard.models';
 import { Storyboard, StoryboardChapter, StoryboardCharacter } from './storyboard.models';
-import { StoryboardFrame, StoryboardFrameRef, StoryboardScene } from './storyboard.models';
+import { StoryboardFrameRef, StoryboardScene } from './storyboard.models';
 import { StoryboardView } from './storyboard.models';
 
 export const SHEET_LAYOUT: SheetLayout = { rows: 3, cols: 3 };
@@ -259,13 +259,4 @@ function isPending(scene: StoryboardScene): boolean {
 
 export function pendingScenes(chapter: StoryboardChapter): StoryboardScene[] {
   return chapter.scenes.filter(isPending);
-}
-
-export function neighbourFrame(scene: StoryboardScene, index: number, step: number): number | null {
-  const position = scene.frames.findIndex((frame) => frame.index === index) + step;
-  return scene.frames[position]?.index ?? null;
-}
-
-export function framePosition(frames: StoryboardFrame[], frame: StoryboardFrame): number {
-  return frames.indexOf(frame) + 1;
 }

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
-import { StoryboardDialogsService } from '../storyboard.dialogs.service';
 import { FrameCell, StoryboardContext, StoryboardFrame } from '../storyboard.models';
 import { StoryboardFrameRef, StoryboardScene } from '../storyboard.models';
 import { frameCells, hasDescription, SHEET_PANELS } from '../storyboard.rules';
@@ -28,7 +27,6 @@ function valueOf(event: Event): string {
 })
 export class StoryboardSceneCard {
   private readonly storyboards = inject(StoryboardService);
-  private readonly dialogs = inject(StoryboardDialogsService);
 
   readonly ctx = input.required<StoryboardContext>();
   readonly scene = input.required<StoryboardScene>();
@@ -73,11 +71,6 @@ export class StoryboardSceneCard {
 
   select(frame: StoryboardFrame): void {
     this.storyboards.selectFrame(this.ctx().projectId, this.refOf(frame));
-  }
-
-  preview(frame: StoryboardFrame): void {
-    this.select(frame);
-    this.dialogs.openPreview(this.ctx().projectId, this.refOf(frame));
   }
 
   isSelected(frame: StoryboardFrame): boolean {

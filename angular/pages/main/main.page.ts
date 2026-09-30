@@ -18,7 +18,6 @@ import { AudiobookGenerateDialog } from '@features/production/audiobook/_dialogs
 import { ProjectCreateDialog } from '@features/project/_dialogs/create.dialog';
 import { SettingsDialog } from '@features/settings/_dialogs/settings.dialog';
 import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
-import { StoryboardPreviewDialog } from '@features/storyboard/components/preview.dialog';
 import { WorkspaceSwitchDialog } from '@features/workspace/_dialogs/switch.dialog';
 import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
 import { LayoutModule } from '@layout/layout.module';
@@ -55,7 +54,6 @@ const APP_TITLE = 'Dreamy Studio';
     LibraryVideoPreviewDialog,
     LibraryPromptPreviewDialog,
     LibraryUploadDialog,
-    StoryboardPreviewDialog,
   ],
   templateUrl: './main.page.html',
 })

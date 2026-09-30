@@ -162,11 +162,6 @@ app-library-image-thumb {
   border-radius: 0;
 }
 
-app-library-image-preview-dialog .modal-xl,
-app-library-sound-preview-dialog .modal-xl,
-app-library-video-preview-dialog .modal-xl {
-  width: min(960px, 96vw);
-}
 .lbp {
   grid-template-columns: minmax(0, 1fr) 230px;
 }
@@ -188,7 +183,7 @@ app-library-video-preview-dialog .modal-xl {
   opacity: 0.35;
 }
 .lbp-img {
-  max-height: 60vh;
+  max-height: calc(96vh - 200px);
   aspect-ratio: 16 / 10;
   object-fit: contain;
 }

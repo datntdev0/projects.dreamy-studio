@@ -13,6 +13,11 @@
     <span class="nv-ttl" data-testid="audiobook-title">
       <ds-icon name="mic" />
       <span class="text-ink">{{ moduleLabel | t }}</span>
+      @if (project(); as p) {
+        <span class="badge badge-primary" data-testid="audiobook-template-badge">
+          {{ templateKey(p.template) | t }}
+        </span>
+      }
     </span>
     <div class="seg" role="group" data-testid="ab-views">
       @for (view of views; track view.mode) {

@@ -64,18 +64,3 @@
     background-position: -50% 0;
   }
 }
-
-app-storyboard-preview-dialog .modal-xl {
-  width: min(1080px, 96vw);
-}
-.sb-sheet .lbp-img {
-  aspect-ratio: auto;
-  max-height: 64vh;
-  width: auto;
-  max-width: 100%;
-}
-.sb-sheet-hl {
-  box-sizing: border-box;
-  border: 2px solid var(--primary);
-  pointer-events: none;
-}

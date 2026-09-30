@@ -26,7 +26,7 @@ function focusableIn(root: HTMLElement): HTMLElement[] {
 export class Dialog implements AfterViewInit, OnDestroy {
   readonly title = input('');
   @Input() eyebrow = '';
-  readonly size = input<'default' | 'large' | 'xl'>('default');
+  readonly size = input<'default' | 'large' | 'xl' | 'preview'>('default');
   readonly closeLabel = input('Close');
   readonly closed = output<void>();
   @ViewChild('panel', { static: true }) panel!: ElementRef<HTMLElement>;

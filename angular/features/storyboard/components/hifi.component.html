@@ -1,0 +1,46 @@
+@let c = ctx();
+<div
+  class="sc-scroll flex-1 min-h-0 overflow-auto"
+  data-testid="sb-hf-scroll"
+  (click)="clearSelection($event)"
+>
+  <div
+    class="sb-page grid content-start gap-lg mx-auto px-xl pb-3xl"
+    data-testid="sb-hf-page"
+    (click)="clearSelection($event)"
+  >
+    <header class="grid gap-xxs pt-lg" data-testid="sb-hf-chapter-head">
+      <span class="eyebrow">{{ 'storyboard.chapter.no' | t: { no: chapter().no } }}</span>
+      <h2 class="display-xs">{{ chapter().title }}</h2>
+      <span class="text-body-sm text-muted" data-testid="sb-hf-chapter-meta">
+        {{
+          'storyboard.hifi.chapter.meta'
+            | t
+              : {
+                  total: c.progress.total,
+                  approved: c.progress.approved,
+                  review: c.progress.review,
+                  blocked: c.progress.blocked,
+                }
+        }}
+      </span>
+    </header>
+    @if (offline()) {
+      <div
+        class="flex items-center gap-sm py-sm px-md rounded-md bg-warning-soft text-warning"
+        role="status"
+        data-testid="sb-hf-offline"
+      >
+        <ds-icon name="alert" [size]="14" />
+        <span class="text-body-sm text-ink">{{ 'storyboard.hifi.offline' | t }}</span>
+      </div>
+    }
+    @for (view of c.scenes; track view.scene.id) {
+      <app-storyboard-hifi-scene [ctx]="c" [view]="view" />
+    } @empty {
+      <p class="text-body-sm text-muted" data-testid="sb-hf-no-scenes">
+        {{ 'storyboard.chapter.empty' | t }}
+      </p>
+    }
+  </div>
+</div>

@@ -17,7 +17,12 @@ export const STORYBOARD_ENGINES: EngineOption[] = [
   { id: 'codex', labelKey: 'canvas.engine.gpt.name' },
 ];
 
-export const EMPTY_BOARD_VIEW: StoryboardView = { chapterId: null, frame: null, focus: null };
+export const EMPTY_BOARD_VIEW: StoryboardView = {
+  tab: 'sketch',
+  chapterId: null,
+  frame: null,
+  focus: null,
+};
 
 const FIGURE_COLORS: FigureColorOption[] = [
   { color: 'purple', labelKey: 'storyboard.color.purple' },

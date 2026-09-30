@@ -12,7 +12,7 @@ import { ToastService } from '@shared/toast/toast.service';
 import { CutRequest, RenderRequest, RenderResult } from './storyboard.models';
 import { Storyboard, StoryboardCharacter, StoryboardContext } from './storyboard.models';
 import { StoryboardEngine, StoryboardFrame, StoryboardFrameRef } from './storyboard.models';
-import { StoryboardScene, StoryboardView } from './storyboard.models';
+import { StoryboardScene, StoryboardTab, StoryboardView } from './storyboard.models';
 import { activeChapter, appendScene, chapterRows, clearedBoard } from './storyboard.rules';
 import { editedStale, EMPTY_BOARD_VIEW, figureColors, findScene } from './storyboard.rules';
 import { hasDescription, newScene, patchScene, pendingScenes } from './storyboard.rules';
@@ -141,6 +141,10 @@ export class StoryboardService {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  selectTab(projectId: number, tab: StoryboardTab): void {
+    this.patchView(projectId, { tab });
   }
 
   selectChapter(projectId: number, chapterId: string): void {

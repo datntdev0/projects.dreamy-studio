@@ -6,6 +6,8 @@ export type ChapterStatus = 'idle' | 'doing' | 'done';
 
 export type StoryboardEngine = 'flow' | 'codex';
 
+export type StoryboardTab = 'sketch' | 'hifi';
+
 export interface SheetLayout {
   rows: number;
   cols: number;
@@ -52,6 +54,7 @@ export interface StoryboardFrameRef {
 }
 
 export interface StoryboardView {
+  tab: StoryboardTab;
   chapterId: string | null;
   frame: StoryboardFrameRef | null;
   focus: string | null;

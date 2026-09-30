@@ -1,0 +1,349 @@
+@if (ctx(); as c) {
+  @if (c.selection; as s) {
+    @let m = meta(s.row.status);
+    <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-hf-ins-frame">
+      <div class="flex items-center gap-sm">
+        <span class="eyebrow">
+          {{ 'storyboard.inspector.frame' | t: { scene: s.view.no, no: s.row.frame.index + 1 } }}
+        </span>
+        <span class="badge {{ m.badge }}" data-testid="sb-hf-ins-status">{{ m.labelKey | t }}</span>
+        <span class="spacer"></span>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm btn-ghost"
+          [attr.aria-label]="'common.clearSelection' | t"
+          [attr.title]="'common.clearSelection' | t"
+          data-testid="sb-hf-ins-deselect"
+          (click)="deselect()"
+        >
+          <ds-icon name="x" [size]="14" />
+        </button>
+      </div>
+      <div class="seg" role="group" data-testid="sb-hf-ins-compare">
+        @for (mode of compareModes; track mode.value) {
+          <button
+            type="button"
+            [class.is-active]="compare() === mode.value"
+            (click)="compare.set(mode.value)"
+          >
+            {{ mode.labelKey | t }}
+          </button>
+        }
+      </div>
+      <div
+        class="sb-hf-viewer grid gap-xs"
+        [attr.data-mode]="compare()"
+        data-testid="sb-hf-ins-viewer"
+      >
+        @if (compare() !== 'hifi') {
+          <div class="sb-ins-img overflow-hidden border-strong rounded-md bg-soft">
+            <img class="block w-full h-full" [src]="frameUrl(s)" alt="" />
+          </div>
+        }
+        @if (compare() !== 'sketch') {
+          <div
+            class="sb-ins-img overflow-hidden border-strong rounded-md bg-soft"
+            [class.sb-hf-loading]="busy(s)"
+          >
+            @if (s.row.render; as render) {
+              <img class="block w-full h-full" [src]="renderUrl(render)" alt="" />
+            }
+          </div>
+        }
+      </div>
+      @if (s.row.state.renders.length > 0) {
+        <div class="flex flex-wrap items-center gap-xs" data-testid="sb-hf-ins-versions">
+          <span class="text-caps text-muted">{{ 'storyboard.hifi.ins.versions' | t }}</span>
+          @for (render of s.row.state.renders; track render.no) {
+            <button
+              type="button"
+              class="btn btn-xs"
+              [class.is-on]="render.no === s.row.state.active"
+              (click)="useRender(s, render.no)"
+            >
+              v{{ render.no }}
+            </button>
+          }
+        </div>
+      }
+      @if (s.row.state.note) {
+        <div
+          class="flex items-start gap-sm py-sm px-md rounded-md bg-warning-soft text-warning"
+          role="status"
+          data-testid="sb-hf-ins-note"
+        >
+          <ds-icon class="flex-none" name="alert" [size]="14" />
+          <span class="text-body-sm text-ink">{{ s.row.state.note }}</span>
+        </div>
+      }
+      @if (s.row.status === 'stale') {
+        <div
+          class="flex items-start gap-sm py-sm px-md rounded-md bg-warning-soft text-warning"
+          role="status"
+        >
+          <ds-icon class="flex-none" name="refresh" [size]="14" />
+          <span class="text-body-sm text-ink">{{ 'storyboard.hifi.ins.stale' | t }}</span>
+        </div>
+      }
+      <div class="flex gap-sm">
+        <button
+          type="button"
+          class="btn btn-sm btn-primary flex-1"
+          [disabled]="s.row.status !== 'review'"
+          data-testid="sb-hf-ins-approve"
+          (click)="approve(s)"
+        >
+          <ds-icon name="check" [size]="14" />
+          {{ 'storyboard.hifi.ins.approve' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm flex-1"
+          [disabled]="c.running"
+          data-testid="sb-hf-ins-regenerate"
+          (click)="regenerate(s)"
+        >
+          <ds-icon name="refresh" [size]="14" />
+          {{
+            (s.row.state.renders.length > 0
+              ? 'storyboard.hifi.ins.regenerate'
+              : 'storyboard.hifi.ins.generate'
+            ) | t
+          }}
+        </button>
+      </div>
+    </section>
+
+    <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-hf-ins-cast">
+      <div class="flex items-center gap-sm">
+        <span class="eyebrow">{{ 'storyboard.hifi.ins.cast' | t: { n: s.row.cast.length } }}</span>
+        <span class="spacer"></span>
+        @if (s.row.state.cast !== null) {
+          <button type="button" class="btn btn-xs btn-ghost" (click)="resetCast(s)">
+            <ds-icon name="undo" [size]="12" />
+            {{ 'storyboard.hifi.ins.castReset' | t }}
+          </button>
+        }
+      </div>
+      <div class="flex flex-wrap gap-xs">
+        @for (member of c.cast; track member.kbId) {
+          <button
+            type="button"
+            class="chip sb-hf-chip"
+            [class.is-on]="s.row.cast.includes(member.kbId)"
+            [attr.aria-pressed]="s.row.cast.includes(member.kbId)"
+            [attr.data-kb-id]="member.kbId"
+            data-testid="sb-hf-ins-cast-chip"
+            (click)="toggleCast(s, member.kbId)"
+          >
+            <i class="sc-dot {{ member.swatch }}"></i>
+            {{ member.name }}
+          </button>
+        }
+      </div>
+      <span class="field-hint">{{ 'storyboard.hifi.ins.castHint' | t }}</span>
+    </section>
+
+    <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-hf-ins-refs">
+      <div class="flex items-center gap-sm">
+        <span class="eyebrow">{{ 'storyboard.hifi.ins.refs' | t }}</span>
+        <span class="spacer"></span>
+        <span class="text-caps text-muted">
+          {{ s.row.resolution.slots.length }}/{{ c.maxRefs }}
+        </span>
+      </div>
+      @for (slot of s.row.resolution.slots; track slot.key) {
+        <div
+          class="sb-hf-slot grid items-center gap-sm p-xs rounded-md bg-soft"
+          [attr.data-role]="slot.role"
+          data-testid="sb-hf-ins-slot"
+        >
+          <span class="sb-hf-slot-img relative overflow-hidden rounded-sm">
+            <img class="block w-full h-full" [src]="refUrl(slot)" alt="" />
+            <b class="sb-hf-ref-no absolute">{{ slot.no }}</b>
+          </span>
+          <div class="grid gap-xxs min-w-0">
+            <div class="flex items-center gap-xs min-w-0">
+              <span class="sb-hf-role flex-none text-caps">{{ roleKeys[slot.role] | t }}</span>
+              <span class="text-ink ellip">{{ slot.label }}</span>
+              @if (slot.guessed) {
+                <span class="badge badge-warning">{{ 'storyboard.hifi.ins.guessed' | t }}</span>
+              }
+            </div>
+            <span class="text-body-sm text-muted ellip" [attr.title]="slot.source">
+              {{ slot.source }}
+            </span>
+            <span class="text-body-sm text-muted">
+              {{ slot.reason.key | t: slot.reason.params }}
+            </span>
+          </div>
+          @if (slot.locked) {
+            <ds-icon class="text-muted" name="lock" [size]="14" />
+          } @else {
+            <button
+              type="button"
+              class="btn btn-icon btn-xs btn-ghost"
+              [attr.aria-label]="'storyboard.hifi.ins.remove' | t"
+              [attr.title]="'storyboard.hifi.ins.remove' | t"
+              data-testid="sb-hf-ins-slot-remove"
+              (click)="toggleRef(s, slot)"
+            >
+              <ds-icon name="x" [size]="12" />
+            </button>
+          }
+        </div>
+      }
+      @for (slot of s.row.resolution.dropped; track slot.key) {
+        <div
+          class="sb-hf-slot is-off grid items-center gap-sm p-xs rounded-md"
+          [attr.data-role]="slot.role"
+        >
+          <span class="sb-hf-slot-img relative overflow-hidden rounded-sm">
+            <img class="block w-full h-full" [src]="refUrl(slot)" alt="" />
+          </span>
+          <div class="grid gap-xxs min-w-0">
+            <span class="text-ink ellip">{{ slot.label }}</span>
+            <span class="text-body-sm text-muted">
+              {{ 'storyboard.hifi.ins.dropped' | t: { max: c.maxRefs } }}
+            </span>
+          </div>
+          <ds-icon class="text-muted" name="eye-off" [size]="14" />
+        </div>
+      }
+      @for (slot of s.removed; track slot.key) {
+        <div
+          class="sb-hf-slot is-off grid items-center gap-sm p-xs rounded-md"
+          [attr.data-role]="slot.role"
+        >
+          <span class="sb-hf-slot-img relative overflow-hidden rounded-sm">
+            <img class="block w-full h-full" [src]="refUrl(slot)" alt="" />
+          </span>
+          <div class="grid gap-xxs min-w-0">
+            <span class="text-ink ellip">{{ slot.label }}</span>
+            <span class="text-body-sm text-muted">{{ 'storyboard.hifi.ins.removed' | t }}</span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-icon btn-xs btn-ghost"
+            [attr.aria-label]="'storyboard.hifi.ins.restore' | t"
+            [attr.title]="'storyboard.hifi.ins.restore' | t"
+            (click)="toggleRef(s, slot)"
+          >
+            <ds-icon name="undo" [size]="12" />
+          </button>
+        </div>
+      }
+      @if (s.addable.length > 0) {
+        <select
+          class="select"
+          [attr.aria-label]="'storyboard.hifi.ins.add' | t"
+          data-testid="sb-hf-ins-add"
+          (change)="addRef(s, $event)"
+        >
+          <option value="" selected>{{ 'storyboard.hifi.ins.add' | t }}</option>
+          @for (entry of s.addable; track entry.id) {
+            <option [value]="entry.id">{{ entry.name }}</option>
+          }
+        </select>
+      }
+    </section>
+
+    <section class="ins-sec grid gap-sm p-md" data-testid="sb-hf-ins-prompt">
+      <span class="eyebrow">{{ 'storyboard.hifi.ins.prompt' | t }}</span>
+      <p class="sb-ins-prompt m-0 py-sm px-md rounded-md bg-soft text-body-sm">{{ s.prompt }}</p>
+    </section>
+  } @else {
+    <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-hf-ins-pipeline">
+      <span class="eyebrow">{{ 'storyboard.hifi.ins.pipeline' | t }}</span>
+      <div class="field">
+        <label for="sb-hf-engine">{{ 'storyboard.inspector.engine' | t }}</label>
+        <select
+          id="sb-hf-engine"
+          class="select"
+          [disabled]="c.running"
+          data-testid="sb-hf-ins-engine"
+          (change)="setEngine($event)"
+        >
+          @for (option of engines; track option.id) {
+            <option [value]="option.id" [selected]="option.id === engine()">
+              {{ option.labelKey | t }}
+            </option>
+          }
+        </select>
+        <span class="field-hint">{{ 'storyboard.hifi.ins.maxRefs' | t: { n: c.maxRefs } }}</span>
+      </div>
+      <div class="field">
+        <span class="text-body-sm text-ink">{{ 'storyboard.hifi.policy.refLabel' | t }}</span>
+        <div class="seg" role="group" data-testid="sb-hf-ins-ref-policy">
+          @for (option of refPolicies; track option.value) {
+            <button
+              type="button"
+              [class.is-active]="c.settings.refPolicy === option.value"
+              (click)="setRefPolicy(option.value)"
+            >
+              {{ option.labelKey | t }}
+            </button>
+          }
+        </div>
+        <span class="field-hint">{{ 'storyboard.hifi.policy.refHint' | t }}</span>
+      </div>
+      <div class="field">
+        <span class="text-body-sm text-ink">{{ 'storyboard.hifi.policy.approveLabel' | t }}</span>
+        <div class="seg" role="group" data-testid="sb-hf-ins-approve-policy">
+          @for (option of approvePolicies; track option.value) {
+            <button
+              type="button"
+              [class.is-active]="c.settings.approvePolicy === option.value"
+              (click)="setApprovePolicy(option.value)"
+            >
+              {{ option.labelKey | t }}
+            </button>
+          }
+        </div>
+      </div>
+      <label class="flex items-center gap-sm text-body-sm cursor-pointer">
+        <input
+          type="checkbox"
+          [checked]="c.settings.continuity"
+          data-testid="sb-hf-ins-continuity"
+          (change)="toggleContinuity(c)"
+        />
+        {{ 'storyboard.hifi.policy.continuity' | t }}
+      </label>
+      @if (c.review.length > 0) {
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          data-testid="sb-hf-ins-approve-all"
+          (click)="approveAll()"
+        >
+          <ds-icon name="check" [size]="14" />
+          {{ 'storyboard.hifi.ins.approveAll' | t: { n: c.review.length } }}
+        </button>
+      }
+    </section>
+    <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-hf-ins-priority">
+      <span class="eyebrow">{{ 'storyboard.hifi.priority.title' | t }}</span>
+      <ol class="sb-hf-priority grid gap-xxs m-0 text-body-sm">
+        @for (key of priorityKeys; track key) {
+          <li>{{ key | t }}</li>
+        }
+      </ol>
+      <p class="m-0 text-body-sm text-muted">{{ 'storyboard.hifi.ins.hint' | t }}</p>
+    </section>
+    <section class="ins-sec grid gap-sm p-md" data-testid="sb-hf-ins-activity">
+      <span class="eyebrow">{{ 'storyboard.hifi.ins.activity' | t }}</span>
+      <ol class="sb-hf-activity grid gap-xxs m-0 p-0">
+        @for (line of c.activity; track line.id) {
+          <li class="flex gap-sm text-body-sm" [attr.data-tone]="line.tone">
+            <span class="flex-none text-muted font-mono">{{ line.at }}</span>
+            <span class="flex-none sb-hf-activity-frame font-mono">{{ line.frame }}</span>
+            <span class="sb-hf-activity-text">{{ line.text.key | t: line.text.params }}</span>
+          </li>
+        } @empty {
+          <li class="text-body-sm text-muted">{{ 'storyboard.hifi.ins.noActivity' | t }}</li>
+        }
+      </ol>
+    </section>
+  }
+}

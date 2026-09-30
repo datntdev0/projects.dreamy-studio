@@ -1,111 +1,115 @@
-@if (ctx(); as c) {
-  @if (c.selected; as s) {
-    <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-frame">
-      <div class="flex items-center">
-        <span class="eyebrow">
-          {{ 'storyboard.inspector.frame' | t: { scene: s.sceneNo, no: s.frame.index + 1 } }}
-        </span>
-        <span class="spacer"></span>
-        <button
-          type="button"
-          class="btn btn-icon btn-sm btn-ghost"
-          [attr.aria-label]="'common.clearSelection' | t"
-          [attr.title]="'common.clearSelection' | t"
-          data-testid="sb-ins-deselect"
-          (click)="deselect()"
+@if (tab() === 'hifi') {
+  <app-storyboard-hifi-inspector [projectId]="projectId()" />
+} @else {
+  @if (ctx(); as c) {
+    @if (c.selected; as s) {
+      <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-frame">
+        <div class="flex items-center">
+          <span class="eyebrow">
+            {{ 'storyboard.inspector.frame' | t: { scene: s.sceneNo, no: s.frame.index + 1 } }}
+          </span>
+          <span class="spacer"></span>
+          <button
+            type="button"
+            class="btn btn-icon btn-sm btn-ghost"
+            [attr.aria-label]="'common.clearSelection' | t"
+            [attr.title]="'common.clearSelection' | t"
+            data-testid="sb-ins-deselect"
+            (click)="deselect()"
+          >
+            <ds-icon name="x" [size]="14" />
+          </button>
+        </div>
+        <div
+          class="sb-ins-img block overflow-hidden p-0 border-strong rounded-md bg-soft"
+          data-testid="sb-ins-image"
         >
-          <ds-icon name="x" [size]="14" />
-        </button>
-      </div>
-      <div
-        class="sb-ins-img block overflow-hidden p-0 border-strong rounded-md bg-soft"
-        data-testid="sb-ins-image"
-      >
-        <img class="block w-full h-full" [src]="frameUrl(s)" alt="" />
-      </div>
-      <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="sb-ins-info">
-        <dt>{{ 'storyboard.inspector.scene' | t }}</dt>
-        <dd>{{ s.scene.title || ('storyboard.scene.untitled' | t) }}</dd>
-        <dt>{{ 'storyboard.inspector.cell' | t }}</dt>
-        <dd class="text-caps" data-testid="sb-ins-cell">
-          {{
-            'storyboard.inspector.cellValue'
-              | t
-                : {
-                    row: s.frame.row + 1,
-                    col: s.frame.col + 1,
-                    layout: '3×3',
-                  }
-          }}
-        </dd>
-      </dl>
-      <div class="field">
-        <span class="eyebrow">{{ 'storyboard.inspector.description' | t }}</span>
-        <p
-          class="sb-ins-prompt m-0 py-sm px-md rounded-md bg-soft text-body-sm"
-          data-testid="sb-ins-prompt"
-        >
-          {{ s.scene.description || ('storyboard.inspector.noDescription' | t) }}
-        </p>
-      </div>
-    </section>
-  } @else if (c.chapter; as chapter) {
-    <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-chapter">
-      <span class="eyebrow">{{ 'storyboard.chapter.no' | t: { no: chapter.no } }}</span>
-      <h3 class="m-0 text-ink">{{ chapter.title }}</h3>
-      <div class="field">
-        <label for="sb-engine">{{ 'storyboard.inspector.engine' | t }}</label>
-        <select
-          id="sb-engine"
-          class="select"
-          data-testid="sb-engine-select"
-          (change)="setEngine($event)"
-        >
-          @for (engine of engines; track engine.id) {
-            <option [value]="engine.id" [selected]="engine.id === c.board.engine">
-              {{ engine.labelKey | t }}
-            </option>
-          }
-        </select>
-      </div>
-      @if (c.progress; as p) {
-        <dl
-          class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
-          data-testid="sb-ins-progress"
-        >
-          <dt>{{ 'storyboard.inspector.scenes' | t }}</dt>
-          <dd class="text-caps">{{ p.scenes }}</dd>
-          <dt>{{ 'storyboard.inspector.planned' | t }}</dt>
-          <dd class="text-caps">{{ p.planned }} / {{ p.scenes }}</dd>
-          <dt>{{ 'storyboard.inspector.rendered' | t }}</dt>
-          <dd class="text-caps">{{ p.rendered }} / {{ p.scenes }}</dd>
-          <dt>{{ 'storyboard.inspector.frames' | t }}</dt>
-          <dd class="text-caps">{{ p.frames }}</dd>
+          <img class="block w-full h-full" [src]="frameUrl(s)" alt="" />
+        </div>
+        <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="sb-ins-info">
+          <dt>{{ 'storyboard.inspector.scene' | t }}</dt>
+          <dd>{{ s.scene.title || ('storyboard.scene.untitled' | t) }}</dd>
+          <dt>{{ 'storyboard.inspector.cell' | t }}</dt>
+          <dd class="text-caps" data-testid="sb-ins-cell">
+            {{
+              'storyboard.inspector.cellValue'
+                | t
+                  : {
+                      row: s.frame.row + 1,
+                      col: s.frame.col + 1,
+                      layout: '3×3',
+                    }
+            }}
+          </dd>
         </dl>
-      }
-      <p class="text-body-sm text-muted">{{ 'storyboard.inspector.hint' | t }}</p>
+        <div class="field">
+          <span class="eyebrow">{{ 'storyboard.inspector.description' | t }}</span>
+          <p
+            class="sb-ins-prompt m-0 py-sm px-md rounded-md bg-soft text-body-sm"
+            data-testid="sb-ins-prompt"
+          >
+            {{ s.scene.description || ('storyboard.inspector.noDescription' | t) }}
+          </p>
+        </div>
+      </section>
+    } @else if (c.chapter; as chapter) {
+      <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-chapter">
+        <span class="eyebrow">{{ 'storyboard.chapter.no' | t: { no: chapter.no } }}</span>
+        <h3 class="m-0 text-ink">{{ chapter.title }}</h3>
+        <div class="field">
+          <label for="sb-engine">{{ 'storyboard.inspector.engine' | t }}</label>
+          <select
+            id="sb-engine"
+            class="select"
+            data-testid="sb-engine-select"
+            (change)="setEngine($event)"
+          >
+            @for (engine of engines; track engine.id) {
+              <option [value]="engine.id" [selected]="engine.id === c.board.engine">
+                {{ engine.labelKey | t }}
+              </option>
+            }
+          </select>
+        </div>
+        @if (c.progress; as p) {
+          <dl
+            class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+            data-testid="sb-ins-progress"
+          >
+            <dt>{{ 'storyboard.inspector.scenes' | t }}</dt>
+            <dd class="text-caps">{{ p.scenes }}</dd>
+            <dt>{{ 'storyboard.inspector.planned' | t }}</dt>
+            <dd class="text-caps">{{ p.planned }} / {{ p.scenes }}</dd>
+            <dt>{{ 'storyboard.inspector.rendered' | t }}</dt>
+            <dd class="text-caps">{{ p.rendered }} / {{ p.scenes }}</dd>
+            <dt>{{ 'storyboard.inspector.frames' | t }}</dt>
+            <dd class="text-caps">{{ p.frames }}</dd>
+          </dl>
+        }
+        <p class="text-body-sm text-muted">{{ 'storyboard.inspector.hint' | t }}</p>
+      </section>
+    }
+    <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-ins-characters">
+      <span class="eyebrow">
+        {{ 'storyboard.inspector.characters' | t: { n: c.characters.length } }}
+      </span>
+      <ul class="grid gap-xs m-0 p-0" data-testid="sb-ins-character-list">
+        @for (character of c.characters; track character.id) {
+          <li
+            class="sb-ins-char flex items-center gap-sm fs-md"
+            [attr.data-testid]="'sb-ins-character-' + character.id"
+          >
+            <i class="sc-dot {{ character.swatch }}"></i>
+            <span class="flex-1 min-w-0 truncate text-ink">{{ character.name }}</span>
+            <span class="text-caps text-muted">{{ character.colorKey | t }}</span>
+          </li>
+        } @empty {
+          <li class="text-body-sm text-muted" data-testid="sb-ins-characters-empty">
+            {{ 'storyboard.inspector.noCharacters' | t }}
+          </li>
+        }
+      </ul>
+      <span class="field-hint">{{ 'storyboard.inspector.charactersHint' | t }}</span>
     </section>
   }
-  <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-ins-characters">
-    <span class="eyebrow">
-      {{ 'storyboard.inspector.characters' | t: { n: c.characters.length } }}
-    </span>
-    <ul class="grid gap-xs m-0 p-0" data-testid="sb-ins-character-list">
-      @for (character of c.characters; track character.id) {
-        <li
-          class="sb-ins-char flex items-center gap-sm fs-md"
-          [attr.data-testid]="'sb-ins-character-' + character.id"
-        >
-          <i class="sc-dot {{ character.swatch }}"></i>
-          <span class="flex-1 min-w-0 truncate text-ink">{{ character.name }}</span>
-          <span class="text-caps text-muted">{{ character.colorKey | t }}</span>
-        </li>
-      } @empty {
-        <li class="text-body-sm text-muted" data-testid="sb-ins-characters-empty">
-          {{ 'storyboard.inspector.noCharacters' | t }}
-        </li>
-      }
-    </ul>
-    <span class="field-hint">{{ 'storyboard.inspector.charactersHint' | t }}</span>
-  </section>
 }

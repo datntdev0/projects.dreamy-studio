@@ -12,6 +12,7 @@ import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor } from './project-man
 import { projectModuleStatesFor } from './project-management.fixtures';
 import { IpcHandlers, withScreen } from './screen.mocks';
 import { createScriptingState, scriptingHandlers } from './scripting.mocks';
+import { storyboardHifiHandlers } from './storyboard.hifi.mocks';
 import { storyboardHandlers } from './storyboard.mocks';
 
 const ANALYZED_CHAPTERS = [1, 2];
@@ -88,17 +89,22 @@ function scriptedModuleHandlers(base: IpcHandlers, modules: ProjectModuleMock[])
   };
 }
 
+function storyboardModule(): IpcHandlers {
+  return { ...storyboardHandlers(), ...storyboardHifiHandlers() };
+}
+
 function moduleHandlers(
   base: IpcHandlers,
   modules: ProjectModuleMock[],
-  canvasVariant: CanvasVariant | undefined,
+  scenario: ProjectScenario,
 ): IpcHandlers {
+  const canvasVariant = scenario.canvasVariant;
   const scripted = scriptedModuleHandlers(base, modules);
   const fallback = { ...base, ...scripted };
   return {
     ...scripted,
     ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
-    ...(modules.includes('storyboard') ? storyboardHandlers() : {}),
+    ...(modules.includes('storyboard') ? storyboardModule() : {}),
     ...(modules.includes('lookbook') ? lookbookHandlers(fallback) : {}),
   };
 }
@@ -111,7 +117,7 @@ export function projectScreenHandlers(scenario: ProjectScenario = {}): IpcHandle
     ...SHELL_HANDLERS,
     ...novelHandlers(base, empty),
     ...projectHandlers(empty ? [] : PROJECT_FIXTURES),
-    ...moduleHandlers(base, scenario.modules ?? ALL_PROJECT_MODULES, scenario.canvasVariant),
+    ...moduleHandlers(base, scenario.modules ?? ALL_PROJECT_MODULES, scenario),
   };
 }
 

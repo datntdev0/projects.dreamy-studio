@@ -158,6 +158,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     referencesKey: 'prompts.refs.storyboard.sheet',
     variables: [
       ...SCENE_VARIABLES,
+      { key: 'scene.location', labelKey: 'prompts.var.scene.location', sample: 'Harbour quay' },
       {
         key: 'characters',
         labelKey: 'prompts.var.characters',

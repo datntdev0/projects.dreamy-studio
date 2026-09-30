@@ -35,8 +35,3 @@ export function demoRender(sceneId: string): RenderResult | null {
     ? { sheet: sheetPathOf(sceneId), frames: frames.map(frameOf.bind(null, sceneId)) }
     : null;
 }
-
-export function demoFramesOf(sheet: string): StoryboardFrame[] | null {
-  const sceneId = Object.keys(STORYBOARD_DEMO).find((id) => sheetPathOf(id) === sheet);
-  return sceneId ? (demoRender(sceneId)?.frames ?? null) : null;
-}

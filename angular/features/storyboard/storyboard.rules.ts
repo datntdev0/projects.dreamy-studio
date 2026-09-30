@@ -70,13 +70,29 @@ function isMentioned(description: string, character: StoryboardCharacter): boole
   return character.name.trim().length > 0 && mentions(description, character.name);
 }
 
-export function figureColors(
-  description: string,
+const SHEET_NO_LOCATION = 'Not specified, infer it from the scene description.';
+
+function figureOf(character: StoryboardCharacter): FigureColor {
+  return { name: character.name, color: character.color };
+}
+
+function isSceneFigure(scene: StoryboardScene, character: StoryboardCharacter): boolean {
+  return isMentioned(scene.description, character) || scene.outfits[character.id] !== undefined;
+}
+
+function castedCharacter(characters: StoryboardCharacter[], id: string): StoryboardCharacter[] {
+  return characters.filter((character) => character.id === id);
+}
+
+export function sceneFigures(
+  scene: StoryboardScene,
   characters: StoryboardCharacter[],
 ): FigureColor[] {
-  return characters
-    .filter((character) => isMentioned(description, character))
-    .map((character) => ({ name: character.name, color: character.color }));
+  const members =
+    scene.cast === null
+      ? characters.filter(isSceneFigure.bind(null, scene))
+      : scene.cast.flatMap(castedCharacter.bind(null, characters));
+  return members.map(figureOf);
 }
 
 function characterLine(figure: FigureColor): string {
@@ -87,11 +103,11 @@ export function sheetPromptValues(
   scene: StoryboardScene,
   characters: StoryboardCharacter[],
 ): PromptValues {
-  const description = scene.description.trim();
   return {
     'scene.title': scene.title.trim(),
-    'scene.description': description,
-    characters: figureColors(description, characters).map(characterLine).join('\n'),
+    'scene.description': scene.description.trim(),
+    'scene.location': scene.setting?.name.trim() || SHEET_NO_LOCATION,
+    characters: sceneFigures(scene, characters).map(characterLine).join('\n'),
     'panels.max': String(SHEET_PANELS),
   };
 }
@@ -264,12 +280,18 @@ export function newScene(id: string): StoryboardScene {
     sheet: { state: 'none', path: null },
     frames: [],
     setting: null,
+    cast: null,
     outfits: {},
   };
 }
 
 function normalizedScene(scene: StoryboardScene): StoryboardScene {
-  return { ...scene, setting: scene.setting ?? null, outfits: scene.outfits ?? {} };
+  return {
+    ...scene,
+    setting: scene.setting ?? null,
+    cast: scene.cast ?? null,
+    outfits: scene.outfits ?? {},
+  };
 }
 
 function normalizedChapter(chapter: StoryboardChapter): StoryboardChapter {
@@ -287,6 +309,12 @@ export function withOutfit(
 ): Record<string, AssetPick> {
   const rest = Object.fromEntries(Object.entries(outfits).filter(([id]) => id !== characterId));
   return pick ? { ...rest, [characterId]: pick } : rest;
+}
+
+export function castPatch(scene: StoryboardScene, cast: string[]): Partial<StoryboardScene> {
+  const kept = new Set(cast);
+  const outfits = Object.fromEntries(Object.entries(scene.outfits).filter(([id]) => kept.has(id)));
+  return { cast, outfits };
 }
 
 function isPending(scene: StoryboardScene): boolean {

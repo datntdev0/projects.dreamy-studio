@@ -1,28 +1,33 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { untracked } from '@angular/core';
-import { Combobox, ComboboxValue } from '@components/combobox';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
-import { SketchAssetGroups, SketchAssets } from '../storyboard.hifi.models';
+import { SketchAssets, SketchCastRow } from '../storyboard.hifi.models';
 import { StoryboardHifiService } from '../storyboard.hifi.service';
 import { AssetPick, SelectedScene, StoryboardContext } from '../storyboard.models';
 import { StoryboardEngine } from '../storyboard.models';
 import { StoryboardTab } from '../storyboard.models';
-import { STORYBOARD_ENGINES } from '../storyboard.rules';
+import { SHEET_PANELS, STORYBOARD_ENGINES } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 import { StoryboardHifiInspector } from './hifi-inspector.component';
 
-function pickOf(change: ComboboxValue): AssetPick | null {
-  return change.label ? { id: change.value, name: change.label } : null;
+function pickOf(options: PickerOption[], value: string): AssetPick | null {
+  const option = value ? options.find((item) => item.value === value) : undefined;
+  return option ? { id: option.value, name: option.label } : null;
+}
+
+function textOf(event: Event): string {
+  return event.target instanceof HTMLTextAreaElement ? event.target.value : '';
 }
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard-inspector',
   host: { 'data-testid': 'storyboard-inspector' },
-  imports: [Icon, Combobox, CoreModule, StoryboardHifiInspector],
+  imports: [Icon, Picker, CoreModule, StoryboardHifiInspector],
   templateUrl: './inspector.component.html',
 })
 export class StoryboardInspector {
@@ -35,6 +40,8 @@ export class StoryboardInspector {
   readonly engines = STORYBOARD_ENGINES;
   readonly tab = computed(this.buildTab.bind(this));
   readonly assets = computed(this.buildAssets.bind(this));
+  readonly rendering = computed(this.buildRendering.bind(this));
+  readonly total = SHEET_PANELS;
 
   constructor() {
     effect(this.ensureData.bind(this));
@@ -47,17 +54,52 @@ export class StoryboardInspector {
     }
   }
 
-  setSetting(selected: SelectedScene, change: ComboboxValue): void {
-    this.storyboards.setSetting(this.projectId(), selected.scene.id, pickOf(change));
+  editDescription(selected: SelectedScene, event: Event): void {
+    this.storyboards.editDescription(this.projectId(), selected.scene.id, textOf(event));
   }
 
-  setOutfit(selected: SelectedScene, characterId: string, change: ComboboxValue): void {
-    const projectId = this.projectId();
-    this.storyboards.setOutfit(projectId, selected.scene.id, characterId, pickOf(change));
+  setLocation(selected: SelectedScene, options: PickerOption[], value: string): void {
+    this.storyboards.setSetting(this.projectId(), selected.scene.id, pickOf(options, value));
+  }
+
+  addCharacter(selected: SelectedScene, assets: SketchAssets, id: string): void {
+    if (id && !assets.castIds.includes(id)) {
+      this.setCast(selected, [...assets.castIds, id]);
+    }
+  }
+
+  replaceCharacter(selected: SelectedScene, assets: SketchAssets, from: string, to: string): void {
+    if (to && to !== from) {
+      this.setCast(
+        selected,
+        assets.castIds.map((id) => (id === from ? to : id)),
+      );
+    }
+  }
+
+  removeCharacter(selected: SelectedScene, assets: SketchAssets, id: string): void {
+    this.setCast(
+      selected,
+      assets.castIds.filter((item) => item !== id),
+    );
+  }
+
+  setOutfit(selected: SelectedScene, row: SketchCastRow, value: string): void {
+    const pick = pickOf(row.options, value);
+    this.storyboards.setOutfit(this.projectId(), selected.scene.id, row.member.kbId, pick);
   }
 
   deselect(): void {
     this.storyboards.selectScene(this.projectId(), null);
+  }
+
+  private setCast(selected: SelectedScene, cast: string[]): void {
+    this.storyboards.setSceneCast(this.projectId(), selected.scene.id, cast);
+  }
+
+  private buildRendering(): boolean {
+    const selected = this.ctx()?.activeScene;
+    return !!selected && this.storyboards.isBusy(this.projectId(), 'render', selected.scene.id);
   }
 
   private buildTab(): StoryboardTab {
@@ -69,11 +111,8 @@ export class StoryboardInspector {
     if (!selected) {
       return null;
     }
-    const groups: SketchAssetGroups = {
-      lookbook: this.language.translate('storyboard.inspector.groupLookbook'),
-      knowledge: this.language.translate('storyboard.inspector.groupKnowledge'),
-    };
-    return this.hifi.sketchAssets(this.projectId(), selected.scene, groups);
+    const none = this.language.translate('storyboard.inspector.noPick');
+    return this.hifi.sketchAssets(this.projectId(), selected.scene, none);
   }
 
   private buildContext(): StoryboardContext | null {

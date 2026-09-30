@@ -463,6 +463,7 @@ function blankScene(seed: SceneSeed): StoryboardScene {
     sheet: { state: 'none', path: null },
     frames: [],
     setting: null,
+    cast: null,
     outfits: {},
   };
 }

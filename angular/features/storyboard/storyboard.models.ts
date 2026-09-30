@@ -39,6 +39,7 @@ export interface StoryboardScene {
   sheet: StoryboardSheet;
   frames: StoryboardFrame[];
   setting: AssetPick | null;
+  cast: string[] | null;
   outfits: Record<string, AssetPick>;
 }
 
@@ -101,7 +102,6 @@ export interface StoryboardContext {
   progress: ChapterProgress | null;
   selected: SelectedFrame | null;
   activeScene: SelectedScene | null;
-  characters: StoryboardCharacter[];
   busy: string[];
   running: boolean;
 }
@@ -135,12 +135,6 @@ export interface RenderRequest {
 export interface RenderResult {
   sheet: string;
   frames: StoryboardFrame[];
-}
-
-export interface CutRequest {
-  projectId: number;
-  sceneId: string;
-  sheet: string;
 }
 
 export interface EngineOption {

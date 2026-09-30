@@ -12,7 +12,7 @@ import { HifiActivity, HifiCastMember, HifiContext } from './storyboard.hifi.mod
 import { HifiContinuity } from './storyboard.hifi.models';
 import { HifiFrameState, HifiGenerateRequest, HifiGenerateResult } from './storyboard.hifi.models';
 import { HifiLocationRow, HifiLookbookWire, HifiLookRow, HifiRow } from './storyboard.hifi.models';
-import { HifiLookEntryWire, SketchAssetGroups, SketchAssets } from './storyboard.hifi.models';
+import { HifiLookEntryWire, SketchAssets } from './storyboard.hifi.models';
 import { SketchCastRow } from './storyboard.hifi.models';
 import { HifiRefSlot, HifiRunTarget, HifiSceneState } from './storyboard.hifi.models';
 import { HifiSceneView } from './storyboard.hifi.models';
@@ -20,7 +20,8 @@ import { HifiSelection } from './storyboard.hifi.models';
 import { HifiSettings, HifiSubject, StoryboardHifi } from './storyboard.hifi.models';
 import { costumes, detectCast, emptyFrameState, emptyHifi } from './storyboard.hifi.rules';
 import { detectProps, entryById, sceneStateOf } from './storyboard.hifi.rules';
-import { outfitOptions, settingOptions } from './storyboard.hifi.rules';
+import { characterOptions, outfitOptions, settingOptions } from './storyboard.hifi.rules';
+import { sketchCast } from './storyboard.hifi.rules';
 import { entryOfKb, frameCast, HIFI_ACTIVITY_LIMIT, HIFI_MAX_REFS } from './storyboard.hifi.rules';
 import { hasLookImage, HIFI_LOOKBOOK_SCHEME, isLookbookRole } from './storyboard.hifi.rules';
 import { isStaticPath } from './storyboard.hifi.rules';
@@ -133,19 +134,19 @@ export class StoryboardHifiService {
   sketchAssets(
     projectId: number,
     scene: StoryboardScene,
-    groups: SketchAssetGroups,
+    none: string,
   ): SketchAssets | null {
     const inputs = this.inputsOf(projectId);
     if (!inputs) {
       return null;
     }
-    const detected = new Set(detectCast(scene, inputs.cast).map((member) => member.kbId));
-    const members = inputs.cast.filter(
-      (member) => detected.has(member.kbId) || scene.outfits[member.kbId] !== undefined,
-    );
+    const members = sketchCast(scene, inputs.cast);
+    const taken = new Set(members.map((member) => member.kbId));
     return {
-      settingOptions: settingOptions(inputs.book, inputs.locations, groups),
-      cast: members.map((member) => this.sketchCastRow(inputs, scene, member, groups)),
+      settingOptions: settingOptions(inputs.book, none),
+      castIds: [...taken],
+      cast: members.map((member) => this.sketchCastRow(inputs, scene, member, taken, none)),
+      addable: characterOptions(inputs.cast, taken),
     };
   }
 
@@ -569,12 +570,15 @@ export class StoryboardHifiService {
     inputs: ChapterInputs,
     scene: StoryboardScene,
     member: HifiCastMember,
-    groups: SketchAssetGroups,
+    taken: Set<string>,
+    none: string,
   ): SketchCastRow {
+    const others = new Set([...taken].filter((id) => id !== member.kbId));
     return {
       member,
       pick: scene.outfits[member.kbId] ?? null,
-      options: outfitOptions(inputs.book, member, groups),
+      options: outfitOptions(inputs.book, member, none),
+      characterOptions: characterOptions(inputs.cast, others),
     };
   }
 

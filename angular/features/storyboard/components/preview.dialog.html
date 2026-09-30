@@ -1,0 +1,41 @@
+@if (view(); as v) {
+<ds-dialog
+  size="preview"
+  [title]="v.selected.scene.title || ('storyboard.scene.untitled' | t)"
+  [eyebrow]="'storyboard.inspector.frame' | t: { scene: v.selected.sceneNo, no: v.selected.frame.index + 1 }"
+  [closeLabel]="'common.closePreview' | t"
+  data-testid="sb-preview-panel"
+  (closed)="close()"
+>
+  <div class="grid relative min-w-0" data-testid="sb-preview-stage">
+    <img
+      class="lbp-img block relative w-full bg-soft border-strong rounded-md"
+      [src]="v.url"
+      [alt]="'storyboard.inspector.frame' | t: { scene: v.selected.sceneNo, no: v.selected.frame.index + 1 }"
+      data-testid="sb-preview-image"
+    />
+    @if (v.selected.scene.frames.length > 1) {
+    <button
+      type="button"
+      class="btn btn-icon lbp-nav is-prev absolute"
+      [attr.aria-label]="'storyboard.preview.previous' | t"
+      [disabled]="!v.previous"
+      data-testid="sb-preview-previous"
+      (click)="show(v.previous)"
+    >
+      <ds-icon name="chev-l" [size]="14" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon lbp-nav is-next absolute"
+      [attr.aria-label]="'storyboard.preview.next' | t"
+      [disabled]="!v.next"
+      data-testid="sb-preview-next"
+      (click)="show(v.next)"
+    >
+      <ds-icon name="chev-r" [size]="14" />
+    </button>
+    }
+  </div>
+</ds-dialog>
+}

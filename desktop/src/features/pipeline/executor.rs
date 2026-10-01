@@ -170,6 +170,12 @@ impl PipelineExecutor {
         result
     }
 
+    pub fn is_running(&self, pipeline_id: i64) -> bool {
+        lock(&self.inner.active)
+            .iter()
+            .any(|run| run.pipeline_id == Some(pipeline_id))
+    }
+
     pub fn cancel(&self) -> bool {
         self.cancel_runs(None)
     }

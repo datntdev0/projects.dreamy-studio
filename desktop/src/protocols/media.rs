@@ -59,7 +59,7 @@ fn media_status(status: StatusCode) -> Response<Vec<u8>> {
         .expect("project media response is valid")
 }
 
-fn media_path(path: &str) -> Option<PathBuf> {
+pub fn media_path(path: &str) -> Option<PathBuf> {
     let decoded = percent_decode(path.strip_prefix('/')?)?;
     (!decoded.is_empty()).then(|| PathBuf::from(decoded))
 }

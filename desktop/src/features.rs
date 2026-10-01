@@ -4,6 +4,7 @@ pub mod browser;
 pub mod library;
 pub mod novel;
 pub mod pipeline;
+pub mod postproduction;
 pub mod preproduction;
 pub mod production;
 pub mod project;

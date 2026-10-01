@@ -1,3 +1,5 @@
+use crate::features::postproduction::encoder::files::EncoderFiles;
+use crate::features::postproduction::encoder::progress::encoder_progress;
 use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::files::ScriptFiles;
@@ -62,13 +64,9 @@ impl ScriptingWorkspace {
                 .map(|file| file.book)
                 .unwrap_or_default();
             let board = StoryboardFiles::new(dir).read_board()?;
-            Ok(module_states(
-                &chapters,
-                script.as_ref(),
-                &book,
-                &lookbook,
-                &board,
-            ))
+            let mut states = module_states(&chapters, script.as_ref(), &book, &lookbook, &board);
+            states.push(encoder_progress(&EncoderFiles::new(dir))?);
+            Ok(states)
         })
     }
 }

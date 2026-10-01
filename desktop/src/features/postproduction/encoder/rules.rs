@@ -1,0 +1,222 @@
+use crate::features::postproduction::encoder::catalog::CANVAS_PREFIX;
+use crate::features::postproduction::encoder::catalog::LIBRARY_SOUND_PREFIX;
+use crate::features::postproduction::encoder::catalog::LIBRARY_VIDEO_PREFIX;
+use crate::features::postproduction::encoder::catalog::NARRATION_PREFIX;
+use crate::features::postproduction::encoder::catalog::TITLE_PREFIX;
+use crate::features::postproduction::encoder::models::EncoderClip;
+use crate::features::postproduction::encoder::models::EncoderMedia;
+use crate::features::postproduction::encoder::models::EncoderMediaKind;
+use crate::features::postproduction::encoder::models::EncoderMediaSource;
+use crate::features::postproduction::encoder::models::EncoderTimeline;
+use crate::features::postproduction::encoder::models::EncoderTrack;
+use crate::features::postproduction::encoder::models::EncoderTrackKind;
+use crate::features::preproduction::scripting::files::is_safe_id;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
+use std::collections::HashMap;
+use std::collections::HashSet;
+
+const MEDIA_ID_MAX: usize = 160;
+const TEXT_MAX: usize = 2000;
+
+pub fn track_kind_of(kind: EncoderMediaKind) -> EncoderTrackKind {
+    match kind {
+        EncoderMediaKind::Audio => EncoderTrackKind::Audio,
+        EncoderMediaKind::Video | EncoderMediaKind::Image | EncoderMediaKind::Title => {
+            EncoderTrackKind::Video
+        }
+    }
+}
+
+pub fn guess_media(id: &str) -> (EncoderMediaKind, EncoderMediaSource) {
+    if id.starts_with(NARRATION_PREFIX) {
+        (EncoderMediaKind::Audio, EncoderMediaSource::Audiobook)
+    } else if id.starts_with(LIBRARY_SOUND_PREFIX) {
+        (EncoderMediaKind::Audio, EncoderMediaSource::Library)
+    } else if id.starts_with(LIBRARY_VIDEO_PREFIX) {
+        (EncoderMediaKind::Video, EncoderMediaSource::Library)
+    } else if id.starts_with(TITLE_PREFIX) {
+        (EncoderMediaKind::Title, EncoderMediaSource::Title)
+    } else if id.starts_with(CANVAS_PREFIX) {
+        (EncoderMediaKind::Image, EncoderMediaSource::Canvas)
+    } else {
+        (EncoderMediaKind::Image, EncoderMediaSource::Storyboard)
+    }
+}
+
+pub fn missing_media(id: &str) -> EncoderMedia {
+    let (kind, source) = guess_media(id);
+    let reference = id.split_once(':').map_or(id, |(_, rest)| rest);
+    let mut media = EncoderMedia::new(
+        id.to_string(),
+        kind,
+        source,
+        reference.to_string(),
+        id.to_string(),
+    );
+    media.missing = true;
+    media
+}
+
+pub fn default_tracks() -> Vec<EncoderTrack> {
+    [
+        ("v2", EncoderTrackKind::Video, "Titles"),
+        ("v1", EncoderTrackKind::Video, "Picture"),
+        ("a1", EncoderTrackKind::Audio, "Narration"),
+        ("a2", EncoderTrackKind::Audio, "Music"),
+        ("a3", EncoderTrackKind::Audio, "SFX"),
+    ]
+    .into_iter()
+    .map(|(id, kind, name)| EncoderTrack {
+        id: id.to_string(),
+        kind,
+        name: name.to_string(),
+        muted: false,
+        locked: false,
+        hidden: false,
+    })
+    .collect()
+}
+
+fn known_kind(timeline: &EncoderTimeline, media_id: &str) -> Option<EncoderMediaKind> {
+    let declared = timeline
+        .media
+        .iter()
+        .find(|media| media.id == media_id && !media.missing)
+        .map(|media| media.kind);
+    declared.or_else(|| {
+        let ambiguous = media_id.starts_with(CANVAS_PREFIX);
+        (!ambiguous).then(|| guess_media(media_id).0)
+    })
+}
+
+fn require_valid_tracks(tracks: &[EncoderTrack]) -> AppResult<()> {
+    let mut seen = HashSet::new();
+    for track in tracks {
+        if !is_safe_id(&track.id) {
+            return Err(AppError::invalid(format!(
+                "track id {:?} is malformed",
+                track.id
+            )));
+        }
+        if !seen.insert(track.id.as_str()) {
+            return Err(AppError::invalid(format!(
+                "track id {} is duplicated",
+                track.id
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn require_valid_clip(
+    timeline: &EncoderTimeline,
+    kinds: &HashMap<&str, EncoderTrackKind>,
+    clip: &EncoderClip,
+) -> AppResult<()> {
+    if !is_safe_id(&clip.id) {
+        return Err(AppError::invalid(format!(
+            "clip id {:?} is malformed",
+            clip.id
+        )));
+    }
+    let Some(track_kind) = kinds.get(clip.track_id.as_str()) else {
+        return Err(AppError::invalid(format!(
+            "clip {} uses unknown track {}",
+            clip.id, clip.track_id
+        )));
+    };
+    if clip.media_id.is_empty() || clip.media_id.len() > MEDIA_ID_MAX {
+        return Err(AppError::invalid(format!(
+            "clip {} has a malformed media id",
+            clip.id
+        )));
+    }
+    require_valid_numbers(clip)?;
+    if clip.text.len() > TEXT_MAX {
+        return Err(AppError::invalid(format!(
+            "clip {} text is too long",
+            clip.id
+        )));
+    }
+    let mismatch =
+        known_kind(timeline, &clip.media_id).is_some_and(|kind| track_kind_of(kind) != *track_kind);
+    if mismatch {
+        return Err(AppError::invalid(format!(
+            "clip {} media does not fit track {}",
+            clip.id, clip.track_id
+        )));
+    }
+    Ok(())
+}
+
+fn require_valid_numbers(clip: &EncoderClip) -> AppResult<()> {
+    let times = [
+        clip.start_ms,
+        clip.in_ms,
+        clip.duration_ms,
+        clip.transition_ms,
+    ];
+    let levels = [clip.volume, clip.opacity, clip.scale];
+    let valid = times.iter().all(|time| *time >= 0)
+        && levels
+            .iter()
+            .all(|level| level.is_finite() && *level >= 0.0);
+    if valid {
+        Ok(())
+    } else {
+        Err(AppError::invalid(format!(
+            "clip {} has negative or invalid values",
+            clip.id
+        )))
+    }
+}
+
+fn require_no_overlap(timeline: &EncoderTimeline) -> AppResult<()> {
+    let mut ordered: Vec<&EncoderClip> = timeline.clips.iter().collect();
+    ordered.sort_by(|left, right| {
+        left.track_id
+            .cmp(&right.track_id)
+            .then(left.start_ms.cmp(&right.start_ms))
+    });
+    for pair in ordered.windows(2) {
+        let (earlier, later) = (pair[0], pair[1]);
+        let end = earlier.start_ms + earlier.duration_ms;
+        if earlier.track_id == later.track_id && end > later.start_ms {
+            return Err(AppError::invalid(format!(
+                "clips {} and {} overlap on track {}",
+                earlier.id, later.id, earlier.track_id
+            )));
+        }
+    }
+    Ok(())
+}
+
+pub fn require_valid_timeline(timeline: &EncoderTimeline) -> AppResult<()> {
+    let sequence = &timeline.sequence;
+    let valid_sequence = sequence.width > 0
+        && sequence.height > 0
+        && sequence.sample_rate > 0
+        && sequence.fps.is_finite()
+        && sequence.fps > 0.0;
+    if !valid_sequence {
+        return Err(AppError::invalid("sequence settings are invalid"));
+    }
+    require_valid_tracks(&timeline.tracks)?;
+    let kinds: HashMap<&str, EncoderTrackKind> = timeline
+        .tracks
+        .iter()
+        .map(|track| (track.id.as_str(), track.kind))
+        .collect();
+    let mut seen = HashSet::new();
+    for clip in &timeline.clips {
+        require_valid_clip(timeline, &kinds, clip)?;
+        if !seen.insert(clip.id.as_str()) {
+            return Err(AppError::invalid(format!(
+                "clip id {} is duplicated",
+                clip.id
+            )));
+        }
+    }
+    require_no_overlap(timeline)
+}

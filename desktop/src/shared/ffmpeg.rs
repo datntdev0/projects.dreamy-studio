@@ -32,12 +32,16 @@ pub fn wav_args(input: &Path, output: &Path, options: &[String]) -> Vec<OsString
 }
 
 pub fn run(args: &[OsString]) -> Result<(), String> {
+    capture(args).map(|_| ())
+}
+
+pub fn capture(args: &[OsString]) -> Result<Vec<u8>, String> {
     let mut command = Command::new(sidecar_path()?);
     command.args(args).stdin(Stdio::null());
     hide_window(&mut command);
     let output = command.output().map_err(|error| error.to_string())?;
     if output.status.success() {
-        return Ok(());
+        return Ok(output.stdout);
     }
     let detail = failure_snippet(
         &String::from_utf8_lossy(&output.stdout),

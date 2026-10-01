@@ -102,12 +102,12 @@ impl VideoFiles {
         self.videos_dir().join("posters")
     }
 
-    fn original_path(&self, id: i64, format: VideoFormat) -> PathBuf {
+    pub fn original_path(&self, id: i64, format: VideoFormat) -> PathBuf {
         self.videos_dir()
             .join(format!("{id}.{}", format.extension()))
     }
 
-    fn poster_path(&self, id: i64) -> PathBuf {
+    pub fn poster_path(&self, id: i64) -> PathBuf {
         self.posters_dir().join(format!("{id}.jpg"))
     }
 }

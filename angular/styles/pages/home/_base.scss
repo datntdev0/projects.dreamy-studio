@@ -217,14 +217,6 @@
   }
 }
 
-.hm-tpl[data-tip-t]:hover::after {
-  left: 0;
-  transform: none;
-  width: max-content;
-  max-width: 100%;
-  white-space: normal;
-}
-
 .hm-tpl:hover {
   z-index: 1;
 }

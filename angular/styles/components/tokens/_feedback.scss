@@ -232,40 +232,26 @@
 [data-tip-t] {
   position: relative;
 }
-[data-tip]:hover::after,
-[data-tip-r]:hover::after,
-[data-tip-t]:hover::after {
-  position: absolute;
-  z-index: 120;
-  pointer-events: none;
-  white-space: nowrap;
-  background: var(--canvas-soft);
-  color: var(--ink);
+.tip-layer {
+  position: fixed;
+  z-index: 2000;
+  width: max-content;
+  max-width: 320px;
+  padding: 3px var(--sp-md);
   border: 1px solid var(--hairline);
   border-radius: var(--r-xs);
-  padding: 3px var(--sp-md);
+  background: var(--canvas-soft);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
   @include type.font(sm);
   text-transform: none;
   letter-spacing: var(--ls-normal);
-  box-shadow: var(--shadow-float);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  visibility: hidden;
 }
-[data-tip]:hover::after {
-  content: attr(data-tip);
-  left: 50%;
-  top: calc(100% + 6px);
-  transform: translateX(-50%);
-}
-[data-tip-r]:hover::after {
-  content: attr(data-tip-r);
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-}
-[data-tip-t]:hover::after {
-  content: attr(data-tip-t);
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+.tip-layer.is-placed {
+  visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

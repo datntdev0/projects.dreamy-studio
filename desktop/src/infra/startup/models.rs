@@ -32,6 +32,8 @@ pub struct SetupItemView {
     pub id: String,
     pub group: SetupGroup,
     pub version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
     pub state: ItemState,
     pub received: u64,
     pub total: u64,

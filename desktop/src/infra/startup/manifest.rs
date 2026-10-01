@@ -3,6 +3,10 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
+use crate::infra::startup::gpu::DriverVersion;
+use crate::infra::startup::gpu::GpuClass;
+use crate::infra::startup::gpu::HardwareProfile;
+use crate::infra::startup::gpu::hardware;
 use crate::shared::config::AppConfig;
 
 const MANIFEST_TEXT: &str = include_str!("../../../setup.manifest.json");
@@ -41,6 +45,34 @@ pub enum HashAlgorithm {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ItemVariant {
+    pub id: String,
+    #[serde(default)]
+    pub gpu: Option<GpuClass>,
+    #[serde(default)]
+    pub nvidia_driver_below: Option<DriverVersion>,
+    pub version: String,
+    pub file: String,
+    pub urls: Vec<String>,
+    pub sha256: String,
+    pub size: u64,
+    pub root: String,
+}
+
+impl ItemVariant {
+    pub fn matches(&self, hardware: &HardwareProfile) -> bool {
+        let by_class = self.gpu.is_some_and(|class| hardware.has_class(class));
+        let by_driver = self.nvidia_driver_below.is_some_and(|limit| {
+            hardware
+                .oldest_driver()
+                .is_some_and(|driver| driver < limit)
+        });
+        by_class || by_driver
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ManifestItem {
     pub id: String,
     pub group: ItemGroup,
@@ -64,6 +96,10 @@ pub struct ManifestItem {
     pub packages: Vec<String>,
     #[serde(default)]
     pub installer: PackageInstaller,
+    #[serde(default)]
+    pub variants: Vec<ItemVariant>,
+    #[serde(skip)]
+    pub variant: String,
 }
 
 impl ManifestItem {
@@ -102,7 +138,37 @@ impl ManifestItem {
     }
 
     pub fn display_version(&self) -> String {
-        format!("{} {}", self.version, self.build)
+        if self.variant.is_empty() {
+            format!("{} {}", self.version, self.build)
+        } else {
+            format!("{} {} ({})", self.version, self.build, self.variant)
+        }
+    }
+
+    pub fn resolved(&self, hardware: &HardwareProfile) -> Self {
+        match self
+            .variants
+            .iter()
+            .find(|variant| variant.matches(hardware))
+        {
+            Some(variant) => self.pinned(variant),
+            None => self.clone(),
+        }
+    }
+
+    fn pinned(&self, variant: &ItemVariant) -> Self {
+        Self {
+            version: variant.version.clone(),
+            file: variant.file.clone(),
+            urls: variant.urls.clone(),
+            sha256: variant.sha256.clone(),
+            sha512: String::new(),
+            size: variant.size,
+            root: variant.root.clone(),
+            variants: Vec::new(),
+            variant: variant.id.clone(),
+            ..self.clone()
+        }
     }
 }
 
@@ -114,6 +180,20 @@ pub struct SetupManifest {
 impl SetupManifest {
     pub fn parse(text: &str) -> Result<Self, String> {
         serde_json::from_str(text).map_err(|error| error.to_string())
+    }
+
+    pub fn resolved(&self, hardware: &HardwareProfile) -> Self {
+        Self {
+            items: self
+                .items
+                .iter()
+                .map(|item| item.resolved(hardware))
+                .collect(),
+        }
+    }
+
+    pub fn has_variants(&self) -> bool {
+        self.items.iter().any(|item| !item.variants.is_empty())
     }
 
     pub fn startup(&self) -> Self {
@@ -134,7 +214,16 @@ impl SetupManifest {
 
 pub fn manifest() -> &'static SetupManifest {
     static MANIFEST: OnceLock<SetupManifest> = OnceLock::new();
-    MANIFEST.get_or_init(embedded)
+    MANIFEST.get_or_init(resolve_embedded)
+}
+
+fn resolve_embedded() -> SetupManifest {
+    let manifest = embedded();
+    if manifest.has_variants() {
+        manifest.resolved(hardware())
+    } else {
+        manifest
+    }
 }
 
 fn embedded() -> SetupManifest {

@@ -1,11 +1,11 @@
 use crate::features::browser::service::BrowserSessionService;
-use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::jobs::image::WideImage;
 use crate::features::pipeline::jobs::image::WideImageEngines;
 use crate::features::pipeline::jobs::image::outcome_failure;
 use crate::features::pipeline::log::RunLog;
 use crate::features::preproduction::lookbook::files::require_project_file;
+use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::project::service::ProjectService;
 use crate::features::storyboard::files::StoryboardFiles;
 use crate::features::storyboard::models::HifiGenerateRequest;

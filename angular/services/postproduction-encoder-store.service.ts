@@ -33,6 +33,13 @@ export class EncoderStoreService {
     return this.ipc.invoke<EncoderMedia[]>('postproduction_encoder_media', { projectId });
   }
 
+  mediaImport(projectId: number, paths: string[]): Promise<EncoderMedia[]> {
+    return this.ipc.invoke<EncoderMedia[]>('postproduction_encoder_media_import', {
+      projectId,
+      paths,
+    });
+  }
+
   mediaPrepare(projectId: number, mediaId: string): Promise<EncoderMedia> {
     return this.ipc.invoke<EncoderMedia>('postproduction_encoder_media_prepare', {
       projectId,

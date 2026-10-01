@@ -111,7 +111,7 @@ impl ImageFiles {
             .join(format!("{id}.{}", format.extension()))
     }
 
-    fn thumb_path(&self, id: i64, format: ImageFormat) -> PathBuf {
+    pub fn thumb_path(&self, id: i64, format: ImageFormat) -> PathBuf {
         self.images_dir()
             .join("thumbs")
             .join(format!("{id}.{}", thumb_extension(format)))

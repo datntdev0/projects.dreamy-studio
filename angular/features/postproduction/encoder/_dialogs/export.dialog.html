@@ -263,7 +263,7 @@
         class="enc-export-poster"
         [style.aspect-ratio]="video() ? s.width + ' / ' + s.height : '16 / 9'"
       >
-        @if (video() && poster()?.thumb; as thumb) {
+        @if (video() && poster()?.layers?.[0]?.source; as thumb) {
         <span
           class="enc-export-poster-pic"
           [style.background-image]="'url(&quot;' + thumb + '&quot;)'"

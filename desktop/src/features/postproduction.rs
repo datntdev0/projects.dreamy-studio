@@ -7,6 +7,7 @@ pub mod encoder {
     pub mod exports;
     pub mod files;
     pub mod hardware;
+    pub mod imports;
     pub mod mixdown;
     pub mod models;
     pub mod narration;

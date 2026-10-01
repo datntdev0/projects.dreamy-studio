@@ -215,16 +215,63 @@
   background: #000;
   box-shadow: 0 0 0 1px var(--hairline);
 }
-.enc-screen-pic {
-  position: absolute;
-  inset: 0;
-  background-position: center;
-  background-size: cover;
+.enc-screen:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
-.enc-screen-video {
+.enc-layer {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.enc-layer-pic {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.enc-layer-pic[data-fit='contain'] {
+  object-fit: contain;
+}
+.enc-box {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid var(--primary);
+  cursor: move;
+  touch-action: none;
+}
+.enc-box.is-locked {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+.enc-box-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--primary);
+  border-radius: 2px;
+  background: #fff;
+  touch-action: none;
+}
+.enc-box-handle[data-corner='nw'] {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+.enc-box-handle[data-corner='ne'] {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+.enc-box-handle[data-corner='sw'] {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+.enc-box-handle[data-corner='se'] {
+  right: -5px;
+  bottom: -5px;
+  cursor: nwse-resize;
 }
 .enc-screen-blank {
   position: absolute;

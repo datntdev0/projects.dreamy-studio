@@ -20,29 +20,54 @@
   </button>
 </header>
 <div class="enc-stage" data-testid="encoder-monitor-stage">
-  <div class="enc-screen" [style.--enc-ar]="ratio()" data-testid="encoder-monitor-screen">
+  <div
+    #screen
+    class="enc-screen"
+    role="group"
+    tabindex="0"
+    [style.--enc-ar]="ratio()"
+    [attr.aria-label]="'encoder.monitor.screen' | t"
+    data-testid="encoder-monitor-screen"
+    (keydown)="nudge($event)"
+  >
     @if (frame(); as f) {
-      @if (f.video; as source) {
-        <video
-          #video
-          class="enc-screen-pic enc-screen-video"
-          playsinline
-          preload="auto"
-          [src]="source.url"
-          [attr.poster]="f.thumb"
-          [style.transform]="f.transform"
-          [style.opacity]="f.opacity"
-          data-testid="encoder-monitor-video"
-        ></video>
-      } @else if (f.thumb) {
+      @for (layer of f.layers; track layer.clipId) {
         <div
-          class="enc-screen-pic"
-          [style.background-image]="'url(&quot;' + f.thumb + '&quot;)'"
-          [style.transform]="f.transform"
-          [style.opacity]="f.opacity"
-          data-testid="encoder-monitor-picture"
-        ></div>
-      } @else if (f.kind === null && !f.title) {
+          class="enc-layer"
+          [style.left.%]="layer.bound.left"
+          [style.top.%]="layer.bound.top"
+          [style.width.%]="layer.bound.width"
+          [style.height.%]="layer.bound.height"
+          [style.opacity]="layer.opacity"
+          [attr.data-clip-id]="layer.clipId"
+          data-testid="encoder-monitor-layer"
+        >
+          @if (layer.video; as source) {
+            <video
+              #video
+              class="enc-layer-pic"
+              playsinline
+              preload="auto"
+              [src]="source.url"
+              [attr.poster]="layer.source"
+              [attr.data-clip-id]="layer.clipId"
+              [attr.data-fit]="layer.fit"
+              [style.transform]="layer.motion"
+              data-testid="encoder-monitor-video"
+            ></video>
+          } @else if (layer.source) {
+            <img
+              class="enc-layer-pic"
+              alt=""
+              [src]="layer.source"
+              [attr.data-fit]="layer.fit"
+              [style.transform]="layer.motion"
+              data-testid="encoder-monitor-picture"
+            />
+          }
+        </div>
+      }
+      @if (f.layers.length === 0 && !f.title) {
         <span class="enc-screen-blank font-mono" data-testid="encoder-monitor-blank">
           {{ 'encoder.monitor.blank' | t }}
         </span>
@@ -60,6 +85,32 @@
     @if (guides()) {
       <div class="enc-guide is-action" aria-hidden="true"></div>
       <div class="enc-guide is-title" aria-hidden="true"></div>
+    }
+    @if (box(); as b) {
+      <div
+        class="enc-box"
+        [class.is-locked]="b.locked"
+        [style.left.%]="b.picture.left"
+        [style.top.%]="b.picture.top"
+        [style.width.%]="b.picture.width"
+        [style.height.%]="b.picture.height"
+        data-testid="encoder-monitor-box"
+        (pointerdown)="startTransform($event, 'move')"
+        (pointermove)="moveTransform($event)"
+        (pointerup)="endTransform()"
+        (pointercancel)="endTransform()"
+      >
+        @if (!b.locked) {
+          @for (corner of corners; track corner) {
+            <span
+              class="enc-box-handle"
+              [attr.data-corner]="corner"
+              data-testid="encoder-monitor-handle"
+              (pointerdown)="startTransform($event, 'resize')"
+            ></span>
+          }
+        }
+      </div>
     }
   </div>
 </div>

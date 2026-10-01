@@ -9,6 +9,7 @@ use crate::features::postproduction::encoder::catalog::LIBRARY_SOUND_PREFIX;
 use crate::features::postproduction::encoder::catalog::NarrationSource;
 use crate::features::postproduction::encoder::catalog::apply_prepared;
 use crate::features::postproduction::encoder::catalog::build_catalog;
+use crate::features::postproduction::encoder::catalog::import_item;
 use crate::features::postproduction::encoder::catalog::prepared_meta;
 use crate::features::postproduction::encoder::catalog::project_units;
 use crate::features::postproduction::encoder::catalog::story_frames;
@@ -16,6 +17,7 @@ use crate::features::postproduction::encoder::exports::export_stem;
 use crate::features::postproduction::encoder::exports::render_summary;
 use crate::features::postproduction::encoder::exports::require_valid_settings;
 use crate::features::postproduction::encoder::files::EncoderFiles;
+use crate::features::postproduction::encoder::imports::import_images;
 use crate::features::postproduction::encoder::mixdown::MixdownRequest;
 use crate::features::postproduction::encoder::mixdown::build_mixdown;
 use crate::features::postproduction::encoder::models::ENCODER_SCHEMA;
@@ -36,6 +38,7 @@ use crate::features::postproduction::encoder::models::RenderJobFile;
 use crate::features::postproduction::encoder::models::RendersFile;
 use crate::features::postproduction::encoder::peaks;
 use crate::features::postproduction::encoder::rules::missing_media;
+use crate::features::postproduction::encoder::rules::normalize_transform;
 use crate::features::postproduction::encoder::rules::require_valid_timeline;
 use crate::features::postproduction::encoder::timeline::render_range;
 use crate::features::postproduction::encoder::waveform;
@@ -88,8 +91,9 @@ impl EncoderWorkspace {
         Ok(Some(with_catalog(&input, file)?))
     }
 
-    pub fn save(&self, project_id: i64, timeline: EncoderTimeline) -> AppResult<()> {
+    pub fn save(&self, project_id: i64, mut timeline: EncoderTimeline) -> AppResult<()> {
         require_valid_timeline(&timeline)?;
+        timeline.clips.iter_mut().for_each(normalize_transform);
         let updated_at = if timeline.updated_at.is_empty() {
             now_text()
         } else {
@@ -131,6 +135,17 @@ impl EncoderWorkspace {
         let input = self.input(project_id)?;
         Ok(build_catalog(&input)?
             .into_iter()
+            .map(|item| item.media)
+            .collect())
+    }
+
+    pub fn media_import(&self, project_id: i64, paths: &[String]) -> AppResult<Vec<EncoderMedia>> {
+        let input = self.input(project_id)?;
+        let files = EncoderFiles::new(&input.current_dir());
+        let copies = import_images(&files.media_dir(), paths)?;
+        Ok(copies
+            .iter()
+            .filter_map(|path| import_item(path))
             .map(|item| item.media)
             .collect())
     }

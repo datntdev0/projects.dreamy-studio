@@ -1,0 +1,186 @@
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
+import { inject } from '@angular/core';
+import { input, untracked, viewChild } from '@angular/core';
+import { Icon } from '@components/icon';
+import { EncoderTimeline } from '@services/models/encoder.models';
+import { CoreModule } from '@shared/core.module';
+import { fieldValue } from '@shared/utils/dom';
+
+import { EncoderRulerTick, EncoderTool, EncoderTrackRow, EncoderView } from '../encoder.models';
+import { canvasWidth, msToPx, pxToMs, rulerTicks, timecode } from '../encoder.rules';
+import { timelineDuration } from '../encoder.rules';
+import { trackRows, ZOOM_MAX, ZOOM_MIN } from '../encoder.rules';
+import { EncoderService } from '../encoder.service';
+import { EncoderEditorTrack } from './track.component';
+
+interface MarkRange {
+  left: number;
+  width: number;
+}
+
+const FOLLOW_MARGIN = 48;
+const FIT_PADDING = 64;
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-encoder-editor-timeline',
+  host: { 'data-testid': 'encoder-editor-timeline', class: 'enc-tl' },
+  imports: [Icon, CoreModule, EncoderEditorTrack],
+  templateUrl: './timeline.component.html',
+})
+export class EncoderEditorTimeline {
+  private readonly encoder = inject(EncoderService);
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+
+  readonly projectId = input.required<number>();
+  readonly view = computed(this.buildView.bind(this));
+  readonly timeline = computed(this.buildTimeline.bind(this));
+  readonly rows = computed(this.buildRows.bind(this));
+  readonly width = computed(this.buildWidth.bind(this));
+  readonly ticks = computed(this.buildTicks.bind(this));
+  readonly playheadPx = computed(this.buildPlayheadPx.bind(this));
+  readonly marks = computed(this.buildMarks.bind(this));
+  readonly current = computed(this.buildCurrent.bind(this));
+  readonly hasSelection = computed(this.buildHasSelection.bind(this));
+  readonly zoomMin = ZOOM_MIN;
+  readonly zoomMax = ZOOM_MAX;
+  private seeking = false;
+
+  constructor() {
+    effect(this.followPlayhead.bind(this));
+  }
+
+  setTool(tool: EncoderTool): void {
+    this.encoder.patchView(this.projectId(), { tool });
+  }
+
+  toggleSnapping(): void {
+    this.encoder.patchView(this.projectId(), { snapping: !this.view().snapping });
+  }
+
+  split(): void {
+    this.encoder.splitAtPlayhead(this.projectId());
+  }
+
+  remove(ripple: boolean): void {
+    this.encoder.deleteSelected(this.projectId(), ripple);
+  }
+
+  zoom(direction: 1 | -1): void {
+    this.encoder.zoomBy(this.projectId(), direction);
+  }
+
+  setZoom(event: Event): void {
+    this.encoder.setZoom(this.projectId(), Number(fieldValue(event)));
+  }
+
+  fit(): void {
+    const timeline = this.timeline();
+    const element = this.scroller()?.nativeElement;
+    if (!timeline || !element) {
+      return;
+    }
+    const seconds = Math.max(1, timelineDuration(timeline) / 1000);
+    const lanes = element.clientWidth - this.headWidth(element) - FIT_PADDING;
+    this.encoder.setZoom(this.projectId(), lanes / seconds);
+    element.scrollLeft = 0;
+  }
+
+  rulerDown(event: PointerEvent): void {
+    const ruler = event.currentTarget as HTMLElement;
+    ruler.setPointerCapture(event.pointerId);
+    this.seeking = true;
+    this.encoder.pause(this.projectId());
+    this.seekTo(ruler, event.clientX);
+  }
+
+  rulerMove(event: PointerEvent): void {
+    if (this.seeking) {
+      this.seekTo(event.currentTarget as HTMLElement, event.clientX);
+    }
+  }
+
+  rulerUp(): void {
+    this.seeking = false;
+  }
+
+  onWheel(event: WheelEvent): void {
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      this.zoom(event.deltaY < 0 ? 1 : -1);
+    }
+  }
+
+  private seekTo(ruler: HTMLElement, clientX: number): void {
+    const rect = ruler.getBoundingClientRect();
+    this.encoder.seek(this.projectId(), pxToMs(clientX - rect.left, this.view().pxPerSec));
+  }
+
+  private headWidth(element: HTMLElement): number {
+    const value = getComputedStyle(element).getPropertyValue('--enc-head');
+    return Number.parseFloat(value) || 0;
+  }
+
+  private followPlayhead(): void {
+    const view = this.view();
+    const element = this.scroller()?.nativeElement;
+    if (!view.playing || !element) {
+      return;
+    }
+    const x = msToPx(view.playheadMs, view.pxPerSec);
+    untracked(this.scrollInto.bind(this, element, x));
+  }
+
+  private scrollInto(element: HTMLElement, x: number): void {
+    const visible = element.clientWidth - this.headWidth(element);
+    if (x < element.scrollLeft || x > element.scrollLeft + visible - FOLLOW_MARGIN) {
+      element.scrollLeft = Math.max(0, x - FOLLOW_MARGIN);
+    }
+  }
+
+  private buildView(): EncoderView {
+    return this.encoder.viewOf(this.projectId());
+  }
+
+  private buildTimeline(): EncoderTimeline | null {
+    return this.encoder.timelineOf(this.projectId());
+  }
+
+  private buildRows(): EncoderTrackRow[] {
+    const timeline = this.timeline();
+    return timeline ? trackRows(timeline, this.view()) : [];
+  }
+
+  private buildWidth(): number {
+    const timeline = this.timeline();
+    return canvasWidth(timeline ? timelineDuration(timeline) : 0, this.view().pxPerSec);
+  }
+
+  private buildTicks(): EncoderRulerTick[] {
+    return rulerTicks(this.width(), this.view().pxPerSec);
+  }
+
+  private buildPlayheadPx(): number {
+    const view = this.view();
+    return msToPx(view.playheadMs, view.pxPerSec);
+  }
+
+  private buildMarks(): MarkRange | null {
+    const view = this.view();
+    if (view.markInMs === null && view.markOutMs === null) {
+      return null;
+    }
+    const timeline = this.timeline();
+    const from = view.markInMs ?? 0;
+    const to = view.markOutMs ?? (timeline ? timelineDuration(timeline) : from);
+    return { left: msToPx(from, view.pxPerSec), width: msToPx(to - from, view.pxPerSec) };
+  }
+
+  private buildCurrent(): string {
+    return timecode(this.view().playheadMs, this.timeline()?.sequence.fps ?? 24);
+  }
+
+  private buildHasSelection(): boolean {
+    return this.view().selectedClipId !== null;
+  }
+}

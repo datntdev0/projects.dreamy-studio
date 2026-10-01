@@ -54,6 +54,8 @@
     <app-novel-omniscient data-testid="bottom-omniscient" />
     } @else if (canvasProjectId(); as projectId) {
     <app-canvas-outputs [projectId]="projectId" data-testid="bottom-output" />
+    } @else if (encoderProjectId(); as projectId) {
+    <app-encoder-editor-renders-panel [projectId]="projectId" data-testid="bottom-output" />
     } @else {
     <app-pipeline-log-panel />
     }

@@ -1,0 +1,283 @@
+@if (settings(); as s) {
+<ds-dialog
+  [title]="'encoder.export.title' | t"
+  [eyebrow]="'encoder.export.eyebrow' | t"
+  [closeLabel]="'common.close' | t"
+  size="xl"
+  data-testid="encoder-export-modal"
+  (closed)="close()"
+>
+  <div class="enc-export" data-testid="encoder-export-body">
+    <div
+      class="enc-export-presets"
+      role="radiogroup"
+      [attr.aria-label]="'encoder.export.presets' | t"
+    >
+      <span class="eyebrow">{{ 'encoder.export.presets' | t }}</span>
+      @for (preset of presets; track preset.id) {
+      <button
+        type="button"
+        role="radio"
+        class="enc-preset"
+        [class.is-on]="s.presetId === preset.id"
+        [attr.aria-checked]="s.presetId === preset.id"
+        [attr.data-preset]="preset.id"
+        data-testid="encoder-export-preset"
+        (click)="pickPreset(preset.id)"
+      >
+        <ds-icon [name]="preset.icon" />
+        <span class="grid gap-xxs min-w-0 text-start">
+          <span class="fs-md text-ink">{{ preset.labelKey | t }}</span>
+          <span class="text-caption text-muted">{{ preset.hintKey | t }}</span>
+        </span>
+      </button>
+      }
+    </div>
+    <div class="enc-export-form" data-testid="encoder-export-form">
+      <div class="field">
+        <label for="encoder-export-file">{{ 'encoder.export.fileName' | t }}</label>
+        <div class="enc-export-file">
+          <input
+            id="encoder-export-file"
+            class="input"
+            [class.is-invalid]="!s.fileName.trim()"
+            [value]="s.fileName"
+            data-testid="encoder-export-file"
+            (input)="setFileName($event)"
+          />
+          <span class="enc-export-ext font-mono text-muted">.{{ extensionOf(s) }}</span>
+        </div>
+      </div>
+      <section class="enc-export-sec" data-testid="encoder-export-video">
+        <span class="eyebrow">{{ 'encoder.export.video' | t }}</span>
+        <div class="enc-export-grid">
+          <div class="field">
+            <label for="encoder-export-container">{{ 'encoder.export.container' | t }}</label>
+            <select
+              id="encoder-export-container"
+              class="input"
+              data-testid="encoder-export-container"
+              (change)="setContainer($event)"
+            >
+              @for (option of containers; track option.value) {
+              <option [value]="option.value" [selected]="option.value === s.container">
+                {{ option.label }}
+              </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="encoder-export-codec">{{ 'encoder.export.codec' | t }}</label>
+            <select
+              id="encoder-export-codec"
+              class="input"
+              [disabled]="s.container === 'wav'"
+              data-testid="encoder-export-codec"
+              (change)="setVideoCodec($event)"
+            >
+              @for (option of videoCodecs; track option.value) {
+              <option [value]="option.value" [selected]="option.value === s.videoCodec">
+                {{ option.label }}
+              </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="encoder-export-resolution">{{ 'encoder.export.resolution' | t }}</label>
+            <select
+              id="encoder-export-resolution"
+              class="input"
+              [disabled]="!video()"
+              data-testid="encoder-export-resolution"
+              (change)="setResolution($event)"
+            >
+              @for (option of resolutions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === resolutionOf(s)">
+                {{ option.label }}
+              </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="encoder-export-fps">{{ 'encoder.export.fps' | t }}</label>
+            <select
+              id="encoder-export-fps"
+              class="input"
+              [disabled]="!video()"
+              data-testid="encoder-export-fps"
+              (change)="setFps($event)"
+            >
+              @for (option of frameRates; track option.value) {
+              <option [value]="option.value" [selected]="option.value === s.fps">
+                {{ option.label }}
+              </option>
+              }
+            </select>
+          </div>
+        </div>
+        @if (video()) {
+        <div class="enc-export-rate">
+          <ds-segments
+            [label]="'encoder.export.rate' | t"
+            [options]="rateOptions()"
+            [value]="s.rateMode"
+            data-testid="encoder-export-rate"
+            (valueChange)="setRateMode($event)"
+          />
+          @if (s.rateMode === 'crf') {
+          <label class="enc-ins-range flex-1" data-testid="encoder-export-crf">
+            <span>{{ 'encoder.export.quality' | t }}</span>
+            <input
+              type="range"
+              min="12"
+              max="34"
+              step="1"
+              [value]="s.crf"
+              (input)="setNumber('crf', $event)"
+            />
+            <span class="font-mono">CRF {{ s.crf }}</span>
+          </label>
+          } @else {
+          <label class="enc-ins-range flex-1" data-testid="encoder-export-bitrate">
+            <span>{{ 'encoder.export.bitrate' | t }}</span>
+            <input
+              class="input enc-export-num"
+              type="number"
+              min="500"
+              step="500"
+              [value]="s.bitrateKbps"
+              (change)="setNumber('bitrateKbps', $event)"
+            />
+            <span class="font-mono">kbps</span>
+          </label>
+          }
+        </div>
+        }
+      </section>
+      <section class="enc-export-sec" data-testid="encoder-export-audio">
+        <span class="eyebrow">{{ 'encoder.export.audio' | t }}</span>
+        <div class="enc-export-grid">
+          <div class="field">
+            <label for="encoder-export-acodec">{{ 'encoder.export.codec' | t }}</label>
+            <select
+              id="encoder-export-acodec"
+              class="input"
+              data-testid="encoder-export-acodec"
+              (change)="setAudioCodec($event)"
+            >
+              @for (option of audioCodecs; track option.value) {
+              <option [value]="option.value" [selected]="option.value === s.audioCodec">
+                {{ option.label }}
+              </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="encoder-export-abitrate">{{ 'encoder.export.bitrate' | t }}</label>
+            <select
+              id="encoder-export-abitrate"
+              class="input"
+              [disabled]="s.audioCodec === 'pcm'"
+              data-testid="encoder-export-abitrate"
+              (change)="setNumber('audioKbps', $event)"
+            >
+              @for (kbps of audioBitrates; track kbps) {
+              <option [value]="kbps" [selected]="kbps === s.audioKbps">{{ kbps }} kbps</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="encoder-export-loudness">{{ 'encoder.export.loudness' | t }}</label>
+            <select
+              id="encoder-export-loudness"
+              class="input"
+              data-testid="encoder-export-loudness"
+              (change)="setNumber('loudness', $event)"
+            >
+              @for (lufs of loudnessTargets; track lufs) {
+              <option [value]="lufs" [selected]="lufs === s.loudness">{{ lufs }} LUFS</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+      <section class="enc-export-sec" data-testid="encoder-export-range">
+        <span class="eyebrow">{{ 'encoder.export.range' | t }}</span>
+        <div class="enc-export-rate">
+          <ds-segments
+            [label]="'encoder.export.range' | t"
+            [options]="rangeOptions()"
+            [value]="s.range"
+            data-testid="encoder-export-range-mode"
+            (valueChange)="setRange($event)"
+          />
+          <span class="font-mono fs-sm text-muted" data-testid="encoder-export-range-text">
+            {{ rangeText() }}
+          </span>
+        </div>
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="s.sidecarSubtitles"
+            data-testid="encoder-export-srt"
+            (change)="setFlag('sidecarSubtitles', $event)"
+          />
+          <span>{{ 'encoder.export.sidecar' | t }}</span>
+        </label>
+        @if (video()) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="s.burnSubtitles"
+            data-testid="encoder-export-burn"
+            (change)="setFlag('burnSubtitles', $event)"
+          />
+          <span>{{ 'encoder.export.burn' | t }}</span>
+        </label>
+        }
+      </section>
+    </div>
+    <aside class="enc-export-summary" data-testid="encoder-export-summary">
+      <div
+        class="enc-export-poster"
+        [style.aspect-ratio]="video() ? s.width + ' / ' + s.height : '16 / 9'"
+      >
+        @if (video() && poster()?.thumb; as thumb) {
+        <span
+          class="enc-export-poster-pic"
+          [style.background-image]="'url(&quot;' + thumb + '&quot;)'"
+        ></span>
+        } @else {
+        <ds-icon [name]="video() ? 'film' : 'music'" [size]="32" />
+        }
+      </div>
+      <dl class="enc-ins-stats">
+        <dt>{{ 'encoder.export.output' | t }}</dt>
+        <dd class="text-truncate">{{ s.fileName }}.{{ extensionOf(s) }}</dd>
+        <dt>{{ 'encoder.inspector.duration' | t }}</dt>
+        <dd class="font-mono">{{ rangeText() }}</dd>
+        <dt>{{ 'encoder.export.estimate' | t }}</dt>
+        <dd class="font-mono" data-testid="encoder-export-estimate">~{{ estimate() }}</dd>
+      </dl>
+      <p class="text-code text-muted" data-testid="encoder-export-summary-text">{{ summary() }}</p>
+    </aside>
+  </div>
+  <div dialogFoot class="flex items-center gap-sm w-full">
+    <span class="text-caption text-muted">{{ 'encoder.export.queueHint' | t }}</span>
+    <span class="spacer"></span>
+    <button type="button" class="btn" data-testid="encoder-export-cancel" (click)="close()">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="!s.fileName.trim()"
+      data-testid="encoder-export-submit"
+      (click)="submit()"
+    >
+      <ds-icon name="upload" />
+      {{ 'encoder.export.submit' | t }}
+    </button>
+  </div>
+</ds-dialog>
+}

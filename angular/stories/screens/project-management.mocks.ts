@@ -6,6 +6,8 @@ import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { audiobookHandlers } from './audiobook.mocks';
 import { CanvasVariant } from './canvas.fixtures';
 import { canvasHandlers } from './canvas.mocks';
+import { EncoderVariant } from './encoder.fixtures';
+import { encoderHandlers } from './encoder.mocks';
 import { lookbookHandlers } from './lookbook.mocks';
 import { knowledgeScreenHandlers } from './novel-knowledge.mocks';
 import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor } from './project-management.fixtures';
@@ -25,7 +27,8 @@ const SHELL_HANDLERS: IpcHandlers = {
   library_summary: () => ({ assets: NO_ASSETS, unfiled: NO_ASSETS }),
 };
 
-export type ProjectModuleMock = 'scripting' | 'audiobook' | 'canvas' | 'storyboard' | 'lookbook';
+export type ProjectModuleMock =
+  'scripting' | 'audiobook' | 'canvas' | 'storyboard' | 'lookbook' | 'video';
 
 export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook', 'canvas'];
 
@@ -34,6 +37,7 @@ export interface ProjectScenario {
   /** Module backends to mock; audiobook implies scripting because it reads the script. */
   modules?: ProjectModuleMock[];
   canvasVariant?: CanvasVariant;
+  encoderVariant?: EncoderVariant;
 }
 
 function findProject(projects: ProjectSummary[], id: number): ProjectSummary | undefined {
@@ -106,6 +110,7 @@ function moduleHandlers(
     ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
     ...(modules.includes('storyboard') ? storyboardModule() : {}),
     ...(modules.includes('lookbook') ? lookbookHandlers(fallback) : {}),
+    ...(modules.includes('video') ? encoderHandlers(scenario.encoderVariant) : {}),
   };
 }
 

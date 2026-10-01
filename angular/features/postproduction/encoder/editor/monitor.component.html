@@ -1,0 +1,162 @@
+<header class="enc-pane-head" data-testid="encoder-monitor-head">
+  <span class="eyebrow">{{ 'encoder.monitor.program' | t }}</span>
+  @if (frame(); as f) {
+    <span class="fs-sm text-truncate text-muted" data-testid="encoder-monitor-clip">
+      {{ f.name }}
+    </span>
+  }
+  <span class="spacer"></span>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [class.is-active]="guides()"
+    [attr.aria-pressed]="guides()"
+    [attr.aria-label]="'encoder.monitor.guides' | t"
+    [attr.data-tip]="'encoder.monitor.guides' | t"
+    data-testid="encoder-monitor-guides"
+    (click)="toggleGuides()"
+  >
+    <ds-icon name="grid" />
+  </button>
+</header>
+<div class="enc-stage" data-testid="encoder-monitor-stage">
+  <div class="enc-screen" [style.--enc-ar]="ratio()" data-testid="encoder-monitor-screen">
+    @if (frame(); as f) {
+      @if (f.thumb) {
+        <div
+          class="enc-screen-pic"
+          [style.background-image]="'url(&quot;' + f.thumb + '&quot;)'"
+          [style.transform]="f.transform"
+          [style.opacity]="f.opacity"
+          data-testid="encoder-monitor-picture"
+        ></div>
+      } @else if (f.kind === null && !f.title) {
+        <span class="enc-screen-blank font-mono" data-testid="encoder-monitor-blank">
+          {{ 'encoder.monitor.blank' | t }}
+        </span>
+      }
+      @if (f.title) {
+        <div
+          class="enc-screen-title"
+          [style.opacity]="f.titleOpacity"
+          data-testid="encoder-monitor-title"
+        >
+          {{ f.title }}
+        </div>
+      }
+    }
+    @if (guides()) {
+      <div class="enc-guide is-action" aria-hidden="true"></div>
+      <div class="enc-guide is-title" aria-hidden="true"></div>
+    }
+  </div>
+</div>
+<div
+  class="enc-scrub"
+  role="slider"
+  tabindex="0"
+  [attr.aria-label]="'encoder.monitor.scrub' | t"
+  [attr.aria-valuenow]="view().playheadMs"
+  [attr.aria-valuemin]="0"
+  [attr.aria-valuemax]="duration()"
+  data-testid="encoder-monitor-scrub"
+  (pointerdown)="scrubStart($event)"
+  (pointermove)="scrubMove($event)"
+  (pointerup)="scrubEnd()"
+  (pointercancel)="scrubEnd()"
+>
+  @if (marks(); as m) {
+    <span class="enc-scrub-marks" [style.left.%]="m.left" [style.width.%]="m.width"></span>
+  }
+  <span class="enc-scrub-fill" [style.width.%]="progress()"></span>
+  <span class="enc-scrub-knob" [style.left.%]="progress()"></span>
+</div>
+<footer class="enc-transport" data-testid="encoder-transport">
+  <span class="enc-tc font-mono text-ink" data-testid="encoder-timecode">{{ current() }}</span>
+  <div class="enc-transport-btns">
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [attr.aria-label]="'encoder.monitor.markIn' | t"
+      data-tip="I"
+      data-testid="encoder-mark-in"
+      (click)="markIn()"
+    >
+      <ds-icon name="mark-in" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [attr.aria-label]="'encoder.monitor.start' | t"
+      data-tip="Home"
+      data-testid="encoder-go-start"
+      (click)="edge(false)"
+    >
+      <ds-icon name="skip-back" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [attr.aria-label]="'encoder.monitor.prevFrame' | t"
+      data-tip="←"
+      data-testid="encoder-prev-frame"
+      (click)="step(-1)"
+    >
+      <ds-icon name="chev-l" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon enc-play"
+      [class.btn-primary]="!view().playing"
+      [attr.aria-label]="(view().playing ? 'encoder.monitor.pause' : 'encoder.monitor.play') | t"
+      data-tip="Space"
+      data-testid="encoder-play"
+      (click)="togglePlay()"
+    >
+      <ds-icon [name]="view().playing ? 'pause' : 'play'" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [attr.aria-label]="'encoder.monitor.nextFrame' | t"
+      data-tip="→"
+      data-testid="encoder-next-frame"
+      (click)="step(1)"
+    >
+      <ds-icon name="chev-r" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [attr.aria-label]="'encoder.monitor.end' | t"
+      data-tip="End"
+      data-testid="encoder-go-end"
+      (click)="edge(true)"
+    >
+      <ds-icon name="skip-fwd" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [attr.aria-label]="'encoder.monitor.markOut' | t"
+      data-tip="O"
+      data-testid="encoder-mark-out"
+      (click)="markOut()"
+    >
+      <ds-icon name="mark-out" />
+    </button>
+    @if (marks()) {
+      <button
+        type="button"
+        class="btn btn-icon btn-sm btn-ghost"
+        [attr.aria-label]="'encoder.monitor.clearMarks' | t"
+        [attr.data-tip]="'encoder.monitor.clearMarks' | t"
+        data-testid="encoder-clear-marks"
+        (click)="clearMarks()"
+      >
+        <ds-icon name="x" [size]="14" />
+      </button>
+    }
+  </div>
+  <span class="enc-tc font-mono text-muted" data-testid="encoder-total">{{ total() }}</span>
+</footer>

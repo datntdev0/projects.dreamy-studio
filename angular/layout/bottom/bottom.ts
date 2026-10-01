@@ -4,6 +4,7 @@ import { Icon } from '@components/icon';
 import { NovelOmniscient } from '@features/novel/knowledgebase/omniscient.component';
 import { PipelineListPanel } from '@features/pipeline/list/container.panel';
 import { PipelineLogPanel } from '@features/pipeline/log/container.panel';
+import { EncoderEditorRendersPanel } from '@features/postproduction/encoder/editor/renders.panel';
 import { CanvasOutputs } from '@features/production/canvas/components/outputs.component';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -32,6 +33,7 @@ const BOTTOM_TABS: BottomTab[] = [
     Icon,
     CoreModule,
     CanvasOutputs,
+    EncoderEditorRendersPanel,
     NovelOmniscient,
     PipelineLogPanel,
     PipelineListPanel,
@@ -43,6 +45,7 @@ export class Bottom {
   private readonly editorTabs = inject(TabsService);
   readonly tabs = BOTTOM_TABS;
   readonly canvasProjectId = computed(this.buildCanvasProjectId.bind(this));
+  readonly encoderProjectId = computed(this.buildEncoderProjectId.bind(this));
 
   selectTab(id: BottomTabId): void {
     this.layout.bottomTab.set(id);
@@ -51,5 +54,10 @@ export class Bottom {
   private buildCanvasProjectId(): number | null {
     const tab = this.editorTabs.active();
     return tab.moduleId === 'canvas' ? tab.projectId : null;
+  }
+
+  private buildEncoderProjectId(): number | null {
+    const tab = this.editorTabs.active();
+    return tab.moduleId === 'video' ? tab.projectId : null;
   }
 }

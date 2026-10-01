@@ -1,0 +1,124 @@
+@let r = row();
+<div
+  class="enc-track-head"
+  [class]="'is-' + r.track.kind"
+  [attr.data-track-id]="r.track.id"
+  data-testid="encoder-track-head"
+>
+  <span class="enc-track-code font-mono">{{ r.code }}</span>
+  <span class="enc-track-name text-truncate">{{ r.track.name }}</span>
+  <span class="spacer"></span>
+  @if (r.track.kind === 'video') {
+    <button
+      type="button"
+      class="enc-track-btn"
+      [class.is-off]="r.track.hidden"
+      [attr.aria-pressed]="r.track.hidden"
+      [attr.aria-label]="'encoder.track.hide' | t"
+      [attr.data-tip]="'encoder.track.hide' | t"
+      data-testid="encoder-track-hide"
+      (click)="toggle('hidden')"
+    >
+      <ds-icon [name]="r.track.hidden ? 'eye-off' : 'eye'" [size]="14" />
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="enc-track-btn"
+      [class.is-off]="r.track.muted"
+      [attr.aria-pressed]="r.track.muted"
+      [attr.aria-label]="'encoder.track.mute' | t"
+      [attr.data-tip]="'encoder.track.mute' | t"
+      data-testid="encoder-track-mute"
+      (click)="toggle('muted')"
+    >
+      <ds-icon [name]="r.track.muted ? 'volume-x' : 'volume'" [size]="14" />
+    </button>
+  }
+  <button
+    type="button"
+    class="enc-track-btn"
+    [class.is-on]="r.track.locked"
+    [attr.aria-pressed]="r.track.locked"
+    [attr.aria-label]="'encoder.track.lock' | t"
+    [attr.data-tip]="'encoder.track.lock' | t"
+    data-testid="encoder-track-lock"
+    (click)="toggle('locked')"
+  >
+    <ds-icon [name]="r.track.locked ? 'lock' : 'unlock'" [size]="14" />
+  </button>
+</div>
+<div
+  class="enc-lane"
+  [class]="'is-' + r.track.kind"
+  [class.is-locked]="r.track.locked"
+  [class.is-off]="r.track.hidden || r.track.muted"
+  [class.is-drop]="dropping()"
+  [attr.data-track-id]="r.track.id"
+  data-testid="encoder-lane"
+  (pointerdown)="laneDown($event)"
+  (dragover)="dragOver($event)"
+  (dragleave)="dragLeave()"
+  (drop)="drop($event)"
+>
+  @for (box of r.boxes; track box.clip.id) {
+    <div
+      class="enc-clip"
+      [class]="'k-' + box.media.kind"
+      [class.is-selected]="box.selected"
+      [style.left.px]="box.left"
+      [style.width.px]="box.width"
+      [attr.data-clip-id]="box.clip.id"
+      [attr.title]="box.label + ' · ' + secondsText(box.clip.durationMs)"
+      data-testid="encoder-clip"
+      (pointerdown)="clipDown(box, 'move', $event)"
+      (pointermove)="clipMove($event)"
+      (pointerup)="clipUp()"
+      (pointercancel)="clipUp()"
+    >
+      @if (box.thumb && box.media.kind !== 'title') {
+        <span
+          class="enc-clip-strip"
+          [style.background-image]="'url(&quot;' + box.thumb + '&quot;)'"
+        ></span>
+      }
+      @if (box.wave) {
+        <svg
+          class="enc-clip-wave"
+          [attr.viewBox]="box.waveBox"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path [attr.d]="box.wave" />
+        </svg>
+      }
+      @if (box.fadeWidth > 0) {
+        <span
+          class="enc-clip-fade"
+          [style.width.px]="box.fadeWidth"
+          data-testid="encoder-clip-transition"
+        ></span>
+      }
+      <span class="enc-clip-label">
+        <ds-icon [name]="mediaIcons[box.media.kind]" [size]="12" />
+        <span class="text-truncate">{{ box.label }}</span>
+      </span>
+      <span
+        class="enc-clip-handle is-start"
+        data-testid="encoder-clip-trim-start"
+        (pointerdown)="clipDown(box, 'start', $event)"
+        (pointermove)="clipMove($event)"
+        (pointerup)="clipUp()"
+        (pointercancel)="clipUp()"
+      ></span>
+      <span
+        class="enc-clip-handle is-end"
+        data-testid="encoder-clip-trim-end"
+        (pointerdown)="clipDown(box, 'end', $event)"
+        (pointermove)="clipMove($event)"
+        (pointerup)="clipUp()"
+        (pointercancel)="clipUp()"
+      ></span>
+    </div>
+  }
+</div>

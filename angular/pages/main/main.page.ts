@@ -8,6 +8,7 @@ import { LibraryUploadDialog } from '@features/library/_dialogs/upload.dialog';
 import { LibraryVideoPreviewDialog } from '@features/library/_dialogs/video-preview.dialog';
 import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
 import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
+import { EncoderExportDialog } from '@features/postproduction/encoder/_dialogs/export.dialog';
 import { LookbookImportDialog } from '@features/preproduction/lookbook/_dialogs/import.dialog';
 import { LookbookLibraryDialog } from '@features/preproduction/lookbook/_dialogs/library.dialog';
 import { LookbookPreviewDialog } from '@features/preproduction/lookbook/_dialogs/preview.dialog';
@@ -50,6 +51,7 @@ const APP_TITLE = 'Dreamy Studio';
     LibraryCollectionDialog,
     LibraryImagePreviewDialog,
     CanvasPreviewDialog,
+    EncoderExportDialog,
     LibrarySoundPreviewDialog,
     LibraryVideoPreviewDialog,
     LibraryPromptPreviewDialog,

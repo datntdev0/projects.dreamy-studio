@@ -90,7 +90,7 @@ export const PROJECT_MODULES: ProjectModule[] = [
   moduleDef('lookbook', 'pre', 'layers', true),
   moduleDef('audiobook', 'prod', 'mic', true),
   moduleDef('canvas', 'prod', 'nodes', true),
-  moduleDef('video', 'post', 'film', false, false),
+  moduleDef('video', 'post', 'film', true),
 ];
 
 function isAvailable(module: ProjectModule): boolean {

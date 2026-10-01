@@ -66,7 +66,7 @@
 }
 .enc-render {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto 28px;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--sp-md);
   padding: var(--sp-sm) var(--sp-md);
@@ -103,6 +103,11 @@
 }
 .enc-render-progress .progress {
   max-width: 360px;
+}
+.enc-render-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
 }
 .enc-render-meta {
   display: grid;

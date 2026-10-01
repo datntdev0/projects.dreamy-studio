@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from '@angular/core';
+import { ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { EncoderTimeline } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 
 import { EncoderMonitorFrame, EncoderView } from '../encoder.models';
+import { EncoderPlayback } from '../encoder.playback';
 import { monitorFrame, timecode, timelineDuration } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 
@@ -23,6 +25,8 @@ const PERCENT = 100;
 })
 export class EncoderEditorMonitor {
   private readonly encoder = inject(EncoderService);
+  private readonly playback = inject(EncoderPlayback);
+  private readonly videoElement = viewChild<ElementRef<HTMLVideoElement>>('video');
 
   readonly projectId = input.required<number>();
   readonly view = computed(this.buildView.bind(this));
@@ -36,6 +40,11 @@ export class EncoderEditorMonitor {
   readonly marks = computed(this.buildMarks.bind(this));
   readonly guides = signal(false);
   private scrubbing = false;
+
+  constructor() {
+    effect(this.syncVideo.bind(this));
+    inject(DestroyRef).onDestroy(this.release.bind(this));
+  }
 
   togglePlay(): void {
     this.encoder.togglePlay(this.projectId());
@@ -81,6 +90,19 @@ export class EncoderEditorMonitor {
 
   scrubEnd(): void {
     this.scrubbing = false;
+  }
+
+  private release(): void {
+    this.encoder.pause(this.projectId());
+  }
+
+  private syncVideo(): void {
+    const element = this.videoElement()?.nativeElement;
+    const source = this.frame()?.video;
+    const playing = this.view().playing;
+    if (element && source) {
+      untracked(this.playback.syncVideo.bind(this.playback, element, source, playing));
+    }
   }
 
   private scrubTo(bar: HTMLElement, clientX: number): void {

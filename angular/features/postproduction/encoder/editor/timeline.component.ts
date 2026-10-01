@@ -42,12 +42,23 @@ export class EncoderEditorTimeline {
   readonly marks = computed(this.buildMarks.bind(this));
   readonly current = computed(this.buildCurrent.bind(this));
   readonly hasSelection = computed(this.buildHasSelection.bind(this));
+  readonly canUndo = computed(this.buildCanUndo.bind(this));
+  readonly canRedo = computed(this.buildCanRedo.bind(this));
   readonly zoomMin = ZOOM_MIN;
   readonly zoomMax = ZOOM_MAX;
   private seeking = false;
 
   constructor() {
     effect(this.followPlayhead.bind(this));
+    effect(this.prepareWaveforms.bind(this));
+  }
+
+  undo(): void {
+    this.encoder.undo(this.projectId());
+  }
+
+  redo(): void {
+    this.encoder.redo(this.projectId());
   }
 
   setTool(tool: EncoderTool): void {
@@ -121,6 +132,11 @@ export class EncoderEditorTimeline {
     return Number.parseFloat(value) || 0;
   }
 
+  private prepareWaveforms(): void {
+    const timeline = this.timeline();
+    untracked(this.encoder.prepareWaveforms.bind(this.encoder, this.projectId(), timeline));
+  }
+
   private followPlayhead(): void {
     const view = this.view();
     const element = this.scroller()?.nativeElement;
@@ -178,6 +194,14 @@ export class EncoderEditorTimeline {
 
   private buildCurrent(): string {
     return timecode(this.view().playheadMs, this.timeline()?.sequence.fps ?? 24);
+  }
+
+  private buildCanUndo(): boolean {
+    return this.encoder.canUndo(this.projectId());
+  }
+
+  private buildCanRedo(): boolean {
+    return this.encoder.canRedo(this.projectId());
   }
 
   private buildHasSelection(): boolean {

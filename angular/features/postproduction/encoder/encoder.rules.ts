@@ -1,11 +1,12 @@
 import { EncoderClip, EncoderMedia, EncoderMediaKind } from '@services/models/encoder.models';
 import { EncoderMediaSource, EncoderMotion } from '@services/models/encoder.models';
-import { EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderTimeline, EncoderUnit } from '@services/models/encoder.models';
 import { EncoderTrack, EncoderTrackKind, EncoderTransition } from '@services/models/encoder.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { EncoderBinFilter, EncoderBinGroup, EncoderClipBox } from './encoder.models';
-import { EncoderMonitorFrame } from './encoder.models';
+import { EncoderBinFilter, EncoderBinGroup, EncoderBinSection } from './encoder.models';
+import { EncoderClipBox, EncoderMonitorFrame, EncoderMonitorVideo } from './encoder.models';
+import { EncoderNarrationGroup } from './encoder.models';
 import { EncoderRulerTick, EncoderTrackRow, EncoderView } from './encoder.models';
 
 export const ZOOM_MIN = 4;
@@ -26,6 +27,7 @@ const TICK_MIN_PX = 72;
 const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
 const TICK_DIVISIONS = 4;
 const WAVE_HEIGHT = 100;
+const FULL_VOLUME = 100;
 const MOTION_GAIN = 0.12;
 const PAN_GAIN = 6;
 
@@ -341,13 +343,36 @@ function visualAt(
   return null;
 }
 
+function pictureSource(media: EncoderMedia | null): string | null {
+  if (!media) {
+    return null;
+  }
+  return media.kind === 'image' ? (media.url ?? media.thumb) : media.thumb;
+}
+
+function videoOf(
+  media: EncoderMedia | null,
+  picture: EncoderClip | null,
+  ms: number,
+): EncoderMonitorVideo | null {
+  if (!media || !picture || media.kind !== 'video' || !media.url) {
+    return null;
+  }
+  return {
+    url: media.url,
+    mediaMs: picture.inMs + ms - picture.startMs,
+    volume: Math.min(1, picture.volume / FULL_VOLUME),
+  };
+}
+
 export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMonitorFrame {
   const picture = visualAt(timeline, ms, 'picture');
   const title = visualAt(timeline, ms, 'title');
   const media = picture ? mediaById(timeline, picture.mediaId) : null;
   const progress = picture ? (ms - picture.startMs) / picture.durationMs : 0;
   return {
-    thumb: media?.thumb ?? null,
+    thumb: pictureSource(media),
+    video: videoOf(media, picture, ms),
     kind: media?.kind ?? null,
     name: media?.name ?? '',
     transform: picture ? motionTransform(picture, progress) : 'none',
@@ -369,10 +394,34 @@ export function binGroups(timeline: EncoderTimeline, view: EncoderView): Encoder
   for (const source of BIN_SOURCES) {
     const inSource = items.filter(isFromSource.bind(null, source));
     if (inSource.length > 0) {
-      groups.push({ source, labelKey: sourceKey(source), items: inSource });
+      const sections = sectionsOf(source, inSource);
+      groups.push({ source, labelKey: sourceKey(source), items: inSource, sections });
     }
   }
   return groups;
+}
+
+function sectionsOf(source: EncoderMediaSource, items: EncoderMedia[]): EncoderBinSection[] {
+  if (source !== 'audiobook') {
+    return [{ label: null, items }];
+  }
+  return groupByLabel(items).map(sectionFrom);
+}
+
+function sectionFrom(group: EncoderNarrationGroup): EncoderBinSection {
+  return { label: group.label, items: group.items };
+}
+
+export function groupByLabel(items: EncoderMedia[]): EncoderNarrationGroup[] {
+  const groups = new Map<string, EncoderMedia[]>();
+  for (const media of items) {
+    groups.set(media.group, [...(groups.get(media.group) ?? []), media]);
+  }
+  return [...groups].map(narrationGroupOf);
+}
+
+function narrationGroupOf([label, items]: [string, EncoderMedia[]]): EncoderNarrationGroup {
+  return { label, items };
 }
 
 function isFromSource(source: EncoderMediaSource, media: EncoderMedia): boolean {
@@ -401,4 +450,58 @@ export function usageCount(timeline: EncoderTimeline, mediaId: string): number {
     count += clip.mediaId === mediaId ? 1 : 0;
   }
   return count;
+}
+
+export function audibleClipsAt(timeline: EncoderTimeline, ms: number): EncoderClip[] {
+  return timeline.clips.filter(isAudibleAt.bind(null, timeline, ms));
+}
+
+function isAudibleAt(timeline: EncoderTimeline, ms: number, clip: EncoderClip): boolean {
+  const track = trackById(timeline, clip.trackId);
+  const media = mediaById(timeline, clip.mediaId);
+  return (
+    covers(clip, ms) &&
+    track?.kind === 'audio' &&
+    !track.muted &&
+    media?.kind === 'audio' &&
+    !media.missing
+  );
+}
+
+export function unpreparedAudioIds(timeline: EncoderTimeline): string[] {
+  const ids = new Set<string>();
+  for (const clip of timeline.clips) {
+    const media = mediaById(timeline, clip.mediaId);
+    if (media?.kind === 'audio' && !media.missing && !media.peaks) {
+      ids.add(media.id);
+    }
+  }
+  return [...ids];
+}
+
+export function narrationOf(media: EncoderMedia[]): EncoderMedia[] {
+  return media.filter(isNarration);
+}
+
+function isNarration(media: EncoderMedia): boolean {
+  return media.kind === 'audio' && media.source === 'audiobook' && !media.missing;
+}
+
+function numberIn(text: string): number | null {
+  const found = /\d+/.exec(text);
+  return found ? Number(found[0]) : null;
+}
+
+export function defaultNarration(unit: EncoderUnit, narration: EncoderMedia[]): string | null {
+  const byUnit = narration.find(isOfUnit.bind(null, unit));
+  const byNumber = narration.find(isNumbered.bind(null, unit));
+  return (byUnit ?? byNumber)?.id ?? null;
+}
+
+function isOfUnit(unit: EncoderUnit, media: EncoderMedia): boolean {
+  return media.unitId === unit.id;
+}
+
+function isNumbered(unit: EncoderUnit, media: EncoderMedia): boolean {
+  return numberIn(media.name) === unit.no;
 }

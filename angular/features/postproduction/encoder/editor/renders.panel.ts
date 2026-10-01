@@ -5,7 +5,7 @@ import { CoreModule } from '@shared/core.module';
 import { formatBytes, formatStamp } from '@shared/utils/format';
 
 import { EncoderDialogsService } from '../encoder.dialogs.service';
-import { presetById, statusKey, statusTone } from '../encoder.export';
+import { encoderBadge, presetById, statusKey, statusTone } from '../encoder.export';
 import { shortTime } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 
@@ -26,6 +26,7 @@ export class EncoderEditorRendersPanel {
   readonly renders = computed(this.buildRenders.bind(this));
   readonly statusKey = statusKey;
   readonly statusTone = statusTone;
+  readonly encoderBadge = encoderBadge;
   readonly formatBytes = formatBytes;
   readonly formatStamp = formatStamp;
   readonly shortTime = shortTime;
@@ -44,6 +45,14 @@ export class EncoderEditorRendersPanel {
 
   cancel(render: EncoderRender): void {
     void this.encoder.cancelRender(this.projectId(), render.id);
+  }
+
+  isDone(render: EncoderRender): boolean {
+    return render.status === 'done';
+  }
+
+  open(render: EncoderRender, reveal: boolean): void {
+    void this.encoder.openRender(this.projectId(), render.id, reveal);
   }
 
   openExport(): void {

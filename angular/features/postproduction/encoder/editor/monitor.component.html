@@ -22,7 +22,19 @@
 <div class="enc-stage" data-testid="encoder-monitor-stage">
   <div class="enc-screen" [style.--enc-ar]="ratio()" data-testid="encoder-monitor-screen">
     @if (frame(); as f) {
-      @if (f.thumb) {
+      @if (f.video; as source) {
+        <video
+          #video
+          class="enc-screen-pic enc-screen-video"
+          playsinline
+          preload="auto"
+          [src]="source.url"
+          [attr.poster]="f.thumb"
+          [style.transform]="f.transform"
+          [style.opacity]="f.opacity"
+          data-testid="encoder-monitor-video"
+        ></video>
+      } @else if (f.thumb) {
         <div
           class="enc-screen-pic"
           [style.background-image]="'url(&quot;' + f.thumb + '&quot;)'"

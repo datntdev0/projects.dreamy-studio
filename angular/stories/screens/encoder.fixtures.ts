@@ -1,6 +1,6 @@
 import { EncoderClip, EncoderMedia, EncoderMediaKind } from '@services/models/encoder.models';
-import { EncoderMediaSource, EncoderRender } from '@services/models/encoder.models';
-import { EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderMediaSource, EncoderRender, EncoderUnit } from '@services/models/encoder.models';
+import { EncoderHardware, EncoderTimeline } from '@services/models/encoder.models';
 import { EncoderTrack } from '@services/models/encoder.models';
 
 import { hifiArt } from './storyboard.hifi.art';
@@ -26,6 +26,7 @@ interface MediaSeed {
   name: string;
   group: string;
   seconds: number;
+  unitId?: string;
   art?: [string[], boolean, number];
 }
 
@@ -47,10 +48,14 @@ function mediaOf(seed: MediaSeed, index: number): EncoderMedia {
     id: seed.id,
     kind: seed.kind,
     source: seed.source,
+    ref: seed.id,
     name: seed.name,
     group: seed.group,
+    unitId: seed.unitId ?? null,
     durationMs: seed.seconds * SECOND,
     thumb: art ? hifiArt(art[0], art[1], art[2]) : null,
+    url: null,
+    missing: false,
     peaks: seed.kind === 'audio' ? peaksOf(index, seed.source === 'audiobook' ? 0.8 : 1) : null,
   };
 }
@@ -58,6 +63,7 @@ function mediaOf(seed: MediaSeed, index: number): EncoderMedia {
 const MEDIA_SEEDS: MediaSeed[] = [
   {
     id: 'f1',
+    unitId: 'u1',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch1 · Sc1 · Shot 1',
@@ -67,6 +73,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f2',
+    unitId: 'u1',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch1 · Sc1 · Shot 2',
@@ -76,6 +83,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f3',
+    unitId: 'u1',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch1 · Sc1 · Shot 4',
@@ -85,6 +93,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f4',
+    unitId: 'u1',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch1 · Sc2 · Shot 1',
@@ -94,6 +103,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f5',
+    unitId: 'u1',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch1 · Sc2 · Shot 3',
@@ -103,6 +113,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f6',
+    unitId: 'u2',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch2 · Sc1 · Shot 1',
@@ -112,6 +123,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f7',
+    unitId: 'u2',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch2 · Sc1 · Shot 2',
@@ -121,6 +133,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f8',
+    unitId: 'u2',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch2 · Sc1 · Shot 3',
@@ -130,6 +143,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'f9',
+    unitId: 'u2',
     kind: 'image',
     source: 'storyboard',
     name: 'Ch2 · Sc2 · Shot 1',
@@ -166,6 +180,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'n1',
+    unitId: 'u1',
     kind: 'audio',
     source: 'audiobook',
     name: 'Chương 1 · Phần 1',
@@ -174,6 +189,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'n2',
+    unitId: 'u1',
     kind: 'audio',
     source: 'audiobook',
     name: 'Chương 1 · Phần 2',
@@ -182,6 +198,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
   {
     id: 'n3',
+    unitId: 'u2',
     kind: 'audio',
     source: 'audiobook',
     name: 'Chương 2 · Phần 1',
@@ -323,11 +340,37 @@ function clipOf([id, trackId, mediaId, start, seconds, patch]: ClipSeed): Encode
 export function encoderTimeline(): EncoderTimeline {
   return {
     sequence: { width: 1920, height: 1080, fps: 24, sampleRate: 48000 },
-    media: MEDIA_SEEDS.map(mediaOf),
+    media: encoderMedia(),
     tracks: structuredClone(TRACKS),
     clips: CLIP_SEEDS.map(clipOf),
     updatedAt: STAMP,
   };
+}
+
+export function encoderUnits(): EncoderUnit[] {
+  return [
+    { id: 'u1', no: 1, title: 'Chợ đêm Harrowmere', frames: 5 },
+    { id: 'u2', no: 2, title: 'Tháp đồng hồ', frames: 4 },
+    { id: 'u3', no: 3, title: 'Hầm rượu cũ', frames: 0 },
+  ];
+}
+
+export function encoderHardware(): EncoderHardware[] {
+  return [
+    {
+      id: 'cpu',
+      label: 'CPU (software)',
+      codecs: ['h264', 'h265', 'prores', 'vp9'],
+      available: true,
+    },
+    { id: 'nvenc', label: 'NVIDIA NVENC', codecs: ['h264', 'h265'], available: true },
+    { id: 'qsv', label: 'Intel Quick Sync', codecs: ['h264', 'h265'], available: true },
+    { id: 'amf', label: 'AMD AMF', codecs: [], available: false },
+  ];
+}
+
+export function encoderMedia(): EncoderMedia[] {
+  return MEDIA_SEEDS.map(mediaOf);
 }
 
 export function encoderRenders(variant: EncoderVariant): EncoderRender[] {
@@ -344,6 +387,9 @@ export function encoderRenders(variant: EncoderVariant): EncoderRender[] {
       durationMs: 38_000,
       createdAt: '2026-12-06T09:42:00Z',
       error: null,
+      path: 'D:\\Dreamy\\exports\\harrowmere-teaser-shorts.mp4',
+      subtitlePath: 'D:\\Dreamy\\exports\\harrowmere-teaser-shorts.srt',
+      videoEncoder: 'h264_nvenc',
     },
     {
       id: 1,
@@ -357,6 +403,9 @@ export function encoderRenders(variant: EncoderVariant): EncoderRender[] {
       durationMs: 52_000,
       createdAt: '2026-12-05T17:10:00Z',
       error: 'Disk full: D:\\Dreamy\\exports',
+      path: null,
+      subtitlePath: null,
+      videoEncoder: 'prores_ks',
     },
   ];
   return variant === 'empty' ? [] : history;

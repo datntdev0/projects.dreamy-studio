@@ -44,6 +44,16 @@
       </button>
       <button
         type="button"
+        class="btn btn-sm btn-ghost"
+        [disabled]="loading()"
+        data-testid="encoder-bar-assemble-btn"
+        (click)="openAssemble()"
+      >
+        <ds-icon name="spark" />
+        {{ 'encoder.bar.assemble' | t }}
+      </button>
+      <button
+        type="button"
         class="btn btn-sm btn-primary"
         data-testid="encoder-export-btn"
         (click)="openExport()"
@@ -83,7 +93,7 @@
             class="btn btn-primary"
             [disabled]="loading()"
             data-testid="encoder-assemble-btn"
-            (click)="assemble()"
+            (click)="openAssemble()"
           >
             <ds-icon name="spark" />
             {{ 'encoder.empty.assemble' | t }}

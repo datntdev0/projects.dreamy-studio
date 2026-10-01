@@ -3,8 +3,9 @@ import { signal } from '@angular/core';
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
-import { EncoderAudioCodec, EncoderContainer } from '@services/models/encoder.models';
-import { EncoderExportSettings } from '@services/models/encoder.models';
+import { EncoderAcceleration, EncoderAudioCodec } from '@services/models/encoder.models';
+import { EncoderContainer, EncoderExportSettings } from '@services/models/encoder.models';
+import { EncoderHardware } from '@services/models/encoder.models';
 import { EncoderRange, EncoderRateMode, EncoderTimeline } from '@services/models/encoder.models';
 import { EncoderVideoCodec } from '@services/models/encoder.models';
 import { ProjectContextService } from '@services/project-context.service';
@@ -15,8 +16,12 @@ import { formatBytes } from '@shared/utils/format';
 
 import { EncoderDialogsService } from '../encoder.dialogs.service';
 import { AUDIO_BITRATES, AUDIO_CODECS, CONTAINERS, estimateBytes } from '../encoder.export';
+import { canEncodeWith, hardwareFor, motionShare } from '../encoder.export';
+import { normalizeAcceleration, resolveAuto, supportsHardware } from '../encoder.export';
 import { EXPORT_PRESETS } from '../encoder.export';
-import { exportDefaults, extensionOf, FRAME_RATES, hasVideo } from '../encoder.export';
+import { containerPatch, exportDefaults, extensionOf } from '../encoder.export';
+import { FRAME_RATES, hasVideo } from '../encoder.export';
+import { isAudioContainer, rangeSettings } from '../encoder.export';
 import { LOUDNESS_TARGETS } from '../encoder.export';
 import { parseResolution, rangeDuration, RESOLUTIONS, settingsSummary } from '../encoder.export';
 import { VIDEO_CODECS, withPreset } from '../encoder.export';
@@ -25,6 +30,7 @@ import { monitorFrame, shortTime, timecode } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 
 const POSTER_RATIO = 0.3;
+const HARDWARE_ORDER: EncoderHardware['id'][] = ['cpu', 'nvenc', 'qsv', 'amf'];
 
 function slug(name: string): string {
   return name
@@ -33,6 +39,12 @@ function slug(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
+}
+
+interface AccelerationOption {
+  value: EncoderAcceleration;
+  label: string;
+  disabled: boolean;
 }
 
 @Component({
@@ -52,6 +64,7 @@ export class EncoderExportDialog {
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly settings = signal<EncoderExportSettings | null>(null);
   readonly video = computed(this.buildVideo.bind(this));
+  readonly audioOnly = computed(this.buildAudioOnly.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
   readonly estimate = computed(this.buildEstimate.bind(this));
   readonly summary = computed(this.buildSummary.bind(this));
@@ -60,6 +73,8 @@ export class EncoderExportDialog {
   readonly hasMarks = computed(this.buildHasMarks.bind(this));
   readonly rateOptions = computed(this.buildRateOptions.bind(this));
   readonly rangeOptions = computed(this.buildRangeOptions.bind(this));
+  readonly accelerationOptions = computed(this.buildAccelerationOptions.bind(this));
+  readonly accelerationEnabled = computed(this.buildAccelerationEnabled.bind(this));
   readonly presets = EXPORT_PRESETS;
   readonly containers = CONTAINERS;
   readonly videoCodecs = VIDEO_CODECS;
@@ -87,14 +102,15 @@ export class EncoderExportDialog {
   }
 
   setContainer(event: Event): void {
-    const container = fieldValue(event) as EncoderContainer;
-    this.patch(
-      container === 'wav' ? { container, videoCodec: 'none', audioCodec: 'pcm' } : { container },
-    );
+    this.patch(containerPatch(this.current(), fieldValue(event) as EncoderContainer));
   }
 
   setVideoCodec(event: Event): void {
     this.patch({ videoCodec: fieldValue(event) as EncoderVideoCodec });
+  }
+
+  setAcceleration(event: Event): void {
+    this.patch({ acceleration: fieldValue(event) as EncoderAcceleration });
   }
 
   setResolution(event: Event): void {
@@ -118,7 +134,12 @@ export class EncoderExportDialog {
   }
 
   setRange(value: string): void {
-    this.patch({ range: value as EncoderRange });
+    const projectId = this.projectId();
+    const timeline = this.timeline();
+    if (projectId !== null && timeline) {
+      const view = this.encoder.viewOf(projectId);
+      this.patch(rangeSettings(timeline, view, value as EncoderRange));
+    }
   }
 
   setFlag(field: 'burnSubtitles' | 'sidecarSubtitles', event: Event): void {
@@ -148,7 +169,7 @@ export class EncoderExportDialog {
   }
 
   private patchWith(settings: EncoderExportSettings): void {
-    this.settings.set(settings);
+    this.settings.set(normalizeAcceleration(settings, this.encoder.hardware()));
   }
 
   private buildProjectId(): number | null {
@@ -165,6 +186,11 @@ export class EncoderExportDialog {
     return settings ? hasVideo(settings) : false;
   }
 
+  private buildAudioOnly(): boolean {
+    const settings = this.settings();
+    return settings ? isAudioContainer(settings.container) : false;
+  }
+
   private buildDuration(): number {
     const settings = this.settings();
     const timeline = this.timeline();
@@ -173,7 +199,11 @@ export class EncoderExportDialog {
 
   private buildEstimate(): string {
     const settings = this.settings();
-    return settings ? formatBytes(estimateBytes(settings, this.duration())) : '';
+    const timeline = this.timeline();
+    if (!settings || !timeline) {
+      return '';
+    }
+    return formatBytes(estimateBytes(settings, this.duration(), motionShare(timeline)));
   }
 
   private buildSummary(): string {
@@ -227,12 +257,43 @@ export class EncoderExportDialog {
     ];
   }
 
+  private buildAccelerationEnabled(): boolean {
+    const settings = this.settings();
+    return !!settings && this.video() && supportsHardware(settings.videoCodec);
+  }
+
+  private buildAccelerationOptions(): AccelerationOption[] {
+    const settings = this.settings();
+    const hardware = this.encoder.hardware();
+    if (!settings) {
+      return [];
+    }
+    const codec = settings.videoCodec;
+    const resolved = hardwareFor(hardware, resolveAuto(hardware, codec));
+    const auto = this.language.translate('encoder.export.accel.auto');
+    const unavailable = this.language.translate('encoder.export.accel.unavailable');
+    const options: AccelerationOption[] = [
+      { value: 'auto', label: resolved ? `${auto} · ${resolved.label}` : auto, disabled: false },
+    ];
+    for (const id of HARDWARE_ORDER) {
+      const label = hardwareFor(hardware, id)?.label ?? id;
+      const usable = canEncodeWith(hardware, codec, id);
+      options.push({
+        value: id,
+        label: usable ? label : `${label} (${unavailable})`,
+        disabled: !usable,
+      });
+    }
+    return options;
+  }
+
   private syncSettings(): void {
     const projectId = this.projectId();
     untracked(this.resetSettings.bind(this, projectId));
   }
 
   private resetSettings(projectId: number | null): void {
+    void this.encoder.loadHardware();
     const timeline = projectId === null ? null : this.encoder.timelineOf(projectId);
     if (projectId === null || !timeline) {
       this.settings.set(null);

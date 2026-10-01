@@ -1,16 +1,21 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { LayoutService } from '@layout/layout.service';
-import { EncoderClip, EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
-import { EncoderSequence, EncoderTimeline, EncoderTrack } from '@services/models/encoder.models';
+import { EncoderAssembleRequest, EncoderClip, EncoderMedia } from '@services/models/encoder.models';
+import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
+import { EncoderSequence } from '@services/models/encoder.models';
+import { EncoderTimeline, EncoderTrack, EncoderUnit } from '@services/models/encoder.models';
 import { EncoderContextService } from '@services/postproduction-encoder-context.service';
 
 import { canPlace, dragClip, firstTrackFor, insertMedia, isLockedClip } from './encoder.edit';
 import { patchClip, patchSequence, patchTrack, removeClip, snapPoints } from './encoder.edit';
 import { snapTo } from './encoder.edit';
 import { splitClip } from './encoder.edit';
+import { EncoderHistory, hasContentChange } from './encoder.history';
 import { EncoderClipDrag, EncoderView } from './encoder.models';
+import { EncoderPlayback } from './encoder.playback';
 import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './encoder.rules';
 import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './encoder.rules';
+import { unpreparedAudioIds } from './encoder.rules';
 
 const PLAY_TICK_MS = 40;
 
@@ -18,10 +23,14 @@ const PLAY_TICK_MS = 40;
 export class EncoderService {
   private readonly context = inject(EncoderContextService);
   private readonly layout = inject(LayoutService);
+  private readonly history = inject(EncoderHistory);
+  private readonly playback = inject(EncoderPlayback);
   private readonly views = signal<Record<number, EncoderView>>({});
   private readonly players = new Map<number, ReturnType<typeof setInterval>>();
   private readonly clocks = new Map<number, number>();
+  private readonly gestures = new Map<number, EncoderTimeline>();
 
+  readonly hardware = this.context.hardware;
   readonly loading = this.context.loading;
   readonly error = this.context.error;
 
@@ -33,8 +42,67 @@ export class EncoderService {
     return this.context.ensureLoaded(projectId);
   }
 
-  assemble(projectId: number): Promise<void> {
-    return this.context.assemble(projectId);
+  loadHardware(): Promise<void> {
+    return this.context.loadHardware();
+  }
+
+  unitsOf(projectId: number): EncoderUnit[] {
+    return this.context.unitsOf(projectId);
+  }
+
+  catalogOf(projectId: number): EncoderMedia[] {
+    return this.context.catalogOf(projectId);
+  }
+
+  async loadAssembleOptions(projectId: number): Promise<void> {
+    await Promise.all([this.context.loadUnits(projectId), this.context.refreshMedia(projectId)]);
+  }
+
+  refreshMedia(projectId: number): Promise<void> {
+    return this.context.refreshMedia(projectId);
+  }
+
+  prepareWaveforms(projectId: number, timeline: EncoderTimeline | null): void {
+    for (const mediaId of timeline ? unpreparedAudioIds(timeline) : []) {
+      void this.context.prepare(projectId, mediaId);
+    }
+  }
+
+  async assemble(projectId: number, request: EncoderAssembleRequest): Promise<void> {
+    this.pause(projectId);
+    if (await this.context.assemble(projectId, request)) {
+      this.history.clear(projectId);
+      this.patchView(projectId, {
+        selectedClipId: null,
+        playheadMs: 0,
+        markInMs: null,
+        markOutMs: null,
+      });
+    }
+  }
+
+  canUndo(projectId: number): boolean {
+    return this.history.canUndo(projectId);
+  }
+
+  canRedo(projectId: number): boolean {
+    return this.history.canRedo(projectId);
+  }
+
+  undo(projectId: number): void {
+    const current = this.timelineOf(projectId);
+    const target = current ? this.history.undo(projectId, current) : null;
+    if (current && target) {
+      this.restore(projectId, target, current);
+    }
+  }
+
+  redo(projectId: number): void {
+    const current = this.timelineOf(projectId);
+    const target = current ? this.history.redo(projectId, current) : null;
+    if (current && target) {
+      this.restore(projectId, target, current);
+    }
   }
 
   timelineOf(projectId: number): EncoderTimeline | null {
@@ -99,11 +167,13 @@ export class EncoderService {
     this.clocks.set(projectId, performance.now());
     this.players.set(projectId, setInterval(this.tick.bind(this, projectId), PLAY_TICK_MS));
     this.patchView(projectId, { playing: true });
+    this.playback.syncAudio(projectId, timeline, this.viewOf(projectId).playheadMs, true);
   }
 
   pause(projectId: number): void {
     clearInterval(this.players.get(projectId));
     this.players.delete(projectId);
+    this.playback.stop(projectId);
     if (this.viewOf(projectId).playing) {
       this.patchView(projectId, { playing: false });
     }
@@ -179,7 +249,17 @@ export class EncoderService {
       return null;
     }
     this.select(projectId, clipId);
+    this.gestures.set(projectId, timeline);
     return { clipId, edge, origin: clip };
+  }
+
+  endDrag(projectId: number): void {
+    const origin = this.gestures.get(projectId);
+    const current = this.timelineOf(projectId);
+    this.gestures.delete(projectId);
+    if (origin && current && hasContentChange(origin, current)) {
+      this.history.record(projectId, origin);
+    }
   }
 
   applyDrag(projectId: number, drag: EncoderClipDrag, deltaMs: number): void {
@@ -252,12 +332,27 @@ export class EncoderService {
     return this.context.cancel(projectId, renderId);
   }
 
+  openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {
+    return this.context.openRender(projectId, renderId, reveal);
+  }
+
   showRenders(): void {
     this.layout.showBottomTab('output');
   }
 
   private commit(projectId: number, timeline: EncoderTimeline): void {
+    const current = this.timelineOf(projectId);
+    if (current && !this.gestures.has(projectId) && hasContentChange(current, timeline)) {
+      this.history.record(projectId, current);
+    }
     this.context.commit(projectId, timeline);
+  }
+
+  private restore(projectId: number, target: EncoderTimeline, current: EncoderTimeline): void {
+    this.context.commit(projectId, { ...target, media: current.media });
+    if (!clipById(target, this.viewOf(projectId).selectedClipId)) {
+      this.select(projectId, null);
+    }
   }
 
   private tick(projectId: number): void {
@@ -272,7 +367,11 @@ export class EncoderService {
       this.pause(projectId);
       return;
     }
-    this.patchView(projectId, { playheadMs: Math.round(next) });
+    const playheadMs = Math.round(next);
+    this.patchView(projectId, { playheadMs });
+    if (timeline) {
+      this.playback.syncAudio(projectId, timeline, playheadMs, true);
+    }
   }
 }
 

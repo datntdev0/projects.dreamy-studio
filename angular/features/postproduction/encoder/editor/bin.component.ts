@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { EncoderMedia, EncoderTimeline } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
@@ -25,6 +25,7 @@ export class EncoderEditorBin {
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));
   readonly total = computed(this.buildTotal.bind(this));
+  readonly refreshing = signal(false);
   readonly filters = BIN_FILTERS;
   readonly kindKey = kindKey;
   readonly mediaIcons = MEDIA_ICONS;
@@ -40,6 +41,15 @@ export class EncoderEditorBin {
 
   append(media: EncoderMedia): void {
     this.encoder.append(this.projectId(), media.id);
+  }
+
+  async refresh(): Promise<void> {
+    this.refreshing.set(true);
+    try {
+      await this.encoder.refreshMedia(this.projectId());
+    } finally {
+      this.refreshing.set(false);
+    }
   }
 
   dragStart(media: EncoderMedia, event: DragEvent): void {
@@ -60,7 +70,8 @@ export class EncoderEditorBin {
   }
 
   thumbOf(media: EncoderMedia): string | null {
-    return media.thumb ? `url("${media.thumb}")` : null;
+    const source = media.thumb ?? (media.kind === 'image' ? media.url : null);
+    return source ? `url("${source}")` : null;
   }
 
   private buildView(): EncoderView {

@@ -66,6 +66,7 @@
       class="enc-clip"
       [class]="'k-' + box.media.kind"
       [class.is-selected]="box.selected"
+      [class.is-missing]="box.media.missing"
       [style.left.px]="box.left"
       [style.width.px]="box.width"
       [attr.data-clip-id]="box.clip.id"

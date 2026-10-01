@@ -58,8 +58,9 @@ export class EncoderEditorPanel {
     this.dialogs.openExport(this.projectId());
   }
 
-  assemble(): void {
-    void this.encoder.assemble(this.projectId());
+  openAssemble(): void {
+    this.encoder.pause(this.projectId());
+    this.dialogs.openAssemble(this.projectId());
   }
 
   showRenders(): void {
@@ -67,14 +68,26 @@ export class EncoderEditorPanel {
   }
 
   onKeyDown(event: KeyboardEvent): void {
-    if (isFieldTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+    if (isFieldTarget(event.target) || event.altKey) {
       return;
     }
-    const command = this.commandFor(event);
+    const modified = event.ctrlKey || event.metaKey;
+    const command = modified ? this.shortcutFor(event) : this.commandFor(event);
     if (command) {
       event.preventDefault();
       command();
     }
+  }
+
+  private shortcutFor(event: KeyboardEvent): (() => void) | null {
+    const id = this.projectId();
+    const encoder = this.encoder;
+    const redo = encoder.redo.bind(encoder, id);
+    const shortcuts: Record<string, () => void> = {
+      z: event.shiftKey ? redo : encoder.undo.bind(encoder, id),
+      y: redo,
+    };
+    return shortcuts[event.key.toLowerCase()] ?? null;
   }
 
   private commandFor(event: KeyboardEvent): (() => void) | null {

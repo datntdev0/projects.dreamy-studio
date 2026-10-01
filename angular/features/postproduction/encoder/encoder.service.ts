@@ -19,6 +19,7 @@ import { EncoderPlayback } from './encoder.playback';
 import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './encoder.rules';
 import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './encoder.rules';
 import { audioMediaIds, unpreparedAudioIds } from './encoder.rules';
+import { BIN_WIDTH_LIMITS, TIMELINE_HEIGHT_LIMITS } from './encoder.rules';
 
 const PLAY_TICK_MS = 40;
 
@@ -35,6 +36,10 @@ export class EncoderService {
   private readonly clocks = new Map<number, number>();
   private readonly gestures = new Map<number, EncoderTimeline>();
 
+  readonly binWidth = signal(BIN_WIDTH_LIMITS.initial);
+  readonly timelineHeight = signal(TIMELINE_HEIGHT_LIMITS.initial);
+  readonly binLimits = BIN_WIDTH_LIMITS;
+  readonly timelineLimits = TIMELINE_HEIGHT_LIMITS;
   readonly hardware = this.context.hardware;
   readonly loading = this.context.loading;
   readonly error = this.context.error;

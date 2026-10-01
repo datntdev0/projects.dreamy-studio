@@ -1,7 +1,9 @@
 <div
-  class="resizer-v ds-resizer relative"
+  class="ds-resizer relative"
   role="separator"
-  aria-orientation="vertical"
+  [class.resizer-v]="!isHorizontal()"
+  [class.resizer-h]="isHorizontal()"
+  [attr.aria-orientation]="orientation()"
   tabindex="0"
   [class.is-active]="dragging()"
   [attr.aria-label]="label()"

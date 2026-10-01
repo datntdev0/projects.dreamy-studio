@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from
 import { afterNextRender, DestroyRef, inject, signal } from '@angular/core';
 import { input, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Resizer } from '@components/resizer';
 import { EncoderTimeline, EncoderTrackKind } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
@@ -20,6 +21,11 @@ interface MarkRange {
   width: number;
 }
 
+interface ScrollExtent {
+  width: number;
+  height: number;
+}
+
 const FOLLOW_MARGIN = 48;
 const FIT_PADDING = 64;
 
@@ -27,15 +33,20 @@ const FIT_PADDING = 64;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-encoder-editor-timeline',
   host: { 'data-testid': 'encoder-editor-timeline', class: 'enc-tl' },
-  imports: [Icon, CoreModule, EncoderEditorTrack],
+  imports: [Icon, Resizer, CoreModule, EncoderEditorTrack],
   templateUrl: './timeline.component.html',
 })
 export class EncoderEditorTimeline {
   private readonly encoder = inject(EncoderService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
+  private readonly hbar = viewChild<ElementRef<HTMLElement>>('hbar');
+  private readonly vbar = viewChild<ElementRef<HTMLElement>>('vbar');
 
   readonly projectId = input.required<number>();
+  readonly height = this.encoder.timelineHeight;
+  readonly limits = this.encoder.timelineLimits;
   readonly view = computed(this.buildView.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
@@ -50,9 +61,12 @@ export class EncoderEditorTimeline {
   readonly canUndo = computed(this.buildCanUndo.bind(this));
   readonly canRedo = computed(this.buildCanRedo.bind(this));
   readonly viewport = signal<EncoderViewport>({ left: 0, right: 0 });
+  readonly extent = signal<ScrollExtent>({ width: 0, height: 0 });
   readonly zoomMin = ZOOM_MIN;
   readonly zoomMax = ZOOM_MAX;
   private seeking = false;
+  private mirroredLeft = 0;
+  private mirroredTop = 0;
 
   constructor() {
     effect(this.followPlayhead.bind(this));
@@ -64,6 +78,23 @@ export class EncoderEditorTimeline {
     const element = this.scroller()?.nativeElement;
     if (element) {
       this.publishViewport(element);
+      this.publishExtent(element);
+      this.mirrorBars(element);
+    }
+  }
+
+  scrollFromBar(): void {
+    const element = this.scroller()?.nativeElement;
+    const hbar = this.hbar()?.nativeElement;
+    const vbar = this.vbar()?.nativeElement;
+    if (!element || !hbar || !vbar) {
+      return;
+    }
+    if (hbar.scrollLeft !== this.mirroredLeft) {
+      element.scrollLeft = hbar.scrollLeft;
+    }
+    if (vbar.scrollTop !== this.mirroredTop) {
+      element.scrollTop = vbar.scrollTop;
     }
   }
 
@@ -152,8 +183,34 @@ export class EncoderEditorTimeline {
     }
     const observer = new ResizeObserver(this.syncViewport.bind(this));
     observer.observe(element);
+    const canvas = this.canvas()?.nativeElement;
+    if (canvas) {
+      observer.observe(canvas);
+    }
     this.destroyRef.onDestroy(observer.disconnect.bind(observer));
-    this.publishViewport(element);
+    this.syncViewport();
+  }
+
+  private publishExtent(element: HTMLElement): void {
+    const width = Math.max(0, element.scrollWidth - this.headWidth(element));
+    const height = Math.max(0, element.scrollHeight - this.cssLength(element, '--enc-ruler'));
+    const current = this.extent();
+    if (current.width !== width || current.height !== height) {
+      this.extent.set({ width, height });
+    }
+  }
+
+  private mirrorBars(element: HTMLElement): void {
+    const hbar = this.hbar()?.nativeElement;
+    const vbar = this.vbar()?.nativeElement;
+    if (hbar) {
+      hbar.scrollLeft = element.scrollLeft;
+      this.mirroredLeft = hbar.scrollLeft;
+    }
+    if (vbar) {
+      vbar.scrollTop = element.scrollTop;
+      this.mirroredTop = vbar.scrollTop;
+    }
   }
 
   private publishViewport(element: HTMLElement): void {
@@ -166,7 +223,11 @@ export class EncoderEditorTimeline {
   }
 
   private headWidth(element: HTMLElement): number {
-    const value = getComputedStyle(element).getPropertyValue('--enc-head');
+    return this.cssLength(element, '--enc-head');
+  }
+
+  private cssLength(element: HTMLElement, property: string): number {
+    const value = getComputedStyle(element).getPropertyValue(property);
     return Number.parseFloat(value) || 0;
   }
 

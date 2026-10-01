@@ -1,3 +1,12 @@
+<ds-resizer
+  orientation="horizontal"
+  [inverted]="true"
+  [(size)]="height"
+  [min]="limits.min"
+  [max]="limits.max"
+  [initial]="limits.initial"
+  [label]="'encoder.timeline.resize' | t"
+/>
 <div class="enc-tl-bar" data-testid="encoder-timeline-bar">
   <button
     type="button"
@@ -158,51 +167,63 @@
     <ds-icon name="fit" [size]="14" />
   </button>
 </div>
-<div
-  #scroller
-  class="enc-tl-scroll"
-  [class.is-razor]="view().tool === 'razor'"
-  data-testid="encoder-timeline-scroll"
-  (wheel)="onWheel($event)"
-  (scroll)="syncViewport()"
->
-  <div class="enc-tl-canvas" [style.--enc-lanes.px]="width()">
-    <div class="enc-tl-row is-ruler">
-      <div class="enc-tl-corner">
-        <span class="eyebrow">{{ 'encoder.timeline.tracks' | t }}</span>
+<div class="enc-tl-view" data-testid="encoder-timeline-view">
+  <div
+    #scroller
+    class="enc-tl-scroll"
+    [class.is-razor]="view().tool === 'razor'"
+    data-testid="encoder-timeline-scroll"
+    (wheel)="onWheel($event)"
+    (scroll)="syncViewport()"
+  >
+    <div #canvas class="enc-tl-canvas" [style.--enc-lanes.px]="width()">
+      <div class="enc-tl-row is-ruler">
+        <div class="enc-tl-corner">
+          <span class="eyebrow">{{ 'encoder.timeline.tracks' | t }}</span>
+        </div>
+        <div
+          class="enc-ruler"
+          data-testid="encoder-ruler"
+          (pointerdown)="rulerDown($event)"
+          (pointermove)="rulerMove($event)"
+          (pointerup)="rulerUp()"
+          (pointercancel)="rulerUp()"
+        >
+          @if (marks(); as m) {
+            <span
+              class="enc-ruler-marks"
+              [style.left.px]="m.left"
+              [style.width.px]="m.width"
+              data-testid="encoder-ruler-marks"
+            ></span>
+          }
+          @for (tick of ticks(); track tick.left) {
+            <span
+              class="enc-tick"
+              [class.is-major]="tick.label !== null"
+              [style.left.px]="tick.left"
+            >
+              @if (tick.label !== null) {
+                <span class="enc-tick-label font-mono">{{ tick.label }}</span>
+              }
+            </span>
+          }
+        </div>
       </div>
+      @for (row of rows(); track row.track.id) {
+        <app-encoder-editor-track [projectId]="projectId()" [row]="row" [viewport]="viewport()" />
+      }
       <div
-        class="enc-ruler"
-        data-testid="encoder-ruler"
-        (pointerdown)="rulerDown($event)"
-        (pointermove)="rulerMove($event)"
-        (pointerup)="rulerUp()"
-        (pointercancel)="rulerUp()"
-      >
-        @if (marks(); as m) {
-          <span
-            class="enc-ruler-marks"
-            [style.left.px]="m.left"
-            [style.width.px]="m.width"
-            data-testid="encoder-ruler-marks"
-          ></span>
-        }
-        @for (tick of ticks(); track tick.left) {
-          <span class="enc-tick" [class.is-major]="tick.label !== null" [style.left.px]="tick.left">
-            @if (tick.label !== null) {
-              <span class="enc-tick-label font-mono">{{ tick.label }}</span>
-            }
-          </span>
-        }
-      </div>
+        class="enc-playhead"
+        [style.left]="'calc(var(--enc-head) + ' + playheadPx() + 'px)'"
+        data-testid="encoder-playhead"
+      ></div>
     </div>
-    @for (row of rows(); track row.track.id) {
-      <app-encoder-editor-track [projectId]="projectId()" [row]="row" [viewport]="viewport()" />
-    }
-    <div
-      class="enc-playhead"
-      [style.left]="'calc(var(--enc-head) + ' + playheadPx() + 'px)'"
-      data-testid="encoder-playhead"
-    ></div>
+  </div>
+  <div #hbar class="enc-tl-hbar" data-testid="encoder-timeline-hbar" (scroll)="scrollFromBar()">
+    <div class="enc-tl-hbar-fill" [style.width.px]="extent().width"></div>
+  </div>
+  <div #vbar class="enc-tl-vbar" data-testid="encoder-timeline-vbar" (scroll)="scrollFromBar()">
+    <div class="enc-tl-vbar-fill" [style.height.px]="extent().height"></div>
   </div>
 </div>

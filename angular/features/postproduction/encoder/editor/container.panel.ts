@@ -38,6 +38,8 @@ export class EncoderEditorPanel {
   readonly duration = computed(this.buildDuration.bind(this));
   readonly activeRenders = computed(this.buildActiveRenders.bind(this));
   readonly loading = this.encoder.loading;
+  readonly binWidth = this.encoder.binWidth;
+  readonly timelineHeight = this.encoder.timelineHeight;
   readonly templateKey = templateKey;
   readonly moduleLabel = projectModule('video').labelKey;
 

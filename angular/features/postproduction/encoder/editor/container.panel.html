@@ -73,8 +73,8 @@
     </div>
   </div>
   } @else if (timeline()) {
-  <div class="enc-body" data-testid="encoder-body">
-    <div class="enc-top">
+  <div class="enc-body" [style.--enc-tl-h.px]="timelineHeight()" data-testid="encoder-body">
+    <div class="enc-top" [style.--enc-bin-w.px]="binWidth()">
       <app-encoder-editor-bin [projectId]="projectId()" />
       <app-encoder-editor-monitor [projectId]="projectId()" />
     </div>

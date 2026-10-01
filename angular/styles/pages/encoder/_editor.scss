@@ -27,12 +27,12 @@
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(240px, 1fr) minmax(220px, 44%);
+  grid-template-rows: minmax(0, 1fr) min(var(--enc-tl-h, 320px), calc(100% - 200px));
 }
 .enc-top {
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  grid-template-columns: min(var(--enc-bin-w, 300px), calc(100% - 320px)) minmax(0, 1fr);
   border-bottom: 1px solid var(--hairline);
 }
 .enc-pane-head {
@@ -47,6 +47,7 @@
 }
 
 .enc-bin {
+  position: relative;
   min-height: 0;
   display: flex;
   flex-direction: column;

@@ -12,3 +12,14 @@ ds-resizer {
 .ds-resizer.is-active {
   background: var(--primary);
 }
+ds-resizer.is-horizontal {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: 1px;
+}
+ds-resizer.is-horizontal .ds-resizer {
+  top: 0;
+}

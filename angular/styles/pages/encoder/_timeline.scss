@@ -207,6 +207,17 @@
   height: calc(100% - 16px);
   fill: color-mix(in srgb, var(--kc) 75%, transparent);
 }
+.enc-wave {
+  position: absolute;
+  top: 14px;
+  bottom: 2px;
+  pointer-events: none;
+}
+.enc-wave-surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .enc-clip-fade {
   position: absolute;
   top: 0;

@@ -18,4 +18,5 @@ pub mod encoder {
     pub mod service;
     pub mod timeline;
     pub mod urls;
+    pub mod waveform;
 }

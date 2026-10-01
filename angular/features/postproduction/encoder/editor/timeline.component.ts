@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
-import { inject } from '@angular/core';
+import { afterNextRender, DestroyRef, inject, signal } from '@angular/core';
 import { input, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { EncoderTimeline } from '@services/models/encoder.models';
@@ -7,6 +7,7 @@ import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import { EncoderRulerTick, EncoderTool, EncoderTrackRow, EncoderView } from '../encoder.models';
+import { EncoderViewport } from '../encoder.models';
 import { canvasWidth, msToPx, pxToMs, rulerTicks, timecode } from '../encoder.rules';
 import { timelineDuration } from '../encoder.rules';
 import { trackRows, ZOOM_MAX, ZOOM_MIN } from '../encoder.rules';
@@ -30,6 +31,7 @@ const FIT_PADDING = 64;
 })
 export class EncoderEditorTimeline {
   private readonly encoder = inject(EncoderService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
   readonly projectId = input.required<number>();
@@ -44,6 +46,7 @@ export class EncoderEditorTimeline {
   readonly hasSelection = computed(this.buildHasSelection.bind(this));
   readonly canUndo = computed(this.buildCanUndo.bind(this));
   readonly canRedo = computed(this.buildCanRedo.bind(this));
+  readonly viewport = signal<EncoderViewport>({ left: 0, right: 0 });
   readonly zoomMin = ZOOM_MIN;
   readonly zoomMax = ZOOM_MAX;
   private seeking = false;
@@ -51,6 +54,14 @@ export class EncoderEditorTimeline {
   constructor() {
     effect(this.followPlayhead.bind(this));
     effect(this.prepareWaveforms.bind(this));
+    afterNextRender(this.observeViewport.bind(this));
+  }
+
+  syncViewport(): void {
+    const element = this.scroller()?.nativeElement;
+    if (element) {
+      this.publishViewport(element);
+    }
   }
 
   undo(): void {
@@ -125,6 +136,26 @@ export class EncoderEditorTimeline {
   private seekTo(ruler: HTMLElement, clientX: number): void {
     const rect = ruler.getBoundingClientRect();
     this.encoder.seek(this.projectId(), pxToMs(clientX - rect.left, this.view().pxPerSec));
+  }
+
+  private observeViewport(): void {
+    const element = this.scroller()?.nativeElement;
+    if (!element) {
+      return;
+    }
+    const observer = new ResizeObserver(this.syncViewport.bind(this));
+    observer.observe(element);
+    this.destroyRef.onDestroy(observer.disconnect.bind(observer));
+    this.publishViewport(element);
+  }
+
+  private publishViewport(element: HTMLElement): void {
+    const left = element.scrollLeft;
+    const right = left + Math.max(0, element.clientWidth - this.headWidth(element));
+    const current = this.viewport();
+    if (current.left !== left || current.right !== right) {
+      this.viewport.set({ left, right });
+    }
   }
 
   private headWidth(element: HTMLElement): number {

@@ -23,6 +23,17 @@ export interface EncoderMedia {
   missing: boolean;
 }
 
+/**
+ * High-resolution audio envelope of one media file.
+ * `rate` is the number of peaks per second of media time (100 = one peak every 10 ms).
+ * `peaks` holds one absolute-maximum level per bucket as an integer from 0 to 255, scaled so the
+ * loudest bucket of the file is 255. An empty array means the media has no audio.
+ */
+export interface EncoderWaveform {
+  rate: number;
+  peaks: number[];
+}
+
 export interface EncoderUnit {
   id: string;
   no: number;

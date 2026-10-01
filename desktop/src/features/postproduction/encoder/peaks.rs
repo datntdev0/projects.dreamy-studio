@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::UNIX_EPOCH;
 
 pub const PEAK_COUNT: usize = 600;
-const DECODE_RATE: &str = "2000";
+const DECODE_RATE: u32 = 2000;
 const PCM_SCALE: f32 = 32768.0;
 const KEY_LENGTH: usize = 16;
 const DECIMALS: f32 = 1000.0;
@@ -34,13 +34,21 @@ pub fn from_samples(samples: &[f32], channels: usize) -> Vec<f32> {
     rounded(normalized(peaks))
 }
 
+pub fn decode_pcm(path: &Path, rate: u32) -> Result<Vec<u8>, String> {
+    ffmpeg::capture(&decode_args(path, rate))
+}
+
+pub fn pcm_magnitude(pair: &[u8; 2]) -> u16 {
+    i16::from_le_bytes(*pair).unsigned_abs()
+}
+
 pub fn decode(path: &Path) -> Result<Vec<f32>, String> {
-    let bytes = ffmpeg::capture(&decode_args(path))?;
+    let bytes = decode_pcm(path, DECODE_RATE)?;
     let values: Vec<f32> = bytes
         .as_chunks::<2>()
         .0
         .iter()
-        .map(|pair| f32::from(i16::from_le_bytes(*pair)).abs() / PCM_SCALE)
+        .map(|pair| f32::from(pcm_magnitude(pair)) / PCM_SCALE)
         .collect();
     if values.is_empty() {
         return Err("no audio to analyze".to_string());
@@ -64,26 +72,15 @@ pub fn cache_key(path: &Path) -> String {
     digest[..KEY_LENGTH].to_string()
 }
 
-fn decode_args(path: &Path) -> Vec<OsString> {
+fn decode_args(path: &Path, rate: u32) -> Vec<OsString> {
     let mut args: Vec<OsString> = ["-v", "error", "-nostdin", "-i"]
         .iter()
         .map(OsString::from)
         .collect();
     args.push(path.as_os_str().to_os_string());
-    args.extend(
-        [
-            "-vn",
-            "-ac",
-            "1",
-            "-ar",
-            DECODE_RATE,
-            "-f",
-            "s16le",
-            "pipe:1",
-        ]
-        .iter()
-        .map(OsString::from),
-    );
+    args.extend(["-vn", "-ac", "1", "-ar"].iter().map(OsString::from));
+    args.push(OsString::from(rate.to_string()));
+    args.extend(["-f", "s16le", "pipe:1"].iter().map(OsString::from));
     args
 }
 

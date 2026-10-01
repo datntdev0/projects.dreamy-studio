@@ -1,5 +1,6 @@
 use crate::features::novel::files::write_atomic;
 use crate::features::postproduction::encoder::models::EncoderFile;
+use crate::features::postproduction::encoder::models::EncoderWaveform;
 use crate::features::postproduction::encoder::models::NarrationMeta;
 use crate::features::postproduction::encoder::models::RenderJobFile;
 use crate::features::postproduction::encoder::models::RendersFile;
@@ -17,6 +18,7 @@ const RENDERS_FILE: &str = "renders.json";
 const CACHE_DIR: &str = "cache";
 const NARRATION_DIR: &str = "narration";
 const PEAKS_DIR: &str = "peaks";
+const WAVEFORM_DIR: &str = "waveform";
 const RENDER_DIR: &str = "render";
 const JOBS_DIR: &str = "renders";
 const EXPORTS_DIR: &str = "exports";
@@ -135,6 +137,21 @@ impl EncoderFiles {
 
     pub fn write_peaks(&self, key: &str, peaks: &[f32]) -> AppResult<()> {
         write_json(&self.peaks_path(key), &peaks)
+    }
+
+    pub fn read_waveform(&self, key: &str) -> Option<EncoderWaveform> {
+        read_json(&self.waveform_path(key)).ok().flatten()
+    }
+
+    pub fn write_waveform(&self, key: &str, waveform: &EncoderWaveform) -> AppResult<()> {
+        write_json(&self.waveform_path(key), waveform)
+    }
+
+    fn waveform_path(&self, key: &str) -> PathBuf {
+        self.dir
+            .join(CACHE_DIR)
+            .join(WAVEFORM_DIR)
+            .join(format!("{key}.json"))
     }
 
     fn peaks_path(&self, key: &str) -> PathBuf {

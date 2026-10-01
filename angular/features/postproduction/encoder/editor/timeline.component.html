@@ -141,6 +141,7 @@
   [class.is-razor]="view().tool === 'razor'"
   data-testid="encoder-timeline-scroll"
   (wheel)="onWheel($event)"
+  (scroll)="syncViewport()"
 >
   <div class="enc-tl-canvas" [style.--enc-lanes.px]="width()">
     <div class="enc-tl-row is-ruler">
@@ -173,7 +174,7 @@
       </div>
     </div>
     @for (row of rows(); track row.track.id) {
-      <app-encoder-editor-track [projectId]="projectId()" [row]="row" />
+      <app-encoder-editor-track [projectId]="projectId()" [row]="row" [viewport]="viewport()" />
     }
     <div
       class="enc-playhead"

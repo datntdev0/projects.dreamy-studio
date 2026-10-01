@@ -1,7 +1,7 @@
 import { EncoderAssembleRequest, EncoderClip } from '@services/models/encoder.models';
 import { EncoderExportSettings, EncoderHardware } from '@services/models/encoder.models';
 import { EncoderMedia, EncoderRender, EncoderTimeline } from '@services/models/encoder.models';
-import { EncoderUnit } from '@services/models/encoder.models';
+import { EncoderUnit, EncoderWaveform } from '@services/models/encoder.models';
 
 import { encoderHardware, encoderMedia, encoderRenders } from './encoder.fixtures';
 import { encoderTimeline } from './encoder.fixtures';
@@ -12,6 +12,8 @@ const RENDER_MS = 14000;
 const ASSEMBLE_DELAY_MS = 600;
 const BYTES_PER_SECOND = 1_450_000;
 const SECOND = 1000;
+const WAVEFORM_RATE = 100;
+const WAVEFORM_LEVEL_MAX = 255;
 const FIRST_RENDER_ID = 100;
 const EXPORT_DIR = 'D:\\Dreamy\\exports';
 const NARRATION_TRACK = 'a1';
@@ -180,6 +182,27 @@ function prepareMedia(args: Record<string, unknown>): EncoderMedia {
   return structuredClone(encoderMedia().find(hasMediaId.bind(null, mediaId)) as EncoderMedia);
 }
 
+function waveformLevel(envelope: number, index: number): number {
+  const texture = Math.abs(Math.sin(index * 1.7) * Math.cos(index * 0.43 + 1));
+  return Math.round(Math.min(1, envelope * (0.45 + 0.55 * texture)) * WAVEFORM_LEVEL_MAX);
+}
+
+function waveformPeaks(media: EncoderMedia): number[] {
+  const envelope = media.peaks ?? [];
+  const count = envelope.length === 0 ? 0 : Math.ceil((media.durationMs / SECOND) * WAVEFORM_RATE);
+  const peaks: number[] = [];
+  for (let index = 0; index < count; index++) {
+    peaks.push(waveformLevel(envelope[Math.floor((index * envelope.length) / count)], index));
+  }
+  return peaks;
+}
+
+function waveformMedia(args: Record<string, unknown>): EncoderWaveform {
+  const mediaId = String(args['mediaId']);
+  const media = encoderMedia().find(hasMediaId.bind(null, mediaId));
+  return { rate: WAVEFORM_RATE, peaks: media ? waveformPeaks(media) : [] };
+}
+
 function hasMediaId(id: string, media: EncoderMedia): boolean {
   return media.id === id;
 }
@@ -261,6 +284,7 @@ export function encoderHandlers(variant: EncoderVariant = 'default'): IpcHandler
     postproduction_encoder_hardware: listHardware,
     postproduction_encoder_media: listMedia,
     postproduction_encoder_media_prepare: prepareMedia,
+    postproduction_encoder_waveform: waveformMedia,
     postproduction_encoder_render_open: openRender,
     postproduction_encoder_renders: listRenders.bind(null, state),
     postproduction_encoder_render: startRender.bind(null, state),

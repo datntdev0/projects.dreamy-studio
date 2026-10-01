@@ -63,6 +63,10 @@ export class EncoderEditorPanel {
     this.dialogs.openAssemble(this.projectId());
   }
 
+  createEmpty(): void {
+    void this.encoder.createEmpty(this.projectId());
+  }
+
   showRenders(): void {
     this.encoder.showRenders();
   }

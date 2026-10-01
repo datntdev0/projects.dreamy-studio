@@ -219,6 +219,12 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+.enc-stack {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
 .enc-layer {
   position: absolute;
   overflow: hidden;

@@ -566,21 +566,19 @@ fn wrap_text(text: &str, limit: usize) -> String {
     lines.join("\n")
 }
 
-fn title_clips<'a>(input: &RenderInput<'a>) -> AppResult<Vec<Title<'a>>> {
+fn title_clips<'a>(input: &RenderInput<'a>, track: &EncoderTrack) -> AppResult<Vec<Title<'a>>> {
     let mut titles = Vec::new();
-    for track in visible_tracks(input.tracks) {
-        for clip in input.clips.iter().filter(|clip| clip.track_id == track.id) {
-            let media = media_of(input, clip)?;
-            let place = input.range.place(clip);
-            if let (EncoderMediaKind::Title, Some(place), false) =
-                (media.media.kind, place, clip.text.trim().is_empty())
-            {
-                titles.push(Title {
-                    clip,
-                    media_id: &media.media.id,
-                    place,
-                });
-            }
+    for clip in input.clips.iter().filter(|clip| clip.track_id == track.id) {
+        let media = media_of(input, clip)?;
+        let place = input.range.place(clip);
+        if let (EncoderMediaKind::Title, Some(place), false) =
+            (media.media.kind, place, clip.text.trim().is_empty())
+        {
+            titles.push(Title {
+                clip,
+                media_id: &media.media.id,
+                place,
+            });
         }
     }
     Ok(titles)
@@ -642,6 +640,35 @@ fn burn_filter() -> String {
     )
 }
 
+fn layer_track(
+    graph: &mut Graph,
+    input: &RenderInput<'_>,
+    track: &EncoderTrack,
+    frame: Frame,
+    below: String,
+) -> AppResult<String> {
+    let mut current = below;
+    let shots = track_shots(input, &track.id, frame)?;
+    if !shots.is_empty() {
+        let stream = add_track(graph, &shots, frame);
+        let next = graph.label("o");
+        graph.line(format!(
+            "[{current}][{stream}]overlay=eof_action=pass:format=auto[{next}]"
+        ));
+        current = next;
+    }
+    let titles: Vec<String> = title_clips(input, track)?
+        .iter()
+        .map(|title| title_filter(graph, title, frame))
+        .collect();
+    if titles.is_empty() {
+        return Ok(current);
+    }
+    let next = graph.label("o");
+    graph.line(format!("[{current}]{}[{next}]", titles.join(",")));
+    Ok(next)
+}
+
 fn add_video(graph: &mut Graph, input: &RenderInput<'_>, frame: Frame) -> AppResult<()> {
     graph.line(format!(
         "color=c=black:s={}x{}:r={}:d={},format=yuv420p[bg]",
@@ -652,21 +679,9 @@ fn add_video(graph: &mut Graph, input: &RenderInput<'_>, frame: Frame) -> AppRes
     ));
     let mut current = "bg".to_string();
     for track in visible_tracks(input.tracks) {
-        let shots = track_shots(input, &track.id, frame)?;
-        if shots.is_empty() {
-            continue;
-        }
-        let stream = add_track(graph, &shots, frame);
-        let next = graph.label("o");
-        graph.line(format!(
-            "[{current}][{stream}]overlay=eof_action=pass:format=auto[{next}]"
-        ));
-        current = next;
+        current = layer_track(graph, input, track, frame, current)?;
     }
     let mut finishing = Vec::new();
-    for title in title_clips(input)? {
-        finishing.push(title_filter(graph, &title, frame));
-    }
     if input.burn_subtitles {
         finishing.push(burn_filter());
     }

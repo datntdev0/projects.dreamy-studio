@@ -49,6 +49,8 @@ export interface EncoderTrackRow {
   track: EncoderTrack;
   code: string;
   boxes: EncoderClipBox[];
+  canMoveUp: boolean;
+  canMoveDown: boolean;
 }
 
 export interface EncoderRulerTick {
@@ -115,6 +117,7 @@ export interface EncoderTransformPatch {
 
 export interface EncoderMonitorLayer {
   clipId: string;
+  order: number;
   name: string;
   kind: EncoderMediaKind;
   fit: EncoderFit;
@@ -131,6 +134,7 @@ export interface EncoderMonitorFrame {
   name: string;
   title: string | null;
   titleOpacity: number;
+  titleOrder: number;
 }
 
 export interface EncoderMonitorBox {

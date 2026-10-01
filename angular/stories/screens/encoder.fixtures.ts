@@ -7,7 +7,7 @@ import { hifiArt } from './storyboard.hifi.art';
 
 export const ENCODER_PROJECT = 3;
 
-export type EncoderVariant = 'default' | 'empty' | 'rendering' | 'overlay';
+export type EncoderVariant = 'default' | 'empty' | 'rendering' | 'overlay' | 'manyTracks';
 
 const PEAK_COUNT = 240;
 const SECOND = 1000;
@@ -384,13 +384,39 @@ const OVERLAY_SEED: ClipSeed = [
   { x: 35, y: -35, scale: 25, fit: 'contain' },
 ];
 
+const MANY_TRACKS: EncoderTrack[] = [
+  { id: 'v3', kind: 'video', name: 'Titles', muted: false, locked: false, hidden: false },
+  { id: 'v2', kind: 'video', name: 'Overlay', muted: false, locked: false, hidden: false },
+  { id: 'v1', kind: 'video', name: 'Picture', muted: false, locked: false, hidden: false },
+  { id: 'a1', kind: 'audio', name: 'Narration', muted: false, locked: false, hidden: false },
+  { id: 'a2', kind: 'audio', name: 'Music', muted: false, locked: false, hidden: false },
+  { id: 'a3', kind: 'audio', name: 'SFX', muted: false, locked: true, hidden: false },
+  { id: 'a4', kind: 'audio', name: 'Ambience', muted: true, locked: false, hidden: false },
+];
+
+const AMBIENCE_SEED: ClipSeed = ['c23', 'a4', 's2', 10, 6, { volume: 40 }];
+
+const TITLE_MEDIA = ['t1', 't2'];
+
+function onTitleTrack(clip: EncoderClip): EncoderClip {
+  return TITLE_MEDIA.includes(clip.mediaId) ? { ...clip, trackId: 'v3' } : clip;
+}
+
+function seedsOf(variant: EncoderVariant): ClipSeed[] {
+  if (variant === 'overlay') {
+    return [...CLIP_SEEDS, OVERLAY_SEED];
+  }
+  return variant === 'manyTracks' ? [...CLIP_SEEDS, OVERLAY_SEED, AMBIENCE_SEED] : CLIP_SEEDS;
+}
+
 export function encoderTimeline(variant: EncoderVariant = 'default'): EncoderTimeline {
-  const seeds = variant === 'overlay' ? [...CLIP_SEEDS, OVERLAY_SEED] : CLIP_SEEDS;
+  const many = variant === 'manyTracks';
+  const clips = seedsOf(variant).map(clipOf);
   return {
     sequence: { width: 1920, height: 1080, fps: 24, sampleRate: 48000 },
     media: encoderMedia(),
-    tracks: structuredClone(TRACKS),
-    clips: seeds.map(clipOf),
+    tracks: structuredClone(many ? MANY_TRACKS : TRACKS),
+    clips: many ? clips.map(onTitleTrack) : clips,
     updatedAt: STAMP,
   };
 }

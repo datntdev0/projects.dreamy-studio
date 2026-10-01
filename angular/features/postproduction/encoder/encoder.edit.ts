@@ -1,9 +1,10 @@
 import { EncoderClip, EncoderMedia, EncoderSequence } from '@services/models/encoder.models';
-import { EncoderTimeline, EncoderTrack } from '@services/models/encoder.models';
+import { EncoderTimeline, EncoderTrack, EncoderTrackKind } from '@services/models/encoder.models';
 
 import { EncoderClipDrag } from './encoder.models';
 import { clipById, clipEnd, isTimed, mediaById, MIN_CLIP_MS, STILL_MS } from './encoder.rules';
-import { TITLE_MS, trackById, trackKindOf } from './encoder.rules';
+import { TITLE_MS, TRACK_NAME_MAX, TRACKS_PER_KIND_MAX } from './encoder.rules';
+import { neighborTrackIndex, trackById, trackKindOf } from './encoder.rules';
 import { OVERLAY_SCALE, SCALE_DEFAULT } from './encoder.transform';
 
 interface Gap {
@@ -113,6 +114,7 @@ export function dragClip(
   drag: EncoderClipDrag,
   deltaMs: number,
   snap: (ms: number) => number,
+  targetTrackId: string | null,
 ): EncoderTimeline {
   const origin = drag.origin;
   const media = mediaById(timeline, origin.mediaId);
@@ -129,7 +131,28 @@ export function dragClip(
     return replaceClip(timeline, trimmedEnd(origin, gap, snap(clipEnd(origin) + deltaMs), limit));
   }
   const start = snapMove(origin, deltaMs, snap);
-  return replaceClip(timeline, movedClip(origin, gap, start));
+  const hovered = targetTrackId ?? clipById(timeline, origin.id)?.trackId ?? origin.trackId;
+  return replaceClip(timeline, movedAcross(timeline, origin, media, hovered, start, gap));
+}
+
+function movedAcross(
+  timeline: EncoderTimeline,
+  origin: EncoderClip,
+  media: EncoderMedia,
+  hoveredId: string,
+  start: number,
+  gap: Gap,
+): EncoderClip {
+  const target = hoveredId === origin.trackId ? null : trackById(timeline, hoveredId);
+  if (!target || target.locked || target.kind !== trackKindOf(media.kind)) {
+    return movedClip(origin, gap, start);
+  }
+  const startMs = Math.round(Math.max(0, start));
+  const occupied = siblings(timeline, target.id, origin.id);
+  if (freeStart(occupied, startMs, origin.durationMs) !== startMs) {
+    return movedClip(origin, gap, start);
+  }
+  return { ...origin, trackId: target.id, startMs };
 }
 
 function snapMove(origin: EncoderClip, deltaMs: number, snap: (ms: number) => number): number {
@@ -298,6 +321,133 @@ function swapTrack(
   track: EncoderTrack,
 ): EncoderTrack {
   return track.id === trackId ? { ...track, ...patch, id: track.id } : track;
+}
+
+function trackPrefix(kind: EncoderTrackKind): string {
+  return kind === 'video' ? 'v' : 'a';
+}
+
+export function nextTrackNumber(timeline: EncoderTimeline, kind: EncoderTrackKind): number {
+  const prefix = trackPrefix(kind);
+  let max = 0;
+  for (const track of timeline.tracks) {
+    const found = track.id.startsWith(prefix) ? /^\d+$/.exec(track.id.slice(prefix.length)) : null;
+    max = Math.max(max, found ? Number(found[0]) : 0);
+  }
+  return max + 1;
+}
+
+function isOfKind(kind: EncoderTrackKind, track: EncoderTrack): boolean {
+  return track.kind === kind;
+}
+
+export function canAddTrack(timeline: EncoderTimeline, kind: EncoderTrackKind): boolean {
+  return timeline.tracks.filter(isOfKind.bind(null, kind)).length < TRACKS_PER_KIND_MAX;
+}
+
+function insertionIndex(timeline: EncoderTimeline, kind: EncoderTrackKind): number {
+  if (kind === 'video') {
+    return Math.max(0, timeline.tracks.findIndex(isOfKind.bind(null, kind)));
+  }
+  let after = timeline.tracks.length;
+  for (let index = 0; index < timeline.tracks.length; index++) {
+    after = timeline.tracks[index].kind === kind ? index + 1 : after;
+  }
+  return after;
+}
+
+export function addTrack(
+  timeline: EncoderTimeline,
+  kind: EncoderTrackKind,
+  name: string,
+): EncoderTimeline {
+  if (!canAddTrack(timeline, kind)) {
+    return timeline;
+  }
+  const track: EncoderTrack = {
+    id: `${trackPrefix(kind)}${nextTrackNumber(timeline, kind)}`,
+    kind,
+    name,
+    muted: false,
+    locked: false,
+    hidden: false,
+  };
+  const tracks = [...timeline.tracks];
+  tracks.splice(insertionIndex(timeline, kind), 0, track);
+  return { ...timeline, tracks, updatedAt: new Date().toISOString() };
+}
+
+export function trackClipCount(timeline: EncoderTimeline, trackId: string): number {
+  return timeline.clips.filter(isOnTrack.bind(null, trackId)).length;
+}
+
+function isOnTrack(trackId: string, clip: EncoderClip): boolean {
+  return clip.trackId === trackId;
+}
+
+export function removeTrack(timeline: EncoderTimeline, trackId: string): EncoderTimeline {
+  if (!trackById(timeline, trackId)) {
+    return timeline;
+  }
+  return {
+    ...timeline,
+    tracks: timeline.tracks.filter(isOtherTrack.bind(null, trackId)),
+    clips: timeline.clips.filter(isOtherClipTrack.bind(null, trackId)),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function isOtherTrack(trackId: string, track: EncoderTrack): boolean {
+  return track.id !== trackId;
+}
+
+function isOtherClipTrack(trackId: string, clip: EncoderClip): boolean {
+  return clip.trackId !== trackId;
+}
+
+export function moveTrack(
+  timeline: EncoderTimeline,
+  trackId: string,
+  direction: -1 | 1,
+): EncoderTimeline {
+  const target = neighborTrackIndex(timeline.tracks, trackId, direction);
+  if (target < 0) {
+    return timeline;
+  }
+  const tracks = [...timeline.tracks];
+  const index = target - direction;
+  [tracks[index], tracks[target]] = [tracks[target], tracks[index]];
+  return { ...timeline, tracks, updatedAt: new Date().toISOString() };
+}
+
+export function renameTrack(
+  timeline: EncoderTimeline,
+  trackId: string,
+  name: string,
+): EncoderTimeline {
+  const next = name.trim().slice(0, TRACK_NAME_MAX);
+  const track = trackById(timeline, trackId);
+  return track && next && next !== track.name
+    ? patchTrack(timeline, trackId, { name: next })
+    : timeline;
+}
+
+export function emptyTimeline(
+  media: EncoderMedia[],
+  videoName: string,
+  audioName: string,
+): EncoderTimeline {
+  const track = { muted: false, locked: false, hidden: false };
+  return {
+    sequence: { width: 1920, height: 1080, fps: 24, sampleRate: 48000 },
+    media,
+    tracks: [
+      { id: 'v1', kind: 'video', name: videoName, ...track },
+      { id: 'a1', kind: 'audio', name: audioName, ...track },
+    ],
+    clips: [],
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export function patchSequence(

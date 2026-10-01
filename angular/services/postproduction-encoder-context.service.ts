@@ -153,6 +153,12 @@ export class EncoderContextService {
     this.saveTimers.set(projectId, setTimeout(this.persist.bind(this, projectId), SAVE_DELAY_MS));
   }
 
+  async create(projectId: number, timeline: EncoderTimeline): Promise<void> {
+    this.storeTimeline(projectId, timeline);
+    clearTimeout(this.saveTimers.get(projectId));
+    await this.persist(projectId);
+  }
+
   loadHardware(): Promise<void> {
     this.hardwareLoad ??= this.fetchHardware();
     return this.hardwareLoad;

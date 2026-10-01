@@ -20,6 +20,9 @@ use std::collections::HashSet;
 
 const MEDIA_ID_MAX: usize = 160;
 const TEXT_MAX: usize = 2000;
+const TRACK_NAME_MAX: usize = 80;
+
+pub const TRACKS_PER_KIND_MAX: usize = 32;
 
 pub const SCALE_MIN: f64 = 5.0;
 pub const SCALE_MAX: f64 = 400.0;
@@ -68,26 +71,6 @@ pub fn missing_media(id: &str) -> EncoderMedia {
     media
 }
 
-pub fn default_tracks() -> Vec<EncoderTrack> {
-    [
-        ("v2", EncoderTrackKind::Video, "Titles"),
-        ("v1", EncoderTrackKind::Video, "Picture"),
-        ("a1", EncoderTrackKind::Audio, "Narration"),
-        ("a2", EncoderTrackKind::Audio, "Music"),
-        ("a3", EncoderTrackKind::Audio, "SFX"),
-    ]
-    .into_iter()
-    .map(|(id, kind, name)| EncoderTrack {
-        id: id.to_string(),
-        kind,
-        name: name.to_string(),
-        muted: false,
-        locked: false,
-        hidden: false,
-    })
-    .collect()
-}
-
 fn known_kind(timeline: &EncoderTimeline, media_id: &str) -> Option<EncoderMediaKind> {
     let declared = timeline
         .media
@@ -98,6 +81,16 @@ fn known_kind(timeline: &EncoderTimeline, media_id: &str) -> Option<EncoderMedia
         let ambiguous = media_id.starts_with(CANVAS_PREFIX);
         (!ambiguous).then(|| guess_media(media_id).0)
     })
+}
+
+fn require_track_count(tracks: &[EncoderTrack], kind: EncoderTrackKind) -> AppResult<()> {
+    let count = tracks.iter().filter(|track| track.kind == kind).count();
+    if count > TRACKS_PER_KIND_MAX {
+        return Err(AppError::invalid(format!(
+            "a timeline holds at most {TRACKS_PER_KIND_MAX} tracks of each kind"
+        )));
+    }
+    Ok(())
 }
 
 fn require_valid_tracks(tracks: &[EncoderTrack]) -> AppResult<()> {
@@ -115,8 +108,15 @@ fn require_valid_tracks(tracks: &[EncoderTrack]) -> AppResult<()> {
                 track.id
             )));
         }
+        if track.name.chars().count() > TRACK_NAME_MAX {
+            return Err(AppError::invalid(format!(
+                "track {} name is too long",
+                track.id
+            )));
+        }
     }
-    Ok(())
+    require_track_count(tracks, EncoderTrackKind::Video)?;
+    require_track_count(tracks, EncoderTrackKind::Audio)
 }
 
 fn require_valid_clip(

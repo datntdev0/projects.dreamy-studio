@@ -21,6 +21,8 @@ export const SNAP_PX = 8;
 export const MIN_CLIP_MS = 200;
 export const STILL_MS = 4000;
 export const TITLE_MS = 3000;
+export const TRACKS_PER_KIND_MAX = 32;
+export const TRACK_NAME_MAX = 40;
 export const MEDIA_MIME = 'application/x-encoder-media';
 export const WAVEFORM_LEVEL_MAX = 255;
 
@@ -206,6 +208,20 @@ function isVideoTrack(track: EncoderTrack): boolean {
   return track.kind === 'video';
 }
 
+export function neighborTrackIndex(
+  tracks: EncoderTrack[],
+  trackId: string,
+  direction: -1 | 1,
+): number {
+  const index = tracks.findIndex(hasTrackId.bind(null, trackId));
+  const neighbor = tracks[index + direction];
+  return index >= 0 && neighbor?.kind === tracks[index].kind ? index + direction : -1;
+}
+
+function hasTrackId(trackId: string, track: EncoderTrack): boolean {
+  return track.id === trackId;
+}
+
 export function waveformPath(peaks: number[], fromRatio: number, toRatio: number): string {
   const first = Math.floor(fromRatio * peaks.length);
   const last = Math.max(first + 1, Math.ceil(toRatio * peaks.length));
@@ -337,7 +353,13 @@ function pushRow(
       boxes.push(box);
     }
   }
-  rows.push({ track, code: codes[index], boxes });
+  rows.push({
+    track,
+    code: codes[index],
+    boxes,
+    canMoveUp: neighborTrackIndex(timeline.tracks, track.id, -1) >= 0,
+    canMoveDown: neighborTrackIndex(timeline.tracks, track.id, 1) >= 0,
+  });
 }
 
 function covers(clip: EncoderClip, ms: number): boolean {
@@ -376,17 +398,38 @@ function isVisualMedia(media: EncoderMedia | null): media is EncoderMedia {
   return media !== null && (media.kind === 'image' || media.kind === 'video');
 }
 
-function titleAt(timeline: EncoderTimeline, ms: number): EncoderClip | null {
-  for (const track of timeline.tracks) {
-    if (track.kind !== 'video' || track.hidden) {
-      continue;
+function isVisibleVideo(track: EncoderTrack): boolean {
+  return track.kind === 'video' && !track.hidden;
+}
+
+function visibleVideoTracks(timeline: EncoderTimeline): EncoderTrack[] {
+  return [...timeline.tracks].reverse().filter(isVisibleVideo);
+}
+
+function stackOrder(position: number): number {
+  return (position + 1) * 2;
+}
+
+function titleOn(timeline: EncoderTimeline, ms: number, track: EncoderTrack): EncoderClip | null {
+  for (const clip of timeline.clips) {
+    const media =
+      clip.trackId === track.id && covers(clip, ms) ? mediaById(timeline, clip.mediaId) : null;
+    if (media?.kind === 'title') {
+      return clip;
     }
-    for (const clip of timeline.clips) {
-      const media =
-        clip.trackId === track.id && covers(clip, ms) ? mediaById(timeline, clip.mediaId) : null;
-      if (media?.kind === 'title') {
-        return clip;
-      }
+  }
+  return null;
+}
+
+function titleAt(
+  timeline: EncoderTimeline,
+  ms: number,
+): { clip: EncoderClip; order: number } | null {
+  const tracks = visibleVideoTracks(timeline);
+  for (let position = tracks.length - 1; position >= 0; position--) {
+    const clip = titleOn(timeline, ms, tracks[position]);
+    if (clip) {
+      return { clip, order: stackOrder(position) + 1 };
     }
   }
   return null;
@@ -416,10 +459,12 @@ function layerOf(
   ms: number,
   clip: EncoderClip,
   media: EncoderMedia,
+  order: number,
 ): EncoderMonitorLayer {
   const progress = (ms - clip.startMs) / clip.durationMs;
   return {
     clipId: clip.id,
+    order,
     name: media.name,
     kind: media.kind,
     fit: clip.fit,
@@ -434,14 +479,13 @@ function layerOf(
 
 function layersAt(timeline: EncoderTimeline, ms: number): EncoderMonitorLayer[] {
   const layers: EncoderMonitorLayer[] = [];
-  for (const track of [...timeline.tracks].reverse()) {
-    if (track.kind !== 'video' || track.hidden) {
-      continue;
-    }
+  const tracks = visibleVideoTracks(timeline);
+  for (let position = 0; position < tracks.length; position++) {
     for (const clip of timeline.clips) {
-      const media = clip.trackId === track.id && covers(clip, ms) ? mediaOf(timeline, clip) : null;
+      const media =
+        clip.trackId === tracks[position].id && covers(clip, ms) ? mediaOf(timeline, clip) : null;
       if (isVisualMedia(media) && !media.missing) {
-        layers.push(layerOf(timeline, ms, clip, media));
+        layers.push(layerOf(timeline, ms, clip, media, stackOrder(position)));
       }
     }
   }
@@ -458,8 +502,9 @@ export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMoni
   return {
     layers,
     name: layers.length > 0 ? layers[layers.length - 1].name : '',
-    title: title ? title.text : null,
-    titleOpacity: title ? fadeOf(title, ms) : 0,
+    title: title ? title.clip.text : null,
+    titleOpacity: title ? fadeOf(title.clip, ms) : 0,
+    titleOrder: title?.order ?? 0,
   };
 }
 

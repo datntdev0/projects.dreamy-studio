@@ -1,16 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { DestroyRef, effect } from '@angular/core';
 import { ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { viewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderSpectrumFrameRequest, EncoderTimeline } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 
 import { EncoderCorner, EncoderMonitorBox, EncoderMonitorFrame } from '../encoder.models';
-import { EncoderMonitorLayer, EncoderPoint, EncoderStageSize } from '../encoder.models';
+import { EncoderMonitorLayer, EncoderMonitorSpectrum } from '../encoder.models';
+import { EncoderPoint, EncoderSpectrumHandles, EncoderStageSize } from '../encoder.models';
 import { EncoderTransformDrag, EncoderTransformMode, EncoderView } from '../encoder.models';
 import { EncoderPlayback } from '../encoder.playback';
-import { monitorBox, monitorFrame, timecode, timelineDuration } from '../encoder.rules';
+import { monitorBox, monitorFrame, spectrumHandles, timecode } from '../encoder.rules';
+import { timelineDuration } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
+import { EncoderSpectrumPointEnd, patchSpectrum } from '../encoder.spectrum';
+import { EncoderSpectrumPreview, previewRequest } from '../encoder.spectrum-preview';
 import { movedTransform, NUDGE_STEP, NUDGE_STEP_COARSE } from '../encoder.transform';
 import { nudgedTransform, resizedTransform } from '../encoder.transform';
 
@@ -20,6 +25,7 @@ interface ScrubRange {
 }
 
 const PERCENT = 100;
+const POINT_PRECISION = 10;
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -28,8 +34,17 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
-function hasClipId(clipId: string | undefined, layer: EncoderMonitorLayer): boolean {
+function hasClipId(clipId: string | undefined, layer: { clipId: string }): boolean {
   return layer.clipId === clipId;
+}
+
+function clipIdOf(layer: EncoderMonitorSpectrum): string {
+  return layer.clipId;
+}
+
+function percentOf(pixels: number, extent: number): number {
+  const ratio = extent > 0 ? pixels / extent : 0;
+  return Math.round(Math.min(1, Math.max(0, ratio)) * PERCENT * POINT_PRECISION) / POINT_PRECISION;
 }
 
 @Component({
@@ -44,6 +59,10 @@ export class EncoderEditorMonitor {
   private readonly playback = inject(EncoderPlayback);
   private readonly videoElements = viewChildren<ElementRef<HTMLVideoElement>>('video');
   private readonly screen = viewChild<ElementRef<HTMLElement>>('screen');
+  private readonly spectrumCanvases = viewChildren<ElementRef<HTMLCanvasElement>>('spectrum');
+  private readonly screenSize = signal<EncoderStageSize>({ width: 0, height: 0 });
+  private readonly preview = new EncoderSpectrumPreview(this.fetchSpectrum.bind(this));
+  private resizeObserver: ResizeObserver | null = null;
 
   readonly projectId = input.required<number>();
   readonly view = computed(this.buildView.bind(this));
@@ -56,13 +75,18 @@ export class EncoderEditorMonitor {
   readonly progress = computed(this.buildProgress.bind(this));
   readonly marks = computed(this.buildMarks.bind(this));
   readonly box = computed(this.buildBox.bind(this));
+  readonly handles = computed(this.buildHandles.bind(this));
+  readonly blank = computed(this.buildBlank.bind(this));
   readonly guides = signal(false);
   readonly corners: EncoderCorner[] = ['nw', 'ne', 'sw', 'se'];
   private scrubbing = false;
   private drag: EncoderTransformDrag | null = null;
+  private pointDrag: EncoderSpectrumPointEnd | null = null;
 
   constructor() {
     effect(this.syncVideo.bind(this));
+    effect(this.syncSpectra.bind(this));
+    afterNextRender(this.observeScreen.bind(this));
     inject(DestroyRef).onDestroy(this.release.bind(this));
   }
 
@@ -149,6 +173,42 @@ export class EncoderEditorMonitor {
     }
   }
 
+  startPoint(event: PointerEvent, end: EncoderSpectrumPointEnd): void {
+    const handles = this.handles();
+    if (!handles || handles.locked || event.button !== 0) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    if (!this.encoder.beginDrag(this.projectId(), handles.clipId, 'move')) {
+      return;
+    }
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.pointDrag = end;
+  }
+
+  movePoint(event: PointerEvent): void {
+    const clip = this.pointDrag ? this.encoder.selectedClip(this.projectId()) : null;
+    if (!clip?.spectrum) {
+      return;
+    }
+    const pointer = this.pointerOf(event);
+    const stage = this.stageSize();
+    const x = percentOf(pointer.x, stage.width);
+    const y = percentOf(pointer.y, stage.height);
+    const patch = this.pointDrag === 'start' ? { startX: x, startY: y } : { endX: x, endY: y };
+    this.encoder.updateClip(this.projectId(), clip.id, {
+      spectrum: patchSpectrum(clip.spectrum, patch),
+    });
+  }
+
+  endPoint(): void {
+    if (this.pointDrag) {
+      this.pointDrag = null;
+      this.encoder.endDrag(this.projectId());
+    }
+  }
+
   nudge(event: KeyboardEvent): void {
     const delta: [number, number] | undefined = ARROWS[event.key];
     const box = this.box();
@@ -174,7 +234,55 @@ export class EncoderEditorMonitor {
   }
 
   private release(): void {
+    this.resizeObserver?.disconnect();
     this.encoder.pause(this.projectId());
+  }
+
+  private observeScreen(): void {
+    const element = this.screen()?.nativeElement;
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.resizeObserver = new ResizeObserver(this.resized.bind(this));
+    this.resizeObserver.observe(element);
+  }
+
+  private resized(entries: ResizeObserverEntry[]): void {
+    const rect = entries[entries.length - 1]?.contentRect;
+    if (rect) {
+      this.screenSize.set({ width: rect.width, height: rect.height });
+    }
+  }
+
+  private fetchSpectrum(request: EncoderSpectrumFrameRequest): Promise<ArrayBuffer> {
+    return this.encoder.spectrumFrame(this.projectId(), request);
+  }
+
+  private syncSpectra(): void {
+    const canvases = this.spectrumCanvases();
+    const spectra = this.frame()?.spectra ?? [];
+    const size = this.screenSize();
+    const referenceHeight = this.timeline()?.sequence.height ?? 0;
+    untracked(this.drawSpectra.bind(this, canvases, spectra, size, referenceHeight));
+  }
+
+  private drawSpectra(
+    canvases: readonly ElementRef<HTMLCanvasElement>[],
+    spectra: EncoderMonitorSpectrum[],
+    size: EncoderStageSize,
+    referenceHeight: number,
+  ): void {
+    this.preview.retain(spectra.map(clipIdOf));
+    for (const reference of canvases) {
+      const canvas = reference.nativeElement;
+      const layer = spectra.find(hasClipId.bind(null, canvas.dataset['clipId']));
+      const request = layer
+        ? previewRequest(layer, size.width, size.height, referenceHeight)
+        : null;
+      if (layer && request) {
+        this.preview.draw(layer.clipId, canvas, request);
+      }
+    }
   }
 
   private syncVideo(): void {
@@ -227,6 +335,23 @@ export class EncoderEditorMonitor {
       this.encoder.selectedClip(this.projectId()),
       this.view().playheadMs,
     );
+  }
+
+  private buildHandles(): EncoderSpectrumHandles | null {
+    const timeline = this.timeline();
+    if (!timeline) {
+      return null;
+    }
+    return spectrumHandles(
+      timeline,
+      this.encoder.selectedClip(this.projectId()),
+      this.view().playheadMs,
+    );
+  }
+
+  private buildBlank(): boolean {
+    const frame = this.frame();
+    return !!frame && frame.layers.length === 0 && frame.spectra.length === 0 && !frame.title;
   }
 
   private buildDuration(): number {

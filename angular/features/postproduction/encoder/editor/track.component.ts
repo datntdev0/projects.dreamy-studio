@@ -24,7 +24,7 @@ interface MenuPosition {
 }
 
 const MENU_WIDTH = 176;
-const MENU_HEIGHT = 148;
+const MENU_HEIGHT = 184;
 const MENU_GAP = 2;
 const VIEWPORT_MARGIN = 8;
 
@@ -63,6 +63,7 @@ export class EncoderEditorTrack {
   readonly waveforms = computed(this.buildWaveforms.bind(this));
   readonly dropTarget = computed(this.buildDropTarget.bind(this));
   readonly dropBox = computed(this.buildDropBox.bind(this));
+  readonly canSpectrum = computed(this.buildCanSpectrum.bind(this));
   readonly menu = signal<MenuPosition | null>(null);
   readonly renaming = signal(false);
   readonly nameMax = TRACK_NAME_MAX;
@@ -114,6 +115,11 @@ export class EncoderEditorTrack {
   move(direction: -1 | 1): void {
     this.menu.set(null);
     this.encoder.moveTrack(this.projectId(), this.row().track.id, direction);
+  }
+
+  createSpectrum(): void {
+    this.menu.set(null);
+    this.encoder.createSpectrum(this.projectId(), this.row().track.id);
   }
 
   remove(): void {
@@ -205,6 +211,11 @@ export class EncoderEditorTrack {
     }
     const pxPerSec = this.view().pxPerSec;
     return { offset: msToPx(slot.startMs, pxPerSec), width: msToPx(slot.durationMs, pxPerSec) };
+  }
+
+  private buildCanSpectrum(): boolean {
+    const track = this.row().track;
+    return track.kind === 'audio' && this.encoder.canCreateSpectrum(this.projectId(), track.id);
   }
 
   private buildView(): EncoderView {

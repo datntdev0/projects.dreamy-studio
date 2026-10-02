@@ -289,6 +289,8 @@ function videoKbps(settings: EncoderExportSettings, motionShare: number): number
   );
 }
 
+const PICTURE_KINDS: EncoderMediaKind[] = ['video', 'image', 'spectrum'];
+
 export function motionShare(timeline: EncoderTimeline): number {
   const mediaKinds = new Map(timeline.media.map(kindEntry));
   const tracks = new Set(timeline.tracks.filter(isVideoTrack).map(trackIdOf));
@@ -296,11 +298,11 @@ export function motionShare(timeline: EncoderTimeline): number {
   let total = 0;
   for (const clip of timeline.clips) {
     const kind = mediaKinds.get(clip.mediaId);
-    if (!tracks.has(clip.trackId) || (kind !== 'video' && kind !== 'image')) {
+    if (!tracks.has(clip.trackId) || !kind || !PICTURE_KINDS.includes(kind)) {
       continue;
     }
     total += clip.durationMs;
-    moving += kind === 'video' ? clip.durationMs : 0;
+    moving += kind === 'image' ? 0 : clip.durationMs;
   }
   return total > 0 ? moving / total : 1;
 }

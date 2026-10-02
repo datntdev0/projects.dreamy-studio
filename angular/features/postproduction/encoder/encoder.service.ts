@@ -2,14 +2,16 @@ import { inject, Injectable, signal } from '@angular/core';
 import { LayoutService } from '@layout/layout.service';
 import { EncoderAssembleRequest, EncoderClip, EncoderMedia } from '@services/models/encoder.models';
 import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
-import { EncoderSequence, EncoderWaveform } from '@services/models/encoder.models';
+import { EncoderSequence, EncoderSpectrumFrameRequest } from '@services/models/encoder.models';
+import { EncoderWaveform } from '@services/models/encoder.models';
 import { EncoderTimeline, EncoderTrack, EncoderTrackKind } from '@services/models/encoder.models';
 import { EncoderUnit } from '@services/models/encoder.models';
 import { EncoderContextService } from '@services/postproduction-encoder-context.service';
 import { LanguageService } from '@shared/language/language.service';
 
 import { EncoderConfirmService } from './encoder.confirm.service';
-import { addTrack, dragClip, dropSlot, emptyTimeline } from './encoder.edit';
+import { addTrack, canCreateSpectrum, createSpectrumTrack } from './encoder.edit';
+import { dragClip, dropSlot, emptyTimeline } from './encoder.edit';
 import { firstTrackFor } from './encoder.edit';
 import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './encoder.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './encoder.edit';
@@ -89,6 +91,36 @@ export class EncoderService {
 
   waveformOf(projectId: number, mediaId: string): EncoderWaveform | null {
     return this.context.waveformOf(projectId, mediaId);
+  }
+
+  spectrumFrame(projectId: number, request: EncoderSpectrumFrameRequest): Promise<ArrayBuffer> {
+    return this.context.spectrumFrame(projectId, request);
+  }
+
+  canCreateSpectrum(projectId: number, audioTrackId: string): boolean {
+    const timeline = this.timelineOf(projectId);
+    return timeline ? canCreateSpectrum(timeline, audioTrackId) : false;
+  }
+
+  createSpectrum(projectId: number, audioTrackId: string): void {
+    const timeline = this.timelineOf(projectId);
+    const track = timeline ? trackById(timeline, audioTrackId) : null;
+    if (!timeline || !track) {
+      return;
+    }
+    const name = this.language.translate('encoder.spectrum.trackName', { name: track.name });
+    const result = createSpectrumTrack(timeline, audioTrackId, name);
+    if (result.clipId) {
+      this.commit(projectId, result.timeline);
+      this.select(projectId, result.clipId);
+    }
+  }
+
+  beginEdit(projectId: number): void {
+    const timeline = this.timelineOf(projectId);
+    if (timeline && !this.gestures.has(projectId)) {
+      this.gestures.set(projectId, timeline);
+    }
   }
 
   async assemble(projectId: number, request: EncoderAssembleRequest): Promise<void> {

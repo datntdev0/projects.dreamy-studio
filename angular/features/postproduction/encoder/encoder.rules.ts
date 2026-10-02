@@ -6,7 +6,8 @@ import { LanguageKey } from '@shared/language/language.models';
 
 import { EncoderBinFilter, EncoderBinGroup, EncoderBinSection } from './encoder.models';
 import { EncoderClipBox, EncoderMonitorBox, EncoderMonitorFrame } from './encoder.models';
-import { EncoderMonitorLayer, EncoderMonitorVideo } from './encoder.models';
+import { EncoderMonitorLayer, EncoderMonitorSpectrum } from './encoder.models';
+import { EncoderMonitorVideo, EncoderSpectrumHandles } from './encoder.models';
 import { EncoderNarrationGroup } from './encoder.models';
 import { EncoderRulerTick, EncoderSpan, EncoderTrackRow } from './encoder.models';
 import { EncoderView, EncoderViewport } from './encoder.models';
@@ -60,6 +61,7 @@ export const MEDIA_ICONS: Record<EncoderMediaKind, string> = {
   image: 'image',
   audio: 'music',
   title: 'page',
+  spectrum: 'spectrum',
 };
 
 export const SOURCE_ICONS: Record<EncoderMediaSource, string> = {
@@ -69,6 +71,7 @@ export const SOURCE_ICONS: Record<EncoderMediaSource, string> = {
   library: 'library',
   import: 'upload',
   title: 'page',
+  effect: 'spectrum',
 };
 
 export function defaultView(): EncoderView {
@@ -304,13 +307,26 @@ function waveBoxOf(clip: EncoderClip, media: EncoderMedia): string {
   return media.peaks ? waveViewBox(media.peaks, from, to) : '0 0 1 100';
 }
 
-function boxLabel(clip: EncoderClip, media: EncoderMedia): string {
+function trackCodeOf(timeline: EncoderTimeline, codes: string[], trackId: string): string {
+  return codes[timeline.tracks.findIndex(hasTrackId.bind(null, trackId))] ?? '—';
+}
+
+function boxLabel(
+  timeline: EncoderTimeline,
+  codes: string[],
+  clip: EncoderClip,
+  media: EncoderMedia,
+): string {
+  if (media.kind === 'spectrum' && clip.spectrum) {
+    return `${media.name} · ${trackCodeOf(timeline, codes, clip.spectrum.trackId)}`;
+  }
   return media.kind === 'title' && clip.text ? clip.text : media.name;
 }
 
 function boxOf(
   timeline: EncoderTimeline,
   view: EncoderView,
+  codes: string[],
   clip: EncoderClip,
 ): EncoderClipBox | null {
   const media = mediaById(timeline, clip.mediaId);
@@ -328,7 +344,7 @@ function boxOf(
     wave: waveOf(clip, media),
     waveBox: waveBoxOf(clip, media),
     fadeWidth: msToPx(fade, view.pxPerSec),
-    label: boxLabel(clip, media),
+    label: boxLabel(timeline, codes, clip, media),
   };
 }
 
@@ -349,7 +365,7 @@ function pushRow(
 ): void {
   const boxes: EncoderClipBox[] = [];
   for (const clip of timeline.clips) {
-    const box = clip.trackId === track.id ? boxOf(timeline, view, clip) : null;
+    const box = clip.trackId === track.id ? boxOf(timeline, view, codes, clip) : null;
     if (box) {
       boxes.push(box);
     }
@@ -497,11 +513,90 @@ function mediaOf(timeline: EncoderTimeline, clip: EncoderClip): EncoderMedia | n
   return mediaById(timeline, clip.mediaId);
 }
 
+function isSpectrumClip(timeline: EncoderTimeline, clip: EncoderClip): boolean {
+  const media = mediaOf(timeline, clip);
+  return media?.kind === 'spectrum' && !media.missing && !!clip.spectrum;
+}
+
+function audioSourceAt(
+  timeline: EncoderTimeline,
+  trackId: string,
+  ms: number,
+): EncoderMonitorSpectrum['source'] {
+  const track = trackById(timeline, trackId);
+  for (const clip of track?.kind === 'audio' ? timeline.clips : []) {
+    const media = clip.trackId === trackId && covers(clip, ms) ? mediaOf(timeline, clip) : null;
+    if (media?.kind === 'audio' && !media.missing) {
+      return {
+        mediaId: media.id,
+        mediaMs: Math.round(clip.inMs + ms - clip.startMs),
+        gain: waveGain(clip.volume),
+      };
+    }
+  }
+  return { mediaId: null, mediaMs: 0, gain: 0 };
+}
+
+function spectrumOf(
+  timeline: EncoderTimeline,
+  ms: number,
+  clip: EncoderClip,
+  order: number,
+): EncoderMonitorSpectrum | null {
+  const spectrum = clip.spectrum;
+  if (!spectrum) {
+    return null;
+  }
+  return {
+    clipId: clip.id,
+    order,
+    opacity: (fadeOf(clip, ms) * clip.opacity) / FULL_VOLUME,
+    source: audioSourceAt(timeline, spectrum.trackId, ms + spectrum.offsetMs),
+    spectrum,
+  };
+}
+
+function spectraAt(timeline: EncoderTimeline, ms: number): EncoderMonitorSpectrum[] {
+  const spectra: EncoderMonitorSpectrum[] = [];
+  const tracks = visibleVideoTracks(timeline);
+  for (let position = 0; position < tracks.length; position++) {
+    for (const clip of timeline.clips) {
+      const found =
+        clip.trackId === tracks[position].id && covers(clip, ms) && isSpectrumClip(timeline, clip)
+          ? spectrumOf(timeline, ms, clip, stackOrder(position))
+          : null;
+      if (found) {
+        spectra.push(found);
+      }
+    }
+  }
+  return spectra;
+}
+
+export function spectrumHandles(
+  timeline: EncoderTimeline,
+  clip: EncoderClip | null,
+  ms: number,
+): EncoderSpectrumHandles | null {
+  const spectrum = clip?.spectrum;
+  if (!clip || !spectrum || !covers(clip, ms) || !isSpectrumClip(timeline, clip)) {
+    return null;
+  }
+  return {
+    clipId: clip.id,
+    start: { x: spectrum.startX, y: spectrum.startY },
+    end: { x: spectrum.endX, y: spectrum.endY },
+    polar: spectrum.polar,
+    locked: trackById(timeline, clip.trackId)?.locked ?? true,
+  };
+}
+
 export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMonitorFrame {
   const layers = layersAt(timeline, ms);
   const title = titleAt(timeline, ms);
   return {
     layers,
+    spectra: spectraAt(timeline, ms),
     name: layers.length > 0 ? layers[layers.length - 1].name : '',
     title: title ? title.clip.text : null,
     titleOpacity: title ? fadeOf(title.clip, ms) : 0,
@@ -549,7 +644,7 @@ export function binGroups(timeline: EncoderTimeline, view: EncoderView): Encoder
 }
 
 export function isBinMedia(media: EncoderMedia): boolean {
-  return media.kind !== 'title' && BIN_SOURCES.includes(media.source);
+  return media.kind !== 'title' && media.kind !== 'spectrum' && BIN_SOURCES.includes(media.source);
 }
 
 function sectionsOf(source: EncoderMediaSource, items: EncoderMedia[]): EncoderBinSection[] {

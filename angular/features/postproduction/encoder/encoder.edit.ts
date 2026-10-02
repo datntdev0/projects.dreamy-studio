@@ -5,6 +5,7 @@ import { EncoderClipDrag, EncoderDropSlot } from './encoder.models';
 import { clipById, clipEnd, isTimed, mediaById, MIN_CLIP_MS, STILL_MS } from './encoder.rules';
 import { TITLE_MS, TRACK_NAME_MAX, TRACKS_PER_KIND_MAX } from './encoder.rules';
 import { neighborTrackIndex, trackById, trackKindOf } from './encoder.rules';
+import { defaultSpectrum, SPECTRUM_MEDIA_ID } from './encoder.spectrum';
 import { OVERLAY_SCALE, SCALE_DEFAULT } from './encoder.transform';
 
 interface Gap {
@@ -294,8 +295,75 @@ export function insertMedia(
     transition: 'cut',
     transitionMs: 500,
     text: media.kind === 'title' ? media.name : '',
+    ...spectrumDefaults(timeline, media),
   };
   return { timeline: stamped(timeline, [...timeline.clips, clip]), clipId: clip.id };
+}
+
+function spectrumDefaults(
+  timeline: EncoderTimeline,
+  media: EncoderMedia,
+): Pick<EncoderClip, 'spectrum'> {
+  if (media.kind !== 'spectrum') {
+    return {};
+  }
+  const audio = timeline.tracks.find(isOfKind.bind(null, 'audio'));
+  return { spectrum: defaultSpectrum(audio?.id ?? '') };
+}
+
+function clipsOnTrack(timeline: EncoderTimeline, trackId: string): EncoderClip[] {
+  return timeline.clips.filter(isOnTrack.bind(null, trackId));
+}
+
+export function canCreateSpectrum(timeline: EncoderTimeline, audioTrackId: string): boolean {
+  const track = trackById(timeline, audioTrackId);
+  const media = mediaById(timeline, SPECTRUM_MEDIA_ID);
+  return (
+    track?.kind === 'audio' &&
+    !!media &&
+    !media.missing &&
+    clipsOnTrack(timeline, audioTrackId).length > 0 &&
+    canAddTrack(timeline, 'video')
+  );
+}
+
+export function createSpectrumTrack(
+  timeline: EncoderTimeline,
+  audioTrackId: string,
+  name: string,
+): { timeline: EncoderTimeline; clipId: string | null } {
+  if (!canCreateSpectrum(timeline, audioTrackId)) {
+    return { timeline, clipId: null };
+  }
+  const sources = clipsOnTrack(timeline, audioTrackId);
+  const startMs = Math.min(...sources.map(startOf));
+  const endMs = Math.max(...sources.map(clipEnd));
+  const trackId = newTrackId(timeline, 'video');
+  const withTrack = addTrack(timeline, 'video', name);
+  const clip: EncoderClip = {
+    id: nextClipId(withTrack),
+    trackId,
+    mediaId: SPECTRUM_MEDIA_ID,
+    startMs,
+    inMs: 0,
+    durationMs: Math.max(MIN_CLIP_MS, endMs - startMs),
+    volume: 0,
+    opacity: 100,
+    scale: SCALE_DEFAULT,
+    x: 0,
+    y: 0,
+    fit: 'cover',
+    motion: 'none',
+    transition: 'cut',
+    transitionMs: 500,
+    text: '',
+    spectrum: defaultSpectrum(audioTrackId),
+  };
+  return { timeline: stamped(withTrack, [...withTrack.clips, clip]), clipId: clip.id };
+}
+
+function startOf(clip: EncoderClip): number {
+  return clip.startMs;
 }
 
 export function firstTrackFor(timeline: EncoderTimeline, media: EncoderMedia): EncoderTrack | null {
@@ -341,6 +409,10 @@ function trackPrefix(kind: EncoderTrackKind): string {
   return kind === 'video' ? 'v' : 'a';
 }
 
+function newTrackId(timeline: EncoderTimeline, kind: EncoderTrackKind): string {
+  return `${trackPrefix(kind)}${nextTrackNumber(timeline, kind)}`;
+}
+
 export function nextTrackNumber(timeline: EncoderTimeline, kind: EncoderTrackKind): number {
   const prefix = trackPrefix(kind);
   let max = 0;
@@ -379,7 +451,7 @@ export function addTrack(
     return timeline;
   }
   const track: EncoderTrack = {
-    id: `${trackPrefix(kind)}${nextTrackNumber(timeline, kind)}`,
+    id: newTrackId(timeline, kind),
     kind,
     name,
     muted: false,
@@ -392,7 +464,7 @@ export function addTrack(
 }
 
 export function trackClipCount(timeline: EncoderTimeline, trackId: string): number {
-  return timeline.clips.filter(isOnTrack.bind(null, trackId)).length;
+  return clipsOnTrack(timeline, trackId).length;
 }
 
 function isOnTrack(trackId: string, clip: EncoderClip): boolean {

@@ -1,0 +1,252 @@
+@let s = spectrum();
+<ng-template #slider let-control>
+  <div class="enc-fx-slider" [attr.data-testid]="'encoder-spectrum-' + control.field">
+    <label [for]="'encoder-spectrum-' + control.field + '-number'">
+      {{ control.labelKey | t }}
+    </label>
+    <input
+      type="range"
+      [min]="control.min"
+      [max]="control.max"
+      [step]="control.step"
+      [value]="numberOf(control.field)"
+      [attr.aria-label]="control.labelKey | t"
+      (pointerdown)="beginSlide()"
+      (pointerup)="endSlide()"
+      (pointercancel)="endSlide()"
+      (blur)="endSlide()"
+      (input)="setNumber(control.field, $event)"
+    />
+    <span class="enc-fx-number">
+      <input
+        class="input"
+        type="number"
+        [id]="'encoder-spectrum-' + control.field + '-number'"
+        [min]="limitOf(control.field).min"
+        [max]="limitOf(control.field).max"
+        [step]="control.step"
+        [value]="numberOf(control.field)"
+        [attr.data-testid]="'encoder-spectrum-' + control.field + '-number'"
+        (change)="setNumber(control.field, $event)"
+      />
+      @if (control.unit) {
+        <span class="enc-fx-unit">{{ control.unit }}</span>
+      }
+    </span>
+  </div>
+</ng-template>
+<ng-template #flag let-item>
+  <label class="check enc-fx-check" [attr.data-testid]="'encoder-spectrum-' + item.field">
+    <input type="checkbox" [checked]="flagOf(item.field)" (change)="setFlag(item.field, $event)" />
+    <span>{{ item.labelKey | t }}</span>
+  </label>
+</ng-template>
+<fieldset
+  class="ins-sec p-md border-b enc-ins-fields enc-fx"
+  [disabled]="locked()"
+  data-testid="encoder-inspector-spectrum"
+>
+  <div class="enc-fx-head">
+    <ds-icon name="spectrum" [size]="14" />
+    <span class="eyebrow">{{ 'encoder.spectrum.title' | t }}</span>
+    <span class="spacer"></span>
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost"
+      data-testid="encoder-spectrum-reset"
+      (click)="reset()"
+    >
+      <ds-icon name="refresh" [size]="14" />
+      {{ 'encoder.inspector.reset' | t }}
+    </button>
+  </div>
+
+  <details class="enc-fx-sec" open data-testid="encoder-spectrum-source">
+    <summary>
+      <ds-icon name="chev-r" [size]="12" />
+      <span class="eyebrow">{{ 'encoder.spectrum.source' | t }}</span>
+    </summary>
+    <div class="enc-fx-body">
+      <div class="field">
+        <label for="encoder-spectrum-track">{{ 'encoder.spectrum.audioLayer' | t }}</label>
+        <select
+          id="encoder-spectrum-track"
+          class="input"
+          data-testid="encoder-spectrum-track"
+          (change)="setTrack($event)"
+        >
+          @if (!linked()) {
+            <option value="" [selected]="true" disabled>
+              {{ 'encoder.spectrum.noLayer' | t }}
+            </option>
+          }
+          @for (option of audioTracks(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === s.trackId">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </div>
+      @for (control of sourceControls; track control.field) {
+        <ng-container *ngTemplateOutlet="slider; context: { $implicit: control }" />
+      }
+      @for (item of sourceFlags; track item.field) {
+        <ng-container *ngTemplateOutlet="flag; context: { $implicit: item }" />
+      }
+    </div>
+  </details>
+
+  <details class="enc-fx-sec" open data-testid="encoder-spectrum-path">
+    <summary>
+      <ds-icon name="chev-r" [size]="12" />
+      <span class="eyebrow">{{ 'encoder.spectrum.path' | t }}</span>
+    </summary>
+    <div class="enc-fx-body">
+      @for (point of points; track point.x) {
+        <div class="enc-fx-point-row" [attr.data-testid]="'encoder-spectrum-' + point.x">
+          <span>{{ (s.polar ? point.polarKey : point.labelKey) | t }}</span>
+          <label class="enc-fx-number">
+            <span class="enc-fx-unit">X</span>
+            <input
+              class="input"
+              type="number"
+              [min]="limits[point.x].min"
+              [max]="limits[point.x].max"
+              [step]="limits[point.x].step"
+              [value]="s[point.x]"
+              [attr.data-testid]="'encoder-spectrum-' + point.x + '-number'"
+              (change)="setNumber(point.x, $event)"
+            />
+          </label>
+          <label class="enc-fx-number">
+            <span class="enc-fx-unit">Y</span>
+            <input
+              class="input"
+              type="number"
+              [min]="limits[point.y].min"
+              [max]="limits[point.y].max"
+              [step]="limits[point.y].step"
+              [value]="s[point.y]"
+              [attr.data-testid]="'encoder-spectrum-' + point.y + '-number'"
+              (change)="setNumber(point.y, $event)"
+            />
+          </label>
+        </div>
+      }
+      @for (item of pathFlags; track item.field) {
+        <ng-container *ngTemplateOutlet="flag; context: { $implicit: item }" />
+      }
+      <p class="text-caption text-muted" data-testid="encoder-spectrum-path-hint">
+        {{ (s.polar ? 'encoder.spectrum.polarHint' : 'encoder.spectrum.pathHint') | t }}
+      </p>
+    </div>
+  </details>
+
+  <details class="enc-fx-sec" open data-testid="encoder-spectrum-frequency">
+    <summary>
+      <ds-icon name="chev-r" [size]="12" />
+      <span class="eyebrow">{{ 'encoder.spectrum.frequency' | t }}</span>
+    </summary>
+    <div class="enc-fx-body">
+      @for (control of frequencyControls; track control.field) {
+        <ng-container *ngTemplateOutlet="slider; context: { $implicit: control }" />
+      }
+    </div>
+  </details>
+
+  <details class="enc-fx-sec" open data-testid="encoder-spectrum-display">
+    <summary>
+      <ds-icon name="chev-r" [size]="12" />
+      <span class="eyebrow">{{ 'encoder.spectrum.displayTitle' | t }}</span>
+    </summary>
+    <div class="enc-fx-body">
+      <div class="field">
+        <span class="enc-fx-label">{{ 'encoder.spectrum.displayOptions' | t }}</span>
+        <div
+          class="seg enc-fx-seg"
+          role="group"
+          [attr.aria-label]="'encoder.spectrum.displayOptions' | t"
+          data-testid="encoder-spectrum-display-options"
+        >
+          @for (option of displays; track option.value) {
+            <button
+              type="button"
+              [class.is-active]="option.value === s.display"
+              [attr.aria-pressed]="option.value === s.display"
+              [attr.data-testid]="'encoder-spectrum-display-' + option.value"
+              (click)="setDisplay(option.value)"
+            >
+              {{ option.labelKey | t }}
+            </button>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <span class="enc-fx-label">{{ 'encoder.spectrum.sideOptions' | t }}</span>
+        <div
+          class="seg enc-fx-seg"
+          role="group"
+          [attr.aria-label]="'encoder.spectrum.sideOptions' | t"
+          data-testid="encoder-spectrum-side-options"
+        >
+          @for (option of sides; track option.value) {
+            <button
+              type="button"
+              [class.is-active]="option.value === s.side"
+              [attr.aria-pressed]="option.value === s.side"
+              [attr.data-testid]="'encoder-spectrum-side-' + option.value"
+              (click)="setSide(option.value)"
+            >
+              {{ option.labelKey | t }}
+            </button>
+          }
+        </div>
+      </div>
+      @for (control of displayControls; track control.field) {
+        <ng-container *ngTemplateOutlet="slider; context: { $implicit: control }" />
+      }
+    </div>
+  </details>
+
+  <details class="enc-fx-sec" open data-testid="encoder-spectrum-color">
+    <summary>
+      <ds-icon name="chev-r" [size]="12" />
+      <span class="eyebrow">{{ 'encoder.spectrum.color' | t }}</span>
+    </summary>
+    <div class="enc-fx-body">
+      @for (color of colors; track color.field) {
+        <div class="enc-fx-color" [attr.data-testid]="'encoder-spectrum-' + color.field">
+          <label [for]="'encoder-spectrum-' + color.field + '-hex'">
+            {{ color.labelKey | t }}
+          </label>
+          <input
+            type="color"
+            class="enc-fx-swatch"
+            [value]="s[color.field]"
+            [attr.aria-label]="color.labelKey | t"
+            (pointerdown)="beginSlide()"
+            (input)="setColor(color.field, $event)"
+            (change)="endSlide()"
+            (blur)="endSlide()"
+          />
+          <input
+            class="input font-mono"
+            type="text"
+            maxlength="7"
+            spellcheck="false"
+            [id]="'encoder-spectrum-' + color.field + '-hex'"
+            [value]="s[color.field]"
+            [attr.data-testid]="'encoder-spectrum-' + color.field + '-hex'"
+            (change)="setColor(color.field, $event)"
+          />
+        </div>
+      }
+      @for (control of hueControls; track control.field) {
+        <ng-container *ngTemplateOutlet="slider; context: { $implicit: control }" />
+      }
+      @for (item of colorFlags; track item.field) {
+        <ng-container *ngTemplateOutlet="flag; context: { $implicit: item }" />
+      }
+    </div>
+  </details>
+</fieldset>

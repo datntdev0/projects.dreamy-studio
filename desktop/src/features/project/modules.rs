@@ -4,17 +4,19 @@ use crate::features::project::models::ProjectResult;
 const LOOKBOOK_MODULE: &str = "lookbook";
 const LEGACY_CHARACTER_MODULE: &str = "character";
 
-pub const MODULES: [&str; 7] = [
+pub const MODULES: [&str; 8] = [
     "scripting",
     "world",
     "storyboard",
     "lookbook",
     "audiobook",
+    "storybook",
     "canvas",
     "video",
 ];
 
-const AUDIOBOOK_MODULES: [&str; 2] = ["scripting", "audiobook"];
+const AUDIOBOOK_MODULES: [&str; 3] = ["scripting", "audiobook", "storybook"];
+const AUDIOBOOK_ALLOWED_MODULES: [&str; 4] = ["scripting", "lookbook", "audiobook", "storybook"];
 const FILMSERIES_MODULES: [&str; 6] = [
     "scripting",
     "world",
@@ -24,14 +26,18 @@ const FILMSERIES_MODULES: [&str; 6] = [
     "video",
 ];
 
-const STORYBOOK_MODULES: [&str; 3] = ["scripting", "storyboard", "lookbook"];
-
 pub fn template_modules(template: &str) -> &'static [&'static str] {
     match template {
         "audiobook" => &AUDIOBOOK_MODULES,
         "filmseries" => &FILMSERIES_MODULES,
-        "storybook" => &STORYBOOK_MODULES,
         _ => &[],
+    }
+}
+
+pub fn template_allows_module(template: &str, id: &str) -> bool {
+    match template {
+        "audiobook" => AUDIOBOOK_ALLOWED_MODULES.contains(&id),
+        _ => true,
     }
 }
 
@@ -39,6 +45,7 @@ pub fn effective_modules(template: &str, extra: &[String]) -> Vec<String> {
     let required = template_modules(template);
     MODULES
         .iter()
+        .filter(|id| template_allows_module(template, id))
         .filter(|id| required.contains(id) || extra.iter().any(|value| value == *id))
         .map(|id| (*id).to_string())
         .collect()
@@ -50,6 +57,14 @@ pub fn extra_modules(template: &str, requested: &[String]) -> ProjectResult<Vec<
         .find(|value| !MODULES.contains(&value.as_str()))
     {
         return Err(ProjectError::invalid(format!("unknown module {unknown}")));
+    }
+    if let Some(blocked) = requested
+        .iter()
+        .find(|value| !template_allows_module(template, value))
+    {
+        return Err(ProjectError::invalid(format!(
+            "module {blocked} is not allowed for {template} projects"
+        )));
     }
     let required = template_modules(template);
     Ok(MODULES

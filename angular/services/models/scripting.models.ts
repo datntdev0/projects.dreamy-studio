@@ -184,7 +184,6 @@ const PRESET_CONFIGS: Record<ScriptPreset, ScriptConfig> = {
 const TEMPLATE_PRESETS: Record<ProjectTemplateId, ScriptPreset | null> = {
   audiobook: 'audiobook',
   filmseries: 'film',
-  storybook: 'storybook',
   blank: null,
 };
 

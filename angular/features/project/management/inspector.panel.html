@@ -152,7 +152,7 @@
 <section class="ins-sec grid gap-sm p-md border-b" data-testid="project-panel-modules">
   <span class="eyebrow">{{ "project.view.modulesTitle" | t }}</span>
   <div class="pj-ins-mods grid gap-xxs" data-testid="project-panel-module-list">
-    @for (module of modules; track module.id) {
+    @for (module of modules(); track module.id) {
     <label
       class="check pj-chk-row pj-ins-chk"
       [attr.data-module-id]="module.id"

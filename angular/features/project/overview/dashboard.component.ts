@@ -122,7 +122,7 @@ export class ProjectOverviewDashboard {
   }
 
   private buildRows(): ProjectModuleRow[] {
-    return moduleRows(this.projects.moduleStates(this.project().id));
+    return moduleRows(this.project().template, this.projects.moduleStates(this.project().id));
   }
 
   private enabledStates(): ProjectModuleState[] {

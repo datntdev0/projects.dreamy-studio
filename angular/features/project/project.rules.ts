@@ -11,7 +11,8 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'audiobook',
     icon: 'mic',
-    modules: ['scripting', 'audiobook'],
+    modules: ['scripting', 'audiobook', 'storybook'],
+    allowedModules: ['scripting', 'lookbook', 'audiobook', 'storybook'],
     enabled: true,
     requiresNovel: true,
     labelKey: 'project.template.audiobook',
@@ -21,24 +22,17 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     id: 'filmseries',
     icon: 'film',
     modules: ['scripting', 'world', 'storyboard', 'lookbook', 'canvas', 'video'],
+    allowedModules: null,
     enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.filmseries',
     blurbKey: 'project.template.filmseries.blurb',
   },
   {
-    id: 'storybook',
-    icon: 'image',
-    modules: ['scripting', 'storyboard', 'lookbook', 'canvas'],
-    enabled: false,
-    requiresNovel: false,
-    labelKey: 'project.template.storybook',
-    blurbKey: 'project.template.storybook.blurb',
-  },
-  {
     id: 'blank',
     icon: 'folder',
     modules: [],
+    allowedModules: null,
     enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.blank',
@@ -86,18 +80,13 @@ function moduleDef(
 export const PROJECT_MODULES: ProjectModule[] = [
   moduleDef('scripting', 'pre', 'pen', true),
   moduleDef('world', 'pre', 'cube', false, false),
-  moduleDef('storyboard', 'pre', 'frames', true),
+  moduleDef('storyboard', 'pre', 'frames', true, false),
   moduleDef('lookbook', 'pre', 'layers', true),
   moduleDef('audiobook', 'prod', 'mic', true),
+  moduleDef('storybook', 'prod', 'image', false),
   moduleDef('canvas', 'prod', 'nodes', true),
-  moduleDef('video', 'post', 'film', true),
+  moduleDef('video', 'post', 'film', true, false),
 ];
-
-function isAvailable(module: ProjectModule): boolean {
-  return module.available;
-}
-
-export const AVAILABLE_PROJECT_MODULES: ProjectModule[] = PROJECT_MODULES.filter(isAvailable);
 
 export const PROJECT_MODULE_STAGES: ProjectModuleStage[] = ['pre', 'prod', 'post'];
 
@@ -198,9 +187,12 @@ function moduleRowOf(states: ProjectModuleState[], module: ProjectModule): Proje
   return { module, state: moduleStateById(states, module.id) ?? idleModuleState(module.id) };
 }
 
-export function moduleRows(states: ProjectModuleState[]): ProjectModuleRow[] {
+export function moduleRows(
+  template: ProjectTemplateId,
+  states: ProjectModuleState[],
+): ProjectModuleRow[] {
   const rows: ProjectModuleRow[] = [];
-  for (const module of AVAILABLE_PROJECT_MODULES) {
+  for (const module of templateAllowedModules(template)) {
     rows.push(moduleRowOf(states, module));
   }
   return rows;
@@ -268,8 +260,21 @@ export function isModuleAvailable(id: ProjectModuleId): boolean {
   return projectModule(id).available;
 }
 
+export function isModuleAllowed(template: ProjectTemplateId, id: ProjectModuleId): boolean {
+  const allowed = templateDef(template)?.allowedModules ?? null;
+  return isModuleAvailable(id) && (allowed === null || allowed.includes(id));
+}
+
+function isAllowedIn(template: ProjectTemplateId, module: ProjectModule): boolean {
+  return isModuleAllowed(template, module.id);
+}
+
+export function templateAllowedModules(template: ProjectTemplateId): ProjectModule[] {
+  return PROJECT_MODULES.filter(isAllowedIn.bind(null, template));
+}
+
 export function isModuleEnabled(project: ProjectSummary, id: ProjectModuleId): boolean {
-  return isModuleAvailable(id) && isModuleSelected(project, id);
+  return isModuleAllowed(project.template, id) && isModuleSelected(project, id);
 }
 
 export function withModuleEnabled(
@@ -280,7 +285,9 @@ export function withModuleEnabled(
   const next: ProjectModuleId[] = [];
   for (const module of PROJECT_MODULES) {
     const on =
-      module.id === id ? enabled && module.available : isModuleSelected(project, module.id);
+      module.id === id
+        ? enabled && isModuleAllowed(project.template, id)
+        : isModuleSelected(project, module.id);
     if (on || isModuleRequired(project, module.id)) {
       next.push(module.id);
     }

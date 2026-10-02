@@ -40,3 +40,4 @@ paths: ["angular/**/*.{html,scss,ts}"]
   - Another feature, `layout/` or `pages/` MUST NOT inject a feature `.service.ts`; use `@services/<x>-context.service` instead.
   - Persisted/wire types and pure data helpers used by more than one feature belong in `@services/models/<x>.models.ts`.
   - Only `.dialogs.service.ts` (opening a feature dialog) may be injected across features.
+- RULE-A-011: MUST use native dropdown components existing in this angular project.

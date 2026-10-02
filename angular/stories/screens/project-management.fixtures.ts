@@ -155,7 +155,7 @@ const SEEDS: ProjectSeed[] = [
     id: 7,
     name: 'Mây Bông’s Sky',
     slug: 'may-bong-sky',
-    template: 'storybook',
+    template: 'blank',
     description: 'A little cloud learns to share the sky, told in six illustrated scenes.',
     novelId: null,
     srcKind: null,

@@ -2,7 +2,7 @@ import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 
 import { TargetLang } from './novel.models';
 
-export type ProjectTemplateId = 'audiobook' | 'filmseries' | 'storybook' | 'blank';
+export type ProjectTemplateId = 'audiobook' | 'filmseries' | 'blank';
 
 export type ProjectSrcKind = 'original' | 'translation';
 
@@ -50,7 +50,14 @@ export interface ProjectTotals {
 }
 
 export type ProjectModuleId =
-  'lookbook' | 'scripting' | 'world' | 'storyboard' | 'audiobook' | 'canvas' | 'video';
+  | 'lookbook'
+  | 'scripting'
+  | 'world'
+  | 'storyboard'
+  | 'audiobook'
+  | 'storybook'
+  | 'canvas'
+  | 'video';
 
 export type ProjectModuleStatus = 'idle' | 'doing' | 'done' | 'stale';
 
@@ -68,6 +75,7 @@ export const PROJECT_MODULE_IDS: ProjectModuleId[] = [
   'world',
   'storyboard',
   'audiobook',
+  'storybook',
   'canvas',
   'video',
 ];

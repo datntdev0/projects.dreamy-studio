@@ -1,6 +1,6 @@
-use crate::features::postproduction::encoder::files::EncoderFiles;
-use crate::features::postproduction::encoder::models::ENCODER_MODULE;
-use crate::features::postproduction::encoder::models::EncoderRenderStatus;
+use crate::features::postproduction::videoeditor::files::EncoderFiles;
+use crate::features::postproduction::videoeditor::models::ENCODER_MODULE;
+use crate::features::postproduction::videoeditor::models::EncoderRenderStatus;
 use crate::features::project::models::ProjectModuleState;
 use crate::models::error::AppResult;
 

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { EncoderEditorPanel } from '@features/postproduction/encoder/editor/container.panel';
+import { EncoderEditorPanel } from '@features/postproduction/videoeditor/editor/container.panel';
 import { LookbookBoardPanel } from '@features/preproduction/lookbook/board/container.panel';
 import { ScriptingEditorPanel } from '@features/preproduction/scripting/editor/container.panel';
 import { AudiobookProductionPanel } from '@features/production/audiobook/production/container.panel';

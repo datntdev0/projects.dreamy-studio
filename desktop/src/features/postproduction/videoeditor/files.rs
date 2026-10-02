@@ -1,9 +1,9 @@
 use crate::features::novel::files::write_atomic;
-use crate::features::postproduction::encoder::models::EncoderFile;
-use crate::features::postproduction::encoder::models::EncoderWaveform;
-use crate::features::postproduction::encoder::models::NarrationMeta;
-use crate::features::postproduction::encoder::models::RenderJobFile;
-use crate::features::postproduction::encoder::models::RendersFile;
+use crate::features::postproduction::videoeditor::models::EncoderFile;
+use crate::features::postproduction::videoeditor::models::EncoderWaveform;
+use crate::features::postproduction::videoeditor::models::NarrationMeta;
+use crate::features::postproduction::videoeditor::models::RenderJobFile;
+use crate::features::postproduction::videoeditor::models::RendersFile;
 use crate::features::preproduction::scripting::files::require_safe_id;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;

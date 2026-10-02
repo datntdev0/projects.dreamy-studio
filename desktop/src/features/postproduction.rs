@@ -1,4 +1,4 @@
-pub mod encoder {
+pub mod videoeditor {
     pub mod acceleration;
     pub mod assemble;
     pub mod captions;

@@ -52,87 +52,63 @@
         <span class="eyebrow">{{ 'encoder.export.video' | t }}</span>
         <div class="enc-export-grid">
           <div class="field">
-            <label for="encoder-export-container">{{ 'encoder.export.container' | t }}</label>
-            <select
-              id="encoder-export-container"
-              class="input"
+            <label>{{ 'encoder.export.container' | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="encoder-export-container"
-              (change)="setContainer($event)"
-            >
-              @for (option of containers; track option.value) {
-              <option [value]="option.value" [selected]="option.value === s.container">
-                {{ option.label }}
-              </option>
-              }
-            </select>
+              [label]="'encoder.export.container' | t"
+              [options]="containerOptions"
+              [value]="s.container"
+              (valueChange)="setContainer($event)"
+            />
           </div>
           <div class="field">
-            <label for="encoder-export-codec">{{ 'encoder.export.codec' | t }}</label>
-            <select
-              id="encoder-export-codec"
-              class="input"
-              [disabled]="audioOnly()"
+            <label>{{ 'encoder.export.codec' | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="encoder-export-codec"
-              (change)="setVideoCodec($event)"
-            >
-              @for (option of videoCodecs; track option.value) {
-              <option [value]="option.value" [selected]="option.value === s.videoCodec">
-                {{ option.label }}
-              </option>
-              }
-            </select>
+              [label]="'encoder.export.codec' | t"
+              [options]="videoCodecOptions"
+              [value]="s.videoCodec"
+              [disabled]="audioOnly()"
+              (valueChange)="setVideoCodec($event)"
+            />
           </div>
           <div class="field">
-            <label for="encoder-export-resolution">{{ 'encoder.export.resolution' | t }}</label>
-            <select
-              id="encoder-export-resolution"
-              class="input"
-              [disabled]="!video()"
+            <label>{{ 'encoder.export.resolution' | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="encoder-export-resolution"
-              (change)="setResolution($event)"
-            >
-              @for (option of resolutions; track option.value) {
-              <option [value]="option.value" [selected]="option.value === resolutionOf(s)">
-                {{ option.label }}
-              </option>
-              }
-            </select>
-          </div>
-          <div class="field">
-            <label for="encoder-export-fps">{{ 'encoder.export.fps' | t }}</label>
-            <select
-              id="encoder-export-fps"
-              class="input"
+              [label]="'encoder.export.resolution' | t"
+              [options]="resolutionOptions"
+              [value]="resolutionOf(s)"
               [disabled]="!video()"
-              data-testid="encoder-export-fps"
-              (change)="setFps($event)"
-            >
-              @for (option of frameRates; track option.value) {
-              <option [value]="option.value" [selected]="option.value === s.fps">
-                {{ option.label }}
-              </option>
-              }
-            </select>
+              (valueChange)="setResolution($event)"
+            />
           </div>
           <div class="field">
-            <label for="encoder-export-accel">{{ 'encoder.export.accel' | t }}</label>
-            <select
-              id="encoder-export-accel"
-              class="input"
-              [disabled]="!accelerationEnabled()"
+            <label>{{ 'encoder.export.fps' | t }}</label>
+            <ds-picker
+              class="is-block"
+              data-testid="encoder-export-fps"
+              [label]="'encoder.export.fps' | t"
+              [options]="frameRateOptions"
+              [value]="s.fps.toString()"
+              [disabled]="!video()"
+              (valueChange)="setFps($event)"
+            />
+          </div>
+          <div class="field">
+            <label>{{ 'encoder.export.accel' | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="encoder-export-accel"
-              (change)="setAcceleration($event)"
-            >
-              @for (option of accelerationOptions(); track option.value) {
-              <option
-                [value]="option.value"
-                [disabled]="option.disabled"
-                [selected]="option.value === s.acceleration"
-              >
-                {{ option.label }}
-              </option>
-              }
-            </select>
+              [label]="'encoder.export.accel' | t"
+              [options]="accelerationOptions()"
+              [value]="s.acceleration"
+              [disabled]="!accelerationEnabled()"
+              (valueChange)="setAcceleration($event)"
+            />
           </div>
         </div>
         @if (video()) {
@@ -178,58 +154,50 @@
         <span class="eyebrow">{{ 'encoder.export.audio' | t }}</span>
         <div class="enc-export-grid">
           <div class="field">
-            <label for="encoder-export-acodec">{{ 'encoder.export.codec' | t }}</label>
-            <select
-              id="encoder-export-acodec"
-              class="input"
-              [disabled]="audioOnly()"
+            <label>{{ 'encoder.export.codec' | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="encoder-export-acodec"
-              (change)="setAudioCodec($event)"
-            >
-              @for (option of audioCodecs; track option.value) {
-              <option [value]="option.value" [selected]="option.value === s.audioCodec">
-                {{ option.label }}
-              </option>
-              }
-            </select>
+              [label]="'encoder.export.codec' | t"
+              [options]="audioCodecOptions"
+              [value]="s.audioCodec"
+              [disabled]="audioOnly()"
+              (valueChange)="setAudioCodec($event)"
+            />
           </div>
           <div class="field">
-            <label for="encoder-export-abitrate">{{ 'encoder.export.bitrate' | t }}</label>
-            <select
-              id="encoder-export-abitrate"
-              class="input"
-              [disabled]="s.audioCodec === 'pcm'"
+            <label>{{ 'encoder.export.bitrate' | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="encoder-export-abitrate"
-              (change)="setNumber('audioKbps', $event)"
-            >
-              @for (kbps of audioBitrates; track kbps) {
-              <option [value]="kbps" [selected]="kbps === s.audioKbps">{{ kbps }} kbps</option>
-              }
-            </select>
+              [label]="'encoder.export.bitrate' | t"
+              [options]="audioBitrateOptions"
+              [value]="s.audioKbps.toString()"
+              [disabled]="s.audioCodec === 'pcm'"
+              (valueChange)="setNumber('audioKbps', $event)"
+            />
           </div>
           <div class="field">
-            <label for="encoder-export-loudness">{{ 'encoder.export.loudness' | t }}</label>
-            <select
-              id="encoder-export-loudness"
-              class="input"
+            <label>{{ 'encoder.export.loudness' | t }}</label>
+            <ds-picker
+              class="is-block"
               data-testid="encoder-export-loudness"
-              (change)="setNumber('loudness', $event)"
-            >
-              @for (lufs of loudnessTargets; track lufs) {
-              <option [value]="lufs" [selected]="lufs === s.loudness">{{ lufs }} LUFS</option>
-              }
-            </select>
+              [label]="'encoder.export.loudness' | t"
+              [options]="loudnessOptions"
+              [value]="s.loudness.toString()"
+              (valueChange)="setNumber('loudness', $event)"
+            />
           </div>
         </div>
       </section>
       <section class="enc-export-sec" data-testid="encoder-export-range">
         <span class="eyebrow">{{ 'encoder.export.range' | t }}</span>
         <div class="enc-export-rate">
-          <ds-segments
+          <ds-picker
+            data-testid="encoder-export-range-mode"
             [label]="'encoder.export.range' | t"
             [options]="rangeOptions()"
             [value]="s.range"
-            data-testid="encoder-export-range-mode"
             (valueChange)="setRange($event)"
           />
           <span class="font-mono fs-sm text-muted" data-testid="encoder-export-range-text">

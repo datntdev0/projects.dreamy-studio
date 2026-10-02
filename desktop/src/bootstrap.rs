@@ -35,7 +35,7 @@ use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::encoder::EncoderJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
-use crate::features::postproduction::encoder::urls::ENCODER_SCHEME;
+use crate::features::postproduction::videoeditor::urls::ENCODER_SCHEME;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
 use crate::features::project::service::ProjectService;
 use crate::features::settings::install::CliInstaller;

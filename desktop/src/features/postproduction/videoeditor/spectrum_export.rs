@@ -12,7 +12,6 @@ use crate::features::postproduction::videoeditor::runner::settle;
 use crate::features::postproduction::videoeditor::service::ResolvedMedia;
 use crate::features::postproduction::videoeditor::spectrum;
 use crate::features::postproduction::videoeditor::spectrum::Analyzer;
-use crate::features::postproduction::videoeditor::spectrum::SPECTRUM_RATE;
 use crate::features::postproduction::videoeditor::spectrum_draw::Raster;
 use crate::features::postproduction::videoeditor::spectrum_draw::Region;
 use crate::features::postproduction::videoeditor::spectrum_draw::bounds;
@@ -68,7 +67,6 @@ struct SoundBank {
 
 struct SpectrumClip<'a> {
     spectrum: EncoderSpectrum,
-    analyzer: Analyzer,
     source: Option<&'a str>,
     frame: (u32, u32),
     scale: f32,
@@ -152,7 +150,6 @@ fn spectrum_clip<'a>(job: &SpectrumJob<'a>, clip: &EncoderClip) -> SpectrumClip<
         .map(|track| track.id.as_str());
     let settings = job.settings;
     SpectrumClip {
-        analyzer: Analyzer::new(&spectrum, SPECTRUM_RATE),
         spectrum,
         source,
         frame: (settings.width, settings.height),
@@ -203,6 +200,7 @@ fn write_frames(
     let mut stdin =
         stdin.ok_or_else(|| RunError::Failed("ffmpeg input is unavailable".to_string()))?;
     let mut raster = Raster::new(region);
+    let mut analyzer = Analyzer::new(painter.spectrum.bars);
     let mut bytes = Vec::new();
     let fps = job.settings.fps;
     let start_ms = (job.range.start_ms + place.start_ms) as f64;
@@ -211,8 +209,8 @@ fn write_frames(
             return Err(RunError::Cancelled);
         }
         let time_ms = start_ms + index as f64 * MS_PER_SECOND / fps;
-        let levels = levels_at(job, sounds, painter, time_ms);
-        raster.paint(&levels, &painter.spectrum, painter.frame, painter.scale);
+        let levels = levels_at(job, sounds, painter, &mut analyzer, time_ms);
+        raster.paint(levels, &painter.spectrum, painter.frame, painter.scale);
         raster.write_rgba(&mut bytes);
         stdin
             .write_all(&bytes)
@@ -221,27 +219,24 @@ fn write_frames(
     Ok(())
 }
 
-fn levels_at(
+fn levels_at<'a>(
     job: &SpectrumJob<'_>,
     sounds: &mut SoundBank,
     painter: &SpectrumClip<'_>,
+    analyzer: &'a mut Analyzer,
     time_ms: f64,
-) -> Vec<f32> {
-    let silence = || vec![0.0; painter.spectrum.bands as usize];
-    let audio_ms = time_ms + painter.spectrum.offset_ms;
+) -> &'a [f32] {
     let Some(clip) = painter
         .source
-        .and_then(|track| covering(job.clips, track, audio_ms))
+        .and_then(|track| covering(job.clips, track, time_ms))
     else {
-        return silence();
+        return analyzer.silence();
     };
     let Some(pcm) = sounds.pcm(job, &clip.media_id) else {
-        return silence();
+        return analyzer.silence();
     };
-    let media_ms = clip.in_ms as f64 + audio_ms - clip.start_ms as f64;
-    painter
-        .analyzer
-        .levels(pcm, media_ms, clip.volume / FULL_PERCENT)
+    let media_ms = clip.in_ms as f64 + time_ms - clip.start_ms as f64;
+    analyzer.levels(pcm, media_ms, clip.volume / FULL_PERCENT)
 }
 
 fn covering<'a>(clips: &'a [EncoderClip], track_id: &str, time_ms: f64) -> Option<&'a EncoderClip> {

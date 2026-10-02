@@ -4,7 +4,7 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
 import { EncoderHardware } from './models/encoder.models';
 import { EncoderMedia, EncoderRender, EncoderTimeline, EncoderUnit } from './models/encoder.models';
-import { EncoderSpectrumFrameRequest, EncoderWaveform } from './models/encoder.models';
+import { EncoderWaveform } from './models/encoder.models';
 
 @Injectable({ providedIn: 'root' })
 export class EncoderStoreService {
@@ -54,10 +54,10 @@ export class EncoderStoreService {
     });
   }
 
-  spectrumFrame(projectId: number, request: EncoderSpectrumFrameRequest): Promise<ArrayBuffer> {
-    return this.ipc.invoke<ArrayBuffer>('postproduction_encoder_spectrum_frame', {
+  spectrumPcm(projectId: number, mediaId: string): Promise<ArrayBuffer> {
+    return this.ipc.invoke<ArrayBuffer>('postproduction_encoder_spectrum_pcm', {
       projectId,
-      request,
+      mediaId,
     });
   }
 

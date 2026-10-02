@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { LayoutService } from '@layout/layout.service';
 import { EncoderAssembleRequest, EncoderClip, EncoderMedia } from '@services/models/encoder.models';
 import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
-import { EncoderSequence, EncoderSpectrumFrameRequest } from '@services/models/encoder.models';
+import { EncoderSequence } from '@services/models/encoder.models';
 import { EncoderWaveform } from '@services/models/encoder.models';
 import { EncoderTimeline, EncoderTrack, EncoderTrackKind } from '@services/models/encoder.models';
 import { EncoderUnit } from '@services/models/encoder.models';
@@ -93,8 +93,8 @@ export class EncoderService {
     return this.context.waveformOf(projectId, mediaId);
   }
 
-  spectrumFrame(projectId: number, request: EncoderSpectrumFrameRequest): Promise<ArrayBuffer> {
-    return this.context.spectrumFrame(projectId, request);
+  spectrumPcm(projectId: number, mediaId: string): Promise<ArrayBuffer> {
+    return this.context.spectrumPcm(projectId, mediaId);
   }
 
   canCreateSpectrum(projectId: number, audioTrackId: string): boolean {

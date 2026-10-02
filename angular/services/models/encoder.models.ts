@@ -60,45 +60,16 @@ export interface EncoderTrack {
   hidden: boolean;
 }
 
-export type EncoderSpectrumDisplay = 'digital' | 'lines' | 'dots';
-
-export type EncoderSpectrumSide = 'a' | 'b' | 'both';
-
 export interface EncoderSpectrum {
   trackId: string;
   startX: number;
   startY: number;
   endX: number;
   endY: number;
-  polar: boolean;
-  startHz: number;
-  endHz: number;
-  bands: number;
-  maxHeight: number;
-  durationMs: number;
-  offsetMs: number;
-  thickness: number;
-  softness: number;
-  insideColor: string;
-  outsideColor: string;
-  blend: boolean;
-  hueShift: number;
-  dynamicHue: boolean;
-  symmetry: boolean;
-  display: EncoderSpectrumDisplay;
-  side: EncoderSpectrumSide;
-  averaging: boolean;
-  composite: boolean;
-}
-
-export interface EncoderSpectrumFrameRequest {
-  mediaId: string | null;
-  mediaMs: number;
-  gain: number;
-  spectrum: EncoderSpectrum;
-  width: number;
-  height: number;
-  referenceHeight: number;
+  bars: number;
+  barHeight: number;
+  barColor: string;
+  barOpacity: number;
 }
 
 export interface EncoderClip {

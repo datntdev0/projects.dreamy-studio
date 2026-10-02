@@ -159,63 +159,60 @@ pub enum EncoderFit {
     Contain,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum EncoderSpectrumDisplay {
-    #[default]
-    Digital,
-    Lines,
-    Dots,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum EncoderSpectrumSide {
-    #[default]
-    A,
-    B,
-    Both,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EncoderSpectrum {
     pub track_id: String,
+    #[serde(default = "spectrum_defaults::start_x")]
     pub start_x: f64,
+    #[serde(default = "spectrum_defaults::start_y")]
     pub start_y: f64,
+    #[serde(default = "spectrum_defaults::end_x")]
     pub end_x: f64,
+    #[serde(default = "spectrum_defaults::end_y")]
     pub end_y: f64,
-    pub polar: bool,
-    pub start_hz: f64,
-    pub end_hz: f64,
-    pub bands: u32,
-    pub max_height: f64,
-    pub duration_ms: f64,
-    pub offset_ms: f64,
-    pub thickness: f64,
-    pub softness: f64,
-    pub inside_color: String,
-    pub outside_color: String,
-    pub blend: bool,
-    pub hue_shift: f64,
-    pub dynamic_hue: bool,
-    pub symmetry: bool,
-    pub display: EncoderSpectrumDisplay,
-    pub side: EncoderSpectrumSide,
-    pub averaging: bool,
-    pub composite: bool,
+    #[serde(default = "spectrum_defaults::bars")]
+    pub bars: u32,
+    #[serde(default = "spectrum_defaults::bar_height")]
+    pub bar_height: f64,
+    #[serde(default = "spectrum_defaults::bar_color")]
+    pub bar_color: String,
+    #[serde(default = "spectrum_defaults::bar_opacity")]
+    pub bar_opacity: f64,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EncoderSpectrumFrameRequest {
-    pub media_id: Option<String>,
-    pub media_ms: f64,
-    pub gain: f64,
-    pub spectrum: EncoderSpectrum,
-    pub width: u32,
-    pub height: u32,
-    pub reference_height: u32,
+pub mod spectrum_defaults {
+    pub fn start_x() -> f64 {
+        10.0
+    }
+
+    pub fn start_y() -> f64 {
+        80.0
+    }
+
+    pub fn end_x() -> f64 {
+        90.0
+    }
+
+    pub fn end_y() -> f64 {
+        80.0
+    }
+
+    pub fn bars() -> u32 {
+        64
+    }
+
+    pub fn bar_height() -> f64 {
+        240.0
+    }
+
+    pub fn bar_color() -> String {
+        "#ffffff".to_string()
+    }
+
+    pub fn bar_opacity() -> f64 {
+        100.0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

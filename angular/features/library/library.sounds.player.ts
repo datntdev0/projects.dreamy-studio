@@ -2,8 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { LibraryStoreService } from '@services/library-store.service';
 import { LibrarySound } from '@services/models/library.models';
 import { ToastService } from '@shared/toast/toast.service';
-
-import { spectrumBands } from './library.sounds.audio';
+import { spectrumBands } from '@shared/utils/spectrum';
 
 function roundedPosition(value: number): number {
   return Math.round(value * 10) / 10;

@@ -147,10 +147,8 @@
         [class.is-locked]="h.locked"
         [style.left.%]="h.start.x"
         [style.top.%]="h.start.y"
-        [attr.aria-label]="
-          (h.polar ? 'encoder.spectrum.center' : 'encoder.spectrum.startPoint') | t
-        "
-        [attr.data-tip]="(h.polar ? 'encoder.spectrum.center' : 'encoder.spectrum.startPoint') | t"
+        [attr.aria-label]="'encoder.spectrum.startPoint' | t"
+        [attr.data-tip]="'encoder.spectrum.startPoint' | t"
         data-testid="encoder-monitor-spectrum-start"
         (pointerdown)="startPoint($event, 'start')"
         (pointermove)="movePoint($event)"

@@ -17,6 +17,10 @@ pub mod encoder {
     pub mod rules;
     pub mod runner;
     pub mod service;
+    pub mod spectrum;
+    pub mod spectrum_draw;
+    pub mod spectrum_export;
+    pub mod spectrum_preview;
     pub mod timeline;
     pub mod urls;
     pub mod waveform;

@@ -10,6 +10,7 @@ use std::io::BufReader;
 use std::path::Path;
 use std::process::ChildStdout;
 use std::process::Command;
+use std::process::ExitStatus;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -19,7 +20,7 @@ use std::thread;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-const RENDER_TIMEOUT: Duration = Duration::from_secs(24 * 60 * 60);
+pub const RENDER_TIMEOUT: Duration = Duration::from_secs(24 * 60 * 60);
 const OUT_TIME_KEYS: [&str; 2] = ["out_time_us=", "out_time_ms="];
 const TAIL_LINES: usize = 10;
 const TAIL_CHARS: usize = 1800;
@@ -93,10 +94,13 @@ pub fn run_ffmpeg(
         on_position(position.load(Ordering::SeqCst));
     });
     let _ = watcher.join();
-    let stderr = join_text(errors);
+    settle(status, &join_text(errors))
+}
+
+pub fn settle(status: Result<ExitStatus, WaitError>, stderr: &str) -> Result<(), RunError> {
     match status {
         Ok(status) if status.success() => Ok(()),
-        Ok(status) => Err(RunError::Failed(failure_text(status.code(), &stderr))),
+        Ok(status) => Err(RunError::Failed(failure_text(status.code(), stderr))),
         Err(WaitError::Cancelled) => Err(RunError::Cancelled),
         Err(WaitError::TimedOut(limit)) => Err(RunError::Failed(format!(
             "ffmpeg did not finish within {} hours",

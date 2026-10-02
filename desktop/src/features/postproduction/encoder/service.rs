@@ -38,6 +38,7 @@ use crate::features::postproduction::encoder::models::RenderJobFile;
 use crate::features::postproduction::encoder::models::RendersFile;
 use crate::features::postproduction::encoder::peaks;
 use crate::features::postproduction::encoder::rules::missing_media;
+use crate::features::postproduction::encoder::rules::normalize_spectrum;
 use crate::features::postproduction::encoder::rules::normalize_transform;
 use crate::features::postproduction::encoder::rules::require_valid_timeline;
 use crate::features::postproduction::encoder::timeline::render_range;
@@ -94,6 +95,7 @@ impl EncoderWorkspace {
     pub fn save(&self, project_id: i64, mut timeline: EncoderTimeline) -> AppResult<()> {
         require_valid_timeline(&timeline)?;
         timeline.clips.iter_mut().for_each(normalize_transform);
+        timeline.clips.iter_mut().for_each(normalize_spectrum);
         let updated_at = if timeline.updated_at.is_empty() {
             now_text()
         } else {

@@ -1,4 +1,5 @@
 use crate::features::postproduction::encoder::catalog::CANVAS_PREFIX;
+use crate::features::postproduction::encoder::catalog::EFFECT_PREFIX;
 use crate::features::postproduction::encoder::catalog::IMPORT_PREFIX;
 use crate::features::postproduction::encoder::catalog::LIBRARY_IMAGE_PREFIX;
 use crate::features::postproduction::encoder::catalog::LIBRARY_SOUND_PREFIX;
@@ -9,9 +10,12 @@ use crate::features::postproduction::encoder::models::EncoderClip;
 use crate::features::postproduction::encoder::models::EncoderMedia;
 use crate::features::postproduction::encoder::models::EncoderMediaKind;
 use crate::features::postproduction::encoder::models::EncoderMediaSource;
+use crate::features::postproduction::encoder::models::EncoderSpectrum;
 use crate::features::postproduction::encoder::models::EncoderTimeline;
 use crate::features::postproduction::encoder::models::EncoderTrack;
 use crate::features::postproduction::encoder::models::EncoderTrackKind;
+use crate::features::postproduction::encoder::spectrum::default_spectrum;
+use crate::features::postproduction::encoder::spectrum_draw::is_hex_color;
 use crate::features::preproduction::scripting::files::is_safe_id;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
@@ -28,12 +32,28 @@ pub const SCALE_MIN: f64 = 5.0;
 pub const SCALE_MAX: f64 = 400.0;
 pub const OFFSET_LIMIT: f64 = 100.0;
 
+const POINT_MIN: f64 = -50.0;
+const POINT_MAX: f64 = 150.0;
+const HZ_MIN: f64 = 1.0;
+const HZ_MAX: f64 = 22050.0;
+const BANDS_MIN: u32 = 1;
+const BANDS_MAX: u32 = 512;
+const MAX_HEIGHT_MAX: f64 = 4000.0;
+const DURATION_MIN: f64 = 1.0;
+const DURATION_MAX: f64 = 1000.0;
+const OFFSET_MS_LIMIT: f64 = 5000.0;
+const THICKNESS_MAX: f64 = 50.0;
+const FULL_PERCENT: f64 = 100.0;
+const HUE_SHIFT_LIMIT: f64 = 1440.0;
+const FALLBACK_COLOR: &str = "#ffffff";
+
 pub fn track_kind_of(kind: EncoderMediaKind) -> EncoderTrackKind {
     match kind {
         EncoderMediaKind::Audio => EncoderTrackKind::Audio,
-        EncoderMediaKind::Video | EncoderMediaKind::Image | EncoderMediaKind::Title => {
-            EncoderTrackKind::Video
-        }
+        EncoderMediaKind::Video
+        | EncoderMediaKind::Image
+        | EncoderMediaKind::Title
+        | EncoderMediaKind::Spectrum => EncoderTrackKind::Video,
     }
 }
 
@@ -50,6 +70,8 @@ pub fn guess_media(id: &str) -> (EncoderMediaKind, EncoderMediaSource) {
         (EncoderMediaKind::Video, EncoderMediaSource::Library)
     } else if id.starts_with(TITLE_PREFIX) {
         (EncoderMediaKind::Title, EncoderMediaSource::Title)
+    } else if id.starts_with(EFFECT_PREFIX) {
+        (EncoderMediaKind::Spectrum, EncoderMediaSource::Effect)
     } else if id.starts_with(CANVAS_PREFIX) {
         (EncoderMediaKind::Image, EncoderMediaSource::Canvas)
     } else {
@@ -194,6 +216,54 @@ pub fn clamped_transform(clip: &EncoderClip) -> (f64, f64, f64) {
 
 pub fn normalize_transform(clip: &mut EncoderClip) {
     (clip.x, clip.y, clip.scale) = clamped_transform(clip);
+}
+
+pub fn normalize_spectrum(clip: &mut EncoderClip) {
+    if let Some(spectrum) = clip.spectrum.as_mut() {
+        sanitize_spectrum(spectrum);
+    }
+}
+
+pub fn effective_spectrum(clip: &EncoderClip) -> EncoderSpectrum {
+    let mut spectrum = clip.spectrum.clone().unwrap_or_else(default_spectrum);
+    sanitize_spectrum(&mut spectrum);
+    spectrum
+}
+
+pub fn sanitize_spectrum(spectrum: &mut EncoderSpectrum) {
+    if !is_safe_id(&spectrum.track_id) {
+        spectrum.track_id.clear();
+    }
+    for point in [
+        &mut spectrum.start_x,
+        &mut spectrum.start_y,
+        &mut spectrum.end_x,
+        &mut spectrum.end_y,
+    ] {
+        *point = bounded(*point, POINT_MIN, POINT_MAX);
+    }
+    spectrum.start_hz = bounded(spectrum.start_hz, HZ_MIN, HZ_MAX - 1.0);
+    spectrum.end_hz = bounded(spectrum.end_hz, spectrum.start_hz + 1.0, HZ_MAX);
+    spectrum.bands = spectrum.bands.clamp(BANDS_MIN, BANDS_MAX);
+    spectrum.max_height = bounded(spectrum.max_height, 0.0, MAX_HEIGHT_MAX);
+    spectrum.duration_ms = bounded(spectrum.duration_ms, DURATION_MIN, DURATION_MAX);
+    spectrum.offset_ms = bounded(spectrum.offset_ms, -OFFSET_MS_LIMIT, OFFSET_MS_LIMIT);
+    spectrum.thickness = bounded(spectrum.thickness, 0.0, THICKNESS_MAX);
+    spectrum.softness = bounded(spectrum.softness, 0.0, FULL_PERCENT);
+    spectrum.hue_shift = bounded(spectrum.hue_shift, -HUE_SHIFT_LIMIT, HUE_SHIFT_LIMIT);
+    for color in [&mut spectrum.inside_color, &mut spectrum.outside_color] {
+        if !is_hex_color(color) {
+            *color = FALLBACK_COLOR.to_string();
+        }
+    }
+}
+
+fn bounded(value: f64, low: f64, high: f64) -> f64 {
+    if value.is_finite() {
+        value.clamp(low, high)
+    } else {
+        0.0_f64.clamp(low, high)
+    }
 }
 
 fn require_no_overlap(timeline: &EncoderTimeline) -> AppResult<()> {

@@ -11,6 +11,7 @@ use crate::features::postproduction::encoder::models::EncoderBackend;
 use crate::features::postproduction::encoder::models::EncoderExportSettings;
 use crate::features::postproduction::encoder::models::EncoderHardware;
 use crate::features::postproduction::encoder::models::EncoderRenderStatus;
+use crate::features::postproduction::encoder::models::RenderJobFile;
 use crate::features::postproduction::encoder::render::BURN_FILE;
 use crate::features::postproduction::encoder::render::RenderInput;
 use crate::features::postproduction::encoder::render::RenderPlan;
@@ -19,6 +20,9 @@ use crate::features::postproduction::encoder::runner::RunError;
 use crate::features::postproduction::encoder::runner::run_ffmpeg;
 use crate::features::postproduction::encoder::service::EncoderWorkspace;
 use crate::features::postproduction::encoder::service::ResolvedMedia;
+use crate::features::postproduction::encoder::spectrum_export::SpectrumJob;
+use crate::features::postproduction::encoder::spectrum_export::SpectrumRender;
+use crate::features::postproduction::encoder::spectrum_export::prerender_spectra;
 use crate::features::postproduction::encoder::timeline::render_range;
 use crate::features::production::audiobook::subtitles::Cue;
 use crate::features::production::audiobook::subtitles::parse_srt;
@@ -229,6 +233,16 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         Vec::new()
     };
     let burn = settings.burn_subtitles && !audio_only && !cues.is_empty();
+    let backend = resolve_backend(settings, context.hardware)?;
+    let output = reserve_output(&files, settings)?;
+    let scratch = files.scratch_dir(context.render_id);
+    let spectra = match prerender(context, &job, &media, &scratch) {
+        Ok(spectra) => spectra,
+        Err(error) => {
+            let _ = remove_dir_if_exists(&scratch);
+            return Err(error);
+        }
+    };
     let input = RenderInput {
         settings,
         tracks,
@@ -236,10 +250,9 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         media: &media,
         range,
         burn_subtitles: burn,
-        backend: resolve_backend(settings, context.hardware)?,
+        backend,
+        spectra: &spectra,
     };
-    let output = reserve_output(&files, settings)?;
-    let scratch = files.scratch_dir(context.render_id);
     let encoded = encode_with_fallback(
         context,
         &input,
@@ -257,6 +270,27 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         path: output.path,
         subtitles,
     })
+}
+
+fn prerender(
+    context: &ExportContext<'_>,
+    job: &RenderJobFile,
+    media: &HashMap<String, ResolvedMedia>,
+    scratch: &Path,
+) -> Result<HashMap<String, SpectrumRender>, ExportError> {
+    let timeline = &job.timeline;
+    let spectra = prerender_spectra(&SpectrumJob {
+        settings: &job.settings,
+        sequence_height: timeline.sequence.height,
+        tracks: &timeline.tracks,
+        clips: &timeline.clips,
+        media,
+        range: render_range(&job.settings, &timeline.clips),
+        scratch,
+        cancel: context.cancel,
+        log: context.log,
+    })?;
+    Ok(spectra)
 }
 
 fn require_running(context: &ExportContext<'_>) -> Result<(), ExportError> {

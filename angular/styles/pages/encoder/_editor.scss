@@ -93,14 +93,36 @@
 .enc-bin-group + .enc-bin-group {
   margin-top: var(--sp-lg);
 }
+.enc-bin-group + .enc-bin-group.is-collapsed,
+.enc-bin-group.is-collapsed + .enc-bin-group {
+  margin-top: var(--sp-xs);
+}
 .enc-bin-group-head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-xs);
   margin: 0 0 var(--sp-sm);
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--body);
+}
+.enc-bin-group.is-collapsed .enc-bin-group-head {
+  margin-bottom: 0;
+}
+.enc-bin-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  width: 100%;
+  min-width: 0;
+  padding: var(--sp-xxs) 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.enc-bin-group-toggle:hover {
+  color: var(--ink);
 }
 .enc-bin-grid {
   display: grid;
@@ -127,6 +149,33 @@
   font: inherit;
   text-align: start;
   cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.enc-media.is-dragging {
+  cursor: grabbing;
+  opacity: 0.5;
+}
+.enc-drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  max-width: 220px;
+  padding: var(--sp-xxs) var(--sp-sm);
+  border: 1px solid var(--primary);
+  border-radius: var(--r-md);
+  background: var(--canvas-card);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+  transform: translate(12px, 12px);
+}
+.enc-drag-ghost.is-reject {
+  border-color: var(--danger);
+  color: var(--mute);
 }
 .enc-media-thumb {
   position: relative;

@@ -1,0 +1,33 @@
+<ul class="wf-checks grid gap-xs m-0 p-0">
+  @for (check of checks(); track check.layer) {
+    <li
+      class="wf-check grid gap-xxs"
+      [class.is-pass]="check.pass"
+      [attr.data-layer]="check.layer"
+      data-testid="workflow-board-checks-layer"
+    >
+      <div class="flex items-center gap-sm">
+        <span class="wf-eng" [class]="'is-' + check.layer">{{ layerKey(check) | t }}</span>
+        <ds-icon class="wf-check-i" [name]="check.pass ? 'check-circle' : 'x-circle'" [size]="14" />
+        <span class="text-body-sm" [class.text-muted]="check.pass">
+          {{ (check.pass ? 'workflow.check.pass' : 'workflow.check.fail') | t }}
+        </span>
+        @if (scoreOf(check); as score) {
+          <span class="text-caps text-muted">
+            {{ 'workflow.check.score' | t: { score: score } }}
+          </span>
+        }
+      </div>
+      @for (issue of check.issues; track $index) {
+        <div class="wf-issue flex items-baseline gap-sm text-body-sm">
+          @if (issue.target) {
+            <code class="wf-issue-t">{{ issue.target }}</code>
+          }
+          <span class="text-body">{{ issue.message }}</span>
+        </div>
+      }
+    </li>
+  } @empty {
+    <li class="text-body-sm text-muted">{{ 'workflow.check.none' | t }}</li>
+  }
+</ul>

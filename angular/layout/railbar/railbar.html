@@ -22,14 +22,14 @@
   <button
     type="button"
     class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
-    [class.is-active]="layout.assistantActive()"
-    [attr.aria-pressed]="layout.assistantActive()"
-    [attr.aria-label]="'common.assistant' | t"
-    [attr.title]="'common.assistant' | t"
-    data-testid="railbar-assistant"
-    (click)="layout.toggleAssistant()"
+    [class.is-active]="tabs.isActive(workflowsTabId)"
+    [attr.aria-pressed]="tabs.isActive(workflowsTabId)"
+    [attr.aria-label]="'workflow.title' | t"
+    [attr.title]="'workflow.title' | t"
+    data-testid="railbar-workflows"
+    (click)="tabs.openWorkflows()"
   >
-    <ds-icon name="spark" [size]="20" />
+    <ds-icon name="workflow" [size]="20" />
   </button>
   <button
     type="button"

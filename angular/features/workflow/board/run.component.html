@@ -1,0 +1,281 @@
+<div class="nv-bar" data-testid="workflow-board-run-bar">
+  <div class="nv-bar-l min-w-0">
+    <span class="nv-ttl min-w-0">
+      <ds-icon name="book" />
+      <span class="text-ink text-truncate" data-testid="workflow-board-run-title">
+        {{ 'workflow.card.audiobook' | t }} · {{ projectName() }}
+      </span>
+    </span>
+    <span class="badge" [class]="statusBadge()" data-testid="workflow-board-run-status">
+      {{ statusKey() | t }}
+    </span>
+    <span class="badge" data-testid="workflow-board-run-mode">{{ modeKey() | t }}</span>
+    <ds-picker
+      data-testid="workflow-board-run-order"
+      icon="layers"
+      [label]="'workflow.compose.order' | t"
+      [options]="orderOptions()"
+      [value]="run().order"
+      [disabled]="!canCancel() || workflows.busy()"
+      (valueChange)="onReorder($event)"
+    />
+  </div>
+  <div class="nv-bar-r">
+    @if (canRetry()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="workflows.busy()"
+        data-testid="workflow-board-run-retry"
+        (click)="control('retry')"
+      >
+        <ds-icon name="refresh" />
+        {{ 'workflow.action.retry' | t }}
+      </button>
+    }
+    @if (canResume()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="workflows.busy()"
+        data-testid="workflow-board-run-resume"
+        (click)="control('resume')"
+      >
+        <ds-icon name="play" />
+        {{ 'workflow.action.resume' | t }}
+      </button>
+    }
+    @if (canPause()) {
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="workflows.busy()"
+        data-testid="workflow-board-run-pause"
+        (click)="control('pause')"
+      >
+        <ds-icon name="pause" />
+        {{ 'workflow.action.pause' | t }}
+      </button>
+    }
+    @if (canCancel()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        [disabled]="workflows.busy()"
+        data-testid="workflow-board-run-cancel"
+        (click)="control('cancel')"
+      >
+        <ds-icon name="stop" />
+        {{ 'workflow.action.cancel' | t }}
+      </button>
+    }
+  </div>
+</div>
+<div class="nv-body">
+  <div class="nv-scroll" data-testid="workflow-board-run-scroll">
+    <div class="wf-run-page grid gap-xl p-xl mx-auto">
+      <section class="wf-tiles grid gap-md" data-testid="workflow-board-run-tiles">
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="progress">
+          <span class="eyebrow">{{ 'common.progress' | t }}</span>
+          <b class="fs-2xl fw-medium text-ink" data-testid="workflow-board-run-percent">
+            {{ progress().percent }}%
+          </b>
+          <div class="progress" [class.is-done]="run().status === 'completed'">
+            <i [style.width.%]="progress().percent"></i>
+          </div>
+          <span class="text-body-sm text-muted">
+            {{ 'workflow.run.cells' | t: { done: progress().done, total: progress().total } }}
+          </span>
+        </div>
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="chapters">
+          <span class="eyebrow">{{ 'common.chapters' | t }}</span>
+          <b class="fs-2xl fw-medium text-ink">
+            {{ 'workflow.range' | t: { range: rangeOf() } }}
+          </b>
+          <span class="text-body-sm text-muted">
+            {{
+              'workflow.run.chapterCount'
+                | t: { count: run().chapters.length, steps: run().steps.length }
+            }}
+          </span>
+        </div>
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="current">
+          <span class="eyebrow">{{ 'workflow.run.now' | t }}</span>
+          @if (current(); as now) {
+            <b class="wf-now flex items-center gap-sm fs-xl fw-medium text-ink">
+              <ds-icon [name]="stepIcon(now.step)" />
+              {{ stepLabel(now.step) | t }}
+            </b>
+            <span class="text-body-sm text-muted" data-testid="workflow-board-run-current">
+              {{ 'workflow.chapter' | t: { seq: now.seq } }} · {{ now.progress }}%
+            </span>
+          } @else {
+            <b class="fs-xl fw-medium text-muted">—</b>
+            <span class="text-body-sm text-muted">{{ statusKey() | t }}</span>
+          }
+        </div>
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="saved">
+          <span class="eyebrow">{{ 'workflow.run.saved' | t }}</span>
+          <b class="fs-2xl fw-medium text-ink" data-testid="workflow-board-run-saved">
+            {{ run().deliverables.length }}
+          </b>
+          <span class="text-body-sm text-muted">
+            @if (lastSaved()) {
+              {{ 'workflow.run.lastSaved' | t: { time: lastSaved() } }}
+            } @else {
+              {{ 'workflow.run.nothingSaved' | t }}
+            }
+          </span>
+        </div>
+      </section>
+
+      @if (run().reviews.length > 0) {
+        <section class="grid gap-sm" data-testid="workflow-board-run-reviews">
+          <header class="flex items-center gap-sm">
+            <ds-icon name="eye" />
+            <b class="text-ink">{{ 'workflow.run.reviews' | t }}</b>
+            <span class="badge badge-warning">{{ run().reviews.length }}</span>
+          </header>
+          @for (review of run().reviews; track review.id) {
+            <article
+              class="wf-review grid items-center gap-md py-md px-lg rounded-md"
+              [attr.data-review-id]="review.id"
+              data-testid="workflow-board-run-review"
+            >
+              <span class="wf-review-i grid place-center size-36 rounded-md">
+                <ds-icon [name]="stepIcon(review.step)" [size]="20" />
+              </span>
+              <div class="grid gap-xxs min-w-0">
+                <div class="flex items-center gap-sm min-w-0">
+                  <b class="text-ink">{{ stepLabel(review.step) | t }}</b>
+                  <span class="text-muted">·</span>
+                  <span class="text-ink text-truncate">
+                    {{ 'workflow.chapter' | t: { seq: seqOf(review.chapterId) ?? '?' } }} —
+                    {{ chapterTitle(review.chapterId) }}
+                  </span>
+                </div>
+                <p class="m-0 text-body-sm text-muted">{{ review.summary }}</p>
+                @if (review.checks.length > 0) {
+                  <app-workflow-board-checks class="mt-xs" [checks]="review.checks" />
+                }
+              </div>
+              <div class="flex flex-wrap items-center gap-sm">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost"
+                  data-testid="workflow-board-run-review-open"
+                  (click)="open(review.step)"
+                >
+                  <ds-icon name="external" />
+                  {{ 'workflow.review.open' | t: { module: (moduleKey(review.step) | t) } }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [disabled]="workflows.busy()"
+                  data-testid="workflow-board-run-review-regenerate"
+                  (click)="resolve(review, 'regenerate')"
+                >
+                  <ds-icon name="refresh" />
+                  {{ 'workflow.review.regenerate' | t }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  [disabled]="workflows.busy()"
+                  data-testid="workflow-board-run-review-approve"
+                  (click)="resolve(review, 'approve')"
+                >
+                  <ds-icon name="check" />
+                  {{ 'workflow.review.approve' | t }}
+                </button>
+              </div>
+            </article>
+          }
+        </section>
+      }
+
+      <section class="grid gap-sm" data-testid="workflow-board-run-matrix-section">
+        <header class="flex items-center gap-sm">
+          <b class="text-ink">{{ 'workflow.run.matrix' | t }}</b>
+          <span class="text-body-sm text-muted">{{ 'workflow.run.matrixHint' | t }}</span>
+        </header>
+        <app-workflow-board-matrix [run]="run()" />
+        <app-workflow-board-cell [run]="run()" />
+      </section>
+
+      <section class="wf-split grid items-start gap-lg">
+        <div class="grid gap-sm min-w-0" data-testid="workflow-board-run-deliverables">
+          <header class="flex items-center gap-sm">
+            <ds-icon name="save" />
+            <b class="text-ink">{{ 'workflow.run.deliverables' | t }}</b>
+            <span class="text-caps text-muted">{{ deliverables().length }}</span>
+          </header>
+          <div class="bg-card border rounded-md">
+            @for (item of deliverables(); track item.id) {
+              <div
+                class="wf-del grid items-center gap-md py-sm px-md"
+                [attr.data-step]="item.step"
+                data-testid="workflow-board-run-deliverable"
+              >
+                <span class="wf-step-i grid place-center size-28 bg-soft border rounded-md">
+                  <ds-icon [name]="stepIcon(item.step)" />
+                </span>
+                <span class="grid gap-xxs min-w-0">
+                  <span class="text-ink text-truncate">
+                    {{ stepLabel(item.step) | t }} ·
+                    {{ 'workflow.chapter' | t: { seq: seqOf(item.chapterId) ?? '?' } }}
+                  </span>
+                  <span class="text-body-sm text-muted text-truncate">{{ item.summary }}</span>
+                </span>
+                <span class="text-caps text-muted text-nowrap">{{ stamp(item.savedAt) }}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost btn-icon"
+                  [attr.aria-label]="
+                    'workflow.review.open' | t: { module: (moduleKey(item.step) | t) }
+                  "
+                  [attr.data-tip]="
+                    'workflow.review.open' | t: { module: (moduleKey(item.step) | t) }
+                  "
+                  data-testid="workflow-board-run-deliverable-open"
+                  (click)="open(item.step)"
+                >
+                  <ds-icon name="external" />
+                </button>
+              </div>
+            } @empty {
+              <p class="m-0 p-md text-body-sm text-muted">{{ 'workflow.run.nothingSaved' | t }}</p>
+            }
+          </div>
+        </div>
+        <div class="grid gap-sm min-w-0" data-testid="workflow-board-run-activity">
+          <header class="flex items-center gap-sm">
+            <ds-icon name="spark" />
+            <b class="text-ink">{{ 'workflow.run.activity' | t }}</b>
+          </header>
+          <div class="wf-console border rounded-md" role="log" aria-live="polite">
+            <div class="wf-console-body">
+              @for (entry of run().activity; track $index) {
+                <div
+                  class="wf-console-row"
+                  [attr.data-level]="entry.level"
+                  data-testid="workflow-board-run-log"
+                >
+                  <span class="wf-c-time">{{ clock(entry.time) }}</span>
+                  <span class="wf-c-lvl">{{ levelText(entry) }}</span>
+                  <span class="wf-c-msg">
+                    @if (scopeText(entry); as scope) {
+                      <span class="wf-c-scope">[{{ scope }}]</span>
+                    }
+                    {{ entry.text }}
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

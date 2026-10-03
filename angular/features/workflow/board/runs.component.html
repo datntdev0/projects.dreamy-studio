@@ -1,0 +1,75 @@
+<div class="wf-side-h flex flex-none items-center gap-sm px-md border-b">
+  <span class="eyebrow">{{ 'workflow.title' | t }}</span>
+  <span class="spacer"></span>
+  <button
+    type="button"
+    class="btn btn-sm btn-primary"
+    data-testid="workflow-board-runs-new"
+    (click)="newRun()"
+  >
+    <ds-icon name="plus" />
+    {{ 'workflow.new' | t }}
+  </button>
+</div>
+<div class="flex-1 overflow-auto min-h-0 p-sm" data-testid="workflow-board-runs-body">
+  @if (workflows.groups().length === 0) {
+    <p
+      class="wf-side-empty m-0 p-md text-body-sm text-muted"
+      data-testid="workflow-board-runs-empty"
+    >
+      {{ (workflows.loaded() ? 'workflow.runs.empty' : 'workflow.runs.loading') | t }}
+    </p>
+  }
+  @for (group of workflows.groups(); track group.id) {
+    <div
+      class="grid gap-xxs mb-md"
+      [attr.data-group]="group.id"
+      data-testid="workflow-board-runs-group"
+    >
+      <div class="flex items-center gap-sm px-sm py-xs">
+        <span class="eyebrow">{{ group.labelKey | t }}</span>
+        <span class="text-caps text-muted">{{ group.runs.length }}</span>
+      </div>
+      @for (run of group.runs; track run.id) {
+        <button
+          type="button"
+          class="wf-run grid items-center gap-sm p-sm bg-none border-0 rounded-md cursor-pointer text-start"
+          [class.is-active]="isActive(run)"
+          [attr.aria-pressed]="isActive(run)"
+          [attr.data-run-id]="run.id"
+          [attr.data-status]="run.status"
+          data-testid="workflow-board-runs-item"
+          (click)="select(run)"
+        >
+          <span class="wf-run-i grid place-center size-28 bg-soft border rounded-md text-body">
+            <ds-icon name="book" />
+          </span>
+          <span class="grid gap-xxs min-w-0">
+            <span class="flex items-center gap-sm min-w-0">
+              <b class="text-ink text-truncate">{{ projectName(run) }}</b>
+              @if (run.reviews.length > 0) {
+                <span class="badge badge-warning" data-testid="workflow-board-runs-reviews">
+                  {{ run.reviews.length }}
+                </span>
+              }
+            </span>
+            <span class="text-body-sm text-muted text-truncate">
+              {{ 'workflow.range' | t: { range: rangeOf(run) } }}
+              <span class="wf-sep mx-xs">·</span>
+              {{ modeKey(run) | t }}
+            </span>
+            <span class="progress" [class.is-done]="run.status === 'completed'">
+              <i [style.width.%]="percent(run)"></i>
+            </span>
+          </span>
+          <span
+            class="dot"
+            [class]="dotClass(run)"
+            [attr.title]="statusKey(run) | t"
+            data-testid="workflow-board-runs-status"
+          ></span>
+        </button>
+      }
+    </div>
+  }
+</div>

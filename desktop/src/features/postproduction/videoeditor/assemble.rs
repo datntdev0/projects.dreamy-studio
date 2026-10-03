@@ -15,11 +15,11 @@ pub const MAIN_TITLE_MEDIA: &str = "title:main";
 
 const STILL_MS: i64 = 4000;
 const MIN_FRAME_MS: i64 = 2000;
-const TITLE_MS: i64 = 3000;
-const DISSOLVE_MS: i64 = 500;
-const OPENING_FADE_MS: i64 = 800;
-const TITLE_FADE_MS: i64 = 500;
-const FULL_LEVEL: f64 = 100.0;
+pub const TITLE_MS: i64 = 3000;
+pub const DISSOLVE_MS: i64 = 500;
+pub const OPENING_FADE_MS: i64 = 800;
+pub const TITLE_FADE_MS: i64 = 500;
+pub const FULL_LEVEL: f64 = 100.0;
 
 pub struct AssembleInput<'a> {
     pub unit_title: &'a str,
@@ -42,7 +42,7 @@ pub fn frame_durations(count: usize, narration_ms: Option<i64>) -> Vec<i64> {
     durations
 }
 
-fn clip(
+pub fn clip(
     number: usize,
     track_id: &str,
     media_id: &str,
@@ -92,7 +92,7 @@ fn picture_clip(number: usize, media_id: &str, start_ms: i64, duration_ms: i64) 
     picture
 }
 
-fn track(id: &str, kind: EncoderTrackKind, name: &str) -> EncoderTrack {
+pub fn track(id: &str, kind: EncoderTrackKind, name: &str) -> EncoderTrack {
     EncoderTrack {
         id: id.to_string(),
         kind,
@@ -103,7 +103,7 @@ fn track(id: &str, kind: EncoderTrackKind, name: &str) -> EncoderTrack {
     }
 }
 
-fn assembled_tracks(has_frames: bool, has_narration: bool) -> Vec<EncoderTrack> {
+pub fn assembled_tracks(has_frames: bool, has_narration: bool) -> Vec<EncoderTrack> {
     let mut tracks = Vec::new();
     if has_frames {
         tracks.push(track(TITLE_TRACK, EncoderTrackKind::Video, "Video 2"));

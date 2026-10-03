@@ -564,7 +564,7 @@ fn import_items(files: &EncoderFiles) -> Vec<CatalogItem> {
     paths.iter().filter_map(|path| import_item(path)).collect()
 }
 
-fn image_size(path: &Path) -> Option<(u32, u32)> {
+pub fn image_size(path: &Path) -> Option<(u32, u32)> {
     ImageReader::open(path)
         .ok()?
         .with_guessed_format()

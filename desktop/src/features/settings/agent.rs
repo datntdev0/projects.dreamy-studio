@@ -11,7 +11,13 @@ use std::process::Command;
 
 pub const AGENTS_DIR: &str = "agents";
 
-pub const FEATURES: [&str; 3] = ["translation", "knowledge", "assistant"];
+pub const FEATURES: [&str; 5] = [
+    "translation",
+    "knowledge",
+    "assistant",
+    "workflow",
+    "verifier",
+];
 
 pub struct CliSpec {
     pub id: &'static str,
@@ -59,7 +65,7 @@ pub const CLI_SPECS: [CliSpec; 2] = [
         id: "claude",
         command: "claude",
         name: "Claude Code CLI",
-        caps: &["translation", "knowledge", "assistant"],
+        caps: &FEATURES,
         profile_env: Some("CLAUDE_CONFIG_DIR"),
         env: &[("DISABLE_AUTOUPDATER", "1")],
         login_args: &["auth", "login"],
@@ -74,7 +80,7 @@ pub const CLI_SPECS: [CliSpec; 2] = [
         id: "codex",
         command: "codex",
         name: "Codex CLI",
-        caps: &["translation", "knowledge", "assistant"],
+        caps: &FEATURES,
         profile_env: Some("CODEX_HOME"),
         env: &[],
         login_args: &["login"],

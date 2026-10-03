@@ -3,6 +3,7 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { WorkflowControl, WorkflowDecision, WorkflowRun } from './models/workflow.models';
 import { WorkflowControlTarget, WorkflowStartRequest } from './models/workflow.models';
+import { WorkflowEvent } from './models/workflow.models';
 
 @Injectable({ providedIn: 'root' })
 export class WorkflowStoreService {
@@ -10,6 +11,12 @@ export class WorkflowStoreService {
 
   list(): Promise<WorkflowRun[]> {
     return this.ipc.invoke<WorkflowRun[]>('workflow_run_list');
+  }
+
+  subscribe(onEvent: (event: WorkflowEvent) => void): Promise<void> {
+    return this.ipc.invoke<void>('workflow_run_subscribe', {
+      onEvent: this.ipc.channel<WorkflowEvent>(onEvent),
+    });
   }
 
   start(request: WorkflowStartRequest): Promise<WorkflowRun> {

@@ -165,6 +165,15 @@ pub fn knowledge_lines(knowledge: &WireKnowledge, text: &str) -> String {
     )
 }
 
+pub fn unrendered_entries(book: &LookbookBook) -> Vec<String> {
+    book.entries
+        .iter()
+        .filter(|entry| entry.id.starts_with(ID_PREFIX))
+        .filter(|entry| !entry.variants.iter().any(LookbookVariant::has_version))
+        .map(|entry| entry.id.clone())
+        .collect()
+}
+
 pub fn style_of(book: &LookbookBook) -> &str {
     if book.style.trim().is_empty() {
         DEFAULT_STYLE
@@ -378,7 +387,8 @@ impl<'a, 'b> Studio<'a, 'b> {
         let existing = self.book.entries.iter().map(entry_line).collect();
         let prompt = fill_prompt(self.ctx, material, false, existing);
         let proposals: Listed<Proposal> = ask_json(self.ctx, PURPOSE, &prompt)?;
-        let created = self.add_entries(proposals.entries, &kb_ids(&material.knowledge));
+        let mut created = unrendered_entries(&self.book);
+        created.extend(self.add_entries(proposals.entries, &kb_ids(&material.knowledge)));
         if created.is_empty() {
             return Ok((
                 LookbookReference::default(),

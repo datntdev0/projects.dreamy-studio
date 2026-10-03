@@ -31,7 +31,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 const MAX_REFERENCES: usize = 3;
-const PROMPT_SUFFIX: &str = "Cinematic 16:9 storybook illustration, consistent character designs, no text, no letters, no watermark.";
+const PROMPT_SUFFIX: &str = "One single cinematic 16:9 storybook frame showing one moment, not a comic page: no panels, no split screen, no collage, no inset pictures, each character appears once. Consistent character designs, no text, no letters, no watermark.";
 const BEAT_PREFIX: &str = "beat:";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

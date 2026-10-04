@@ -3,7 +3,7 @@ import { ScriptingLabels } from '@features/preproduction/scripting/scripting.lab
 import { LanguageService } from '@shared/language/language.service';
 import { formatCount } from '@shared/utils/format';
 
-import { AudiobookContext, Blocker, RailRow, SegmentRow, UnitSummary } from './audiobook.models';
+import { AudiobookContext, RailRow, SegmentRow, UnitSummary } from './audiobook.models';
 import { formatCost } from './audiobook.rules';
 import { AudiobookService } from './audiobook.service';
 
@@ -48,10 +48,6 @@ export class AudiobookLabels {
       return this.languageService.translate('audiobook.editor.seg.noVoice');
     }
     return row.speed === 1 ? row.voice.name : `${row.voice.name} · ${row.speed}×`;
-  }
-
-  blocker(blocker: Blocker): string {
-    return this.audiobook.messageText(blocker.message);
   }
 
   railMeta(row: RailRow): string {

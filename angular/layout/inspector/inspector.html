@@ -88,12 +88,9 @@
       <app-scripting-editor-inspector-panel [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "storyboard") {
       <app-storyboard-inspector [projectId]="projectId" />
-      } @else if (editorTabs.active().moduleId === "audiobook") { @if
-      (audiobooks.viewOf(projectId).mode === "voices") {
-      <app-audiobook-voices-inspector-panel [projectId]="projectId" />
-      } @else {
+      } @else if (editorTabs.active().moduleId === "audiobook") {
       <app-audiobook-production-inspector-panel [projectId]="projectId" />
-      } } @else if (editorTabs.active().moduleId === "storybook") {
+      } @else if (editorTabs.active().moduleId === "storybook") {
       <app-storybook-book-inspector-panel [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "canvas") {
       <app-canvas-inspector [projectId]="projectId" />

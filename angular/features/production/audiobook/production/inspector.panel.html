@@ -1,41 +1,131 @@
-@if (panel(); as p) { @if (p.mix; as mix) {
-<section class="ins-sec p-md border-b" data-testid="ab-ins-mix">
-  <span class="eyebrow">{{ 'audiobook.inspector.assembly' | t }}</span>
-  <div class="ins-form" data-testid="audiobook-inspector-chapter-form">
-    @for (def of mixFields; track def.field) {
-    <div class="field">
-      <label [for]="'ab-m-' + def.field">{{ def.labelKey | t }}</label>
-      <div class="ab-mix flex items-center gap-sm">
-        <input
-          class="input"
-          type="number"
-          [id]="'ab-m-' + def.field"
-          [min]="def.min"
-          [max]="def.max"
-          [step]="def.step"
-          [value]="mix[def.field]"
-          [attr.data-testid]="'ab-mix-' + def.field"
-          (change)="changeMix(def.field, $event)"
-        />
-        <span class="text-body-sm text-muted">{{ def.unitKey | t }}</span>
-      </div>
-    </div>
-    }
-  </div>
-  <span class="field-hint" data-testid="audiobook-inspector-chapter-mix-hint">
-    {{ 'audiobook.inspector.mix.hint' | t }}
+@if (ctx(); as c) {
+<section class="ins-sec p-md border-b" data-testid="audiobook-inspector-voices-head">
+  <span class="eyebrow">{{ 'audiobook.voices.title' | t }}</span>
+  <span class="field-hint" data-testid="audiobook-inspector-voices-intro">
+    {{ 'audiobook.voices.intro' | t }}
   </span>
-</section>
-} @if (blockers().length > 0) {
-<section class="ins-sec p-md border-b" data-testid="ab-ins-blockers">
-  <span class="eyebrow">
-    {{ 'audiobook.inspector.blockers' | t: { count: blockers().length } }}
-  </span>
-  @for (text of blockers(); track $index) {
-  <div class="sc-iss is-warn" data-testid="audiobook-inspector-chapter-blocker">
+  @if (c.lostDialogues > 0) {
+  <div class="sc-iss is-warn" data-testid="ab-lost-ban">
     <ds-icon name="alert" [size]="14" />
-    <span>{{ text }}</span>
+    <span data-testid="audiobook-inspector-voices-lost">
+      {{ 'audiobook.voices.lost' | t: { count: c.lostDialogues } }}
+    </span>
   </div>
+  <button type="button" class="btn btn-sm" data-testid="ab-lost-go-btn" (click)="openScripting()">
+    {{ 'audiobook.voices.openScripting' | t }}
+  </button>
   }
 </section>
-} }
+<section class="ab-spk-list p-md border-b" data-testid="ab-spk-list">
+  @for (row of c.speakers; track row.member.id) {
+  <article class="ab-spk-card" [attr.data-testid]="'ab-spk-' + row.member.id">
+    <div class="ab-spk flex items-center gap-sm" data-testid="audiobook-inspector-voices-speaker">
+      <i class="sc-dot {{ row.speakerClass }}"></i>
+      <input
+        class="input h-24"
+        [value]="labels.speakerName(row.member)"
+        [disabled]="!row.nameEditable"
+        [attr.aria-label]="'audiobook.voices.nameLabel' | t"
+        [attr.data-testid]="'ab-spk-name-' + row.member.id"
+        (change)="rename(row, $event)"
+      />
+      @if (row.member.kind === 'narrator') {
+      <span class="badge badge-primary" data-testid="audiobook-inspector-voices-narrator">
+        {{ 'audiobook.voices.badge.narrator' | t }}
+      </span>
+      } @else if (row.member.kind === 'kb') {
+      <span
+        class="badge badge-info"
+        [attr.title]="'audiobook.voices.badge.kbTitle' | t"
+        data-testid="audiobook-inspector-voices-kb"
+      >
+        {{ 'common.kb' | t }}
+      </span>
+      }
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        [disabled]="row.deleteBlock !== null"
+        [attr.title]="deleteKey(row) | t"
+        [attr.aria-label]="'common.delete' | t"
+        [attr.data-testid]="'ab-spk-del-' + row.member.id"
+        (click)="remove(row)"
+      >
+        <ds-icon name="trash" />
+      </button>
+    </div>
+    <ds-picker
+      class="is-block"
+      [label]="'audiobook.voices.voiceLabel' | t"
+      [options]="voiceOptions()"
+      [value]="row.voiceId === null ? '' : '' + row.voiceId"
+      [searchable]="true"
+      [searchPlaceholder]="'common.search' | t"
+      [attr.data-testid]="'ab-spk-voice-' + row.member.id"
+      (valueChange)="setVoice(row, $event)"
+    />
+    <div class="ab-spk-meta" data-testid="audiobook-inspector-voices-meta">
+      <label class="ab-spk-speed flex items-center gap-xs">
+        <span class="text-caps text-muted">{{ 'audiobook.voices.speedLabel' | t }}</span>
+        <input
+          class="input h-24"
+          type="number"
+          [min]="speedMin"
+          [max]="speedMax"
+          [step]="speedStep"
+          [value]="row.speed"
+          [attr.data-testid]="'ab-spk-speed-' + row.member.id"
+          (change)="setSpeed(row, $event)"
+        />
+      </label>
+      <span class="text-caps text-muted" data-testid="audiobook-inspector-voices-uses">
+        {{ 'audiobook.voices.col.blocks' | t }} · {{ row.uses }}
+      </span>
+      <span class="ab-spk-status" data-testid="audiobook-inspector-voices-status">
+        @switch (row.status) { @case ('ready') {
+        <span class="dot dot-success"></span>
+        <span class="text-body-sm">&ngsp;{{ 'common.ready' | t }}</span>
+        } @case ('engine') {
+        <span class="badge badge-warning" [attr.title]="issueText(row)">
+          {{ statusKey(row) | t }}
+        </span>
+        } @case ('noVoice') {
+        <span class="badge badge-warning">{{ statusKey(row) | t }}</span>
+        } @default {
+        <span class="badge">{{ statusKey(row) | t }}</span>
+        } }
+      </span>
+      <button
+        type="button"
+        class="btn btn-sm ab-spk-play justify-center text-nowrap"
+        [class.is-busy]="isPreparing(row)"
+        [attr.aria-busy]="isPreparing(row)"
+        [disabled]="!row.canPreview || isPreparing(row)"
+        [attr.data-testid]="'ab-spk-preview-' + row.member.id"
+        (click)="preview(row)"
+      >
+        <ds-icon [name]="isPreparing(row) ? 'refresh' : 'play'" />
+        {{ previewKey(row) | t }}
+      </button>
+    </div>
+  </article>
+  }
+</section>
+<section class="ins-sec p-md" data-testid="audiobook-inspector-voices-add">
+  <div class="flex gap-sm">
+    <input
+      #newName
+      class="input flex-1 min-w-0"
+      autocomplete="off"
+      [placeholder]="'audiobook.voices.new.placeholder' | t"
+      [attr.aria-label]="'audiobook.voices.new.label' | t"
+      data-testid="ab-spk-new-input"
+      (keydown.enter)="add(newName)"
+    />
+    <button type="button" class="btn btn-sm" data-testid="ab-spk-add-btn" (click)="add(newName)">
+      <ds-icon name="plus" />
+      {{ 'audiobook.voices.add' | t }}
+    </button>
+  </div>
+</section>
+}

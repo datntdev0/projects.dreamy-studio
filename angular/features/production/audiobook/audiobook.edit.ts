@@ -1,6 +1,6 @@
-import { Audiobook, AudioRecord, MixField, putUnit } from '@services/models/audiobook.models';
+import { Audiobook, AudioRecord, putUnit } from '@services/models/audiobook.models';
 
-import { clampMix, clampSpeed, speakerVoiceOf, unitAudioOf } from './audiobook.rules';
+import { clampSpeed, speakerVoiceOf, unitAudioOf } from './audiobook.rules';
 
 export function setSpeakerVoice(
   book: Audiobook,
@@ -26,10 +26,6 @@ export function removeSpeakerVoice(book: Audiobook, speakerId: string): Audioboo
   const voices = { ...book.voices };
   delete voices[speakerId];
   return { ...book, voices };
-}
-
-export function setMix(book: Audiobook, field: MixField, value: number): Audiobook {
-  return { ...book, mix: { ...book.mix, [field]: clampMix(field, value) } };
 }
 
 export function putRecord(

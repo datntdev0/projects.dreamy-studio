@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { Audiobook, AudiobookConfig, AudioRecord, MixSettings } from './models/audiobook.models';
+import { Audiobook, AudiobookConfig, AudioRecord } from './models/audiobook.models';
 import { PreviewRequest, SegmentRequest, UnitAudio } from './models/audiobook.models';
 
 @Injectable({ providedIn: 'root' })
@@ -14,10 +14,6 @@ export class AudiobookStoreService {
 
   audiobookConfigSave(projectId: number, config: AudiobookConfig): Promise<void> {
     return this.ipc.invoke<void>('production_audiobook_config_save', { projectId, config });
-  }
-
-  audiobookMixSave(projectId: number, mix: MixSettings): Promise<MixSettings> {
-    return this.ipc.invoke<MixSettings>('production_audiobook_mix_save', { projectId, mix });
   }
 
   audiobookSegmentGenerate(

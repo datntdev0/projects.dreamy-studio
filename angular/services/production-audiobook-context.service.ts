@@ -1,17 +1,14 @@
 import { inject, Injectable, signal } from '@angular/core';
 
 import { Audiobook, AudiobookConfig, AudiobookView, AudioStats } from './models/audiobook.models';
-import { bookAudioStats, emptyView, MixSettings } from './models/audiobook.models';
-import { normalizeBook, putMix, putUnit, UnitAudio } from './models/audiobook.models';
+import { bookAudioStats, emptyView, normalizeBook } from './models/audiobook.models';
+import { putUnit, UnitAudio } from './models/audiobook.models';
 import { ProjectError, toProjectError } from './models/project.models';
 import { AudiobookStoreService } from './production-audiobook-store.service';
 import { ProjectContextService } from './project-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
-export type AudiobookPersistKind = 'config' | 'mix';
-
 export interface AudiobookCommit {
-  persist: AudiobookPersistKind;
   progress: boolean;
 }
 
@@ -125,32 +122,12 @@ export class AudiobookContextService {
     options: AudiobookCommit,
   ): Promise<void> {
     try {
-      await this.write(projectId, book, options.persist);
+      await this.store.audiobookConfigSave(projectId, configOf(book));
       if (options.progress) {
         await this.projects.refreshModules(projectId);
       }
     } catch (cause) {
       this.failure.set(toProjectError(cause));
-    }
-  }
-
-  private async write(
-    projectId: number,
-    book: Audiobook,
-    persist: AudiobookPersistKind,
-  ): Promise<void> {
-    if (persist === 'config') {
-      await this.store.audiobookConfigSave(projectId, configOf(book));
-    } else {
-      await this.writeMix(projectId, book.mix);
-    }
-  }
-
-  private async writeMix(projectId: number, mix: MixSettings): Promise<void> {
-    const saved = await this.store.audiobookMixSave(projectId, mix);
-    const book = this.bookOf(projectId);
-    if (book && saved && book.mix === mix) {
-      this.storeBook(projectId, putMix(book, saved));
     }
   }
 

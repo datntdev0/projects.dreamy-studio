@@ -102,7 +102,6 @@ pub struct NarrationSource {
     pub audiobook: AudiobookFiles,
     pub plan: NarrationPlan,
     pub records: BTreeMap<String, AudioRecord>,
-    pub vol: f64,
     pub signature: String,
     pub paths: NarrationPaths,
 }
@@ -354,7 +353,6 @@ fn project_narrations(
 ) -> AppResult<Vec<CatalogItem>> {
     let dir = scope.input.project_dir(source);
     let audiobook = AudiobookFiles::new(&dir);
-    let mix = audiobook.mix()?;
     let source_units = project_units(&scope.input.workspace_dir, source, &dir)?;
     let script = ScriptFiles::new(&dir);
     let mut items = Vec::new();
@@ -370,13 +368,13 @@ fn project_narrations(
             blocks: script.read_unit(&info.id)?.blocks,
             ..ScriptUnit::default()
         };
-        let Some(plan) = narration_plan(&unit, &records, &mix) else {
+        let Some(plan) = narration_plan(&unit, &records) else {
             continue;
         };
         let Some(stamps) = segment_stamps(&audiobook, &info.id, &plan) else {
             continue;
         };
-        let signature = plan_signature(&plan, mix.vol, &stamps);
+        let signature = plan_signature(&plan, &stamps);
         let paths = scope.files.narration_paths(source.id, &info.id)?;
         let source_unit = NarrationUnit {
             project: source,
@@ -389,7 +387,6 @@ fn project_narrations(
             audiobook: audiobook.clone(),
             plan,
             records,
-            vol: mix.vol,
             signature,
             paths,
         };

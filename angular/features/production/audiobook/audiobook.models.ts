@@ -1,6 +1,6 @@
 import { VoiceEngine, VoiceTranslate } from '@features/library/library.voices.models';
 import { Audiobook, AudiobookView, AudioRecord } from '@services/models/audiobook.models';
-import { MixField, MixSettings, UnitAudio } from '@services/models/audiobook.models';
+import { UnitAudio } from '@services/models/audiobook.models';
 import { LibraryVoice, VoiceEngineKind } from '@services/models/library.models';
 import { CastMember, Script, ScriptBlock, ScriptConfig } from '@services/models/scripting.models';
 import { ScriptUnit, ScriptUnitKind, SpeakerClass } from '@services/models/scripting.models';
@@ -16,9 +16,7 @@ export type StaleReason = 'text' | 'speaker' | 'voice' | 'speed' | 'tone';
 
 export type VoiceIssueKind = 'model' | 'cloud';
 
-export type BlockerKind = 'who' | 'voice' | 'engine';
-
-export type RegenerateResult = 'started' | 'blocked' | 'running' | 'noop';
+export type RegenerateResult = 'started' | 'running' | 'noop';
 
 export type SpeakerStatus = 'ready' | 'noVoice' | 'unused' | 'engine';
 
@@ -72,13 +70,6 @@ export interface UnitStat {
   dur: number;
   state: UnitAudioState;
   meta: boolean;
-}
-
-export interface Blocker {
-  kind: BlockerKind;
-  speakerId: string | null;
-  blockId: string | null;
-  message: AudiobookMessage;
 }
 
 export interface SegmentRow {
@@ -148,16 +139,6 @@ export interface SpeakerRow {
   deleteBlock: SpeakerDeleteBlock | null;
 }
 
-export interface EngineSummary {
-  localModels: number;
-  cloudProviders: number;
-}
-
-export interface ChapterPanel {
-  mix: MixSettings | null;
-  blockers: Blocker[];
-}
-
 export interface AudiobookContext {
   projectId: number;
   script: Script;
@@ -180,14 +161,11 @@ export interface AudiobookContext {
   rows: ListRow[];
   changed: number;
   todo: ScriptBlock[];
-  blockers: Blocker[];
   canGenerate: boolean;
   canPlay: boolean;
   speakers: SpeakerRow[];
   lostDialogues: number;
   voiceGroups: VoiceOptionGroup[];
-  engines: EngineSummary;
-  chapterPanel: ChapterPanel;
 }
 
 export interface GenerateGroup {
@@ -203,7 +181,6 @@ export interface GenerateChapter {
   unit: ScriptUnit;
   total: number;
   todo: number;
-  blocked: boolean;
   complete: boolean;
 }
 
@@ -244,13 +221,9 @@ export interface AudiobookDialogRequestGenerate {
   projectId: number;
 }
 
-export interface MixFieldDef {
-  field: MixField;
-  labelKey: LanguageKey;
-  unitKey: LanguageKey;
-  min: number;
-  max: number;
-  step: number;
+export interface SegmentStateIcon {
+  icon: string;
+  tone: string;
 }
 
 export type SegmentActionKind = 'regen' | 'edit';

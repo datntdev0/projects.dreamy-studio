@@ -6,7 +6,6 @@ use crate::features::production::audiobook::files::AudiobookFiles;
 use crate::features::production::audiobook::models::AudioRecord;
 use crate::features::production::audiobook::models::Audiobook;
 use crate::features::production::audiobook::models::AudiobookConfig;
-use crate::features::production::audiobook::models::MixSettings;
 use crate::features::production::audiobook::models::SegmentRequest;
 use crate::features::production::audiobook::models::UnitAudio;
 use crate::features::production::audiobook::subtitles::rescale_srt;
@@ -49,14 +48,6 @@ impl AudiobookWorkspace {
             files
                 .update_config(|stored| stored.voices = config.voices)
                 .map(drop)
-        })
-    }
-
-    pub fn mix_save(&self, project_id: i64, mix: MixSettings) -> AppResult<MixSettings> {
-        let mix = mix.clamped();
-        self.with_files(project_id, |files| {
-            files.update_config(|stored| stored.mix = mix)?;
-            Ok(mix)
         })
     }
 

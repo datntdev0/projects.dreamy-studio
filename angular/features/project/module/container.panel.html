@@ -8,11 +8,9 @@
 <app-scripting-editor-panel [projectId]="projectId()" />
 } @else if (moduleId() === 'storyboard') {
 <app-storyboard [projectId]="projectId()" />
-} @else if (moduleId() === 'audiobook') { @if (audiobooks.viewOf(projectId()).mode === 'voices') {
-<app-audiobook-voices-panel [projectId]="projectId()" />
-} @else {
+} @else if (moduleId() === 'audiobook') {
 <app-audiobook-production-panel [projectId]="projectId()" />
-} } @else if (moduleId() === 'storybook') {
+} @else if (moduleId() === 'storybook') {
 <app-storybook-book-panel [projectId]="projectId()" />
 } @else if (moduleId() === 'canvas') {
 <app-canvas [projectId]="projectId()" />

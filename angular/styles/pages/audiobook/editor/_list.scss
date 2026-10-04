@@ -1,7 +1,7 @@
 .ab-seg {
   --st: var(--hairline-strong);
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 32px minmax(0, 1fr);
   gap: var(--sp-md);
   align-items: start;
   padding: var(--sp-md);
@@ -24,8 +24,25 @@
 .ab-seg.is-playing {
   background: linear-gradient(90deg, var(--primary-soft) var(--pg, 0%), transparent var(--pg, 0%));
 }
+.ab-seg-rail {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--sp-xs);
+}
 .ab-play {
   margin-top: 1px;
+}
+.ab-act {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-xxs);
+}
+.ab-state {
+  line-height: 0;
+}
+.ab-spin .ic {
+  animation: ab-spin 1s linear infinite;
 }
 .ab-play:hover:not(:disabled) {
   background: var(--primary-soft);

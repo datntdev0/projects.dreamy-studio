@@ -19,20 +19,6 @@
         </span>
       }
     </span>
-    <div class="seg" role="group" data-testid="ab-views">
-      @for (view of views; track view.mode) {
-        <button
-          type="button"
-          [class.is-active]="ctx().view.mode === view.mode"
-          [attr.aria-pressed]="ctx().view.mode === view.mode"
-          [attr.data-testid]="'ab-views-' + view.mode"
-          (click)="setMode(view.mode)"
-        >
-          <ds-icon [name]="view.icon" [size]="14" />
-          {{ view.labelKey | t }}
-        </button>
-      }
-    </div>
   </div>
   <span class="spacer"></span>
   <div class="nv-bar-r" data-testid="audiobook-bar-right">

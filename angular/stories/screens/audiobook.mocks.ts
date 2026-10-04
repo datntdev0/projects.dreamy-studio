@@ -1,9 +1,7 @@
-import { audiobookProgress, clampMix } from '@features/production/audiobook/audiobook.rules';
+import { audiobookProgress } from '@features/production/audiobook/audiobook.rules';
 import { emptyUnitAudio, estimateDuration } from '@features/production/audiobook/audiobook.rules';
-import { MIX_LIMITS } from '@features/production/audiobook/audiobook.rules';
 import { stampNow } from '@features/production/audiobook/audiobook.rules';
 import { Audiobook, AudiobookConfig, AudioRecord } from '@services/models/audiobook.models';
-import { DEFAULT_MIX, MixField, MixSettings } from '@services/models/audiobook.models';
 import { SegmentRequest, UnitAudio } from '@services/models/audiobook.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
@@ -67,7 +65,7 @@ function saveConfig(state: AudiobookState, args: Record<string, unknown>): void 
   const projectId = numberArg(args, 'projectId');
   const config = clone(args['config'] as AudiobookConfig);
   state.books[projectId] = {
-    ...(state.books[projectId] ?? { units: {}, mix: { ...DEFAULT_MIX } }),
+    ...(state.books[projectId] ?? { units: {} }),
     ...config,
   };
 }
@@ -75,20 +73,6 @@ function saveConfig(state: AudiobookState, args: Record<string, unknown>): void 
 function getUnit(state: AudiobookState, args: Record<string, unknown>): UnitAudio {
   const book = state.books[numberArg(args, 'projectId')];
   return clone(book ? unitOf(book, String(args['unitId'])) : emptyUnitAudio());
-}
-
-function clampedMix(mix: MixSettings): MixSettings {
-  const out = { ...mix };
-  for (const field of Object.keys(MIX_LIMITS) as MixField[]) {
-    out[field] = clampMix(field, mix[field]);
-  }
-  return out;
-}
-
-function saveMix(state: AudiobookState, args: Record<string, unknown>): MixSettings {
-  const book = bookOf(state, args);
-  book.mix = clampedMix(args['mix'] as MixSettings);
-  return clone(book.mix);
 }
 
 function recordOf(request: SegmentRequest): AudioRecord {
@@ -326,7 +310,6 @@ export function audiobookHandlers(
     },
     production_audiobook_unit_get: (args) => getUnit(state, args),
     production_audiobook_config_save: (args) => saveConfig(state, args),
-    production_audiobook_mix_save: (args) => saveMix(state, args),
     production_audiobook_segment_generate: (args) => generateSegment(state, scripting, args),
     production_audiobook_segment_audio: (args) => segmentAudio(state, args),
     production_audiobook_voice_preview: previewVoice,

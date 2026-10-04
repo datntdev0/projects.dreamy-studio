@@ -28,13 +28,13 @@ use std::time::UNIX_EPOCH;
 
 pub const MIXDOWN_RATE: u32 = 48_000;
 const MIXDOWN_CHANNELS: u32 = 2;
+const UNITY_GAIN: f32 = 1.0;
 
 pub struct MixdownRequest<'a> {
     pub audiobook: &'a AudiobookFiles,
     pub unit_id: &'a str,
     pub plan: &'a NarrationPlan,
     pub records: &'a BTreeMap<String, AudioRecord>,
-    pub vol: f64,
     pub signature: &'a str,
     pub paths: &'a NarrationPaths,
 }
@@ -217,13 +217,13 @@ fn convert_args() -> Vec<String> {
     ]
 }
 
-fn convert_wav(buffer: &MixBuffer, gain: f32, paths: &NarrationPaths) -> AppResult<()> {
+fn convert_wav(buffer: &MixBuffer, paths: &NarrationPaths) -> AppResult<()> {
     let scratch = paths.scratch_wav();
     let partial = paths.partial_wav();
     if let Some(parent) = scratch.parent() {
         fs::create_dir_all(parent)?;
     }
-    let bytes = encode_wav(&buffer.samples, buffer.rate, buffer.channels, gain);
+    let bytes = encode_wav(&buffer.samples, buffer.rate, buffer.channels, UNITY_GAIN);
     let converted = fs::write(&scratch, bytes)
         .map_err(AppError::from)
         .and_then(|()| {
@@ -244,8 +244,7 @@ pub fn build_mixdown(
     request: &MixdownRequest<'_>,
 ) -> AppResult<NarrationMeta> {
     let buffer = assemble_buffer(request)?;
-    let gain = 10_f64.powf(request.vol / 20.0) as f32;
-    convert_wav(&buffer, gain, request.paths)?;
+    convert_wav(&buffer, request.paths)?;
     files.write_narration_subtitles(request.paths, &srt_text(&buffer.cues))?;
     let meta = NarrationMeta {
         signature: request.signature.to_string(),

@@ -32,7 +32,7 @@ pub fn chapter_timing(project_dir: &Path, unit_id: &str) -> AppResult<Option<Cha
         ..ScriptUnit::default()
     };
     let records = audiobook.read_unit(unit_id)?.audio;
-    let Some(plan) = narration_plan(&unit, &records, &audiobook.mix()?) else {
+    let Some(plan) = narration_plan(&unit, &records) else {
         return Ok(None);
     };
     let mut cursor = 0;

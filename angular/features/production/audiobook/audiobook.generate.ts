@@ -8,7 +8,7 @@ import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 import { AudioEnv, CloudBilling, GenerateChapter, GenerateGroup } from './audiobook.models';
 import { GeneratePlan } from './audiobook.models';
 import { GenerationJob, SegmentState, VoiceAvailability } from './audiobook.models';
-import { blockersOf, COST_PER_CHAR, segmentInfo, todoBlocks } from './audiobook.rules';
+import { COST_PER_CHAR, segmentInfo, todoBlocks } from './audiobook.rules';
 import { voicedBlocks, voicingOf } from './audiobook.rules';
 
 export const LOCAL_GROUP = 'local';
@@ -63,30 +63,19 @@ export function generateGroups(
   return [...groups.values()].map(withCost);
 }
 
-export function generateChapterOf(
-  env: AudioEnv,
-  availability: VoiceAvailability,
-  unit: ScriptUnit,
-): GenerateChapter {
+export function generateChapterOf(env: AudioEnv, unit: ScriptUnit): GenerateChapter {
   const total = voicedBlocks(unit).length;
   const todo = todoBlocks(env, unit).length;
   return {
     unit,
     total,
     todo,
-    blocked: blockersOf(env, availability, unit).length > 0,
     complete: total > 0 && todo === 0,
   };
 }
 
-export function generateChaptersOf(
-  env: AudioEnv,
-  availability: VoiceAvailability,
-  units: ScriptUnit[],
-): GenerateChapter[] {
-  return units
-    .filter((unit) => unit.blocks !== null)
-    .map((unit) => generateChapterOf(env, availability, unit));
+export function generateChaptersOf(env: AudioEnv, units: ScriptUnit[]): GenerateChapter[] {
+  return units.filter((unit) => unit.blocks !== null).map((unit) => generateChapterOf(env, unit));
 }
 
 function countStates(

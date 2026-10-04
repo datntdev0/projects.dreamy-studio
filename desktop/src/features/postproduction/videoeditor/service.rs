@@ -509,7 +509,6 @@ fn build_when_stale(files: &EncoderFiles, narration: &NarrationSource) -> AppRes
         unit_id: &narration.unit_id,
         plan: &narration.plan,
         records: &narration.records,
-        vol: narration.vol,
         signature: &narration.signature,
         paths: &narration.paths,
     };

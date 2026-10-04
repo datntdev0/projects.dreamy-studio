@@ -93,6 +93,8 @@ export interface WorkflowRun {
   maxAttempts: number;
   beatSeconds: number;
   narration: WorkflowNarration;
+  heading: boolean;
+  pause: boolean;
   chapters: WorkflowChapter[];
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
@@ -120,6 +122,8 @@ export interface WorkflowStartRequest {
   chapterIds: string[];
   beatSeconds: number;
   narration: WorkflowNarration;
+  heading: boolean;
+  pause: boolean;
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
 }

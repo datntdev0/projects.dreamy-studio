@@ -6,7 +6,7 @@ You are reviewing an audiobook script adapted from one chapter of a novel writte
 - The {{LANGUAGE}} text reads naturally when spoken aloud.
 {{VOICING}}
 
-These are part of the format and are never issues: the first `heading` block reads the chapter title (it comes from the chapter metadata, not the paragraphs); `pause` blocks between scenes; splitting long paragraphs into several blocks.
+These are part of the format and are never issues: {{HEADING_NOTE}}; {{PAUSE_NOTE}}; splitting long paragraphs into several blocks; merging short paragraphs into one block.
 
 Write every issue message in Vietnamese and point `target` at the exact block, for example `block:B12`.
 

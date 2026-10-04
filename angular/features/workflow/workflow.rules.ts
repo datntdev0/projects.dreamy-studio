@@ -366,6 +366,8 @@ export function emptyDraft(projectId: number | null): WorkflowDraft {
     steps: [...AUDIOBOOK_STEPS],
     beatSeconds: DEFAULT_BEAT_SECONDS,
     narration: 'cast',
+    heading: true,
+    pause: true,
     gates: defaultGates(),
   };
 }

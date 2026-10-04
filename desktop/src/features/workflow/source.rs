@@ -31,6 +31,25 @@ impl ChapterSource {
     }
 }
 
+pub fn count_words(text: &str) -> usize {
+    text.split_whitespace().map(token_words).sum()
+}
+
+fn token_words(token: &str) -> usize {
+    let ideographs = token.chars().filter(|letter| is_ideograph(*letter)).count();
+    let has_word = token
+        .chars()
+        .any(|letter| letter.is_alphanumeric() && !is_ideograph(letter));
+    ideographs + usize::from(has_word || ideographs == 0)
+}
+
+fn is_ideograph(letter: char) -> bool {
+    matches!(
+        letter,
+        '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}'
+    )
+}
+
 pub fn project_of(sources: &Sources, project_id: i64) -> Result<ProjectSummary, String> {
     sources
         .projects

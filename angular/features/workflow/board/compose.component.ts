@@ -104,6 +104,14 @@ export class WorkflowBoardCompose {
     this.workflows.updateDraft({ narration: value as WorkflowNarration });
   }
 
+  onHeading(event: Event): void {
+    this.workflows.updateDraft({ heading: fieldChecked(event) });
+  }
+
+  onPause(event: Event): void {
+    this.workflows.updateDraft({ pause: fieldChecked(event) });
+  }
+
   beatValue(): string {
     return String(this.draft().beatSeconds);
   }

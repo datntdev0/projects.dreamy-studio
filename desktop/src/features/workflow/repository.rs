@@ -29,7 +29,8 @@ use serde::de::DeserializeOwned;
 pub const ACTIVITY_LIMIT: usize = 300;
 
 const RUN_COLUMNS: &str = "id, project_id, template, mode, run_order, status, beat_seconds, \
-     max_attempts, steps, gates, created_at, updated_at, narration";
+     max_attempts, steps, gates, created_at, updated_at, narration, \
+     heading, pause";
 
 const CELL_COLUMNS: &str =
     "chapter_id, step, state, progress, note, attempts, wait_reason, pipeline_id, feedback, output";
@@ -55,6 +56,8 @@ pub struct NewRun<'a> {
     pub max_attempts: u32,
     pub beat_seconds: u32,
     pub narration: Narration,
+    pub heading: bool,
+    pub pause: bool,
     pub steps: &'a [WorkflowStep],
     pub gates: &'a [WorkflowStep],
     pub chapters: &'a [WorkflowChapter],
@@ -89,8 +92,8 @@ impl<'a> WorkflowRepository<'a> {
         transaction.execute(
             "INSERT INTO ws_workflow_runs \
              (project_id, template, mode, run_order, status, beat_seconds, max_attempts, steps, \
-              gates, created_at, updated_at, narration) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11)",
+              gates, created_at, updated_at, narration, heading, pause) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?13)",
             params![
                 run.project_id,
                 run.template.as_str(),
@@ -102,7 +105,9 @@ impl<'a> WorkflowRepository<'a> {
                 to_json(run.steps)?,
                 to_json(run.gates)?,
                 run.now,
-                run.narration.as_str()
+                run.narration.as_str(),
+                run.heading,
+                run.pause
             ],
         )?;
         let run_id = transaction.last_insert_rowid();
@@ -578,6 +583,8 @@ fn row_to_run(row: &Row) -> rusqlite::Result<WorkflowRun> {
         created_at: row.get(10)?,
         updated_at: row.get(11)?,
         narration: row_enum(row, 12, Narration::parse)?,
+        heading: row.get(13)?,
+        pause: row.get(14)?,
         chapters: Vec::new(),
         cells: Vec::new(),
         deliverables: Vec::new(),

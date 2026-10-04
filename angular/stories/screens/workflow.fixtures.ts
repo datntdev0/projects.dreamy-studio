@@ -259,6 +259,8 @@ function runOf(seed: RunSeed): WorkflowRun {
     status: seed.status,
     beatSeconds: 8,
     narration: 'cast',
+    heading: true,
+    pause: true,
     chapters: workflowChapters(seed.fromSeq, seed.fromSeq + seed.grid.length - 1),
     steps: seed.steps,
     gates: seed.gates,

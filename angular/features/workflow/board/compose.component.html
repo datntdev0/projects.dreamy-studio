@@ -352,6 +352,40 @@
                     (valueChange)="onNarration($event)"
                   />
                 </div>
+                <div
+                  class="wf-beat flex flex-wrap items-center gap-md py-sm px-md border-t"
+                  [class.is-off]="!isStepOn('script')"
+                  data-testid="workflow-board-compose-blocks"
+                >
+                  <label class="check items-center">
+                    <input
+                      type="checkbox"
+                      data-testid="workflow-board-compose-heading"
+                      [checked]="draft().heading"
+                      (change)="onHeading($event)"
+                    />
+                    <span class="grid gap-xxs">
+                      <span class="text-ink">{{ 'workflow.compose.heading' | t }}</span>
+                      <span class="text-body-sm text-muted">
+                        {{ 'workflow.compose.heading.hint' | t }}
+                      </span>
+                    </span>
+                  </label>
+                  <label class="check items-center">
+                    <input
+                      type="checkbox"
+                      data-testid="workflow-board-compose-pause"
+                      [checked]="draft().pause"
+                      (change)="onPause($event)"
+                    />
+                    <span class="grid gap-xxs">
+                      <span class="text-ink">{{ 'workflow.compose.pause' | t }}</span>
+                      <span class="text-body-sm text-muted">
+                        {{ 'workflow.compose.pause.hint' | t }}
+                      </span>
+                    </span>
+                  </label>
+                </div>
               }
               @if (stage.id === 'storybook') {
                 <div

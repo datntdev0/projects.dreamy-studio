@@ -13,7 +13,6 @@ use crate::features::pipeline::models::PipelineSnapshot;
 use crate::features::pipeline::models::PipelineTarget;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::repository::PipelineRepository;
-use crate::features::settings::models::PipelineSettings;
 use crate::features::settings::service::SettingsService;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::session::WorkspaceSession;
@@ -93,7 +92,7 @@ pub fn start_limited_pipeline<R: Runtime>(
     tasks: Vec<TaskRequest>,
     sink: Arc<dyn PipelineTarget>,
 ) -> PipelineResult<PipelineSnapshot> {
-    executor.set_limits(limits_of(
+    executor.set_limits(PipelineLimits::from(
         app.state::<SettingsService>().general().pipelines,
     ));
     start_pipeline(executor, registry, session, request, tasks, sink)
@@ -104,16 +103,6 @@ pub fn cancel_pipeline(executor: &PipelineExecutor, pipeline_id: Option<i64>) ->
         Some(id) => executor.cancel_pipeline(id),
         None => executor.cancel(),
     }
-}
-
-pub fn limits_of(settings: PipelineSettings) -> PipelineLimits {
-    let defaults = PipelineLimits::default();
-    PipelineLimits::new(
-        settings
-            .max_pipelines
-            .map_or(defaults.max_pipelines, usize::from),
-        settings.max_tasks.map_or(defaults.max_tasks, usize::from),
-    )
 }
 
 fn workspace_db(session: &WorkspaceSession) -> PipelineResult<std::path::PathBuf> {

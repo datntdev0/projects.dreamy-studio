@@ -1,5 +1,8 @@
+use crate::features::pipeline::executor::PipelineLimits;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::chapters::project_chapters;
+use crate::features::workflow::agent::forget_session;
+use crate::features::workflow::agent::session_of;
 use crate::features::workflow::host::WorkflowHost;
 use crate::features::workflow::models::CellState;
 use crate::features::workflow::models::CheckLayer;
@@ -151,6 +154,8 @@ impl WorkflowWorkspace {
                 max_attempts: request.max_attempts,
                 beat_seconds: request.beat_seconds,
                 narration: request.narration,
+                heading: request.heading,
+                pause: request.pause,
                 steps: &request.steps,
                 gates: &request.gates,
                 chapters: &chapters,
@@ -208,6 +213,7 @@ impl WorkflowWorkspace {
                     cell.progress = 100;
                     save_deliverable(&repo, run_id, &cell, &now)?;
                     log_cell(&repo, run_id, &cell, LogLevel::Ok, "đã duyệt và lưu")?;
+                    self.forget_session(&cell);
                 }
                 ReviewDecision::Regenerate => {
                     let issues = review_feedback(&review.checks);
@@ -350,13 +356,31 @@ impl WorkflowWorkspace {
         let run = require_run(&repo, run_id)?;
         if matches!(run.status, RunStatus::Running | RunStatus::Review) {
             let ready: Vec<CellKey> = ready_cells(&run).into_iter().map(CellKey::of).collect();
+            let parallel = self.parallel_tasks();
             for key in ready {
-                if self.scheduler().has_slot(key.step) {
+                if self.scheduler().has_slot(key.step, parallel) {
                     self.launch(&repo, &run, key)?;
                 }
             }
         }
         self.refresh(&repo, run_id)
+    }
+
+    fn parallel_tasks(&self) -> usize {
+        let settings = self.service.inner.host.settings().load();
+        settings.map_or_else(
+            |_| PipelineLimits::default().max_tasks,
+            |settings| PipelineLimits::from(settings.general.pipelines).max_tasks,
+        )
+    }
+
+    fn forget_session(&self, cell: &CellRecord) {
+        if cell.state != CellState::Done {
+            return;
+        }
+        if let Some(session) = session_of(cell.output.as_ref()) {
+            forget_session(self.service.inner.host.settings(), session);
+        }
     }
 
     fn launch(&self, repo: &WorkflowRepository, run: &WorkflowRun, key: CellKey) -> AppResult<()> {
@@ -381,6 +405,8 @@ impl WorkflowWorkspace {
             attempt: cell.attempts,
             beat_seconds: run.beat_seconds,
             narration: run.narration,
+            heading: run.heading,
+            pause: run.pause,
             feedback: cell.feedback.clone(),
             output: cell.output.clone(),
         };
@@ -456,6 +482,7 @@ impl WorkflowWorkspace {
                     log_cell(&repo, run.id, &cell, LogLevel::Check, &check_text(&checks))?;
                 }
                 settle(&repo, &run, &mut cell, output, &checks, &now)?;
+                self.forget_session(&cell);
             }
         }
         repo.save_cell(run.id, &cell, &now)?;
@@ -677,7 +704,8 @@ fn requeue(cell: &mut CellRecord, feedback: Vec<WorkflowIssue>, reset: bool) {
     cell.feedback = feedback;
     if reset {
         cell.attempts = 0;
-        cell.output = None;
+        cell.output = session_of(cell.output.as_ref())
+            .map(|session| json!({ "reference": { "session": session } }));
     }
 }
 

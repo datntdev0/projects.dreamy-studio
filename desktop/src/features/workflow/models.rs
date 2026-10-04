@@ -222,6 +222,8 @@ pub struct WorkflowRun {
     pub max_attempts: u32,
     pub beat_seconds: u32,
     pub narration: Narration,
+    pub heading: bool,
+    pub pause: bool,
     pub chapters: Vec<WorkflowChapter>,
     pub steps: Vec<WorkflowStep>,
     pub gates: Vec<WorkflowStep>,
@@ -262,6 +264,8 @@ pub struct WorkflowStartRequest {
     pub chapter_ids: Vec<String>,
     pub beat_seconds: u32,
     pub narration: Narration,
+    pub heading: bool,
+    pub pause: bool,
     pub steps: Vec<WorkflowStep>,
     pub gates: Vec<WorkflowStep>,
 }

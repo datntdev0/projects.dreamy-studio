@@ -111,6 +111,8 @@ export class WorkflowService {
       chapterIds: chapters.map(chapterIdOf),
       beatSeconds: draft.beatSeconds,
       narration: draft.narration,
+      heading: draft.heading,
+      pause: draft.pause,
       steps: draftSteps(draft),
       gates: draftGates(draft),
     });

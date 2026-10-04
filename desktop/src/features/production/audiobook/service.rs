@@ -96,14 +96,13 @@ impl AudiobookWorkspace {
     ) -> AppResult<Option<AudioRecord>> {
         let text = spoken_text(&request.text)?;
         require_speed(request.speed)?;
-        let (target, scratch, mix) = self.with_files(project_id, |files| {
+        let (target, scratch) = self.with_files(project_id, |files| {
             Ok((
                 files.segment_path(unit_id, block_id)?,
                 files.audio_dir(unit_id)?,
-                files.mix()?,
             ))
         })?;
-        let speech = voice.speak(request.voice, &text, mix.sentence_pause_ms())?;
+        let speech = voice.speak(request.voice, &text)?;
         let (clip, dur) = render_clip(&speech.wav, request.speed, &scratch)?;
         let subtitles = speech
             .subtitles
@@ -142,9 +141,8 @@ impl AudiobookWorkspace {
     ) -> AppResult<Vec<u8>> {
         let text = spoken_text(text)?;
         require_speed(speed)?;
-        let (scratch, mix) =
-            self.with_files(project_id, |files| Ok((files.scratch_dir(), files.mix()?)))?;
-        let speech = voice.speak(voice_id, &text, mix.sentence_pause_ms())?;
+        let scratch = self.with_files(project_id, |files| Ok(files.scratch_dir()))?;
+        let speech = voice.speak(voice_id, &text)?;
         let (clip, _) = render_clip(&speech.wav, speed, &scratch)?;
         clip.read()
     }

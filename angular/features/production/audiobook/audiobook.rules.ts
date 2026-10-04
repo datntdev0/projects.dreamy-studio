@@ -37,7 +37,6 @@ export const MIX_LIMITS: Record<MixField, [number, number]> = {
   intro: [0, 10],
   outro: [0, 10],
   vol: [-12, 6],
-  sentence: [0, 2],
 };
 
 export const REASON_KEYS: Record<StaleReason, AudiobookMessage['key']> = {

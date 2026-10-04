@@ -196,7 +196,6 @@ pub struct SynthesisRequest {
     pub reference_audio: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reference_name: String,
-    pub sentence_pause_ms: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

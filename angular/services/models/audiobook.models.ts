@@ -4,7 +4,7 @@ export type AudiobookMode = 'prod' | 'voices';
 
 export type MetaState = 'none' | 'stale' | 'done';
 
-export type MixField = 'gap' | 'intro' | 'outro' | 'vol' | 'sentence';
+export type MixField = 'gap' | 'intro' | 'outro' | 'vol';
 
 export interface SpeakerVoice {
   voice: number | null;
@@ -16,7 +16,6 @@ export interface MixSettings {
   intro: number;
   outro: number;
   vol: number;
-  sentence: number;
 }
 
 export interface AudioRecord {
@@ -74,7 +73,7 @@ export interface PreviewRequest {
   text: string;
 }
 
-export const DEFAULT_MIX: MixSettings = { gap: 0.6, intro: 0.8, outro: 1.5, vol: 0, sentence: 0.3 };
+export const DEFAULT_MIX: MixSettings = { gap: 0.6, intro: 0.8, outro: 1.5, vol: 0 };
 
 export function emptyView(): AudiobookView {
   return { unit: null, mode: 'prod', goto: null };

@@ -14,7 +14,7 @@
       </h2>
     </header>
     @for (block of blocks(); track block.id) {
-      <app-scripting-editor-block [ctx]="ctx()" [block]="block" />
+      <app-scripting-editor-block [ctx]="ctx()" [block]="block" [no]="$index + 1" />
     } @empty {
       <p class="sc-pempty text-body-sm text-muted" data-testid="scripting-page-empty">
         {{ 'scripting.editor.page.blank' | t }}

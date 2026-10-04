@@ -144,6 +144,8 @@ pub struct WorkflowIssue {
     pub code: String,
     pub message: String,
     pub target: Option<String>,
+    #[serde(default)]
+    pub label: Option<String>,
 }
 
 impl WorkflowIssue {
@@ -152,6 +154,7 @@ impl WorkflowIssue {
             code: code.to_string(),
             message: message.into(),
             target,
+            label: None,
         }
     }
 }

@@ -37,6 +37,7 @@ use crate::features::workflow::scheduler::StepJob;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepReporter;
 use crate::features::workflow::scheduler::lock;
+use crate::features::workflow::verify::score::is_app_note;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::infra::storage::database::Database;
 use crate::models::error::AppError;
@@ -135,7 +136,14 @@ impl WorkflowWorkspace {
     pub fn clear_history(&self) -> AppResult<usize> {
         let _gate = self.scheduler().gate();
         let db = self.database()?;
-        Ok(WorkflowRepository::new(db.connection()).clear_history()?)
+        let repo = WorkflowRepository::new(db.connection());
+        let outputs = repo.finished_outputs()?;
+        let removed = repo.clear_history()?;
+        outputs
+            .iter()
+            .filter_map(|output| session_of(Some(output)))
+            .for_each(|session| self.forget(session));
+        Ok(removed)
     }
 
     pub fn start(&self, request: WorkflowStartRequest) -> AppResult<WorkflowRun> {
@@ -213,11 +221,10 @@ impl WorkflowWorkspace {
                     cell.progress = 100;
                     save_deliverable(&repo, run_id, &cell, &now)?;
                     log_cell(&repo, run_id, &cell, LogLevel::Ok, "đã duyệt và lưu")?;
-                    self.forget_session(&cell);
                 }
                 ReviewDecision::Regenerate => {
                     let issues = review_feedback(&review.checks);
-                    requeue(&mut cell, issues, true);
+                    restart(&repo, run_id, &mut cell, issues)?;
                     log_cell(&repo, run_id, &cell, LogLevel::Info, "làm lại theo góp ý")?;
                 }
             }
@@ -250,7 +257,7 @@ impl WorkflowWorkspace {
             ControlAction::Retry => {
                 for mut cell in repo.cells(run.id)? {
                     if cell.state == CellState::Failed {
-                        requeue(&mut cell, Vec::new(), true);
+                        restart(repo, run.id, &mut cell, Vec::new())?;
                         repo.save_cell(run.id, &cell, &now)?;
                     }
                 }
@@ -301,7 +308,10 @@ impl WorkflowWorkspace {
         if action == ControlAction::Skip {
             cell.state = CellState::Skipped;
         } else {
-            requeue(&mut cell, Vec::new(), true);
+            let comments = run
+                .cell(chapter_id, step)
+                .map_or_else(Vec::new, |cell| comments_of(&cell.checks));
+            restart(repo, run.id, &mut cell, comments)?;
         }
         repo.save_cell(run.id, &cell, now)?;
         if matches!(run.status, RunStatus::Completed | RunStatus::Failed) {
@@ -374,12 +384,14 @@ impl WorkflowWorkspace {
         )
     }
 
-    fn forget_session(&self, cell: &CellRecord) {
-        if cell.state != CellState::Done {
-            return;
-        }
-        if let Some(session) = session_of(cell.output.as_ref()) {
-            forget_session(self.service.inner.host.settings(), session);
+    fn forget(&self, session: &str) {
+        forget_session(self.service.inner.host.settings(), session);
+    }
+
+    fn forget_replaced(&self, previous: Option<&str>, cell: &CellRecord) {
+        let current = session_of(cell.output.as_ref());
+        if let Some(session) = previous.filter(|session| current != Some(*session)) {
+            self.forget(session);
         }
     }
 
@@ -481,8 +493,9 @@ impl WorkflowWorkspace {
                 if !checks.is_empty() {
                     log_cell(&repo, run.id, &cell, LogLevel::Check, &check_text(&checks))?;
                 }
+                let previous = session_of(cell.output.as_ref()).map(String::from);
                 settle(&repo, &run, &mut cell, output, &checks, &now)?;
-                self.forget_session(&cell);
+                self.forget_replaced(previous.as_deref(), &cell);
             }
         }
         repo.save_cell(run.id, &cell, &now)?;
@@ -697,6 +710,17 @@ fn save_deliverable(
     Ok(())
 }
 
+fn restart(
+    repo: &WorkflowRepository,
+    run_id: i64,
+    cell: &mut CellRecord,
+    feedback: Vec<WorkflowIssue>,
+) -> AppResult<()> {
+    repo.delete_checks(run_id, &cell.chapter_id, cell.step)?;
+    requeue(cell, feedback, true);
+    Ok(())
+}
+
 fn requeue(cell: &mut CellRecord, feedback: Vec<WorkflowIssue>, reset: bool) {
     cell.state = CellState::Queued;
     cell.progress = 0;
@@ -723,8 +747,17 @@ fn failed_issues(checks: &[WorkflowCheck]) -> Vec<WorkflowIssue> {
         .collect()
 }
 
+fn comments_of(checks: &[WorkflowCheck]) -> Vec<WorkflowIssue> {
+    checks
+        .iter()
+        .flat_map(|check| check.issues.iter())
+        .filter(|issue| !is_app_note(&issue.code))
+        .cloned()
+        .collect()
+}
+
 fn review_feedback(checks: &[WorkflowCheck]) -> Vec<WorkflowIssue> {
-    let issues = failed_issues(checks);
+    let issues = comments_of(checks);
     if issues.is_empty() {
         vec![WorkflowIssue::new(
             USER_FEEDBACK,

@@ -6,6 +6,9 @@
   [attr.data-testid]="'sc-blk-' + block().id"
   (focusin)="select()"
 >
+  <span class="sc-no fs-xs font-mono text-muted" [attr.data-testid]="'sc-no-' + block().id">
+    {{ no() }}
+  </span>
   <button
     type="button"
     class="sc-gut inline-flex items-center gap-xs h-22 px-sm border-0 rounded-sm bg-transparent cursor-pointer fs-xs font-mono lh-none ls-wide text-uppercase text-muted"

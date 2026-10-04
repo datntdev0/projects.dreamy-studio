@@ -15,6 +15,7 @@ use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::source;
 use crate::features::workflow::source::count_words;
+use crate::features::workflow::steps::script::BLOCK_TARGET_PREFIX;
 use crate::features::workflow::steps::script::HEADING_TYPE;
 use crate::features::workflow::steps::script::NARRATION_TYPE;
 use crate::features::workflow::steps::script::SavedUnit;
@@ -27,6 +28,7 @@ use crate::features::workflow::verify::plan::StepChecks;
 use crate::features::workflow::verify::score::code_check;
 use crate::mcp::sources::Sources;
 use crate::mcp::sources::project_cast;
+use std::collections::HashMap;
 
 const REVIEW_PROMPT: &str = include_str!("../../prompts/review-script.md");
 const NARRATOR_CRITERIA: &str = include_str!("../../prompts/review-script-narrator.md");
@@ -54,6 +56,30 @@ impl StepChecks for ScriptChecks {
             prompt,
         })
     }
+
+    fn label(&self, ctx: &StepContext, results: &mut [WorkflowCheck]) {
+        let Ok(loaded) = load(ctx) else {
+            return;
+        };
+        let positions = block_positions(blocks_of(&loaded.unit));
+        results
+            .iter_mut()
+            .flat_map(|check| check.issues.iter_mut())
+            .for_each(|issue| issue.label = block_label(issue, &positions));
+    }
+}
+
+fn block_positions(blocks: &[ScriptBlock]) -> HashMap<&str, usize> {
+    blocks
+        .iter()
+        .enumerate()
+        .map(|(index, block)| (block.id.as_str(), index + 1))
+        .collect()
+}
+
+fn block_label(issue: &WorkflowIssue, positions: &HashMap<&str, usize>) -> Option<String> {
+    let id = issue.target.as_deref()?.strip_prefix(BLOCK_TARGET_PREFIX)?;
+    positions.get(id).map(|position| format!("#{position}"))
 }
 
 struct Loaded {
@@ -118,8 +144,8 @@ fn script_issues(ctx: &StepContext) -> Result<Vec<WorkflowIssue>, String> {
 fn block_issue(issue: BlockIssue) -> WorkflowIssue {
     WorkflowIssue::new(
         "invalid_block",
-        format!("Block {}: {}", issue.id, issue.error),
-        Some(format!("block:{}", issue.id)),
+        issue.error,
+        Some(format!("{BLOCK_TARGET_PREFIX}{}", issue.id)),
     )
 }
 
@@ -129,7 +155,7 @@ fn heading_issue(blocks: &[ScriptBlock]) -> Option<WorkflowIssue> {
         WorkflowIssue::new(
             "missing_heading",
             "Block đầu tiên phải là heading mang tiêu đề chương",
-            Some(format!("block:{}", first.id)),
+            Some(format!("{BLOCK_TARGET_PREFIX}{}", first.id)),
         )
     })
 }
@@ -169,7 +195,7 @@ fn long_block_issues(blocks: &[ScriptBlock]) -> Vec<WorkflowIssue> {
         .map(|block| {
             length_issue(
                 block,
-                format!("Block {} dài hơn {max} từ, hãy tách tại cuối câu", block.id),
+                format!("Block dài hơn {max} từ, hãy tách tại cuối câu"),
             )
         })
         .collect()
@@ -184,10 +210,7 @@ fn short_block_issues(blocks: &[ScriptBlock]) -> Vec<WorkflowIssue> {
         .map(|(_, block)| {
             length_issue(
                 block,
-                format!(
-                    "Block {} ngắn hơn {min} từ, hãy gộp với block narration liền kề",
-                    block.id
-                ),
+                format!("Block ngắn hơn {min} từ, hãy gộp với block narration liền kề"),
             )
         })
         .collect()
@@ -209,7 +232,11 @@ fn is_mergeable(blocks: &[ScriptBlock], index: usize) -> bool {
 }
 
 fn length_issue(block: &ScriptBlock, message: String) -> WorkflowIssue {
-    WorkflowIssue::new(BLOCK_LENGTH, message, Some(format!("block:{}", block.id)))
+    WorkflowIssue::new(
+        BLOCK_LENGTH,
+        message,
+        Some(format!("{BLOCK_TARGET_PREFIX}{}", block.id)),
+    )
 }
 
 fn review_prompt(ctx: &StepContext) -> Result<String, String> {

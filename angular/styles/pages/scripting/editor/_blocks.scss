@@ -1,8 +1,18 @@
 @use '../../../utilities/type';
 
 .sc-blk {
-  grid-template-columns: 108px minmax(0, 1fr);
+  grid-template-columns: 28px 108px minmax(0, 1fr);
   border-left: 2px solid transparent;
+}
+.sc-no {
+  height: var(--size-22);
+  line-height: var(--size-22);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.sc-blk.is-sel .sc-no {
+  color: var(--ink);
 }
 .sc-blk:hover {
   background: var(--canvas-soft);

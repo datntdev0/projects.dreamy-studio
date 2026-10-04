@@ -129,6 +129,16 @@ impl<'a> WorkflowRepository<'a> {
         )
     }
 
+    pub fn finished_outputs(&self) -> rusqlite::Result<Vec<serde_json::Value>> {
+        self.query_all(
+            &format!(
+                "SELECT output FROM ws_workflow_cells WHERE output IS NOT NULL AND run_id IN                  (SELECT id FROM ws_workflow_runs WHERE {FINISHED_RUNS})"
+            ),
+            [],
+            |row| row_json(row, 0),
+        )
+    }
+
     pub fn clear_history(&self) -> rusqlite::Result<usize> {
         let transaction = self.conn.unchecked_transaction()?;
         for table in RUN_TABLES {
@@ -303,6 +313,19 @@ impl<'a> WorkflowRepository<'a> {
             )?;
         }
         transaction.commit()
+    }
+
+    pub fn delete_checks(
+        &self,
+        run_id: i64,
+        chapter_id: &str,
+        step: WorkflowStep,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "DELETE FROM ws_workflow_checks              WHERE run_id = ?1 AND chapter_id = ?2 AND step = ?3",
+            params![run_id, chapter_id, step.as_str()],
+        )?;
+        Ok(())
     }
 
     pub fn insert_deliverable(

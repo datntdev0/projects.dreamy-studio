@@ -20,8 +20,10 @@
       </div>
       @for (issue of check.issues; track $index) {
         <div class="wf-issue flex items-baseline gap-sm text-body-sm">
-          @if (issue.target) {
-            <code class="wf-issue-t">{{ issue.target }}</code>
+          @if (issue.label || issue.target) {
+            <code class="wf-issue-t" [attr.title]="issue.target">
+              {{ issue.label || issue.target }}
+            </code>
           }
           <span class="text-body">{{ issue.message }}</span>
         </div>

@@ -44,7 +44,7 @@ const PAUSE_RULE: &str =
     "  - `pause`: a silence of `ms` milliseconds (600 to 1500), only at scene changes.";
 const NO_PAUSE_RULE: &str =
     "  - Never use `pause` blocks. A scene change still starts a new block.";
-const BLOCK_TARGET_PREFIX: &str = "block:";
+pub const BLOCK_TARGET_PREFIX: &str = "block:";
 const QUOTE_WORDS: usize = 12;
 pub const NARRATION_TYPE: &str = "narration";
 pub const HEADING_TYPE: &str = "heading";

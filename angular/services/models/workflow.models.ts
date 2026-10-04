@@ -37,6 +37,7 @@ export interface WorkflowIssue {
   code: string;
   message: string;
   target: string | null;
+  label?: string | null;
 }
 
 export interface WorkflowCheck {

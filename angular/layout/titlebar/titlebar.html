@@ -175,6 +175,40 @@
               </button>
             </div>
           </div>
+          <div
+            class="menu-row has-sub"
+            role="menuitem"
+            aria-haspopup="menu"
+            tabindex="0"
+            data-testid="titlebar-view-project"
+            (click)="$event.stopPropagation()"
+            (keydown.enter)="$event.stopPropagation()"
+          >
+            <ds-icon name="folder" />
+            <span>{{ "main.menu.editMenu.project" | t }}</span>
+            <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
+            <div
+              class="menu menu-sub absolute ml-xxs"
+              role="menu"
+              data-testid="titlebar-view-project-menu"
+            >
+              @for (item of projectModuleItems(); track item.module.id) {
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="item.blockedKey !== null"
+                [class.is-disabled]="item.blockedKey !== null"
+                [attr.title]="item.blockedKey ? (item.blockedKey | t) : null"
+                [attr.data-testid]="'titlebar-view-project-' + item.module.id"
+                (click)="openProjectModule(item.module.id)"
+              >
+                <ds-icon [name]="item.module.icon" />
+                <span>{{ item.module.labelKey | t }}</span>
+              </button>
+              }
+            </div>
+          </div>
         </div>
         }
       </span>

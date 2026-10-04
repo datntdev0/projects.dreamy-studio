@@ -4,17 +4,17 @@
   [attr.data-testid]="testId() + '-rail'"
   [style.width.px]="rail.width()"
 >
-  <div class="flex items-center justify-between mx-md" [attr.data-testid]="headTestId() + '-head'">
+  <div class="flex items-center justify-between mx-lg" [attr.data-testid]="headTestId() + '-head'">
     <span class="eyebrow">{{ heading() }}</span>
     <span class="text-caps text-muted" [attr.data-testid]="testId() + '-rail-count'">
       {{ 'common.doneTotalDone' | t: { done: done(), total: total() } }}
     </span>
   </div>
-  <div class="progress is-done mx-md" [attr.data-testid]="headTestId() + '-progress'">
+  <div class="progress is-done mx-lg" [attr.data-testid]="headTestId() + '-progress'">
     <i [style.width.%]="percent()"></i>
   </div>
   <div
-    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs ml-md"
+    class="scroll-pad grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
     [attr.role]="listRole()"
     [attr.data-testid]="listTestId()"
   >

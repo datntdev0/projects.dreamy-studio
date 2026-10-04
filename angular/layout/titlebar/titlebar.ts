@@ -4,15 +4,17 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { NovelConfirmService } from '@features/novel/novel.confirm.service';
 import { ProjectConfirmService } from '@features/project/project.confirm.service';
+import { ProjectModule } from '@features/project/project.models';
+import { isModuleEnabled, projectModule } from '@features/project/project.rules';
 import { SettingsService } from '@features/settings/settings.service';
 import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
-import { ProjectSummary } from '@services/models/project.models';
+import { ProjectModuleId, ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
-import { Language } from '@shared/language/language.models';
+import { Language, LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ThemeService } from '@shared/theme/theme.service';
 
@@ -21,6 +23,13 @@ import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
 
 type TitlebarMenu = 'file' | 'edit' | 'view';
+
+interface ProjectModuleItem {
+  module: ProjectModule;
+  blockedKey: LanguageKey | null;
+}
+
+const VIEW_PROJECT_MODULES: ProjectModuleId[] = ['scripting', 'audiobook'];
 
 const LANGUAGE_NAMES: Record<Language, string> = {
   vi: 'Tiếng Việt',
@@ -50,6 +59,7 @@ export class Titlebar {
   readonly openMenu = signal<TitlebarMenu | null>(null);
   readonly activeProject = computed(this.findActiveProject.bind(this));
   readonly activeNovel = computed(this.findActiveNovel.bind(this));
+  readonly projectModuleItems = computed(this.buildProjectModuleItems.bind(this));
   readonly languageName = computed(this.currentLanguageName.bind(this));
   readonly themeIcon = computed(this.currentThemeIcon.bind(this));
 
@@ -81,6 +91,14 @@ export class Titlebar {
     }
     this.closeMenus();
     this.tabs.openNovelTool(kind, novel.id, displayName(novel));
+  }
+
+  openProjectModule(moduleId: ProjectModuleId): void {
+    const project = this.activeProject();
+    if (project) {
+      this.closeMenus();
+      this.tabs.openModule(project.id, project.name, moduleId);
+    }
   }
 
   clearTranslation(): void {
@@ -135,6 +153,22 @@ export class Titlebar {
   private findActiveProject(): ProjectSummary | null {
     const projectId = this.tabs.active().projectId;
     return projectId ? (this.projects.projectById(projectId) ?? null) : null;
+  }
+
+  private buildProjectModuleItems(): ProjectModuleItem[] {
+    return VIEW_PROJECT_MODULES.map(this.projectModuleItem.bind(this));
+  }
+
+  private projectModuleItem(moduleId: ProjectModuleId): ProjectModuleItem {
+    return { module: projectModule(moduleId), blockedKey: this.moduleBlockedKey(moduleId) };
+  }
+
+  private moduleBlockedKey(moduleId: ProjectModuleId): LanguageKey | null {
+    const project = this.activeProject();
+    if (!project) {
+      return 'main.menu.projectMenu.none';
+    }
+    return isModuleEnabled(project, moduleId) ? null : 'main.menu.projectMenu.noModule';
   }
 
   private findActiveNovel(): NovelSummary | null {

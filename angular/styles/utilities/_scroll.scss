@@ -1,0 +1,7 @@
+@mixin pad {
+  scrollbar-gutter: stable;
+  padding-inline: var(--sp-lg) calc(var(--sp-lg) - var(--scrollbar-w));
+}
+.scroll-pad {
+  @include pad;
+}

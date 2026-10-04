@@ -1,5 +1,5 @@
 @if (ctx(); as c) {
-<section class="ins-sec p-md border-b" data-testid="audiobook-inspector-voices-head">
+<section class="ins-sec py-md border-b" data-testid="audiobook-inspector-voices-head">
   <span class="eyebrow">{{ 'audiobook.voices.title' | t }}</span>
   <span class="field-hint" data-testid="audiobook-inspector-voices-intro">
     {{ 'audiobook.voices.intro' | t }}
@@ -16,42 +16,32 @@
   </button>
   }
 </section>
-<section class="ab-spk-list p-md border-b" data-testid="ab-spk-list">
+<section class="ab-spk-list py-md" data-testid="ab-spk-list">
   @for (row of c.speakers; track row.member.id) {
   <article class="ab-spk-card" [attr.data-testid]="'ab-spk-' + row.member.id">
     <div class="ab-spk flex items-center gap-sm" data-testid="audiobook-inspector-voices-speaker">
       <i class="sc-dot {{ row.speakerClass }}"></i>
-      <input
-        class="input h-24"
-        [value]="labels.speakerName(row.member)"
-        [disabled]="!row.nameEditable"
-        [attr.aria-label]="'audiobook.voices.nameLabel' | t"
-        [attr.data-testid]="'ab-spk-name-' + row.member.id"
-        (change)="rename(row, $event)"
-      />
-      @if (row.member.kind === 'narrator') {
-      <span class="badge badge-primary" data-testid="audiobook-inspector-voices-narrator">
-        {{ 'audiobook.voices.badge.narrator' | t }}
-      </span>
-      } @else if (row.member.kind === 'kb') {
       <span
-        class="badge badge-info"
-        [attr.title]="'audiobook.voices.badge.kbTitle' | t"
-        data-testid="audiobook-inspector-voices-kb"
+        class="ab-spk-name text-body-sm truncate"
+        [attr.data-testid]="'ab-spk-name-' + row.member.id"
       >
-        {{ 'common.kb' | t }}
+        @if (row.member.kind === 'narrator') {
+        <span class="badge badge-primary" data-testid="audiobook-inspector-voices-narrator">
+          {{ 'audiobook.voices.badge.narrator' | t }}
+        </span>
+        } @else { {{ labels.speakerName(row.member) }} }
       </span>
-      }
       <button
         type="button"
-        class="btn btn-icon btn-sm"
-        [disabled]="row.deleteBlock !== null"
-        [attr.title]="deleteKey(row) | t"
-        [attr.aria-label]="'common.delete' | t"
-        [attr.data-testid]="'ab-spk-del-' + row.member.id"
-        (click)="remove(row)"
+        class="btn btn-sm ab-spk-play justify-center text-nowrap"
+        [class.is-busy]="isPreparing(row)"
+        [attr.aria-busy]="isPreparing(row)"
+        [disabled]="!row.canPreview || isPreparing(row)"
+        [attr.data-testid]="'ab-spk-preview-' + row.member.id"
+        (click)="preview(row)"
       >
-        <ds-icon name="trash" />
+        <ds-icon [name]="isPreparing(row) ? 'refresh' : 'play'" />
+        {{ previewKey(row) | t }}
       </button>
     </div>
     <ds-picker
@@ -95,37 +85,8 @@
         <span class="badge">{{ statusKey(row) | t }}</span>
         } }
       </span>
-      <button
-        type="button"
-        class="btn btn-sm ab-spk-play justify-center text-nowrap"
-        [class.is-busy]="isPreparing(row)"
-        [attr.aria-busy]="isPreparing(row)"
-        [disabled]="!row.canPreview || isPreparing(row)"
-        [attr.data-testid]="'ab-spk-preview-' + row.member.id"
-        (click)="preview(row)"
-      >
-        <ds-icon [name]="isPreparing(row) ? 'refresh' : 'play'" />
-        {{ previewKey(row) | t }}
-      </button>
     </div>
   </article>
   }
-</section>
-<section class="ins-sec p-md" data-testid="audiobook-inspector-voices-add">
-  <div class="flex gap-sm">
-    <input
-      #newName
-      class="input flex-1 min-w-0"
-      autocomplete="off"
-      [placeholder]="'audiobook.voices.new.placeholder' | t"
-      [attr.aria-label]="'audiobook.voices.new.label' | t"
-      data-testid="ab-spk-new-input"
-      (keydown.enter)="add(newName)"
-    />
-    <button type="button" class="btn btn-sm" data-testid="ab-spk-add-btn" (click)="add(newName)">
-      <ds-icon name="plus" />
-      {{ 'audiobook.voices.add' | t }}
-    </button>
-  </div>
 </section>
 }

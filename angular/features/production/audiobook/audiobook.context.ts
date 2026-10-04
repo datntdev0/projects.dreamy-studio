@@ -7,7 +7,7 @@ import { findUnit, speakerClass } from '@services/models/scripting.models';
 import { AudiobookContext, AudioEnv } from './audiobook.models';
 import { GenerationJob, ListRow, RailRow, RailSummary } from './audiobook.models';
 import { SegmentDisplayState, SegmentRow, SegmentState } from './audiobook.models';
-import { SpeakerDeleteBlock, SpeakerRow, SpeakerStatus, UnitStat } from './audiobook.models';
+import { SpeakerRow, SpeakerStatus, UnitStat } from './audiobook.models';
 import { VoiceAvailability, VoiceOption, VoiceOptionGroup } from './audiobook.models';
 import { countLostDialogues, defaultUnitOf, isUsable } from './audiobook.rules';
 import { isVoiced, segmentInfo, speakerUseCount, speakerVoiceOf } from './audiobook.rules';
@@ -112,13 +112,6 @@ export function voiceGroupsOf(
   return [groupOf('local', voices, availability), groupOf('cloud', voices, availability)];
 }
 
-function deleteBlockOf(member: CastMember, uses: number): SpeakerDeleteBlock | null {
-  if (member.kind === 'narrator') {
-    return 'narrator';
-  }
-  return uses > 0 ? 'inUse' : null;
-}
-
 function statusOf(voice: LibraryVoice | null, issue: unknown, uses: number): SpeakerStatus {
   if (!voice) {
     return uses > 0 ? 'noVoice' : 'unused';
@@ -141,11 +134,9 @@ function speakerRowOf(input: ContextInput, member: CastMember): SpeakerRow {
     uses,
     status: statusOf(voice, issue, uses),
     issue,
-    nameEditable: member.kind === 'extra',
     canPreview: isUsable(voice, availability),
     previewSendsText: voice?.engineKind === 'cloud',
     engineName: voice ? engineName(availability.engines, voice.engine) : null,
-    deleteBlock: deleteBlockOf(member, uses),
   };
 }
 

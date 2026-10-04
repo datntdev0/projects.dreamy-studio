@@ -59,7 +59,7 @@
         <header class="pw-col-h flex items-center justify-between">
           <span class="eyebrow">{{ stage.labelKey | t }}</span>
           <span class="text-caps text-muted" data-testid="project-overview-stage-count">
-            {{ stage.rows.length }}/{{ stage.total }}
+            {{ stage.done }}/{{ stage.rows.length }}
           </span>
         </header>
         @for (row of stage.rows; track row.module.id) {
@@ -99,18 +99,6 @@
               <i [style.width.%]="percentOf(row)"></i>
             </div>
           </div>
-        }
-        @for (module of stage.available; track module.id) {
-          <button
-            type="button"
-            class="pw-mod is-off grid gap-sm py-md px-lg bg-card rounded-md cursor-pointer text-start"
-            [attr.data-module-id]="module.id"
-            data-testid="project-overview-module-add"
-            (click)="enable(module)"
-          >
-            <ds-icon name="plus" [size]="14" />
-            <span>{{ 'project.overview.addModule' | t: { name: (module.labelKey | t) } }}</span>
-          </button>
         }
       </div>
     }

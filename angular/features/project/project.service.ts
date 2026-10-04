@@ -9,7 +9,7 @@ import { readStored, writeStored } from '@shared/utils/storage';
 import { ProjectFilters, ProjectStatus, ProjectStatusCount } from './project.models';
 import { ProjectTemplateCount, ProjectViewMode } from './project.models';
 import { filterProjects, PROJECT_TEMPLATES, projectStatus, sortProjects } from './project.rules';
-import { toggled, withModuleEnabled } from './project.rules';
+import { toggled } from './project.rules';
 
 const VIEW_STORAGE_KEY = 'ds.pj.view';
 
@@ -71,14 +71,6 @@ export class ProjectService {
 
   update(id: number, patch: ProjectPatch): Promise<ProjectSummary> {
     return this.context.update(id, patch);
-  }
-
-  setModuleEnabled(
-    project: ProjectSummary,
-    moduleId: ProjectModuleId,
-    enabled: boolean,
-  ): Promise<ProjectSummary> {
-    return this.update(project.id, { modules: withModuleEnabled(project, moduleId, enabled) });
   }
 
   setArchived(ids: number[], archived: boolean): Promise<void> {

@@ -2583,6 +2583,8 @@
   "workflow.chapter": "Ch. {seq}",
   "workflow.runs.empty": "Chưa có workflow nào. Chọn một mẫu để bắt đầu.",
   "workflow.runs.loading": "Đang tải…",
+  "workflow.runs.resize": "Đổi độ rộng danh sách workflow",
+  "workflow.clearAll": "Xóa lịch sử",
   "workflow.group.review": "Cần duyệt",
   "workflow.group.running": "Đang chạy",
   "workflow.group.recent": "Gần đây",

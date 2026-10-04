@@ -13,6 +13,10 @@ export class WorkflowStoreService {
     return this.ipc.invoke<WorkflowRun[]>('workflow_run_list');
   }
 
+  historyClear(): Promise<number> {
+    return this.ipc.invoke<number>('workflow_history_clear');
+  }
+
   subscribe(onEvent: (event: WorkflowEvent) => void): Promise<void> {
     return this.ipc.invoke<void>('workflow_run_subscribe', {
       onEvent: this.ipc.channel<WorkflowEvent>(onEvent),

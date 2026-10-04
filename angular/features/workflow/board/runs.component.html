@@ -3,6 +3,17 @@
   <span class="spacer"></span>
   <button
     type="button"
+    class="btn btn-sm btn-ghost btn-icon"
+    [disabled]="!canClear()"
+    [attr.aria-label]="'workflow.clearAll' | t"
+    [attr.data-tip]="'workflow.clearAll' | t"
+    data-testid="workflow-board-runs-clear"
+    (click)="clearHistory()"
+  >
+    <ds-icon name="trash" />
+  </button>
+  <button
+    type="button"
     class="btn btn-sm btn-primary"
     data-testid="workflow-board-runs-new"
     (click)="newRun()"
@@ -26,10 +37,6 @@
       [attr.data-group]="group.id"
       data-testid="workflow-board-runs-group"
     >
-      <div class="flex items-center gap-sm px-sm py-xs">
-        <span class="eyebrow">{{ group.labelKey | t }}</span>
-        <span class="text-caps text-muted">{{ group.runs.length }}</span>
-      </div>
       @for (run of group.runs; track run.id) {
         <button
           type="button"

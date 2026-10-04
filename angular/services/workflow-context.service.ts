@@ -93,6 +93,19 @@ export class WorkflowContextService {
     return this.apply(this.store.resolve(runId, reviewId, decision));
   }
 
+  async clearHistory(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.store.historyClear();
+      await this.load();
+    } catch (cause) {
+      this.error.set(toNovelError(cause));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   reset(): void {
     this.epoch += 1;
     this.records.set([]);

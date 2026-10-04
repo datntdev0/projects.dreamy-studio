@@ -203,7 +203,7 @@ export class WorkflowBoardCompose {
     this.workflows.updateDraft({ gates: toggleStep(this.draft().gates, step) });
   }
 
-  cancel(): void {
+  back(): void {
     this.workflows.openGallery();
   }
 

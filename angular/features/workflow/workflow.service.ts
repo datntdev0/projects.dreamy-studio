@@ -1,5 +1,4 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { TabsService } from '@layout/tabs.service';
 import { ChapterRow, displayName } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { WorkflowControl, WorkflowDecision, WorkflowRun } from '@services/models/workflow.models';
@@ -10,18 +9,19 @@ import { WorkflowContextService } from '@services/workflow-context.service';
 
 import { WorkflowDraft, WorkflowEstimate, WorkflowPlan, WorkflowRunGroup } from './workflow.models';
 import { WorkflowCellRef, WorkflowView } from './workflow.models';
+import { WorkflowNavigation } from './workflow.navigation';
 import { busyChapterIds, clampSeq, coveredChapterIds, draftGates } from './workflow.rules';
 import { draftSteps } from './workflow.rules';
 import { emptyDraft, estimateOf, groupRuns, isWorkflowProject } from './workflow.rules';
 import { planChapters } from './workflow.rules';
-import { stepDef } from './workflow.rules';
+import { WORKFLOW_SIDE_LIMITS } from './workflow.rules';
 
 @Injectable({ providedIn: 'root' })
 export class WorkflowService {
   private readonly context = inject(WorkflowContextService);
   private readonly projectContext = inject(ProjectContextService);
   private readonly novels = inject(NovelContextService);
-  private readonly tabs = inject(TabsService);
+  private readonly navigation = inject(WorkflowNavigation);
 
   readonly loaded = this.context.loaded.asReadonly();
   readonly loading = this.context.loading.asReadonly();
@@ -29,6 +29,7 @@ export class WorkflowService {
   readonly error = this.context.error.asReadonly();
   readonly runs = this.context.runs;
   readonly view = signal<WorkflowView>('gallery');
+  readonly sideWidth = signal(WORKFLOW_SIDE_LIMITS.initial);
   readonly selectedId = signal<number | null>(null);
   readonly selected = computed(this.buildSelected.bind(this));
   readonly selectedCell = signal<WorkflowCellRef | null>(null);
@@ -125,6 +126,13 @@ export class WorkflowService {
     }
   }
 
+  async clearHistory(): Promise<void> {
+    await this.context.clearHistory();
+    if (this.view() === 'run' && !this.selected()) {
+      this.openGallery();
+    }
+  }
+
   selectCell(ref: WorkflowCellRef | null): void {
     this.selectedCell.set(ref);
   }
@@ -140,8 +148,9 @@ export class WorkflowService {
     return this.projectContext.projectById(projectId)?.name ?? `#${projectId}`;
   }
 
-  openStep(run: WorkflowRun, step: WorkflowStepId): void {
-    this.tabs.openModule(run.projectId, this.projectName(run.projectId), stepDef(step).module);
+  openStep(run: WorkflowRun, step: WorkflowStepId, chapterId: string): void {
+    const name = this.projectName(run.projectId);
+    void this.navigation.openStep(run.projectId, name, step, chapterId);
   }
 
   private async loadDraftChapters(): Promise<void> {

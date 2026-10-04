@@ -1,6 +1,3 @@
-.wf-side {
-  width: 272px;
-}
 .wf-side-h {
   min-height: var(--size-36);
 }
@@ -151,15 +148,16 @@
 .wf-run-page {
   max-width: 1280px;
   width: 100%;
+  grid-template-columns: minmax(0, 1fr);
 }
 .wf-tiles {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .wf-now .ic {
   color: var(--secondary-text);
 }
 .wf-review {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   border: 1px solid var(--warning);
   background: var(--warning-soft);
 }
@@ -272,6 +270,13 @@
 .wf-mh {
   padding: var(--sp-xs) var(--sp-sm);
   min-width: 0;
+}
+.wf-col-fixed {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--canvas-card);
+  border-right: 1px solid var(--hairline);
 }
 .wf-mh-stage {
   padding-top: var(--sp-sm);
@@ -401,6 +406,10 @@
   color: var(--warning);
 }
 
+.wf-order-opt .opt-b {
+  align-self: stretch;
+  grid-template-rows: auto 1fr auto;
+}
 .wf-diag {
   grid-template-columns: 18px repeat(3, 22px);
   font-family: var(--font-mono);
@@ -421,12 +430,8 @@
 }
 .wf-check {
   padding: var(--sp-xs) var(--sp-sm);
-  border-left: 2px solid var(--danger);
   background: var(--canvas-soft);
   border-radius: var(--r-xs);
-}
-.wf-check.is-pass {
-  border-left-color: var(--success);
 }
 .wf-check .wf-check-i {
   color: var(--danger);

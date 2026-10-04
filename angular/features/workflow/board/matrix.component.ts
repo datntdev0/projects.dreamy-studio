@@ -25,7 +25,7 @@ const LEGEND: WorkflowCellState[] = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-workflow-board-matrix',
-  host: { 'data-testid': 'workflow-board-matrix', class: 'block' },
+  host: { 'data-testid': 'workflow-board-matrix', class: 'block min-w-0' },
   imports: [Icon, CoreModule],
   templateUrl: './matrix.component.html',
 })

@@ -60,12 +60,13 @@
       <div class="flex flex-wrap items-center gap-sm">
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn btn-sm btn-icon"
+          [attr.aria-label]="'workflow.review.open' | t: { module: (step.moduleKey | t) }"
+          [attr.data-tip]="'workflow.review.open' | t: { module: (step.moduleKey | t) }"
           data-testid="workflow-board-cell-open"
           (click)="open()"
         >
           <ds-icon name="external" />
-          {{ 'workflow.review.open' | t: { module: (step.moduleKey | t) } }}
         </button>
         <span class="spacer"></span>
         <button

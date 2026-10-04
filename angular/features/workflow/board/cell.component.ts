@@ -53,7 +53,7 @@ export class WorkflowBoardCell {
   open(): void {
     const cell = this.cell();
     if (cell) {
-      this.workflows.openStep(this.run(), cell.step);
+      this.workflows.openStep(this.run(), cell.step, cell.chapterId);
     }
   }
 

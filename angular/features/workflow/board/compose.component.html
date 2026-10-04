@@ -4,7 +4,7 @@
       type="button"
       class="btn btn-sm btn-ghost"
       data-testid="workflow-board-compose-back"
-      (click)="cancel()"
+      (click)="back()"
     >
       <ds-icon name="arrow-left" />
       {{ 'workflow.title' | t }}
@@ -236,7 +236,7 @@
           >
             @for (order of orders; track order) {
               <ds-mode-option
-                class="grid min-w-0"
+                class="wf-order-opt grid min-w-0"
                 [mode]="order"
                 [active]="draft().order === order"
                 [titleKey]="orderKey(order)"
@@ -438,14 +438,6 @@
         >
           <ds-icon name="play" />
           {{ 'workflow.compose.start' | t }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-ghost btn-block"
-          data-testid="workflow-board-compose-cancel"
-          (click)="cancel()"
-        >
-          {{ 'common.cancel' | t }}
         </button>
       </aside>
     </div>

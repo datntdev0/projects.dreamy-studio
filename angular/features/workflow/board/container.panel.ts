@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { Resizer } from '@components/resizer';
 import { CoreModule } from '@shared/core.module';
 
+import { WORKFLOW_SIDE_LIMITS } from '../workflow.rules';
 import { WorkflowService } from '../workflow.service';
 import { WorkflowBoardCompose } from './compose.component';
 import { WorkflowBoardGallery } from './gallery.component';
@@ -13,6 +15,7 @@ import { WorkflowBoardRuns } from './runs.component';
   host: { 'data-testid': 'workflow-board-panel', class: 'contents' },
   imports: [
     CoreModule,
+    Resizer,
     WorkflowBoardCompose,
     WorkflowBoardGallery,
     WorkflowBoardRun,
@@ -22,6 +25,7 @@ import { WorkflowBoardRuns } from './runs.component';
 })
 export class WorkflowBoardPanel implements OnInit {
   readonly workflows = inject(WorkflowService);
+  readonly sideLimits = WORKFLOW_SIDE_LIMITS;
 
   ngOnInit(): void {
     void this.workflows.init();

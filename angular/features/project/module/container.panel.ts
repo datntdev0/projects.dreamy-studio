@@ -5,6 +5,7 @@ import { ScriptingEditorPanel } from '@features/preproduction/scripting/editor/c
 import { AudiobookProductionPanel } from '@features/production/audiobook/production/container.panel';
 import { AudiobookVoicesPanel } from '@features/production/audiobook/voices/container.panel';
 import { Canvas } from '@features/production/canvas/components/canvas.component';
+import { StorybookBookPanel } from '@features/production/storybook/book/container.panel';
 import { StoryboardModule } from '@features/storyboard/components/storyboard.component';
 import { ProjectModuleId } from '@services/models/project.models';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';
@@ -24,6 +25,7 @@ import { ProjectModulePlaceholder } from './placeholder.component';
     AudiobookProductionPanel,
     AudiobookVoicesPanel,
     Canvas,
+    StorybookBookPanel,
     StoryboardModule,
     EncoderEditorPanel,
   ],

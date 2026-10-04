@@ -1,0 +1,170 @@
+.stb-wrap {
+  max-width: 1080px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stb-screen {
+  width: 100%;
+  max-width: calc(64vh * 16 / 9);
+  margin-inline: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--canvas-mid);
+  border: 1px solid var(--hairline);
+}
+.stb-shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  animation: stb-fade 0.45s ease;
+}
+.stb-missing {
+  height: 100%;
+}
+.stb-caption {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-lg);
+  transform: translateX(-50%);
+  max-width: 86%;
+  padding: var(--sp-xs) var(--sp-md);
+  border-radius: var(--r-sm);
+  background: rgb(0 0 0 / 62%);
+  color: #fff;
+  text-align: center;
+  line-height: 1.45;
+}
+.stb-veil {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+}
+.stb-spin {
+  animation: stb-spin 1s linear infinite;
+}
+
+.stb-track {
+  height: 10px;
+  gap: 1px;
+}
+.stb-tick {
+  flex-basis: 0;
+  min-width: 2px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--canvas-mid);
+  cursor: pointer;
+}
+.stb-tick:hover {
+  background: var(--hairline-strong);
+}
+.stb-tick.is-missing {
+  background: color-mix(in srgb, var(--warning) 35%, var(--canvas-mid));
+}
+.stb-tick.is-focus {
+  background: var(--primary);
+}
+.stb-head {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+  pointer-events: none;
+  transition: left 0.25s linear;
+}
+
+.stb-grid {
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+}
+.stb-card {
+  border: 1px solid transparent;
+}
+.stb-card:hover {
+  background: var(--canvas-soft);
+  border-color: var(--hairline);
+}
+.stb-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.stb-card.is-focus {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.stb-thumb {
+  aspect-ratio: 16 / 9;
+  background: var(--canvas-mid);
+}
+.stb-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.stb-blank {
+  width: 100%;
+  height: 100%;
+}
+.stb-no {
+  position: absolute;
+  top: var(--sp-xs);
+  left: var(--sp-xs);
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+}
+.stb-sum {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.stb-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.stb-ins-shot {
+  aspect-ratio: 16 / 9;
+  background: var(--canvas-mid);
+}
+.stb-ins-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stb-ins-prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+  background: var(--canvas-soft);
+}
+.stb-cast-img {
+  width: var(--size-24);
+  height: var(--size-24);
+  object-fit: cover;
+  background: var(--canvas-mid);
+}
+
+@keyframes stb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes stb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

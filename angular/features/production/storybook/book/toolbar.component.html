@@ -1,0 +1,51 @@
+<div class="nv-bar" data-testid="stb-bar">
+  <div class="nv-bar-l" data-testid="stb-bar-left">
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [attr.aria-label]="'project.module.back' | t: { name: project()?.name ?? '' }"
+      [attr.data-tip]="'project.module.back' | t: { name: project()?.name ?? '' }"
+      data-testid="stb-back-btn"
+      (click)="back()"
+    >
+      <ds-icon name="arrow-left" />
+    </button>
+    <span class="nv-ttl" data-testid="stb-title">
+      <ds-icon name="image" />
+      <span class="text-ink">{{ moduleLabel | t }}</span>
+      @if (project(); as p) {
+        <span class="badge badge-primary" data-testid="stb-template-badge">
+          {{ templateKey(p.template) | t }}
+        </span>
+      }
+    </span>
+    @if (ctx().chapter; as chapter) {
+      <span class="text-caps text-muted" data-testid="stb-bar-stats">
+        {{ 'storybook.bar.stats' | t: { beats: chapter.beats.length, drawn: ctx().drawn } }}
+      </span>
+    }
+  </div>
+  <span class="spacer"></span>
+  <div class="nv-bar-r" data-testid="stb-bar-right">
+    <button
+      type="button"
+      class="btn btn-sm"
+      data-testid="stb-workflows-btn"
+      (click)="openWorkflows()"
+    >
+      <ds-icon name="workflow" />
+      {{ 'storybook.openWorkflows' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [disabled]="ctx().loading"
+      [attr.aria-label]="'storybook.bar.reload' | t"
+      [attr.data-tip]="'storybook.bar.reload' | t"
+      data-testid="stb-reload-btn"
+      (click)="reload()"
+    >
+      <ds-icon name="refresh" />
+    </button>
+  </div>
+</div>

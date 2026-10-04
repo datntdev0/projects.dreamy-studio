@@ -12,7 +12,9 @@
 <app-audiobook-voices-panel [projectId]="projectId()" />
 } @else {
 <app-audiobook-production-panel [projectId]="projectId()" />
-} } @else if (moduleId() === 'canvas') {
+} } @else if (moduleId() === 'storybook') {
+<app-storybook-book-panel [projectId]="projectId()" />
+} @else if (moduleId() === 'canvas') {
 <app-canvas [projectId]="projectId()" />
 } @else if (moduleId() === 'video') {
 <app-encoder-editor-panel [projectId]="projectId()" />

@@ -83,7 +83,7 @@ export const PROJECT_MODULES: ProjectModule[] = [
   moduleDef('storyboard', 'pre', 'frames', true, false),
   moduleDef('lookbook', 'pre', 'layers', true),
   moduleDef('audiobook', 'prod', 'mic', true),
-  moduleDef('storybook', 'prod', 'image', false),
+  moduleDef('storybook', 'prod', 'image', true),
   moduleDef('canvas', 'prod', 'nodes', true),
   moduleDef('video', 'post', 'film', true, false),
 ];

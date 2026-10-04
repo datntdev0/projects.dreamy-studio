@@ -1,73 +1,41 @@
-<aside
-  class="sc-rail"
-  [attr.aria-label]="'scripting.editor.rail.label' | t: { unit: unitLower() }"
-  data-testid="ab-rail"
-  [style.width.px]="rail.width()"
+<ds-unit-rail
+  testId="ab"
+  headTestId="audiobook-rail"
+  listTestId="ab-units"
+  [heading]="unit()"
+  [done]="ctx().railSummary.done"
+  [total]="ctx().railSummary.total"
+  [percent]="ctx().railSummary.percent"
 >
-  <div class="flex items-center justify-between px-xs" data-testid="audiobook-rail-head">
-    <span class="eyebrow">{{ unit() }}</span>
-    <span class="text-caps text-muted" data-testid="ab-rail-count">
-      {{
-        'audiobook.editor.rail.count'
-          | t: { done: ctx().railSummary.done, total: ctx().railSummary.total }
-      }}
-    </span>
-  </div>
-  <div class="progress is-done mx-xs mb-xs" data-testid="audiobook-rail-progress">
-    <i [style.width.%]="ctx().railSummary.percent"></i>
-  </div>
-  <div
-    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
-    role="tree"
-    data-testid="ab-units"
-  >
-    @for (row of ctx().rail; track row.unit.id) {
-      <div
-        class="sc-unit flex items-center gap-sm min-w-0 p-sm rounded-sm cursor-pointer"
-        role="treeitem"
-        tabindex="0"
-        [class.is-active]="row.active"
-        [attr.aria-selected]="row.active"
-        [attr.data-testid]="'ab-unit-' + row.unit.id"
-        (click)="select(row)"
-        (keydown.enter)="selectOnKey($event, row)"
-        (keydown.space)="selectOnKey($event, row)"
-      >
-        <span class="sc-un flex-none w-20 text-caps text-muted">{{ labels.pad(row.unit.no) }}</span>
-        <div class="grid flex-1 min-w-0">
-          <div class="text-ink ellip">
-            {{ labels.unitTitle(ctx(), row.unit.no, row.unit.title) }}
-          </div>
-          <div class="text-body-sm text-muted ellip">{{ labels.railMeta(row) }}</div>
-        </div>
-        @switch (row.stat.state) {
-          @case ('done') {
-            <span
-              class="sc-mk is-ok inline-grid flex-none"
-              [attr.title]="'audiobook.unit.done' | t"
-              data-testid="audiobook-rail-mark"
-            >
-              <ds-icon name="check-circle" [size]="14" />
-            </span>
-          }
-          @case ('stale') {
-            <span
-              class="sc-mk is-warn inline-grid flex-none"
-              [attr.title]="'audiobook.unit.stale' | t"
-              data-testid="audiobook-rail-mark"
-            >
-              <ds-icon name="alert" [size]="14" />
-            </span>
-          }
+  @for (row of ctx().rail; track row.unit.id) {
+    <ds-unit-row
+      [active]="row.active"
+      [no]="row.unit.no"
+      [name]="labels.unitTitle(ctx(), row.unit.no, row.unit.title)"
+      [attr.data-testid]="'ab-unit-' + row.unit.id"
+      (picked)="select(row)"
+    >
+      <ng-container row-meta>{{ labels.railMeta(row) }}</ng-container>
+      @switch (row.stat.state) {
+        @case ('done') {
+          <span
+            class="unit-mark is-ok inline-grid flex-none"
+            [attr.title]="'audiobook.unit.done' | t"
+            data-testid="audiobook-rail-mark"
+          >
+            <ds-icon name="check-circle" [size]="14" />
+          </span>
         }
-      </div>
-    }
-  </div>
-  <ds-resizer
-    [(size)]="rail.width"
-    [min]="rail.limits.min"
-    [max]="rail.limits.max"
-    [initial]="rail.limits.initial"
-    [label]="'scripting.editor.rail.resize' | t: { unit: unitLower() }"
-  />
-</aside>
+        @case ('stale') {
+          <span
+            class="unit-mark is-warn inline-grid flex-none"
+            [attr.title]="'audiobook.unit.stale' | t"
+            data-testid="audiobook-rail-mark"
+          >
+            <ds-icon name="alert" [size]="14" />
+          </span>
+        }
+      }
+    </ds-unit-row>
+  }
+</ds-unit-rail>

@@ -1,76 +1,46 @@
-<aside
-  class="sc-rail"
-  [attr.aria-label]="'storyboard.rail.label' | t"
-  data-testid="sb-rail"
-  [style.width.px]="rail.width()"
+<ds-unit-rail
+  testId="sb"
+  headTestId="storyboard-rail"
+  listTestId="sb-chapters"
+  listRole="listbox"
+  [heading]="'common.chapters' | t"
+  [done]="doneCount()"
+  [total]="ctx().rows.length"
+  [percent]="percent()"
 >
-  <div class="flex items-center justify-between px-xs" data-testid="storyboard-rail-head">
-    <span class="eyebrow">{{ 'common.chapters' | t }}</span>
-    <span class="text-caps text-muted" data-testid="sb-rail-count">
-      {{ 'common.doneTotalDone' | t: { done: doneCount(), total: ctx().rows.length } }}
-    </span>
-  </div>
-  <div class="progress is-done mx-xs mb-xs" data-testid="storyboard-rail-progress">
-    <i [style.width.%]="percent()"></i>
-  </div>
-  <div
-    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
-    role="listbox"
-    data-testid="sb-chapters"
-  >
-    @for (row of ctx().rows; track row.chapter.id) {
-      <div
-        class="sc-unit flex items-center gap-sm min-w-0 p-sm rounded-sm cursor-pointer"
-        role="option"
-        tabindex="0"
-        [class.is-active]="row.active"
-        [attr.aria-selected]="row.active"
-        [attr.data-chapter-id]="row.chapter.id"
-        data-testid="sb-chapter"
-        (click)="select(row)"
-        (keydown.enter)="select(row)"
-      >
-        <span class="sc-un flex-none w-20 text-caps text-muted">{{ pad(row.chapter.no) }}</span>
-        <div class="grid flex-1 min-w-0">
-          <div class="text-ink ellip">{{ row.chapter.title }}</div>
-          <div class="text-body-sm text-muted ellip" data-testid="sb-chapter-meta">
-            {{
-              'storyboard.rail.meta'
-                | t
-                  : {
-                      scenes: row.progress.scenes,
-                      rendered: row.progress.rendered,
-                    }
-            }}
-          </div>
-        </div>
-        @if (row.progress.status === 'done') {
-          <span
-            class="sc-mk is-ok inline-grid flex-none"
-            [attr.title]="'storyboard.bar.allDone' | t"
-          >
-            <ds-icon name="check-circle" />
-          </span>
-        } @else {
-          <span
-            class="sb-dot flex-none rounded-full"
-            [class.is-doing]="row.progress.status === 'doing'"
-            [attr.title]="
-              (row.progress.status === 'doing'
-                ? 'storyboard.status.doing'
-                : 'storyboard.status.idle'
-              ) | t
-            "
-          ></span>
-        }
-      </div>
-    }
-  </div>
-  <ds-resizer
-    [(size)]="rail.width"
-    [min]="rail.limits.min"
-    [max]="rail.limits.max"
-    [initial]="rail.limits.initial"
-    [label]="'storyboard.rail.resize' | t"
-  />
-</aside>
+  @for (row of ctx().rows; track row.chapter.id) {
+    <ds-unit-row
+      itemRole="option"
+      [active]="row.active"
+      [no]="row.chapter.no"
+      [name]="row.chapter.title"
+      [attr.data-chapter-id]="row.chapter.id"
+      data-testid="sb-chapter"
+      (picked)="select(row)"
+    >
+      <span row-meta data-testid="sb-chapter-meta">
+        {{
+          'storyboard.rail.meta'
+            | t: { scenes: row.progress.scenes, rendered: row.progress.rendered }
+        }}
+      </span>
+      @if (row.progress.status === 'done') {
+        <span
+          class="unit-mark is-ok inline-grid flex-none"
+          [attr.title]="'storyboard.bar.allDone' | t"
+        >
+          <ds-icon name="check-circle" />
+        </span>
+      } @else {
+        <span
+          class="sb-dot flex-none rounded-full"
+          [class.is-doing]="row.progress.status === 'doing'"
+          [attr.title]="
+            (row.progress.status === 'doing' ? 'storyboard.status.doing' : 'storyboard.status.idle')
+              | t
+          "
+        ></span>
+      }
+    </ds-unit-row>
+  }
+</ds-unit-rail>

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { Resizer } from '@components/resizer';
-import { UnitRailService } from '@layout/unit-rail.service';
+import { UnitRail } from '@components/unit-rail';
+import { UnitRow } from '@components/unit-row';
 import { CoreModule } from '@shared/core.module';
 
 import { ChapterRow, StoryboardContext } from '../storyboard.models';
@@ -11,12 +11,11 @@ import { StoryboardService } from '../storyboard.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard-rail',
   host: { 'data-testid': 'storyboard-rail', class: 'contents' },
-  imports: [Icon, Resizer, CoreModule],
+  imports: [Icon, UnitRail, UnitRow, CoreModule],
   templateUrl: './rail.component.html',
 })
 export class StoryboardRail {
   private readonly storyboards = inject(StoryboardService);
-  protected readonly rail = inject(UnitRailService);
 
   readonly ctx = input.required<StoryboardContext>();
 
@@ -31,9 +30,5 @@ export class StoryboardRail {
   percent(): number {
     const total = this.ctx().rows.length;
     return total === 0 ? 0 : Math.round((this.doneCount() / total) * 100);
-  }
-
-  pad(no: number): string {
-    return String(no).padStart(2, '0');
   }
 }

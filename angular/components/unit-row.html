@@ -1,0 +1,11 @@
+<div class="grid flex-none justify-items-center gap-xxs">
+  @if (paddedNo(); as number) {
+  <span class="unit-no w-20 text-caps text-muted">{{ number }}</span>
+  }
+  <ng-content select="[row-lead]" />
+  <ng-content />
+</div>
+<div class="grid flex-1 min-w-0">
+  <div class="text-ink ellip">{{ name() }}</div>
+  <div class="text-body-sm text-muted ellip"><ng-content select="[row-meta]" /></div>
+</div>

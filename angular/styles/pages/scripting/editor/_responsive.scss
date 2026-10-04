@@ -22,7 +22,7 @@
       var(--sp-xs);
   }
   .sc-page .sc-blk {
-    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-columns: 22px 24px minmax(0, 1fr);
     gap: var(--sp-xs);
     padding-right: var(--sp-xs);
   }
@@ -30,10 +30,10 @@
     padding: 0 var(--sp-xxs);
   }
   .sc-ptitle {
-    padding-left: 22px;
+    padding-left: calc(46px + var(--sp-xs));
   }
   .sc-pempty {
-    padding-left: 26px;
+    padding-left: calc(46px + var(--sp-xs) * 2);
   }
   .sc-page .sc-slug,
   .sc-page .sc-shot,

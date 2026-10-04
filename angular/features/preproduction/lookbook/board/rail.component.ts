@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, effect } from '@angular/core';
 import { ElementRef, inject, input } from '@angular/core';
 import { signal, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
-import { Resizer } from '@components/resizer';
-import { UnitRailService } from '@layout/unit-rail.service';
+import { UnitRail } from '@components/unit-rail';
+import { UnitRow } from '@components/unit-row';
 import { CoreModule } from '@shared/core.module';
 
 import { LookbookImagePipe } from '../_components/image.pipe';
@@ -17,14 +17,13 @@ import { LookbookService } from '../lookbook.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-lookbook-board-rail',
   host: { 'data-testid': 'lookbook-board-rail', class: 'contents' },
-  imports: [Icon, Resizer, CoreModule, LookbookImagePipe],
+  imports: [Icon, UnitRail, UnitRow, CoreModule, LookbookImagePipe],
   templateUrl: './rail.component.html',
 })
 export class LookbookBoardRail {
   private readonly lookbook = inject(LookbookService);
   private readonly dialogs = inject(LookbookDialogsService);
   private readonly groupInput = viewChild<ElementRef<HTMLInputElement>>('groupInput');
-  protected readonly rail = inject(UnitRailService);
 
   readonly ctx = input.required<LookbookContext>();
   readonly renamingId = signal<string | null>(null);

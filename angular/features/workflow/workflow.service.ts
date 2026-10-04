@@ -109,6 +109,7 @@ export class WorkflowService {
       maxAttempts: draft.maxAttempts,
       chapterIds: chapters.map(chapterIdOf),
       beatSeconds: draft.beatSeconds,
+      narration: draft.narration,
       steps: draftSteps(draft),
       gates: draftGates(draft),
     });

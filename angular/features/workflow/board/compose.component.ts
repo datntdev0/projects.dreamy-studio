@@ -6,6 +6,7 @@ import { RangeFields } from '@components/range-fields';
 import { SegmentOption, Segments } from '@components/segments';
 import { ProjectSummary } from '@services/models/project.models';
 import { WorkflowMode, WorkflowOrder, WorkflowStepId } from '@services/models/workflow.models';
+import { WorkflowNarration } from '@services/models/workflow.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -14,15 +15,17 @@ import { durationText, formatCount, rangeText } from '@shared/utils/format';
 
 import { WorkflowOrderDiagram } from '../_components/order-diagram.component';
 import { WorkflowEngine, WorkflowScope, WorkflowStageDef } from '../workflow.models';
+import { WorkflowStageState } from '../workflow.models';
 import { WorkflowStepDef } from '../workflow.models';
 import { BEAT_SECONDS, draftSteps, LLM_TOKENS_PER_WORD, stageSteps } from '../workflow.rules';
-import { stepDef, stepsUsing, toggleGate, TTS_CHARS_PER_WORD } from '../workflow.rules';
+import { stageState, stepDef, stepsUsing, toggleStage, toggleStep } from '../workflow.rules';
+import { TTS_CHARS_PER_WORD } from '../workflow.rules';
 import { WORDS_PER_MINUTE, WORKFLOW_ENGINE_HINT_KEYS } from '../workflow.rules';
 import { WORKFLOW_ENGINE_KEYS } from '../workflow.rules';
 import { WORKFLOW_ENGINES, WORKFLOW_MODE_HINT_KEYS, WORKFLOW_MODE_KEYS } from '../workflow.rules';
 import { WORKFLOW_MODES, WORKFLOW_SCOPES, WORKFLOW_STAGES } from '../workflow.rules';
 import { MAX_ATTEMPTS, WORKFLOW_ORDER_HINT_KEYS, WORKFLOW_ORDER_KEYS } from '../workflow.rules';
-import { WORKFLOW_ORDERS } from '../workflow.rules';
+import { WORKFLOW_NARRATION_KEYS, WORKFLOW_NARRATIONS, WORKFLOW_ORDERS } from '../workflow.rules';
 import { WorkflowService } from '../workflow.service';
 
 interface WorkflowEngineRow {
@@ -61,6 +64,7 @@ export class WorkflowBoardCompose {
   readonly beatOptions = BEAT_SECONDS.map(toBeatOption);
   readonly attemptOptions = MAX_ATTEMPTS.map(toAttemptOption);
   readonly orders = WORKFLOW_ORDERS;
+  readonly narrationOptions = computed(this.buildNarrationOptions.bind(this));
   readonly draft = this.workflows.draft;
   readonly plan = this.workflows.plan;
   readonly projectOptions = computed(this.buildProjectOptions.bind(this));
@@ -94,6 +98,10 @@ export class WorkflowBoardCompose {
 
   onAttempts(value: string): void {
     this.workflows.updateDraft({ maxAttempts: Number(value) });
+  }
+
+  onNarration(value: string): void {
+    this.workflows.updateDraft({ narration: value as WorkflowNarration });
   }
 
   beatValue(): string {
@@ -140,12 +148,17 @@ export class WorkflowBoardCompose {
     return stageSteps(stage.id).map(stepDef);
   }
 
-  isStageOn(stage: WorkflowStageDef): boolean {
-    return !stage.optional || this.draft().storybook;
+  stageState(stage: WorkflowStageDef): WorkflowStageState {
+    return stageState(this.draft().steps, stage.id);
+  }
+
+  isStepOn(step: WorkflowStepId): boolean {
+    return this.draft().steps.includes(step);
   }
 
   isGated(step: WorkflowStepDef): boolean {
-    return this.draft().mode === 'checkpoint' && this.draft().gates.includes(step.id);
+    const draft = this.draft();
+    return draft.mode === 'checkpoint' && draft.gates.includes(step.id) && this.isStepOn(step.id);
   }
 
   onProject(value: string): void {
@@ -174,8 +187,12 @@ export class WorkflowBoardCompose {
     this.workflows.updateDraft({ mode });
   }
 
-  onStorybook(event: Event): void {
-    this.workflows.updateDraft({ storybook: fieldChecked(event) });
+  onStage(stage: WorkflowStageDef): void {
+    this.workflows.updateDraft({ steps: toggleStage(this.draft().steps, stage.id) });
+  }
+
+  onStep(step: WorkflowStepId): void {
+    this.workflows.updateDraft({ steps: toggleStep(this.draft().steps, step) });
   }
 
   onBeat(value: string): void {
@@ -183,7 +200,7 @@ export class WorkflowBoardCompose {
   }
 
   onGate(step: WorkflowStepId): void {
-    this.workflows.updateDraft({ gates: toggleGate(this.draft().gates, step) });
+    this.workflows.updateDraft({ gates: toggleStep(this.draft().gates, step) });
   }
 
   cancel(): void {
@@ -192,6 +209,17 @@ export class WorkflowBoardCompose {
 
   start(): void {
     void this.workflows.start();
+  }
+
+  private buildNarrationOptions(): SegmentOption[] {
+    return WORKFLOW_NARRATIONS.map(this.toNarrationOption.bind(this));
+  }
+
+  private toNarrationOption(narration: WorkflowNarration): SegmentOption {
+    return {
+      value: narration,
+      label: this.language.translate(WORKFLOW_NARRATION_KEYS[narration]),
+    };
   }
 
   private buildProjectOptions(): PickerOption[] {
@@ -259,7 +287,8 @@ export class WorkflowBoardCompose {
   }
 
   private buildCanStart(): boolean {
-    return this.draft().projectId !== null && this.plan().run.length > 0 && !this.workflows.busy();
+    const ready = this.draft().projectId !== null && this.plan().run.length > 0;
+    return ready && this.stepCount() > 0 && !this.workflows.busy();
   }
 }
 

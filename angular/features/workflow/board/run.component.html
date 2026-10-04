@@ -204,8 +204,11 @@
         <app-workflow-board-cell [run]="run()" />
       </section>
 
-      <section class="wf-split grid items-start gap-lg">
-        <div class="grid gap-sm min-w-0" data-testid="workflow-board-run-deliverables">
+      <section class="wf-split grid gap-lg">
+        <div
+          class="grid content-start gap-sm min-w-0"
+          data-testid="workflow-board-run-deliverables"
+        >
           <header class="flex items-center gap-sm">
             <ds-icon name="save" />
             <b class="text-ink">{{ 'workflow.run.deliverables' | t }}</b>
@@ -249,7 +252,7 @@
             }
           </div>
         </div>
-        <div class="grid gap-sm min-w-0" data-testid="workflow-board-run-activity">
+        <div class="wf-activity grid gap-sm min-w-0" data-testid="workflow-board-run-activity">
           <header class="flex items-center gap-sm">
             <ds-icon name="spark" />
             <b class="text-ink">{{ 'workflow.run.activity' | t }}</b>

@@ -1,0 +1,2 @@
+- The script is read by a narrator and character voices. Each dialogue block is attributed to the right speaker.
+- Narration does not repeat what the neighbouring dialogue already says. Dropping quotation marks and "he said" tags that the dialogue block already conveys is never an issue.

@@ -144,6 +144,7 @@ impl WorkflowWorkspace {
                 order: request.order,
                 max_attempts: request.max_attempts,
                 beat_seconds: request.beat_seconds,
+                narration: request.narration,
                 steps: &request.steps,
                 gates: &request.gates,
                 chapters: &chapters,
@@ -373,6 +374,7 @@ impl WorkflowWorkspace {
             step: key.step,
             attempt: cell.attempts,
             beat_seconds: run.beat_seconds,
+            narration: run.narration,
             feedback: cell.feedback.clone(),
             output: cell.output.clone(),
         };

@@ -258,6 +258,7 @@ function runOf(seed: RunSeed): WorkflowRun {
     maxAttempts: 2,
     status: seed.status,
     beatSeconds: 8,
+    narration: 'cast',
     chapters: workflowChapters(seed.fromSeq, seed.fromSeq + seed.grid.length - 1),
     steps: seed.steps,
     gates: seed.gates,

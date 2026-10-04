@@ -8,6 +8,7 @@ use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::review::validate_blocks;
 use crate::features::production::audiobook::rules::is_voiced;
 use crate::features::project::models::ProjectSummary;
+use crate::features::workflow::models::Narration;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
@@ -25,6 +26,8 @@ use crate::mcp::sources::Sources;
 use crate::mcp::sources::project_cast;
 
 const REVIEW_PROMPT: &str = include_str!("../../prompts/review-script.md");
+const NARRATOR_CRITERIA: &str = include_str!("../../prompts/review-script-narrator.md");
+const CAST_CRITERIA: &str = include_str!("../../prompts/review-script-cast.md");
 const REVIEW_PURPOSE: &str = "workflow script review";
 const COVERAGE_RANGE: (f64, f64) = (0.85, 1.20);
 const LONG_BLOCK_WORDS: usize = 120;
@@ -167,7 +170,13 @@ fn long_block_issues(blocks: &[ScriptBlock]) -> Vec<WorkflowIssue> {
 fn review_prompt(ctx: &StepContext) -> Result<String, String> {
     let loaded = load(ctx)?;
     let chapter = source::chapter_source(&loaded.sources, &loaded.project, &ctx.job.chapter.id)?;
+    let criteria = match ctx.job.narration {
+        Narration::Narrator => NARRATOR_CRITERIA,
+        Narration::Cast => CAST_CRITERIA,
+    };
     Ok(REVIEW_PROMPT
+        .replace("{{VOICING}}", criteria.trim_end())
+        .replace("{{LANGUAGE}}", &chapter.language())
         .replace(
             "{{SCRIPT}}",
             &script_lines(blocks_of(&loaded.unit), &loaded.cast),

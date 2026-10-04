@@ -1,7 +1,7 @@
 import { ChapterRow } from '@services/models/novel.models';
 import { ProjectModuleId } from '@services/models/project.models';
 import { WorkflowCell, WorkflowChapter, WorkflowMode } from '@services/models/workflow.models';
-import { WorkflowOrder } from '@services/models/workflow.models';
+import { WorkflowNarration, WorkflowOrder } from '@services/models/workflow.models';
 import { WorkflowRun, WorkflowStepId, WorkflowTemplateId } from '@services/models/workflow.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -34,8 +34,9 @@ export interface WorkflowStageDef {
   id: WorkflowStage;
   labelKey: LanguageKey;
   hintKey: LanguageKey;
-  optional: boolean;
 }
+
+export type WorkflowStageState = 'on' | 'off' | 'mixed';
 
 export interface WorkflowCardDef {
   id: WorkflowCardId;
@@ -55,8 +56,9 @@ export interface WorkflowDraft {
   mode: WorkflowMode;
   order: WorkflowOrder;
   maxAttempts: number;
-  storybook: boolean;
+  steps: WorkflowStepId[];
   beatSeconds: number;
+  narration: WorkflowNarration;
   gates: WorkflowStepId[];
 }
 

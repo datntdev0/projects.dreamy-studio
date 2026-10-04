@@ -1,5 +1,6 @@
 use crate::features::workflow::host::WorkflowHost;
 use crate::features::workflow::models::LogLevel;
+use crate::features::workflow::models::Narration;
 use crate::features::workflow::models::WorkflowChapter;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
@@ -29,6 +30,7 @@ pub struct StepJob {
     pub step: WorkflowStep,
     pub attempt: u32,
     pub beat_seconds: u32,
+    pub narration: Narration,
     pub feedback: Vec<WorkflowIssue>,
     pub output: Option<Value>,
 }

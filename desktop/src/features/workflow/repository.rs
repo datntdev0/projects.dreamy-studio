@@ -1,6 +1,7 @@
 use crate::features::workflow::models::CellState;
 use crate::features::workflow::models::CheckLayer;
 use crate::features::workflow::models::LogLevel;
+use crate::features::workflow::models::Narration;
 use crate::features::workflow::models::ReviewDecision;
 use crate::features::workflow::models::RunOrder;
 use crate::features::workflow::models::RunStatus;
@@ -28,7 +29,7 @@ use serde::de::DeserializeOwned;
 pub const ACTIVITY_LIMIT: usize = 300;
 
 const RUN_COLUMNS: &str = "id, project_id, template, mode, run_order, status, beat_seconds, \
-     max_attempts, steps, gates, created_at, updated_at";
+     max_attempts, steps, gates, created_at, updated_at, narration";
 
 const CELL_COLUMNS: &str =
     "chapter_id, step, state, progress, note, attempts, wait_reason, pipeline_id, feedback, output";
@@ -42,6 +43,7 @@ pub struct NewRun<'a> {
     pub order: RunOrder,
     pub max_attempts: u32,
     pub beat_seconds: u32,
+    pub narration: Narration,
     pub steps: &'a [WorkflowStep],
     pub gates: &'a [WorkflowStep],
     pub chapters: &'a [WorkflowChapter],
@@ -76,8 +78,8 @@ impl<'a> WorkflowRepository<'a> {
         transaction.execute(
             "INSERT INTO ws_workflow_runs \
              (project_id, template, mode, run_order, status, beat_seconds, max_attempts, steps, \
-              gates, created_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)",
+              gates, created_at, updated_at, narration) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11)",
             params![
                 run.project_id,
                 run.template.as_str(),
@@ -88,7 +90,8 @@ impl<'a> WorkflowRepository<'a> {
                 run.max_attempts,
                 to_json(run.steps)?,
                 to_json(run.gates)?,
-                run.now
+                run.now,
+                run.narration.as_str()
             ],
         )?;
         let run_id = transaction.last_insert_rowid();
@@ -544,6 +547,7 @@ fn row_to_run(row: &Row) -> rusqlite::Result<WorkflowRun> {
         gates: row_json(row, 9)?,
         created_at: row.get(10)?,
         updated_at: row.get(11)?,
+        narration: row_enum(row, 12, Narration::parse)?,
         chapters: Vec::new(),
         cells: Vec::new(),
         deliverables: Vec::new(),

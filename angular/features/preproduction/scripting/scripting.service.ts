@@ -26,10 +26,6 @@ interface Editable {
   cast: CastMember[];
 }
 
-function stampNow(): string {
-  return new Date().toISOString();
-}
-
 @Injectable({ providedIn: 'root' })
 export class ScriptingService {
   private readonly context = inject(ScriptingContextService);
@@ -139,7 +135,7 @@ export class ScriptingService {
     const target = this.activeOf(projectId);
     const script = this.scriptOf(projectId);
     if (script && target && script.cfg.freeUnits) {
-      const next = edit.setUnitTitle(script, target.id, title, stampNow());
+      const next = edit.setUnitTitle(script, target.id, title);
       this.context.commit(projectId, { script: next, view: {} }, this.unitPersist(target.id));
     }
   }
@@ -150,7 +146,7 @@ export class ScriptingService {
     if (!script || !target) {
       return null;
     }
-    const change = edit.startUnit(script, target.id, this.context.castOf(projectId), stampNow());
+    const change = edit.startUnit(script, target.id, this.context.castOf(projectId));
     this.context.commit(projectId, change, this.unitPersist(target.id));
     return change.view.sel ?? null;
   }
@@ -182,14 +178,7 @@ export class ScriptingService {
     if (!ctx || !block) {
       return null;
     }
-    const change = edit.insertBlockBefore(
-      ctx.script,
-      ctx.unit.id,
-      blockId,
-      block.type,
-      ctx.cast,
-      stampNow(),
-    );
+    const change = edit.insertBlockBefore(ctx.script, ctx.unit.id, blockId, block.type, ctx.cast);
     this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
     return change.view.sel ?? null;
   }
@@ -197,7 +186,7 @@ export class ScriptingService {
   removeBlock(projectId: number, blockId: string): void {
     const ctx = this.editable(projectId);
     if (ctx) {
-      const change = edit.removeBlock(ctx.script, ctx.unit.id, blockId, stampNow());
+      const change = edit.removeBlock(ctx.script, ctx.unit.id, blockId);
       this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
     }
   }
@@ -205,14 +194,7 @@ export class ScriptingService {
   setBlockType(projectId: number, blockId: string, type: BlockType): void {
     const ctx = this.editable(projectId);
     if (ctx && ctx.script.cfg.types.includes(type)) {
-      const change = edit.setBlockType(
-        ctx.script,
-        ctx.unit.id,
-        blockId,
-        type,
-        ctx.cast,
-        stampNow(),
-      );
+      const change = edit.setBlockType(ctx.script, ctx.unit.id, blockId, type, ctx.cast);
       this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
     }
   }
@@ -228,7 +210,7 @@ export class ScriptingService {
   patchBlock(projectId: number, blockId: string, patch: BlockPatch): void {
     const ctx = this.editable(projectId);
     if (ctx) {
-      const change = edit.patchBlock(ctx.script, ctx.unit.id, blockId, patch, stampNow());
+      const change = edit.patchBlock(ctx.script, ctx.unit.id, blockId, patch);
       this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
     }
   }
@@ -236,7 +218,7 @@ export class ScriptingService {
   moveBlock(projectId: number, blockId: string, direction: MoveDirection): void {
     const ctx = this.editable(projectId);
     if (ctx) {
-      const change = edit.moveBlock(ctx.script, ctx.unit.id, blockId, direction, stampNow());
+      const change = edit.moveBlock(ctx.script, ctx.unit.id, blockId, direction);
       this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
     }
   }
@@ -246,12 +228,7 @@ export class ScriptingService {
     if (!ctx) {
       return false;
     }
-    const next = edit.applyDefault(
-      ctx.script,
-      ctx.unit.id,
-      this.activeSource(projectId),
-      stampNow(),
-    );
+    const next = edit.applyDefault(ctx.script, ctx.unit.id, this.activeSource(projectId));
     if (!next) {
       return false;
     }
@@ -289,7 +266,7 @@ export class ScriptingService {
     afterId: string | null,
     type: BlockType,
   ): string | null {
-    const change = edit.insertBlock(ctx.script, ctx.unit.id, afterId, type, ctx.cast, stampNow());
+    const change = edit.insertBlock(ctx.script, ctx.unit.id, afterId, type, ctx.cast);
     this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
     return change.view.sel ?? null;
   }

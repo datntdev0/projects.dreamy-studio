@@ -4,6 +4,7 @@ use crate::features::novel::translation::files::TranslationFiles;
 use crate::features::novel::translation::models::ChapterFile;
 use crate::features::novel::translation::models::TranslationTarget;
 use crate::features::preproduction::scripting::models::Script;
+use crate::features::preproduction::scripting::models::ScriptConfig;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::project::models::ProjectSummary;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
@@ -56,12 +57,12 @@ pub fn resolve_unit(unit: &mut ScriptUnit, chapters: &[ProjectChapter]) {
     unit.title.clone_from(&chapter.title);
 }
 
-pub fn derives_chapters(script: &Script) -> bool {
-    script.cfg.preset == CHAPTER_PRESET && !script.choose
+pub fn derives_chapters(cfg: &ScriptConfig, choose: bool) -> bool {
+    cfg.preset == CHAPTER_PRESET && !choose
 }
 
 pub fn with_chapter_units(mut script: Script, chapters: &[ProjectChapter]) -> Script {
-    if !derives_chapters(&script) {
+    if !derives_chapters(&script.cfg, script.choose) {
         script.units.retain(|unit| unit.chapter_id.is_none());
         return script;
     }

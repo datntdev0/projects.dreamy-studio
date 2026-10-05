@@ -28,6 +28,18 @@ pub async fn preproduction_scripting_get<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn preproduction_scripting_create<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+    script: Script,
+) -> AppResult<Script> {
+    run_blocking(app, move |service, session| {
+        scripting(service, session)?.create_if_missing(project_id, script)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn preproduction_scripting_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -44,10 +56,9 @@ pub async fn preproduction_scripting_unit_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     unit: ScriptUnit,
-    seq: i64,
-) -> AppResult<()> {
+) -> AppResult<ScriptUnit> {
     run_blocking(app, move |service, session| {
-        scripting(service, session)?.unit_save(project_id, unit, seq)
+        scripting(service, session)?.unit_save(project_id, unit)
     })
     .await
 }
@@ -66,6 +77,7 @@ pub async fn preproduction_scripting_cast_save<R: Runtime>(
 
 command_set!(
     preproduction_scripting_get,
+    preproduction_scripting_create,
     preproduction_scripting_save,
     preproduction_scripting_unit_save,
     preproduction_scripting_cast_save,

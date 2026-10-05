@@ -11,6 +11,7 @@ use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::chapters::with_chapter_units;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::Script;
+use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::preproduction::scripting::review::cast_of;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
@@ -56,7 +57,12 @@ pub trait ProjectDetailSource {
     fn chapters(&self, project_id: i64) -> Result<Vec<ProjectChapter>, String>;
     fn modules(&self, project_id: i64) -> Result<Vec<ProjectModuleState>, String>;
     fn script(&self, project_id: i64) -> Result<Option<Script>, String>;
-    fn unit_save(&self, project_id: i64, unit: ScriptUnit, seq: i64) -> Result<(), String>;
+    fn unit_apply(
+        &self,
+        project_id: i64,
+        unit_id: &str,
+        blocks: Vec<ScriptBlock>,
+    ) -> Result<ScriptUnit, String>;
 }
 
 pub struct Sources {
@@ -160,9 +166,14 @@ impl ProjectDetailSource for ProjectDetails {
         Ok(Some(with_chapter_units(script, &chapters)))
     }
 
-    fn unit_save(&self, project_id: i64, unit: ScriptUnit, seq: i64) -> Result<(), String> {
+    fn unit_apply(
+        &self,
+        project_id: i64,
+        unit_id: &str,
+        blocks: Vec<ScriptBlock>,
+    ) -> Result<ScriptUnit, String> {
         self.scripting
-            .unit_save(project_id, unit, seq)
+            .unit_apply(project_id, unit_id, blocks)
             .map_err(|error| error.to_string())
     }
 }

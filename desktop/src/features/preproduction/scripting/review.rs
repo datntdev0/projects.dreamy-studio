@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 pub const NARRATOR_ID: &str = "narr";
 pub const PROVISIONAL_PREFIX: &str = "N";
-pub const BLOCK_PREFIX: &str = "B";
+const BLOCK_PREFIX: &str = "B";
 const NARRATOR_NAME: &str = "Narrator";
 const NARRATOR_KIND: &str = "narrator";
 const NARRATED_PRESETS: [&str; 2] = ["audiobook", "storybook"];
@@ -76,6 +76,14 @@ pub fn fill_ids(blocks: &mut [ScriptBlock], prefix: &str, seq: i64) -> i64 {
         block.id = format!("{prefix}{seq}");
     }
     seq
+}
+
+pub fn assign_block_ids(blocks: &mut [ScriptBlock], known: &HashSet<String>, seq: i64) -> i64 {
+    blocks
+        .iter_mut()
+        .filter(|block| !known.contains(&block.id))
+        .for_each(|block| block.id.clear());
+    fill_ids(blocks, BLOCK_PREFIX, seq)
 }
 
 pub fn spoken_words(blocks: &[ScriptBlock]) -> i64 {

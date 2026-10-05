@@ -23,7 +23,6 @@ use crate::features::pipeline::agent::Turn;
 use crate::features::pipeline::log::RunLog;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::usage::QuotaSnapshot;
-use crate::features::preproduction::scripting::apply::apply_to_unit;
 use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::features::settings::agent::spec;
 use crate::features::settings::home;
@@ -589,13 +588,14 @@ fn apply_action(action: &AssistantAction, sources: &Sources) -> AssistantResult<
             action.id
         )));
     }
-    apply_to_unit(
-        sources.details.as_ref(),
-        proposal.project_id,
-        &proposal.unit_id,
-        proposal.incoming.clone(),
-    )
-    .map_err(AssistantError::storage)?;
+    sources
+        .details
+        .unit_apply(
+            proposal.project_id,
+            &proposal.unit_id,
+            proposal.incoming.clone(),
+        )
+        .map_err(AssistantError::storage)?;
     Ok(())
 }
 

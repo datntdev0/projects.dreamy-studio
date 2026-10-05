@@ -1,4 +1,3 @@
-use crate::features::preproduction::scripting::apply::apply_to_unit;
 use crate::features::preproduction::scripting::apply::script_unit;
 use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::files::ScriptFiles;
@@ -124,7 +123,9 @@ impl StepRunner for ScriptStep {
             Narration::Cast => register_speakers(ctx, &sources, &draft, &cast)?,
         };
         let blocks = script_blocks(draft.blocks, &cast, ctx.job);
-        let saved = apply_to_unit(sources.details.as_ref(), project_id, unit_id, blocks)
+        let saved = sources
+            .details
+            .unit_apply(project_id, unit_id, blocks)
             .map_err(steps::failure)?;
         Ok(script_output(&saved, chapter.words(), &reply.session))
     }
@@ -173,15 +174,14 @@ fn audiobook_config() -> ScriptConfig {
 
 fn ensure_script(ctx: &StepContext, sources: &Sources) -> Result<Script, StepFailure> {
     let project_id = ctx.job.project_id;
-    if let Some(script) = sources.details.script(project_id).map_err(steps::failure)? {
-        return Ok(script);
-    }
     let workspace = ScriptingWorkspace::new(ctx.host.projects().map_err(steps::failure)?);
     let script = Script {
         cfg: audiobook_config(),
         ..Script::default()
     };
-    workspace.save(project_id, script).map_err(steps::failure)?;
+    workspace
+        .create_if_missing(project_id, script)
+        .map_err(steps::failure)?;
     stored_script(sources.details.as_ref(), project_id).map_err(steps::failure)
 }
 

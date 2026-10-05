@@ -9,7 +9,9 @@ pub mod lookbook {
 
 pub mod scripting {
     pub mod apply;
+    pub mod candidates;
     pub mod chapters;
+    pub mod commit;
     pub mod diff;
     pub mod files;
     pub mod models;

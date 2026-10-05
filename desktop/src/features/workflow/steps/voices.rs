@@ -92,7 +92,7 @@ impl StepRunner for VoicesStep {
         };
         if !pending.is_empty() {
             ctx.reporter.progress(10, "Gán giọng");
-            let cast = project_cast(&project, &saved.script, &sources).map_err(steps::failure)?;
+            let cast = project_cast(&saved.script);
             assign_voices(
                 ctx,
                 &project,

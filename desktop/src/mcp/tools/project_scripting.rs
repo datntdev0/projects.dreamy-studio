@@ -216,7 +216,7 @@ fn unit_scope(args: &Value, ctx: &ToolContext, sources: &Sources) -> Result<Unit
     let unit_id = required_str(args, "unitId")?;
     let (project, script) = project_script(args, ctx, sources)?;
     let unit = script_unit(&script, project.id, &unit_id)?;
-    let cast = project_cast(&project, &script, sources)?;
+    let cast = project_cast(&script);
     Ok(UnitScope {
         project,
         script,

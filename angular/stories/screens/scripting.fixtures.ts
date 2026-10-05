@@ -190,8 +190,8 @@ function audioBlocks(
 }
 
 function seedAudio(project: ProjectSummary, split: boolean, chapters: number): Script {
-  const base = newScript('audiobook', { cast: null });
-  const cast = castFor(base, MOCK_KB);
+  const base = importKbCast(newScript('audiobook'), MOCK_KB).script;
+  const cast = castFor(base);
   const ids: BlockIds = { seq: 0 };
   let script = base;
   for (let chapter = 1; chapter <= chapters; chapter += 1) {
@@ -294,7 +294,7 @@ function filmScene(
 
 function filmBase(): Script {
   const imported = importKbCast(newScript('film'), MOCK_KB).script;
-  const cast = (imported.cast ?? []).filter((member) => member.id !== TEA_WOMAN.id);
+  const cast = imported.cast.filter((member) => member.id !== TEA_WOMAN.id);
   return { ...imported, cast };
 }
 

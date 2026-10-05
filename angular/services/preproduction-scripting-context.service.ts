@@ -108,9 +108,8 @@ export class ScriptingContextService {
   }
 
   castOf(projectId: number): CastMember[] {
-    const project = this.projects.projectById(projectId);
     const script = this.scriptOf(projectId);
-    return project && script ? castFor(script, this.kbOfProject(project)) : [];
+    return script ? castFor(script) : [];
   }
 
   patchView(projectId: number, patch: Partial<ScriptView>): void {
@@ -251,7 +250,7 @@ export class ScriptingContextService {
       return 'empty';
     }
     const cast = this.castOf(projectId);
-    const added = addCastMember(script, this.kbOf(projectId), name, newCastId(cast));
+    const added = addCastMember(script, name, newCastId(cast));
     this.commit(projectId, { script: added.script, view: {} }, CAST_PERSIST);
     return added.result;
   }
@@ -271,7 +270,7 @@ export class ScriptingContextService {
     if (script) {
       this.commit(
         projectId,
-        { script: renameCastMember(script, this.kbOf(projectId), id, name), view: {} },
+        { script: renameCastMember(script, id, name), view: {} },
         CAST_PERSIST,
       );
     }
@@ -282,7 +281,7 @@ export class ScriptingContextService {
     if (!script) {
       return false;
     }
-    const next = removeCastMember(script, this.kbOf(projectId), id);
+    const next = removeCastMember(script, id);
     this.commit(projectId, { script: next, view: {} }, CAST_PERSIST);
     return next !== script;
   }
@@ -372,7 +371,7 @@ export class ScriptingContextService {
     if (persist.kind === 'script') {
       await this.store.scriptingSave(projectId, wireScript(script));
     } else if (persist.kind === 'cast') {
-      await this.store.scriptingCastSave(projectId, script.cast ?? []);
+      await this.store.scriptingCastSave(projectId, script.cast);
     } else {
       await this.writeUnit(projectId, script, persist.unitId);
     }

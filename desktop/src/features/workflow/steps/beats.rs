@@ -5,7 +5,6 @@ use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::models::ScriptUnit;
-use crate::features::project::models::ProjectSummary;
 use crate::features::storyboard::files::StoryboardFiles;
 use crate::features::storyboard::models::AssetPick;
 use crate::features::storyboard::models::StoryboardFrame;
@@ -15,7 +14,6 @@ use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepRunner;
-use crate::features::workflow::source::project_of;
 use crate::features::workflow::steps::failure;
 use crate::features::workflow::steps::feedback_text;
 use crate::features::workflow::steps::lookbook::describe;
@@ -127,10 +125,9 @@ impl StepRunner for BeatsStep {
 
 pub fn chapter_script(ctx: &StepContext) -> Result<ChapterScript, StepFailure> {
     let sources = sources(ctx)?;
-    let project: ProjectSummary = project_of(&sources, ctx.job.project_id).map_err(failure)?;
     let script = stored_script(sources.details.as_ref(), ctx.job.project_id).map_err(failure)?;
     let unit = script_unit(&script, ctx.job.project_id, &ctx.job.chapter.id).map_err(failure)?;
-    let cast = project_cast(&project, &script, &sources).map_err(failure)?;
+    let cast = project_cast(&script);
     Ok(ChapterScript { unit, cast })
 }
 

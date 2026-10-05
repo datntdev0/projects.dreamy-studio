@@ -101,7 +101,7 @@ fn load(ctx: &StepContext) -> Result<Loaded, String> {
     let sources = ctx.host.sources()?;
     let project = source::project_of(&sources, ctx.job.project_id)?;
     let SavedUnit { script, unit } = saved_unit(&sources, ctx.job.project_id, &ctx.job.chapter.id)?;
-    let cast = project_cast(&project, &script, &sources)?;
+    let cast = project_cast(&script);
     Ok(Loaded {
         sources,
         project,

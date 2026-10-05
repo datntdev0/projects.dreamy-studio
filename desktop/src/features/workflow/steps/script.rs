@@ -19,6 +19,7 @@ use crate::features::workflow::agent::ask_session_json;
 use crate::features::workflow::agent::session_of;
 use crate::features::workflow::models::Narration;
 use crate::features::workflow::models::WorkflowIssue;
+use crate::features::workflow::scheduler::IdRemap;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepJob;
@@ -31,7 +32,7 @@ use crate::mcp::sources::Sources;
 use crate::mcp::sources::knowledge_lang;
 use crate::mcp::sources::project_cast;
 use serde::Deserialize;
-use serde_json::json;
+use serde::Serialize;
 
 const SCRIPT_PROMPT: &str = include_str!("../prompts/script.md");
 const NARRATOR_VOICING: &str = include_str!("../prompts/script-narrator.md");
@@ -50,6 +51,7 @@ pub const NARRATION_TYPE: &str = "narration";
 pub const HEADING_TYPE: &str = "heading";
 const PURPOSE: &str = "workflow script";
 const TEMP_ID_PREFIX: &str = "tmp";
+const DRAFT_POINTER: &str = "/reference/draft";
 pub const PAUSE_TYPE: &str = "pause";
 const PAUSE_MS_MIN: i64 = 600;
 const PAUSE_MS_MAX: i64 = 1500;
@@ -60,6 +62,18 @@ pub struct ScriptStep;
 pub struct SavedUnit {
     pub script: Script,
     pub unit: ScriptUnit,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptReference {
+    pub unit_id: String,
+    pub blocks: usize,
+    pub words: i64,
+    pub session: String,
+    pub source_words: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draft: Option<ChapterDraft>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -115,10 +129,19 @@ impl StepRunner for ScriptStep {
         ctx.reporter.progress(10, "Viết kịch bản");
         let reply = ask_session_json::<Draft>(ctx, PURPOSE, &prompt, follow_up)?;
         ctx.check_cancel()?;
-        ctx.reporter.progress(80, "Lưu kịch bản");
         let draft = chapter_draft(reply.value, candidates, ctx.job);
+        script_output(ctx, draft, chapter.words(), &reply.session)
+    }
+
+    fn commit(&self, ctx: &StepContext, output: &mut StepOutput) -> Result<IdRemap, StepFailure> {
+        let mut reference: ScriptReference = steps::reference_of(output).map_err(steps::failure)?;
+        let Some(draft) = reference.draft.take() else {
+            return Ok(IdRemap::new());
+        };
+        ctx.reporter.progress(95, "Lưu kịch bản");
         let saved = commit_draft(ctx, draft)?;
-        Ok(script_output(&saved.unit, chapter.words(), &reply.session))
+        output.reference = serde_json::to_value(&reference).map_err(steps::failure)?;
+        Ok(saved.remap)
     }
 }
 
@@ -236,13 +259,27 @@ fn follow_up<'a>(
     let Some(session) = session.filter(|_| !ctx.job.feedback.is_empty()) else {
         return Ok(None);
     };
-    let unit =
-        script_unit(script, ctx.job.project_id, &ctx.job.chapter.id).map_err(steps::failure)?;
-    let feedback = quoted_feedback(&ctx.job.feedback, blocks_of(&unit));
+    let blocks = previous_blocks(ctx, script)?;
+    let feedback = quoted_feedback(&ctx.job.feedback, &blocks);
     Ok(Some(FollowUp {
         session,
         prompt: RETRY_PROMPT.replace("{{FEEDBACK}}", &steps::feedback_text(&feedback)),
     }))
+}
+
+fn previous_blocks(ctx: &StepContext, script: &Script) -> Result<Vec<ScriptBlock>, StepFailure> {
+    let draft = ctx
+        .job
+        .output
+        .as_ref()
+        .and_then(|output| output.pointer(DRAFT_POINTER));
+    if let Some(draft) = draft {
+        let draft: ChapterDraft = serde_json::from_value(draft.clone()).map_err(steps::failure)?;
+        return Ok(draft.blocks);
+    }
+    let unit =
+        script_unit(script, ctx.job.project_id, &ctx.job.chapter.id).map_err(steps::failure)?;
+    Ok(blocks_of(&unit).to_vec())
 }
 
 fn quoted_feedback(feedback: &[WorkflowIssue], blocks: &[ScriptBlock]) -> Vec<WorkflowIssue> {
@@ -380,19 +417,30 @@ fn script_block(draft: DraftBlock, narration: Narration) -> Option<ScriptBlock> 
     })
 }
 
-fn script_output(saved: &ScriptUnit, source_words: usize, session: &str) -> StepOutput {
-    let blocks = blocks_of(saved);
-    let words = spoken_words(blocks);
-    StepOutput {
-        summary: format!("Script {} block, {} từ", blocks.len(), thousands(words)),
-        reference: json!({
-            "unitId": saved.id,
-            "blocks": blocks.len(),
-            "words": words,
-            "session": session,
-            "sourceWords": source_words,
-        }),
-    }
+fn script_output(
+    ctx: &StepContext,
+    draft: ChapterDraft,
+    source_words: usize,
+    session: &str,
+) -> Result<StepOutput, StepFailure> {
+    let words = spoken_words(&draft.blocks);
+    let summary = format!(
+        "Script {} block, {} từ",
+        draft.blocks.len(),
+        thousands(words)
+    );
+    let reference = ScriptReference {
+        unit_id: ctx.job.chapter.id.clone(),
+        blocks: draft.blocks.len(),
+        words,
+        session: session.to_string(),
+        source_words,
+        draft: Some(draft),
+    };
+    Ok(StepOutput {
+        summary,
+        reference: serde_json::to_value(&reference).map_err(steps::failure)?,
+    })
 }
 
 fn thousands(value: i64) -> String {

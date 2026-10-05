@@ -1,7 +1,7 @@
+use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::Script;
 use crate::features::preproduction::scripting::models::ScriptBlock;
-use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::preproduction::scripting::review::BlockIssue;
 use crate::features::preproduction::scripting::review::ReviewBasis;
 use crate::features::preproduction::scripting::review::spoken_words;
@@ -15,24 +15,23 @@ use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::source;
 use crate::features::workflow::source::count_words;
+use crate::features::workflow::steps::reference_of;
 use crate::features::workflow::steps::script::BLOCK_TARGET_PREFIX;
 use crate::features::workflow::steps::script::HEADING_TYPE;
 use crate::features::workflow::steps::script::NARRATION_TYPE;
-use crate::features::workflow::steps::script::SavedUnit;
-use crate::features::workflow::steps::script::blocks_of;
+use crate::features::workflow::steps::script::ScriptReference;
 use crate::features::workflow::steps::script::numbered_paragraphs;
-use crate::features::workflow::steps::script::saved_unit;
 use crate::features::workflow::steps::script::script_lines;
 use crate::features::workflow::verify::plan::ReviewRequest;
 use crate::features::workflow::verify::plan::StepChecks;
 use crate::features::workflow::verify::score::code_check;
 use crate::mcp::sources::Sources;
-use crate::mcp::sources::project_cast;
 use std::collections::HashMap;
 
 const REVIEW_PROMPT: &str = include_str!("../../prompts/review-script.md");
 const NARRATOR_CRITERIA: &str = include_str!("../../prompts/review-script-narrator.md");
 const CAST_CRITERIA: &str = include_str!("../../prompts/review-script-cast.md");
+const NO_DRAFT: &str = "the script output holds no draft";
 const REVIEW_PURPOSE: &str = "workflow script review";
 const COVERAGE_RANGE: (f64, f64) = (0.85, 1.20);
 const BLOCK_WORDS: (usize, usize) = (15, 80);
@@ -45,23 +44,23 @@ const NO_PAUSE_NOTE: &str = "there are no `pause` blocks between scenes";
 pub struct ScriptChecks;
 
 impl StepChecks for ScriptChecks {
-    fn code(&self, ctx: &StepContext, _output: &StepOutput) -> WorkflowCheck {
-        checked(script_issues(ctx))
+    fn code(&self, ctx: &StepContext, output: &StepOutput) -> WorkflowCheck {
+        checked(script_issues(ctx, output))
     }
 
-    fn review(&self, ctx: &StepContext, _output: &StepOutput) -> Option<ReviewRequest> {
-        let prompt = review_prompt(ctx).ok()?;
+    fn review(&self, ctx: &StepContext, output: &StepOutput) -> Option<ReviewRequest> {
+        let prompt = review_prompt(ctx, output).ok()?;
         Some(ReviewRequest {
             purpose: REVIEW_PURPOSE,
             prompt,
         })
     }
 
-    fn label(&self, ctx: &StepContext, results: &mut [WorkflowCheck]) {
-        let Ok(loaded) = load(ctx) else {
+    fn label(&self, ctx: &StepContext, output: &StepOutput, results: &mut [WorkflowCheck]) {
+        let Ok(loaded) = load(ctx, output) else {
             return;
         };
-        let positions = block_positions(blocks_of(&loaded.unit));
+        let positions = block_positions(&loaded.blocks);
         results
             .iter_mut()
             .flat_map(|check| check.issues.iter_mut())
@@ -86,7 +85,7 @@ struct Loaded {
     sources: Sources,
     project: ProjectSummary,
     script: Script,
-    unit: ScriptUnit,
+    blocks: Vec<ScriptBlock>,
     cast: Vec<CastMember>,
 }
 
@@ -97,23 +96,25 @@ pub fn checked(result: Result<Vec<WorkflowIssue>, String>) -> WorkflowCheck {
     }
 }
 
-fn load(ctx: &StepContext) -> Result<Loaded, String> {
+fn load(ctx: &StepContext, output: &StepOutput) -> Result<Loaded, String> {
     let sources = ctx.host.sources()?;
     let project = source::project_of(&sources, ctx.job.project_id)?;
-    let SavedUnit { script, unit } = saved_unit(&sources, ctx.job.project_id, &ctx.job.chapter.id)?;
-    let cast = project_cast(&script);
+    let script = stored_script(sources.details.as_ref(), ctx.job.project_id)?;
+    let reference: ScriptReference = reference_of(output)?;
+    let draft = reference.draft.ok_or(NO_DRAFT)?;
+    let cast = draft.speakers();
     Ok(Loaded {
         sources,
         project,
         script,
-        unit,
+        blocks: draft.blocks,
         cast,
     })
 }
 
-fn script_issues(ctx: &StepContext) -> Result<Vec<WorkflowIssue>, String> {
-    let loaded = load(ctx)?;
-    let blocks = blocks_of(&loaded.unit);
+fn script_issues(ctx: &StepContext, output: &StepOutput) -> Result<Vec<WorkflowIssue>, String> {
+    let loaded = load(ctx, output)?;
+    let blocks = loaded.blocks.as_slice();
     if blocks.is_empty() {
         return Ok(vec![WorkflowIssue::new(
             "empty_script",
@@ -239,8 +240,8 @@ fn length_issue(block: &ScriptBlock, message: String) -> WorkflowIssue {
     )
 }
 
-fn review_prompt(ctx: &StepContext) -> Result<String, String> {
-    let loaded = load(ctx)?;
+fn review_prompt(ctx: &StepContext, output: &StepOutput) -> Result<String, String> {
+    let loaded = load(ctx, output)?;
     let chapter = source::chapter_source(&loaded.sources, &loaded.project, &ctx.job.chapter.id)?;
     let criteria = match ctx.job.narration {
         Narration::Narrator => NARRATOR_CRITERIA,
@@ -251,10 +252,7 @@ fn review_prompt(ctx: &StepContext) -> Result<String, String> {
         .replace("{{HEADING_NOTE}}", heading_note(ctx.job.heading))
         .replace("{{PAUSE_NOTE}}", pause_note(ctx.job.pause))
         .replace("{{LANGUAGE}}", &chapter.language())
-        .replace(
-            "{{SCRIPT}}",
-            &script_lines(blocks_of(&loaded.unit), &loaded.cast),
-        )
+        .replace("{{SCRIPT}}", &script_lines(&loaded.blocks, &loaded.cast))
         .replace("{{SOURCE}}", &numbered_paragraphs(&chapter)))
 }
 

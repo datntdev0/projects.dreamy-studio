@@ -29,6 +29,7 @@ use crate::features::workflow::rules::next_priority;
 use crate::features::workflow::rules::ready_cells;
 use crate::features::workflow::rules::with_wait_reasons;
 use crate::features::workflow::scheduler::ActiveKey;
+use crate::features::workflow::scheduler::IdRemap;
 use crate::features::workflow::scheduler::Scheduler;
 use crate::features::workflow::scheduler::StepCatalog;
 use crate::features::workflow::scheduler::StepContext;
@@ -37,6 +38,7 @@ use crate::features::workflow::scheduler::StepJob;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepReporter;
 use crate::features::workflow::scheduler::lock;
+use crate::features::workflow::steps::script::BLOCK_TARGET_PREFIX;
 use crate::features::workflow::verify::score::is_app_note;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::infra::storage::database::Database;
@@ -454,14 +456,42 @@ impl WorkflowWorkspace {
     fn perform(&self, ctx: &StepContext, reporter: &CellReporter) -> Outcome {
         let catalog = &self.service.inner.catalog;
         match catalog.run(ctx) {
-            Err(StepFailure::Cancelled) => Outcome::Cancelled,
-            Err(StepFailure::Failed(message)) => Outcome::Failed(message),
+            Err(failure) => failed_outcome(failure),
             Ok(output) => {
                 reporter.verifying();
                 let checks = catalog.verify(ctx, &output);
-                Outcome::Verified(output, checks)
+                self.committed(ctx, output, checks)
             }
         }
+    }
+
+    fn committed(
+        &self,
+        ctx: &StepContext,
+        mut output: StepOutput,
+        mut checks: Vec<WorkflowCheck>,
+    ) -> Outcome {
+        match self.commit_due(ctx.job, &checks) {
+            Ok(false) => return Outcome::Verified(output, checks),
+            Ok(true) => {}
+            Err(error) => return Outcome::Failed(error.detail),
+        }
+        match self.service.inner.catalog.commit(ctx, &mut output) {
+            Ok(remap) => {
+                remap_block_targets(&mut checks, &remap);
+                Outcome::Verified(output, checks)
+            }
+            Err(failure) => failed_outcome(failure),
+        }
+    }
+
+    fn commit_due(&self, job: &StepJob, checks: &[WorkflowCheck]) -> AppResult<bool> {
+        let _gate = self.scheduler().gate();
+        let db = self.database()?;
+        let repo = WorkflowRepository::new(db.connection());
+        let run = require_run(&repo, job.run_id)?;
+        let cell = require_cell(&repo, job.run_id, &job.chapter.id, job.step)?;
+        Ok(settlement(&run, &cell, checks) != Settlement::Retry)
     }
 
     fn finish(&self, job: &StepJob, outcome: Outcome) -> AppResult<()> {
@@ -641,6 +671,50 @@ fn mark_verifying(cell: &mut CellRecord) {
     cell.state = CellState::Verifying;
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Settlement {
+    Checkpoint,
+    Done,
+    Retry,
+    Exhausted,
+}
+
+fn settlement(run: &WorkflowRun, cell: &CellRecord, checks: &[WorkflowCheck]) -> Settlement {
+    let passed = checks.iter().all(|check| check.pass);
+    if passed && run.is_gate(cell.step) {
+        Settlement::Checkpoint
+    } else if passed {
+        Settlement::Done
+    } else if cell.attempts <= run.max_attempts {
+        Settlement::Retry
+    } else {
+        Settlement::Exhausted
+    }
+}
+
+fn failed_outcome(failure: StepFailure) -> Outcome {
+    match failure {
+        StepFailure::Cancelled => Outcome::Cancelled,
+        StepFailure::Failed(message) => Outcome::Failed(message),
+    }
+}
+
+fn remap_block_targets(checks: &mut [WorkflowCheck], remap: &IdRemap) {
+    checks
+        .iter_mut()
+        .flat_map(|check| check.issues.iter_mut())
+        .for_each(|issue| {
+            let real = issue
+                .target
+                .as_deref()
+                .and_then(|target| target.strip_prefix(BLOCK_TARGET_PREFIX))
+                .and_then(|id| remap.get(id));
+            if let Some(real) = real {
+                issue.target = Some(format!("{BLOCK_TARGET_PREFIX}{real}"));
+            }
+        });
+}
+
 fn settle(
     repo: &WorkflowRepository,
     run: &WorkflowRun,
@@ -649,41 +723,39 @@ fn settle(
     checks: &[WorkflowCheck],
     now: &str,
 ) -> AppResult<()> {
-    let passed = checks.iter().all(|check| check.pass);
+    let settlement = settlement(run, cell, checks);
     let summary = output.summary.clone();
     cell.output = Some(json!({ "summary": output.summary, "reference": output.reference }));
     cell.progress = 100;
-    if passed && run.is_gate(cell.step) {
-        cell.state = CellState::Review;
-        cell.note.clone_from(&summary);
-        repo.insert_review(run.id, &cell.chapter_id, cell.step, &summary, checks, now)?;
-        return log_cell(repo, run.id, cell, LogLevel::Info, "chờ duyệt checkpoint");
+    match settlement {
+        Settlement::Checkpoint => {
+            cell.state = CellState::Review;
+            cell.note.clone_from(&summary);
+            repo.insert_review(run.id, &cell.chapter_id, cell.step, &summary, checks, now)?;
+            log_cell(repo, run.id, cell, LogLevel::Info, "chờ duyệt checkpoint")
+        }
+        Settlement::Done => {
+            cell.state = CellState::Done;
+            cell.note.clone_from(&summary);
+            cell.feedback.clear();
+            save_deliverable(repo, run.id, cell, now)?;
+            let text = format!("đã lưu: {summary}");
+            log_cell(repo, run.id, cell, LogLevel::Ok, &text)
+        }
+        Settlement::Retry => {
+            requeue(cell, failed_issues(checks), false);
+            cell.progress = 0;
+            let text = format!("verify chưa đạt, chạy lại lần {}", cell.attempts + 1);
+            log_cell(repo, run.id, cell, LogLevel::Warn, &text)
+        }
+        Settlement::Exhausted => {
+            cell.state = CellState::Review;
+            cell.note = format!("verify chưa đạt sau {} lần", cell.attempts);
+            let text = format!("{} · {summary}", cell.note);
+            repo.insert_review(run.id, &cell.chapter_id, cell.step, &text, checks, now)?;
+            log_cell(repo, run.id, cell, LogLevel::Warn, &cell.note.clone())
+        }
     }
-    if passed {
-        cell.state = CellState::Done;
-        cell.note.clone_from(&summary);
-        cell.feedback.clear();
-        save_deliverable(repo, run.id, cell, now)?;
-        return log_cell(
-            repo,
-            run.id,
-            cell,
-            LogLevel::Ok,
-            &format!("đã lưu: {summary}"),
-        );
-    }
-    let issues = failed_issues(checks);
-    if cell.attempts <= run.max_attempts {
-        requeue(cell, issues, false);
-        cell.progress = 0;
-        let text = format!("verify chưa đạt, chạy lại lần {}", cell.attempts + 1);
-        return log_cell(repo, run.id, cell, LogLevel::Warn, &text);
-    }
-    cell.state = CellState::Review;
-    cell.note = format!("verify chưa đạt sau {} lần", cell.attempts);
-    let text = format!("{} · {summary}", cell.note);
-    repo.insert_review(run.id, &cell.chapter_id, cell.step, &text, checks, now)?;
-    log_cell(repo, run.id, cell, LogLevel::Warn, &cell.note.clone())
 }
 
 fn save_deliverable(

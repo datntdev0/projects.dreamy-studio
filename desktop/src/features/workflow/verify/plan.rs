@@ -35,7 +35,7 @@ pub trait StepChecks: Send + Sync {
         None
     }
 
-    fn label(&self, _ctx: &StepContext, _results: &mut [WorkflowCheck]) {}
+    fn label(&self, _ctx: &StepContext, _output: &StepOutput, _results: &mut [WorkflowCheck]) {}
 }
 
 #[derive(Default)]
@@ -56,7 +56,7 @@ impl Verifier for LayeredVerifier {
             return Vec::new();
         };
         let mut results = layered(checks.as_ref(), ctx, output);
-        checks.label(ctx, &mut results);
+        checks.label(ctx, output, &mut results);
         results
     }
 }

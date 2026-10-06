@@ -1,0 +1,80 @@
+<div
+  class="wf-task grid gap-xs py-sm px-md"
+  [attr.data-state]="task().state"
+  [attr.data-task-id]="task().id"
+>
+  <div class="flex items-center gap-sm min-w-0">
+    <span
+      class="wf-cell wf-cell-sm grid flex-none place-center rounded-xs"
+      [class]="'is-' + task().state"
+    >
+      @if (stateIcon()) {
+        <ds-icon [name]="stateIcon()" [size]="12" />
+      }
+    </span>
+    <span class="text-ink text-truncate" data-testid="workflow-board-task-label">
+      {{ task().label }}
+    </span>
+    <span class="text-body-sm text-muted text-nowrap" data-testid="workflow-board-task-state">
+      {{ stateKey() | t }}
+      @if (task().state === 'running') {
+        · {{ task().progress }}%
+      }
+    </span>
+    @if (task().attempts > 1) {
+      <span class="badge badge-warning" data-testid="workflow-board-task-attempts">
+        {{
+          'workflow.task.attemptsValue' | t: { count: task().attempts, max: run().maxAttempts + 1 }
+        }}
+      </span>
+    }
+    <span class="spacer"></span>
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost btn-icon"
+      [disabled]="!canOpen()"
+      [attr.aria-label]="'workflow.review.open' | t: { module: (moduleKey() | t) }"
+      [attr.data-tip]="'workflow.review.open' | t: { module: (moduleKey() | t) }"
+      data-testid="workflow-board-task-open"
+      (click)="open()"
+    >
+      <ds-icon name="external" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost"
+      [disabled]="!canSkip()"
+      data-testid="workflow-board-task-skip"
+      (click)="skip()"
+    >
+      <ds-icon name="skip-fwd" />
+      {{ 'workflow.action.skip' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="!canRerun()"
+      data-testid="workflow-board-task-rerun"
+      (click)="rerun()"
+    >
+      <ds-icon name="refresh" />
+      {{ 'workflow.action.rerun' | t }}
+    </button>
+  </div>
+  @if (task().state === 'running') {
+    <div class="progress"><i [style.width.%]="task().progress"></i></div>
+  }
+  @if (waitKey(); as wait) {
+    <span class="text-body-sm text-muted" data-testid="workflow-board-task-wait">
+      {{ wait | t }}
+    </span>
+  }
+  @if (task().note) {
+    <p class="m-0 text-body-sm text-muted" data-testid="workflow-board-task-note">
+      {{ task().note }}
+    </p>
+  }
+  @if (task().checks.length > 0) {
+    <app-workflow-board-checks [checks]="task().checks" />
+  }
+</div>

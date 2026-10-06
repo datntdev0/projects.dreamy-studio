@@ -1,4 +1,4 @@
-import { DEFAULT_STYLE_ID, PromptKindId, PromptValues } from '@services/models/prompt.models';
+import { PromptKindId, PromptValues } from '@services/models/prompt.models';
 
 import { KbSubject, LookbookBook, LookbookContext, LookbookEngineDef } from './lookbook.models';
 import { LookbookEntry, LookbookGroup, LookbookKind, LookbookKindDef } from './lookbook.models';
@@ -62,7 +62,7 @@ export const LOOKBOOK_ENGINES: LookbookEngineDef[] = [
 export const DEFAULT_VIEW: LookbookView = { kind: 'character', entryId: null, variantId: null };
 
 export function emptyBook(): LookbookBook {
-  return { engine: 'codex', style: DEFAULT_STYLE_ID, groups: [], entries: [], seq: 0 };
+  return { engine: 'codex', groups: [], entries: [], seq: 0 };
 }
 
 export function isStaticImage(path: string): boolean {

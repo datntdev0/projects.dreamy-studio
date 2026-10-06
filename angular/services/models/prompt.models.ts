@@ -23,9 +23,13 @@ export interface PromptStyle {
 
 export interface BuiltinStyleDef {
   id: string;
-  labelKey: LanguageKey;
   text: string;
   avoid: string;
+}
+
+export interface BuiltinStyles {
+  defaultId: string;
+  styles: BuiltinStyleDef[];
 }
 
 export interface PromptVariable {
@@ -78,55 +82,14 @@ const SCENE_VARIABLES: PromptVariable[] = [
   },
 ];
 
-export const DEFAULT_STYLE_ID = 'xianxia-anime';
+const SAMPLE_STYLE_VALUES: PromptValues = {
+  style:
+    'Chinese 3D donghua style, xianxia aesthetic, stylized semi-realistic 3D render, cinematic rim lighting, rich saturated colors',
+  'style.avoid': ', photorealistic photo look, 2D flat anime look',
+};
 
-const SAMPLE_STYLE_ID = 'donghua-3d';
-
-export const BUILTIN_STYLES: BuiltinStyleDef[] = [
-  {
-    id: 'anime',
-    labelKey: 'styles.builtin.anime',
-    text: 'Japanese anime, cel-shading, clean line art, flat bright colors',
-    avoid: '',
-  },
-  {
-    id: DEFAULT_STYLE_ID,
-    labelKey: 'styles.builtin.xianxia-anime',
-    text: 'Chinese xianxia anime concept art, clean line art, soft flat colors',
-    avoid: '',
-  },
-  {
-    id: 'chibi-2d',
-    labelKey: 'styles.builtin.chibi-2d',
-    text: 'Chibi style 2D illustration, 2-head-tall proportions, cute rounded shapes, clean line art, flat pastel colors',
-    avoid: '',
-  },
-  {
-    id: 'chibi-3d',
-    labelKey: 'styles.builtin.chibi-3d',
-    text: 'Chibi style 3D render, 2-head-tall proportions, cute rounded shapes, soft studio lighting, pastel colors, vinyl toy look',
-    avoid: '2D flat look, realistic proportions',
-  },
-  {
-    id: SAMPLE_STYLE_ID,
-    labelKey: 'styles.builtin.donghua-3d',
-    text: 'Chinese 3D donghua style, xianxia aesthetic, stylized semi-realistic 3D render, porcelain skin, flowing layered hanfu with silk details, cinematic rim lighting, rich saturated colors, Unreal Engine quality',
-    avoid: 'photorealistic photo look, 2D flat anime look',
-  },
-  {
-    id: 'cartoon-3d',
-    labelKey: 'styles.builtin.cartoon-3d',
-    text: '3D cartoon render, Pixar-style, soft global illumination, detailed materials',
-    avoid: '',
-  },
-];
-
-export function builtinStyleDef(id: string): BuiltinStyleDef {
-  return (
-    BUILTIN_STYLES.find((def) => def.id === id) ??
-    BUILTIN_STYLES.find((def) => def.id === DEFAULT_STYLE_ID) ??
-    BUILTIN_STYLES[0]
-  );
+export function builtinStyleLabelKey(id: string): LanguageKey {
+  return `styles.builtin.${id}` as LanguageKey;
 }
 
 export function styleValues(style: Pick<PromptStyle, 'text' | 'avoid'>): PromptValues {
@@ -135,8 +98,6 @@ export function styleValues(style: Pick<PromptStyle, 'text' | 'avoid'>): PromptV
     'style.avoid': style.avoid ? `, ${style.avoid}` : '',
   };
 }
-
-const SAMPLE_STYLE_VALUES = styleValues(builtinStyleDef(SAMPLE_STYLE_ID));
 
 const STYLE_VARIABLES: PromptVariable[] = [
   { key: 'style', labelKey: 'prompts.var.style', sample: SAMPLE_STYLE_VALUES['style'] ?? '' },

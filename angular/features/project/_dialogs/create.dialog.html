@@ -100,7 +100,20 @@
           />
         </div>
       </div>
-      @if (formError()) {
+      @if (usesArtStyle()) {
+      <div class="field" data-testid="project-create-artstyle-field">
+        <label id="pj-create-artstyle-label">{{ "project.artstyle.label" | t }}</label>
+        <ds-picker
+          class="is-block"
+          [label]="'project.artstyle.label' | t"
+          [options]="artStyleOptions()"
+          [value]="artStyleValue()"
+          data-testid="project-create-artstyle-select"
+          (valueChange)="onArtStyle($event)"
+        />
+        <span class="field-hint">{{ "project.artstyle.hint" | t }}</span>
+      </div>
+      } @if (formError()) {
       <p class="field-err" role="alert" data-testid="project-create-error">{{ formError() }}</p>
       }
     </div>

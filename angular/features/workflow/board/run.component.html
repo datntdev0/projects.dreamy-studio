@@ -74,7 +74,7 @@
             <i [style.width.%]="progress().percent"></i>
           </div>
           <span class="text-body-sm text-muted">
-            {{ 'workflow.run.cells' | t: { done: progress().done, total: progress().total } }}
+            {{ 'workflow.run.tasks' | t: { done: progress().done, total: progress().total } }}
           </span>
         </div>
         <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="chapters">
@@ -97,7 +97,7 @@
               {{ stepLabel(now.step) | t }}
             </b>
             <span class="text-body-sm text-muted" data-testid="workflow-board-run-current">
-              {{ 'workflow.chapter' | t: { seq: now.seq } }} · {{ now.progress }}%
+              {{ now.label }} · {{ now.progress }}%
             </span>
           } @else {
             <b class="fs-xl fw-medium text-muted">—</b>
@@ -139,9 +139,8 @@
                 <div class="flex flex-1 items-center gap-sm min-w-0">
                   <b class="text-ink text-nowrap">{{ stepLabel(review.step) | t }}</b>
                   <span class="text-muted">·</span>
-                  <span class="text-ink text-truncate">
-                    {{ 'workflow.chapter' | t: { seq: seqOf(review.chapterId) ?? '?' } }} —
-                    {{ chapterTitle(review.chapterId) }}
+                  <span class="text-ink text-truncate" data-testid="workflow-board-run-review-task">
+                    {{ taskLabel(review.step, review.taskId) }}
                   </span>
                 </div>
                 <div class="flex flex-none items-center gap-sm">
@@ -155,7 +154,7 @@
                       'workflow.review.open' | t: { module: (moduleKey(review.step) | t) }
                     "
                     data-testid="workflow-board-run-review-open"
-                    (click)="open(review.step, review.chapterId)"
+                    (click)="open(review.step, review.taskId)"
                   >
                     <ds-icon name="external" />
                   </button>
@@ -182,21 +181,22 @@
                 </div>
               </div>
               <p class="m-0 text-body-sm text-muted">{{ review.summary }}</p>
-              @if (review.checks.length > 0) {
-                <app-workflow-board-checks [checks]="review.checks" />
+              @if (reviewChecks(review); as checks) {
+                @if (checks.length > 0) {
+                  <app-workflow-board-checks [checks]="checks" />
+                }
               }
             </article>
           }
         </section>
       }
 
-      <section class="grid gap-sm min-w-0" data-testid="workflow-board-run-matrix-section">
+      <section class="grid gap-sm min-w-0" data-testid="workflow-board-run-steps-section">
         <header class="flex items-center gap-sm">
-          <b class="text-ink">{{ 'workflow.run.matrix' | t }}</b>
-          <span class="text-body-sm text-muted">{{ 'workflow.run.matrixHint' | t }}</span>
+          <b class="text-ink">{{ 'workflow.run.steps' | t }}</b>
+          <span class="text-body-sm text-muted">{{ 'workflow.run.stepsHint' | t }}</span>
         </header>
-        <app-workflow-board-matrix [run]="run()" />
-        <app-workflow-board-cell [run]="run()" />
+        <app-workflow-board-steps [run]="run()" />
       </section>
 
       <section class="wf-split grid gap-lg">
@@ -221,8 +221,7 @@
                 </span>
                 <span class="grid gap-xxs min-w-0">
                   <span class="text-ink text-truncate">
-                    {{ stepLabel(item.step) | t }} ·
-                    {{ 'workflow.chapter' | t: { seq: seqOf(item.chapterId) ?? '?' } }}
+                    {{ stepLabel(item.step) | t }} · {{ taskLabel(item.step, item.taskId) }}
                   </span>
                   <span class="text-body-sm text-muted text-truncate">{{ item.summary }}</span>
                 </span>
@@ -237,7 +236,7 @@
                     'workflow.review.open' | t: { module: (moduleKey(item.step) | t) }
                   "
                   data-testid="workflow-board-run-deliverable-open"
-                  (click)="open(item.step, item.chapterId)"
+                  (click)="open(item.step, item.taskId)"
                 >
                   <ds-icon name="external" />
                 </button>

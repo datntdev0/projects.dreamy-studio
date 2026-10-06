@@ -8,19 +8,16 @@ export type WorkflowStepId =
 export type WorkflowRunStatus =
   'running' | 'review' | 'paused' | 'failed' | 'completed' | 'cancelled';
 
-export type WorkflowCellState =
+export type WorkflowTaskState =
   'pending' | 'queued' | 'running' | 'verifying' | 'review' | 'done' | 'failed' | 'skipped';
-
-export type WorkflowOrder = 'pipelined' | 'chapter' | 'step';
 
 export type WorkflowNarration = 'narrator' | 'cast';
 
-export type WorkflowWaitReason = 'previous' | 'checkpoint' | 'lane' | 'chapter' | 'step';
+export type WorkflowWaitReason = 'step' | 'checkpoint' | 'lane';
 
 export type WorkflowCheckLayer = 'code' | 'llm' | 'vision';
 
-export type WorkflowControl =
-  'pause' | 'resume' | 'cancel' | 'retry' | 'reorder' | 'prioritize' | 'skip' | 'rerun';
+export type WorkflowControl = 'pause' | 'resume' | 'cancel' | 'retry' | 'skip' | 'rerun';
 
 export type WorkflowDecision = 'approve' | 'regenerate';
 
@@ -30,7 +27,6 @@ export interface WorkflowChapter {
   id: string;
   seq: number;
   title: string;
-  priority: number;
 }
 
 export interface WorkflowIssue {
@@ -47,10 +43,17 @@ export interface WorkflowCheck {
   issues: WorkflowIssue[];
 }
 
-export interface WorkflowCell {
-  chapterId: string;
+export interface WorkflowTaskScope {
+  chapterIds: string[];
+  entryId: string | null;
+}
+
+export interface WorkflowTask {
+  id: string;
   step: WorkflowStepId;
-  state: WorkflowCellState;
+  scope: WorkflowTaskScope;
+  label: string;
+  state: WorkflowTaskState;
   progress: number;
   note: string;
   attempts: number;
@@ -61,7 +64,7 @@ export interface WorkflowCell {
 
 export interface WorkflowDeliverable {
   id: number;
-  chapterId: string;
+  taskId: string;
   step: WorkflowStepId;
   summary: string;
   savedAt: string;
@@ -69,7 +72,7 @@ export interface WorkflowDeliverable {
 
 export interface WorkflowReview {
   id: number;
-  chapterId: string;
+  taskId: string;
   step: WorkflowStepId;
   summary: string;
   checks: WorkflowCheck[];
@@ -80,7 +83,7 @@ export interface WorkflowLogEntry {
   time: string;
   level: WorkflowLogLevel;
   step: WorkflowStepId | null;
-  chapterId: string | null;
+  taskId: string | null;
   text: string;
 }
 
@@ -90,7 +93,7 @@ export interface WorkflowRun {
   template: WorkflowTemplateId;
   mode: WorkflowMode;
   status: WorkflowRunStatus;
-  order: WorkflowOrder;
+  overwrite: boolean;
   maxAttempts: number;
   beatSeconds: number;
   narration: WorkflowNarration;
@@ -99,7 +102,8 @@ export interface WorkflowRun {
   chapters: WorkflowChapter[];
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
-  cells: WorkflowCell[];
+  planned: WorkflowStepId[];
+  tasks: WorkflowTask[];
   deliverables: WorkflowDeliverable[];
   reviews: WorkflowReview[];
   activity: WorkflowLogEntry[];
@@ -118,7 +122,7 @@ export interface WorkflowStartRequest {
   projectId: number;
   template: WorkflowTemplateId;
   mode: WorkflowMode;
-  order: WorkflowOrder;
+  overwrite: boolean;
   maxAttempts: number;
   chapterIds: string[];
   beatSeconds: number;
@@ -130,9 +134,8 @@ export interface WorkflowStartRequest {
 }
 
 export interface WorkflowControlTarget {
-  order?: WorkflowOrder;
-  chapterId?: string;
   step?: WorkflowStepId;
+  taskId?: string;
 }
 
 export function isWorkflowActive(run: WorkflowRun): boolean {

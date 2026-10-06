@@ -26,7 +26,6 @@ use crate::features::workflow::models::ControlAction;
 use crate::features::workflow::models::ControlTarget;
 use crate::features::workflow::models::Narration;
 use crate::features::workflow::models::ReviewDecision;
-use crate::features::workflow::models::RunOrder;
 use crate::features::workflow::models::WorkflowEvent;
 use crate::features::workflow::models::WorkflowMode;
 use crate::features::workflow::models::WorkflowRun;
@@ -171,7 +170,7 @@ pub async fn workflow_run_start<R: Runtime>(
     project_id: i64,
     template: WorkflowTemplate,
     mode: WorkflowMode,
-    order: RunOrder,
+    overwrite: bool,
     max_attempts: u32,
     chapter_ids: Vec<String>,
     beat_seconds: u32,
@@ -185,7 +184,7 @@ pub async fn workflow_run_start<R: Runtime>(
         project_id,
         template,
         mode,
-        order,
+        overwrite,
         max_attempts,
         chapter_ids,
         beat_seconds,
@@ -203,15 +202,10 @@ pub async fn workflow_run_control<R: Runtime>(
     app: AppHandle<R>,
     run_id: i64,
     action: ControlAction,
-    order: Option<RunOrder>,
-    chapter_id: Option<String>,
     step: Option<WorkflowStep>,
+    task_id: Option<String>,
 ) -> AppResult<WorkflowRun> {
-    let target = ControlTarget {
-        order,
-        chapter_id,
-        step,
-    };
+    let target = ControlTarget { step, task_id };
     run_blocking(app, move |workspace| {
         workspace.control(run_id, action, target)
     })

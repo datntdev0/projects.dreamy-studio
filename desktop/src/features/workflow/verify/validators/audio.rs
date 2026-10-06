@@ -34,7 +34,7 @@ impl StepChecks for AudioChecks {
 
 fn audio_issues(ctx: &StepContext) -> Result<Vec<WorkflowIssue>, String> {
     let sources = ctx.host.sources()?;
-    let saved = saved_unit(&sources, ctx.job.project_id, &ctx.job.chapter.id)?;
+    let saved = saved_unit(&sources, ctx.job.project_id, &ctx.job.chapter().id)?;
     let files = audiobook_files(ctx)?;
     let book = book_of(&files)?;
     let unit = &saved.unit;

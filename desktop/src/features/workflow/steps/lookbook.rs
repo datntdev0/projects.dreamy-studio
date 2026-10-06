@@ -9,8 +9,10 @@ use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::preproduction::lookbook::models::LookbookVersion;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
+use crate::features::settings::prompts::styles::project_art_style;
 use crate::features::workflow::agent::ask_json;
 use crate::features::workflow::models::LogLevel;
+use crate::features::workflow::scheduler::SERIAL_CONCURRENCY;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepOutput;
@@ -29,9 +31,9 @@ use std::collections::HashSet;
 use std::fmt::Display;
 use uuid::Uuid;
 
-pub const DEFAULT_STYLE: &str = "detailed anime illustration of a Chinese xianxia web novel, painterly, soft cinematic light, rich colours, consistent character design";
 pub const BASE_VARIANT: &str = "base";
 const PURPOSE: &str = "workflow lookbook";
+const EMPTY_SOURCE: &str = "chương nguồn không có nội dung";
 const PROMPTS: &str = include_str!("../prompts/lookbook.md");
 const REFINE_MARKER: &str = "<!-- refine -->";
 const ID_PREFIX: &str = "wf";
@@ -90,11 +92,16 @@ struct Studio<'a, 'b> {
     ctx: &'a StepContext<'b>,
     workspace: LookbookWorkspace,
     book: LookbookBook,
+    style: String,
 }
 
 pub struct LookbookStep;
 
 impl StepRunner for LookbookStep {
+    fn concurrency(&self, _parallel: usize) -> usize {
+        SERIAL_CONCURRENCY
+    }
+
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let material = load_material(ctx)?;
         let mut studio = Studio::open(ctx)?;
@@ -115,7 +122,10 @@ impl StepRunner for LookbookStep {
 pub fn load_material(ctx: &StepContext) -> Result<Material, StepFailure> {
     let sources = sources(ctx)?;
     let project = project_of(&sources, ctx.job.project_id).map_err(failure)?;
-    let chapter = chapter_source(&sources, &project, &ctx.job.chapter.id).map_err(failure)?;
+    let chapter = chapter_source(&sources, &project, &ctx.job.chapter().id).map_err(failure)?;
+    if chapter.paragraphs.is_empty() {
+        return Err(StepFailure::skipped(EMPTY_SOURCE));
+    }
     let knowledge = knowledge_of(&sources, &project).map_err(failure)?;
     Ok(Material { chapter, knowledge })
 }
@@ -174,12 +184,11 @@ pub fn unrendered_entries(book: &LookbookBook) -> Vec<String> {
         .collect()
 }
 
-pub fn style_of(book: &LookbookBook) -> &str {
-    if book.style.trim().is_empty() {
-        DEFAULT_STYLE
-    } else {
-        &book.style
-    }
+pub fn art_style_of(ctx: &StepContext) -> Result<String, StepFailure> {
+    let projects = ctx.host.projects().map_err(failure)?;
+    project_art_style(projects, ctx.job.project_id)
+        .map(|style| style.prompt())
+        .map_err(failure)
 }
 
 fn entity_line(item: &KnowledgeItem, text: &str) -> Option<String> {
@@ -348,13 +357,13 @@ impl<'a, 'b> Studio<'a, 'b> {
             .map_err(failure)?
             .unwrap_or_else(|| LookbookBook {
                 engine: ImageEngine::Codex,
-                style: DEFAULT_STYLE.to_string(),
                 ..LookbookBook::default()
             });
         Ok(Self {
             ctx,
             workspace,
             book,
+            style: art_style_of(ctx)?,
         })
     }
 
@@ -544,7 +553,6 @@ impl<'a, 'b> Studio<'a, 'b> {
     }
 
     fn request_for(&mut self, entry_id: &str) -> Option<LookbookGenerateRequest> {
-        let style = style_of(&self.book).to_string();
         let engine = self.book.engine;
         let entry = self
             .book
@@ -558,7 +566,7 @@ impl<'a, 'b> Studio<'a, 'b> {
             entry_id: entry_id.to_string(),
             variant_id: variant.id.clone(),
             engine,
-            prompt: render_prompt(&style, entry, variant),
+            prompt: render_prompt(&self.style, entry, variant),
             reference_path: None,
         })
     }

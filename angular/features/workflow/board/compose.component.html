@@ -224,40 +224,20 @@
           </div>
         </section>
 
-        <section class="wf-sec grid gap-md" data-testid="workflow-board-compose-order">
-          <header class="wf-sec-h flex items-baseline gap-sm">
-            <span class="wf-num">4</span>
-            <b class="text-ink">{{ 'workflow.compose.order' | t }}</b>
-          </header>
-          <div
-            class="opts opts-3 items-stretch"
-            role="radiogroup"
-            [attr.aria-label]="'workflow.compose.order' | t"
-          >
-            @for (order of orders; track order) {
-              <ds-mode-option
-                class="wf-order-opt grid min-w-0"
-                [mode]="order"
-                [active]="draft().order === order"
-                [titleKey]="orderKey(order)"
-                groupName="workflow-order"
-                testid="workflow-board-compose-order-option"
-                (picked)="onOrder(order)"
-              >
-                <span class="text-body-sm text-muted">{{ orderHintKey(order) | t }}</span>
-                <app-workflow-order-diagram class="mt-xs" [order]="order" />
-              </ds-mode-option>
-            }
-          </div>
-        </section>
-
         <section class="wf-sec grid gap-md" data-testid="workflow-board-compose-steps">
           <header class="wf-sec-h flex items-baseline gap-sm">
-            <span class="wf-num">5</span>
+            <span class="wf-num">4</span>
             <b class="text-ink">{{ 'workflow.compose.steps' | t }}</b>
           </header>
           <p class="m-0 text-body-sm text-muted" data-testid="workflow-board-compose-steps-hint">
             {{ 'workflow.compose.steps.hint' | t }}
+          </p>
+          <p
+            class="flex items-center gap-xs m-0 text-body-sm text-muted"
+            data-testid="workflow-board-compose-steps-sequential"
+          >
+            <ds-icon name="chev-r" [size]="14" />
+            {{ 'workflow.compose.steps.sequential' | t }}
           </p>
           @for (stage of stages; track stage.id) {
             <div

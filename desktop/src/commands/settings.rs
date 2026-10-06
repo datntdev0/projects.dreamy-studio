@@ -12,9 +12,11 @@ use crate::features::settings::models::SettingsView;
 use crate::features::settings::models::Theme;
 use crate::features::settings::probe::CliProbe;
 use crate::features::settings::prompts::defaults::default_prompts;
+use crate::features::settings::prompts::models::PromptBuiltinStyles;
 use crate::features::settings::prompts::models::PromptDefault;
 use crate::features::settings::prompts::models::PromptTemplatesFile;
 use crate::features::settings::prompts::service::PromptWorkspace;
+use crate::features::settings::prompts::styles::builtin_styles;
 use crate::features::settings::service::SettingsService;
 use crate::features::settings::usage::AgentUsage;
 use crate::features::workspace::session::WorkspaceSession;
@@ -192,6 +194,11 @@ pub fn prompt_defaults_get() -> Vec<PromptDefault> {
 }
 
 #[tauri::command]
+pub fn prompt_styles_get() -> PromptBuiltinStyles {
+    builtin_styles()
+}
+
+#[tauri::command]
 pub async fn prompt_templates_get<R: Runtime>(app: AppHandle<R>) -> AppResult<PromptTemplatesFile> {
     run_blocking(app, |service, session| prompts(service, session)?.get()).await
 }
@@ -222,6 +229,7 @@ command_set!(
     agent_logout,
     window_background_set,
     prompt_defaults_get,
+    prompt_styles_get,
     prompt_templates_get,
     prompt_templates_save,
 );

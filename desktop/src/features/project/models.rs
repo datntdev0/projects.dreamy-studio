@@ -14,6 +14,7 @@ pub struct ProjectSummary {
     pub folder: String,
     pub template: String,
     pub description: String,
+    pub art_style: String,
     pub novel_id: Option<i64>,
     pub novel_missing: bool,
     pub src_kind: Option<String>,
@@ -33,6 +34,8 @@ pub struct ProjectInput {
     #[serde(default)]
     pub description: String,
     #[serde(default)]
+    pub art_style: String,
+    #[serde(default)]
     pub novel_id: Option<i64>,
     #[serde(default)]
     pub src_kind: Option<String>,
@@ -47,6 +50,8 @@ pub struct ProjectPatch {
     pub name: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub art_style: Option<String>,
     #[serde(default)]
     pub modules: Option<Vec<String>>,
 }

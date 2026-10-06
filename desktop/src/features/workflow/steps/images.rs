@@ -15,7 +15,7 @@ use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepRunner;
 use crate::features::workflow::steps::failure;
 use crate::features::workflow::steps::feedback_targets;
-use crate::features::workflow::steps::lookbook::DEFAULT_STYLE;
+use crate::features::workflow::steps::lookbook::art_style_of;
 use crate::features::workflow::steps::project_dir;
 use crate::features::workflow::storybook::Beat;
 use crate::features::workflow::storybook::BeatSheet;
@@ -33,6 +33,7 @@ use std::path::Path;
 const MAX_REFERENCES: usize = 3;
 const PROMPT_SUFFIX: &str = "One single cinematic 16:9 storybook frame showing one moment, not a comic page: no panels, no split screen, no collage, no inset pictures, each character appears once. Consistent character designs, no text, no letters, no watermark.";
 const BEAT_PREFIX: &str = "beat:";
+const NO_BEATS: &str = "chương chưa có beat";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -66,11 +67,12 @@ pub struct ImagesStep;
 impl StepRunner for ImagesStep {
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let dir = project_dir(ctx)?;
-        let mut sheet = read_sheet(&dir, &ctx.job.chapter.id)
+        let mut sheet = read_sheet(&dir, &ctx.job.chapter().id)
             .map_err(failure)?
-            .ok_or_else(|| StepFailure::failed("chương chưa có beat"))?;
+            .filter(|sheet| !sheet.beats.is_empty())
+            .ok_or_else(|| StepFailure::skipped(NO_BEATS))?;
         let book = lookbook_of(ctx)?;
-        let canvas = Canvas::new(ctx.job.project_id, &book, &dir);
+        let canvas = Canvas::new(ctx.job.project_id, &book, art_style_of(ctx)?, &dir);
         let targets = pending_beats(&sheet, &feedback_targets(&ctx.job.feedback, BEAT_PREFIX));
         let outcome = render_targets(ctx, &canvas, &dir, &mut sheet, &targets)?;
         finish(&sheet, targets.len(), outcome)
@@ -78,12 +80,7 @@ impl StepRunner for ImagesStep {
 }
 
 impl<'a> Canvas<'a> {
-    fn new(project_id: i64, book: &'a LookbookBook, dir: &Path) -> Self {
-        let style = if book.style.trim().is_empty() {
-            DEFAULT_STYLE.to_string()
-        } else {
-            book.style.trim().to_string()
-        };
+    fn new(project_id: i64, book: &'a LookbookBook, style: String, dir: &Path) -> Self {
         Self {
             project_id,
             book,

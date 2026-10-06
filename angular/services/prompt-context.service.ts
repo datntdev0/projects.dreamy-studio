@@ -1,9 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { LanguageService } from '@shared/language/language.service';
 
-import { BUILTIN_STYLES, BuiltinStyleDef, builtinStyleDef } from './models/prompt.models';
+import { BuiltinStyleDef, builtinStyleLabelKey, BuiltinStyles } from './models/prompt.models';
 import { defaultTemplate, defaultTemplateId, interpolate } from './models/prompt.models';
-import { DEFAULT_STYLE_ID, PROMPT_FILE_FORMAT, PROMPT_FILE_VERSION } from './models/prompt.models';
+import { PROMPT_FILE_FORMAT, PROMPT_FILE_VERSION } from './models/prompt.models';
 import { PromptDefault, PromptKindId, PromptStyle, PromptTemplate } from './models/prompt.models';
 import { PromptTemplatesFile, PromptValues, StoredPrompt } from './models/prompt.models';
 import { StoredStyle, styleValues } from './models/prompt.models';
@@ -51,7 +51,10 @@ export class PromptContextService {
   private readonly customStyles = signal<PromptStyle[]>([]);
   private readonly active = signal<Partial<Record<PromptKindId, string>>>({});
   private readonly defaults = signal<Partial<Record<PromptKindId, string>>>({});
+  private readonly builtinStyles = signal<BuiltinStyleDef[]>([]);
+  private readonly builtinDefaultId = signal('');
   private defaultsLoading: Promise<void> | null = null;
+  private stylesLoading: Promise<void> | null = null;
   private loading: Promise<void> | null = null;
   private loadedPath: string | null = null;
   private generation = 0;
@@ -66,10 +69,11 @@ export class PromptContextService {
     const path = this.workspace.current()?.path ?? null;
     this.switchTo(path);
     this.defaultsLoading ??= this.loadDefaults();
+    this.stylesLoading ??= this.loadBuiltinStyles();
     if (path !== null) {
       this.loading ??= this.load(this.generation);
     }
-    await Promise.all([this.defaultsLoading, this.loading]);
+    await Promise.all([this.defaultsLoading, this.stylesLoading, this.loading]);
   }
 
   templatesOf(kind: PromptKindId): PromptTemplate[] {
@@ -91,12 +95,17 @@ export class PromptContextService {
 
   styles(): PromptStyle[] {
     this.language.language();
-    return [...BUILTIN_STYLES.map(this.builtinStyle.bind(this)), ...this.customStyles()];
+    return [...this.builtinStyles().map(this.builtinStyle.bind(this)), ...this.customStyles()];
+  }
+
+  defaultStyleId(): string {
+    return this.builtinDefaultId();
   }
 
   styleById(id: string): PromptStyle {
-    const found = this.styles().find((item) => item.id === id);
-    return found ?? this.builtinStyle(builtinStyleDef(DEFAULT_STYLE_ID));
+    const styles = this.styles();
+    const fallback = styles.find((item) => item.id === this.builtinDefaultId()) ?? styles[0];
+    return styles.find((item) => item.id === id) ?? fallback ?? this.blankStyle();
   }
 
   styleValuesOf(styleId: string): PromptValues {
@@ -193,8 +202,27 @@ export class PromptContextService {
     }
   }
 
+  private async loadBuiltinStyles(): Promise<void> {
+    try {
+      const loaded = await this.store.stylesGet();
+      this.applyBuiltinStyles(loaded);
+    } catch (cause) {
+      this.stylesLoading = null;
+      throw cause;
+    }
+  }
+
+  private applyBuiltinStyles(loaded: BuiltinStyles): void {
+    this.builtinStyles.set(loaded.styles);
+    this.builtinDefaultId.set(loaded.defaultId);
+  }
+
+  private blankStyle(): PromptStyle {
+    return { id: '', name: '', text: '', avoid: '', builtin: true };
+  }
+
   private builtinStyle(def: BuiltinStyleDef): PromptStyle {
-    const name = this.language.translate(def.labelKey);
+    const name = this.language.translate(builtinStyleLabelKey(def.id));
     return { id: def.id, name, text: def.text, avoid: def.avoid, builtin: true };
   }
 

@@ -23,16 +23,14 @@ async function showCompose(root: HTMLElement): Promise<void> {
 async function showRun(root: HTMLElement, runId: number): Promise<void> {
   await openWorkflows(root);
   await click(root, `[data-testid="workflow-board-runs-item"][data-run-id="${runId}"]`);
-  await waitFor(root, '[data-testid="workflow-board-matrix-cell"]');
+  await waitFor(root, '[data-testid="workflow-board-steps-row"]');
 }
 
-async function showCell(root: HTMLElement): Promise<void> {
+async function showTasks(root: HTMLElement): Promise<void> {
   await showRun(root, 101);
-  const row = '[data-testid="workflow-board-matrix-row"][data-chapter-seq="3"]';
-  await waitFor(root, row);
-  const cells = root.querySelectorAll<HTMLElement>('[data-testid="workflow-board-matrix-cell"]');
-  cells[7 * 2 + 4].click();
-  await waitFor(root, '[data-testid="workflow-board-cell-attempts"]');
+  const toggle = '[data-step="images"] [data-testid="workflow-board-steps-toggle"]';
+  await click(root, toggle);
+  await waitFor(root, '[data-testid="workflow-board-task-attempts"]');
 }
 
 function screen(
@@ -61,7 +59,7 @@ export const Compose: Story = screen({}, showCompose);
 
 export const NeedsReview: Story = screen({}, (root) => showRun(root, 101));
 
-export const VerifyRetry: Story = screen({}, showCell);
+export const VerifyRetry: Story = screen({}, showTasks);
 
 export const Running: Story = screen({}, (root) => showRun(root, 102));
 

@@ -21,7 +21,7 @@ impl StepChecks for VoicesChecks {
 
 fn voice_issues(ctx: &StepContext) -> Result<Vec<WorkflowIssue>, String> {
     let sources = ctx.host.sources()?;
-    let saved = saved_unit(&sources, ctx.job.project_id, &ctx.job.chapter.id)?;
+    let saved = saved_unit(&sources, ctx.job.project_id, &ctx.job.chapter().id)?;
     let book = book_of(&audiobook_files(ctx)?)?;
     let library = ctx.host.voices()?;
     let issues = unit_speakers(&saved.unit)

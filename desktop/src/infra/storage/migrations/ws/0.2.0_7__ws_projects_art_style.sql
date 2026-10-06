@@ -1,0 +1,1 @@
+ALTER TABLE ws_projects ADD COLUMN art_style TEXT NOT NULL DEFAULT '';

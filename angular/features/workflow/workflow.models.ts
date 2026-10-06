@@ -1,8 +1,8 @@
 import { ChapterRow } from '@services/models/novel.models';
 import { ProjectModuleId } from '@services/models/project.models';
-import { WorkflowCell, WorkflowChapter, WorkflowMode } from '@services/models/workflow.models';
-import { WorkflowNarration, WorkflowOrder } from '@services/models/workflow.models';
-import { WorkflowRun, WorkflowStepId, WorkflowTemplateId } from '@services/models/workflow.models';
+import { WorkflowMode, WorkflowNarration, WorkflowRun } from '@services/models/workflow.models';
+import { WorkflowStepId, WorkflowTask, WorkflowTaskState } from '@services/models/workflow.models';
+import { WorkflowTemplateId } from '@services/models/workflow.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type WorkflowView = 'gallery' | 'compose' | 'run';
@@ -54,7 +54,6 @@ export interface WorkflowDraft {
   toSeq: number;
   overwrite: boolean;
   mode: WorkflowMode;
-  order: WorkflowOrder;
   maxAttempts: number;
   steps: WorkflowStepId[];
   beatSeconds: number;
@@ -62,11 +61,6 @@ export interface WorkflowDraft {
   heading: boolean;
   pause: boolean;
   gates: WorkflowStepId[];
-}
-
-export interface WorkflowCellRef {
-  chapterId: string;
-  step: WorkflowStepId;
 }
 
 export interface WorkflowPlan {
@@ -86,14 +80,14 @@ export interface WorkflowEstimate {
   deliverables: number;
 }
 
-export interface WorkflowMatrixRow {
-  chapter: WorkflowChapter;
-  cells: WorkflowCell[];
-}
-
-export interface WorkflowStageSpan {
-  stage: WorkflowStageDef;
-  span: number;
+export interface WorkflowStepRow {
+  step: WorkflowStepDef;
+  state: WorkflowTaskState;
+  waiting: boolean;
+  tasks: WorkflowTask[];
+  done: number;
+  total: number;
+  percent: number;
 }
 
 export interface WorkflowRunGroup {

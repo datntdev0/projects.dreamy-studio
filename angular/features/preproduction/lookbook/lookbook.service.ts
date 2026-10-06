@@ -137,10 +137,6 @@ export class LookbookService {
     this.updateBook(projectId, (book) => ({ ...book, engine }));
   }
 
-  setStyle(projectId: number, style: string): void {
-    this.updateBook(projectId, (book) => ({ ...book, style }));
-  }
-
   addGroup(projectId: number, kind: LookbookKind, name?: string): string | null {
     const clean = (name ?? this.language.translate('lookbook.new.group')).trim();
     if (!clean) {
@@ -201,7 +197,11 @@ export class LookbookService {
       book = nextSeq(book);
       const variant = this.firstVariant(subject.kind, `v-${book.seq}`);
       const entry = entryFromSubject(`e-${book.seq}`, subject, variant, lookText(subject));
-      const ready = mapVariant(entry, variant.id, this.withPrompt.bind(this, book, entry));
+      const ready = mapVariant(
+        entry,
+        variant.id,
+        this.withPrompt.bind(this, projectId, book, entry),
+      );
       book = { ...book, entries: [...book.entries, ready] };
     }
     this.setBook(projectId, book);
@@ -255,7 +255,7 @@ export class LookbookService {
   buildPrompt(projectId: number, entryId: string, variantId: string): void {
     const book = this.bookOf(projectId);
     this.changeEntry(projectId, entryId, (entry) =>
-      mapVariant(entry, variantId, this.withPrompt.bind(this, book, entry)),
+      mapVariant(entry, variantId, this.withPrompt.bind(this, projectId, book, entry)),
     );
   }
 
@@ -274,13 +274,14 @@ export class LookbookService {
   }
 
   private withPrompt(
+    projectId: number,
     book: LookbookBook,
     entry: LookbookEntry,
     variant: LookbookVariant,
   ): LookbookVariant {
     const group = book.groups.find((item) => item.id === entry.groupId) ?? null;
     const values = {
-      ...this.prompts.styleValuesOf(book.style),
+      ...this.prompts.styleValuesOf(this.artStyleOf(projectId)),
       ...promptValuesOf(entry, variant, group),
     };
     return { ...variant, prompt: this.prompts.render(promptKindOf(entry, variant), values) };
@@ -291,6 +292,10 @@ export class LookbookService {
     return base
       ? blankVariant(id, this.language.translate(base.nameKey), true)
       : blankVariant(id, this.language.translate('lookbook.variant.default'));
+  }
+
+  private artStyleOf(projectId: number): string {
+    return this.projects.projectById(projectId)?.artStyle ?? this.prompts.defaultStyleId();
   }
 
   private novelOf(projectId: number): number | null {

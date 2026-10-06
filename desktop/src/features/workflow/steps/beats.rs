@@ -1,7 +1,5 @@
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
-use crate::features::preproduction::scripting::apply::script_unit;
-use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::models::ScriptUnit;
@@ -20,6 +18,7 @@ use crate::features::workflow::steps::lookbook::describe;
 use crate::features::workflow::steps::lookbook::kind_label;
 use crate::features::workflow::steps::lookbook::listing;
 use crate::features::workflow::steps::project_dir;
+use crate::features::workflow::steps::script::voiced_unit;
 use crate::features::workflow::steps::sources;
 use crate::features::workflow::storybook::Beat;
 use crate::features::workflow::storybook::BeatSheet;
@@ -85,12 +84,12 @@ pub struct BeatsStep;
 impl StepRunner for BeatsStep {
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let dir = project_dir(ctx)?;
-        let chapter_id = ctx.job.chapter.id.as_str();
+        let chapter_id = ctx.job.chapter().id.as_str();
+        let script = chapter_script(ctx)?;
         let timing = chapter_timing(&dir, chapter_id)
             .map_err(failure)?
             .filter(|timing| !timing.blocks.is_empty())
-            .ok_or_else(|| StepFailure::failed(MISSING_AUDIO))?;
-        let script = chapter_script(ctx)?;
+            .ok_or_else(|| StepFailure::skipped(MISSING_AUDIO))?;
         let lookbook = lookbook_entries(ctx).map_err(failure)?;
         ctx.check_cancel()?;
         ctx.reporter.progress(10, "Chia beat theo audio");
@@ -125,10 +124,12 @@ impl StepRunner for BeatsStep {
 
 pub fn chapter_script(ctx: &StepContext) -> Result<ChapterScript, StepFailure> {
     let sources = sources(ctx)?;
-    let script = stored_script(sources.details.as_ref(), ctx.job.project_id).map_err(failure)?;
-    let unit = script_unit(&script, ctx.job.project_id, &ctx.job.chapter.id).map_err(failure)?;
-    let cast = project_cast(&script);
-    Ok(ChapterScript { unit, cast })
+    let saved = voiced_unit(&sources, ctx.job.project_id, &ctx.job.chapter().id)?;
+    let cast = project_cast(&saved.script);
+    Ok(ChapterScript {
+        unit: saved.unit,
+        cast,
+    })
 }
 
 pub fn lookbook_entries(ctx: &StepContext) -> Result<Vec<LookbookEntry>, String> {

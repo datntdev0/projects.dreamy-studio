@@ -5,15 +5,13 @@ import { Picker, PickerOption } from '@components/picker';
 import { RangeFields } from '@components/range-fields';
 import { SegmentOption, Segments } from '@components/segments';
 import { ProjectSummary } from '@services/models/project.models';
-import { WorkflowMode, WorkflowOrder, WorkflowStepId } from '@services/models/workflow.models';
-import { WorkflowNarration } from '@services/models/workflow.models';
+import { WorkflowMode, WorkflowNarration, WorkflowStepId } from '@services/models/workflow.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldChecked, fieldValue } from '@shared/utils/dom';
 import { durationText, formatCount, rangeText } from '@shared/utils/format';
 
-import { WorkflowOrderDiagram } from '../_components/order-diagram.component';
 import { WorkflowEngine, WorkflowScope, WorkflowStageDef } from '../workflow.models';
 import { WorkflowStageState } from '../workflow.models';
 import { WorkflowStepDef } from '../workflow.models';
@@ -24,8 +22,7 @@ import { WORDS_PER_MINUTE, WORKFLOW_ENGINE_HINT_KEYS } from '../workflow.rules';
 import { WORKFLOW_ENGINE_KEYS } from '../workflow.rules';
 import { WORKFLOW_ENGINES, WORKFLOW_MODE_HINT_KEYS, WORKFLOW_MODE_KEYS } from '../workflow.rules';
 import { WORKFLOW_MODES, WORKFLOW_SCOPES, WORKFLOW_STAGES } from '../workflow.rules';
-import { MAX_ATTEMPTS, WORKFLOW_ORDER_HINT_KEYS, WORKFLOW_ORDER_KEYS } from '../workflow.rules';
-import { WORKFLOW_NARRATION_KEYS, WORKFLOW_NARRATIONS, WORKFLOW_ORDERS } from '../workflow.rules';
+import { MAX_ATTEMPTS, WORKFLOW_NARRATION_KEYS, WORKFLOW_NARRATIONS } from '../workflow.rules';
 import { WorkflowService } from '../workflow.service';
 
 interface WorkflowEngineRow {
@@ -50,7 +47,7 @@ function toAttemptOption(count: number): SegmentOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-workflow-board-compose',
   host: { 'data-testid': 'workflow-board-compose', class: 'contents' },
-  imports: [Icon, ModeOption, Picker, RangeFields, Segments, CoreModule, WorkflowOrderDiagram],
+  imports: [Icon, ModeOption, Picker, RangeFields, Segments, CoreModule],
   templateUrl: './compose.component.html',
 })
 export class WorkflowBoardCompose {
@@ -63,7 +60,6 @@ export class WorkflowBoardCompose {
   readonly stages = WORKFLOW_STAGES;
   readonly beatOptions = BEAT_SECONDS.map(toBeatOption);
   readonly attemptOptions = MAX_ATTEMPTS.map(toAttemptOption);
-  readonly orders = WORKFLOW_ORDERS;
   readonly narrationOptions = computed(this.buildNarrationOptions.bind(this));
   readonly draft = this.workflows.draft;
   readonly plan = this.workflows.plan;
@@ -82,18 +78,6 @@ export class WorkflowBoardCompose {
 
   attemptsValue(): string {
     return String(this.draft().maxAttempts);
-  }
-
-  orderKey(order: WorkflowOrder): LanguageKey {
-    return WORKFLOW_ORDER_KEYS[order];
-  }
-
-  orderHintKey(order: WorkflowOrder): LanguageKey {
-    return WORKFLOW_ORDER_HINT_KEYS[order];
-  }
-
-  onOrder(order: WorkflowOrder): void {
-    this.workflows.updateDraft({ order });
   }
 
   onAttempts(value: string): void {

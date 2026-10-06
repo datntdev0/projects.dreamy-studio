@@ -166,7 +166,7 @@ fn coverage_issue(
     loaded: &Loaded,
     blocks: &[ScriptBlock],
 ) -> Result<Option<WorkflowIssue>, String> {
-    let chapter = source::chapter_source(&loaded.sources, &loaded.project, &ctx.job.chapter.id)?;
+    let chapter = source::chapter_source(&loaded.sources, &loaded.project, &ctx.job.chapter().id)?;
     let source_words = chapter.words() as f64;
     if source_words == 0.0 {
         return Ok(None);
@@ -242,7 +242,7 @@ fn length_issue(block: &ScriptBlock, message: String) -> WorkflowIssue {
 
 fn review_prompt(ctx: &StepContext, output: &StepOutput) -> Result<String, String> {
     let loaded = load(ctx, output)?;
-    let chapter = source::chapter_source(&loaded.sources, &loaded.project, &ctx.job.chapter.id)?;
+    let chapter = source::chapter_source(&loaded.sources, &loaded.project, &ctx.job.chapter().id)?;
     let criteria = match ctx.job.narration {
         Narration::Narrator => NARRATOR_CRITERIA,
         Narration::Cast => CAST_CRITERIA,

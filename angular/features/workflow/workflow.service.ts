@@ -8,12 +8,12 @@ import { ProjectContextService } from '@services/project-context.service';
 import { WorkflowContextService } from '@services/workflow-context.service';
 
 import { WorkflowDraft, WorkflowEstimate, WorkflowPlan, WorkflowRunGroup } from './workflow.models';
-import { WorkflowCellRef, WorkflowView } from './workflow.models';
+import { WorkflowView } from './workflow.models';
 import { WorkflowNavigation } from './workflow.navigation';
 import { busyChapterIds, clampSeq, coveredChapterIds, draftGates } from './workflow.rules';
 import { draftSteps } from './workflow.rules';
 import { emptyDraft, estimateOf, groupRuns, isWorkflowProject } from './workflow.rules';
-import { planChapters } from './workflow.rules';
+import { planChapters, taskChapterId, taskOf } from './workflow.rules';
 import { WORKFLOW_SIDE_LIMITS } from './workflow.rules';
 
 @Injectable({ providedIn: 'root' })
@@ -32,7 +32,7 @@ export class WorkflowService {
   readonly sideWidth = signal(WORKFLOW_SIDE_LIMITS.initial);
   readonly selectedId = signal<number | null>(null);
   readonly selected = computed(this.buildSelected.bind(this));
-  readonly selectedCell = signal<WorkflowCellRef | null>(null);
+  readonly expandedSteps = signal<WorkflowStepId[]>([]);
   readonly groups = computed(this.buildGroups.bind(this));
   readonly draft = signal<WorkflowDraft>(emptyDraft(null));
   readonly projects = computed(this.buildProjects.bind(this));
@@ -68,7 +68,7 @@ export class WorkflowService {
   }
 
   selectRun(id: number): void {
-    this.selectedCell.set(null);
+    this.expandedSteps.set([]);
     this.selectedId.set(id);
     this.view.set('run');
   }
@@ -106,7 +106,7 @@ export class WorkflowService {
       projectId: draft.projectId,
       template: 'audiobook',
       mode: draft.mode,
-      order: draft.order,
+      overwrite: draft.scope !== 'missing' && draft.overwrite,
       maxAttempts: draft.maxAttempts,
       chapterIds: chapters.map(chapterIdOf),
       beatSeconds: draft.beatSeconds,
@@ -135,8 +135,11 @@ export class WorkflowService {
     }
   }
 
-  selectCell(ref: WorkflowCellRef | null): void {
-    this.selectedCell.set(ref);
+  toggleStep(step: WorkflowStepId): void {
+    const open = this.expandedSteps();
+    this.expandedSteps.set(
+      open.includes(step) ? open.filter(isOtherStep.bind(null, step)) : [...open, step],
+    );
   }
 
   async resolve(reviewId: number, decision: WorkflowDecision): Promise<void> {
@@ -150,9 +153,13 @@ export class WorkflowService {
     return this.projectContext.projectById(projectId)?.name ?? `#${projectId}`;
   }
 
-  openStep(run: WorkflowRun, step: WorkflowStepId, chapterId: string): void {
-    const name = this.projectName(run.projectId);
-    void this.navigation.openStep(run.projectId, name, step, chapterId);
+  openTask(run: WorkflowRun, step: WorkflowStepId, taskId: string): void {
+    const task = taskOf(run, step, taskId);
+    const chapterId = task ? taskChapterId(task) : null;
+    if (chapterId !== null) {
+      const name = this.projectName(run.projectId);
+      void this.navigation.openStep(run.projectId, name, step, chapterId);
+    }
   }
 
   private async loadDraftChapters(): Promise<void> {
@@ -208,6 +215,10 @@ export class WorkflowService {
   private buildEstimate(): WorkflowEstimate {
     return estimateOf(this.plan().run, this.draft());
   }
+}
+
+function isOtherStep(step: WorkflowStepId, candidate: WorkflowStepId): boolean {
+  return candidate !== step;
 }
 
 function chapterIdOf(row: ChapterRow): string {

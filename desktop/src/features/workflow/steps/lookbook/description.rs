@@ -3,6 +3,7 @@ use crate::features::novel::knowledge::models::WireKnowledge;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
+use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::workflow::agent::ask_json;
 use crate::features::workflow::models::TaskPlan;
@@ -26,6 +27,7 @@ use crate::features::workflow::steps::lookbook::entry_line;
 use crate::features::workflow::steps::lookbook::knowledge_lines;
 use crate::features::workflow::steps::lookbook::listing;
 use crate::features::workflow::steps::lookbook::name_key;
+use crate::features::workflow::steps::lookbook::named_variant;
 use crate::features::workflow::steps::lookbook::workspace_of;
 use crate::features::workflow::steps::sources;
 use serde::Deserialize;
@@ -43,6 +45,7 @@ const REF_PREFIX: &str = "ref:";
 const ID_PREFIX: &str = "wf";
 const ID_DIGITS: usize = 10;
 const MAX_NEW_ENTRIES: usize = 10;
+const MAX_VARIANTS: usize = 4;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -71,6 +74,7 @@ struct Proposal {
     name: String,
     kb_id: Option<String>,
     description: String,
+    variants: Vec<String>,
     chapters: Vec<Value>,
 }
 
@@ -79,6 +83,7 @@ struct Proposal {
 struct Update {
     id: String,
     description: String,
+    variants: Vec<String>,
     chapters: Vec<Value>,
 }
 
@@ -272,6 +277,7 @@ fn prompt_section(refine: bool) -> &'static str {
 fn fill_prompt(ctx: &StepContext, batch: &Batch, refine: bool, existing: Vec<String>) -> String {
     prompt_section(refine)
         .replace("{{MAX}}", &MAX_NEW_ENTRIES.to_string())
+        .replace("{{MAX_VARIANTS}}", &MAX_VARIANTS.to_string())
         .replace("{{FEEDBACK}}", &feedback_text(&ctx.job.feedback))
         .replace("{{CHAPTERS}}", &batch.listing())
         .replace(
@@ -297,7 +303,7 @@ fn create(
     ctx.check_cancel()?;
     let reference = workspace
         .update(ctx.job.project_id, |book| {
-            Ok(apply_reply(book, batch, reply))
+            Ok(apply_reply(book, batch, reply, false))
         })
         .map_err(failure)?;
     let summary = format!(
@@ -339,7 +345,7 @@ fn refine(
     };
     let reference = workspace
         .update(ctx.job.project_id, |book| {
-            apply_reply(book, batch, revision);
+            apply_reply(book, batch, revision, true);
             Ok(refined_reference(book, &targets, previous))
         })
         .map_err(failure)?;
@@ -368,11 +374,16 @@ fn refined_reference(
     reference
 }
 
-fn apply_reply(book: &mut LookbookBook, batch: &Batch, reply: Reply) -> DescriptionReference {
+fn apply_reply(
+    book: &mut LookbookBook,
+    batch: &Batch,
+    reply: Reply,
+    replace: bool,
+) -> DescriptionReference {
     let kb_ids = kb_ids(&batch.knowledge);
     let mut reference = DescriptionReference::default();
     for update in reply.updates {
-        apply_update(book, batch, update, &mut reference);
+        apply_update(book, batch, update, replace, &mut reference);
     }
     for proposal in reply.entries {
         apply_proposal(book, batch, &kb_ids, proposal, &mut reference);
@@ -384,24 +395,75 @@ fn apply_update(
     book: &mut LookbookBook,
     batch: &Batch,
     update: Update,
+    replace: bool,
     reference: &mut DescriptionReference,
 ) {
     let chapters = batch.resolve(&update.chapters);
-    let Some(entry) = book.entries.iter_mut().find(|entry| entry.id == update.id) else {
+    let Some(position) = position_of(book, &update.id) else {
         return;
     };
+    let varied = set_variants(book, position, update.variants, replace);
+    let entry = &mut book.entries[position];
     let revised = revise(entry, update.description);
     let joined = join_chapters(entry, chapters);
-    if revised || joined {
+    if revised || joined || varied {
         reference.touch(&entry.id);
     }
+}
+
+fn position_of(book: &LookbookBook, id: &str) -> Option<usize> {
+    book.entries.iter().position(|entry| entry.id == id)
+}
+
+fn set_variants(
+    book: &mut LookbookBook,
+    position: usize,
+    names: Vec<String>,
+    replace: bool,
+) -> bool {
+    let entry = &mut book.entries[position];
+    if entry.kind == LookbookKind::Artifact || names.iter().all(|name| name.trim().is_empty()) {
+        return false;
+    }
+    let before = entry.variants.len();
+    if replace {
+        entry.variants.retain(is_kept_variant);
+    }
+    let removed = entry.variants.len() != before;
+    let fresh = fresh_names(entry, names);
+    let added = !fresh.is_empty();
+    for name in fresh {
+        let variant = named_variant(book, &name);
+        book.entries[position].variants.push(variant);
+    }
+    removed || added
+}
+
+fn is_kept_variant(variant: &LookbookVariant) -> bool {
+    variant.base || variant.has_version()
+}
+
+fn fresh_names(entry: &LookbookEntry, names: Vec<String>) -> Vec<String> {
+    let mut known: HashSet<String> = entry
+        .variants
+        .iter()
+        .map(|variant| name_key(&variant.name))
+        .collect();
+    names
+        .into_iter()
+        .filter(|name| {
+            let key = name_key(name);
+            !key.is_empty() && known.insert(key)
+        })
+        .take(MAX_VARIANTS)
+        .collect()
 }
 
 fn apply_proposal(
     book: &mut LookbookBook,
     batch: &Batch,
     kb_ids: &HashSet<&str>,
-    proposal: Proposal,
+    mut proposal: Proposal,
     reference: &mut DescriptionReference,
 ) {
     let key = name_key(&proposal.name);
@@ -414,12 +476,15 @@ fn apply_proposal(
     } else {
         resolved
     };
-    if let Some(entry) = book
+    let variants = std::mem::take(&mut proposal.variants);
+    if let Some(position) = book
         .entries
-        .iter_mut()
-        .find(|entry| name_key(&entry.name) == key)
+        .iter()
+        .position(|entry| name_key(&entry.name) == key)
     {
-        if join_chapters(entry, chapters) {
+        let varied = set_variants(book, position, variants, false);
+        let entry = &mut book.entries[position];
+        if join_chapters(entry, chapters) || varied {
             reference.touch(&entry.id);
         }
         return;
@@ -430,6 +495,7 @@ fn apply_proposal(
     let entry = new_entry(proposal, kb_ids, chapters);
     reference.created.push(entry.id.clone());
     book.entries.push(entry);
+    set_variants(book, book.entries.len() - 1, variants, false);
 }
 
 fn revise(entry: &mut LookbookEntry, description: String) -> bool {

@@ -2673,7 +2673,7 @@
   "workflow.task.verifying": "Verifying",
   "workflow.wait.checkpoint": "Waiting for checkpoint review",
   "workflow.wait.lane": "Lane is full",
-  "workflow.wait.step": "Waiting for the previous step to finish",
+  "workflow.wait.step": "Waiting",
   "workflow.layer.code": "Code",
   "workflow.layer.llm": "LLM",
   "workflow.layer.vision": "Vision",

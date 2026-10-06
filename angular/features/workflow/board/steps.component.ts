@@ -4,8 +4,8 @@ import { WorkflowRun, WorkflowStepId, WorkflowTaskState } from '@services/models
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { WorkflowStepRow } from '../workflow.models';
-import { stepRows, WORKFLOW_TASK_ICONS, WORKFLOW_TASK_KEYS } from '../workflow.rules';
+import { WorkflowStepGroup, WorkflowStepRow } from '../workflow.models';
+import { stepGroups, stepRows, WORKFLOW_TASK_ICONS, WORKFLOW_TASK_KEYS } from '../workflow.rules';
 import { WorkflowService } from '../workflow.service';
 import { WorkflowBoardTask } from './task.component';
 
@@ -20,6 +20,8 @@ const LEGEND: WorkflowTaskState[] = [
   'pending',
 ];
 
+const STRIP_LIMIT = 40;
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-workflow-board-steps',
@@ -32,7 +34,7 @@ export class WorkflowBoardSteps {
 
   readonly run = input.required<WorkflowRun>();
   readonly legend = LEGEND;
-  readonly rows = computed(this.buildRows.bind(this));
+  readonly groups = computed(this.buildGroups.bind(this));
 
   isGated(step: WorkflowStepId): boolean {
     return this.run().gates.includes(step);
@@ -40,6 +42,14 @@ export class WorkflowBoardSteps {
 
   isExpanded(row: WorkflowStepRow): boolean {
     return row.tasks.length > 0 && this.workflows.expandedSteps().includes(row.step.id);
+  }
+
+  hasStrip(row: WorkflowStepRow): boolean {
+    return row.tasks.length > 0 && row.tasks.length <= STRIP_LIMIT;
+  }
+
+  nodeIcon(row: WorkflowStepRow): string {
+    return row.state === 'pending' || row.state === 'running' ? '' : this.stateIcon(row.state);
   }
 
   stateKey(state: WorkflowTaskState): LanguageKey {
@@ -54,7 +64,7 @@ export class WorkflowBoardSteps {
     this.workflows.toggleStep(row.step.id);
   }
 
-  private buildRows(): WorkflowStepRow[] {
-    return stepRows(this.run());
+  private buildGroups(): WorkflowStepGroup[] {
+    return stepGroups(stepRows(this.run()));
   }
 }

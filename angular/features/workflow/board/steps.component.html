@@ -1,83 +1,116 @@
-<div class="wf-steps bg-card border rounded-md">
-  @for (row of rows(); track row.step.id) {
-    <div
-      class="wf-sr"
-      [attr.data-step]="row.step.id"
-      [attr.data-state]="row.state"
-      data-testid="workflow-board-steps-row"
+<div class="wf-flow grid gap-lg">
+  @for (group of groups(); track group.stage.id) {
+    <section
+      class="grid gap-xs min-w-0"
+      [attr.data-stage]="group.stage.id"
+      data-testid="workflow-board-steps-stage"
     >
-      <button
-        type="button"
-        class="wf-sr-h grid items-center gap-md py-sm px-md w-full bg-none border-0 text-start"
-        [class.is-link]="row.tasks.length > 0"
-        [disabled]="row.tasks.length === 0"
-        [attr.aria-expanded]="isExpanded(row)"
-        data-testid="workflow-board-steps-toggle"
-        (click)="toggle(row)"
-      >
-        <span class="wf-step-i grid place-center size-28 bg-soft border rounded-md">
-          <ds-icon [name]="row.step.icon" />
-        </span>
-        <span class="grid gap-xs min-w-0">
-          <span class="flex flex-wrap items-center gap-xs">
-            <span class="text-ink">{{ row.step.labelKey | t }}</span>
-            @if (isGated(row.step.id)) {
-              <ds-icon
-                class="wf-gate-mark"
-                name="eye"
-                [size]="12"
-                [label]="'workflow.compose.gate' | t"
-              />
+      <header class="flex items-center gap-sm">
+        <span class="eyebrow">{{ group.stage.labelKey | t }}</span>
+        <span class="text-caps text-muted">{{ group.done }}/{{ group.rows.length }}</span>
+        <span class="wf-flow-rule flex-1"></span>
+      </header>
+      <ol class="wf-steps m-0 p-0 bg-card border rounded-md">
+        @for (row of group.rows; track row.step.id) {
+          <li
+            class="wf-sr"
+            [class.is-open]="isExpanded(row)"
+            [attr.data-step]="row.step.id"
+            [attr.data-state]="row.state"
+            data-testid="workflow-board-steps-row"
+          >
+            <button
+              type="button"
+              class="wf-sr-h grid items-center gap-md py-sm px-md w-full bg-none border-0 text-start"
+              [class.is-link]="row.tasks.length > 0"
+              [disabled]="row.tasks.length === 0"
+              [attr.aria-expanded]="isExpanded(row)"
+              data-testid="workflow-board-steps-toggle"
+              (click)="toggle(row)"
+            >
+              <span class="wf-node grid place-center rounded-full" [class]="'is-' + row.state">
+                @if (nodeIcon(row); as icon) {
+                  <ds-icon [name]="icon" [size]="14" />
+                } @else {
+                  {{ row.order }}
+                }
+              </span>
+              <span class="grid gap-xxs min-w-0">
+                <span class="flex flex-wrap items-center gap-xs">
+                  <ds-icon class="wf-sr-i" [name]="row.step.icon" [size]="14" />
+                  <span class="text-ink fw-medium">{{ row.step.labelKey | t }}</span>
+                  @if (isGated(row.step.id)) {
+                    <ds-icon
+                      class="wf-gate-mark"
+                      name="eye"
+                      [size]="12"
+                      [label]="'workflow.compose.gate' | t"
+                    />
+                  }
+                  @for (engine of row.step.engines; track engine) {
+                    <span class="wf-eng" [class]="'is-' + engine">{{ engine }}</span>
+                  }
+                </span>
+                <span class="text-body-sm text-muted text-truncate">
+                  {{ row.step.hintKey | t }}
+                </span>
+              </span>
+              <span class="wf-sr-meter grid gap-xxs justify-items-end">
+                @if (hasStrip(row)) {
+                  <span
+                    class="wf-strip flex flex-wrap justify-end"
+                    data-testid="workflow-board-steps-strip"
+                  >
+                    @for (task of row.tasks; track task.id) {
+                      <i class="wf-tick" [class]="'is-' + task.state" [attr.title]="task.label"></i>
+                    }
+                  </span>
+                } @else {
+                  <span class="progress w-full" [class.is-done]="row.state === 'done'">
+                    <i [style.width.%]="row.percent"></i>
+                  </span>
+                }
+                <span
+                  class="text-body-sm text-muted text-nowrap"
+                  data-testid="workflow-board-steps-count"
+                >
+                  @if (row.tasks.length > 0) {
+                    {{ 'workflow.step.tasks' | t: { done: row.done, total: row.total } }}
+                  } @else if (row.state === 'done') {
+                    {{ 'workflow.step.noTasks' | t }}
+                  }
+                </span>
+              </span>
+              <span
+                class="wf-sr-state badge text-nowrap"
+                [class]="'is-' + row.state"
+                data-testid="workflow-board-steps-state"
+              >
+                @if (row.waiting) {
+                  {{ 'workflow.wait.step' | t }}
+                } @else {
+                  {{ stateKey(row.state) | t }}
+                }
+              </span>
+              <ds-icon class="wf-sr-chev" name="chev-r" [size]="14" />
+            </button>
+            @if (isExpanded(row)) {
+              <div class="wf-tasks" data-testid="workflow-board-steps-tasks">
+                @for (task of row.tasks; track task.id) {
+                  <app-workflow-board-task [run]="run()" [task]="task" />
+                }
+              </div>
             }
-            @for (engine of row.step.engines; track engine) {
-              <span class="wf-eng" [class]="'is-' + engine">{{ engine }}</span>
-            }
-          </span>
-          <span class="progress" [class.is-done]="row.state === 'done'">
-            <i [style.width.%]="row.percent"></i>
-          </span>
-        </span>
-        <span class="text-body-sm text-muted text-nowrap" data-testid="workflow-board-steps-count">
-          @if (row.tasks.length > 0) {
-            {{ 'workflow.step.tasks' | t: { done: row.done, total: row.total } }}
-          } @else if (row.state === 'done') {
-            {{ 'workflow.step.noTasks' | t }}
-          }
-        </span>
-        <span class="flex items-center gap-xs text-nowrap">
-          <span class="wf-cell wf-cell-sm grid place-center rounded-xs" [class]="'is-' + row.state">
-            @if (stateIcon(row.state)) {
-              <ds-icon [name]="stateIcon(row.state)" [size]="12" />
-            }
-          </span>
-          <span class="text-body-sm" data-testid="workflow-board-steps-state">
-            @if (row.waiting) {
-              {{ 'workflow.wait.step' | t }}
-            } @else {
-              {{ stateKey(row.state) | t }}
-            }
-          </span>
-        </span>
-        <ds-icon class="wf-sr-chev" [name]="isExpanded(row) ? 'chev-d' : 'chev-r'" [size]="14" />
-      </button>
-      @if (isExpanded(row)) {
-        <div class="wf-tasks" data-testid="workflow-board-steps-tasks">
-          @for (task of row.tasks; track task.id) {
-            <app-workflow-board-task [run]="run()" [task]="task" />
-          }
-        </div>
-      }
-    </div>
+          </li>
+        }
+      </ol>
+    </section>
   }
 </div>
 <div class="wf-legend flex flex-wrap items-center gap-md pt-sm">
   @for (state of legend; track state) {
     <span class="flex items-center gap-xs text-body-sm text-muted">
-      <span class="wf-cell wf-cell-sm grid place-center rounded-xs" [class]="'is-' + state">
-        @if (stateIcon(state)) {
-          <ds-icon [name]="stateIcon(state)" [size]="12" />
-        }
-      </span>
+      <i class="wf-tick" [class]="'is-' + state"></i>
       {{ stateKey(state) | t }}
     </span>
   }

@@ -83,12 +83,19 @@ export interface WorkflowEstimate {
 
 export interface WorkflowStepRow {
   step: WorkflowStepDef;
+  order: number;
   state: WorkflowTaskState;
   waiting: boolean;
   tasks: WorkflowTask[];
   done: number;
   total: number;
   percent: number;
+}
+
+export interface WorkflowStepGroup {
+  stage: WorkflowStageDef;
+  rows: WorkflowStepRow[];
+  done: number;
 }
 
 export interface WorkflowRunGroup {

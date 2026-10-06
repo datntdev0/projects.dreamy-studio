@@ -2673,7 +2673,7 @@
   "workflow.task.verifying": "Đang verify",
   "workflow.wait.checkpoint": "Chờ duyệt checkpoint",
   "workflow.wait.lane": "Làn đang đầy",
-  "workflow.wait.step": "Chờ bước trước chạy xong",
+  "workflow.wait.step": "Chờ bước trước",
   "workflow.layer.code": "Code",
   "workflow.layer.llm": "LLM",
   "workflow.layer.vision": "Vision",

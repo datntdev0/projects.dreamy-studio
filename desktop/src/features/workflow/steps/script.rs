@@ -223,9 +223,11 @@ fn candidates_of(
 
 fn commit_draft(ctx: &StepContext, draft: ChapterDraft) -> Result<ChapterCommit, StepFailure> {
     let workspace = ScriptingWorkspace::new(ctx.host.projects().map_err(steps::failure)?);
-    workspace
+    let saved = workspace
         .chapter_commit(ctx.job.project_id, &ctx.job.chapter.id, draft)
-        .map_err(steps::failure)
+        .map_err(steps::failure)?;
+    ctx.host.scripting_changed(ctx.job.project_id);
+    Ok(saved)
 }
 
 fn script_prompt(ctx: &StepContext, chapter: &ChapterSource, candidates: &[Candidate]) -> String {

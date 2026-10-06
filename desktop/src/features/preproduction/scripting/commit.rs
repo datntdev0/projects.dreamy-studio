@@ -3,28 +3,23 @@ use crate::features::preproduction::scripting::candidates::NEW_SPEAKER_PREFIX;
 use crate::features::preproduction::scripting::candidates::same_name;
 use crate::features::preproduction::scripting::candidates::speaker_name;
 use crate::features::preproduction::scripting::files::ScriptFiles;
-use crate::features::preproduction::scripting::files::require_unit_id;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
-use crate::features::preproduction::scripting::models::ScriptFile;
 use crate::features::preproduction::scripting::models::ScriptUnit;
-use crate::features::preproduction::scripting::review::assign_block_ids;
+use crate::features::preproduction::scripting::service::EXTRA_KIND;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
-use crate::models::error::AppError;
+use crate::features::preproduction::scripting::service::commit_unit;
+use crate::features::preproduction::scripting::service::existing_unit;
+use crate::features::preproduction::scripting::service::new_cast_id;
+use crate::features::preproduction::scripting::service::next_color;
+use crate::features::preproduction::scripting::service::require_script;
+use crate::features::project::models::ProjectSummary;
 use crate::models::error::AppResult;
-use chrono::SecondsFormat;
-use chrono::Utc;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
 use std::path::Path;
-use uuid::Uuid;
-
-const EXTRA_KIND: &str = "extra";
-const MEMBER_ID_PREFIX: &str = "spk";
-const MEMBER_ID_LENGTH: usize = 9;
-const NO_SCRIPT: &str = "this project has no script yet";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -83,8 +78,10 @@ impl ScriptingWorkspace {
         unit_id: &str,
         draft: ChapterDraft,
     ) -> AppResult<ChapterCommit> {
-        self.projects
-            .with_project(project_id, |_, dir| commit_chapter(dir, unit_id, draft))
+        let root = self.projects.dir().to_path_buf();
+        self.projects.with_project(project_id, |project, dir| {
+            commit_chapter(&root, project, dir, unit_id, draft)
+        })
     }
 }
 
@@ -149,7 +146,7 @@ impl Roster {
 
     fn stranger(&mut self, name: &str) -> Candidate {
         let person = Candidate {
-            id: new_member_id(),
+            id: new_cast_id(&self.cast),
             name: name.to_string(),
             kind: EXTRA_KIND.to_string(),
             aliases: Vec::new(),
@@ -162,7 +159,7 @@ impl Roster {
         if person.is_narrator() || self.cast.iter().any(|member| member.id == person.id) {
             return;
         }
-        let color = self.cast.iter().map(|member| member.c).max().unwrap_or(-1) + 1;
+        let color = next_color(&self.cast);
         self.cast.push(person.to_member(color));
     }
 }
@@ -184,48 +181,28 @@ fn merge_cast(candidates: Vec<Candidate>, cast: &[CastMember]) -> Vec<Candidate>
     people
 }
 
-fn new_member_id() -> String {
-    let suffix: String = Uuid::new_v4()
-        .simple()
-        .to_string()
-        .chars()
-        .take(MEMBER_ID_LENGTH)
-        .collect();
-    format!("{MEMBER_ID_PREFIX}{suffix}")
-}
-
-fn commit_chapter(dir: &Path, unit_id: &str, draft: ChapterDraft) -> AppResult<ChapterCommit> {
-    require_unit_id(unit_id)?;
+fn commit_chapter(
+    root: &Path,
+    project: &ProjectSummary,
+    dir: &Path,
+    unit_id: &str,
+    draft: ChapterDraft,
+) -> AppResult<ChapterCommit> {
     let files = ScriptFiles::new(dir);
-    let mut stored = files
-        .read_script()?
-        .ok_or_else(|| AppError::not_found(NO_SCRIPT))?;
-    let current = current_unit(&files, &stored, unit_id)?;
+    let mut stored = require_script(&files)?;
+    let current = existing_unit(root, project, &files, &stored, unit_id)?;
     let mut roster = Roster::new(std::mem::take(&mut stored.cast), draft.candidates);
     let mut blocks = draft.blocks;
     roster.assign(&mut blocks, &draft.new_cast);
     stored.cast = roster.cast;
     let temp_ids: Vec<String> = blocks.iter().map(|block| block.id.clone()).collect();
-    stored.seq = assign_block_ids(&mut blocks, &HashSet::new(), stored.seq);
-    let remap = id_remap(&temp_ids, &blocks);
-    let unit = ScriptUnit {
+    let draft_unit = ScriptUnit {
         blocks: Some(blocks),
-        updated: now_stamp(),
         ..current
     };
-    write_unit(&files, &mut stored, &unit)?;
+    let unit = commit_unit(&files, &mut stored, &HashSet::new(), draft_unit)?;
+    let remap = id_remap(&temp_ids, unit.blocks.as_deref().unwrap_or_default());
     Ok(ChapterCommit { unit, remap })
-}
-
-fn current_unit(files: &ScriptFiles, stored: &ScriptFile, unit_id: &str) -> AppResult<ScriptUnit> {
-    match stored.units.iter().find(|head| head.id == unit_id) {
-        Some(head) => Ok(ScriptUnit::join(head.clone(), files.read_unit(unit_id)?)),
-        None => Ok(ScriptUnit {
-            id: unit_id.to_string(),
-            chapter_id: Some(unit_id.to_string()),
-            ..ScriptUnit::default()
-        }),
-    }
 }
 
 fn id_remap(temp_ids: &[String], blocks: &[ScriptBlock]) -> BTreeMap<String, String> {
@@ -235,18 +212,4 @@ fn id_remap(temp_ids: &[String], blocks: &[ScriptBlock]) -> BTreeMap<String, Str
         .filter(|(temp, _)| !temp.is_empty())
         .map(|(temp, block)| (temp.clone(), block.id.clone()))
         .collect()
-}
-
-fn write_unit(files: &ScriptFiles, stored: &mut ScriptFile, unit: &ScriptUnit) -> AppResult<()> {
-    let (head, body) = unit.clone().split();
-    files.write_unit(&head.id, &body)?;
-    match stored.units.iter_mut().find(|known| known.id == head.id) {
-        Some(known) => *known = head,
-        None => stored.units.push(head),
-    }
-    files.write_script(stored)
-}
-
-fn now_stamp() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }

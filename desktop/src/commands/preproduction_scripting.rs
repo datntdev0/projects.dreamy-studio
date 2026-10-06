@@ -123,7 +123,6 @@ pub async fn preproduction_scripting_cast_import<R: Runtime>(
     .await
 }
 
-#[allow(dead_code)]
 pub fn emit_scripting_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
     let _ = app.emit(SCRIPTING_CHANGED_EVENT, ScriptingChanged { project_id });
 }

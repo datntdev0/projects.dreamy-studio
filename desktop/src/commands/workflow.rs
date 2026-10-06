@@ -2,6 +2,7 @@ use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
 use crate::commands::pipeline::JobRequest;
 use crate::commands::pipeline::start_limited_pipeline;
+use crate::commands::preproduction_scripting::emit_scripting_changed;
 use crate::container::AppContainer;
 use crate::features::library::models::LibraryVoice;
 use crate::features::library::service::LibraryService;
@@ -126,6 +127,10 @@ impl<R: Runtime> WorkflowHost for AppWorkflowHost<R> {
         self.0
             .state::<StoryboardGenerator>()
             .generate_hifi(&session, request)
+    }
+
+    fn scripting_changed(&self, project_id: i64) {
+        emit_scripting_changed(&self.0, project_id);
     }
 }
 

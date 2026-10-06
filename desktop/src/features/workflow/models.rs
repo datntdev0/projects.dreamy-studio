@@ -163,6 +163,8 @@ pub struct WorkflowCheck {
 pub struct TaskScope {
     pub chapter_ids: Vec<String>,
     pub entry_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variant_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

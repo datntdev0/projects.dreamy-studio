@@ -1,3 +1,4 @@
+use crate::features::pipeline::executor::PipelineLimits;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::workflow::host::WorkflowHost;
 use crate::features::workflow::models::LogLevel;
@@ -289,6 +290,13 @@ fn engine_load(active: &HashMap<ActiveKey, Arc<AtomicBool>>, engine: Engine) -> 
         .keys()
         .filter(|key| engines_of(key.step).contains(&engine))
         .count()
+}
+
+pub fn parallel_tasks(host: &dyn WorkflowHost) -> usize {
+    host.settings().load().map_or_else(
+        |_| PipelineLimits::default().max_tasks,
+        |settings| PipelineLimits::from(settings.general.pipelines).max_tasks,
+    )
 }
 
 pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

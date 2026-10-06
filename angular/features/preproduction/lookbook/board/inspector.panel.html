@@ -118,7 +118,21 @@
     <dt>{{ 'lookbook.variant.versions' | t }}</dt>
     <dd data-testid="lookbook-ins-versions">{{ variant.versions.length }}</dd>
   </dl>
-  @if (variant.versions.length > 0) {
+  @if (!variant.base) {
+  <div class="field">
+    <label for="lookbook-ins-variant-description">{{ 'lookbook.variant.description' | t }}</label>
+    <textarea
+      #variantDescription
+      id="lookbook-ins-variant-description"
+      class="textarea w-full lh-relaxed"
+      rows="4"
+      data-testid="lookbook-ins-variant-description"
+      [value]="variant.description"
+      (change)="describeVariant(variantDescription.value)"
+    ></textarea>
+    <span class="text-body-sm text-muted">{{ 'lookbook.variant.descriptionHint' | t }}</span>
+  </div>
+  } @if (variant.versions.length > 0) {
   <div class="flex flex-wrap gap-xs" data-testid="lookbook-ins-version-list">
     @for (item of variant.versions; track item.no) {
     <button

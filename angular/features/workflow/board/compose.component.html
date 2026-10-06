@@ -367,6 +367,32 @@
                   </label>
                 </div>
               }
+              @if (stage.id === 'lookbook') {
+                <div
+                  class="wf-beat flex flex-wrap items-center gap-md py-sm px-md border-t"
+                  [class.is-off]="!isStageOn(stage)"
+                  data-testid="workflow-board-compose-lookbook-kinds"
+                >
+                  <span class="grid gap-xxs min-w-0 flex-1">
+                    <span class="text-ink">{{ 'workflow.compose.lookbookKinds' | t }}</span>
+                    <span class="text-body-sm text-muted">
+                      {{ 'workflow.compose.lookbookKinds.hint' | t }}
+                    </span>
+                  </span>
+                  @for (kind of lookbookKinds; track kind) {
+                    <label class="check items-center">
+                      <input
+                        type="checkbox"
+                        data-testid="workflow-board-compose-lookbook-kind"
+                        [attr.data-kind]="kind"
+                        [checked]="isKindOn(kind)"
+                        (change)="onKind(kind)"
+                      />
+                      <span class="text-ink">{{ kindKey(kind) | t }}</span>
+                    </label>
+                  }
+                </div>
+              }
               @if (stage.id === 'storybook') {
                 <div
                   class="wf-beat flex flex-wrap items-center gap-md py-sm px-md border-t"

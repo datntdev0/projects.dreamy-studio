@@ -1,3 +1,4 @@
+use crate::features::preproduction::lookbook::models::LookbookKind;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -235,6 +236,7 @@ pub struct WorkflowRun {
     pub narration: Narration,
     pub heading: bool,
     pub pause: bool,
+    pub lookbook_kinds: Vec<LookbookKind>,
     pub chapters: Vec<WorkflowChapter>,
     pub steps: Vec<WorkflowStep>,
     pub gates: Vec<WorkflowStep>,
@@ -294,6 +296,7 @@ pub struct WorkflowStartRequest {
     pub narration: Narration,
     pub heading: bool,
     pub pause: bool,
+    pub lookbook_kinds: Vec<LookbookKind>,
     pub steps: Vec<WorkflowStep>,
     pub gates: Vec<WorkflowStep>,
 }

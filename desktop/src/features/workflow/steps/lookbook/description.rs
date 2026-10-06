@@ -5,6 +5,7 @@ use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
+use crate::features::project::models::ProjectSummary;
 use crate::features::workflow::agent::ask_json;
 use crate::features::workflow::models::TaskPlan;
 use crate::features::workflow::models::TaskScope;
@@ -23,12 +24,14 @@ use crate::features::workflow::steps::failure;
 use crate::features::workflow::steps::feedback_targets;
 use crate::features::workflow::steps::feedback_text;
 use crate::features::workflow::steps::lookbook::REF_PREFIX;
+use crate::features::workflow::steps::lookbook::VariantDraft;
 use crate::features::workflow::steps::lookbook::blank_base;
+use crate::features::workflow::steps::lookbook::drafted_variant;
 use crate::features::workflow::steps::lookbook::entry_line;
 use crate::features::workflow::steps::lookbook::knowledge_lines;
 use crate::features::workflow::steps::lookbook::listing;
 use crate::features::workflow::steps::lookbook::name_key;
-use crate::features::workflow::steps::lookbook::named_variant;
+use crate::features::workflow::steps::lookbook::resolved_style_of;
 use crate::features::workflow::steps::lookbook::workspace_of;
 use crate::features::workflow::steps::sources;
 use serde::Deserialize;
@@ -38,10 +41,13 @@ use std::collections::HashSet;
 use uuid::Uuid;
 
 pub const DESCRIPTION_BATCH: usize = 5;
+pub const MIN_WORDS: usize = 50;
+pub const MAX_WORDS: usize = 100;
 const PURPOSE: &str = "workflow lookbook description";
 const EMPTY_SOURCE: &str = "các chương nguồn không có nội dung";
 const PROMPTS: &str = include_str!("../../prompts/lookbook-description.md");
 const REFINE_MARKER: &str = "<!-- refine -->";
+const RULES_MARKER: &str = "<!-- rules -->";
 const ID_PREFIX: &str = "wf";
 const ID_DIGITS: usize = 10;
 const MAX_NEW_ENTRIES: usize = 10;
@@ -74,7 +80,7 @@ struct Proposal {
     name: String,
     kb_id: Option<String>,
     description: String,
-    variants: Vec<String>,
+    variants: Vec<VariantDraft>,
     chapters: Vec<Value>,
 }
 
@@ -83,7 +89,7 @@ struct Proposal {
 struct Update {
     id: String,
     description: String,
-    variants: Vec<String>,
+    variants: Vec<VariantDraft>,
     chapters: Vec<Value>,
 }
 
@@ -102,6 +108,7 @@ pub struct BatchChapter {
 pub struct Batch {
     pub chapters: Vec<BatchChapter>,
     pub knowledge: WireKnowledge,
+    pub world: String,
 }
 
 impl Batch {
@@ -201,7 +208,34 @@ pub fn load_batch(ctx: &StepContext) -> Result<Batch, StepFailure> {
     Ok(Batch {
         chapters,
         knowledge,
+        world: world_of(ctx, &project)?,
     })
+}
+
+fn world_of(ctx: &StepContext, project: &ProjectSummary) -> Result<String, StepFailure> {
+    let style = resolved_style_of(ctx)?;
+    let mut lines = vec![format!("- Project: {}", project.name.trim())];
+    if !project.description.trim().is_empty() {
+        lines.push(format!("- About: {}", project.description.trim()));
+    }
+    lines.push(format!("- Art style: {}", style.text));
+    Ok(lines.join("\n"))
+}
+
+fn kind_choices(kinds: &[LookbookKind]) -> String {
+    kinds
+        .iter()
+        .map(|kind| kind_name(*kind))
+        .collect::<Vec<_>>()
+        .join("|")
+}
+
+fn kind_name(kind: LookbookKind) -> &'static str {
+    match kind {
+        LookbookKind::Character => "character",
+        LookbookKind::Location => "location",
+        LookbookKind::Artifact => "artifact",
+    }
 }
 
 fn batch_plan(batch: &[WorkflowChapter]) -> TaskPlan {
@@ -259,26 +293,44 @@ fn refine_targets(
     previous: &DescriptionReference,
 ) -> Vec<String> {
     let feedback = &ctx.job.feedback;
+    let kinds = &ctx.job.lookbook_kinds;
     let marked: Vec<String> = feedback_targets(feedback, REF_PREFIX)
         .into_iter()
-        .filter(|id| has_entry(book, id))
+        .filter(|id| is_wanted(book, id, kinds))
         .collect();
     if !marked.is_empty() || feedback.is_empty() {
         return marked;
     }
-    let touched = previous.created.iter().chain(&previous.updated).cloned();
-    existing_ids(book, touched.collect())
+    previous
+        .created
+        .iter()
+        .chain(&previous.updated)
+        .filter(|id| is_wanted(book, id, kinds))
+        .cloned()
+        .collect()
 }
 
-fn prompt_section(refine: bool) -> &'static str {
-    let (create, redo) = PROMPTS.split_once(REFINE_MARKER).unwrap_or((PROMPTS, ""));
-    if refine { redo } else { create }
+fn is_wanted(book: &LookbookBook, id: &str, kinds: &[LookbookKind]) -> bool {
+    book.entries
+        .iter()
+        .any(|entry| entry.id == id && kinds.contains(&entry.kind))
+}
+
+fn prompt_section(refine: bool) -> String {
+    let (sections, rules) = PROMPTS.split_once(RULES_MARKER).unwrap_or((PROMPTS, ""));
+    let (create, redo) = sections.split_once(REFINE_MARKER).unwrap_or((sections, ""));
+    let section = if refine { redo } else { create };
+    section.replace("{{RULES}}", rules.trim())
 }
 
 fn fill_prompt(ctx: &StepContext, batch: &Batch, refine: bool, existing: Vec<String>) -> String {
     prompt_section(refine)
         .replace("{{MAX}}", &MAX_NEW_ENTRIES.to_string())
         .replace("{{MAX_VARIANTS}}", &MAX_VARIANTS.to_string())
+        .replace("{{MIN_WORDS}}", &MIN_WORDS.to_string())
+        .replace("{{MAX_WORDS}}", &MAX_WORDS.to_string())
+        .replace("{{KINDS}}", &kind_choices(&ctx.job.lookbook_kinds))
+        .replace("{{WORLD}}", &batch.world)
         .replace("{{FEEDBACK}}", &feedback_text(&ctx.job.feedback))
         .replace("{{CHAPTERS}}", &batch.listing())
         .replace(
@@ -294,16 +346,24 @@ fn create(
     batch: &Batch,
     book: &LookbookBook,
 ) -> Result<(DescriptionReference, String), StepFailure> {
+    let kinds = &ctx.job.lookbook_kinds;
     let existing = book
         .entries
         .iter()
+        .filter(|entry| kinds.contains(&entry.kind))
         .map(|entry| entry_line(entry, &ctx.job.run_chapters))
         .collect();
     let prompt = fill_prompt(ctx, batch, false, existing);
-    let reply: Reply = ask_json(ctx, PURPOSE, &prompt)?;
+    let mut reply: Reply = ask_json(ctx, PURPOSE, &prompt)?;
     ctx.check_cancel()?;
+    reply
+        .entries
+        .retain(|proposal| kinds.contains(&proposal.kind));
     let reference = workspace
         .update(ctx.job.project_id, |book| {
+            reply
+                .updates
+                .retain(|update| is_wanted(book, &update.id, kinds));
             Ok(apply_reply(book, batch, reply, false))
         })
         .map_err(failure)?;
@@ -419,11 +479,11 @@ fn position_of(book: &LookbookBook, id: &str) -> Option<usize> {
 fn set_variants(
     book: &mut LookbookBook,
     position: usize,
-    names: Vec<String>,
+    drafts: Vec<VariantDraft>,
     replace: bool,
 ) -> bool {
     let entry = &mut book.entries[position];
-    if entry.kind == LookbookKind::Artifact || names.iter().all(|name| name.trim().is_empty()) {
+    if entry.kind == LookbookKind::Artifact || drafts.iter().all(is_blank_draft) {
         return false;
     }
     let before = entry.variants.len();
@@ -431,29 +491,47 @@ fn set_variants(
         entry.variants.retain(is_kept_variant);
     }
     let removed = entry.variants.len() != before;
-    let fresh = fresh_names(entry, names);
+    let filled = fill_descriptions(entry, &drafts);
+    let fresh = fresh_drafts(entry, drafts);
     let added = !fresh.is_empty();
-    for name in fresh {
-        let variant = named_variant(book, &name);
+    for draft in &fresh {
+        let variant = drafted_variant(book, draft);
         book.entries[position].variants.push(variant);
     }
-    removed || added
+    removed || filled || added
+}
+
+fn is_blank_draft(draft: &VariantDraft) -> bool {
+    draft.name.trim().is_empty()
+}
+
+fn fill_descriptions(entry: &mut LookbookEntry, drafts: &[VariantDraft]) -> bool {
+    let mut filled = false;
+    for variant in entry.variants.iter_mut().filter(|variant| !variant.base) {
+        let key = name_key(&variant.name);
+        let draft = drafts.iter().find(|draft| name_key(&draft.name) == key);
+        if let Some(draft) = draft.filter(|_| variant.description.trim().is_empty()) {
+            variant.description = draft.description.trim().to_string();
+            filled |= !variant.description.is_empty();
+        }
+    }
+    filled
 }
 
 fn is_kept_variant(variant: &LookbookVariant) -> bool {
     variant.base || variant.has_version()
 }
 
-fn fresh_names(entry: &LookbookEntry, names: Vec<String>) -> Vec<String> {
+fn fresh_drafts(entry: &LookbookEntry, drafts: Vec<VariantDraft>) -> Vec<VariantDraft> {
     let mut known: HashSet<String> = entry
         .variants
         .iter()
         .map(|variant| name_key(&variant.name))
         .collect();
-    names
+    drafts
         .into_iter()
-        .filter(|name| {
-            let key = name_key(name);
+        .filter(|draft| {
+            let key = name_key(&draft.name);
             !key.is_empty() && known.insert(key)
         })
         .take(MAX_VARIANTS)

@@ -17,7 +17,9 @@ pub const NO_VISION: &str = "no Claude or Codex agent is set for vision checks";
 const LOG_LABEL: &str = "workflow";
 const SESSION_POINTER: &str = "/reference/session";
 const FENCE: &str = "```";
-const RETRY_NOTE: &str = "Your previous reply was not valid JSON. Reply with ONLY the JSON object.";
+const NO_JSON: &str = "the reply has no JSON";
+pub const RETRY_NOTE: &str =
+    "Your previous reply was not valid JSON. Reply with ONLY the JSON object.";
 
 pub struct FollowUp<'a> {
     pub session: &'a str,
@@ -188,12 +190,11 @@ pub fn forget_session(settings: SettingsRepository, session: &str) {
 
 pub fn parse_reply<T: DeserializeOwned>(text: &str) -> Result<T, String> {
     let body = unfenced(text);
-    let start = body.find(['{', '[']).ok_or("the reply has no JSON")?;
-    let end = body.rfind(['}', ']']).ok_or("the reply has no JSON")?;
-    if end < start {
-        return Err("the reply has no JSON".to_string());
-    }
-    serde_json::from_str(&body[start..=end])
+    let start = body.find(['{', '[']).ok_or(NO_JSON)?;
+    serde_json::Deserializer::from_str(&body[start..])
+        .into_iter::<T>()
+        .next()
+        .ok_or(NO_JSON)?
         .map_err(|error| format!("the reply is not valid JSON: {error}"))
 }
 

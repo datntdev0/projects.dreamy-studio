@@ -67,11 +67,14 @@ const ENTRY_VARIABLES: PromptVariable[] = [
   { key: 'entry.group', labelKey: 'prompts.var.entry.group', sample: 'Nhân vật chính' },
 ];
 
-const VARIANT_VARIABLE: PromptVariable = {
-  key: 'variant.name',
-  labelKey: 'prompts.var.variant.name',
-  sample: 'Hắc y',
-};
+const VARIANT_VARIABLES: PromptVariable[] = [
+  { key: 'variant.name', labelKey: 'prompts.var.variant.name', sample: 'Hắc y' },
+  {
+    key: 'variant.description',
+    labelKey: 'prompts.var.variant.description',
+    sample: 'Hắc bào gấm đen thêu mây bạc, đai lưng da đen, giày vải đen',
+  },
+];
 
 const SCENE_VARIABLES: PromptVariable[] = [
   { key: 'scene.title', labelKey: 'prompts.var.scene.title', sample: 'Arrival on the quay' },
@@ -169,7 +172,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'shirt',
     labelKey: 'prompts.kind.lookbook.character.outfit',
     referencesKey: 'prompts.refs.lookbook.base',
-    variables: [...LOOKBOOK_VARIABLES, VARIANT_VARIABLE],
+    variables: [...LOOKBOOK_VARIABLES, ...VARIANT_VARIABLES],
   },
   {
     id: 'lookbook.location.base',
@@ -185,7 +188,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'layers',
     labelKey: 'prompts.kind.lookbook.location.variant',
     referencesKey: 'prompts.refs.lookbook.base',
-    variables: [...LOOKBOOK_VARIABLES, VARIANT_VARIABLE],
+    variables: [...LOOKBOOK_VARIABLES, ...VARIANT_VARIABLES],
   },
   {
     id: 'lookbook.artifact',
@@ -193,7 +196,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'cube',
     labelKey: 'prompts.kind.lookbook.artifact',
     referencesKey: 'prompts.refs.none',
-    variables: [...LOOKBOOK_VARIABLES, VARIANT_VARIABLE],
+    variables: [...LOOKBOOK_VARIABLES, ...VARIANT_VARIABLES],
   },
 ];
 

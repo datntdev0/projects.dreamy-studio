@@ -7,6 +7,7 @@ use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::verify::plan::ReviewRequest;
 use crate::features::workflow::verify::score::JSON_ONLY;
 use crate::features::workflow::verify::score::ReplyIssue;
+use crate::features::workflow::verify::score::invalid_reply;
 use crate::features::workflow::verify::score::scored_check;
 use crate::features::workflow::verify::score::unavailable;
 use serde::Deserialize;
@@ -40,19 +41,7 @@ fn retry(agent: &WorkflowAgent, ctx: &StepContext, purpose: &str, prompt: String
         format!("{prompt}\n\n{RETRY_NOTE} {JSON_ONLY}"),
     ) {
         Ok(Some(reply)) => reply_check(reply),
-        Ok(None) => WorkflowCheck {
-            layer: CheckLayer::Llm,
-            pass: false,
-            score: None,
-            issues: vec![
-                ReplyIssue {
-                    code: "invalid_reply".to_string(),
-                    message: "reviewer did not return valid JSON".to_string(),
-                    target: None,
-                }
-                .into_issue(),
-            ],
-        },
+        Ok(None) => invalid_reply(CheckLayer::Llm, "reviewer did not return valid JSON"),
         Err(failure) => unavailable(CheckLayer::Llm, failure.message()),
     }
 }

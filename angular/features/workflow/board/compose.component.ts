@@ -6,6 +6,7 @@ import { RangeFields } from '@components/range-fields';
 import { SegmentOption, Segments } from '@components/segments';
 import { ProjectSummary } from '@services/models/project.models';
 import { WorkflowMode, WorkflowNarration, WorkflowStepId } from '@services/models/workflow.models';
+import { WorkflowLookbookKind } from '@services/models/workflow.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -20,6 +21,8 @@ import { stageState, stepDef, stepsUsing, toggleStage, toggleStep } from '../wor
 import { LOOKBOOK_ENTRIES_PER_CHAPTER, TTS_CHARS_PER_WORD } from '../workflow.rules';
 import { WORDS_PER_MINUTE, WORKFLOW_ENGINE_HINT_KEYS } from '../workflow.rules';
 import { WORKFLOW_ENGINE_KEYS } from '../workflow.rules';
+import { toggleLookbookKind, usesLookbook } from '../workflow.rules';
+import { WORKFLOW_LOOKBOOK_KIND_KEYS, WORKFLOW_LOOKBOOK_KINDS } from '../workflow.rules';
 import { WORKFLOW_ENGINES, WORKFLOW_MODE_HINT_KEYS, WORKFLOW_MODE_KEYS } from '../workflow.rules';
 import { WORKFLOW_MODES, WORKFLOW_SCOPES, WORKFLOW_STAGES } from '../workflow.rules';
 import { MAX_ATTEMPTS, WORKFLOW_NARRATION_KEYS, WORKFLOW_NARRATIONS } from '../workflow.rules';
@@ -60,6 +63,7 @@ export class WorkflowBoardCompose {
   readonly stages = WORKFLOW_STAGES;
   readonly beatOptions = BEAT_SECONDS.map(toBeatOption);
   readonly attemptOptions = MAX_ATTEMPTS.map(toAttemptOption);
+  readonly lookbookKinds = WORKFLOW_LOOKBOOK_KINDS;
   readonly narrationOptions = computed(this.buildNarrationOptions.bind(this));
   readonly draft = this.workflows.draft;
   readonly plan = this.workflows.plan;
@@ -94,6 +98,23 @@ export class WorkflowBoardCompose {
 
   onPause(event: Event): void {
     this.workflows.updateDraft({ pause: fieldChecked(event) });
+  }
+
+  isKindOn(kind: WorkflowLookbookKind): boolean {
+    return this.draft().lookbookKinds.includes(kind);
+  }
+
+  kindKey(kind: WorkflowLookbookKind): LanguageKey {
+    return WORKFLOW_LOOKBOOK_KIND_KEYS[kind];
+  }
+
+  onKind(kind: WorkflowLookbookKind): void {
+    const lookbookKinds = toggleLookbookKind(this.draft().lookbookKinds, kind);
+    this.workflows.updateDraft({ lookbookKinds });
+  }
+
+  isStageOn(stage: WorkflowStageDef): boolean {
+    return stageSteps(stage.id).some(this.isStepOn.bind(this));
   }
 
   beatValue(): string {
@@ -282,8 +303,10 @@ export class WorkflowBoardCompose {
   }
 
   private buildCanStart(): boolean {
-    const ready = this.draft().projectId !== null && this.plan().run.length > 0;
-    return ready && this.stepCount() > 0 && !this.workflows.busy();
+    const draft = this.draft();
+    const ready = draft.projectId !== null && this.plan().run.length > 0;
+    const kinds = draft.lookbookKinds.length > 0 || !usesLookbook(draftSteps(draft));
+    return ready && kinds && this.stepCount() > 0 && !this.workflows.busy();
   }
 }
 

@@ -80,6 +80,7 @@ function startRun(state: WorkflowState, request: WorkflowStartRequest): Workflow
     narration: request.narration,
     heading: request.heading,
     pause: request.pause,
+    lookbookKinds: request.lookbookKinds,
     chapters,
     steps: request.steps,
     gates: request.gates,

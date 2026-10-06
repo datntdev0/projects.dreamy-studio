@@ -1,12 +1,15 @@
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
+use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::steps::lookbook::describe;
 use crate::features::workflow::steps::lookbook::description::DescriptionReference;
+use crate::features::workflow::steps::lookbook::description::MAX_WORDS;
+use crate::features::workflow::steps::lookbook::description::MIN_WORDS;
 use crate::features::workflow::steps::lookbook::description::load_batch;
 use crate::features::workflow::steps::lookbook::entry_line;
 use crate::features::workflow::steps::lookbook::extra_variants;
@@ -43,7 +46,7 @@ impl StepChecks for DescriptionChecks {
 
     fn review(&self, ctx: &StepContext, output: &StepOutput) -> Option<ReviewRequest> {
         let reference = reference_of::<DescriptionReference>(output).ok()?;
-        if reference.created.is_empty() {
+        if reference.created.is_empty() && reference.updated.is_empty() {
             return None;
         }
         let book = read_book(ctx.host, ctx.job.project_id).ok()?;
@@ -51,8 +54,9 @@ impl StepChecks for DescriptionChecks {
         let (created, existing): (Vec<&LookbookEntry>, Vec<&LookbookEntry>) = book
             .entries
             .iter()
-            .partition(|entry| reference.created.contains(&entry.id));
+            .partition(|entry| is_reviewed(&reference, &entry.id));
         let prompt = REVIEW_PROMPT
+            .replace("{{WORLD}}", &batch.world)
             .replace("{{CHAPTERS}}", &batch.listing())
             .replace(
                 "{{KNOWLEDGE}}",
@@ -67,6 +71,14 @@ impl StepChecks for DescriptionChecks {
     }
 }
 
+fn is_reviewed(reference: &DescriptionReference, id: &str) -> bool {
+    reference
+        .created
+        .iter()
+        .chain(&reference.updated)
+        .any(|known| known == id)
+}
+
 fn entry_lines(ctx: &StepContext, entries: &[&LookbookEntry]) -> String {
     listing(
         entries
@@ -79,7 +91,44 @@ fn entry_lines(ctx: &StepContext, entries: &[&LookbookEntry]) -> String {
 fn description_issues(book: &LookbookBook, reference: &DescriptionReference) -> Vec<WorkflowIssue> {
     let mut issues = duplicates(book, reference);
     issues.extend(incomplete(book, reference));
+    issues.extend(out_of_length(book, reference));
     issues
+}
+
+fn out_of_length(book: &LookbookBook, reference: &DescriptionReference) -> Vec<WorkflowIssue> {
+    book.entries
+        .iter()
+        .filter(|entry| is_reviewed(reference, &entry.id))
+        .flat_map(length_issues)
+        .collect()
+}
+
+fn length_issues(entry: &LookbookEntry) -> Vec<WorkflowIssue> {
+    let base = length_issue(entry, "mô tả", &entry.description);
+    let variants = extra_variants(entry)
+        .filter(|variant| !variant.has_version())
+        .filter_map(|variant| variant_length_issue(entry, variant));
+    base.into_iter().chain(variants).collect()
+}
+
+fn variant_length_issue(entry: &LookbookEntry, variant: &LookbookVariant) -> Option<WorkflowIssue> {
+    let part = format!("biến thể {}", variant.name);
+    length_issue(entry, &part, &variant.description)
+}
+
+fn length_issue(entry: &LookbookEntry, part: &str, text: &str) -> Option<WorkflowIssue> {
+    let words = text.split_whitespace().count();
+    if words == 0 || (MIN_WORDS..=MAX_WORDS).contains(&words) {
+        return None;
+    }
+    Some(WorkflowIssue::new(
+        "description_length",
+        format!(
+            "{part} của mục {} dài {words} từ, cần {MIN_WORDS}-{MAX_WORDS} từ",
+            entry.name
+        ),
+        target_of(&entry.id),
+    ))
 }
 
 fn duplicates(book: &LookbookBook, reference: &DescriptionReference) -> Vec<WorkflowIssue> {

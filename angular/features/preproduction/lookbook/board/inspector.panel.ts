@@ -56,6 +56,13 @@ export class LookbookBoardInspectorPanel {
     }
   }
 
+  describeVariant(description: string): void {
+    const { entry, variant } = this.ctx();
+    if (entry && variant) {
+      this.lookbook.setVariantDescription(this.projectId(), entry.id, variant.id, description);
+    }
+  }
+
   pickVersion(no: number | null): void {
     const { entry, variant } = this.ctx();
     if (entry && variant && no !== null) {

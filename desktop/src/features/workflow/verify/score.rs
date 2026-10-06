@@ -8,6 +8,7 @@ pub const WARN_SCORE: f64 = 0.6;
 pub const JSON_ONLY: &str = "Reply with ONLY one JSON object, no prose, no code fence.";
 const LOW_SCORE: &str = "low_score";
 const UNAVAILABLE: &str = "checker_unavailable";
+const INVALID_REPLY: &str = "invalid_reply";
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -64,6 +65,15 @@ pub fn unavailable(layer: CheckLayer, reason: &str) -> WorkflowCheck {
         pass: true,
         score: None,
         issues: vec![WorkflowIssue::new(UNAVAILABLE, reason, None)],
+    }
+}
+
+pub fn invalid_reply(layer: CheckLayer, reason: &str) -> WorkflowCheck {
+    WorkflowCheck {
+        layer,
+        pass: false,
+        score: None,
+        issues: vec![WorkflowIssue::new(INVALID_REPLY, reason, None)],
     }
 }
 

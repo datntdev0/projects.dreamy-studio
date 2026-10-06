@@ -275,6 +275,17 @@ export class LookbookService {
     }
   }
 
+  setVariantDescription(
+    projectId: number,
+    entryId: string,
+    variantId: string,
+    description: string,
+  ): void {
+    this.changeVariant(projectId, entryId, variantId, (variant) =>
+      variant.base ? variant : { ...variant, description },
+    );
+  }
+
   setVariantPrompt(projectId: number, entryId: string, variantId: string, prompt: string): void {
     this.changeVariant(projectId, entryId, variantId, (variant) => ({ ...variant, prompt }));
   }

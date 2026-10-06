@@ -1,4 +1,5 @@
 pub mod description;
+pub mod rewrite;
 pub mod visual;
 
 use crate::features::novel::knowledge::models::KnowledgeItem;
@@ -16,6 +17,7 @@ use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::steps::failure;
 use crate::models::error::AppResult;
+use serde::Deserialize;
 use std::fmt::Display;
 use std::path::PathBuf;
 
@@ -27,9 +29,17 @@ const NOTHING: &str = "(none)";
 const NO_CHAPTERS: &str = "-";
 const NO_VARIANTS: &str = "-";
 const VARIANT_SEPARATOR: &str = " ; ";
+const VARIANT_DETAIL_SEPARATOR: &str = ": ";
 const VARIANT_PREFIX: &str = "v-";
 pub const REF_PREFIX: &str = "ref:";
 const VARIANT_TARGET_SEPARATOR: &str = "/";
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct VariantDraft {
+    pub name: String,
+    pub description: String,
+}
 
 pub fn describe(error: impl Display) -> String {
     error.to_string()
@@ -83,12 +93,22 @@ pub fn extra_variants(entry: &LookbookEntry) -> impl Iterator<Item = &LookbookVa
     entry.variants.iter().filter(|variant| !variant.base)
 }
 
-pub fn named_variant(book: &mut LookbookBook, name: &str) -> LookbookVariant {
+pub fn drafted_variant(book: &mut LookbookBook, draft: &VariantDraft) -> LookbookVariant {
     book.seq += 1;
     LookbookVariant {
         id: format!("{VARIANT_PREFIX}{}", book.seq),
-        name: name.trim().to_string(),
+        name: draft.name.trim().to_string(),
+        description: draft.description.trim().to_string(),
         ..LookbookVariant::default()
+    }
+}
+
+pub fn variant_text(variant: &LookbookVariant) -> String {
+    let description = variant.description.trim();
+    if description.is_empty() {
+        variant.name.clone()
+    } else {
+        format!("{}{VARIANT_DETAIL_SEPARATOR}{description}", variant.name)
     }
 }
 
@@ -163,9 +183,7 @@ pub fn resolved_style_of(ctx: &StepContext) -> Result<ResolvedStyle, StepFailure
 }
 
 fn variant_names(entry: &LookbookEntry) -> String {
-    let names: Vec<&str> = extra_variants(entry)
-        .map(|variant| variant.name.as_str())
-        .collect();
+    let names: Vec<String> = extra_variants(entry).map(variant_text).collect();
     if names.is_empty() {
         NO_VARIANTS.to_string()
     } else {

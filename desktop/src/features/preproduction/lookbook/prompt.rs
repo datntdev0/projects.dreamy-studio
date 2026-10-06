@@ -52,5 +52,9 @@ fn prompt_values(
         ("entry.description", entry.description.trim().to_string()),
         ("entry.group", group.to_string()),
         ("variant.name", variant.name.clone()),
+        (
+            "variant.description",
+            variant.description.trim().to_string(),
+        ),
     ])
 }

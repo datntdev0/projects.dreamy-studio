@@ -2689,6 +2689,13 @@
   "workflow.check.score": "score {score}",
   "workflow.check.none": "No verification results yet.",
   "workflow.task.attemptsValue": "Attempt {count}/{max}",
+  "workflow.task.result": "Result",
+  "workflow.table.state": "State",
+  "workflow.table.task": "Task",
+  "workflow.table.progress": "Progress",
+  "workflow.table.checks": "Checks",
+  "workflow.table.attempts": "Attempts",
+  "workflow.table.actions": "Actions",
   "workflow.action.skip": "Skip",
   "workflow.action.rerun": "Run again"
 }

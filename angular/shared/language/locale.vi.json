@@ -2689,6 +2689,13 @@
   "workflow.check.score": "điểm {score}",
   "workflow.check.none": "Chưa có kết quả verify.",
   "workflow.task.attemptsValue": "Lần {count}/{max}",
+  "workflow.task.result": "Kết quả",
+  "workflow.table.state": "Trạng thái",
+  "workflow.table.task": "Task",
+  "workflow.table.progress": "Tiến độ",
+  "workflow.table.checks": "Verify",
+  "workflow.table.attempts": "Số lần",
+  "workflow.table.actions": "Thao tác",
   "workflow.action.skip": "Bỏ qua",
   "workflow.action.rerun": "Chạy lại"
 }

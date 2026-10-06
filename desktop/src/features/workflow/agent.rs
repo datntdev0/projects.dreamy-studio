@@ -12,8 +12,8 @@ use std::path::PathBuf;
 
 pub const WRITER_FEATURE: &str = "workflow";
 pub const VERIFIER_FEATURE: &str = "verifier";
-const VISION_CLI: &str = "codex";
-const IMAGE_ARG: &str = "--image=";
+const VISION_CLIS: [&str; 2] = ["claude", "codex"];
+pub const NO_VISION: &str = "no Claude or Codex agent is set for vision checks";
 const LOG_LABEL: &str = "workflow";
 const SESSION_POINTER: &str = "/reference/session";
 const FENCE: &str = "```";
@@ -116,22 +116,20 @@ impl WorkflowAgent {
     ) -> Result<String, StepFailure> {
         let client = self
             .vision_client()
-            .ok_or_else(|| StepFailure::failed("no Codex agent is set for vision checks"))?;
-        let paths: Vec<String> = images
-            .iter()
-            .map(|path| path.to_string_lossy().into_owned())
-            .collect();
+            .ok_or_else(|| StepFailure::failed(NO_VISION))?;
         let extras = Extras {
-            args: vec![format!("{IMAGE_ARG}{}", paths.join(","))],
-            env: Vec::new(),
+            images: images.to_vec(),
+            ..Extras::default()
         };
         ask(client, ctx, purpose, prompt, &extras)
     }
 
     fn vision_client(&self) -> Option<&AgentClient> {
-        [&self.verifier, &self.writer]
-            .into_iter()
-            .find(|client| client.provider().is_ok_and(|id| id == VISION_CLI))
+        [&self.verifier, &self.writer].into_iter().find(|client| {
+            client
+                .provider()
+                .is_ok_and(|id| VISION_CLIS.contains(&id.as_str()))
+        })
     }
 }
 

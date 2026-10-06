@@ -1,3 +1,4 @@
+use crate::features::workflow::agent::NO_VISION;
 use crate::features::workflow::agent::WorkflowAgent;
 use crate::features::workflow::agent::parse_reply;
 use crate::features::workflow::models::CheckLayer;
@@ -33,7 +34,7 @@ struct VisionReply {
 pub fn inspect(ctx: &StepContext, request: &VisionRequest) -> Option<WorkflowCheck> {
     let agent = WorkflowAgent::of(ctx);
     if !agent.can_look() {
-        return None;
+        return Some(unavailable(CheckLayer::Vision, NO_VISION));
     }
     let mut items = Vec::new();
     for batch in &request.batches {
@@ -55,9 +56,9 @@ fn look(
 ) -> Result<Vec<VisionItem>, StepFailure> {
     let prompt = format!("{}\n\n{VISION_FORMAT}\n{JSON_ONLY}", batch.prompt);
     let text = agent.look(ctx, purpose, prompt, &batch.images)?;
-    Ok(parse_reply::<VisionReply>(&text)
+    parse_reply::<VisionReply>(&text)
         .map(|reply| reply.items)
-        .unwrap_or_default())
+        .map_err(|error| StepFailure::failed(format!("vision reply: {error}")))
 }
 
 fn vision_check(items: Vec<VisionItem>) -> WorkflowCheck {

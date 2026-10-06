@@ -106,6 +106,7 @@ impl CliAssistantAgent {
         Ok(Extras {
             args: home::assistant_args(cli, &self.data_dir),
             env: vec![(home::MCP_TOKEN_ENV.to_string(), token.to_string())],
+            images: Vec::new(),
         })
     }
 

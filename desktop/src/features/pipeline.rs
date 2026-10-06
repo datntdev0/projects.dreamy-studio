@@ -1,5 +1,6 @@
 pub mod agent;
 pub mod analyzer;
+pub mod attachments;
 pub mod codex_image;
 pub mod executor;
 pub mod job;

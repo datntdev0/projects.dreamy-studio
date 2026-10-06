@@ -1,3 +1,4 @@
+use crate::commands::_changed::emit_project_changed;
 use crate::commands::project::run_blocking;
 use crate::features::preproduction::scripting::models::CastCandidate;
 use crate::features::preproduction::scripting::models::CastMember;
@@ -7,18 +8,10 @@ use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppResult;
-use serde::Serialize;
 use tauri::AppHandle;
-use tauri::Emitter;
 use tauri::Runtime;
 
 const SCRIPTING_CHANGED_EVENT: &str = "scripting-changed";
-
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ScriptingChanged {
-    project_id: i64,
-}
 
 fn scripting(
     service: &ProjectService,
@@ -124,7 +117,7 @@ pub async fn preproduction_scripting_cast_import<R: Runtime>(
 }
 
 pub fn emit_scripting_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
-    let _ = app.emit(SCRIPTING_CHANGED_EVENT, ScriptingChanged { project_id });
+    emit_project_changed(app, SCRIPTING_CHANGED_EVENT, project_id);
 }
 
 command_set!(

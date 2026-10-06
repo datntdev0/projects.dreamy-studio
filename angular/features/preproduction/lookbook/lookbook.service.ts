@@ -6,6 +6,7 @@ import { NovelContextService } from '@services/novel-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { PromptContextService } from '@services/prompt-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
+import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
@@ -21,9 +22,16 @@ import { withoutVersion } from './lookbook.rules';
 import { LookbookStoreService } from './lookbook.store.service';
 
 const EMPTY_BOOK = emptyBook();
+const LOOKBOOK_CHANGED_EVENT = 'lookbook-changed';
+const MAX_RELOAD_ATTEMPTS = 3;
+
+interface LookbookChangedPayload {
+  projectId: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class LookbookService {
+  private readonly ipc = inject(DesktopIpcService);
   private readonly novels = inject(NovelContextService);
   private readonly knowledge = this.novels.knowledge;
   private readonly projects = inject(ProjectContextService);
@@ -38,9 +46,14 @@ export class LookbookService {
   private readonly projections = new WeakMap<NovelKnowledge, KbSubject[]>();
   private readonly loads = new Map<number, Promise<void>>();
   private readonly saves = new Map<number, Promise<void>>();
+  private readonly edits = new Map<number, number>();
 
   constructor() {
     watchWorkspacePath(this.workspace.current, this.reset.bind(this));
+    void this.ipc.onEvent<LookbookChangedPayload>(
+      LOOKBOOK_CHANGED_EVENT,
+      this.onLookbookChanged.bind(this),
+    );
   }
 
   async ensureLoaded(projectId: number): Promise<void> {
@@ -53,6 +66,19 @@ export class LookbookService {
     const novelId = this.novelOf(projectId);
     if (novelId !== null) {
       await this.knowledge.ensure(novelId, this.knowledge.defaultLangOf(novelId));
+    }
+  }
+
+  async reload(projectId: number): Promise<void> {
+    for (let attempt = 0; this.isLoaded(projectId) && attempt < MAX_RELOAD_ATTEMPTS; attempt++) {
+      await this.saves.get(projectId);
+      const stamp = this.editsOf(projectId);
+      const book = await this.fetchFresh(projectId);
+      if (book && stamp === this.editsOf(projectId) && !this.saves.has(projectId)) {
+        this.books.update((books) => ({ ...books, [projectId]: book }));
+        this.context.markSaved(projectId);
+        return;
+      }
     }
   }
 
@@ -184,6 +210,7 @@ export class LookbookService {
       name: this.language.translate(kindDef(kind).newNameKey),
       groupId: null,
       description: '',
+      chapters: [],
       variants: [this.firstVariant(kind, `v-${book.seq}`)],
     };
     this.setBook(projectId, { ...book, entries: [...book.entries, entry] });
@@ -334,6 +361,7 @@ export class LookbookService {
 
   private setBook(projectId: number, book: LookbookBook): void {
     if (this.isLoaded(projectId)) {
+      this.edits.set(projectId, this.editsOf(projectId) + 1);
       this.books.update((books) => ({ ...books, [projectId]: book }));
       this.queueSave(projectId);
     }
@@ -359,9 +387,34 @@ export class LookbookService {
     }
   }
 
+  private onLookbookChanged(payload: LookbookChangedPayload): void {
+    void this.reload(payload.projectId);
+  }
+
+  private editsOf(projectId: number): number {
+    return this.edits.get(projectId) ?? 0;
+  }
+
+  private async fetchFresh(projectId: number): Promise<LookbookBook | null> {
+    try {
+      return (await this.store.get(projectId)) ?? emptyBook();
+    } catch (cause) {
+      this.fail('lookbook.toast.loadFailed', cause);
+      return null;
+    }
+  }
+
   private queueSave(projectId: number): void {
     const previous = this.saves.get(projectId) ?? Promise.resolve();
-    this.saves.set(projectId, previous.then(this.flushBook.bind(this, projectId)));
+    const next = previous.then(this.flushBook.bind(this, projectId));
+    this.saves.set(projectId, next);
+    void next.then(this.settleSave.bind(this, projectId, next));
+  }
+
+  private settleSave(projectId: number, settled: Promise<void>): void {
+    if (this.saves.get(projectId) === settled) {
+      this.saves.delete(projectId);
+    }
   }
 
   private async flushBook(projectId: number): Promise<void> {
@@ -378,6 +431,7 @@ export class LookbookService {
     this.views.set({});
     this.loads.clear();
     this.saves.clear();
+    this.edits.clear();
   }
 
   private patchView(projectId: number, patch: Partial<LookbookView>): void {

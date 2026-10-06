@@ -91,6 +91,8 @@ pub struct LookbookEntry {
     pub description: String,
     #[serde(default)]
     pub variants: Vec<LookbookVariant>,
+    #[serde(default)]
+    pub chapters: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

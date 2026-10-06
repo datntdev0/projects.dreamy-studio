@@ -13,7 +13,7 @@ import { WorkflowNavigation } from './workflow.navigation';
 import { busyChapterIds, clampSeq, coveredChapterIds, draftGates } from './workflow.rules';
 import { draftSteps } from './workflow.rules';
 import { emptyDraft, estimateOf, groupRuns, isWorkflowProject } from './workflow.rules';
-import { planChapters, taskChapterId, taskOf } from './workflow.rules';
+import { planChapters, taskOf } from './workflow.rules';
 import { WORKFLOW_SIDE_LIMITS } from './workflow.rules';
 
 @Injectable({ providedIn: 'root' })
@@ -155,10 +155,8 @@ export class WorkflowService {
 
   openTask(run: WorkflowRun, step: WorkflowStepId, taskId: string): void {
     const task = taskOf(run, step, taskId);
-    const chapterId = task ? taskChapterId(task) : null;
-    if (chapterId !== null) {
-      const name = this.projectName(run.projectId);
-      void this.navigation.openStep(run.projectId, name, step, chapterId);
+    if (task) {
+      void this.navigation.openTask(run.projectId, this.projectName(run.projectId), task);
     }
   }
 

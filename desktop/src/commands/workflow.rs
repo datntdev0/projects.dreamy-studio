@@ -2,6 +2,7 @@ use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
 use crate::commands::pipeline::JobRequest;
 use crate::commands::pipeline::start_limited_pipeline;
+use crate::commands::preproduction_lookbook::emit_lookbook_changed;
 use crate::commands::preproduction_scripting::emit_scripting_changed;
 use crate::container::AppContainer;
 use crate::features::library::models::LibraryVoice;
@@ -130,6 +131,10 @@ impl<R: Runtime> WorkflowHost for AppWorkflowHost<R> {
 
     fn scripting_changed(&self, project_id: i64) {
         emit_scripting_changed(&self.0, project_id);
+    }
+
+    fn lookbook_changed(&self, project_id: i64) {
+        emit_lookbook_changed(&self.0, project_id);
     }
 }
 

@@ -51,7 +51,7 @@ function entry(
   description: string,
   variants: LookbookVariant[],
 ): LookbookSeedEntry {
-  return { id, kind, kbName, name, groupId, description, variants };
+  return { id, kind, kbName, name, groupId, description, chapters: [], variants };
 }
 
 const GROUPS: LookbookGroup[] = [

@@ -32,4 +32,5 @@ pub trait WorkflowHost: Send + Sync {
     fn render_lookbook(&self, request: LookbookGenerateRequest) -> AppResult<LookbookImage>;
     fn render_frame(&self, request: HifiGenerateRequest) -> AppResult<HifiGenerateResult>;
     fn scripting_changed(&self, project_id: i64);
+    fn lookbook_changed(&self, project_id: i64);
 }

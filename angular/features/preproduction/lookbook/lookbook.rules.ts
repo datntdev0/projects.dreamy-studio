@@ -252,6 +252,7 @@ export function entryFromSubject(
     name: subject.name,
     groupId: null,
     description,
+    chapters: [],
     variants: [],
   };
   return { ...entry, variants: [variant] };

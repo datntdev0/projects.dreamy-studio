@@ -68,6 +68,7 @@ export interface LookbookEntry {
   name: string;
   groupId: string | null;
   description: string;
+  chapters: string[];
   variants: LookbookVariant[];
 }
 

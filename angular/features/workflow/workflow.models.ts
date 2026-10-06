@@ -7,7 +7,7 @@ import { LanguageKey } from '@shared/language/language.models';
 
 export type WorkflowView = 'gallery' | 'compose' | 'run';
 
-export type WorkflowStage = 'audio' | 'storybook';
+export type WorkflowStage = 'audio' | 'lookbook' | 'storybook';
 
 export type WorkflowCardId = WorkflowTemplateId | 'recap' | 'translation';
 
@@ -77,6 +77,7 @@ export interface WorkflowEstimate {
   llmTokens: number;
   ttsChars: number;
   images: number;
+  lookbookImages: number;
   deliverables: number;
 }
 

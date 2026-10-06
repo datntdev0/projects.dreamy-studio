@@ -33,14 +33,15 @@ pub fn engines_of(step: WorkflowStep) -> &'static [Engine] {
         WorkflowStep::Script | WorkflowStep::Beats => &[Engine::Llm],
         WorkflowStep::Voices | WorkflowStep::Timeline => &[Engine::Code],
         WorkflowStep::Audio => &[Engine::Tts],
-        WorkflowStep::Lookbook => &[Engine::Llm, Engine::Tti],
-        WorkflowStep::Images => &[Engine::Tti],
+        WorkflowStep::LookbookDescription => &[Engine::Llm],
+        WorkflowStep::LookbookVisual | WorkflowStep::Images => &[Engine::Tti],
     }
 }
 
-pub fn engine_limit(engine: Engine, parallel: usize) -> usize {
+pub fn engine_limit(step: WorkflowStep, engine: Engine, parallel: usize) -> usize {
     match engine {
         Engine::Llm => parallel,
+        Engine::Tti if step == WorkflowStep::LookbookVisual => parallel,
         Engine::Tts | Engine::Tti => 1,
         Engine::Code => 4,
     }

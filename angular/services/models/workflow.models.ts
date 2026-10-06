@@ -3,7 +3,14 @@ export type WorkflowTemplateId = 'audiobook';
 export type WorkflowMode = 'auto' | 'checkpoint';
 
 export type WorkflowStepId =
-  'script' | 'voices' | 'audio' | 'lookbook' | 'beats' | 'images' | 'timeline';
+  | 'script'
+  | 'voices'
+  | 'audio'
+  | 'lookbookDescription'
+  | 'lookbookVisual'
+  | 'beats'
+  | 'images'
+  | 'timeline';
 
 export type WorkflowRunStatus =
   'running' | 'review' | 'paused' | 'failed' | 'completed' | 'cancelled';

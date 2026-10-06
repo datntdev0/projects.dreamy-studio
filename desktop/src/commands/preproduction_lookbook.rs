@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_changed::emit_project_changed;
 use crate::commands::project::run_blocking;
 use crate::commands::workspace::picked_path;
 use crate::features::library::models::LibraryError;
@@ -24,6 +25,8 @@ use tauri::async_runtime::spawn_blocking;
 use tauri_plugin_dialog::DialogExt;
 
 pub const LOOKBOOK_MEDIA_SCHEME: &str = "dreamy-lookbook";
+
+const LOOKBOOK_CHANGED_EVENT: &str = "lookbook-changed";
 
 const IMAGE_PICKER_LABEL: &str = "Images";
 const IMAGE_EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
@@ -157,6 +160,10 @@ pub async fn lookbook_import<R: Runtime>(
         import_image(&service, &library, &session, request)
     })
     .await
+}
+
+pub fn emit_lookbook_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
+    emit_project_changed(app, LOOKBOOK_CHANGED_EVENT, project_id);
 }
 
 command_set!(

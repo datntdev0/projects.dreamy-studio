@@ -1,5 +1,6 @@
 use crate::features::library::images::IMAGE_MAX_BYTES;
 use crate::features::library::images::probe;
+use crate::features::pipeline::jobs::image::ImageEngine;
 use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookImage;
@@ -37,6 +38,21 @@ impl LookbookWorkspace {
         })
     }
 
+    pub fn update<T>(
+        &self,
+        project_id: i64,
+        change: impl FnOnce(&mut LookbookBook) -> AppResult<T>,
+    ) -> AppResult<T> {
+        self.projects.with_project(project_id, |_, dir| {
+            let files = LookbookFiles::new(dir);
+            let mut book = files.read_book()?.map_or_else(blank_book, |file| file.book);
+            let result = change(&mut book)?;
+            require_valid_book(&book)?;
+            files.write_book(&book.into())?;
+            Ok(result)
+        })
+    }
+
     pub fn import(
         &self,
         project_id: i64,
@@ -59,6 +75,13 @@ impl LookbookWorkspace {
             fs::write(&target, bytes)?;
             Ok(LookbookImage::new(&target, origin))
         })
+    }
+}
+
+fn blank_book() -> LookbookBook {
+    LookbookBook {
+        engine: ImageEngine::Codex,
+        ..LookbookBook::default()
     }
 }
 

@@ -10,6 +10,7 @@
     </span>
     }
   </div>
+  <app-storybook-book-picture [ctx]="c" [beat]="beat" />
   <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="stb-ins-kv">
     <dt>{{ 'storybook.inspector.time' | t }}</dt>
     <dd class="stb-clock">{{ span(beat) }}</dd>

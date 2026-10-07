@@ -1,0 +1,40 @@
+<div class="flex flex-wrap items-center gap-xs" data-testid="stb-pic">
+  <button
+    type="button"
+    class="btn btn-sm btn-primary"
+    [disabled]="working()"
+    data-testid="stb-pic-generate"
+    (click)="generate()"
+  >
+    <ds-icon name="image" [size]="14" />
+    @if (working()) {
+      {{ 'storybook.pic.drawing' | t }}
+    } @else if (beat().image) {
+      {{ 'storybook.pic.redraw' | t }}
+    } @else {
+      {{ 'storybook.pic.draw' | t }}
+    }
+  </button>
+  <button
+    type="button"
+    class="btn btn-sm"
+    [disabled]="working()"
+    data-testid="stb-pic-upload"
+    (click)="upload()"
+  >
+    <ds-icon name="upload" [size]="14" />
+    {{ 'storybook.pic.upload' | t }}
+  </button>
+  @if (beat().image) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="working()"
+      data-testid="stb-pic-clear"
+      (click)="clear()"
+    >
+      <ds-icon name="trash" [size]="14" />
+      {{ 'storybook.pic.clear' | t }}
+    </button>
+  }
+</div>

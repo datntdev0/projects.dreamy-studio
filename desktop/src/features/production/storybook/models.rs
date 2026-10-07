@@ -51,6 +51,15 @@ pub struct StorybookBeat {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StorybookBlock {
+    pub id: String,
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct StorybookChapter {
     pub id: String,
     pub no: i64,
@@ -58,6 +67,7 @@ pub struct StorybookChapter {
     pub beat_seconds: u32,
     pub total_ms: i64,
     pub beats: Vec<StorybookBeat>,
+    pub blocks: Vec<StorybookBlock>,
 }
 
 impl StorybookChapter {

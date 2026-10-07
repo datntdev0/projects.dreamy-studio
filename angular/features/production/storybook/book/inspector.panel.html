@@ -10,9 +10,6 @@
     </span>
     }
   </div>
-  @if (beat.summary) {
-  <p class="m-0 text-body-sm text-ink" data-testid="stb-ins-summary">{{ beat.summary }}</p>
-  }
   <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="stb-ins-kv">
     <dt>{{ 'storybook.inspector.time' | t }}</dt>
     <dd class="stb-clock">{{ span(beat) }}</dd>
@@ -20,15 +17,13 @@
     <dd>{{ 'storybook.seconds' | t: { n: length(beat) } }}</dd>
     <dt>{{ 'storybook.inspector.blocks' | t }}</dt>
     <dd>{{ beat.from === beat.to ? beat.from : beat.from + ' → ' + beat.to }}</dd>
-    @if (beat.shot) {
-    <dt>{{ 'storybook.inspector.shot' | t }}</dt>
-    <dd>{{ beat.shot }}</dd>
-    } @if (!beat.image) {
+    @if (!beat.image) {
     <dt>{{ 'storybook.inspector.picture' | t }}</dt>
     <dd class="text-warning">{{ 'storybook.stage.noImage' | t }}</dd>
     }
   </dl>
 </section>
+<app-storybook-book-editor [ctx]="c" [beat]="beat" />
 <section class="ins-sec p-md border-b" data-testid="stb-ins-cast">
   <span class="eyebrow">{{ 'storybook.inspector.cast' | t: { n: cast().length } }}</span>
   @for (entry of cast(); track entry.id) {
@@ -54,12 +49,7 @@
   </div>
   }
 </section>
-@if (beat.prompt) {
-<section class="ins-sec p-md border-b" data-testid="stb-ins-prompt">
-  <span class="eyebrow">{{ 'storybook.inspector.prompt' | t }}</span>
-  <p class="stb-ins-prompt m-0 p-sm rounded-sm text-body-sm">{{ beat.prompt }}</p>
-</section>
-} } @if (c.chapter; as chapter) {
+} @if (c.chapter; as chapter) {
 <section class="ins-sec p-md border-b" data-testid="stb-ins-chapter">
   <span class="eyebrow">{{ 'storybook.inspector.chapter' | t }}</span>
   <div class="text-ink ellip">{{ chapterTitle(chapter) }}</div>

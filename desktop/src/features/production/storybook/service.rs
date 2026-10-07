@@ -18,6 +18,7 @@ use crate::features::production::storybook::rules::beat_characters;
 use crate::features::production::storybook::rules::beat_location;
 use crate::features::production::storybook::rules::entry_image;
 use crate::features::production::storybook::rules::has_image;
+use crate::features::production::storybook::timing::chapter_blocks;
 use crate::features::production::storybook::timing::chapter_timing;
 use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectWorkspace;
@@ -164,6 +165,7 @@ fn chapter_of(dir: &Path, book: &LookbookBook, unit: UnitInfo) -> AppResult<Stor
     let sheet = StorybookFiles::new(dir)
         .read_sheet(&unit.id)?
         .unwrap_or_default();
+    let blocks = chapter_blocks(dir, &unit.id)?;
     Ok(StorybookChapter {
         id: unit.id,
         no: unit.no,
@@ -175,6 +177,7 @@ fn chapter_of(dir: &Path, book: &LookbookBook, unit: UnitInfo) -> AppResult<Stor
             .into_iter()
             .map(|beat| beat_of(book, beat))
             .collect(),
+        blocks,
     })
 }
 

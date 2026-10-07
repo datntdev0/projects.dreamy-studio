@@ -17,6 +17,23 @@ export interface StorybookBeat {
   place: string | null;
 }
 
+export interface StorybookBlock {
+  id: string;
+  startMs: number;
+  endMs: number;
+  text: string;
+}
+
+export interface StorybookBeatDraft {
+  from: string;
+  to: string;
+  summary: string;
+  shot: string;
+  characters: string[];
+  location: string | null;
+  prompt: string;
+}
+
 export interface StorybookChapter {
   id: string;
   no: number;
@@ -24,6 +41,7 @@ export interface StorybookChapter {
   beatSeconds: number;
   totalMs: number;
   beats: StorybookBeat[];
+  blocks: StorybookBlock[];
 }
 
 export interface StorybookEntry {

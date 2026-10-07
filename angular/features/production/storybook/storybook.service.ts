@@ -1,9 +1,16 @@
 import { inject, Injectable } from '@angular/core';
-import { Storybook, StorybookBeat, StorybookChapter } from '@services/models/storybook.models';
+import { toProjectError } from '@services/models/project.models';
+import { Storybook, StorybookBeat, StorybookBeatDraft } from '@services/models/storybook.models';
+import { StorybookChapter } from '@services/models/storybook.models';
 import { StorybookContextService } from '@services/production-storybook-context.service';
+import { StorybookStoreService } from '@services/production-storybook-store.service';
 import { WorkflowContextService } from '@services/workflow-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { LanguageService } from '@shared/language/language.service';
+import { ToastService } from '@shared/toast/toast.service';
 
+import { createDrafts, moveStartDrafts, patchDrafts, removeDrafts } from './storybook.edit.rules';
+import { splitDrafts, StorybookBeatPatch } from './storybook.edit.rules';
 import { StorybookContext } from './storybook.models';
 import { StorybookPlayerService } from './storybook.player.service';
 import { activeChapter, beatIndexAt, beatIndexOf, beatRows } from './storybook.rules';
@@ -18,6 +25,10 @@ export class StorybookService {
   private readonly player = inject(StorybookPlayerService);
   private readonly workflows = inject(WorkflowContextService);
   private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(StorybookStoreService);
+  private readonly toasts = inject(ToastService);
+  private readonly language = inject(LanguageService);
+  private queue: Promise<void> = Promise.resolve();
 
   open(projectId: number): void {
     void this.context.ensureLoaded(projectId);
@@ -92,8 +103,75 @@ export class StorybookService {
     this.player.stop();
   }
 
+  editBeat(ctx: StorybookContext, beat: StorybookBeat, patch: StorybookBeatPatch): void {
+    const chapter = ctx.chapter;
+    if (chapter) {
+      this.enqueue(ctx.projectId, chapter, patchDrafts(chapter, beat.no, patch), beat.no);
+    }
+  }
+
+  moveBeatStart(ctx: StorybookContext, beat: StorybookBeat, blockId: string): void {
+    const chapter = ctx.chapter;
+    const drafts = chapter ? moveStartDrafts(chapter, beat.no, blockId) : null;
+    if (chapter && drafts) {
+      this.enqueue(ctx.projectId, chapter, drafts, beat.no);
+    }
+  }
+
+  splitBeat(ctx: StorybookContext, beat: StorybookBeat): void {
+    const chapter = ctx.chapter;
+    const drafts = chapter ? splitDrafts(chapter, beat.no) : null;
+    if (chapter && drafts) {
+      this.enqueue(ctx.projectId, chapter, drafts, beat.no + 1);
+    }
+  }
+
+  removeBeat(ctx: StorybookContext, beat: StorybookBeat): void {
+    const chapter = ctx.chapter;
+    const drafts = chapter ? removeDrafts(chapter, beat.no) : null;
+    if (chapter && drafts) {
+      this.enqueue(ctx.projectId, chapter, drafts, Math.max(beat.no - 1, 1));
+    }
+  }
+
+  createBeats(ctx: StorybookContext): void {
+    const chapter = ctx.chapter;
+    if (chapter) {
+      this.enqueue(ctx.projectId, chapter, createDrafts(chapter), 1);
+    }
+  }
+
   imageUrl(path: string): string {
     return this.ipc.mediaUrl(STORYBOOK_MEDIA_SCHEME, path);
+  }
+
+  private enqueue(
+    projectId: number,
+    chapter: StorybookChapter,
+    drafts: StorybookBeatDraft[],
+    focusNo: number,
+  ): void {
+    const run = this.saveDrafts.bind(this, projectId, chapter.id, drafts, focusNo);
+    this.queue = this.queue.then(run);
+  }
+
+  private async saveDrafts(
+    projectId: number,
+    chapterId: string,
+    drafts: StorybookBeatDraft[],
+    focusNo: number,
+  ): Promise<void> {
+    try {
+      const saved = await this.store.storybookSave(projectId, chapterId, drafts);
+      this.context.replaceChapter(projectId, saved);
+      this.context.patchView(projectId, { chapterId, beatNo: focusNo });
+    } catch (cause) {
+      const detail = toProjectError(cause).detail;
+      this.toasts.show(
+        `${this.language.translate('storybook.toast.saveFailed')} ${detail}`,
+        'danger',
+      );
+    }
   }
 
   private buildContext(projectId: number, book: Storybook): StorybookContext {

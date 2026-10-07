@@ -127,7 +127,7 @@ fn keep_images(beats: &mut [Beat], previous: &[Beat]) {
     for beat in beats {
         beat.image = previous
             .iter()
-            .find(|old| old.scene_id == beat.scene_id && old.from == beat.from && old.to == beat.to)
+            .find(|old| old.from == beat.from && old.to == beat.to)
             .and_then(|old| old.image.clone());
     }
 }

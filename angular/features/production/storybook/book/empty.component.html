@@ -9,6 +9,12 @@
       <p class="text-body-sm text-muted">{{ 'storybook.empty.beats.text' | t }}</p>
     }
     <div class="empty-act">
+      @if (canCreate()) {
+        <button type="button" class="btn" data-testid="stb-empty-create-btn" (click)="create()">
+          <ds-icon name="scissors" />
+          {{ 'storybook.edit.create' | t }}
+        </button>
+      }
       <button
         type="button"
         class="btn btn-primary"

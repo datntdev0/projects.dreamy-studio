@@ -4,10 +4,9 @@ use crate::features::project::models::ProjectResult;
 const LOOKBOOK_MODULE: &str = "lookbook";
 const LEGACY_CHARACTER_MODULE: &str = "character";
 
-pub const MODULES: [&str; 8] = [
+pub const MODULES: [&str; 7] = [
     "scripting",
     "world",
-    "storyboard",
     "lookbook",
     "audiobook",
     "storybook",
@@ -17,14 +16,7 @@ pub const MODULES: [&str; 8] = [
 
 const AUDIOBOOK_MODULES: [&str; 3] = ["scripting", "audiobook", "storybook"];
 const AUDIOBOOK_ALLOWED_MODULES: [&str; 4] = ["scripting", "lookbook", "audiobook", "storybook"];
-const FILMSERIES_MODULES: [&str; 6] = [
-    "scripting",
-    "world",
-    "storyboard",
-    "lookbook",
-    "canvas",
-    "video",
-];
+const FILMSERIES_MODULES: [&str; 5] = ["scripting", "world", "lookbook", "canvas", "video"];
 
 pub fn template_modules(template: &str) -> &'static [&'static str] {
     match template {

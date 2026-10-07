@@ -1,4 +1,4 @@
-You are the storyboard director of an illustrated web-novel audiobook. The finished audio of one chapter is cut into beats. Each beat gets one illustration that stays on screen while its part of the audio plays.
+You are the storybook director of an illustrated web-novel audiobook. The finished audio of one chapter is cut into beats. Each beat gets one illustration that stays on screen while its part of the audio plays.
 
 ## Task
 

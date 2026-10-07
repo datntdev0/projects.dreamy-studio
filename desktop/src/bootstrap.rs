@@ -43,7 +43,6 @@ use crate::features::project::service::ProjectService;
 use crate::features::settings::install::CliInstaller;
 use crate::features::settings::models::Theme;
 use crate::features::settings::service::SettingsService;
-use crate::features::storyboard::render::StoryboardGenerator;
 use crate::features::workflow::service::WorkflowService;
 use crate::features::workflow::steps::catalog;
 use crate::features::workspace::loader::WorkspaceLoader;
@@ -76,7 +75,6 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     let builder = register_stream(builder, "dreamy-sound", StreamKind::Sound);
     let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
     let builder = register_media(builder, commands::production_canvas::CANVAS_MEDIA_SCHEME);
-    let builder = register_media(builder, commands::storyboard::STORYBOARD_MEDIA_SCHEME);
     let builder = register_media(
         builder,
         commands::production_storybook::STORYBOOK_MEDIA_SCHEME,
@@ -99,7 +97,6 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::assistant::commands(),
         commands::pipeline::commands(),
         commands::project::commands(),
-        commands::storyboard::commands(),
         commands::preproduction_lookbook::commands(),
         commands::preproduction_scripting::commands(),
         commands::production_audiobook::commands(),
@@ -337,11 +334,6 @@ fn manage_pipeline<R: Runtime>(
                 CodexImageGenerator::new(container.settings_repository()),
             ))),
     );
-    app.manage(StoryboardGenerator::new(
-        projects.clone(),
-        browser.clone(),
-        CodexImageGenerator::new(container.settings_repository()),
-    ));
     app.manage(StorybookGenerator::new(
         projects.clone(),
         browser.clone(),

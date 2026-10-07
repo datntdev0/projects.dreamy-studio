@@ -2373,7 +2373,7 @@
   "encoder.kind.audio": "Âm thanh",
   "encoder.kind.title": "Tiêu đề",
   "encoder.kind.spectrum": "Phổ âm thanh",
-  "encoder.source.storyboard": "Storyboard",
+  "encoder.source.storybook": "Storybook",
   "encoder.source.canvas": "Kết quả canvas",
   "encoder.source.audiobook": "Audiobook",
   "encoder.source.library": "Thư viện",

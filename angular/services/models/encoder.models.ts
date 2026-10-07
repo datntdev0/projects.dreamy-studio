@@ -1,7 +1,7 @@
 export type EncoderMediaKind = 'video' | 'image' | 'audio' | 'title' | 'spectrum';
 
 export type EncoderMediaSource =
-  'storyboard' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title' | 'effect';
+  'storybook' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title' | 'effect';
 
 export type EncoderTrackKind = 'video' | 'audio';
 

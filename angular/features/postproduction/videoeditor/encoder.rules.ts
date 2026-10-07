@@ -41,7 +41,7 @@ const MOTION_GAIN = 0.12;
 const PAN_GAIN = 6;
 
 export const BIN_SOURCES: EncoderMediaSource[] = [
-  'storyboard',
+  'storybook',
   'canvas',
   'audiobook',
   'library',
@@ -65,7 +65,7 @@ export const MEDIA_ICONS: Record<EncoderMediaKind, string> = {
 };
 
 export const SOURCE_ICONS: Record<EncoderMediaSource, string> = {
-  storyboard: 'frames',
+  storybook: 'image',
   canvas: 'nodes',
   audiobook: 'mic',
   library: 'library',

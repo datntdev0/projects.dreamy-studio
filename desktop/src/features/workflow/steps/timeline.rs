@@ -10,7 +10,7 @@ use crate::features::postproduction::videoeditor::assemble::TITLE_TRACK;
 use crate::features::postproduction::videoeditor::assemble::assembled_tracks;
 use crate::features::postproduction::videoeditor::assemble::clip;
 use crate::features::postproduction::videoeditor::catalog::NARRATION_PREFIX;
-use crate::features::postproduction::videoeditor::catalog::STORYBOARD_PREFIX;
+use crate::features::postproduction::videoeditor::catalog::STORYBOOK_PREFIX;
 use crate::features::postproduction::videoeditor::models::EncoderClip;
 use crate::features::postproduction::videoeditor::models::EncoderMotion;
 use crate::features::postproduction::videoeditor::models::EncoderSequence;
@@ -125,7 +125,7 @@ pub fn narration_media(project_id: i64, chapter_id: &str) -> String {
 }
 
 pub fn picture_media(beat: &Beat) -> String {
-    format!("{STORYBOARD_PREFIX}{}#0", beat.scene_id)
+    format!("{STORYBOOK_PREFIX}{}", beat.scene_id)
 }
 
 pub fn ready_chapters(dir: &Path, chapters: &[WorkflowChapter]) -> Vec<ReadyChapter> {

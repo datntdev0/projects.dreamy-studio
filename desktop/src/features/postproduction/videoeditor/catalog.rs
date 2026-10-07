@@ -33,10 +33,9 @@ use crate::features::production::audiobook::files::AudiobookFiles;
 use crate::features::production::audiobook::models::AudioRecord;
 use crate::features::production::audiobook::voice::voice_error;
 use crate::features::production::canvas::files::CanvasFiles;
+use crate::features::production::storybook::files::StorybookFiles;
+use crate::features::production::storybook::rules::has_image;
 use crate::features::project::models::ProjectSummary;
-use crate::features::storyboard::files::StoryboardFiles;
-use crate::features::storyboard::models::HifiFrameState;
-use crate::features::storyboard::models::StoryboardScene;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::infra::storage::database::Database;
 use crate::models::error::AppResult;
@@ -49,7 +48,7 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-pub const STORYBOARD_PREFIX: &str = "sb:";
+pub const STORYBOOK_PREFIX: &str = "bk:";
 pub const CANVAS_PREFIX: &str = "cv:";
 pub const NARRATION_PREFIX: &str = "ab:";
 pub const LIBRARY_IMAGE_PREFIX: &str = "lib:image:";
@@ -89,9 +88,8 @@ pub struct StoryFrame {
     pub media_id: String,
     pub unit_id: String,
     pub unit_no: i64,
-    pub scene_no: usize,
-    pub scene_title: String,
-    pub index: u32,
+    pub unit_title: String,
+    pub beat_no: u32,
     pub path: PathBuf,
 }
 
@@ -190,64 +188,41 @@ pub fn project_units(
         .collect())
 }
 
-fn active_path(state: &HifiFrameState) -> Option<PathBuf> {
-    let active = state.active?;
-    let render = state.renders.iter().find(|render| render.no == active)?;
-    let path = PathBuf::from(&render.path);
-    path.is_file().then_some(path)
-}
-
-fn scene_frames(
-    hifi: &BTreeMap<String, HifiFrameState>,
-    unit: &UnitInfo,
-    scene_no: usize,
-    scene: &StoryboardScene,
-) -> Vec<StoryFrame> {
-    let mut indices: Vec<u32> = scene.frames.iter().map(|frame| frame.index).collect();
-    indices.sort_unstable();
-    indices.dedup();
-    indices
-        .into_iter()
-        .filter_map(|index| {
-            let key = format!("{}#{index}", scene.id);
-            let path = hifi.get(&key).and_then(active_path)?;
-            Some(StoryFrame {
-                media_id: format!("{STORYBOARD_PREFIX}{key}"),
-                unit_id: unit.id.clone(),
-                unit_no: unit.no,
-                scene_no,
-                scene_title: scene.title.clone(),
-                index,
-                path,
-            })
-        })
-        .collect()
-}
-
 pub fn story_frames(dir: &Path, units: &[UnitInfo]) -> AppResult<Vec<StoryFrame>> {
-    let files = StoryboardFiles::new(dir);
-    let board = files.read_board()?;
-    let hifi = files.read_hifi()?;
+    let files = StorybookFiles::new(dir);
     let mut frames = Vec::new();
     for unit in units {
-        let scenes = board.chapters.get(&unit.id).map_or(&[][..], Vec::as_slice);
-        for (position, scene) in scenes.iter().enumerate() {
-            frames.extend(scene_frames(&hifi.frames, unit, position + 1, scene));
-        }
+        let sheet = files.read_sheet(&unit.id)?.unwrap_or_default();
+        frames.extend(
+            sheet
+                .beats
+                .iter()
+                .filter(|beat| has_image(beat))
+                .filter_map(|beat| {
+                    Some(StoryFrame {
+                        media_id: format!("{STORYBOOK_PREFIX}{}", beat.scene_id),
+                        unit_id: unit.id.clone(),
+                        unit_no: unit.no,
+                        unit_title: unit.title.clone(),
+                        beat_no: beat.no,
+                        path: PathBuf::from(beat.image.as_ref()?),
+                    })
+                }),
+        );
     }
     Ok(frames)
 }
 
 fn story_item(frame: StoryFrame) -> CatalogItem {
-    let reference = frame.media_id[STORYBOARD_PREFIX.len()..].to_string();
+    let reference = frame.media_id[STORYBOOK_PREFIX.len()..].to_string();
     let mut media = EncoderMedia::new(
         frame.media_id,
         EncoderMediaKind::Image,
-        EncoderMediaSource::Storyboard,
+        EncoderMediaSource::Storybook,
         reference,
-        format!("Sc{} · Frame {}", frame.scene_no, frame.index + 1),
+        format!("Beat {}", frame.beat_no),
     );
-    media.group = format!("Ch{} · {}", frame.unit_no, frame.scene_title);
+    media.group = format!("Ch{} · {}", frame.unit_no, frame.unit_title);
     media.unit_id = Some(frame.unit_id);
     let url = encoder_url(&frame.path);
     media.thumb = Some(url.clone());

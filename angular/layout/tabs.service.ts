@@ -7,7 +7,8 @@ import { COLLECTIONS_TAB, collectionTab, collectionTabId, EditorTab } from './la
 import { HOME_TAB, HOME_TAB_ID, IMAGES_TAB, moduleTab, moduleTabId } from './layout.models';
 import { NOVELS_TAB, novelTab, novelTabId, NovelToolKind, novelToolTab } from './layout.models';
 import { novelToolTabId, PIPELINES_TAB, PROJECTS_TAB, projectTab } from './layout.models';
-import { projectTabId, PROMPTS_TAB, SOUNDS_TAB, VIDEOS_TAB, VOICES_TAB } from './layout.models';
+import { projectTabId, PROMPTS_TAB, PRONUNCIATIONS_TAB } from './layout.models';
+import { SOUNDS_TAB, VIDEOS_TAB, VOICES_TAB } from './layout.models';
 import { WORKFLOWS_TAB } from './layout.models';
 
 function indexOfTab(tabs: EditorTab[], id: string): number {
@@ -78,6 +79,10 @@ export class TabsService {
 
   openVoices(): void {
     this.open(VOICES_TAB);
+  }
+
+  openPronunciations(): void {
+    this.open(PRONUNCIATIONS_TAB);
   }
 
   openCollections(): void {

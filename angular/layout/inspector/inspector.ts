@@ -15,6 +15,7 @@ import { LibraryManagementInspectorPanel } from '@features/library/management/in
 import { LibraryManagementTagPanel } from '@features/library/management/tag.panel';
 import { LibraryPromptsInspectorPanel } from '@features/library/prompts/inspector.panel';
 import { LibraryPromptsOverviewPanel } from '@features/library/prompts/overview.panel';
+import { LibraryPronunciationsInspectorPanel } from '@features/library/pronunciations/inspector.panel';
 import { LibrarySoundsInspectorPanel } from '@features/library/sounds/inspector.panel';
 import { LibraryVideosInspectorPanel } from '@features/library/videos/inspector.panel';
 import { LibraryVoicesInspectorPanel } from '@features/library/voices/inspector.panel';
@@ -66,6 +67,7 @@ import { TabsService } from '../tabs.service';
     LibraryPromptsInspectorPanel,
     LibraryPromptsOverviewPanel,
     LibraryVoicesInspectorPanel,
+    LibraryPronunciationsInspectorPanel,
   ],
   templateUrl: './inspector.html',
 })

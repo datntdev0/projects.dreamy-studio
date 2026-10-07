@@ -4,6 +4,7 @@ use crate::commands::pipeline::JobRequest;
 use crate::commands::pipeline::start_limited_pipeline;
 use crate::commands::preproduction_lookbook::emit_lookbook_changed;
 use crate::commands::preproduction_scripting::emit_scripting_changed;
+use crate::commands::production_storybook::emit_storybook_changed;
 use crate::container::AppContainer;
 use crate::features::library::models::LibraryVoice;
 use crate::features::library::service::LibraryService;
@@ -16,12 +17,12 @@ use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
 use crate::features::preproduction::lookbook::models::LookbookImage;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
+use crate::features::production::storybook::models::StorybookFrameRequest;
+use crate::features::production::storybook::models::StorybookFrameResult;
+use crate::features::production::storybook::render::StorybookGenerator;
 use crate::features::project::service::ProjectService;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::settings::repository::SettingsRepository;
-use crate::features::storyboard::models::HifiGenerateRequest;
-use crate::features::storyboard::models::HifiGenerateResult;
-use crate::features::storyboard::render::StoryboardGenerator;
 use crate::features::workflow::host::PipelineRequest;
 use crate::features::workflow::host::WorkflowHost;
 use crate::features::workflow::models::ControlAction;
@@ -123,11 +124,11 @@ impl<R: Runtime> WorkflowHost for AppWorkflowHost<R> {
             .render(&session, request)
     }
 
-    fn render_frame(&self, request: HifiGenerateRequest) -> AppResult<HifiGenerateResult> {
+    fn render_frame(&self, request: StorybookFrameRequest) -> AppResult<StorybookFrameResult> {
         let session = self.0.state::<WorkspaceSession>();
         self.0
-            .state::<StoryboardGenerator>()
-            .generate_hifi(&session, request)
+            .state::<StorybookGenerator>()
+            .render_frame(&session, request)
     }
 
     fn scripting_changed(&self, project_id: i64) {
@@ -136,6 +137,10 @@ impl<R: Runtime> WorkflowHost for AppWorkflowHost<R> {
 
     fn lookbook_changed(&self, project_id: i64) {
         emit_lookbook_changed(&self.0, project_id);
+    }
+
+    fn storybook_changed(&self, project_id: i64) {
+        emit_storybook_changed(&self.0, project_id);
     }
 }
 

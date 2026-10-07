@@ -38,6 +38,7 @@ use crate::features::pipeline::jobs::encoder::EncoderJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::postproduction::videoeditor::urls::ENCODER_SCHEME;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
+use crate::features::production::storybook::render::StorybookGenerator;
 use crate::features::project::service::ProjectService;
 use crate::features::settings::install::CliInstaller;
 use crate::features::settings::models::Theme;
@@ -76,6 +77,10 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
     let builder = register_media(builder, commands::production_canvas::CANVAS_MEDIA_SCHEME);
     let builder = register_media(builder, commands::storyboard::STORYBOARD_MEDIA_SCHEME);
+    let builder = register_media(
+        builder,
+        commands::production_storybook::STORYBOOK_MEDIA_SCHEME,
+    );
     let builder = register_media(
         builder,
         commands::preproduction_lookbook::LOOKBOOK_MEDIA_SCHEME,
@@ -333,6 +338,11 @@ fn manage_pipeline<R: Runtime>(
             ))),
     );
     app.manage(StoryboardGenerator::new(
+        projects.clone(),
+        browser.clone(),
+        CodexImageGenerator::new(container.settings_repository()),
+    ));
+    app.manage(StorybookGenerator::new(
         projects.clone(),
         browser.clone(),
         CodexImageGenerator::new(container.settings_repository()),

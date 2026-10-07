@@ -4,16 +4,10 @@ use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::BeatSheet;
-use crate::features::production::storybook::rules::beat_characters;
-use crate::features::production::storybook::rules::beat_location;
-use crate::features::production::storybook::rules::entry_image;
-use crate::features::production::storybook::rules::entry_text;
+use crate::features::production::storybook::models::StorybookFrameRequest;
+use crate::features::production::storybook::prompt::beat_prompt;
+use crate::features::production::storybook::prompt::beat_references;
 use crate::features::production::storybook::rules::has_image;
-use crate::features::storyboard::files::StoryboardFiles;
-use crate::features::storyboard::models::HifiFrameState;
-use crate::features::storyboard::models::HifiGenerateRequest;
-use crate::features::storyboard::models::HifiRender;
-use crate::features::storyboard::models::HifiStatus;
 use crate::features::workflow::models::LogLevel;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
@@ -26,8 +20,6 @@ use crate::features::workflow::steps::feedback_targets;
 use crate::features::workflow::steps::lookbook::art_style_of;
 use crate::features::workflow::steps::project_dir;
 use crate::models::error::AppResult;
-use chrono::SecondsFormat;
-use chrono::Utc;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::json;
@@ -41,10 +33,8 @@ use std::sync::mpsc::Sender;
 use std::thread;
 
 type BeatQueue = Mutex<VecDeque<(usize, Beat)>>;
-type RenderedBeat = (usize, AppResult<RenderedFrame>);
+type RenderedBeat = (usize, AppResult<String>);
 
-const MAX_REFERENCES: usize = 3;
-const PROMPT_SUFFIX: &str = "One single cinematic 16:9 storybook frame showing one moment, not a comic page: no panels, no split screen, no collage, no inset pictures, each character appears once. Consistent character designs, no text, no letters, no watermark.";
 const BEAT_PREFIX: &str = "beat:";
 const NO_BEATS: &str = "chương chưa có beat";
 
@@ -54,12 +44,6 @@ pub struct ImagesReference {
     pub beats: usize,
     pub rendered: Vec<u32>,
     pub failed: Vec<u32>,
-}
-
-struct RenderedFrame {
-    path: String,
-    prompt: String,
-    references: Vec<String>,
 }
 
 struct Outcome {
@@ -72,7 +56,6 @@ struct Canvas<'a> {
     project_id: i64,
     book: &'a LookbookBook,
     style: String,
-    files: StoryboardFiles,
 }
 
 pub struct ImagesStep;
@@ -80,105 +63,38 @@ pub struct ImagesStep;
 impl StepRunner for ImagesStep {
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let dir = project_dir(ctx)?;
-        let mut sheet = StorybookFiles::new(&dir)
+        let sheet = StorybookFiles::new(&dir)
             .read_sheet(&ctx.job.chapter().id)
             .map_err(failure)?
             .filter(|sheet| !sheet.beats.is_empty())
             .ok_or_else(|| StepFailure::skipped(NO_BEATS))?;
         let book = lookbook_of(ctx)?;
-        let canvas = Canvas::new(ctx.job.project_id, &book, art_style_of(ctx)?, &dir);
+        let canvas = Canvas::new(ctx.job.project_id, &book, art_style_of(ctx)?);
         let targets = pending_beats(&sheet, &feedback_targets(&ctx.job.feedback, BEAT_PREFIX));
-        let outcome = render_targets(ctx, &canvas, &dir, &mut sheet, &targets)?;
+        let outcome = render_targets(ctx, &canvas, &dir, &sheet, &targets)?;
+        ctx.host.storybook_changed(ctx.job.project_id);
         finish(&sheet, targets.len(), outcome)
     }
 }
 
 impl<'a> Canvas<'a> {
-    fn new(project_id: i64, book: &'a LookbookBook, style: String, dir: &Path) -> Self {
+    fn new(project_id: i64, book: &'a LookbookBook, style: String) -> Self {
         Self {
             project_id,
             book,
             style,
-            files: StoryboardFiles::new(dir),
         }
     }
 
-    fn render(&self, ctx: &StepContext, beat: &Beat) -> AppResult<RenderedFrame> {
-        let prompt = self.prompt_of(beat);
-        let references = self.references_of(beat);
-        let result = ctx.host.render_frame(HifiGenerateRequest {
+    fn render(&self, ctx: &StepContext, beat: &Beat) -> AppResult<String> {
+        let result = ctx.host.render_frame(StorybookFrameRequest {
             project_id: self.project_id,
             scene_id: beat.scene_id.clone(),
-            index: 0,
             engine: ImageEngine::Codex,
-            prompt: prompt.clone(),
-            references: references.clone(),
+            prompt: beat_prompt(self.book, &self.style, beat),
+            references: beat_references(self.book, beat),
         })?;
-        Ok(RenderedFrame {
-            path: result.path,
-            prompt,
-            references,
-        })
-    }
-
-    fn prompt_of(&self, beat: &Beat) -> String {
-        let mut parts = vec![self.style.clone(), beat.prompt.trim().to_string()];
-        let cast = beat_characters(self.book, beat);
-        if !cast.is_empty() {
-            let described: Vec<String> = cast.iter().map(|entry| entry_text(entry)).collect();
-            parts.push(format!("Characters: {}", described.join("; ")));
-        }
-        if let Some(place) = beat_location(self.book, beat) {
-            parts.push(format!("Setting: {}", entry_text(place)));
-        }
-        parts.push(format!("Shot: {}", beat.shot));
-        parts.push(PROMPT_SUFFIX.to_string());
-        parts
-            .into_iter()
-            .map(|part| part.trim().trim_end_matches('.').to_string())
-            .filter(|part| !part.is_empty())
-            .collect::<Vec<_>>()
-            .join(". ")
-            + "."
-    }
-
-    fn references_of(&self, beat: &Beat) -> Vec<String> {
-        let mut references: Vec<String> = beat_characters(self.book, beat)
-            .into_iter()
-            .chain(beat_location(self.book, beat))
-            .filter_map(entry_image)
-            .collect();
-        references.dedup();
-        references.truncate(MAX_REFERENCES);
-        if references.is_empty() {
-            references.extend(self.book.entries.iter().find_map(entry_image));
-        }
-        references
-    }
-
-    fn record(&self, beat: &Beat, frame: &RenderedFrame) -> AppResult<()> {
-        let mut hifi = self.files.read_hifi()?;
-        let state = hifi
-            .frames
-            .entry(format!("{}#0", beat.scene_id))
-            .or_insert_with(HifiFrameState::default);
-        let no = state
-            .renders
-            .iter()
-            .map(|render| render.no)
-            .max()
-            .unwrap_or(0)
-            + 1;
-        state.renders.push(HifiRender {
-            no,
-            path: frame.path.clone(),
-            at: Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
-            refs: frame.references.clone(),
-        });
-        state.status = HifiStatus::Done;
-        state.active = Some(no);
-        state.prompt = frame.prompt.clone();
-        self.files.write_hifi(&hifi)
+        Ok(result.path)
     }
 }
 
@@ -204,7 +120,7 @@ fn render_targets(
     ctx: &StepContext,
     canvas: &Canvas,
     dir: &Path,
-    sheet: &mut BeatSheet,
+    sheet: &BeatSheet,
     targets: &[usize],
 ) -> Result<Outcome, StepFailure> {
     let workers = parallel_tasks(ctx.host).min(targets.len());
@@ -222,7 +138,7 @@ fn render_targets(
             scope.spawn(move || render_queued(ctx, canvas, queue, &sender));
         }
         drop(sender);
-        save_rendered(ctx, canvas, dir, sheet, targets.len(), frames)
+        save_rendered(ctx, dir, sheet, targets.len(), frames)
     })?;
     ctx.check_cancel()?;
     Ok(outcome)
@@ -246,9 +162,8 @@ fn render_queued(
 
 fn save_rendered(
     ctx: &StepContext,
-    canvas: &Canvas,
     dir: &Path,
-    sheet: &mut BeatSheet,
+    sheet: &BeatSheet,
     total: usize,
     frames: Receiver<RenderedBeat>,
 ) -> Result<Outcome, StepFailure> {
@@ -261,7 +176,7 @@ fn save_rendered(
         let no = sheet.beats[index].no;
         match frame {
             Ok(frame) => {
-                save_frame(canvas, dir, sheet, index, &frame)?;
+                save_frame(dir, sheet, index, frame)?;
                 outcome.rendered.push(no);
             }
             Err(error) => {
@@ -281,17 +196,15 @@ fn save_rendered(
 }
 
 fn save_frame(
-    canvas: &Canvas,
     dir: &Path,
-    sheet: &mut BeatSheet,
+    sheet: &BeatSheet,
     index: usize,
-    frame: &RenderedFrame,
+    path: String,
 ) -> Result<(), StepFailure> {
-    sheet.beats[index].image = Some(frame.path.clone());
     StorybookFiles::new(dir)
-        .write_sheet(sheet)
+        .set_image(&sheet.chapter_id, sheet.beats[index].no, Some(path))
         .map_err(failure)?;
-    canvas.record(&sheet.beats[index], frame).map_err(failure)
+    Ok(())
 }
 
 fn finish(sheet: &BeatSheet, total: usize, outcome: Outcome) -> Result<StepOutput, StepFailure> {

@@ -3,17 +3,14 @@ use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::models::ScriptUnit;
+use crate::features::production::storybook::beats::build_sheet;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
+use crate::features::production::storybook::models::BeatDraft;
 use crate::features::production::storybook::models::BeatSheet;
-use crate::features::production::storybook::rules::scene_id;
 use crate::features::production::storybook::timing::BlockTime;
 use crate::features::production::storybook::timing::ChapterTiming;
 use crate::features::production::storybook::timing::chapter_timing;
-use crate::features::storyboard::files::StoryboardFiles;
-use crate::features::storyboard::models::AssetPick;
-use crate::features::storyboard::models::StoryboardFrame;
-use crate::features::storyboard::models::StoryboardScene;
 use crate::features::workflow::agent::ask_json;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
@@ -28,11 +25,10 @@ use crate::features::workflow::steps::project_dir;
 use crate::features::workflow::steps::script::voiced_unit;
 use crate::features::workflow::steps::sources;
 use crate::mcp::sources::project_cast;
-use crate::models::error::AppResult;
+use crate::models::error::AppError;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;
-use std::path::Path;
 
 pub const MIN_BEAT_RATIO: f64 = 0.5;
 pub const MAX_BEAT_RATIO: f64 = 1.5;
@@ -49,28 +45,10 @@ pub struct BeatsReference {
     pub seconds: f64,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct RawBeat {
-    from: String,
-    to: String,
-    summary: String,
-    shot: String,
-    characters: Vec<String>,
-    location: Option<String>,
-    prompt: String,
-}
-
 #[derive(Debug, Deserialize)]
 struct RawBeats {
     #[serde(default)]
-    beats: Vec<RawBeat>,
-}
-
-struct Span {
-    first: usize,
-    last: usize,
-    raw: RawBeat,
+    beats: Vec<BeatDraft>,
 }
 
 pub struct ChapterScript {
@@ -98,30 +76,21 @@ impl StepRunner for BeatsStep {
             &beats_prompt(ctx, &timing, &script, &lookbook),
         )?;
         ctx.check_cancel()?;
-        let spans = repair(resolve_all(raw.beats, &timing), timing.blocks.len());
-        if spans.is_empty() {
-            return Err(StepFailure::failed("không tạo được beat hợp lệ"));
-        }
-        let mut beats = build_beats(chapter_id, &timing, spans);
-        let previous = StorybookFiles::new(&dir)
-            .read_sheet(chapter_id)
-            .ok()
-            .flatten();
-        keep_images(
-            &mut beats,
-            previous.map(|sheet| sheet.beats).unwrap_or_default(),
-        );
-        let sheet = BeatSheet {
-            chapter_id: chapter_id.to_string(),
-            beat_seconds: ctx.job.beat_seconds,
-            total_ms: timing.total_ms,
-            beats,
-        };
         ctx.reporter.progress(90, "Lưu beat");
-        StorybookFiles::new(&dir)
-            .write_sheet(&sheet)
+        let sheet = StorybookFiles::new(&dir)
+            .update_sheet(chapter_id, |sheet| {
+                *sheet = build_sheet(
+                    chapter_id,
+                    ctx.job.beat_seconds,
+                    &timing,
+                    raw.beats,
+                    &sheet.beats,
+                )
+                .ok_or_else(|| AppError::invalid("không tạo được beat hợp lệ"))?;
+                Ok(())
+            })
             .map_err(failure)?;
-        mirror_board(&dir, &sheet, &lookbook).map_err(failure)?;
+        ctx.host.storybook_changed(ctx.job.project_id);
         output_of(&sheet)
     }
 }
@@ -250,156 +219,6 @@ fn beats_prompt(
         .replace("{{CAST}}", &cast_lines(&script.cast))
         .replace("{{LOOKBOOK}}", &lookbook_lines(lookbook))
         .replace("{{BLOCKS}}", &block_lines(timing, script))
-}
-
-fn resolve(raw: RawBeat, timing: &ChapterTiming) -> Option<Span> {
-    let first = timing.position(&raw.from)?;
-    let last = timing.position(&raw.to)?;
-    Some(Span {
-        first: first.min(last),
-        last: first.max(last),
-        raw,
-    })
-}
-
-fn resolve_all(raws: Vec<RawBeat>, timing: &ChapterTiming) -> Vec<Span> {
-    raws.into_iter()
-        .filter_map(|raw| resolve(raw, timing))
-        .collect()
-}
-
-fn close_gap(kept: &mut [Span], span: &mut Span) {
-    match kept.last_mut() {
-        Some(previous) => previous.last = span.first - 1,
-        None => span.first = 0,
-    }
-}
-
-fn repair(mut spans: Vec<Span>, block_count: usize) -> Vec<Span> {
-    spans.sort_by_key(|span| span.first);
-    let mut kept: Vec<Span> = Vec::new();
-    for mut span in spans {
-        let next = kept.last().map_or(0, |previous| previous.last + 1);
-        if span.last < next {
-            continue;
-        }
-        if span.first < next {
-            span.first = next;
-        } else if span.first > next {
-            close_gap(&mut kept, &mut span);
-        }
-        kept.push(span);
-    }
-    if let Some(last) = kept.last_mut() {
-        last.last = block_count - 1;
-    }
-    kept
-}
-
-fn beat_of(chapter_id: &str, timing: &ChapterTiming, no: u32, span: Span) -> Beat {
-    let start_ms = if no == 1 {
-        0
-    } else {
-        timing.blocks[span.first].start_ms
-    };
-    Beat {
-        no,
-        scene_id: scene_id(chapter_id, no),
-        from: timing.blocks[span.first].id.clone(),
-        to: timing.blocks[span.last].id.clone(),
-        start_ms,
-        end_ms: 0,
-        summary: span.raw.summary,
-        shot: span.raw.shot,
-        characters: span.raw.characters,
-        location: span
-            .raw
-            .location
-            .filter(|id| !id.trim().is_empty() && id != "null"),
-        prompt: span.raw.prompt,
-        image: None,
-    }
-}
-
-fn close_ends(beats: &mut [Beat], total_ms: i64) {
-    let ends: Vec<i64> = beats
-        .iter()
-        .skip(1)
-        .map(|beat| beat.start_ms)
-        .chain(std::iter::once(total_ms))
-        .collect();
-    for (beat, end_ms) in beats.iter_mut().zip(ends) {
-        beat.end_ms = end_ms;
-    }
-}
-
-fn build_beats(chapter_id: &str, timing: &ChapterTiming, spans: Vec<Span>) -> Vec<Beat> {
-    let mut beats: Vec<Beat> = spans
-        .into_iter()
-        .zip(1..)
-        .map(|(span, no)| beat_of(chapter_id, timing, no, span))
-        .collect();
-    close_ends(&mut beats, timing.total_ms);
-    beats
-}
-
-fn keep_images(beats: &mut [Beat], previous: Vec<Beat>) {
-    for beat in beats {
-        beat.image = previous
-            .iter()
-            .find(|old| old.scene_id == beat.scene_id && old.from == beat.from && old.to == beat.to)
-            .and_then(|old| old.image.clone());
-    }
-}
-
-fn name_of<'a>(lookbook: &'a [LookbookEntry], id: &str) -> Option<&'a str> {
-    lookbook
-        .iter()
-        .find(|entry| entry.id == id)
-        .map(|entry| entry.name.as_str())
-}
-
-fn scene_of(beat: &Beat, lookbook: &[LookbookEntry]) -> StoryboardScene {
-    let cast: Vec<String> = beat
-        .characters
-        .iter()
-        .filter_map(|id| name_of(lookbook, id))
-        .map(str::to_string)
-        .collect();
-    let setting = beat.location.as_ref().map(|id| AssetPick {
-        id: Some(id.clone()),
-        name: name_of(lookbook, id).unwrap_or_default().to_string(),
-    });
-    StoryboardScene {
-        id: beat.scene_id.clone(),
-        title: format!("Beat {}", beat.no),
-        description: beat.summary.clone(),
-        prompt: beat.prompt.clone(),
-        panels: Vec::new(),
-        stale: false,
-        sheet: Default::default(),
-        frames: vec![StoryboardFrame {
-            index: 0,
-            row: 0,
-            col: 0,
-            path: String::new(),
-        }],
-        setting,
-        cast: Some(cast),
-        outfits: Default::default(),
-    }
-}
-
-fn mirror_board(dir: &Path, sheet: &BeatSheet, lookbook: &[LookbookEntry]) -> AppResult<()> {
-    let files = StoryboardFiles::new(dir);
-    let mut board = files.read_board()?;
-    let scenes = sheet
-        .beats
-        .iter()
-        .map(|beat| scene_of(beat, lookbook))
-        .collect();
-    board.chapters.insert(sheet.chapter_id.clone(), scenes);
-    files.write_board(&board)
 }
 
 fn output_of(sheet: &BeatSheet) -> Result<StepOutput, StepFailure> {

@@ -3,10 +3,10 @@ use crate::features::pipeline::models::PipelineTarget;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
 use crate::features::preproduction::lookbook::models::LookbookImage;
+use crate::features::production::storybook::models::StorybookFrameRequest;
+use crate::features::production::storybook::models::StorybookFrameResult;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::settings::repository::SettingsRepository;
-use crate::features::storyboard::models::HifiGenerateRequest;
-use crate::features::storyboard::models::HifiGenerateResult;
 use crate::mcp::sources::Sources;
 use crate::models::error::AppResult;
 use serde_json::Value;
@@ -30,7 +30,8 @@ pub trait WorkflowHost: Send + Sync {
     fn start_pipeline(&self, request: PipelineRequest) -> Result<i64, String>;
     fn cancel_pipeline(&self, pipeline_id: i64);
     fn render_lookbook(&self, request: LookbookGenerateRequest) -> AppResult<LookbookImage>;
-    fn render_frame(&self, request: HifiGenerateRequest) -> AppResult<HifiGenerateResult>;
+    fn render_frame(&self, request: StorybookFrameRequest) -> AppResult<StorybookFrameResult>;
     fn scripting_changed(&self, project_id: i64);
     fn lookbook_changed(&self, project_id: i64);
+    fn storybook_changed(&self, project_id: i64);
 }

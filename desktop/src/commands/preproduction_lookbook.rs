@@ -39,7 +39,7 @@ fn library_failure(error: LibraryError) -> AppError {
     AppError::invalid(error.detail)
 }
 
-fn pick_image<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+pub fn pick_image<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     let picked = app
         .dialog()
         .file()
@@ -59,7 +59,7 @@ fn library_image_path(
         .map_err(library_failure)
 }
 
-fn import_source(
+pub fn import_source(
     library: &LibraryService,
     session: &WorkspaceSession,
     source: LookbookImportSource,

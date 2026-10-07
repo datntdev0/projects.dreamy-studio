@@ -28,11 +28,11 @@ const CANDIDATE_INTRO: &str = "You are a literary analyst. Read the novel chapte
 
 const CANDIDATE_RULES: &str = "\nRules:\n\
 - Entities have no description.\n\
-- Copy every name exactly as it is written in the text, and keep one entity per (type, name).\n\
+- Copy every name exactly as it is written in the text and keep one entity per (type, name). The name of a persona or a character is only a display name and does not have to appear in the text.\n\
 - Give titles and aliases only for personas: put the other names of a persona in aliases and its honorifics or epithets in titles.\n\
 - Facts about people belong to personas, never to characters.\n\
 - Every persona has exactly one persona_of fact that points to the character it belongs to: never none and never two. A character may have one persona or several, so list the same character as the object of every persona that is that real person.\n\
-- When the text does not say who is behind a persona, list a new character named after that persona and link the persona to it. The name of a character does not have to appear in the chapters.\n\
+- When the text does not say who is behind a persona, list a new character named after that persona and link the persona to it.\n\
 - In a persona_of fact, subject is the exact name of a persona from the entity list and object is the exact name of a character from the entity list. List no other predicate in this step.\n\
 - List only entities that are named in the text.\n";
 

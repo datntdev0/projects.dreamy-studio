@@ -454,19 +454,21 @@ fn rename(
         return Err(KnowledgeError::invalid("name must not be empty"));
     }
     let indexes = chapter_indexes(&locations);
-    let missing: Vec<usize> = indexes
-        .iter()
-        .copied()
-        .filter(|index| !text_has(&chapters[*index].text, name))
-        .collect();
-    if !missing.is_empty() {
-        let detail = format!(
-            "name not found in chapters {}",
-            seq_list(chapters, &missing)
-        );
-        return Err(error(KnowledgeErrorCode::TextNotFound, detail));
-    }
     let kind = entity_at(chapters, locations[0]).kind.clone();
+    if name_is_verified(&kind) {
+        let missing: Vec<usize> = indexes
+            .iter()
+            .copied()
+            .filter(|index| !text_has(&chapters[*index].text, name))
+            .collect();
+        if !missing.is_empty() {
+            let detail = format!(
+                "name not found in chapters {}",
+                seq_list(chapters, &missing)
+            );
+            return Err(error(KnowledgeErrorCode::TextNotFound, detail));
+        }
+    }
     let before = fact_refs(chapters);
     for index in indexes {
         rename_in_file(&mut chapters[index].file, &id, name);
@@ -1186,11 +1188,19 @@ fn check_new_entity<'a>(new: &NewEntity<'a>) -> KnowledgeResult<&'a str> {
     Ok(name)
 }
 
+fn name_is_verified(kind: &str) -> bool {
+    kind != PERSONA && kind != CHARACTER
+}
+
 fn check_name_in_text(
     chapters: &[LoadedChapter],
     groups: &Grouped,
+    kind: &str,
     name: &str,
 ) -> KnowledgeResult<()> {
+    if !name_is_verified(kind) {
+        return Ok(());
+    }
     let missing: Vec<usize> = groups
         .iter()
         .map(|group| group.0)
@@ -1213,7 +1223,7 @@ fn add_entity(
 ) -> KnowledgeResult<()> {
     let name = check_new_entity(&new)?;
     let groups = group_evidence(chapters, new.ev)?;
-    check_name_in_text(chapters, &groups, name)?;
+    check_name_in_text(chapters, &groups, new.entity_type, name)?;
     for (index, items) in &groups {
         write_entity(&mut chapters[*index].file, &new, name, items);
     }

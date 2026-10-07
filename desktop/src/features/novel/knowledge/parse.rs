@@ -106,12 +106,17 @@ pub fn parse_candidates(text: &str, chapters: &[Vec<String>]) -> Result<Candidat
             continue;
         }
         let names = names_of(candidate);
-        let hits: Vec<(usize, Vec<AnalysisEvidence>)> = chapters
+        let mut hits: Vec<(usize, Vec<AnalysisEvidence>)> = chapters
             .iter()
             .enumerate()
             .map(|(index, paragraphs)| (index, found_in(paragraphs, &names)))
             .filter(|(_, ev)| !ev.is_empty())
             .collect();
+        if hits.is_empty() && candidate.kind == PERSONA {
+            hits = (0..chapters.len())
+                .map(|index| (index, Vec::new()))
+                .collect();
+        }
         if hits.is_empty() {
             issues.push(format!(
                 "entity \"{}\" ({}): neither the name nor the aliases appear in the chapter text",

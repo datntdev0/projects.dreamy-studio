@@ -173,7 +173,6 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
     ['scripting', 'doing', 11, 12, '11/12 chapters'],
     ['lookbook', 'done', 4, 4, '4 looks'],
     ['world', 'idle', 0, 0, ''],
-    ['storyboard', 'doing', 5, 12, '5/12 chapters'],
     ['audiobook', 'stale', 8, 12, '8/12 chapters · 2 need review'],
     ['canvas', 'idle', 0, 0, ''],
     ['video', 'doing', 0, 1, '1 timeline · 2 exports'],
@@ -182,11 +181,9 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
   3: [
     ['scripting', 'doing', 1, 2, '1/2 episodes'],
     ['lookbook', 'doing', 1, 3, '1/3 looks'],
-    ['storyboard', 'doing', 2, 12, '2/12 chapters'],
   ],
   5: [
     ['scripting', 'done', 3, 3, '3/3 chapters'],
-    ['storyboard', 'done', 3, 3, '3/3 chapters'],
     ['audiobook', 'done', 3, 3, '3/3 chapters'],
     ['canvas', 'done', 8, 8, '8 nodes'],
     ['video', 'done', 3, 3, '3 exports'],
@@ -198,7 +195,6 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
   7: [
     ['scripting', 'doing', 4, 6, '4/6 scenes'],
     ['lookbook', 'done', 3, 3, '3 looks'],
-    ['storyboard', 'doing', 2, 6, '2/6 scenes'],
   ],
 };
 

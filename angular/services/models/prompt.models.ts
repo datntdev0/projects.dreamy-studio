@@ -1,10 +1,8 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-export type PromptModuleId = 'storyboard' | 'lookbook';
+export type PromptModuleId = 'lookbook';
 
 export type PromptKindId =
-  | 'storyboard.sheet'
-  | 'storyboard.hifi'
   | 'lookbook.character.base'
   | 'lookbook.character.outfit'
   | 'lookbook.location.base'
@@ -76,15 +74,6 @@ const VARIANT_VARIABLES: PromptVariable[] = [
   },
 ];
 
-const SCENE_VARIABLES: PromptVariable[] = [
-  { key: 'scene.title', labelKey: 'prompts.var.scene.title', sample: 'Arrival on the quay' },
-  {
-    key: 'scene.description',
-    labelKey: 'prompts.var.scene.description',
-    sample: 'The night ferry noses against the quay. Maro Quill steps off with a ledger.',
-  },
-];
-
 const SAMPLE_STYLE_VALUES: PromptValues = {
   style:
     'Chinese 3D donghua style, xianxia aesthetic, stylized semi-realistic 3D render, cinematic rim lighting, rich saturated colors',
@@ -114,50 +103,6 @@ const STYLE_VARIABLES: PromptVariable[] = [
 const LOOKBOOK_VARIABLES: PromptVariable[] = [...ENTRY_VARIABLES, ...STYLE_VARIABLES];
 
 export const PROMPT_KINDS: PromptKindDef[] = [
-  {
-    id: 'storyboard.sheet',
-    module: 'storyboard',
-    icon: 'grid',
-    labelKey: 'prompts.kind.storyboard.sheet',
-    referencesKey: 'prompts.refs.storyboard.sheet',
-    variables: [
-      ...SCENE_VARIABLES,
-      { key: 'scene.location', labelKey: 'prompts.var.scene.location', sample: 'Harbour quay' },
-      {
-        key: 'location.reference',
-        labelKey: 'prompts.var.location.reference',
-        sample: 'Use Image 3 as the location reference: redraw its architecture…',
-      },
-      {
-        key: 'characters',
-        labelKey: 'prompts.var.characters',
-        sample: '- Maro Quill: orange\n- Wren Aldous: purple',
-      },
-      { key: 'panels.max', labelKey: 'prompts.var.panels.max', sample: '9' },
-    ],
-  },
-  {
-    id: 'storyboard.hifi',
-    module: 'storyboard',
-    icon: 'image',
-    labelKey: 'prompts.kind.storyboard.hifi',
-    referencesKey: 'prompts.refs.storyboard.hifi',
-    variables: [
-      SCENE_VARIABLES[0],
-      { key: 'frame.no', labelKey: 'prompts.var.frame.no', sample: '2' },
-      {
-        key: 'frame.beat',
-        labelKey: 'prompts.var.frame.beat',
-        sample: 'Medium shot. Maro steps back, eyes wide with shock, hand raised to his chest.',
-      },
-      {
-        key: 'characters.mapping',
-        labelKey: 'prompts.var.characters.mapping',
-        sample: '- orange figure → Maro Quill from Image 2',
-      },
-      { key: 'aspect', labelKey: 'prompts.var.aspect', sample: '16:9' },
-    ],
-  },
   {
     id: 'lookbook.character.base',
     module: 'lookbook',

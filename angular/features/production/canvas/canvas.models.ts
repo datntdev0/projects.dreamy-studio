@@ -1,3 +1,5 @@
+import { Storybook } from '@services/models/storybook.models';
+
 export type CanvasSocketType = 'TEXT' | 'IMAGE' | 'AUDIO' | 'VIDEO' | 'MODEL' | 'ANY';
 
 export type CanvasNodeCategory = 'input' | 'generate' | 'transform' | 'util';
@@ -180,26 +182,7 @@ export interface CanvasClipboard {
   links: CanvasLink[];
 }
 
-export type ProjectImageOrigin = 'storyboard' | 'lookbook';
-
-export interface ProjectFrameWire {
-  index: number;
-  path: string;
-}
-
-export interface ProjectSceneWire {
-  title: string;
-  frames: ProjectFrameWire[];
-}
-
-export interface ProjectChapterWire {
-  no: number;
-  scenes: ProjectSceneWire[];
-}
-
-export interface ProjectStoryboardWire {
-  chapters: ProjectChapterWire[];
-}
+export type ProjectImageOrigin = 'storybook' | 'lookbook';
 
 export interface ProjectLookbookVersionWire {
   no: number;
@@ -223,13 +206,13 @@ export interface ProjectLookbookWire {
 }
 
 export interface ProjectImageLabels {
-  storyboard: string;
-  frame: string;
+  storybook: string;
+  beat: string;
   kinds: Record<string, string>;
 }
 
 export interface ProjectImageSet {
   projectId: number;
-  storyboard: ProjectStoryboardWire | null;
+  storybook: Storybook | null;
   lookbook: ProjectLookbookWire | null;
 }

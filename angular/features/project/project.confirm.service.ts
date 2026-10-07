@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { LookbookService } from '@features/preproduction/lookbook/lookbook.service';
 import { CanvasService } from '@features/production/canvas/canvas.service';
-import { StoryboardService } from '@features/storyboard/storyboard.service';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
@@ -34,7 +33,6 @@ export class ProjectConfirmService {
   private readonly tabs = inject(TabsService);
   private readonly projects = inject(ProjectService);
   private readonly labels = inject(ProjectLabels);
-  private readonly storyboard = inject(StoryboardService);
   private readonly lookbook = inject(LookbookService);
   private readonly canvas = inject(CanvasService);
 
@@ -68,17 +66,6 @@ export class ProjectConfirmService {
         this.languageService.translate('common.delete') + (one ? '' : ` ${rows.length}`),
       confirmIcon: 'trash',
       onConfirm: this.removeProjects.bind(this, rows),
-    });
-  }
-
-  clearStoryboard(projectId: number): Promise<boolean> {
-    return this.askClear(projectId, {
-      title: 'project.clearStoryboard.title',
-      message: 'project.clearStoryboard.message',
-      warning: 'project.clearStoryboard.warning',
-      done: 'project.clearStoryboard.done',
-      working: this.storyboard.isWorking(projectId),
-      run: this.storyboard.clear.bind(this.storyboard, projectId),
     });
   }
 

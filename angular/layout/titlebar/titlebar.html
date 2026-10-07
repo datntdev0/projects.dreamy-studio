@@ -295,19 +295,6 @@
                 [disabled]="!activeProject()"
                 [class.is-disabled]="!activeProject()"
                 [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
-                data-testid="titlebar-edit-project-clear-storyboard"
-                (click)="clearStoryboard()"
-              >
-                <ds-icon name="trash" />
-                <span>{{ "main.menu.editMenu.clearStoryboard" | t }}</span>
-              </button>
-              <button
-                type="button"
-                class="menu-row"
-                role="menuitem"
-                [disabled]="!activeProject()"
-                [class.is-disabled]="!activeProject()"
-                [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
                 data-testid="titlebar-edit-project-clear-lookbook"
                 (click)="clearLookbook()"
               >

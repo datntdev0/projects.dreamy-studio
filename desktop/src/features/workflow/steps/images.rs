@@ -1,8 +1,14 @@
 use crate::features::pipeline::jobs::image::ImageEngine;
 use crate::features::preproduction::lookbook::models::LookbookBook;
-use crate::features::preproduction::lookbook::models::LookbookEntry;
-use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
+use crate::features::production::storybook::files::StorybookFiles;
+use crate::features::production::storybook::models::Beat;
+use crate::features::production::storybook::models::BeatSheet;
+use crate::features::production::storybook::rules::beat_characters;
+use crate::features::production::storybook::rules::beat_location;
+use crate::features::production::storybook::rules::entry_image;
+use crate::features::production::storybook::rules::entry_text;
+use crate::features::production::storybook::rules::has_image;
 use crate::features::storyboard::files::StoryboardFiles;
 use crate::features::storyboard::models::HifiFrameState;
 use crate::features::storyboard::models::HifiGenerateRequest;
@@ -19,10 +25,6 @@ use crate::features::workflow::steps::failure;
 use crate::features::workflow::steps::feedback_targets;
 use crate::features::workflow::steps::lookbook::art_style_of;
 use crate::features::workflow::steps::project_dir;
-use crate::features::workflow::storybook::Beat;
-use crate::features::workflow::storybook::BeatSheet;
-use crate::features::workflow::storybook::read_sheet;
-use crate::features::workflow::storybook::write_sheet;
 use crate::models::error::AppResult;
 use chrono::SecondsFormat;
 use chrono::Utc;
@@ -78,7 +80,8 @@ pub struct ImagesStep;
 impl StepRunner for ImagesStep {
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let dir = project_dir(ctx)?;
-        let mut sheet = read_sheet(&dir, &ctx.job.chapter().id)
+        let mut sheet = StorybookFiles::new(&dir)
+            .read_sheet(&ctx.job.chapter().id)
             .map_err(failure)?
             .filter(|sheet| !sheet.beats.is_empty())
             .ok_or_else(|| StepFailure::skipped(NO_BEATS))?;
@@ -187,54 +190,6 @@ pub fn lookbook_of(ctx: &StepContext) -> Result<LookbookBook, StepFailure> {
     Ok(book.unwrap_or_default())
 }
 
-pub fn has_image(beat: &Beat) -> bool {
-    beat.image
-        .as_deref()
-        .is_some_and(|path| Path::new(path).is_file())
-}
-
-pub fn find_entry<'a>(book: &'a LookbookBook, key: &str) -> Option<&'a LookbookEntry> {
-    book.entries
-        .iter()
-        .find(|entry| entry.id == key)
-        .or_else(|| {
-            book.entries
-                .iter()
-                .find(|entry| entry.name.eq_ignore_ascii_case(key))
-        })
-}
-
-pub fn beat_characters<'a>(book: &'a LookbookBook, beat: &Beat) -> Vec<&'a LookbookEntry> {
-    beat.characters
-        .iter()
-        .filter_map(|key| find_entry(book, key))
-        .collect()
-}
-
-pub fn beat_location<'a>(book: &'a LookbookBook, beat: &Beat) -> Option<&'a LookbookEntry> {
-    find_entry(book, beat.location.as_deref()?)
-}
-
-pub fn entry_text(entry: &LookbookEntry) -> String {
-    format!("{}: {}", entry.name, entry.description.trim())
-}
-
-fn variant_image(variant: &LookbookVariant) -> Option<String> {
-    let version = variant
-        .active
-        .and_then(|active| variant.versions.iter().find(|version| version.no == active))
-        .or_else(|| variant.versions.last())?;
-    Path::new(&version.path)
-        .is_file()
-        .then(|| version.path.clone())
-}
-
-pub fn entry_image(entry: &LookbookEntry) -> Option<String> {
-    let mut variants: Vec<&LookbookVariant> = entry.variants.iter().collect();
-    variants.sort_by_key(|variant| !variant.base);
-    variants.into_iter().find_map(variant_image)
-}
-
 fn pending_beats(sheet: &BeatSheet, targeted: &BTreeSet<String>) -> Vec<usize> {
     sheet
         .beats
@@ -333,7 +288,9 @@ fn save_frame(
     frame: &RenderedFrame,
 ) -> Result<(), StepFailure> {
     sheet.beats[index].image = Some(frame.path.clone());
-    write_sheet(dir, sheet).map_err(failure)?;
+    StorybookFiles::new(dir)
+        .write_sheet(sheet)
+        .map_err(failure)?;
     canvas.record(&sheet.beats[index], frame).map_err(failure)
 }
 

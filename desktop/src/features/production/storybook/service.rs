@@ -3,18 +3,18 @@ use crate::features::postproduction::videoeditor::catalog::project_units;
 use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
+use crate::features::production::storybook::files::StorybookFiles;
+use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::Storybook;
 use crate::features::production::storybook::models::StorybookBeat;
 use crate::features::production::storybook::models::StorybookChapter;
 use crate::features::production::storybook::models::StorybookEntry;
+use crate::features::production::storybook::rules::beat_characters;
+use crate::features::production::storybook::rules::beat_location;
+use crate::features::production::storybook::rules::entry_image;
+use crate::features::production::storybook::rules::has_image;
 use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectWorkspace;
-use crate::features::workflow::steps::images::beat_characters;
-use crate::features::workflow::steps::images::beat_location;
-use crate::features::workflow::steps::images::entry_image;
-use crate::features::workflow::steps::images::has_image;
-use crate::features::workflow::storybook::Beat;
-use crate::features::workflow::storybook::read_sheet;
 use crate::models::error::AppResult;
 use std::path::Path;
 
@@ -62,7 +62,9 @@ pub fn storybook_chapters(
 }
 
 fn chapter_of(dir: &Path, book: &LookbookBook, unit: UnitInfo) -> AppResult<StorybookChapter> {
-    let sheet = read_sheet(dir, &unit.id)?.unwrap_or_default();
+    let sheet = StorybookFiles::new(dir)
+        .read_sheet(&unit.id)?
+        .unwrap_or_default();
     Ok(StorybookChapter {
         id: unit.id,
         no: unit.no,

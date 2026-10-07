@@ -1,5 +1,10 @@
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::scripting::models::ScriptBlock;
+use crate::features::production::storybook::files::StorybookFiles;
+use crate::features::production::storybook::models::Beat;
+use crate::features::production::storybook::models::BeatSheet;
+use crate::features::production::storybook::timing::ChapterTiming;
+use crate::features::production::storybook::timing::chapter_timing;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
@@ -14,11 +19,6 @@ use crate::features::workflow::steps::beats::lookbook_lines;
 use crate::features::workflow::steps::beats::seconds_of;
 use crate::features::workflow::steps::lookbook::describe;
 use crate::features::workflow::steps::lookbook::listing;
-use crate::features::workflow::storybook::Beat;
-use crate::features::workflow::storybook::BeatSheet;
-use crate::features::workflow::storybook::read_sheet;
-use crate::features::workflow::timing::ChapterTiming;
-use crate::features::workflow::timing::chapter_timing;
 use crate::features::workflow::verify::plan::ReviewRequest;
 use crate::features::workflow::verify::plan::StepChecks;
 use crate::features::workflow::verify::score::code_check;
@@ -78,7 +78,8 @@ fn load(ctx: &StepContext) -> Result<Loaded, String> {
     let projects = ctx.host.projects().map_err(describe)?;
     let dir = projects.project_dir(ctx.job.project_id).map_err(describe)?;
     let chapter_id = ctx.job.chapter().id.as_str();
-    let sheet = read_sheet(&dir, chapter_id)
+    let sheet = StorybookFiles::new(&dir)
+        .read_sheet(chapter_id)
         .map_err(describe)?
         .ok_or("chưa có beat nào được lưu")?;
     let timing = chapter_timing(&dir, chapter_id)

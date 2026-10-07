@@ -17,6 +17,12 @@ use crate::features::postproduction::videoeditor::models::EncoderSequence;
 use crate::features::postproduction::videoeditor::models::EncoderTimeline;
 use crate::features::postproduction::videoeditor::models::EncoderTransition;
 use crate::features::postproduction::videoeditor::service::EncoderWorkspace;
+use crate::features::production::storybook::files::StorybookFiles;
+use crate::features::production::storybook::models::Beat;
+use crate::features::production::storybook::models::BeatSheet;
+use crate::features::production::storybook::rules::has_image;
+use crate::features::production::storybook::timing::ChapterTiming;
+use crate::features::production::storybook::timing::chapter_timing;
 use crate::features::workflow::models::TaskPlan;
 use crate::features::workflow::models::TaskScope;
 use crate::features::workflow::models::WorkflowChapter;
@@ -27,13 +33,7 @@ use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepRunner;
 use crate::features::workflow::steps::failure;
-use crate::features::workflow::steps::images::has_image;
 use crate::features::workflow::steps::project_dir;
-use crate::features::workflow::storybook::Beat;
-use crate::features::workflow::storybook::BeatSheet;
-use crate::features::workflow::storybook::read_sheet;
-use crate::features::workflow::timing::ChapterTiming;
-use crate::features::workflow::timing::chapter_timing;
 use serde_json::json;
 use std::path::Path;
 
@@ -99,7 +99,8 @@ impl StepRunner for TimelineStep {
 }
 
 fn ready_chapter(dir: &Path, chapter: &WorkflowChapter) -> Result<ReadyChapter, String> {
-    let sheet = read_sheet(dir, &chapter.id)
+    let sheet = StorybookFiles::new(dir)
+        .read_sheet(&chapter.id)
         .map_err(|error| error.to_string())?
         .filter(|sheet| !sheet.beats.is_empty())
         .ok_or_else(|| format!("chương {} chưa có beat", chapter.title))?;

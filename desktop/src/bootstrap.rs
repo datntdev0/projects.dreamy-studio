@@ -11,6 +11,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use crate::commands;
+use crate::commands::preproduction_lookbook::AppLookbookHost;
 use crate::commands::preproduction_scripting::AppScriptHost;
 use crate::commands::production_audiobook::AppSynthesizer;
 use crate::commands::workflow::AppWorkflowHost;
@@ -36,6 +37,7 @@ use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::encoder::EncoderJobFactory;
+use crate::features::pipeline::jobs::lookbook::DescriptionJobFactory;
 use crate::features::pipeline::jobs::script::ScriptJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::postproduction::videoeditor::urls::ENCODER_SCHEME;
@@ -332,6 +334,9 @@ fn manage_pipeline<R: Runtime>(
             .register(Arc::new(ScriptJobFactory::new(Arc::new(AppScriptHost(
                 app.handle().clone(),
             )))))
+            .register(Arc::new(DescriptionJobFactory::new(Arc::new(
+                AppLookbookHost(app.handle().clone()),
+            ))))
             .register(Arc::new(CanvasJobFactory::new(
                 projects.clone(),
                 library.clone(),

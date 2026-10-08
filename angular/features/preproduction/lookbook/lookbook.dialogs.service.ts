@@ -17,15 +17,29 @@ export interface LookbookLibraryState extends LookbookVariantRef {
   projectId: number;
 }
 
+export interface LookbookDescribeState {
+  projectId: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LookbookDialogsService {
   private readonly previewState = signal<LookbookPreviewState | null>(null);
   private readonly importState = signal<LookbookImportState | null>(null);
   private readonly libraryState = signal<LookbookLibraryState | null>(null);
+  private readonly describeState = signal<LookbookDescribeState | null>(null);
 
   readonly preview = this.previewState.asReadonly();
   readonly import = this.importState.asReadonly();
   readonly library = this.libraryState.asReadonly();
+  readonly describe = this.describeState.asReadonly();
+
+  openDescribe(projectId: number): void {
+    this.describeState.set({ projectId });
+  }
+
+  closeDescribe(): void {
+    this.describeState.set(null);
+  }
 
   openPreview(state: LookbookPreviewState): void {
     this.previewState.set(state);

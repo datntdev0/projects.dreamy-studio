@@ -54,6 +54,11 @@ export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
   render: { icon: 'film', labelKey: 'pipeline.kind.render', engines: ['code'] },
   canvas: { icon: 'nodes', labelKey: 'pipeline.kind.canvas', engines: ['tti'] },
   script: { icon: 'pen', labelKey: 'pipeline.kind.script', engines: ['llm'] },
+  lookbookDescription: {
+    icon: 'layers',
+    labelKey: 'pipeline.kind.lookbookDescription',
+    engines: ['llm'],
+  },
   character: { icon: 'user', labelKey: 'common.character', engines: ['tti'] },
 };
 
@@ -62,6 +67,7 @@ export const PIPELINE_FALLBACK_ICON = 'activity';
 export const PIPELINE_RESULT_MODULES: Record<string, ProjectModuleId> = {
   script: 'scripting',
   audio: 'audiobook',
+  lookbookDescription: 'lookbook',
 };
 
 export const GROUPED_KINDS: string[] = ['audio'];
@@ -420,7 +426,7 @@ export function kindEngines(kind: string): PipelineEngine[] {
   return PIPELINE_KINDS[kind]?.engines ?? [];
 }
 
-export const RERUNNABLE_KINDS: string[] = ['script', 'audio'];
+export const RERUNNABLE_KINDS: string[] = ['script', 'audio', 'lookbookDescription'];
 
 const RERUNNABLE_TASKS: TaskStatus[] = ['completed', 'failed', 'cancelled'];
 

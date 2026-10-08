@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { NovelConfirmService } from '@features/novel/novel.confirm.service';
+import { LookbookDialogsService } from '@features/preproduction/lookbook/lookbook.dialogs.service';
 import { ScriptingDialogsService } from '@features/preproduction/scripting/scripting.dialogs.service';
 import { AudiobookDialogsService } from '@features/production/audiobook/audiobook.dialogs.service';
 import { ProjectConfirmService } from '@features/project/project.confirm.service';
@@ -57,6 +58,7 @@ export class Titlebar {
   private readonly novelConfirm = inject(NovelConfirmService);
   private readonly projectConfirm = inject(ProjectConfirmService);
   private readonly scriptingDialogs = inject(ScriptingDialogsService);
+  private readonly lookbookDialogs = inject(LookbookDialogsService);
   private readonly audiobookDialogs = inject(AudiobookDialogsService);
 
   readonly layout = inject(LayoutService);
@@ -65,6 +67,7 @@ export class Titlebar {
   readonly activeNovel = computed(this.findActiveNovel.bind(this));
   readonly projectModuleItems = computed(this.buildProjectModuleItems.bind(this));
   readonly scriptingBlockedKey = computed(this.moduleBlockedKey.bind(this, 'scripting'));
+  readonly lookbookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'lookbook'));
   readonly audiobookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'audiobook'));
   readonly languageName = computed(this.currentLanguageName.bind(this));
   readonly themeIcon = computed(this.currentThemeIcon.bind(this));
@@ -136,6 +139,14 @@ export class Titlebar {
     if (project && this.scriptingBlockedKey() === null) {
       this.closeMenus();
       this.scriptingDialogs.openWrite(project.id);
+    }
+  }
+
+  openLookbookDescribe(): void {
+    const project = this.activeProject();
+    if (project && this.lookbookBlockedKey() === null) {
+      this.closeMenus();
+      this.lookbookDialogs.openDescribe(project.id);
     }
   }
 

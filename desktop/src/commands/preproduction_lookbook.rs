@@ -1,10 +1,14 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
 use crate::commands::_changed::emit_project_changed;
+use crate::commands::_sources::app_projects;
+use crate::commands::_sources::app_settings;
+use crate::commands::_sources::app_sources;
 use crate::commands::project::run_blocking;
 use crate::commands::workspace::picked_path;
 use crate::features::library::models::LibraryError;
 use crate::features::library::service::LibraryService;
+use crate::features::pipeline::jobs::lookbook::LookbookHost;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
 use crate::features::preproduction::lookbook::models::LookbookImage;
@@ -14,7 +18,10 @@ use crate::features::preproduction::lookbook::models::LookbookSource;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::project::service::ProjectService;
+use crate::features::project::service::ProjectWorkspace;
+use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::mcp::sources::Sources;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
 use std::path::PathBuf;
@@ -30,6 +37,26 @@ const LOOKBOOK_CHANGED_EVENT: &str = "lookbook-changed";
 
 const IMAGE_PICKER_LABEL: &str = "Images";
 const IMAGE_EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
+
+pub struct AppLookbookHost<R: Runtime>(pub AppHandle<R>);
+
+impl<R: Runtime> LookbookHost for AppLookbookHost<R> {
+    fn projects(&self) -> AppResult<ProjectWorkspace> {
+        app_projects(&self.0)
+    }
+
+    fn sources(&self) -> Result<Sources, String> {
+        app_sources(&self.0)
+    }
+
+    fn settings(&self) -> SettingsRepository {
+        app_settings(&self.0)
+    }
+
+    fn lookbook_changed(&self, project_id: i64) {
+        emit_lookbook_changed(&self.0, project_id);
+    }
+}
 
 fn lookbook(service: &ProjectService, session: &WorkspaceSession) -> AppResult<LookbookWorkspace> {
     Ok(LookbookWorkspace::new(service.open(session)?))

@@ -1,9 +1,8 @@
 use crate::commands::_changed::emit_project_changed;
+use crate::commands::_sources::app_projects;
+use crate::commands::_sources::app_settings;
+use crate::commands::_sources::app_sources;
 use crate::commands::project::run_blocking;
-use crate::container::AppContainer;
-use crate::features::novel::knowledge::service::KnowledgeService;
-use crate::features::novel::service::NovelService;
-use crate::features::novel::translation::service::TranslationService;
 use crate::features::pipeline::jobs::script::ScriptHost;
 use crate::features::preproduction::scripting::models::CastCandidate;
 use crate::features::preproduction::scripting::models::CastMember;
@@ -14,12 +13,9 @@ use crate::features::project::service::ProjectService;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::session::WorkspaceSession;
-use crate::mcp::provider::SourceServices;
-use crate::mcp::provider::build_sources;
 use crate::mcp::sources::Sources;
 use crate::models::error::AppResult;
 use tauri::AppHandle;
-use tauri::Manager;
 use tauri::Runtime;
 
 const SCRIPTING_CHANGED_EVENT: &str = "scripting-changed";
@@ -28,26 +24,15 @@ pub struct AppScriptHost<R: Runtime>(pub AppHandle<R>);
 
 impl<R: Runtime> ScriptHost for AppScriptHost<R> {
     fn projects(&self) -> AppResult<ProjectWorkspace> {
-        let session = self.0.state::<WorkspaceSession>();
-        Ok(self.0.state::<ProjectService>().open(&session)?)
+        app_projects(&self.0)
     }
 
     fn sources(&self) -> Result<Sources, String> {
-        let novels = self.0.state::<NovelService>();
-        let knowledge = self.0.state::<KnowledgeService>();
-        let translation = self.0.state::<TranslationService>();
-        let projects = self.0.state::<ProjectService>();
-        let services = SourceServices {
-            novels: &novels,
-            knowledge: &knowledge,
-            translation: &translation,
-            projects: &projects,
-        };
-        build_sources(&services, &self.0.state::<WorkspaceSession>())
+        app_sources(&self.0)
     }
 
     fn settings(&self) -> SettingsRepository {
-        self.0.state::<AppContainer>().settings_repository()
+        app_settings(&self.0)
     }
 
     fn scripting_changed(&self, project_id: i64) {

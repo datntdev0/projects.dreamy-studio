@@ -51,6 +51,7 @@ macro_rules! command_set {
 
 pub mod _blocking;
 pub mod _changed;
+pub mod _sources;
 pub mod app;
 pub mod assistant;
 pub mod backend;

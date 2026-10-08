@@ -8,6 +8,17 @@ use crate::features::pipeline::agent::Turn;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
+use crate::features::pipeline::jobs::review::Reviewer;
+use crate::features::pipeline::jobs::review::SAVE_PROGRESS;
+use crate::features::pipeline::jobs::review::attempt_progress;
+use crate::features::pipeline::jobs::review::check_cancel;
+use crate::features::pipeline::jobs::review::client_outcome;
+use crate::features::pipeline::jobs::review::failed;
+use crate::features::pipeline::jobs::review::failed_issues;
+use crate::features::pipeline::jobs::review::ignore_progress;
+use crate::features::pipeline::jobs::review::log_checks;
+use crate::features::pipeline::jobs::review::parse_reply;
+use crate::features::pipeline::jobs::review::passed;
 use crate::features::pipeline::jobs::script::draft::BLOCK_TARGET_PREFIX;
 use crate::features::pipeline::jobs::script::draft::Draft;
 use crate::features::pipeline::jobs::script::draft::Revision;
@@ -20,14 +31,9 @@ use crate::features::pipeline::jobs::script::source::ChapterSource;
 use crate::features::pipeline::jobs::script::source::chapter_ids;
 use crate::features::pipeline::jobs::script::source::chapter_source;
 use crate::features::pipeline::jobs::script::source::project_of;
-use crate::features::pipeline::jobs::script::verify::Reviewer;
 use crate::features::pipeline::jobs::script::verify::Verification;
-use crate::features::pipeline::jobs::script::verify::failed_issues;
-use crate::features::pipeline::jobs::script::verify::is_app_note;
-use crate::features::pipeline::jobs::script::verify::passed;
 use crate::features::pipeline::jobs::script::verify::verify;
 use crate::features::pipeline::log::TaskLog;
-use crate::features::pipeline::models::CheckLayer;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::LogLevel;
 use crate::features::pipeline::models::PipelineCheck;
@@ -55,31 +61,24 @@ use crate::mcp::sources::Sources;
 use crate::mcp::sources::knowledge_lang;
 use crate::mcp::sources::project_cast;
 use crate::models::error::AppResult;
-use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use std::sync::atomic::Ordering;
 
 pub const KIND_SCRIPT: &str = "script";
 const SCOPE: &str = "script";
 const WRITER_FEATURE: &str = "workflow";
 const VERIFIER_FEATURE: &str = "verifier";
 const MAX_ATTEMPTS: u32 = 5;
-const VERIFY_PROGRESS: u8 = 60;
-const ATTEMPT_PROGRESS: u8 = 8;
 const PURPOSE: &str = "chapter script";
 const EMPTY_SOURCE: &str = "the source chapter has no paragraphs";
 const RETRY_NOTE: &str = "Your previous reply was not valid JSON. Reply with ONLY the JSON object.";
-const FENCE: &str = "```";
-const NO_JSON: &str = "the reply has no JSON";
 const BLOCK_TYPES: [&str; 5] = ["heading", "narration", "dialogue", "pause", "note"];
 const SOURCE_PROGRESS: u8 = 5;
 const WRITE_PROGRESS: u8 = 10;
-const SAVE_PROGRESS: u8 = 95;
 
 pub trait ScriptHost: Send + Sync {
     fn projects(&self) -> AppResult<ProjectWorkspace>;
@@ -537,60 +536,6 @@ fn previous_blocks(script: &Script, project_id: i64, chapter_id: &str) -> Vec<Sc
         .unwrap_or_default()
 }
 
-fn attempt_progress(attempt: u32) -> u8 {
-    let step = u8::try_from(attempt.saturating_sub(1)).unwrap_or(u8::MAX);
-    VERIFY_PROGRESS
-        .saturating_add(step.saturating_mul(ATTEMPT_PROGRESS))
-        .min(SAVE_PROGRESS - 1)
-}
-
-fn log_checks(log: &TaskLog, checks: &[PipelineCheck]) {
-    for check in checks {
-        log.level(check_level(check), &check_line(check));
-        for issue in &check.issues {
-            log.level(issue_level(check, issue), &issue_line(issue));
-        }
-    }
-}
-
-fn check_level(check: &PipelineCheck) -> LogLevel {
-    if check.pass {
-        LogLevel::Ok
-    } else {
-        LogLevel::Warn
-    }
-}
-
-fn issue_level(check: &PipelineCheck, issue: &PipelineIssue) -> LogLevel {
-    if check.pass || is_app_note(&issue.code) {
-        LogLevel::Info
-    } else {
-        LogLevel::Warn
-    }
-}
-
-fn check_line(check: &PipelineCheck) -> String {
-    let layer = match check.layer {
-        CheckLayer::Code => "code check",
-        CheckLayer::Llm => "verifier review",
-    };
-    let verdict = if check.pass { "passed" } else { "failed" };
-    match check.score {
-        Some(score) => format!(
-            "{layer} {verdict}, score {score:.2}, {} issues",
-            check.issues.len()
-        ),
-        None => format!("{layer} {verdict}, {} issues", check.issues.len()),
-    }
-}
-
-fn issue_line(issue: &PipelineIssue) -> String {
-    match issue.label.as_deref().or(issue.target.as_deref()) {
-        Some(target) => format!("[{target}] {}", issue.message),
-        None => issue.message.clone(),
-    }
-}
-
 fn remap_targets(checks: &mut [PipelineCheck], remap: &BTreeMap<String, String>) {
     checks
         .iter_mut()
@@ -608,43 +553,3 @@ fn remap_target(issue: &mut PipelineIssue, remap: &BTreeMap<String, String>) {
         issue.target = Some(format!("{BLOCK_TARGET_PREFIX}{real}"));
     }
 }
-
-pub(crate) fn parse_reply<T: DeserializeOwned>(text: &str) -> Result<T, String> {
-    let body = unfenced(text);
-    let start = body.find(['{', '[']).ok_or(NO_JSON)?;
-    serde_json::Deserializer::from_str(&body[start..])
-        .into_iter::<T>()
-        .next()
-        .ok_or(NO_JSON)?
-        .map_err(|error| format!("the reply is not valid JSON: {error}"))
-}
-
-fn unfenced(text: &str) -> &str {
-    let Some(open) = text.find(FENCE) else {
-        return text;
-    };
-    let rest = &text[open + FENCE.len()..];
-    let body = rest.find('\n').map_or(rest, |line| &rest[line + 1..]);
-    body.find(FENCE).map_or(body, |close| &body[..close])
-}
-
-fn check_cancel(cancel: &AtomicBool) -> Result<(), TaskOutcome> {
-    if cancel.load(Ordering::SeqCst) {
-        Err(TaskOutcome::Cancelled)
-    } else {
-        Ok(())
-    }
-}
-
-fn client_outcome(error: ClientError) -> TaskOutcome {
-    match error {
-        ClientError::Cancelled => TaskOutcome::Cancelled,
-        ClientError::Failed(message) => TaskOutcome::Failed(message),
-    }
-}
-
-fn failed(error: impl std::fmt::Display) -> TaskOutcome {
-    TaskOutcome::Failed(error.to_string())
-}
-
-fn ignore_progress(_: u8) {}

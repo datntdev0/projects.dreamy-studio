@@ -1,3 +1,4 @@
+import { ChapterRow } from '@services/models/novel.models';
 import { PromptKindId } from '@services/models/prompt.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -6,6 +7,24 @@ export type LookbookKind = 'character' | 'location' | 'artifact';
 export type LookbookAspect = 'portrait' | 'landscape' | 'square';
 
 export type LookbookEngineId = 'flow' | 'codex';
+
+export type LookbookDescribeScope = 'missing' | 'range' | 'all';
+
+export interface LookbookDescribeDraft {
+  scope: LookbookDescribeScope;
+  fromSeq: number;
+  toSeq: number;
+  kinds: LookbookKind[];
+  batchSize: number;
+  maxAttempts: number;
+}
+
+export interface LookbookDescribePlan {
+  run: ChapterRow[];
+  covered: number[];
+  busy: number[];
+  missing: number[];
+}
 
 export interface LookbookBaseDef {
   nameKey: LanguageKey;

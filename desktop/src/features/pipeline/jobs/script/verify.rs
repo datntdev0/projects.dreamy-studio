@@ -1,5 +1,6 @@
-use crate::features::pipeline::agent::AgentClient;
-use crate::features::pipeline::agent::ClientError;
+use crate::features::pipeline::jobs::review::Reviewer;
+use crate::features::pipeline::jobs::review::code_check;
+use crate::features::pipeline::jobs::review::review;
 use crate::features::pipeline::jobs::script::draft::BLOCK_TARGET_PREFIX;
 use crate::features::pipeline::jobs::script::draft::HEADING_TYPE;
 use crate::features::pipeline::jobs::script::draft::NARRATION_TYPE;
@@ -9,8 +10,6 @@ use crate::features::pipeline::jobs::script::draft::block_target;
 use crate::features::pipeline::jobs::script::draft::script_lines;
 use crate::features::pipeline::jobs::script::source::ChapterSource;
 use crate::features::pipeline::jobs::script::source::count_words;
-use crate::features::pipeline::log::TaskLog;
-use crate::features::pipeline::models::CheckLayer;
 use crate::features::pipeline::models::PipelineCheck;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::preproduction::scripting::commit::ChapterDraft;
@@ -20,26 +19,15 @@ use crate::features::preproduction::scripting::review::ReviewBasis;
 use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::review::validate_blocks;
 use crate::features::production::audiobook::rules::is_voiced;
-use serde::Deserialize;
 use std::collections::HashMap;
-use std::sync::atomic::AtomicBool;
 
 const REVIEW_PROMPT: &str = include_str!("review.md");
 const NARRATOR_CRITERIA: &str = include_str!("review-narrator.md");
 const CAST_CRITERIA: &str = include_str!("review-cast.md");
-const REVIEW_FORMAT: &str = include_str!("review-format.md");
 const REVIEW_PURPOSE: &str = "chapter script review";
-const JSON_ONLY: &str = "Reply with ONLY one JSON object, no prose, no code fence.";
-const PARSE_RETRY: &str = "Your previous reply could not be parsed.";
 const COVERAGE_RANGE: (f64, f64) = (0.85, 1.20);
 const BLOCK_WORDS: (usize, usize) = (15, 80);
 const BLOCK_LENGTH: &str = "block_length";
-const AUTO_PASS_SCORE: f64 = 0.8;
-const WARN_SCORE: f64 = 0.6;
-const FAIL_CAP: f64 = 0.59;
-const LOW_SCORE: &str = "low_score";
-const UNAVAILABLE: &str = "checker_unavailable";
-const INVALID_REPLY: &str = "invalid_reply";
 const HEADING_NOTE: &str = "the first `heading` block reads the chapter title (it comes from the chapter metadata, not the paragraphs)";
 const NO_HEADING_NOTE: &str = "there is no `heading` block and the chapter title is not read";
 const PAUSE_NOTE: &str = "`pause` blocks between scenes";
@@ -52,66 +40,13 @@ pub struct Verification<'a> {
     pub types: &'a [String],
 }
 
-pub struct Reviewer<'a> {
-    pub client: &'a AgentClient,
-    pub log: &'a TaskLog,
-    pub cancel: &'a AtomicBool,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-struct ReviewReply {
-    pass: bool,
-    score: f64,
-    issues: Vec<ReplyIssue>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-struct ReplyIssue {
-    code: String,
-    message: String,
-    target: Option<String>,
-}
-
-impl ReplyIssue {
-    fn into_issue(self) -> PipelineIssue {
-        let code = if self.code.is_empty() {
-            "review".to_string()
-        } else {
-            self.code
-        };
-        PipelineIssue::new(
-            &code,
-            self.message,
-            self.target.filter(|target| !target.trim().is_empty()),
-        )
-    }
-}
-
 pub fn verify(target: &Verification, reviewer: &Reviewer) -> Vec<PipelineCheck> {
     let mut checks = vec![code_check(code_issues(target))];
     if checks[0].pass {
-        checks.push(review(target, reviewer));
+        checks.push(review(reviewer, REVIEW_PURPOSE, &review_prompt(target)));
     }
     label_issues(&target.draft.blocks, &mut checks);
     checks
-}
-
-pub fn passed(checks: &[PipelineCheck]) -> bool {
-    checks.iter().all(|check| check.pass)
-}
-
-pub fn failed_issues(checks: &[PipelineCheck]) -> Vec<PipelineIssue> {
-    checks
-        .iter()
-        .filter(|check| !check.pass)
-        .flat_map(|check| check.issues.iter().cloned())
-        .collect()
-}
-
-pub fn is_app_note(code: &str) -> bool {
-    code == LOW_SCORE || code == UNAVAILABLE
 }
 
 fn code_issues(target: &Verification) -> Vec<PipelineIssue> {
@@ -229,37 +164,6 @@ fn length_issue(block: &ScriptBlock, message: String) -> PipelineIssue {
     PipelineIssue::new(BLOCK_LENGTH, message, block_target(&block.id))
 }
 
-fn review(target: &Verification, reviewer: &Reviewer) -> PipelineCheck {
-    let prompt = format!("{}\n\n{REVIEW_FORMAT}\n{JSON_ONLY}", review_prompt(target));
-    match ask(reviewer, prompt.clone()) {
-        Ok(Some(reply)) => reply_check(reply),
-        Ok(None) => retry_review(reviewer, prompt),
-        Err(message) => unavailable(&message),
-    }
-}
-
-fn retry_review(reviewer: &Reviewer, prompt: String) -> PipelineCheck {
-    match ask(reviewer, format!("{prompt}\n\n{PARSE_RETRY} {JSON_ONLY}")) {
-        Ok(Some(reply)) => reply_check(reply),
-        Ok(None) => invalid_reply("reviewer did not return valid JSON"),
-        Err(message) => unavailable(&message),
-    }
-}
-
-fn ask(reviewer: &Reviewer, prompt: String) -> Result<Option<ReviewReply>, String> {
-    let text = reviewer
-        .client
-        .complete(
-            REVIEW_PURPOSE,
-            prompt,
-            reviewer.log,
-            &ignore_progress,
-            reviewer.cancel,
-        )
-        .map_err(client_message)?;
-    Ok(super::parse_reply(&text).ok())
-}
-
 fn review_prompt(target: &Verification) -> String {
     let criteria = match target.settings.voicing {
         Voicing::Narrator => NARRATOR_CRITERIA,
@@ -289,65 +193,6 @@ fn pause_note(pause: bool) -> &'static str {
     if pause { PAUSE_NOTE } else { NO_PAUSE_NOTE }
 }
 
-fn reply_check(reply: ReviewReply) -> PipelineCheck {
-    let score = if reply.pass {
-        reply.score
-    } else {
-        reply.score.min(FAIL_CAP)
-    };
-    let issues = reply
-        .issues
-        .into_iter()
-        .map(ReplyIssue::into_issue)
-        .collect();
-    scored_check(score, issues)
-}
-
-fn scored_check(score: f64, mut issues: Vec<PipelineIssue>) -> PipelineCheck {
-    let score = score.clamp(0.0, 1.0);
-    let pass = score >= WARN_SCORE;
-    if pass && score < AUTO_PASS_SCORE {
-        issues.push(PipelineIssue::new(
-            LOW_SCORE,
-            format!("điểm {score:.2} thấp hơn ngưỡng tự duyệt"),
-            None,
-        ));
-    }
-    PipelineCheck {
-        layer: CheckLayer::Llm,
-        pass,
-        score: Some(score),
-        issues,
-    }
-}
-
-fn unavailable(reason: &str) -> PipelineCheck {
-    PipelineCheck {
-        layer: CheckLayer::Llm,
-        pass: true,
-        score: None,
-        issues: vec![PipelineIssue::new(UNAVAILABLE, reason, None)],
-    }
-}
-
-fn invalid_reply(reason: &str) -> PipelineCheck {
-    PipelineCheck {
-        layer: CheckLayer::Llm,
-        pass: false,
-        score: None,
-        issues: vec![PipelineIssue::new(INVALID_REPLY, reason, None)],
-    }
-}
-
-fn code_check(issues: Vec<PipelineIssue>) -> PipelineCheck {
-    PipelineCheck {
-        layer: CheckLayer::Code,
-        pass: issues.is_empty(),
-        score: None,
-        issues,
-    }
-}
-
 fn label_issues(blocks: &[ScriptBlock], checks: &mut [PipelineCheck]) {
     let positions: HashMap<&str, usize> = blocks
         .iter()
@@ -364,12 +209,3 @@ fn block_label(issue: &PipelineIssue, positions: &HashMap<&str, usize>) -> Optio
     let id = issue.target.as_deref()?.strip_prefix(BLOCK_TARGET_PREFIX)?;
     positions.get(id).map(|position| format!("#{position}"))
 }
-
-fn client_message(error: ClientError) -> String {
-    match error {
-        ClientError::Cancelled => "cancelled".to_string(),
-        ClientError::Failed(message) => message,
-    }
-}
-
-fn ignore_progress(_: u8) {}

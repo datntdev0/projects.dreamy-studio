@@ -1,4 +1,4 @@
-import { ChapterRow } from '@services/models/novel.models';
+import { ChapterRow, isRowInRange } from '@services/models/novel.models';
 import { PipelineSnapshot, PipelineStartRequest } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { Script, ScriptUnit } from '@services/models/scripting.models';
@@ -93,19 +93,6 @@ export function presetWriteScope(
   };
 }
 
-export function clampSeq(value: number, rows: ChapterRow[]): number {
-  if (rows.length === 0) {
-    return 1;
-  }
-  const first = rows[0].seq;
-  const last = rows[rows.length - 1].seq;
-  return Math.min(last, Math.max(first, Math.round(value) || first));
-}
-
-export function sumWords(rows: ChapterRow[]): number {
-  return rows.reduce(addWords, 0);
-}
-
 export function writeRequestOf(
   projectId: number,
   draft: ScriptWriteDraft,
@@ -145,13 +132,7 @@ function inScope(row: ChapterRow, draft: ScriptWriteDraft): boolean {
   if (draft.scope !== 'range') {
     return true;
   }
-  const low = Math.min(draft.fromSeq, draft.toSeq);
-  const high = Math.max(draft.fromSeq, draft.toSeq);
-  return row.seq >= low && row.seq <= high;
-}
-
-function addWords(total: number, row: ChapterRow): number {
-  return total + row.wordCount;
+  return isRowInRange(row, draft.fromSeq, draft.toSeq);
 }
 
 function toTaskRequest(titles: Record<string, string>, row: ChapterRow): TaskRequest {

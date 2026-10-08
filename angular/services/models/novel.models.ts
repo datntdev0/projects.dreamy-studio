@@ -453,6 +453,29 @@ export function insertChapter(rows: ChapterRow[], added: ChapterRow): ChapterRow
   return [...shifted, added].sort((a, b) => a.seq - b.seq);
 }
 
+export function clampRowSeq(value: number, rows: ChapterRow[]): number {
+  if (rows.length === 0) {
+    return 1;
+  }
+  const first = rows[0].seq;
+  const last = rows[rows.length - 1].seq;
+  return Math.min(last, Math.max(first, Math.round(value) || first));
+}
+
+export function sumRowWords(rows: ChapterRow[]): number {
+  return rows.reduce(addRowWords, 0);
+}
+
+export function isRowInRange(row: ChapterRow, fromSeq: number, toSeq: number): boolean {
+  const low = Math.min(fromSeq, toSeq);
+  const high = Math.max(fromSeq, toSeq);
+  return row.seq >= low && row.seq <= high;
+}
+
+function addRowWords(total: number, row: ChapterRow): number {
+  return total + row.wordCount;
+}
+
 export const TARGET_LANGS: TargetLang[] = ['VI', 'EN'];
 
 export function targetsOf(source: NovelLang | undefined): TargetLang[] {

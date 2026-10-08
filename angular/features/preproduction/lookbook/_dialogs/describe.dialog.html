@@ -1,0 +1,186 @@
+@if (open()) {
+<ds-dialog
+  [title]="'lookbook.describe.title' | t"
+  [eyebrow]="'project.module.lookbook' | t"
+  size="large"
+  [closeLabel]="'common.closeEsc' | t"
+  data-testid="lookbook-describe-panel"
+  (closed)="close()"
+>
+  <div class="grid gap-xl min-w-0" data-testid="lookbook-describe-pane">
+    <div
+      class="flex items-center gap-sm py-sm px-md bg-card border rounded-md min-w-0"
+      data-testid="lookbook-describe-source"
+    >
+      <ds-icon name="book" />
+      <span class="grid gap-xxs min-w-0 flex-1">
+        <span class="text-ink text-truncate">{{ project()?.name }}</span>
+        <span class="text-body-sm text-muted text-truncate">
+          {{ novelName() || ("lookbook.describe.noNovel" | t) }}
+        </span>
+      </span>
+      <span class="text-body-sm text-muted text-nowrap">
+        {{ "common.countChapters" | t: { count: chapters().length } }}
+      </span>
+    </div>
+
+    <section class="grid gap-md" data-testid="lookbook-describe-chapters">
+      <b class="text-ink">{{ "lookbook.describe.chapters" | t }}</b>
+      <div
+        class="opts opts-3 items-stretch"
+        role="radiogroup"
+        [attr.aria-label]="'common.scope' | t"
+        data-testid="lookbook-describe-scopes"
+      >
+        @for (item of scopes; track item) {
+        <ds-mode-option
+          class="grid min-w-0"
+          [mode]="item"
+          [active]="draft().scope === item"
+          [titleKey]="scopeKey(item)"
+          groupName="lookbook-describe-scope"
+          testid="lookbook-describe-scope"
+          (picked)="onScope(item)"
+        >
+          @switch (item) { @case ("missing") {
+          <span class="text-body-sm text-muted">
+            @if (plan().missing.length > 0) { {{ "lookbook.describe.scope.missing.count" | t: {
+            count: plan().missing.length, range: rangeOf(plan().missing) } }} } @else { {{
+            "lookbook.describe.scope.missing.none" | t }} }
+          </span>
+          } @case ("range") {
+          <span class="text-body-sm text-muted">
+            {{ "lookbook.describe.scope.range.hint" | t }}
+          </span>
+          <ds-range-fields
+            [from]="draft().fromSeq"
+            [to]="draft().toSeq"
+            [min]="firstSeq()"
+            [max]="lastSeq()"
+            testidPrefix="lookbook-describe-range"
+            fromKey="common.fromChapter"
+            joinKey="novel.translation.run.to"
+            toKey="common.toChapter"
+            (fromChanged)="onFrom($event)"
+            (toChanged)="onTo($event)"
+          />
+          } @case ("all") {
+          <span class="text-body-sm text-muted">
+            {{ "common.countChapters" | t: { count: chapters().length } }}
+          </span>
+          } }
+        </ds-mode-option>
+        }
+      </div>
+      <div class="card grid gap-md" data-testid="lookbook-describe-plan">
+        <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
+          <dt>{{ "lookbook.describe.sum.run" | t }}</dt>
+          <dd data-testid="lookbook-describe-plan-run">
+            @if (plan().run.length > 0) {
+            <b class="text-ink">{{ "common.countChapters" | t: { count: plan().run.length } }}</b>
+            · {{ "novel.knowledge.edit.chapters" | t: { range: rangeOf(runSeqs()) } }} } @else {
+            <span class="text-muted">{{ "novel.translation.run.sum.none" | t }}</span>
+            }
+          </dd>
+          <dt>{{ "lookbook.describe.sum.batches" | t }}</dt>
+          <dd data-testid="lookbook-describe-plan-batches">{{ count(batchCount()) }}</dd>
+          <dt>{{ "lookbook.describe.sum.covered" | t }}</dt>
+          <dd data-testid="lookbook-describe-plan-covered">
+            @if (plan().covered.length > 0) { {{ "lookbook.describe.sum.covered.count" | t: { count:
+            plan().covered.length, range: rangeOf(plan().covered) } }} } @else { — }
+          </dd>
+          <dt>{{ "novel.list.col.words" | t }}</dt>
+          <dd data-testid="lookbook-describe-plan-words">{{ count(words()) }}</dd>
+        </dl>
+        @if (plan().busy.length > 0) {
+        <div
+          class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+          data-testid="lookbook-describe-plan-busy"
+        >
+          <ds-icon name="alert" />
+          <span>
+            {{ "lookbook.describe.warn.busy" | t: { count: plan().busy.length, range:
+            rangeOf(plan().busy) } }}
+          </span>
+        </div>
+        }
+      </div>
+    </section>
+
+    <section class="grid gap-md" data-testid="lookbook-describe-options">
+      <b class="text-ink">{{ "lookbook.describe.options" | t }}</b>
+      <div class="grid bg-card border rounded-md">
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md"
+          data-testid="lookbook-describe-kinds"
+        >
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "lookbook.describe.kinds" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "lookbook.describe.kinds.hint" | t }}</span>
+          </span>
+          @for (kind of kinds; track kind.id) {
+          <label class="check items-center">
+            <input
+              type="checkbox"
+              [attr.data-testid]="'lookbook-describe-kind-' + kind.id"
+              [checked]="isKindOn(kind.id)"
+              (change)="onKind(kind.id)"
+            />
+            <ds-icon [name]="kind.icon" />
+            <span class="text-ink">{{ kind.labelKey | t }}</span>
+          </label>
+          }
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md border-t"
+          data-testid="lookbook-describe-batch"
+        >
+          <ds-icon name="layers" />
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "lookbook.describe.batch" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "lookbook.describe.batch.hint" | t }}</span>
+          </span>
+          <ds-segments
+            [label]="'lookbook.describe.batch' | t"
+            [options]="batchOptions"
+            [value]="batchValue()"
+            data-testid="lookbook-describe-batch-options"
+            (valueChange)="onBatch($event)"
+          />
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md border-t"
+          data-testid="lookbook-describe-attempts"
+        >
+          <ds-icon name="shield" />
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "lookbook.describe.attempts" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "lookbook.describe.attempts.hint" | t }}</span>
+          </span>
+          <ds-segments
+            [label]="'lookbook.describe.attempts' | t"
+            [options]="attemptOptions"
+            [value]="attemptsValue()"
+            data-testid="lookbook-describe-attempts-options"
+            (valueChange)="onAttempts($event)"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+  <span class="spacer" dialogFoot></span>
+  <ds-button dialogFoot data-testid="lookbook-describe-cancel" (pressed)="close()">
+    {{ "common.cancel" | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    [disabled]="!canStart()"
+    data-testid="lookbook-describe-start"
+    (pressed)="start()"
+  >
+    <ds-icon name="spark" />
+    {{ "lookbook.describe.start" | t }}@if (batchCount() > 0) { ({{ batchCount() }}) }
+  </ds-button>
+</ds-dialog>
+}

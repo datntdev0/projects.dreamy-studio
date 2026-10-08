@@ -5,10 +5,11 @@ import { Icon } from '@components/icon';
 import { ModeOption } from '@components/mode-option';
 import { RangeFields } from '@components/range-fields';
 import { SegmentOption, Segments } from '@components/segments';
-import { ChapterRow, displayName } from '@services/models/novel.models';
+import { ChapterRow, clampRowSeq, displayName, sumRowWords } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
+import { ProjectChaptersContextService } from '@services/project-chapters-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -20,8 +21,8 @@ import { ScriptingDialogsService } from '../scripting.dialogs.service';
 import { ScriptNarration, ScriptWriteDraft, ScriptWritePlan } from '../scripting.models';
 import { ScriptWriteScope } from '../scripting.models';
 import { ScriptingService } from '../scripting.service';
-import { busyChapterIds, clampSeq, emptyWriteDraft, planWrite } from '../scripting.write.rules';
-import { presetWriteScope, scriptedChapterIds, sumWords } from '../scripting.write.rules';
+import { busyChapterIds, emptyWriteDraft, planWrite } from '../scripting.write.rules';
+import { presetWriteScope, scriptedChapterIds } from '../scripting.write.rules';
 import { SCRIPT_NARRATION_KEYS, SCRIPT_NARRATIONS } from '../scripting.write.rules';
 import { SCRIPT_WRITE_SCOPE_KEYS, SCRIPT_WRITE_SCOPES } from '../scripting.write.rules';
 import { SCRIPT_WRITE_ATTEMPTS } from '../scripting.write.rules';
@@ -29,14 +30,6 @@ import { ScriptingWriteService } from '../scripting.write.service';
 
 function toAttemptOption(value: number): SegmentOption {
   return { value: String(value), label: String(value) };
-}
-
-function isListedRow(ids: Set<string>, row: ChapterRow): boolean {
-  return ids.has(row.id);
-}
-
-function chapterIdOf(chapter: { id: string }): string {
-  return chapter.id;
 }
 
 function seqOfRow(row: ChapterRow): number {
@@ -56,6 +49,7 @@ export class ScriptingWriteDialog {
   private readonly scripting = inject(ScriptingService);
   private readonly pipelines = inject(PipelineContextService);
   private readonly projects = inject(ProjectContextService);
+  private readonly projectChapters = inject(ProjectChaptersContextService);
   private readonly novels = inject(NovelContextService);
   private readonly languageService = inject(LanguageService);
 
@@ -105,14 +99,14 @@ export class ScriptingWriteDialog {
 
   onFrom(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const fromSeq = clampSeq(Number(fieldValue(event)), this.chapters());
+    const fromSeq = clampRowSeq(Number(fieldValue(event)), this.chapters());
     input.value = String(fromSeq);
     this.patch({ scope: 'range', fromSeq, toSeq: Math.max(this.draft().toSeq, fromSeq) });
   }
 
   onTo(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const toSeq = clampSeq(Number(fieldValue(event)), this.chapters());
+    const toSeq = clampRowSeq(Number(fieldValue(event)), this.chapters());
     input.value = String(toSeq);
     this.patch({ scope: 'range', toSeq, fromSeq: Math.min(this.draft().fromSeq, toSeq) });
   }
@@ -170,7 +164,7 @@ export class ScriptingWriteDialog {
     this.starting.set(false);
     await Promise.all([this.projects.ensureLoaded(), this.novels.ensureLoaded()]);
     await this.scripting.ensureLoaded(projectId);
-    await this.scripting.ensureProjectChapters(projectId);
+    await this.projectChapters.ensureLoaded(projectId);
     this.draft.set(presetWriteScope(this.draft(), this.chapters(), this.plan()));
   }
 
@@ -195,12 +189,7 @@ export class ScriptingWriteDialog {
 
   private buildChapters(): ChapterRow[] {
     const projectId = this.projectId();
-    const novelId = this.project()?.novelId ?? null;
-    if (projectId === null || novelId === null) {
-      return [];
-    }
-    const ids = new Set(this.scripting.projectChapters(projectId).map(chapterIdOf));
-    return this.novels.chaptersOf(novelId).filter(isListedRow.bind(null, ids));
+    return projectId === null ? [] : this.projectChapters.rowsOf(projectId);
   }
 
   private buildPlan(): ScriptWritePlan {
@@ -214,7 +203,7 @@ export class ScriptingWriteDialog {
   }
 
   private buildWords(): number {
-    return sumWords(this.plan().run);
+    return sumRowWords(this.plan().run);
   }
 
   private buildFirstSeq(): number {

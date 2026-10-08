@@ -18,8 +18,35 @@ app-library-pronunciations-panel .is-disabled .pn-term {
   color: var(--warning);
 }
 
+app-library-pronunciations-inspector-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pn-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pn-content > .ins-sec {
+  flex: none;
+}
+
+.pn-content > .pn-scope-sec {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  min-height: 0;
+}
+
 .pn-voices {
-  max-height: 320px;
+  flex: 1;
+  min-height: 120px;
   overflow-y: auto;
   list-style: none;
 }

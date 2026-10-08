@@ -14,6 +14,7 @@ use crate::features::library::models::LibraryError;
 use crate::features::library::models::LibraryErrorCode;
 use crate::features::library::models::LibraryImage;
 use crate::features::library::models::LibraryPrompt;
+use crate::features::library::models::LibraryPronunciation;
 use crate::features::library::models::LibraryResult;
 use crate::features::library::models::LibrarySound;
 use crate::features::library::models::LibrarySummary;
@@ -22,6 +23,8 @@ use crate::features::library::models::LibraryVideo;
 use crate::features::library::models::LibraryVoice;
 use crate::features::library::models::PromptCreateInput;
 use crate::features::library::models::PromptPatch;
+use crate::features::library::models::PronunciationInput;
+use crate::features::library::models::PronunciationPatch;
 use crate::features::library::models::VoiceInput;
 use crate::features::library::models::VoicePatch;
 use crate::features::library::models::VoiceReference;
@@ -29,6 +32,8 @@ use crate::features::library::models::VoiceSource;
 use crate::features::library::prompts;
 use crate::features::library::prompts::NewPrompt;
 use crate::features::library::prompts::PromptFiles;
+use crate::features::library::pronunciations;
+use crate::features::library::pronunciations::PronunciationRule;
 use crate::features::library::sounds;
 use crate::features::library::sounds::NewSound;
 use crate::features::library::sounds::SoundFiles;
@@ -690,6 +695,45 @@ impl LibraryWorkspace {
             Some(key) => VoiceFiles::new(self.dir.clone()).store_preview(voice.id, &key, bytes),
             None => Ok(()),
         }
+    }
+
+    pub fn pronunciation_list(&self) -> LibraryResult<Vec<LibraryPronunciation>> {
+        pronunciations::list(self.database()?.connection())
+    }
+
+    pub fn pronunciation_create(
+        &self,
+        input: PronunciationInput,
+    ) -> LibraryResult<LibraryPronunciation> {
+        let _guard = self.lock();
+        let db = self.database()?;
+        let id = pronunciations::insert(db.connection(), &input, &format_timestamp(Utc::now()))?;
+        pronunciations::get(db.connection(), id)
+    }
+
+    pub fn pronunciation_update(
+        &self,
+        id: i64,
+        patch: PronunciationPatch,
+    ) -> LibraryResult<LibraryPronunciation> {
+        let patch = pronunciations::normalize_patch(&patch)?;
+        let _guard = self.lock();
+        let mut db = self.database()?;
+        let tx = db
+            .connection_mut()
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let updated = pronunciations::update(&tx, id, &patch, &format_timestamp(Utc::now()))?;
+        tx.commit()?;
+        Ok(updated)
+    }
+
+    pub fn pronunciation_delete(&self, id: i64) -> LibraryResult<usize> {
+        let _guard = self.lock();
+        pronunciations::delete(self.database()?.connection(), id)
+    }
+
+    pub fn pronunciation_rules(&self, voice_id: i64) -> LibraryResult<Vec<PronunciationRule>> {
+        pronunciations::rules_for_voice(self.database()?.connection(), voice_id)
     }
 
     pub fn voice_for_synthesis(&self, id: i64) -> LibraryResult<(LibraryVoice, Option<PathBuf>)> {

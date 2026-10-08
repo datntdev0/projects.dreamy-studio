@@ -2616,5 +2616,9 @@
   "library.pronunciation.empty.title": "No pronunciations yet",
   "library.pronunciation.empty.description": "Add words that voices mispronounce, such as names, acronyms and units, and speech will use your pronunciation.",
   "library.pronunciation.emptyFiltered.title": "No matching pronunciations",
-  "library.pronunciation.emptyFiltered.description": "Try a different search or clear the filter."
+  "library.pronunciation.emptyFiltered.description": "Try a different search or clear the filter.",
+  "library.error.pronunciationNotFound": "Pronunciation not found.",
+  "library.error.pronunciationInvalid": "The pronunciation is invalid.",
+  "library.pronunciation.field.note": "Note",
+  "library.pronunciation.placeholder.note": "Why this pronunciation exists, e.g. source or usage hint"
 }

@@ -10,6 +10,7 @@ use crate::features::library::models::CollectionPatch;
 use crate::features::library::models::LibraryCollection;
 use crate::features::library::models::LibraryImage;
 use crate::features::library::models::LibraryPrompt;
+use crate::features::library::models::LibraryPronunciation;
 use crate::features::library::models::LibraryResult;
 use crate::features::library::models::LibrarySound;
 use crate::features::library::models::LibrarySummary;
@@ -18,6 +19,8 @@ use crate::features::library::models::LibraryVideo;
 use crate::features::library::models::LibraryVoice;
 use crate::features::library::models::PromptCreateInput;
 use crate::features::library::models::PromptPatch;
+use crate::features::library::models::PronunciationInput;
+use crate::features::library::models::PronunciationPatch;
 use crate::features::library::models::VoiceInput;
 use crate::features::library::models::VoicePatch;
 use crate::features::library::service::LibraryService;
@@ -447,6 +450,50 @@ pub async fn library_voice_delete<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn library_pronunciation_list<R: Runtime>(
+    app: AppHandle<R>,
+) -> LibraryResult<Vec<LibraryPronunciation>> {
+    run_blocking(app, |service, session| {
+        service.open(session)?.pronunciation_list()
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn library_pronunciation_create<R: Runtime>(
+    app: AppHandle<R>,
+    input: PronunciationInput,
+) -> LibraryResult<LibraryPronunciation> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.pronunciation_create(input)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn library_pronunciation_update<R: Runtime>(
+    app: AppHandle<R>,
+    id: i64,
+    patch: PronunciationPatch,
+) -> LibraryResult<LibraryPronunciation> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.pronunciation_update(id, patch)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn library_pronunciation_delete<R: Runtime>(
+    app: AppHandle<R>,
+    id: i64,
+) -> LibraryResult<usize> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.pronunciation_delete(id)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn library_voice_preview<R: Runtime>(
     app: AppHandle<R>,
     id: i64,
@@ -504,4 +551,8 @@ command_set!(
     library_voice_update,
     library_voice_delete,
     library_voice_preview,
+    library_pronunciation_list,
+    library_pronunciation_create,
+    library_pronunciation_update,
+    library_pronunciation_delete,
 );

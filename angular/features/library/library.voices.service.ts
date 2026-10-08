@@ -111,6 +111,7 @@ export class LibraryVoiceService {
     const count = await this.store.remove('voice', list);
     const deleted = new Set(list);
     this.cache.removeIds(deleted);
+    this.context.pronunciations.reloadIfLoaded();
     if (this.selectedId() !== null && deleted.has(this.selectedId() as number)) {
       this.selectedId.set(null);
     }

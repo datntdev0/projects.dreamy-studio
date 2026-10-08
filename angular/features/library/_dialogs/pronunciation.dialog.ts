@@ -18,6 +18,7 @@ export class LibraryPronunciationDialog {
   private readonly pronunciations = inject(LibraryPronunciationService);
   readonly open = this.pronunciations.createOpen;
   readonly draft = signal<PronunciationDraft>(EMPTY_DRAFT);
+  readonly busy = signal(false);
   readonly duplicate = computed(this.isDuplicateDraft.bind(this));
   readonly canSubmit = computed(this.canSubmitDraft.bind(this));
 
@@ -29,14 +30,20 @@ export class LibraryPronunciationDialog {
     this.patch({ pronunciation: fieldValue(event) });
   }
 
+  onNote(event: Event): void {
+    this.patch({ note: fieldValue(event) });
+  }
+
   onCaseSensitive(event: Event): void {
     this.patch({ caseSensitive: fieldChecked(event) });
   }
 
-  submit(): void {
-    if (!this.canSubmit()) return;
-    this.pronunciations.create(this.draft());
-    this.close();
+  async submit(): Promise<void> {
+    if (!this.canSubmit() || this.busy()) return;
+    this.busy.set(true);
+    const created = await this.pronunciations.create(this.draft());
+    this.busy.set(false);
+    if (created) this.close();
   }
 
   close(): void {

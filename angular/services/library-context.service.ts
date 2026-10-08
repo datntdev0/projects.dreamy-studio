@@ -6,13 +6,17 @@ import { LibraryStoreService } from './library-store.service';
 import { KindCounts, LibraryCollection, LibraryError } from './models/library.models';
 import { LibraryImage, LibraryPrompt, LibrarySound } from './models/library.models';
 import { LibrarySummary, LibraryTag, LibraryVideo } from './models/library.models';
-import { LibraryVoice, toLibraryError } from './models/library.models';
+import { LibraryPronunciation, LibraryVoice, toLibraryError } from './models/library.models';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
 const EMPTY_COUNTS: KindCounts = { image: 0, sound: 0, video: 0, prompt: 0, voice: 0 };
 const EMPTY_SUMMARY: LibrarySummary = { assets: EMPTY_COUNTS, unfiled: EMPTY_COUNTS };
 
 function noVoices(): LibraryVoice[] {
+  return [];
+}
+
+function noPronunciations(): LibraryPronunciation[] {
   return [];
 }
 
@@ -64,6 +68,10 @@ export class LibraryContextService {
     this.ready,
   );
   readonly voices = new LibraryAssetCache<LibraryVoice>(this.listVoices.bind(this), this.ready);
+  readonly pronunciations = new LibraryAssetCache<LibraryPronunciation>(
+    this.listPronunciations.bind(this),
+    this.ready,
+  );
   readonly imageThumbs = new LibraryMediaCache<string>(this.store.imageThumb.bind(this.store));
   readonly videoPosters = new LibraryMediaCache<string | null>(
     this.store.videoPoster.bind(this.store),
@@ -129,6 +137,10 @@ export class LibraryContextService {
     }
   }
 
+  private listPronunciations(): Promise<LibraryPronunciation[]> {
+    return this.store.listPronunciations().catch(noPronunciations);
+  }
+
   private listVoices(): Promise<LibraryVoice[]> {
     return this.store.listVoices().catch(noVoices);
   }
@@ -171,6 +183,6 @@ export class LibraryContextService {
   }
 
   private assetCaches(): LibraryAssetCache<{ id: number }>[] {
-    return [this.images, this.sounds, this.videos, this.prompts, this.voices];
+    return [this.images, this.sounds, this.videos, this.prompts, this.voices, this.pronunciations];
   }
 }

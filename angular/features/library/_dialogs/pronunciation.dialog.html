@@ -54,6 +54,24 @@
         (input)="onPronunciation($event)"
       />
     </div>
+    <div class="field" data-testid="library-pronunciation-dialog-note-field">
+      <label
+        for="library-pronunciation-dialog-note"
+        data-testid="library-pronunciation-dialog-note-label"
+      >
+        {{ 'library.pronunciation.field.note' | t }}
+      </label>
+      <textarea
+        id="library-pronunciation-dialog-note"
+        class="textarea"
+        rows="3"
+        maxlength="500"
+        [value]="draft().note"
+        [attr.placeholder]="'library.pronunciation.placeholder.note' | t"
+        data-testid="library-pronunciation-dialog-note"
+        (input)="onNote($event)"
+      ></textarea>
+    </div>
     <label class="check" data-testid="library-pronunciation-dialog-case-label">
       <input
         type="checkbox"
@@ -70,7 +88,7 @@
   <ds-button
     dialogFoot
     variant="primary"
-    [disabled]="!canSubmit()"
+    [disabled]="!canSubmit() || busy()"
     data-testid="library-pronunciation-dialog-submit"
     (pressed)="submit()"
   >

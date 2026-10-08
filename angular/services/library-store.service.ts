@@ -5,7 +5,8 @@ import { AssetCheck, AssetPatch, AssetRow, AssetUploadInput } from './models/lib
 import { CollectionInput, CollectionPatch, LibraryCollection } from './models/library.models';
 import { LibraryImage, LibraryKind, LibraryPrompt, LibrarySound } from './models/library.models';
 import { LibrarySummary, LibraryTag, LibraryTaxonomy } from './models/library.models';
-import { LibraryVideo, LibraryVoice, PromptCreateInput } from './models/library.models';
+import { LibraryPronunciation, LibraryVideo, LibraryVoice } from './models/library.models';
+import { PromptCreateInput, PronunciationInput, PronunciationPatch } from './models/library.models';
 import { PromptPatch, SOUND_STREAM_SCHEME, toAssetRows } from './models/library.models';
 import { VIDEO_STREAM_SCHEME, VoiceInput, VoicePatch } from './models/library.models';
 
@@ -74,6 +75,25 @@ export class LibraryStoreService {
 
   listPrompts(): Promise<LibraryPrompt[]> {
     return this.ipc.invoke<LibraryPrompt[]>('library_prompt_list');
+  }
+
+  async listPronunciations(): Promise<LibraryPronunciation[]> {
+    return (
+      (await this.ipc.invoke<LibraryPronunciation[] | undefined>('library_pronunciation_list')) ??
+      []
+    );
+  }
+
+  pronunciationCreate(input: PronunciationInput): Promise<LibraryPronunciation> {
+    return this.ipc.invoke<LibraryPronunciation>('library_pronunciation_create', { input });
+  }
+
+  pronunciationUpdate(id: number, patch: PronunciationPatch): Promise<LibraryPronunciation> {
+    return this.ipc.invoke<LibraryPronunciation>('library_pronunciation_update', { id, patch });
+  }
+
+  async pronunciationDelete(id: number): Promise<void> {
+    await this.ipc.invoke<number>('library_pronunciation_delete', { id });
   }
 
   async listVoices(): Promise<LibraryVoice[]> {

@@ -1,0 +1,162 @@
+@let p = pipeline();
+<div class="nv-bar" data-testid="pipeline-history-run-bar">
+  <div class="nv-bar-l min-w-0">
+    <span class="nv-ttl min-w-0">
+      <ds-icon [name]="icon()" />
+      <span class="text-ink text-truncate" data-testid="pipeline-history-run-title">
+        {{ title() }}
+      </span>
+    </span>
+    <span class="badge" [class]="statusBadge()" data-testid="pipeline-history-run-status">
+      {{ statusKey() | t }}
+    </span>
+    <span class="text-caps text-muted">#{{ p.id }}</span>
+  </div>
+  <div class="nv-bar-r">
+    @if (rerunnable().length > 0) {
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="pipelines.rerunning()"
+        data-testid="pipeline-history-run-rerun"
+        (click)="rerunUnfinished()"
+      >
+        <ds-icon name="refresh" />
+        {{ 'pipeline.action.rerunUnfinished' | t: { count: rerunnable().length } }}
+      </button>
+    }
+    @if (active()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        data-testid="pipeline-history-run-cancel"
+        (click)="cancel()"
+      >
+        <ds-icon name="stop" />
+        {{ 'common.cancel' | t }}
+      </button>
+    }
+  </div>
+</div>
+<div class="nv-body">
+  <div class="nv-scroll" data-testid="pipeline-history-run-scroll">
+    <div class="pl-page grid gap-xl p-xl mx-auto">
+      <section class="pl-tiles grid gap-md" data-testid="pipeline-history-run-tiles">
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="progress">
+          <span class="eyebrow">{{ 'common.progress' | t }}</span>
+          <b class="fs-2xl fw-medium text-ink" data-testid="pipeline-history-run-percent">
+            {{ percent() }}%
+          </b>
+          <div class="progress" [class.is-done]="p.status === 'completed'">
+            <i [style.width.%]="percent()"></i>
+          </div>
+          <span class="text-body-sm text-muted">
+            {{ 'pipeline.run.taskCount' | t: { done: p.done, total: p.total } }}
+            @if (p.failed > 0) {
+              ·
+              <span class="text-danger">{{ 'pipeline.failed' | t: { count: p.failed } }}</span>
+            }
+          </span>
+        </div>
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="chapters">
+          <span class="eyebrow">{{ 'common.chapters' | t }}</span>
+          <b class="fs-2xl fw-medium text-ink">
+            {{ 'pipeline.run.range' | t: { range: range() } }}
+          </b>
+          <span class="text-body-sm text-muted">
+            {{ 'common.countChapters' | t: { count: p.total } }}
+            @if (active()) {
+              · {{ elapsed() }}
+              @if (eta()) {
+                · {{ 'pipeline.eta' | t: { time: eta() } }}
+              }
+            }
+          </span>
+        </div>
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="current">
+          <span class="eyebrow">{{ 'pipeline.run.now' | t }}</span>
+          @if (current(); as now) {
+            <b class="pl-now flex items-center gap-sm fs-xl fw-medium text-ink min-w-0">
+              <ds-icon [name]="icon()" />
+              <span class="text-truncate">{{ taskTag(now) }}</span>
+            </b>
+            <span
+              class="text-body-sm text-muted text-truncate"
+              data-testid="pipeline-history-run-current"
+            >
+              {{ taskLabel(now) }} · {{ now.progress }}%
+            </span>
+          } @else {
+            <b class="fs-xl fw-medium text-muted">—</b>
+            <span class="text-body-sm text-muted">{{ statusKey() | t }}</span>
+          }
+        </div>
+        <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="saved">
+          <span class="eyebrow">{{ 'pipeline.run.saved' | t }}</span>
+          <b class="fs-2xl fw-medium text-ink" data-testid="pipeline-history-run-saved">
+            {{ deliverables().length }}
+          </b>
+          <span class="text-body-sm text-muted">
+            @if (lastSaved()) {
+              {{ 'pipeline.run.lastSaved' | t: { time: lastSaved() } }}
+            } @else {
+              {{ 'pipeline.run.nothingSaved' | t }}
+            }
+          </span>
+        </div>
+      </section>
+
+      <section class="grid gap-sm min-w-0" data-testid="pipeline-history-run-steps-section">
+        <header class="flex items-center gap-sm">
+          <b class="text-ink">{{ 'pipeline.run.steps' | t }}</b>
+        </header>
+        <app-pipeline-history-steps [pipeline]="p" />
+      </section>
+
+      <section class="grid gap-lg">
+        <div
+          class="grid content-start gap-sm min-w-0"
+          data-testid="pipeline-history-run-deliverables"
+        >
+          <header class="flex items-center gap-sm">
+            <ds-icon name="save" />
+            <b class="text-ink">{{ 'pipeline.run.deliverables' | t }}</b>
+            <span class="text-caps text-muted">{{ deliverables().length }}</span>
+          </header>
+          <div class="bg-card border rounded-md">
+            @for (task of deliverables(); track task.id) {
+              <div
+                class="pl-del grid items-center gap-md py-sm px-md"
+                data-testid="pipeline-history-run-deliverable"
+              >
+                <span class="pl-step-i grid place-center size-28 bg-soft border rounded-md">
+                  <ds-icon [name]="icon()" />
+                </span>
+                <span class="grid gap-xxs min-w-0">
+                  <span class="text-ink text-truncate">{{ taskLabel(task) }}</span>
+                  <span class="text-body-sm text-muted text-truncate">
+                    {{ task.result || ('pipeline.task.done' | t) }}
+                  </span>
+                </span>
+                <span class="text-caps text-muted text-nowrap">{{ stamp(task.finishedAt) }}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost btn-icon"
+                  [disabled]="!openable()"
+                  [attr.aria-label]="'pipeline.run.openResult' | t"
+                  [attr.data-tip]="'pipeline.run.openResult' | t"
+                  data-testid="pipeline-history-run-deliverable-open"
+                  (click)="open(task)"
+                >
+                  <ds-icon name="external" />
+                </button>
+              </div>
+            } @empty {
+              <p class="m-0 p-md text-body-sm text-muted">{{ 'pipeline.run.nothingSaved' | t }}</p>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

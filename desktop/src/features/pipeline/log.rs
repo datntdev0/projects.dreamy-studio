@@ -1,3 +1,6 @@
+use crate::features::pipeline::models::LogLevel;
+use crate::features::pipeline::models::PipelineCheck;
+use crate::features::pipeline::models::TaskReport;
 use chrono::DateTime;
 use chrono::Local;
 use std::fs::OpenOptions;
@@ -12,9 +15,14 @@ use std::sync::atomic::Ordering;
 
 pub const RUN_LOG_FILE: &str = "pipeline.log";
 
+pub trait LogSink: Send + Sync {
+    fn record(&self, task_id: Option<i64>, level: LogLevel, text: &str);
+}
+
 #[derive(Clone)]
 pub struct RunLog {
     inner: Option<Arc<RunDir>>,
+    sink: Option<Arc<dyn LogSink>>,
 }
 
 struct RunDir {
@@ -24,14 +32,24 @@ struct RunDir {
 
 pub struct TaskLog {
     run: RunLog,
+    task_id: i64,
     scope: String,
     prefix: String,
     exchanges: AtomicUsize,
+    report: Mutex<TaskReport>,
 }
 
 impl RunLog {
     pub fn none() -> Self {
-        Self { inner: None }
+        Self {
+            inner: None,
+            sink: None,
+        }
+    }
+
+    pub fn with_sink(mut self, sink: Arc<dyn LogSink>) -> Self {
+        self.sink = Some(sink);
+        self
     }
 
     pub fn create(root: &Path, started: DateTime<Local>, kind: &str, pipeline_id: i64) -> Self {
@@ -47,6 +65,7 @@ impl RunLog {
                     dir,
                     write: Mutex::new(()),
                 })),
+                sink: None,
             },
             Err(error) => {
                 eprintln!("cannot create pipeline log {}: {error}", dir.display());
@@ -56,11 +75,30 @@ impl RunLog {
     }
 
     pub fn line(&self, scope: &str, message: &str) {
+        self.entry(None, scope, LogLevel::Info, message);
+    }
+
+    pub fn level(&self, level: LogLevel, message: &str) {
+        self.entry(None, "pipeline", level, message);
+    }
+
+    fn entry(&self, task_id: Option<i64>, scope: &str, level: LogLevel, message: &str) {
+        if let Some(sink) = &self.sink {
+            sink.record(task_id, level, message);
+        }
+        self.write(scope, level, message);
+    }
+
+    fn write(&self, scope: &str, level: LogLevel, message: &str) {
         let Some(run) = &self.inner else {
             return;
         };
         let _guard = run.write.lock().unwrap_or_else(PoisonError::into_inner);
-        let line = format!("{} [{scope}] {message}\n", Local::now().to_rfc3339());
+        let line = format!(
+            "{} {} [{scope}] {message}\n",
+            Local::now().to_rfc3339(),
+            level.as_str()
+        );
         let written = OpenOptions::new()
             .create(true)
             .append(true)
@@ -86,16 +124,45 @@ impl RunLog {
     pub fn task(&self, task_id: i64, label: &str) -> TaskLog {
         TaskLog {
             run: self.clone(),
+            task_id,
             scope: format!("task {task_id} {label}"),
             prefix: format!("t{task_id}-{}", file_safe(label)),
             exchanges: AtomicUsize::new(0),
+            report: Mutex::new(TaskReport::default()),
         }
     }
 }
 
 impl TaskLog {
     pub fn line(&self, message: &str) {
-        self.run.line(&self.scope, message);
+        self.level(LogLevel::Info, message);
+    }
+
+    pub fn level(&self, level: LogLevel, message: &str) {
+        self.run
+            .entry(Some(self.task_id), &self.scope, level, message);
+    }
+
+    pub fn set_result(&self, summary: &str) {
+        self.lock_report().result = summary.to_string();
+    }
+
+    pub fn set_checks(&self, checks: Vec<PipelineCheck>, attempts: u32) {
+        let mut report = self.lock_report();
+        report.checks = checks;
+        report.attempts = attempts;
+    }
+
+    pub fn set_session(&self, session: &str) {
+        self.lock_report().session = session.to_string();
+    }
+
+    pub fn report(&self) -> TaskReport {
+        self.lock_report().clone()
+    }
+
+    fn lock_report(&self) -> std::sync::MutexGuard<'_, TaskReport> {
+        self.report.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub fn next_exchange(&self) -> usize {

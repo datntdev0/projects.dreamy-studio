@@ -1,0 +1,18 @@
+<div class="pl-console" role="log" aria-live="polite" data-testid="pipeline-console-body">
+  <div class="pl-console-body">
+    @for (row of rows(); track row.key) {
+      <div class="pl-console-row" [attr.data-level]="row.level" data-testid="pipeline-console-row">
+        <span class="pl-c-time">{{ clock(row) }}</span>
+        <span class="pl-c-lvl">{{ row.level }}</span>
+        <span class="pl-c-msg">
+          @if (row.scope) {
+            <span class="pl-c-scope">[{{ row.scope }}]</span>
+          }
+          {{ row.text }}
+        </span>
+      </div>
+    } @empty {
+      <p class="m-0 px-md text-body-sm text-muted">{{ 'pipeline.console.empty' | t }}</p>
+    }
+  </div>
+</div>

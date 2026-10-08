@@ -71,6 +71,7 @@ fn start_render<R: Runtime>(
         chapter_id: render.id.to_string(),
         passage: None,
         segment_id: None,
+        label: String::new(),
     }];
     let started = start_limited_pipeline(
         app,

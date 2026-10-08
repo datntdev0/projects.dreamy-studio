@@ -1,9 +1,15 @@
-import { PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type PipelineFilter = 'all' | PipelineStatus;
 
 export type PipelineLogLevel = 'info' | 'ok' | 'warn' | 'err';
+
+export type PipelineGroupId = 'running' | 'today' | 'earlier';
+
+export type PipelineCellState = 'done' | 'running' | 'queued' | 'failed' | 'skipped';
+
+export type PipelineEngine = 'llm' | 'tts' | 'tti' | 'code';
 
 export type PipelineLogKind =
   | 'started'
@@ -21,9 +27,24 @@ export interface PipelineLogEntry {
   task: PipelineTask | null;
 }
 
+export interface PipelineGroup {
+  id: PipelineGroupId;
+  labelKey: LanguageKey;
+  pipelines: PipelineSnapshot[];
+}
+
+export interface PipelineConsoleRow {
+  key: string;
+  time: string;
+  level: PipelineLogLevel;
+  scope: string;
+  text: string;
+}
+
 export interface PipelineKindMeta {
   icon: string;
   labelKey: LanguageKey;
+  engines: PipelineEngine[];
 }
 
 export interface PipelineCounts {
@@ -39,6 +60,11 @@ export interface PipelineBar {
   completed: number;
   failed: number;
   running: number;
+}
+
+export interface PipelineSpan {
+  startedAt: string | null;
+  finishedAt: string | null;
 }
 
 export interface PipelineChapter {

@@ -20,16 +20,22 @@ function screen(
 
 async function showRunning(root: HTMLElement): Promise<void> {
   await openHistory(root);
-  await waitFor(root, '[data-testid="pipeline-history-row"]');
+  await waitFor(root, '[data-testid="pipeline-history-sidebar-item"]');
   if (!root.querySelector('[data-testid="bottom"]')) {
     await click(root, '[data-testid="statusbar-pipelines"]');
   }
   await waitFor(root, '[data-testid="pipeline-list-item"]');
 }
 
+async function showSelected(root: HTMLElement): Promise<void> {
+  await openHistory(root);
+  await click(root, '[data-testid="pipeline-history-sidebar-item"]');
+  await waitFor(root, '[data-testid="pipeline-history-run"]');
+}
+
 async function showEmpty(root: HTMLElement): Promise<void> {
   await openHistory(root);
-  await waitFor(root, '[data-testid="pipeline-history-empty"]');
+  await waitFor(root, '[data-testid="pipeline-history-sidebar-empty"]');
 }
 
 const meta: Meta<MainPage> = {
@@ -43,5 +49,7 @@ export default meta;
 type Story = StoryObj<MainPage>;
 
 export const Default: Story = screen({ history: true, running: true }, showRunning);
+
+export const Selected: Story = screen({ history: true, running: true }, showSelected);
 
 export const Empty: Story = screen({}, showEmpty);

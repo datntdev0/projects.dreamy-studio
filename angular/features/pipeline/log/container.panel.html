@@ -59,22 +59,8 @@
     </button>
     }
   </header>
-  <div class="log py-xs text-code lh-normal" role="log" data-testid="pipeline-log-entries">
-    @for (entry of entries(); track $index) {
-    <div
-      [class]="'log-row log-' + entry.level"
-      [attr.data-kind]="entry.kind"
-      data-testid="pipeline-log-entry"
-    >
-      <span class="flex-none text-muted" data-testid="pipeline-log-time">{{ clockOf(entry) }}</span>
-      <span class="log-lv flex-none w-36 text-uppercase" data-testid="pipeline-log-level">
-        {{ entry.level }}
-      </span>
-      <span class="pipe-log-msg min-w-0 text-break text-ink" data-testid="pipeline-log-message">
-        {{ messageOf(pipeline, entry) }}
-      </span>
-    </div>
-    }
+  <div class="pipe-log-console flex flex-col flex-1 min-h-0">
+    <app-pipeline-console [pipeline]="pipeline" />
   </div>
   } @else {
   <div class="empty" data-testid="pipeline-log-empty">

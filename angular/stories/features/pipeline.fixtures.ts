@@ -1,5 +1,5 @@
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
-import { TaskStatus } from '@services/models/pipeline.models';
+import { PipelineCheck, TaskStatus } from '@services/models/pipeline.models';
 
 export const NOVEL_NAMES: Record<number, string> = {
   1: 'Người giữ đèn Harrowmere',
@@ -38,6 +38,29 @@ function shifted(iso: string, ms: number): string {
   return new Date(new Date(iso).getTime() + ms).toISOString();
 }
 
+const SAMPLE_CHECKS: PipelineCheck[] = [
+  { layer: 'code', pass: true, score: null, issues: [] },
+  {
+    layer: 'llm',
+    pass: true,
+    score: 0.82,
+    issues: [
+      {
+        code: 'missing_speech_tag',
+        message: 'Hai câu thoại đứng liền nhau mà không có thẻ người nói.',
+        target: 'block:B30',
+        label: '#30',
+      },
+      {
+        code: 'altered_text',
+        message: 'Bản script rút gọn câu thoại so với nguồn.',
+        target: 'block:B3',
+        label: '#3',
+      },
+    ],
+  },
+];
+
 function taskOf(spec: TaskSpec, index: number, base: string): PipelineTask {
   const startedAt = shifted(base, index * TASK_STEP_MS);
   const started = spec.status === 'queued' ? null : startedAt;
@@ -53,6 +76,9 @@ function taskOf(spec: TaskSpec, index: number, base: string): PipelineTask {
     status: spec.status,
     progress,
     error: spec.error ?? '',
+    result: spec.status === 'completed' ? '33 blocks, 1528 words' : '',
+    checks: spec.status === 'completed' ? SAMPLE_CHECKS : [],
+    attempts: spec.status === 'completed' ? 1 : 0,
     startedAt: started,
     finishedAt: finished,
   };

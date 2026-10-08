@@ -5,6 +5,7 @@ import { Script, ScriptChange, ScriptPreset } from '@services/models/scripting.m
 import { ScriptUnit, ScriptView, ViewFocus } from '@services/models/scripting.models';
 import { activeUnit, chaptersOf } from '@services/models/scripting.models';
 import { targetOf, usesTranslation } from '@services/models/scripting.models';
+import { DerivedChapter, derivedChapters } from '@services/models/scripting.models';
 import { NovelContextService } from '@services/novel-context.service';
 import {
   ScriptingContextService,
@@ -63,6 +64,32 @@ export class ScriptingService {
       chapters: this.chapterMap(project, script),
       novelChapters: this.novelChapters(project),
     });
+  }
+
+  projectChapters(projectId: number): DerivedChapter[] {
+    const project = this.projects.projectById(projectId);
+    const novelId = project?.novelId ?? null;
+    if (!project || novelId === null) {
+      return [];
+    }
+    return derivedChapters({
+      rows: this.novels.chaptersOf(novelId),
+      translation: usesTranslation(project)
+        ? this.translation.of(novelId, targetOf(project))
+        : null,
+    });
+  }
+
+  async ensureProjectChapters(projectId: number): Promise<void> {
+    const project = this.projects.projectById(projectId);
+    const novelId = project?.novelId ?? null;
+    if (!project || novelId === null) {
+      return;
+    }
+    await this.novels.loadChapters(novelId);
+    if (usesTranslation(project)) {
+      await this.translation.ensure(novelId, targetOf(project));
+    }
   }
 
   load(projectId: number): Promise<void> {

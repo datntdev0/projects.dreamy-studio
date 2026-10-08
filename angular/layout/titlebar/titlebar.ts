@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { NovelConfirmService } from '@features/novel/novel.confirm.service';
+import { ScriptingDialogsService } from '@features/preproduction/scripting/scripting.dialogs.service';
 import { ProjectConfirmService } from '@features/project/project.confirm.service';
 import { ProjectModule } from '@features/project/project.models';
 import { isModuleEnabled, projectModule } from '@features/project/project.rules';
@@ -22,7 +23,7 @@ import { NovelToolKind } from '../layout.models';
 import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
 
-type TitlebarMenu = 'file' | 'edit' | 'view';
+type TitlebarMenu = 'file' | 'edit' | 'view' | 'run';
 
 interface ProjectModuleItem {
   module: ProjectModule;
@@ -54,6 +55,7 @@ export class Titlebar {
   private readonly novels = inject(NovelContextService);
   private readonly novelConfirm = inject(NovelConfirmService);
   private readonly projectConfirm = inject(ProjectConfirmService);
+  private readonly scriptingDialogs = inject(ScriptingDialogsService);
 
   readonly layout = inject(LayoutService);
   readonly openMenu = signal<TitlebarMenu | null>(null);
@@ -123,6 +125,14 @@ export class Titlebar {
 
   clearCanvas(): void {
     this.runProjectClear(this.projectConfirm.clearCanvas.bind(this.projectConfirm));
+  }
+
+  openScriptWrite(): void {
+    const project = this.activeProject();
+    if (project) {
+      this.closeMenus();
+      this.scriptingDialogs.openWrite(project.id);
+    }
   }
 
   openSwitchDialog(): void {

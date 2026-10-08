@@ -22,6 +22,9 @@ pub trait PipelineJob: Send + Sync {
     fn scope(&self) -> String;
     fn dir(&self) -> &Path;
     fn validate(&self, tasks: &[TaskRequest]) -> PipelineResult<()>;
+    fn params(&self) -> serde_json::Value {
+        serde_json::Value::Object(serde_json::Map::new())
+    }
     fn prepare(&self) -> Result<(), String>;
     fn run(
         &self,

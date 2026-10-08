@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { PipelineEvent, PipelineHistoryFilter, PipelineSnapshot } from './models/pipeline.models';
-import { PipelineStartRequest } from './models/pipeline.models';
+import { PipelineLogLine, PipelineStartRequest } from './models/pipeline.models';
 
 @Injectable({ providedIn: 'root' })
 export class PipelineStoreService {
@@ -24,6 +24,10 @@ export class PipelineStoreService {
 
   historyList(filter: PipelineHistoryFilter): Promise<PipelineSnapshot[]> {
     return this.ipc.invoke<PipelineSnapshot[]>('pipeline_history_list', { ...filter });
+  }
+
+  logList(pipelineId: number, after: number): Promise<PipelineLogLine[]> {
+    return this.ipc.invoke<PipelineLogLine[]>('pipeline_log_list', { pipelineId, after });
   }
 
   historyClear(): Promise<number> {

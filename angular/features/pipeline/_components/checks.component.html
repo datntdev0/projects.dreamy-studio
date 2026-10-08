@@ -1,0 +1,38 @@
+<ul class="pl-checks grid gap-xs m-0 p-0">
+  @for (check of checks(); track check.layer) {
+    <li
+      class="pl-check grid gap-xxs"
+      [class.is-pass]="check.pass"
+      [attr.data-layer]="check.layer"
+      data-testid="pipeline-checks-layer"
+    >
+      <div class="flex items-center gap-sm">
+        <span class="pl-layer" [class]="'is-' + check.layer">{{ layerKey(check) | t }}</span>
+        <ds-icon class="pl-check-i" [name]="check.pass ? 'check-circle' : 'x-circle'" [size]="14" />
+        <span class="text-body-sm" [class.text-muted]="check.pass">
+          {{ (check.pass ? 'pipeline.check.pass' : 'pipeline.check.fail') | t }}
+        </span>
+        @if (scoreOf(check); as score) {
+          <span class="text-caps text-muted">
+            {{ 'pipeline.check.score' | t: { score: score } }}
+          </span>
+        }
+      </div>
+      @for (issue of check.issues; track $index) {
+        <div
+          class="pl-issue flex items-baseline gap-sm text-body-sm"
+          data-testid="pipeline-checks-issue"
+        >
+          @if (issue.label || issue.target) {
+            <code class="pl-issue-t" [attr.title]="issue.target">
+              {{ issue.label || issue.target }}
+            </code>
+          }
+          <span class="text-body">{{ issue.message }}</span>
+        </div>
+      }
+    </li>
+  } @empty {
+    <li class="text-body-sm text-muted">{{ 'pipeline.check.none' | t }}</li>
+  }
+</ul>

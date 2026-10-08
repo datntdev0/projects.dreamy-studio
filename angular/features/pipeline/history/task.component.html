@@ -1,0 +1,107 @@
+<div class="pl-tc pl-tc-state" role="cell">
+  <span class="pl-cell pl-cell-sm grid flex-none place-center rounded-xs" [class]="'is-' + state()">
+    @if (stateIcon()) {
+      <ds-icon [name]="stateIcon()" [size]="12" />
+    }
+  </span>
+  <span class="text-body-sm text-nowrap" data-testid="pipeline-history-task-state">
+    {{ stateKey() | t }}
+    @if (task().status === 'running') {
+      · {{ task().progress }}%
+    }
+  </span>
+</div>
+<div class="pl-tc" role="cell">
+  @if (canExpand()) {
+    <button
+      type="button"
+      class="pl-tc-toggle flex items-center gap-xs min-w-0 p-0 bg-none border-0 text-start"
+      [attr.aria-expanded]="isOpen()"
+      data-testid="pipeline-history-task-toggle"
+    >
+      <ds-icon class="pl-tc-chev" name="chev-r" [size]="12" />
+      <span class="text-truncate" data-testid="pipeline-history-task-label">{{ label() }}</span>
+    </button>
+  } @else {
+    <span class="text-ink text-truncate" data-testid="pipeline-history-task-label">
+      {{ label() }}
+    </span>
+  }
+</div>
+<div class="pl-tc pl-tc-progress" role="cell">
+  @if (task().status === 'running') {
+    <span class="progress"><i [style.width.%]="task().progress"></i></span>
+  } @else if (task().status === 'failed' && task().error) {
+    <span class="text-body-sm text-danger pl-tc-note" [attr.title]="task().error">
+      {{ task().error }}
+    </span>
+  } @else if (task().result) {
+    <span class="text-body-sm text-muted pl-tc-note" data-testid="pipeline-history-task-note">
+      {{ task().result }}
+    </span>
+  }
+</div>
+<div class="pl-tc pl-tc-checks" role="cell">
+  @for (check of task().checks; track check.layer) {
+    <span class="pl-tchip" [class.is-fail]="!check.pass" [attr.data-layer]="check.layer">
+      <ds-icon [name]="check.pass ? 'check-circle' : 'x-circle'" [size]="12" />
+      <span class="pl-eng" [class]="'is-' + check.layer">{{ layerKey(check) | t }}</span>
+      @if (check.score !== null) {
+        <span class="text-caps text-muted">{{ check.score.toFixed(2) }}</span>
+      }
+    </span>
+  }
+</div>
+<div class="pl-tc" role="cell">
+  @if (task().attempts > 1) {
+    <span class="badge badge-warning text-nowrap" data-testid="pipeline-history-task-attempts">
+      {{ 'pipeline.task.attempts' | t: { count: task().attempts } }}
+    </span>
+  }
+</div>
+<div class="pl-tc pl-tc-actions" role="cell" (click)="$event.stopPropagation()">
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost btn-icon"
+    [disabled]="!canOpen()"
+    [attr.aria-label]="'pipeline.run.openResult' | t"
+    [attr.data-tip]="'pipeline.run.openResult' | t"
+    data-testid="pipeline-history-task-open"
+    (click)="open()"
+  >
+    <ds-icon name="external" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost btn-icon"
+    [disabled]="!canRerun()"
+    [attr.aria-label]="
+      (comments() > 0 ? 'pipeline.action.rerunFeedback' : 'pipeline.action.rerun')
+        | t: { count: comments() }
+    "
+    [attr.data-tip]="
+      (comments() > 0 ? 'pipeline.action.rerunFeedback' : 'pipeline.action.rerun')
+        | t: { count: comments() }
+    "
+    data-testid="pipeline-history-task-rerun"
+    (click)="rerun()"
+  >
+    <ds-icon name="refresh" />
+  </button>
+</div>
+@if (isOpen()) {
+  <div class="pl-tc pl-tc-detail" role="cell" data-testid="pipeline-history-task-detail">
+    <div class="flex flex-wrap items-center gap-sm">
+      <span class="eyebrow">{{ 'pipeline.task.result' | t }}</span>
+      <span class="text-ink" data-testid="pipeline-history-task-result">
+        {{ task().result || task().error || ('pipeline.run.nothingSaved' | t) }}
+      </span>
+      @if (savedAt()) {
+        <span class="text-caps text-muted text-nowrap">{{ savedAt() }}</span>
+      }
+    </div>
+    @if (task().checks.length > 0) {
+      <app-pipeline-checks [checks]="task().checks" />
+    }
+  </div>
+}

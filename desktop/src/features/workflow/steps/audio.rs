@@ -162,6 +162,7 @@ fn task_requests(unit_id: &str, targets: &[&ScriptBlock]) -> Vec<TaskRequest> {
             chapter_id: unit_id.to_string(),
             passage: None,
             segment_id: Some(block.id.clone()),
+            label: String::new(),
         })
         .collect()
 }

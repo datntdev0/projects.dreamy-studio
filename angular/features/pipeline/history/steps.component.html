@@ -1,0 +1,74 @@
+@let p = pipeline();
+<ol class="pl-steps m-0 p-0 bg-card border rounded-md">
+  <li
+    class="pl-sr"
+    [class.is-open]="open()"
+    [attr.data-state]="state()"
+    data-testid="pipeline-history-steps-row"
+  >
+    <button
+      type="button"
+      class="pl-sr-h is-link grid items-center gap-md py-sm px-md w-full bg-none border-0 text-start"
+      [attr.aria-expanded]="open()"
+      data-testid="pipeline-history-steps-toggle"
+      (click)="toggle()"
+    >
+      <span class="pl-node grid place-center rounded-full" [class]="'is-' + state()">
+        @if (nodeIcon(); as icon) {
+          <ds-icon [name]="icon" [size]="14" />
+        } @else {
+          1
+        }
+      </span>
+      <span class="grid gap-xxs min-w-0">
+        <span class="flex flex-wrap items-center gap-xs">
+          <ds-icon class="pl-sr-i" [name]="icon()" [size]="14" />
+          <span class="text-ink fw-medium">
+            @if (labelKey(); as key) {
+              {{ key | t }}
+            } @else {
+              {{ p.kind }}
+            }
+          </span>
+          @for (engine of engines(); track engine) {
+            <span class="pl-eng" [class]="'is-' + engine">{{ engine }}</span>
+          }
+        </span>
+        <span class="text-body-sm text-muted text-truncate">
+          {{ 'pipeline.step.target' | t: { target: p.target } }}
+        </span>
+      </span>
+      <span class="text-body-sm text-muted text-nowrap" data-testid="pipeline-history-steps-count">
+        {{ 'pipeline.step.tasks' | t: { done: p.done, total: p.total } }}
+      </span>
+      <span
+        class="pl-sr-state badge text-nowrap"
+        [class]="'is-' + state()"
+        data-testid="pipeline-history-steps-state"
+      >
+        {{ stateKey() | t }}
+      </span>
+      <ds-icon class="pl-sr-chev" name="chev-r" [size]="14" />
+    </button>
+    @if (open()) {
+      <div class="pl-tasks" role="table" data-testid="pipeline-history-steps-tasks">
+        <div class="pl-trow-head" role="row">
+          @for (column of columns; track column) {
+            <span class="pl-th text-caps text-muted" role="columnheader">{{ column | t }}</span>
+          }
+        </div>
+        @for (task of p.tasks; track task.id) {
+          <app-pipeline-history-task [pipeline]="p" [task]="task" />
+        }
+      </div>
+    }
+  </li>
+</ol>
+<div class="pl-legend flex flex-wrap items-center gap-md pt-sm">
+  @for (status of legend; track status) {
+    <span class="flex items-center gap-xs text-body-sm text-muted">
+      <i class="pl-tick" [class]="'is-' + legendState(status)"></i>
+      {{ legendKey(status) | t }}
+    </span>
+  }
+</div>

@@ -7,9 +7,14 @@ export interface ScriptingDialogRequest {
   projectId: number;
 }
 
+export interface ScriptingWriteRequest {
+  projectId: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ScriptingDialogsService {
   readonly request = signal<ScriptingDialogRequest | null>(null);
+  readonly write = signal<ScriptingWriteRequest | null>(null);
 
   openDefault(projectId: number): void {
     this.open('default', projectId);
@@ -17,6 +22,14 @@ export class ScriptingDialogsService {
 
   close(): void {
     this.request.set(null);
+  }
+
+  openWrite(projectId: number): void {
+    this.write.set({ projectId });
+  }
+
+  closeWrite(): void {
+    this.write.set(null);
   }
 
   projectIdOf(kind: ScriptingDialogKind): number | null {

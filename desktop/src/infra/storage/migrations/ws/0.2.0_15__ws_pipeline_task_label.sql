@@ -1,0 +1,1 @@
+ALTER TABLE ws_pipeline_tasks ADD COLUMN label TEXT NOT NULL DEFAULT '';

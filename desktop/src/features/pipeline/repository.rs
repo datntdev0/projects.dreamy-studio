@@ -1,7 +1,10 @@
 use crate::features::pipeline::models::JobOwner;
+use crate::features::pipeline::models::LogLevel;
+use crate::features::pipeline::models::PipelineLogEntry;
 use crate::features::pipeline::models::PipelineSnapshot;
 use crate::features::pipeline::models::PipelineStatus;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::TaskReport;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::models::TaskStatus;
 use rusqlite::Connection;
@@ -10,9 +13,9 @@ use rusqlite::Row;
 use rusqlite::params;
 
 const HISTORY_COLUMNS: &str = "id, novel_id, project_id, kind, target, status, total, done, \
-     failed, created_at, started_at, finished_at";
-const TASK_COLUMNS: &str =
-    "id, chapter_id, segment_id, passage, status, progress, error, started_at, finished_at";
+     failed, created_at, started_at, finished_at, params";
+const TASK_COLUMNS: &str = "id, chapter_id, segment_id, passage, status, progress, error, started_at, finished_at, result, \
+     checks, attempts, session, label";
 
 pub struct PipelineRepository<'a> {
     conn: &'a Connection,
@@ -53,18 +56,27 @@ impl<'a> PipelineRepository<'a> {
         for task in tasks {
             transaction.execute(
                 "INSERT INTO ws_pipeline_tasks \
-                 (pipeline_id, chapter_id, segment_id, passage, status) \
-                 VALUES (?1, ?2, ?3, ?4, 'queued')",
+                 (pipeline_id, chapter_id, segment_id, passage, status, label) \
+                 VALUES (?1, ?2, ?3, ?4, 'queued', ?5)",
                 params![
                     pipeline_id,
                     task.chapter_id,
                     task.segment_id,
-                    task.passage.map(|passage| passage as i64)
+                    task.passage.map(|passage| passage as i64),
+                    task.label
                 ],
             )?;
         }
         transaction.commit()?;
         Ok(pipeline_id)
+    }
+
+    pub fn set_params(&self, id: i64, params: &serde_json::Value) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE ws_pipeline_history SET params = ?2 WHERE id = ?1",
+            params![id, params.to_string()],
+        )?;
+        Ok(())
     }
 
     pub fn snapshot(&self, id: i64) -> rusqlite::Result<Option<PipelineSnapshot>> {
@@ -120,6 +132,53 @@ impl<'a> PipelineRepository<'a> {
         Ok(())
     }
 
+    pub fn set_task_report(&self, task_id: i64, report: &TaskReport) -> rusqlite::Result<()> {
+        let checks = serde_json::to_string(&report.checks).unwrap_or_else(|_| "[]".to_string());
+        self.conn.execute(
+            "UPDATE ws_pipeline_tasks SET result = ?2, checks = ?3, attempts = ?4, session = ?5 \
+             WHERE id = ?1",
+            params![
+                task_id,
+                report.result,
+                checks,
+                report.attempts,
+                report.session
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn insert_log(
+        &self,
+        pipeline_id: i64,
+        task_id: Option<i64>,
+        level: LogLevel,
+        text: &str,
+        now: &str,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "INSERT INTO ws_pipeline_logs (pipeline_id, task_id, time, level, text) \
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![pipeline_id, task_id, now, level.as_str(), text],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_logs(
+        &self,
+        pipeline_id: i64,
+        after: i64,
+        limit: i64,
+    ) -> rusqlite::Result<Vec<PipelineLogEntry>> {
+        let mut statement = self.conn.prepare(
+            "SELECT id, task_id, time, level, text FROM ws_pipeline_logs \
+             WHERE pipeline_id = ?1 AND id > ?2 ORDER BY id LIMIT ?3",
+        )?;
+        statement
+            .query_map(params![pipeline_id, after, limit], row_to_log)?
+            .collect()
+    }
+
     pub fn mark_pipeline_running(&self, id: i64, now: &str) -> rusqlite::Result<()> {
         self.conn.execute(
             "UPDATE ws_pipeline_history SET status = 'running', started_at = ?2 \
@@ -169,6 +228,11 @@ impl<'a> PipelineRepository<'a> {
 
     pub fn clear_history(&self) -> rusqlite::Result<usize> {
         let transaction = self.conn.unchecked_transaction()?;
+        transaction.execute(
+            "DELETE FROM ws_pipeline_logs WHERE pipeline_id IN \
+             (SELECT id FROM ws_pipeline_history WHERE status NOT IN ('running', 'queued'))",
+            [],
+        )?;
         transaction.execute(
             "DELETE FROM ws_pipeline_tasks WHERE pipeline_id IN              (SELECT id FROM ws_pipeline_history WHERE status NOT IN ('running', 'queued'))",
             [],
@@ -233,7 +297,19 @@ fn row_to_snapshot(row: &Row<'_>) -> rusqlite::Result<PipelineSnapshot> {
         created_at: row.get(9)?,
         started_at: row.get(10)?,
         finished_at: row.get(11)?,
+        params: serde_json::from_str(&row.get::<_, String>(12)?).unwrap_or_default(),
         tasks: Vec::new(),
+    })
+}
+
+fn row_to_log(row: &Row<'_>) -> rusqlite::Result<PipelineLogEntry> {
+    let level: String = row.get(3)?;
+    Ok(PipelineLogEntry {
+        id: row.get(0)?,
+        task_id: row.get(1)?,
+        time: row.get(2)?,
+        level: LogLevel::parse(&level),
+        text: row.get(4)?,
     })
 }
 
@@ -251,5 +327,10 @@ fn row_to_task(row: &Row<'_>) -> rusqlite::Result<PipelineTask> {
         error: row.get(6)?,
         started_at: row.get(7)?,
         finished_at: row.get(8)?,
+        result: row.get(9)?,
+        checks: serde_json::from_str(&row.get::<_, String>(10)?).unwrap_or_default(),
+        attempts: row.get(11)?,
+        session: row.get(12)?,
+        label: row.get(13)?,
     })
 }

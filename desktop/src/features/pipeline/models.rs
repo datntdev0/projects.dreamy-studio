@@ -46,6 +46,45 @@ macro_rules! status_enum {
 status_enum!(PipelineStatus);
 status_enum!(TaskStatus);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LogLevel {
+    Info,
+    Ok,
+    Warn,
+    Err,
+}
+
+impl LogLevel {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Info => "info",
+            Self::Ok => "ok",
+            Self::Warn => "warn",
+            Self::Err => "err",
+        }
+    }
+
+    pub fn parse(value: &str) -> Self {
+        match value {
+            "ok" => Self::Ok,
+            "warn" => Self::Warn,
+            "err" => Self::Err,
+            _ => Self::Info,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PipelineLogEntry {
+    pub id: i64,
+    pub task_id: Option<i64>,
+    pub time: String,
+    pub level: LogLevel,
+    pub text: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskRequest {
@@ -54,23 +93,77 @@ pub struct TaskRequest {
     pub passage: Option<usize>,
     #[serde(default)]
     pub segment_id: Option<String>,
+    #[serde(default)]
+    pub label: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CheckLayer {
+    Code,
+    Llm,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PipelineIssue {
+    #[serde(default)]
+    pub code: String,
+    pub message: String,
+    #[serde(default)]
+    pub target: Option<String>,
+    #[serde(default)]
+    pub label: Option<String>,
+}
+
+impl PipelineIssue {
+    pub fn new(code: &str, message: impl Into<String>, target: Option<String>) -> Self {
+        Self {
+            code: code.to_string(),
+            message: message.into(),
+            target,
+            label: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PipelineCheck {
+    pub layer: CheckLayer,
+    pub pass: bool,
+    pub score: Option<f64>,
+    pub issues: Vec<PipelineIssue>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TaskReport {
+    pub result: String,
+    pub session: String,
+    pub checks: Vec<PipelineCheck>,
+    pub attempts: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PipelineTask {
     pub id: i64,
     pub chapter_id: String,
     pub segment_id: Option<String>,
     pub passage: Option<usize>,
+    pub label: String,
     pub status: TaskStatus,
     pub progress: u8,
     pub error: String,
+    pub result: String,
+    pub checks: Vec<PipelineCheck>,
+    pub attempts: u32,
+    pub session: String,
     pub started_at: Option<String>,
     pub finished_at: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PipelineSnapshot {
     pub id: i64,
@@ -85,10 +178,11 @@ pub struct PipelineSnapshot {
     pub created_at: String,
     pub started_at: Option<String>,
     pub finished_at: Option<String>,
+    pub params: serde_json::Value,
     pub tasks: Vec<PipelineTask>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(
     tag = "type",
     rename_all = "camelCase",

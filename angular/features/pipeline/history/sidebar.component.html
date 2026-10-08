@@ -1,0 +1,139 @@
+<div class="pl-side-h flex flex-none items-center gap-sm px-md border-b">
+  <span class="eyebrow">{{ 'common.pipelines' | t }}</span>
+  @if (pipelines.running().length > 0) {
+    <span class="badge badge-running" data-testid="pipeline-history-sidebar-running">
+      {{ pipelines.running().length }}
+    </span>
+  }
+  <span class="spacer"></span>
+  @if (confirmingClear()) {
+    <button
+      type="button"
+      class="btn btn-sm btn-danger"
+      data-testid="pipeline-history-sidebar-clear-confirm"
+      (click)="confirmClear()"
+    >
+      {{ 'pipeline.clearAll.confirm' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost"
+      data-testid="pipeline-history-sidebar-clear-cancel"
+      (click)="cancelClear()"
+    >
+      {{ 'common.cancel' | t }}
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost btn-icon"
+      [disabled]="!canClear()"
+      [attr.aria-label]="'pipeline.clearAll' | t"
+      [attr.data-tip]="'pipeline.clearAll' | t"
+      data-testid="pipeline-history-sidebar-clear"
+      (click)="askClear()"
+    >
+      <ds-icon name="trash" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost btn-icon"
+      [disabled]="pipelines.loading()"
+      [attr.aria-label]="'pipeline.refresh' | t"
+      [attr.data-tip]="'pipeline.refresh' | t"
+      data-testid="pipeline-history-sidebar-refresh"
+      (click)="refresh()"
+    >
+      <ds-icon name="refresh" />
+    </button>
+  }
+</div>
+<div class="pl-side-tools grid gap-xs p-sm border-b" data-testid="pipeline-history-sidebar-tools">
+  <label class="search">
+    <span class="sr-only">{{ 'pipeline.search.label' | t }}</span>
+    <input
+      class="input"
+      type="search"
+      [value]="query()"
+      [attr.placeholder]="'pipeline.search.placeholder' | t"
+      data-testid="pipeline-history-sidebar-search"
+      (input)="onQuery($event)"
+    />
+  </label>
+  <ds-picker
+    class="is-block"
+    data-testid="pipeline-history-sidebar-filter"
+    [label]="'pipeline.filter.label' | t"
+    [options]="filterOptions()"
+    [value]="filter()"
+    (valueChange)="onFilter($event)"
+  />
+</div>
+<div class="flex-1 overflow-auto min-h-0 p-sm" data-testid="pipeline-history-sidebar-body">
+  @if (pipelines.error(); as failure) {
+    <div class="grid gap-sm p-md" data-testid="pipeline-history-sidebar-error">
+      <p class="m-0 text-body-sm text-danger">
+        {{ 'pipeline.error.loadFailed' | t: { detail: failure.detail } }}
+      </p>
+      <button type="button" class="btn btn-sm" (click)="refresh()">
+        {{ 'pipeline.error.retry' | t }}
+      </button>
+    </div>
+  } @else if (groups().length === 0) {
+    <p class="m-0 p-md text-body-sm text-muted" data-testid="pipeline-history-sidebar-empty">
+      @if (!pipelines.loaded()) {
+        {{ 'pipeline.loading' | t }}
+      } @else if (pipelines.history().length === 0) {
+        {{ 'pipeline.empty.description' | t }}
+      } @else {
+        {{ 'pipeline.noMatch.description' | t }}
+      }
+    </p>
+  }
+  @for (group of groups(); track group.id) {
+    <div
+      class="grid gap-xxs mb-md"
+      [attr.data-group]="group.id"
+      data-testid="pipeline-history-sidebar-group"
+    >
+      <span class="pl-group-h flex items-center gap-xs px-sm text-caps-sm text-muted">
+        {{ group.labelKey | t }}
+        <span class="text-caps">{{ group.pipelines.length }}</span>
+      </span>
+      @for (pipeline of group.pipelines; track pipeline.id) {
+        <button
+          type="button"
+          class="pl-run grid items-center gap-sm p-sm bg-none border-0 rounded-md cursor-pointer text-start"
+          [class.is-active]="isSelected(pipeline)"
+          [attr.aria-pressed]="isSelected(pipeline)"
+          [attr.data-pipeline-id]="pipeline.id"
+          [attr.data-status]="pipeline.status"
+          data-testid="pipeline-history-sidebar-item"
+          (click)="select(pipeline)"
+        >
+          <span class="pl-run-i grid place-center size-28 bg-soft border rounded-md text-body">
+            <ds-icon [name]="iconOf(pipeline)" />
+          </span>
+          <span class="grid gap-xxs min-w-0">
+            <b class="text-ink text-truncate fw-medium">{{ ownerOf(pipeline) }}</b>
+            <span class="text-body-sm text-muted text-truncate">
+              {{ kindOf(pipeline) }}
+              <span class="pl-sep mx-xs">·</span>
+              <span class="text-caps">#{{ pipeline.id }}</span>
+            </span>
+            <span class="progress" [class.is-done]="pipeline.status === 'completed'">
+              <i [style.width.%]="percentOf(pipeline)"></i>
+            </span>
+            <span class="text-caps text-none text-muted pl-run-time">{{ timeOf(pipeline) }}</span>
+          </span>
+          <span
+            class="dot"
+            [class]="dotOf(pipeline)"
+            [attr.title]="statusKey(pipeline) | t"
+            data-testid="pipeline-history-sidebar-status"
+          ></span>
+        </button>
+      }
+    </div>
+  }
+</div>

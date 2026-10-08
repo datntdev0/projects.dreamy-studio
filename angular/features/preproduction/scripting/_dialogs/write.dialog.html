@@ -1,0 +1,204 @@
+@if (open()) {
+<ds-dialog
+  [title]="'scripting.write.title' | t"
+  [eyebrow]="'scripting.dialog.cap' | t"
+  size="large"
+  [closeLabel]="'common.closeEsc' | t"
+  data-testid="scripting-write-panel"
+  (closed)="close()"
+>
+  <div class="grid gap-xl min-w-0" data-testid="scripting-write-pane">
+    <div
+      class="flex items-center gap-sm py-sm px-md bg-card border rounded-md min-w-0"
+      data-testid="scripting-write-source"
+    >
+      <ds-icon name="book" />
+      <span class="grid gap-xxs min-w-0 flex-1">
+        <span class="text-ink text-truncate">{{ project()?.name }}</span>
+        <span class="text-body-sm text-muted text-truncate">
+          {{ novelName() || ("scripting.write.noNovel" | t) }}
+        </span>
+      </span>
+      <span class="text-body-sm text-muted text-nowrap">
+        {{ "common.countChapters" | t: { count: chapters().length } }}
+      </span>
+    </div>
+
+    <section class="grid gap-md" data-testid="scripting-write-chapters">
+      <b class="text-ink">{{ "scripting.write.chapters" | t }}</b>
+      <div
+        class="opts opts-3 items-stretch"
+        role="radiogroup"
+        [attr.aria-label]="'common.scope' | t"
+        data-testid="scripting-write-scopes"
+      >
+        @for (item of scopes; track item) {
+        <ds-mode-option
+          class="grid min-w-0"
+          [mode]="item"
+          [active]="draft().scope === item"
+          [titleKey]="scopeKey(item)"
+          groupName="scripting-write-scope"
+          testid="scripting-write-scope"
+          (picked)="onScope(item)"
+        >
+          @switch (item) { @case ("missing") {
+          <span class="text-body-sm text-muted">
+            @if (plan().missing.length > 0) { {{ "scripting.write.scope.missing.count" | t: { count:
+            plan().missing.length, range: rangeOf(plan().missing) } }} } @else { {{
+            "scripting.write.scope.missing.none" | t }} }
+          </span>
+          } @case ("range") {
+          <span class="text-body-sm text-muted">{{ "scripting.write.scope.range.hint" | t }}</span>
+          <ds-range-fields
+            [from]="draft().fromSeq"
+            [to]="draft().toSeq"
+            [min]="firstSeq()"
+            [max]="lastSeq()"
+            testidPrefix="scripting-write-range"
+            fromKey="common.fromChapter"
+            joinKey="novel.translation.run.to"
+            toKey="common.toChapter"
+            (fromChanged)="onFrom($event)"
+            (toChanged)="onTo($event)"
+          />
+          } @case ("all") {
+          <span class="text-body-sm text-muted">
+            {{ "common.countChapters" | t: { count: chapters().length } }}
+          </span>
+          } }
+        </ds-mode-option>
+        }
+      </div>
+      @if (draft().scope !== "missing") {
+      <label class="check" data-testid="scripting-write-overwrite-field">
+        <input
+          type="checkbox"
+          data-testid="scripting-write-overwrite"
+          [checked]="draft().overwrite"
+          (change)="onOverwrite($event)"
+        />
+        <span>
+          <b>{{ "scripting.write.overwrite" | t }}</b>
+          <br />
+          <span class="text-body-sm text-muted">{{ "scripting.write.overwrite.hint" | t }}</span>
+        </span>
+      </label>
+      }
+      <div class="card grid gap-md" data-testid="scripting-write-plan">
+        <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
+          <dt>{{ "scripting.write.sum.run" | t }}</dt>
+          <dd data-testid="scripting-write-plan-run">
+            @if (plan().run.length > 0) {
+            <b class="text-ink">{{ "common.countChapters" | t: { count: plan().run.length } }}</b>
+            · {{ "novel.knowledge.edit.chapters" | t: { range: rangeOf(runSeqs()) } }} } @else {
+            <span class="text-muted">{{ "novel.translation.run.sum.none" | t }}</span>
+            }
+          </dd>
+          <dt>{{ "scripting.write.sum.keep" | t }}</dt>
+          <dd data-testid="scripting-write-plan-keep">
+            @if (plan().keep.length > 0) { {{ "scripting.write.sum.keep.count" | t: { count:
+            plan().keep.length, range: rangeOf(plan().keep) } }} } @else { — }
+          </dd>
+          <dt>{{ "novel.list.col.words" | t }}</dt>
+          <dd data-testid="scripting-write-plan-words">{{ count(words()) }}</dd>
+        </dl>
+        @if (plan().busy.length > 0) {
+        <div
+          class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+          data-testid="scripting-write-plan-busy"
+        >
+          <ds-icon name="alert" />
+          <span>
+            {{ "scripting.write.warn.busy" | t: { count: plan().busy.length, range:
+            rangeOf(plan().busy) } }}
+          </span>
+        </div>
+        }
+      </div>
+    </section>
+
+    <section class="grid gap-md" data-testid="scripting-write-options">
+      <b class="text-ink">{{ "scripting.write.options" | t }}</b>
+      <div class="grid bg-card border rounded-md">
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md"
+          data-testid="scripting-write-narration"
+        >
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "scripting.write.narration" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "scripting.write.narration.hint" | t }}</span>
+          </span>
+          <ds-segments
+            [label]="'scripting.write.narration' | t"
+            [options]="narrationOptions()"
+            [value]="draft().narration"
+            data-testid="scripting-write-narration-options"
+            (valueChange)="onNarration($event)"
+          />
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md border-t"
+          data-testid="scripting-write-attempts"
+        >
+          <ds-icon name="shield" />
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "scripting.write.attempts" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "scripting.write.attempts.hint" | t }}</span>
+          </span>
+          <ds-segments
+            [label]="'scripting.write.attempts' | t"
+            [options]="attemptOptions"
+            [value]="attemptsValue()"
+            data-testid="scripting-write-attempts-options"
+            (valueChange)="onAttempts($event)"
+          />
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md border-t"
+          data-testid="scripting-write-blocks"
+        >
+          <label class="check items-center">
+            <input
+              type="checkbox"
+              data-testid="scripting-write-heading"
+              [checked]="draft().heading"
+              (change)="onHeading($event)"
+            />
+            <span class="grid gap-xxs">
+              <span class="text-ink">{{ "scripting.write.heading" | t }}</span>
+              <span class="text-body-sm text-muted">{{ "scripting.write.heading.hint" | t }}</span>
+            </span>
+          </label>
+          <label class="check items-center">
+            <input
+              type="checkbox"
+              data-testid="scripting-write-pause"
+              [checked]="draft().pause"
+              (change)="onPause($event)"
+            />
+            <span class="grid gap-xxs">
+              <span class="text-ink">{{ "scripting.write.pause" | t }}</span>
+              <span class="text-body-sm text-muted">{{ "scripting.write.pause.hint" | t }}</span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </section>
+  </div>
+  <span class="spacer" dialogFoot></span>
+  <ds-button dialogFoot data-testid="scripting-write-cancel" (pressed)="close()">
+    {{ "common.cancel" | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    [disabled]="!canStart()"
+    data-testid="scripting-write-start"
+    (pressed)="start()"
+  >
+    <ds-icon name="spark" />
+    {{ "scripting.write.start" | t }}@if (plan().run.length > 0) { ({{ plan().run.length }}) }
+  </ds-button>
+</ds-dialog>
+}

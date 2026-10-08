@@ -8,6 +8,7 @@ use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineErrorCode;
 use crate::features::pipeline::models::PipelineEvent;
+use crate::features::pipeline::models::PipelineLogEntry;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineSnapshot;
 use crate::features::pipeline::models::PipelineTarget;
@@ -122,6 +123,21 @@ pub fn list_history(
     Ok(PipelineRepository::new(database.connection()).list_history(owner, limit)?)
 }
 
+pub fn list_logs(
+    session: &WorkspaceSession,
+    pipeline_id: i64,
+    after: Option<i64>,
+    limit: Option<i64>,
+) -> PipelineResult<Vec<PipelineLogEntry>> {
+    let limit = limit.unwrap_or(500).clamp(1, 2000);
+    let database = Database::open_read_only(&workspace_db(session)?)?;
+    Ok(PipelineRepository::new(database.connection()).list_logs(
+        pipeline_id,
+        after.unwrap_or(0),
+        limit,
+    )?)
+}
+
 pub fn clear_history(session: &WorkspaceSession) -> PipelineResult<usize> {
     let database = Database::open_read_write(&workspace_db(session)?)?;
     Ok(PipelineRepository::new(database.connection()).clear_history()?)
@@ -196,6 +212,19 @@ pub async fn pipeline_history_list<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn pipeline_log_list<R: Runtime>(
+    app: AppHandle<R>,
+    pipeline_id: i64,
+    after: Option<i64>,
+    limit: Option<i64>,
+) -> PipelineResult<Vec<PipelineLogEntry>> {
+    run_blocking(app, move |_, _, session| {
+        list_logs(session, pipeline_id, after, limit)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn pipeline_history_clear<R: Runtime>(app: AppHandle<R>) -> PipelineResult<usize> {
     run_blocking(app, move |_, _, session| clear_history(session)).await
 }
@@ -204,5 +233,6 @@ command_set!(
     pipeline_start,
     pipeline_cancel,
     pipeline_history_list,
+    pipeline_log_list,
     pipeline_history_clear,
 );

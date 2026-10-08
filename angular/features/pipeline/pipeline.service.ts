@@ -1,19 +1,29 @@
-import { inject, Injectable } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { CANVAS_KIND } from '@features/production/canvas/canvas.run';
 import { CanvasService } from '@features/production/canvas/canvas.service';
 import { LayoutService } from '@layout/layout.service';
+import { TabsService } from '@layout/tabs.service';
 import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { PipelineOwner, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineEvent, PipelineLogLine } from '@services/models/pipeline.models';
+import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
+import { toProjectError } from '@services/models/project.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
+import { PipelineStoreService } from '@services/pipeline-store.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { ToastService } from '@shared/toast/toast.service';
 
-import { PipelineChapter } from './pipeline.models';
-import { kindIcon, kindKey } from './pipeline.rules';
+import { PipelineChapter, PipelineGroup } from './pipeline.models';
+import { kindIcon, kindKey, PIPELINE_RESULT_MODULES } from './pipeline.rules';
+import { groupPipelines, isActive, lastLineId, mergeLines } from './pipeline.rules';
+import { PIPELINE_SIDE_LIMITS, rerunRequestOf } from './pipeline.rules';
+
+const CLOCK_MS = 1000;
 
 @Injectable({ providedIn: 'root' })
 export class PipelineService {
@@ -25,6 +35,12 @@ export class PipelineService {
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingContextService);
   private readonly layout = inject(LayoutService);
+  private readonly tabs = inject(TabsService);
+  private readonly store = inject(PipelineStoreService);
+  private readonly lines = signal<Record<number, PipelineLogLine[]>>({});
+  private readonly fetching = new Set<number>();
+  private readonly reruns = signal<PipelineSnapshot[]>([]);
+  private readonly toasts = inject(ToastService);
 
   readonly loaded = this.context.loaded.asReadonly();
   readonly loading = this.context.loading.asReadonly();
@@ -35,6 +51,41 @@ export class PipelineService {
   readonly totals = this.context.totals;
   readonly history = this.context.history;
   readonly selected = this.context.selected;
+  readonly now = signal(Date.now());
+  readonly sideWidth = signal(PIPELINE_SIDE_LIMITS.initial);
+  readonly groups = computed(this.buildGroups.bind(this));
+  readonly rerunning = signal(false);
+
+  constructor() {
+    effect(this.syncLines.bind(this));
+    this.context.register(this.reruns.asReadonly());
+    setInterval(this.tick.bind(this), CLOCK_MS);
+  }
+
+  linesOf(pipelineId: number): PipelineLogLine[] {
+    return this.lines()[pipelineId] ?? [];
+  }
+
+  async loadLines(pipelineId: number): Promise<void> {
+    if (this.fetching.has(pipelineId)) {
+      return;
+    }
+    this.fetching.add(pipelineId);
+    try {
+      const current = this.linesOf(pipelineId);
+      const next = await this.store.logList(pipelineId, lastLineId(current));
+      if (next.length > 0) {
+        this.lines.set({
+          ...this.lines(),
+          [pipelineId]: mergeLines(this.linesOf(pipelineId), next),
+        });
+      }
+    } catch {
+      return;
+    } finally {
+      this.fetching.delete(pipelineId);
+    }
+  }
 
   kindIcon(kind: string): string {
     return kindIcon(kind);
@@ -63,22 +114,20 @@ export class PipelineService {
 
   chapterOf(pipeline: PipelineSnapshot, chapterId: string): PipelineChapter | undefined {
     if (pipeline.projectId !== null) {
-      return this.unitOf(pipeline.projectId, chapterId);
+      return (
+        this.unitOf(pipeline.projectId, chapterId) ??
+        this.novelChapter(this.projects.projectById(pipeline.projectId)?.novelId ?? null, chapterId)
+      );
     }
-    for (const chapter of pipeline.novelId === null
-      ? []
-      : this.novels.chaptersOf(pipeline.novelId)) {
-      if (chapter.id === chapterId) {
-        return { seq: chapter.seq, title: chapter.title };
-      }
-    }
-    return undefined;
+    return this.novelChapter(pipeline.novelId, chapterId);
   }
 
   taskTag(pipeline: PipelineSnapshot, task: PipelineTask): string {
-    return this.isUnitKind(pipeline.kind)
-      ? this.nodeTitle(pipeline, task)
-      : this.chapterTag(this.chapterOf(pipeline, task.chapterId), task);
+    if (this.isUnitKind(pipeline.kind)) {
+      return this.nodeTitle(pipeline, task);
+    }
+    const chapter = this.chapterOf(pipeline, task.chapterId);
+    return chapter || !task.label ? this.chapterTag(chapter, task) : task.label;
   }
 
   taskLabel(pipeline: PipelineSnapshot, task: PipelineTask): string {
@@ -86,6 +135,9 @@ export class PipelineService {
       return this.nodeTitle(pipeline, task);
     }
     const chapter = this.chapterOf(pipeline, task.chapterId);
+    if (task.label) {
+      return chapter ? `${this.chapterTag(chapter, task)} · ${task.label}` : task.label;
+    }
     const tag = this.chapterTag(chapter, task);
     return chapter?.title ? `${tag} · ${chapter.title}` : tag;
   }
@@ -107,15 +159,16 @@ export class PipelineService {
     this.loadRunningChapters(this.history());
   }
 
-  clearHistory(): Promise<void> {
-    return this.context.clearHistory();
+  async clearHistory(): Promise<void> {
+    await this.context.clearHistory();
+    this.lines.set({});
   }
 
   select(id: number | null): void {
     this.context.select(id);
-    const novelId = this.selected()?.novelId ?? null;
-    if (novelId !== null && this.novels.chaptersOf(novelId).length === 0) {
-      void this.novels.loadChapters(novelId).catch(this.ignore);
+    const pipeline = this.selected();
+    if (pipeline) {
+      this.loadNames(pipeline);
     }
   }
 
@@ -124,8 +177,72 @@ export class PipelineService {
     this.layout.showBottomTab('output');
   }
 
+  openResult(pipeline: PipelineSnapshot, task: PipelineTask): void {
+    const projectId = pipeline.projectId;
+    const moduleId = PIPELINE_RESULT_MODULES[pipeline.kind];
+    if (projectId === null || moduleId === undefined) {
+      return;
+    }
+    this.tabs.openModule(projectId, this.projectName(projectId), moduleId);
+    if (moduleId === 'scripting') {
+      this.scripting.selectUnit(projectId, task.chapterId);
+    }
+  }
+
+  async rerun(pipeline: PipelineSnapshot, tasks: PipelineTask[]): Promise<void> {
+    if (tasks.length === 0 || this.rerunning()) {
+      return;
+    }
+    this.rerunning.set(true);
+    try {
+      const snapshot = await this.store.start(
+        rerunRequestOf(pipeline, tasks),
+        this.handleRerunEvent.bind(this),
+      );
+      this.reruns.set(withStarted(this.reruns(), snapshot));
+      this.select(snapshot.id);
+    } catch (cause) {
+      const detail = toProjectError(cause).detail;
+      this.toasts.show(this.language.translate('common.errorGeneric', { detail }), 'danger');
+    } finally {
+      this.rerunning.set(false);
+    }
+  }
+
   async cancel(id: number): Promise<void> {
     await this.translation.cancelPipeline(id);
+  }
+
+  private handleRerunEvent(event: PipelineEvent): void {
+    if (event.type === 'finished') {
+      this.reruns.set(withoutPipeline(this.reruns(), event.pipeline.id));
+      const projectId = event.pipeline.projectId;
+      if (projectId !== null) {
+        void this.projects.refreshModules(projectId);
+      }
+      return;
+    }
+    this.reruns.set(trackPipeline(this.reruns(), event));
+  }
+
+  private buildGroups(): PipelineGroup[] {
+    return groupPipelines(this.history(), this.now());
+  }
+
+  private tick(): void {
+    this.now.set(Date.now());
+    const pipeline = untracked(this.selected);
+    if (pipeline && isActive(pipeline)) {
+      void this.loadLines(pipeline.id);
+    }
+  }
+
+  private syncLines(): void {
+    const pipeline = this.selected();
+    const status = pipeline?.status;
+    if (pipeline && status) {
+      untracked(this.loadLines.bind(this, pipeline.id));
+    }
   }
 
   private buildOwners(): PipelineOwner[] {
@@ -158,6 +275,26 @@ export class PipelineService {
     for (const novelId of novelIds) {
       void this.novels.loadChapters(novelId).catch(this.ignore);
     }
+  }
+
+  private loadNames(pipeline: PipelineSnapshot): void {
+    const projectId = pipeline.projectId;
+    if (projectId !== null) {
+      void this.scripting.ensureLoaded(projectId).catch(this.ignore);
+    }
+    const novelId =
+      projectId === null
+        ? pipeline.novelId
+        : (this.projects.projectById(projectId)?.novelId ?? null);
+    if (novelId !== null && this.novels.chaptersOf(novelId).length === 0) {
+      void this.novels.loadChapters(novelId).catch(this.ignore);
+    }
+  }
+
+  private novelChapter(novelId: number | null, chapterId: string): PipelineChapter | undefined {
+    const rows = novelId === null ? [] : this.novels.chaptersOf(novelId);
+    const chapter = rows.find((row) => row.id === chapterId);
+    return chapter ? { seq: chapter.seq, title: chapter.title } : undefined;
   }
 
   private unitOf(projectId: number, unitId: string): PipelineChapter | undefined {

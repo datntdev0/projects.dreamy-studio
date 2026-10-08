@@ -1,3 +1,4 @@
+import { ChapterRow } from '@services/models/novel.models';
 import { BlockType, CastMember, Script, ScriptBlock } from '@services/models/scripting.models';
 import { ScriptConfig, ScriptPreset, ScriptUnit } from '@services/models/scripting.models';
 import { ScriptView } from '@services/models/scripting.models';
@@ -5,6 +6,28 @@ import { UnitMeta } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type MoveDirection = 'up' | 'down';
+
+export type ScriptWriteScope = 'missing' | 'range' | 'all';
+
+export type ScriptNarration = 'narrator' | 'cast';
+
+export interface ScriptWriteDraft {
+  scope: ScriptWriteScope;
+  fromSeq: number;
+  toSeq: number;
+  overwrite: boolean;
+  narration: ScriptNarration;
+  heading: boolean;
+  pause: boolean;
+  maxAttempts: number;
+}
+
+export interface ScriptWritePlan {
+  run: ChapterRow[];
+  keep: number[];
+  busy: number[];
+  missing: number[];
+}
 
 export interface BlockTypeDef {
   type: BlockType;

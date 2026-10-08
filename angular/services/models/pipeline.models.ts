@@ -1,10 +1,27 @@
 export type PipelineStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type TaskStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+export type PipelineLineLevel = 'info' | 'ok' | 'warn' | 'err';
+export type PipelineCheckLayer = 'code' | 'llm';
 
 export interface TaskRequest {
   chapterId: string;
   passage?: number | null;
   segmentId?: string;
+  label?: string;
+}
+
+export interface PipelineIssue {
+  code: string;
+  message: string;
+  target: string | null;
+  label?: string | null;
+}
+
+export interface PipelineCheck {
+  layer: PipelineCheckLayer;
+  pass: boolean;
+  score: number | null;
+  issues: PipelineIssue[];
 }
 
 export interface PipelineTask {
@@ -12,11 +29,24 @@ export interface PipelineTask {
   chapterId: string;
   passage: number | null;
   segmentId: string | null;
+  label: string;
   status: TaskStatus;
   progress: number;
   error: string;
+  result: string;
+  checks: PipelineCheck[];
+  attempts: number;
+  session: string;
   startedAt: string | null;
   finishedAt: string | null;
+}
+
+export interface PipelineLogLine {
+  id: number;
+  taskId: number | null;
+  time: string;
+  level: PipelineLineLevel;
+  text: string;
 }
 
 export interface PipelineSnapshot {
@@ -32,6 +62,7 @@ export interface PipelineSnapshot {
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
+  params: Record<string, unknown>;
   tasks: PipelineTask[];
 }
 

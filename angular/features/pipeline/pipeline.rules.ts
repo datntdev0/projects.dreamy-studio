@@ -1,9 +1,17 @@
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineLogLine } from '@services/models/pipeline.models';
+import { PipelineCheck, PipelineCheckLayer } from '@services/models/pipeline.models';
+import { PipelineIssue, PipelineStartRequest, TaskRequest } from '@services/models/pipeline.models';
+import { TaskStatus } from '@services/models/pipeline.models';
+import { ProjectModuleId } from '@services/models/project.models';
 import { LanguageKey } from '@shared/language/language.models';
 import { formatStamp } from '@shared/utils/format';
 
 import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta } from './pipeline.models';
 import { PipelineLogEntry, PipelineLogKind, PipelineLogLevel } from './pipeline.models';
+import { PipelineSpan } from './pipeline.models';
+import { PipelineConsoleRow, PipelineGroup, PipelineGroupId } from './pipeline.models';
+import { PipelineCellState, PipelineEngine } from './pipeline.models';
 
 export const PIPELINE_FILTERS: PipelineFilter[] = [
   'all',
@@ -40,15 +48,20 @@ export const PIPELINE_STATUS_BADGES: Record<PipelineStatus, string> = {
 };
 
 export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
-  translation: { icon: 'lang', labelKey: 'common.translate' },
-  analysis: { icon: 'graph', labelKey: 'common.analysis' },
-  audio: { icon: 'mic', labelKey: 'pipeline.kind.audio' },
-  render: { icon: 'film', labelKey: 'pipeline.kind.render' },
-  canvas: { icon: 'nodes', labelKey: 'pipeline.kind.canvas' },
-  character: { icon: 'user', labelKey: 'common.character' },
+  translation: { icon: 'lang', labelKey: 'common.translate', engines: ['llm'] },
+  analysis: { icon: 'graph', labelKey: 'common.analysis', engines: ['llm'] },
+  audio: { icon: 'mic', labelKey: 'pipeline.kind.audio', engines: ['tts'] },
+  render: { icon: 'film', labelKey: 'pipeline.kind.render', engines: ['code'] },
+  canvas: { icon: 'nodes', labelKey: 'pipeline.kind.canvas', engines: ['tti'] },
+  script: { icon: 'pen', labelKey: 'pipeline.kind.script', engines: ['llm'] },
+  character: { icon: 'user', labelKey: 'common.character', engines: ['tti'] },
 };
 
 export const PIPELINE_FALLBACK_ICON = 'activity';
+
+export const PIPELINE_RESULT_MODULES: Record<string, ProjectModuleId> = {
+  script: 'scripting',
+};
 
 export const PIPELINE_LOG_KEYS: Record<PipelineLogKind, LanguageKey> = {
   started: 'pipeline.log.started',
@@ -199,7 +212,11 @@ export function matchesQuery(name: string, query: string): boolean {
   return !needle || name.toLowerCase().includes(needle);
 }
 
-export function durationMs(pipeline: PipelineSnapshot): number | null {
+export function hasResultView(pipeline: PipelineSnapshot): boolean {
+  return pipeline.projectId !== null && PIPELINE_RESULT_MODULES[pipeline.kind] !== undefined;
+}
+
+export function durationMs(pipeline: PipelineSpan): number | null {
   if (!pipeline.startedAt || !pipeline.finishedAt) {
     return null;
   }
@@ -226,7 +243,7 @@ export function formatDuration(ms: number | null): string {
   return `${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m`;
 }
 
-export function durationLabel(pipeline: PipelineSnapshot): string {
+export function durationLabel(pipeline: PipelineSpan): string {
   return formatDuration(durationMs(pipeline));
 }
 
@@ -287,4 +304,165 @@ function withOrder(
 
 function withoutOrder(item: { entry: PipelineLogEntry }): PipelineLogEntry {
   return item.entry;
+}
+
+export const PIPELINE_SIDE_LIMITS = { min: 240, max: 480, initial: 300 };
+
+export const PIPELINE_GROUP_KEYS: Record<PipelineGroupId, LanguageKey> = {
+  running: 'pipeline.group.active',
+  today: 'pipeline.group.today',
+  earlier: 'pipeline.group.earlier',
+};
+
+const PIPELINE_GROUP_ORDER: PipelineGroupId[] = ['running', 'today', 'earlier'];
+
+export function groupPipelines(pipelines: PipelineSnapshot[], now: number): PipelineGroup[] {
+  const buckets: Record<PipelineGroupId, PipelineSnapshot[]> = {
+    running: [],
+    today: [],
+    earlier: [],
+  };
+  const today = new Date(now).toDateString();
+  for (const pipeline of pipelines) {
+    buckets[groupOf(pipeline, today)].push(pipeline);
+  }
+  return PIPELINE_GROUP_ORDER.filter(hasBucket.bind(null, buckets)).map(
+    toGroup.bind(null, buckets),
+  );
+}
+
+function groupOf(pipeline: PipelineSnapshot, today: string): PipelineGroupId {
+  if (isActive(pipeline)) {
+    return 'running';
+  }
+  const day = new Date(pipeline.startedAt ?? pipeline.createdAt).toDateString();
+  return day === today ? 'today' : 'earlier';
+}
+
+function hasBucket(
+  buckets: Record<PipelineGroupId, PipelineSnapshot[]>,
+  id: PipelineGroupId,
+): boolean {
+  return buckets[id].length > 0;
+}
+
+function toGroup(
+  buckets: Record<PipelineGroupId, PipelineSnapshot[]>,
+  id: PipelineGroupId,
+): PipelineGroup {
+  return { id, labelKey: PIPELINE_GROUP_KEYS[id], pipelines: buckets[id] };
+}
+
+export function lineRowOf(line: PipelineLogLine, scope: string): PipelineConsoleRow {
+  return { key: `l${line.id}`, time: line.time, level: line.level, scope, text: line.text };
+}
+
+export function mergeLines(current: PipelineLogLine[], next: PipelineLogLine[]): PipelineLogLine[] {
+  const last = current[current.length - 1]?.id ?? 0;
+  return [...current, ...next.filter(isAfterLine.bind(null, last))];
+}
+
+function isAfterLine(last: number, line: PipelineLogLine): boolean {
+  return line.id > last;
+}
+
+export function lastLineId(lines: PipelineLogLine[]): number {
+  return lines[lines.length - 1]?.id ?? 0;
+}
+
+export const PIPELINE_LAYER_KEYS: Record<PipelineCheckLayer, LanguageKey> = {
+  code: 'pipeline.check.layer.code',
+  llm: 'pipeline.check.layer.llm',
+};
+
+export const PIPELINE_CELL_STATES: Record<TaskStatus, PipelineCellState> = {
+  queued: 'queued',
+  running: 'running',
+  completed: 'done',
+  failed: 'failed',
+  cancelled: 'skipped',
+};
+
+export const PIPELINE_STEP_STATES: Record<PipelineStatus, PipelineCellState> = {
+  queued: 'queued',
+  running: 'running',
+  completed: 'done',
+  failed: 'failed',
+  cancelled: 'skipped',
+};
+
+export const PIPELINE_CELL_ICONS: Record<PipelineCellState, string> = {
+  queued: 'clock',
+  running: '',
+  done: 'check',
+  failed: 'x',
+  skipped: 'minus',
+};
+
+export const PIPELINE_LEGEND: TaskStatus[] = [
+  'completed',
+  'running',
+  'queued',
+  'failed',
+  'cancelled',
+];
+
+export function kindEngines(kind: string): PipelineEngine[] {
+  return PIPELINE_KINDS[kind]?.engines ?? [];
+}
+
+export const RERUNNABLE_KINDS: string[] = ['script'];
+
+const RERUNNABLE_TASKS: TaskStatus[] = ['completed', 'failed', 'cancelled'];
+
+const APP_NOTES: string[] = ['low_score', 'checker_unavailable'];
+
+export function canRerun(pipeline: PipelineSnapshot): boolean {
+  return RERUNNABLE_KINDS.includes(pipeline.kind) && !isActive(pipeline);
+}
+
+export function canRerunTask(pipeline: PipelineSnapshot, task: PipelineTask): boolean {
+  return canRerun(pipeline) && RERUNNABLE_TASKS.includes(task.status);
+}
+
+export function needsRerun(task: PipelineTask): boolean {
+  return task.status === 'failed' || task.checks.some(isFailingCheck);
+}
+
+function isFailingCheck(check: PipelineCheck): boolean {
+  return !check.pass;
+}
+
+export function commentsOf(task: PipelineTask): PipelineIssue[] {
+  return task.checks.flatMap(checkIssues).filter(isComment);
+}
+
+function checkIssues(check: PipelineCheck): PipelineIssue[] {
+  return check.issues;
+}
+
+function isComment(issue: PipelineIssue): boolean {
+  return !APP_NOTES.includes(issue.code);
+}
+
+export function rerunRequestOf(
+  pipeline: PipelineSnapshot,
+  tasks: PipelineTask[],
+): PipelineStartRequest {
+  const revise: Record<string, { session: string; feedback: PipelineIssue[] }> = {};
+  for (const task of tasks) {
+    revise[task.chapterId] = { session: task.session, feedback: commentsOf(task) };
+  }
+  return {
+    kind: pipeline.kind,
+    projectId: pipeline.projectId ?? undefined,
+    novelId: pipeline.projectId === null ? (pipeline.novelId ?? undefined) : undefined,
+    target: pipeline.target,
+    params: { ...pipeline.params, revise },
+    tasks: tasks.map(toTaskRequest),
+  };
+}
+
+function toTaskRequest(task: PipelineTask): TaskRequest {
+  return { chapterId: task.chapterId, label: task.label };
 }

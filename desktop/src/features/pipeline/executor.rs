@@ -1,7 +1,9 @@
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
+use crate::features::pipeline::log::LogSink;
 use crate::features::pipeline::log::RunLog;
 use crate::features::pipeline::log::TaskLog;
+use crate::features::pipeline::models::LogLevel;
 use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineErrorCode;
 use crate::features::pipeline::models::PipelineEvent;
@@ -10,6 +12,7 @@ use crate::features::pipeline::models::PipelineSnapshot;
 use crate::features::pipeline::models::PipelineStatus;
 use crate::features::pipeline::models::PipelineTarget;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::TaskReport;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::models::TaskStatus;
 use crate::features::pipeline::repository::PipelineRepository;
@@ -29,6 +32,7 @@ use std::sync::Mutex;
 use std::sync::MutexGuard;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicU64;
+use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::Duration;
@@ -37,6 +41,7 @@ pub const MAX_PARALLEL_TASKS: usize = 5;
 pub const MAX_PARALLEL_PIPELINES: usize = 1;
 const MAX_WORKERS_PER_PIPELINE: usize = 10;
 const SLOT_POLL: Duration = Duration::from_millis(50);
+const MAX_LOG_ENTRIES: usize = 5000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PipelineLimits {
@@ -117,6 +122,30 @@ struct ActiveRun {
     state: RunState,
     cancel: Arc<AtomicBool>,
     context: Option<Arc<CoordinatorContext>>,
+}
+
+struct DatabaseLog {
+    dir: PathBuf,
+    pipeline_id: i64,
+    written: AtomicUsize,
+}
+
+impl LogSink for DatabaseLog {
+    fn record(&self, task_id: Option<i64>, level: LogLevel, text: &str) {
+        if self.written.fetch_add(1, Ordering::SeqCst) >= MAX_LOG_ENTRIES {
+            return;
+        }
+        let saved = Database::open_read_write(&self.dir.join(WORKSPACE_DB_FILE))
+            .map_err(|error| error.to_string())
+            .and_then(|db| {
+                PipelineRepository::new(db.connection())
+                    .insert_log(self.pipeline_id, task_id, level, text, &timestamp())
+                    .map_err(|error| error.to_string())
+            });
+        if let Err(error) = saved {
+            eprintln!("cannot save pipeline log: {error}");
+        }
+    }
 }
 
 struct CoordinatorContext {
@@ -226,10 +255,15 @@ impl PipelineExecutor {
     }
 
     fn run_log(&self, job: &dyn PipelineJob, pipeline_id: i64) -> RunLog {
-        match &self.inner.logs {
+        let log = match &self.inner.logs {
             Some(root) => RunLog::create(root, Local::now(), job.kind(), pipeline_id),
             None => RunLog::none(),
-        }
+        };
+        log.with_sink(Arc::new(DatabaseLog {
+            dir: job.dir().to_path_buf(),
+            pipeline_id,
+            written: AtomicUsize::new(0),
+        }))
     }
 
     fn start_claimed(
@@ -253,6 +287,7 @@ impl PipelineExecutor {
         };
         let pipeline_id =
             repo.insert_pipeline(job.owner(), job.kind(), &job.scope(), status, &tasks, &now)?;
+        repo.set_params(pipeline_id, &job.params())?;
         let snapshot = repo
             .snapshot(pipeline_id)?
             .ok_or_else(|| PipelineError::not_found("pipeline was not created"))?;
@@ -385,7 +420,7 @@ fn abort_queued(context: &CoordinatorContext) {
         context
             .log
             .task(task.id, &task_label(&task))
-            .line("cancelled while queued");
+            .level(LogLevel::Warn, "cancelled while queued");
         finish_task(context, task.id, TaskStatus::Cancelled, String::new());
     }
     finish_pipeline(context);
@@ -418,7 +453,7 @@ fn coordinator(context: Arc<CoordinatorContext>, promoted: bool) {
         Ok(()) => context.log.line("pipeline", "prepared"),
         Err(error) => context
             .log
-            .line("pipeline", &format!("prepare failed: {error}")),
+            .level(LogLevel::Err, &format!("prepare failed: {error}")),
     }
     let workers = context
         .tasks
@@ -462,7 +497,7 @@ fn cancel_before_start(context: &CoordinatorContext, task: &PipelineTask) {
     context
         .log
         .task(task.id, &task_label(task))
-        .line("cancelled before it started");
+        .level(LogLevel::Warn, "cancelled before it started");
     finish_task(context, task.id, TaskStatus::Cancelled, String::new());
 }
 
@@ -470,7 +505,7 @@ fn fail_before_start(context: &CoordinatorContext, task: &PipelineTask, error: &
     context
         .log
         .task(task.id, &task_label(task))
-        .line(&format!("failed: {error}"));
+        .level(LogLevel::Err, &format!("failed: {error}"));
     finish_task(context, task.id, TaskStatus::Failed, error.to_string());
 }
 
@@ -479,20 +514,20 @@ fn run_task(context: &CoordinatorContext, task: PipelineTask) {
     log.line("started");
     match execute_task(context, &task, &log) {
         Ok(()) if context.cancel.load(Ordering::SeqCst) => {
-            log.line("cancelled");
+            log.level(LogLevel::Warn, "cancelled");
             finish_task(context, task.id, TaskStatus::Cancelled, String::new());
         }
         Ok(()) => {
-            log.line("completed");
-            finish_task(context, task.id, TaskStatus::Completed, String::new());
+            log.level(LogLevel::Ok, "completed");
+            complete_task(context, task.id, &log.report());
         }
         Err(TaskOutcome::Cancelled) => {
-            log.line("cancelled");
+            log.level(LogLevel::Warn, "cancelled");
             finish_task(context, task.id, TaskStatus::Cancelled, String::new())
         }
         Err(TaskOutcome::Failed(error)) => {
-            log.line(&format!("failed: {error}"));
-            finish_task(context, task.id, TaskStatus::Failed, error)
+            log.level(LogLevel::Err, &format!("failed: {error}"));
+            fail_task(context, task.id, &log.report(), error)
         }
     }
 }
@@ -552,6 +587,20 @@ fn finish_task(context: &CoordinatorContext, task_id: i64, status: TaskStatus, e
     });
 }
 
+fn complete_task(context: &CoordinatorContext, task_id: i64, report: &TaskReport) {
+    with_task_update(context, task_id, |repo| {
+        repo.set_task_report(task_id, report)?;
+        repo.finish_task(task_id, TaskStatus::Completed, "", &timestamp())
+    });
+}
+
+fn fail_task(context: &CoordinatorContext, task_id: i64, report: &TaskReport, error: String) {
+    with_task_update(context, task_id, |repo| {
+        repo.set_task_report(task_id, report)?;
+        repo.finish_task(task_id, TaskStatus::Failed, &error, &timestamp())
+    });
+}
+
 fn with_task_update<F>(context: &CoordinatorContext, task_id: i64, update: F)
 where
     F: FnOnce(&PipelineRepository<'_>) -> rusqlite::Result<()>,
@@ -605,10 +654,11 @@ fn finish_pipeline(context: &CoordinatorContext) {
     } else {
         PipelineStatus::Completed
     };
-    context.log.line(
-        "pipeline",
+    context.log.level(
+        finish_level(status),
         &format!(
-            "finished {status:?}: {done} done, {failed} failed of {} tasks",
+            "finished {}: {done} done, {failed} failed of {} tasks",
+            status.as_str(),
             snapshot.tasks.len()
         ),
     );
@@ -625,6 +675,15 @@ fn finish_pipeline(context: &CoordinatorContext) {
         ),
         Ok(None) => eprintln!("finished pipeline does not exist"),
         Err(error) => eprintln!("cannot read finished pipeline: {error}"),
+    }
+}
+
+fn finish_level(status: PipelineStatus) -> LogLevel {
+    match status {
+        PipelineStatus::Completed => LogLevel::Ok,
+        PipelineStatus::Failed => LogLevel::Err,
+        PipelineStatus::Cancelled => LogLevel::Warn,
+        PipelineStatus::Queued | PipelineStatus::Running => LogLevel::Info,
     }
 }
 

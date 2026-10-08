@@ -11,28 +11,20 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldChecked, fieldValue } from '@shared/utils/dom';
-import { durationText, formatCount, rangeText } from '@shared/utils/format';
+import { formatCount, rangeText } from '@shared/utils/format';
 
 import { WorkflowEngine, WorkflowScope, WorkflowStageDef } from '../workflow.models';
 import { WorkflowStageState } from '../workflow.models';
 import { WorkflowStepDef } from '../workflow.models';
-import { BEAT_SECONDS, draftSteps, LLM_TOKENS_PER_WORD, stageSteps } from '../workflow.rules';
-import { stageState, stepDef, stepsUsing, toggleStage, toggleStep } from '../workflow.rules';
-import { LOOKBOOK_ENTRIES_PER_CHAPTER, TTS_CHARS_PER_WORD } from '../workflow.rules';
-import { WORDS_PER_MINUTE, WORKFLOW_ENGINE_HINT_KEYS } from '../workflow.rules';
-import { WORKFLOW_ENGINE_KEYS } from '../workflow.rules';
+import { BEAT_SECONDS, draftSteps, stageSteps } from '../workflow.rules';
+import { stageState, stepDef, toggleStage, toggleStep } from '../workflow.rules';
+import { WORKFLOW_ENGINE_HINT_KEYS, WORKFLOW_ENGINE_KEYS } from '../workflow.rules';
 import { toggleLookbookKind, usesLookbook } from '../workflow.rules';
 import { WORKFLOW_LOOKBOOK_KIND_KEYS, WORKFLOW_LOOKBOOK_KINDS } from '../workflow.rules';
-import { WORKFLOW_ENGINES, WORKFLOW_MODE_HINT_KEYS, WORKFLOW_MODE_KEYS } from '../workflow.rules';
+import { WORKFLOW_MODE_HINT_KEYS, WORKFLOW_MODE_KEYS } from '../workflow.rules';
 import { WORKFLOW_MODES, WORKFLOW_SCOPES, WORKFLOW_STAGES } from '../workflow.rules';
 import { MAX_ATTEMPTS, WORKFLOW_NARRATION_KEYS, WORKFLOW_NARRATIONS } from '../workflow.rules';
 import { WorkflowService } from '../workflow.service';
-
-interface WorkflowEngineRow {
-  engine: WorkflowEngine;
-  value: string;
-  steps: string;
-}
 
 function toProjectOption(project: ProjectSummary): PickerOption {
   return { value: String(project.id), label: project.name, icon: 'book' };
@@ -71,8 +63,6 @@ export class WorkflowBoardCompose {
   readonly firstSeq = computed(this.buildFirstSeq.bind(this));
   readonly lastSeq = computed(this.buildLastSeq.bind(this));
   readonly stepCount = computed(this.buildStepCount.bind(this));
-  readonly engineRows = computed(this.buildEngineRows.bind(this));
-  readonly formula = computed(this.buildFormula.bind(this));
   readonly canStart = computed(this.buildCanStart.bind(this));
 
   projectValue(): string {
@@ -250,56 +240,6 @@ export class WorkflowBoardCompose {
 
   private buildStepCount(): number {
     return draftSteps(this.draft()).length;
-  }
-
-  private buildEngineRows(): WorkflowEngineRow[] {
-    const steps = draftSteps(this.draft());
-    const rows: WorkflowEngineRow[] = [];
-    for (const engine of WORKFLOW_ENGINES) {
-      const using = stepsUsing(engine, steps);
-      if (using.length > 0) {
-        rows.push({ engine, value: this.engineValue(engine), steps: this.stepNames(using) });
-      }
-    }
-    return rows;
-  }
-
-  private engineValue(engine: WorkflowEngine): string {
-    const estimate = this.workflows.estimate();
-    const translate = this.language.translate.bind(this.language);
-    if (engine === 'llm') {
-      return translate('workflow.est.llm', { count: formatCount(estimate.llmTokens) });
-    }
-    if (engine === 'tts') {
-      return translate('workflow.est.tts', {
-        count: formatCount(estimate.ttsChars),
-        duration: durationText(estimate.audioSeconds * 1000),
-      });
-    }
-    if (engine === 'tti') {
-      return translate('workflow.est.tti', {
-        count: formatCount(estimate.images + estimate.lookbookImages),
-      });
-    }
-    return translate('workflow.est.code');
-  }
-
-  private stepNames(steps: WorkflowStepId[]): string {
-    const names: string[] = [];
-    for (const step of steps) {
-      names.push(this.language.translate(stepDef(step).labelKey));
-    }
-    return names.join(', ');
-  }
-
-  private buildFormula(): string {
-    return this.language.translate('workflow.est.formula', {
-      wpm: WORDS_PER_MINUTE,
-      chars: TTS_CHARS_PER_WORD,
-      tokens: LLM_TOKENS_PER_WORD,
-      beat: this.draft().beatSeconds,
-      entries: LOOKBOOK_ENTRIES_PER_CHAPTER,
-    });
   }
 
   private buildCanStart(): boolean {

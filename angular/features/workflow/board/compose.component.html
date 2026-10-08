@@ -14,6 +14,18 @@
       <span class="text-ink">{{ 'workflow.compose.title' | t }}</span>
     </span>
   </div>
+  <div class="nv-bar-r">
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      [disabled]="!canStart()"
+      data-testid="workflow-board-compose-start"
+      (click)="start()"
+    >
+      <ds-icon name="play" />
+      {{ 'workflow.compose.start' | t }}
+    </button>
+  </div>
 </div>
 <div class="nv-body">
   <div class="nv-scroll" data-testid="workflow-board-compose-scroll">
@@ -418,68 +430,6 @@
           }
         </section>
       </div>
-
-      <aside
-        class="wf-summary sticky grid gap-md p-lg bg-card border rounded-md"
-        data-testid="workflow-board-compose-summary"
-      >
-        <span class="eyebrow">{{ 'workflow.compose.summary' | t }}</span>
-        <dl class="wf-est grid gap-sm m-0">
-          <div class="flex items-baseline gap-sm">
-            <dt class="text-body-sm text-muted">{{ 'common.chapters' | t }}</dt>
-            <dd class="m-0 ml-auto text-ink" data-testid="workflow-board-compose-est-chapters">
-              {{ workflows.estimate().chapters }}
-            </dd>
-          </div>
-          <div class="flex items-baseline gap-sm">
-            <dt class="text-body-sm text-muted">{{ 'workflow.est.words' | t }}</dt>
-            <dd class="m-0 ml-auto text-ink">{{ count(workflows.estimate().words) }}</dd>
-          </div>
-          <div class="divider"></div>
-          @for (row of engineRows(); track row.engine) {
-            <div
-              class="wf-est-row grid gap-xxs"
-              [attr.data-engine]="row.engine"
-              data-testid="workflow-board-compose-est-engine"
-            >
-              <div class="flex items-center gap-sm">
-                <dt class="wf-eng" [class]="'is-' + row.engine">{{ engineKey(row.engine) | t }}</dt>
-                <dd class="m-0 ml-auto text-ink text-end">{{ row.value }}</dd>
-              </div>
-              <span class="text-body-sm text-muted">{{ row.steps }}</span>
-            </div>
-          }
-          <div class="divider"></div>
-          <div class="flex items-baseline gap-sm">
-            <dt class="text-body-sm text-muted">{{ 'workflow.est.deliverables' | t }}</dt>
-            <dd
-              class="m-0 ml-auto fs-xl text-ink"
-              data-testid="workflow-board-compose-est-deliverables"
-            >
-              {{ workflows.estimate().deliverables }}
-            </dd>
-          </div>
-        </dl>
-        <p
-          class="wf-formula m-0 text-caption text-muted"
-          data-testid="workflow-board-compose-formula"
-        >
-          {{ formula() }}
-        </p>
-        <p class="m-0 text-body-sm text-muted">
-          {{ 'workflow.compose.saveNote' | t: { steps: stepCount() } }}
-        </p>
-        <button
-          type="button"
-          class="btn btn-primary btn-block"
-          [disabled]="!canStart()"
-          data-testid="workflow-board-compose-start"
-          (click)="start()"
-        >
-          <ds-icon name="play" />
-          {{ 'workflow.compose.start' | t }}
-        </button>
-      </aside>
     </div>
   </div>
 </div>

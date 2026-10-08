@@ -369,7 +369,7 @@ export function emptyDraft(projectId: number | null): WorkflowDraft {
     overwrite: false,
     mode: 'checkpoint',
     maxAttempts: DEFAULT_MAX_ATTEMPTS,
-    steps: [...AUDIOBOOK_STEPS],
+    steps: [],
     beatSeconds: DEFAULT_BEAT_SECONDS,
     narration: 'cast',
     heading: true,

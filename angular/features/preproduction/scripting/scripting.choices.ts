@@ -53,34 +53,8 @@ export const DRAFT_AI_CHOICE: ScriptingChoice = {
   detailKey: 'scripting.editor.empty.ai.draft',
 };
 
-export const BLANK_AI_CHOICE: ScriptingChoice = {
-  ...AI_CHOICE,
-  detailKey: 'scripting.dialog.reset.ai.detail',
-};
-
-export const BLANK_START_CHOICE: ScriptingChoice = {
-  ...START_CHOICE,
-  detailKey: 'scripting.dialog.reset.start.detail',
-};
-
-export const ALL_CHOICES: ScriptingChoice[] = [AI_CHOICE, DEFAULT_CHOICE, START_CHOICE];
-
-export const BLANK_CHOICES: ScriptingChoice[] = [BLANK_AI_CHOICE, BLANK_START_CHOICE];
-
 export function isSourced(config: ScriptConfig): boolean {
   return config.preset === 'audiobook';
-}
-
-export function resetChoicesOf(config: ScriptConfig): ScriptingChoice[] {
-  return isSourced(config) ? ALL_CHOICES : BLANK_CHOICES;
-}
-
-export function needsSource(kind: ScriptingChoiceKind, config: ScriptConfig): boolean {
-  return isSourced(config) && kind !== 'start';
-}
-
-export function defaultChoiceKind(config: ScriptConfig, hasSource: boolean): ScriptingChoiceKind {
-  return isSourced(config) && hasSource ? 'default' : 'start';
 }
 
 @Injectable({ providedIn: 'root' })

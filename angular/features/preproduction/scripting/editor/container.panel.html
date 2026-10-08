@@ -29,17 +29,6 @@
     <span class="spacer"></span>
     @if (!c.choose && c.unit?.blocks) {
     <div class="nv-bar-r" data-testid="scripting-bar-right">
-      <button
-        type="button"
-        class="btn btn-sm btn-icon"
-        [attr.title]="'scripting.editor.bar.reset' | t: { unit: unitLower() }"
-        [attr.aria-label]="'scripting.editor.bar.reset' | t: { unit: unitLower() }"
-        aria-haspopup="dialog"
-        data-testid="sc-reset-btn"
-        (click)="reset()"
-      >
-        <ds-icon name="refresh" />
-      </button>
       <ds-picker
         align="end"
         variant="primary"

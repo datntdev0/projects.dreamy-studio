@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ScriptingDialogKind = 'reset' | 'default';
+export type ScriptingDialogKind = 'default';
 
 export interface ScriptingDialogRequest {
   kind: ScriptingDialogKind;
@@ -10,10 +10,6 @@ export interface ScriptingDialogRequest {
 @Injectable({ providedIn: 'root' })
 export class ScriptingDialogsService {
   readonly request = signal<ScriptingDialogRequest | null>(null);
-
-  openReset(projectId: number): void {
-    this.open('reset', projectId);
-  }
 
   openDefault(projectId: number): void {
     this.open('default', projectId);

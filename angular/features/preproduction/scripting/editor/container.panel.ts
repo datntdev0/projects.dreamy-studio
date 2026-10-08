@@ -12,8 +12,6 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
 import { guardPageMargin, placeCaret } from '../scripting.caret';
-import { ScriptingDialogsService } from '../scripting.dialogs.service';
-import { ScriptingLabels } from '../scripting.labels';
 import { ScriptContext, ScriptPresetDef } from '../scripting.models';
 import { BLOCK_TYPES, presetDef } from '../scripting.rules';
 import { ScriptingService } from '../scripting.service';
@@ -46,15 +44,12 @@ export class ScriptingEditorPanel {
   private readonly tabs = inject(TabsService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly dialogs = inject(ScriptingDialogsService);
   private readonly languageService = inject(LanguageService);
-  private readonly labels = inject(ScriptingLabels);
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
   readonly project = computed(this.findProject.bind(this));
   readonly preset = computed(this.findPreset.bind(this));
-  readonly unitLower = computed(this.buildUnitLower.bind(this));
   readonly addOptions = computed(this.buildAddOptions.bind(this));
   readonly moduleLabel = projectModule('scripting').labelKey;
 
@@ -69,10 +64,6 @@ export class ScriptingEditorPanel {
       this.projects.selectOnly(project.id);
       this.tabs.openProject(project.id, project.name, this.projectLabels.iconOf(project.template));
     }
-  }
-
-  reset(): void {
-    this.dialogs.openReset(this.projectId());
   }
 
   guardMarginPress(event: MouseEvent): void {
@@ -91,11 +82,6 @@ export class ScriptingEditorPanel {
     const definition = BLOCK_TYPES[type];
     const label = this.languageService.translate(definition.labelKey);
     return { value: type, label, icon: definition.icon };
-  }
-
-  private buildUnitLower(): string {
-    const ctx = this.ctx();
-    return ctx ? this.labels.unitLower(ctx.config) : '';
   }
 
   private buildContext(): ScriptContext | null {

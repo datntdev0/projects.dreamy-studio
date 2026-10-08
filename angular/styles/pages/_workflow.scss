@@ -83,8 +83,8 @@
 }
 
 .wf-compose {
-  grid-template-columns: minmax(0, 1fr) 300px;
-  max-width: 1120px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 820px;
   width: 100%;
 }
 .wf-num {
@@ -139,9 +139,6 @@
 }
 .wf-gate input {
   margin: 0;
-}
-.wf-summary {
-  top: 0;
 }
 
 .wf-run-page {
@@ -253,9 +250,6 @@
 .wf-eng.is-code {
   color: var(--mute);
   background: var(--canvas-soft);
-}
-.wf-est-row dt {
-  flex: none;
 }
 .wf-plan .kv {
   grid-template-columns: 110px minmax(0, 1fr);
@@ -627,12 +621,8 @@
 }
 
 @media (max-width: 1100px) {
-  .wf-compose,
   .wf-split {
     grid-template-columns: 1fr;
-  }
-  .wf-summary {
-    position: static;
   }
   .wf-console {
     height: auto;

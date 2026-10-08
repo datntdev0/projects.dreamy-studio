@@ -13,6 +13,7 @@ export interface AssistantScope {
 export interface AssistantStartRequest {
   seq: number;
   scope: AssistantScope;
+  draft: string;
 }
 
 export function projectScope(projectId: number): AssistantScope {

@@ -8,7 +8,7 @@ export class AssistantContextService {
 
   readonly startRequest = this.request.asReadonly();
 
-  startWith(scope: AssistantScope): void {
-    this.request.set({ seq: (this.request()?.seq ?? 0) + 1, scope });
+  startWith(scope: AssistantScope, draft = ''): void {
+    this.request.set({ seq: (this.request()?.seq ?? 0) + 1, scope, draft });
   }
 }

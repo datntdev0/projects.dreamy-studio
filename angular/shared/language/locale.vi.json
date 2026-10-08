@@ -1966,6 +1966,7 @@
   "scripting.editor.empty.source": "Nguồn · {count} đoạn",
   "scripting.editor.empty.sourceMore": "+{count} đoạn nữa",
   "scripting.editor.empty.ai": "Viết bằng AI",
+  "scripting.editor.ai.prompt": "Viết kịch bản audiobook cho chương {chapter} với chế độ một người dẫn, không đọc tiêu đề, không có khoảng nghỉ.",
   "scripting.editor.empty.ai.draft": "AI soạn kịch bản từ ý tưởng, nhân vật và bối cảnh của bạn.",
   "scripting.editor.empty.ai.detail": "Tách lời dẫn và lời thoại, gán người nói từ Knowledgebase và gợi ý cách thể hiện cho từng khối.",
   "scripting.editor.pick.title": "Bạn đang viết kịch bản cho loại sản phẩm nào?",

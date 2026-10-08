@@ -123,10 +123,10 @@ export class AssistantService {
     this.startWith(this.contextScope());
   }
 
-  startWith(scope: AssistantScope): void {
+  startWith(scope: AssistantScope, draft = ''): void {
     this.active.set(null);
     this.sendError.set(null);
-    this.draft.set('');
+    this.draft.set(draft);
     this.draftScope.set(scope);
     this.view.set('start');
   }
@@ -275,7 +275,7 @@ export class AssistantService {
 
   private applyStartRequest(request: AssistantStartRequest): void {
     void this.ensureLoaded();
-    this.startWith(request.scope);
+    this.startWith(request.scope, request.draft);
   }
 
   private async exchange(

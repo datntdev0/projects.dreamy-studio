@@ -1966,6 +1966,7 @@
   "scripting.editor.empty.source": "Source · {count} paragraphs",
   "scripting.editor.empty.sourceMore": "+{count} more paragraphs",
   "scripting.editor.empty.ai": "Write with AI",
+  "scripting.editor.ai.prompt": "Write the audiobook script for chapter {chapter} with narrator mode, no title and no pause.",
   "scripting.editor.empty.ai.draft": "Drafts the script with AI from your idea, characters and settings.",
   "scripting.editor.empty.ai.detail": "Splits narration and dialogue, matches speakers from the Knowledgebase and suggests a delivery for each block.",
   "scripting.editor.pick.title": "Which kind of product are you writing a script for?",

@@ -4,8 +4,10 @@ import { AssistantContextService } from '@services/assistant-context.service';
 import { projectScope } from '@services/models/assistant.models';
 import { ScriptConfig } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
+import { LanguageService } from '@shared/language/language.service';
 
 import { ScriptingDialogsService } from './scripting.dialogs.service';
+import { ScriptContext } from './scripting.models';
 import { ScriptingService } from './scripting.service';
 
 export type ScriptingChoiceKind = 'ai' | 'default' | 'start';
@@ -63,17 +65,26 @@ export class ScriptingChoiceRunner {
   private readonly dialogs = inject(ScriptingDialogsService);
   private readonly layout = inject(LayoutService);
   private readonly assistant = inject(AssistantContextService);
+  private readonly language = inject(LanguageService);
 
-  run(projectId: number, kind: ScriptingChoiceKind): void {
+  run(ctx: ScriptContext, kind: ScriptingChoiceKind): void {
     if (kind === 'ai') {
       this.layout.openAssistant();
-      this.assistant.startWith(projectScope(projectId));
+      this.assistant.startWith(projectScope(ctx.projectId), this.aiDraft(ctx));
       return;
     }
     if (kind === 'default') {
-      this.dialogs.openDefault(projectId);
+      this.dialogs.openDefault(ctx.projectId);
       return;
     }
-    this.scripting.startWriting(projectId);
+    this.scripting.startWriting(ctx.projectId);
+  }
+
+  private aiDraft(ctx: ScriptContext): string {
+    if (!ctx.unit || !isSourced(ctx.config)) {
+      return '';
+    }
+    const chapter = ctx.unit.ch ?? ctx.unit.no;
+    return this.language.translate('scripting.editor.ai.prompt', { chapter });
   }
 }

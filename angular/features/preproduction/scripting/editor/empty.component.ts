@@ -41,7 +41,7 @@ export class ScriptingEditorEmpty {
   readonly moreParagraphs = computed(this.buildMoreParagraphs.bind(this));
 
   run(choice: ScriptingChoice): void {
-    this.runner.run(this.ctx().projectId, choice.kind);
+    this.runner.run(this.ctx(), choice.kind);
   }
 
   private buildVariant(): EmptyVariant {

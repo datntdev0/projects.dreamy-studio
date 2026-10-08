@@ -455,15 +455,44 @@ fn coordinator(context: Arc<CoordinatorContext>, promoted: bool) {
             .log
             .level(LogLevel::Err, &format!("prepare failed: {error}")),
     }
-    let workers = context
-        .tasks
-        .lock()
-        .map_or(0, |tasks| tasks.len())
-        .min(MAX_WORKERS_PER_PIPELINE);
+    let prepare_error = prepared.err();
+    for (key, tasks) in take_batches(&context) {
+        run_batch(&context, key, tasks, &prepare_error);
+    }
+    finish_pipeline(&context);
+    release_active(&context.inner, context.token);
+}
+
+fn take_batches(context: &CoordinatorContext) -> Vec<(Option<String>, Vec<PipelineTask>)> {
+    let tasks: Vec<PipelineTask> = lock(&context.tasks).drain(..).collect();
+    let mut batches: Vec<(Option<String>, Vec<PipelineTask>)> = Vec::new();
+    for task in tasks {
+        let key = context.job.batch_key(&task);
+        match batches.last_mut() {
+            Some((last, items)) if *last == key => items.push(task),
+            _ => batches.push((key, vec![task])),
+        }
+    }
+    batches
+}
+
+fn run_batch(
+    context: &Arc<CoordinatorContext>,
+    key: Option<String>,
+    tasks: Vec<PipelineTask>,
+    prepare_error: &Option<String>,
+) {
+    if let Some(key) = &key {
+        context
+            .log
+            .line("pipeline", &format!("batch {key}: {} tasks", tasks.len()));
+    }
+    let workers = tasks.len().min(MAX_WORKERS_PER_PIPELINE);
+    *lock(&context.tasks) = VecDeque::from(tasks);
     let mut handles = Vec::with_capacity(workers);
     for _ in 0..workers {
         let worker = context.clone();
-        let prepare_error = prepared.as_ref().err().cloned();
+        let prepare_error = prepare_error.clone();
         handles.push(thread::spawn(move || worker_loop(worker, prepare_error)));
     }
     for handle in handles {
@@ -471,8 +500,6 @@ fn coordinator(context: Arc<CoordinatorContext>, promoted: bool) {
             eprintln!("pipeline worker panicked");
         }
     }
-    finish_pipeline(&context);
-    release_active(&context.inner, context.token);
 }
 
 fn worker_loop(context: Arc<CoordinatorContext>, prepare_error: Option<String>) {

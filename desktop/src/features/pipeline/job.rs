@@ -25,6 +25,9 @@ pub trait PipelineJob: Send + Sync {
     fn params(&self) -> serde_json::Value {
         serde_json::Value::Object(serde_json::Map::new())
     }
+    fn batch_key(&self, _task: &PipelineTask) -> Option<String> {
+        None
+    }
     fn prepare(&self) -> Result<(), String>;
     fn run(
         &self,

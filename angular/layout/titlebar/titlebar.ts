@@ -4,6 +4,7 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { NovelConfirmService } from '@features/novel/novel.confirm.service';
 import { ScriptingDialogsService } from '@features/preproduction/scripting/scripting.dialogs.service';
+import { AudiobookDialogsService } from '@features/production/audiobook/audiobook.dialogs.service';
 import { ProjectConfirmService } from '@features/project/project.confirm.service';
 import { ProjectModule } from '@features/project/project.models';
 import { isModuleEnabled, projectModule } from '@features/project/project.rules';
@@ -56,12 +57,15 @@ export class Titlebar {
   private readonly novelConfirm = inject(NovelConfirmService);
   private readonly projectConfirm = inject(ProjectConfirmService);
   private readonly scriptingDialogs = inject(ScriptingDialogsService);
+  private readonly audiobookDialogs = inject(AudiobookDialogsService);
 
   readonly layout = inject(LayoutService);
   readonly openMenu = signal<TitlebarMenu | null>(null);
   readonly activeProject = computed(this.findActiveProject.bind(this));
   readonly activeNovel = computed(this.findActiveNovel.bind(this));
   readonly projectModuleItems = computed(this.buildProjectModuleItems.bind(this));
+  readonly scriptingBlockedKey = computed(this.moduleBlockedKey.bind(this, 'scripting'));
+  readonly audiobookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'audiobook'));
   readonly languageName = computed(this.currentLanguageName.bind(this));
   readonly themeIcon = computed(this.currentThemeIcon.bind(this));
 
@@ -129,9 +133,17 @@ export class Titlebar {
 
   openScriptWrite(): void {
     const project = this.activeProject();
-    if (project) {
+    if (project && this.scriptingBlockedKey() === null) {
       this.closeMenus();
       this.scriptingDialogs.openWrite(project.id);
+    }
+  }
+
+  openAudioGenerate(): void {
+    const project = this.activeProject();
+    if (project && this.audiobookBlockedKey() === null) {
+      this.closeMenus();
+      void this.audiobookDialogs.openGenerate(project.id);
     }
   }
 

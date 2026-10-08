@@ -5,15 +5,25 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { formatStamp, rangeText } from '@shared/utils/format';
 
+import { PipelineTally, PipelineTaskGroup } from '../pipeline.models';
 import { elapsedMs, etaMs, formatDuration, hasResultView, isActive } from '../pipeline.rules';
 import { kindIcon, percentOf, runningTasks } from '../pipeline.rules';
-import { canRerun, needsRerun } from '../pipeline.rules';
+import { chapterIdsOf, isGrouped, retryTasksOf, taskGroupsOf } from '../pipeline.rules';
+import { tallyOf } from '../pipeline.rules';
 import { PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 import { PipelineHistorySteps } from './steps.component';
 
 function isSaved(task: PipelineTask): boolean {
   return task.status === 'completed';
+}
+
+function isSavedGroup(group: PipelineTaskGroup): boolean {
+  return group.done > 0;
+}
+
+function isActiveGroup(group: PipelineTaskGroup): boolean {
+  return group.status === 'running';
 }
 
 function compareFinishedNewestFirst(left: PipelineTask, right: PipelineTask): number {
@@ -35,6 +45,12 @@ export class PipelineHistoryRun {
   readonly deliverables = computed(this.buildDeliverables.bind(this));
   readonly openable = computed(this.buildOpenable.bind(this));
   readonly rerunnable = computed(this.buildRerunnable.bind(this));
+  readonly tally = computed(this.buildTally.bind(this));
+  readonly grouped = computed(this.buildGrouped.bind(this));
+  readonly groups = computed(this.buildGroups.bind(this));
+  readonly savedGroups = computed(this.buildSavedGroups.bind(this));
+  readonly currentGroup = computed(this.buildCurrentGroup.bind(this));
+  readonly chapterCount = computed(this.buildChapterCount.bind(this));
 
   title(): string {
     return `${this.pipelines.kindLabel(this.pipeline().kind)} · ${this.pipelines.ownerName(this.pipeline())}`;
@@ -59,8 +75,8 @@ export class PipelineHistoryRun {
   range(): string {
     const pipeline = this.pipeline();
     const seqs: number[] = [];
-    for (const task of pipeline.tasks) {
-      const seq = this.pipelines.chapterOf(pipeline, task.chapterId)?.seq;
+    for (const chapterId of chapterIdsOf(pipeline)) {
+      const seq = this.pipelines.chapterOf(pipeline, chapterId)?.seq;
       if (seq !== undefined) {
         seqs.push(seq);
       }
@@ -93,8 +109,24 @@ export class PipelineHistoryRun {
     return this.stamp(this.deliverables()[0]?.finishedAt ?? null);
   }
 
+  savedCount(): number {
+    return this.grouped() ? this.savedGroups().length : this.deliverables().length;
+  }
+
+  chapterTag(group: PipelineTaskGroup): string {
+    return this.pipelines.chapterTagOf(this.pipeline(), group.chapterId);
+  }
+
+  chapterLabel(group: PipelineTaskGroup): string {
+    return this.pipelines.chapterLabelOf(this.pipeline(), group.chapterId);
+  }
+
+  openChapter(group: PipelineTaskGroup): void {
+    this.pipelines.openResult(this.pipeline(), group.chapterId);
+  }
+
   open(task: PipelineTask): void {
-    this.pipelines.openResult(this.pipeline(), task);
+    this.pipelines.openResult(this.pipeline(), task.chapterId);
   }
 
   rerunUnfinished(): void {
@@ -119,7 +151,31 @@ export class PipelineHistoryRun {
 
   private buildRerunnable(): PipelineTask[] {
     const pipeline = this.pipeline();
-    return canRerun(pipeline) ? pipeline.tasks.filter(needsRerun) : [];
+    return retryTasksOf(pipeline, pipeline.tasks);
+  }
+
+  private buildTally(): PipelineTally {
+    return tallyOf(this.pipeline());
+  }
+
+  private buildGrouped(): boolean {
+    return isGrouped(this.pipeline().kind);
+  }
+
+  private buildGroups(): PipelineTaskGroup[] {
+    return this.grouped() ? taskGroupsOf(this.pipeline()) : [];
+  }
+
+  private buildSavedGroups(): PipelineTaskGroup[] {
+    return this.groups().filter(isSavedGroup);
+  }
+
+  private buildCurrentGroup(): PipelineTaskGroup | null {
+    return this.groups().find(isActiveGroup) ?? null;
+  }
+
+  private buildChapterCount(): number {
+    return chapterIdsOf(this.pipeline()).length;
   }
 
   private buildOpenable(): boolean {

@@ -65,7 +65,7 @@ export class PipelineHistoryTask {
   }
 
   open(): void {
-    this.pipelines.openResult(this.pipeline(), this.task());
+    this.pipelines.openResult(this.pipeline(), this.task().chapterId);
   }
 
   private buildState(): PipelineCellState {

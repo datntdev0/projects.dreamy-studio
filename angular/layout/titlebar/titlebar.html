@@ -333,39 +333,34 @@
         </button>
         @if (openMenu() === 'run') {
         <div class="menu tb-dropdown absolute" role="menu" data-testid="titlebar-run-menu">
-          <div
-            class="menu-row has-sub"
+          <button
+            type="button"
+            class="menu-row"
             role="menuitem"
-            aria-haspopup="menu"
-            tabindex="0"
-            data-testid="titlebar-run-scripting"
-            (click)="$event.stopPropagation()"
-            (keydown.enter)="$event.stopPropagation()"
+            aria-haspopup="dialog"
+            [disabled]="scriptingBlockedKey() !== null"
+            [class.is-disabled]="scriptingBlockedKey() !== null"
+            [attr.title]="scriptingBlockedKey() ? (scriptingBlockedKey()! | t) : null"
+            data-testid="titlebar-run-scripting-write"
+            (click)="openScriptWrite()"
           >
-            <ds-icon name="pen" />
-            <span>{{ "main.menu.runMenu.scripting" | t }}</span>
-            <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
-            <div
-              class="menu menu-sub absolute ml-xxs"
-              role="menu"
-              data-testid="titlebar-run-scripting-menu"
-            >
-              <button
-                type="button"
-                class="menu-row"
-                role="menuitem"
-                aria-haspopup="dialog"
-                [disabled]="!activeProject()"
-                [class.is-disabled]="!activeProject()"
-                [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
-                data-testid="titlebar-run-scripting-write"
-                (click)="openScriptWrite()"
-              >
-                <ds-icon name="spark" />
-                <span>{{ "main.menu.runMenu.writeWithAi" | t }}</span>
-              </button>
-            </div>
-          </div>
+            <ds-icon name="spark" />
+            <span>{{ "main.menu.runMenu.writeScripting" | t }}</span>
+          </button>
+          <button
+            type="button"
+            class="menu-row"
+            role="menuitem"
+            aria-haspopup="dialog"
+            [disabled]="audiobookBlockedKey() !== null"
+            [class.is-disabled]="audiobookBlockedKey() !== null"
+            [attr.title]="audiobookBlockedKey() ? (audiobookBlockedKey()! | t) : null"
+            data-testid="titlebar-run-audio-generate"
+            (click)="openAudioGenerate()"
+          >
+            <ds-icon name="mic" />
+            <span>{{ "main.menu.runMenu.startAudioGeneration" | t }}</span>
+          </button>
         </div>
         }
       </span>

@@ -51,10 +51,16 @@
             <i [style.width.%]="percent()"></i>
           </div>
           <span class="text-body-sm text-muted">
-            {{ 'pipeline.run.taskCount' | t: { done: p.done, total: p.total } }}
-            @if (p.failed > 0) {
+            @if (grouped()) {
+              {{ 'pipeline.run.segmentCount' | t: { done: tally().done, total: tally().total } }}
+            } @else {
+              {{ 'pipeline.run.taskCount' | t: { done: tally().done, total: tally().total } }}
+            }
+            @if (tally().failed > 0) {
               ·
-              <span class="text-danger">{{ 'pipeline.failed' | t: { count: p.failed } }}</span>
+              <span class="text-danger">
+                {{ 'pipeline.failed' | t: { count: tally().failed } }}
+              </span>
             }
           </span>
         </div>
@@ -64,7 +70,7 @@
             {{ 'pipeline.run.range' | t: { range: range() } }}
           </b>
           <span class="text-body-sm text-muted">
-            {{ 'common.countChapters' | t: { count: p.total } }}
+            {{ 'common.countChapters' | t: { count: chapterCount() } }}
             @if (active()) {
               · {{ elapsed() }}
               @if (eta()) {
@@ -75,7 +81,19 @@
         </div>
         <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="current">
           <span class="eyebrow">{{ 'pipeline.run.now' | t }}</span>
-          @if (current(); as now) {
+          @if (currentGroup(); as group) {
+            <b class="pl-now flex items-center gap-sm fs-xl fw-medium text-ink min-w-0">
+              <ds-icon [name]="icon()" />
+              <span class="text-truncate">{{ chapterTag(group) }}</span>
+            </b>
+            <span
+              class="text-body-sm text-muted text-truncate"
+              data-testid="pipeline-history-run-current"
+            >
+              {{ 'pipeline.chapter.segments' | t: { done: group.done, total: group.total } }}
+              · {{ 'pipeline.chapter.running' | t: { count: group.running } }}
+            </span>
+          } @else if (!grouped() && current(); as now) {
             <b class="pl-now flex items-center gap-sm fs-xl fw-medium text-ink min-w-0">
               <ds-icon [name]="icon()" />
               <span class="text-truncate">{{ taskTag(now) }}</span>
@@ -94,7 +112,7 @@
         <div class="grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="saved">
           <span class="eyebrow">{{ 'pipeline.run.saved' | t }}</span>
           <b class="fs-2xl fw-medium text-ink" data-testid="pipeline-history-run-saved">
-            {{ deliverables().length }}
+            {{ savedCount() }}
           </b>
           <span class="text-body-sm text-muted">
             @if (lastSaved()) {
@@ -121,38 +139,81 @@
           <header class="flex items-center gap-sm">
             <ds-icon name="save" />
             <b class="text-ink">{{ 'pipeline.run.deliverables' | t }}</b>
-            <span class="text-caps text-muted">{{ deliverables().length }}</span>
+            <span class="text-caps text-muted">{{ savedCount() }}</span>
           </header>
           <div class="bg-card border rounded-md">
-            @for (task of deliverables(); track task.id) {
-              <div
-                class="pl-del grid items-center gap-md py-sm px-md"
-                data-testid="pipeline-history-run-deliverable"
-              >
-                <span class="pl-step-i grid place-center size-28 bg-soft border rounded-md">
-                  <ds-icon [name]="icon()" />
-                </span>
-                <span class="grid gap-xxs min-w-0">
-                  <span class="text-ink text-truncate">{{ taskLabel(task) }}</span>
-                  <span class="text-body-sm text-muted text-truncate">
-                    {{ task.result || ('pipeline.task.done' | t) }}
-                  </span>
-                </span>
-                <span class="text-caps text-muted text-nowrap">{{ stamp(task.finishedAt) }}</span>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-ghost btn-icon"
-                  [disabled]="!openable()"
-                  [attr.aria-label]="'pipeline.run.openResult' | t"
-                  [attr.data-tip]="'pipeline.run.openResult' | t"
-                  data-testid="pipeline-history-run-deliverable-open"
-                  (click)="open(task)"
+            @if (grouped()) {
+              @for (group of savedGroups(); track group.chapterId) {
+                <div
+                  class="pl-del grid items-center gap-md py-sm px-md"
+                  data-testid="pipeline-history-run-deliverable"
                 >
-                  <ds-icon name="external" />
-                </button>
-              </div>
-            } @empty {
-              <p class="m-0 p-md text-body-sm text-muted">{{ 'pipeline.run.nothingSaved' | t }}</p>
+                  <span class="pl-step-i grid place-center size-28 bg-soft border rounded-md">
+                    <ds-icon [name]="icon()" />
+                  </span>
+                  <span class="grid gap-xxs min-w-0">
+                    <span class="text-ink text-truncate">{{ chapterLabel(group) }}</span>
+                    <span class="text-body-sm text-muted text-truncate">
+                      {{ 'pipeline.chapter.saved' | t: { done: group.done, total: group.total } }}
+                      @if (group.failed > 0) {
+                        ·
+                        <span class="text-danger">
+                          {{ 'pipeline.failed' | t: { count: group.failed } }}
+                        </span>
+                      }
+                    </span>
+                  </span>
+                  <span class="text-caps text-muted text-nowrap">{{ stamp(group.savedAt) }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost btn-icon"
+                    [disabled]="!openable()"
+                    [attr.aria-label]="'pipeline.run.openResult' | t"
+                    [attr.data-tip]="'pipeline.run.openResult' | t"
+                    data-testid="pipeline-history-run-deliverable-open"
+                    (click)="openChapter(group)"
+                  >
+                    <ds-icon name="external" />
+                  </button>
+                </div>
+              } @empty {
+                <p class="m-0 p-md text-body-sm text-muted">
+                  {{ 'pipeline.run.nothingSaved' | t }}
+                </p>
+              }
+            } @else {
+              @for (task of deliverables(); track task.id) {
+                <div
+                  class="pl-del grid items-center gap-md py-sm px-md"
+                  data-testid="pipeline-history-run-deliverable"
+                >
+                  <span class="pl-step-i grid place-center size-28 bg-soft border rounded-md">
+                    <ds-icon [name]="icon()" />
+                  </span>
+                  <span class="grid gap-xxs min-w-0">
+                    <span class="text-ink text-truncate">{{ taskLabel(task) }}</span>
+                    <span class="text-body-sm text-muted text-truncate">
+                      {{ task.result || ('pipeline.task.done' | t) }}
+                    </span>
+                  </span>
+                  <span class="text-caps text-muted text-nowrap">{{ stamp(task.finishedAt) }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost btn-icon"
+                    [disabled]="!openable()"
+                    [attr.aria-label]="'pipeline.run.openResult' | t"
+                    [attr.data-tip]="'pipeline.run.openResult' | t"
+                    data-testid="pipeline-history-run-deliverable-open"
+                    (click)="open(task)"
+                  >
+                    <ds-icon name="external" />
+                  </button>
+                </div>
+              } @empty {
+                <p class="m-0 p-md text-body-sm text-muted">
+                  {{ 'pipeline.run.nothingSaved' | t }}
+                </p>
+              }
             }
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
+import { TaskStatus } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type PipelineFilter = 'all' | PipelineStatus;
@@ -70,4 +71,23 @@ export interface PipelineSpan {
 export interface PipelineChapter {
   seq: number;
   title: string;
+}
+
+export interface PipelineTally {
+  done: number;
+  failed: number;
+  total: number;
+}
+
+export interface PipelineTaskGroup {
+  chapterId: string;
+  tasks: PipelineTask[];
+  status: TaskStatus;
+  total: number;
+  done: number;
+  failed: number;
+  running: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  savedAt: string | null;
 }

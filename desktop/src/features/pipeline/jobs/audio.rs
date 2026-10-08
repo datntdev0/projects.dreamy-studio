@@ -100,6 +100,14 @@ impl PipelineJob for AudioJob {
         Ok(())
     }
 
+    fn params(&self) -> serde_json::Value {
+        serde_json::json!({ "requests": self.requests })
+    }
+
+    fn batch_key(&self, task: &PipelineTask) -> Option<String> {
+        Some(task.chapter_id.clone())
+    }
+
     fn prepare(&self) -> Result<(), String> {
         Ok(())
     }

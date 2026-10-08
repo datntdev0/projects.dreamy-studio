@@ -13,13 +13,14 @@ import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
+import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { PipelineChapter, PipelineGroup } from './pipeline.models';
-import { kindIcon, kindKey, PIPELINE_RESULT_MODULES } from './pipeline.rules';
+import { chapterIdsOf, kindIcon, kindKey, PIPELINE_RESULT_MODULES } from './pipeline.rules';
 import { groupPipelines, isActive, lastLineId, mergeLines } from './pipeline.rules';
 import { PIPELINE_SIDE_LIMITS, rerunRequestOf } from './pipeline.rules';
 
@@ -34,6 +35,7 @@ export class PipelineService {
   private readonly language = inject(LanguageService);
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingContextService);
+  private readonly audiobook = inject(AudiobookContextService);
   private readonly layout = inject(LayoutService);
   private readonly tabs = inject(TabsService);
   private readonly store = inject(PipelineStoreService);
@@ -142,6 +144,17 @@ export class PipelineService {
     return chapter?.title ? `${tag} · ${chapter.title}` : tag;
   }
 
+  chapterTagOf(pipeline: PipelineSnapshot, chapterId: string): string {
+    const chapter = this.chapterOf(pipeline, chapterId);
+    return this.language.translate('pipeline.task.chapter', { seq: chapter?.seq ?? 0 });
+  }
+
+  chapterLabelOf(pipeline: PipelineSnapshot, chapterId: string): string {
+    const tag = this.chapterTagOf(pipeline, chapterId);
+    const title = this.chapterOf(pipeline, chapterId)?.title;
+    return title ? `${tag} · ${title}` : tag;
+  }
+
   async ensureLoaded(): Promise<void> {
     if (!this.loaded() && !this.loading()) {
       await this.load();
@@ -177,7 +190,7 @@ export class PipelineService {
     this.layout.showBottomTab('output');
   }
 
-  openResult(pipeline: PipelineSnapshot, task: PipelineTask): void {
+  openResult(pipeline: PipelineSnapshot, chapterId: string): void {
     const projectId = pipeline.projectId;
     const moduleId = PIPELINE_RESULT_MODULES[pipeline.kind];
     if (projectId === null || moduleId === undefined) {
@@ -185,7 +198,10 @@ export class PipelineService {
     }
     this.tabs.openModule(projectId, this.projectName(projectId), moduleId);
     if (moduleId === 'scripting') {
-      this.scripting.selectUnit(projectId, task.chapterId);
+      this.scripting.selectUnit(projectId, chapterId);
+    }
+    if (moduleId === 'audiobook') {
+      this.audiobook.patchView(projectId, { unit: chapterId });
     }
   }
 
@@ -218,11 +234,20 @@ export class PipelineService {
       this.reruns.set(withoutPipeline(this.reruns(), event.pipeline.id));
       const projectId = event.pipeline.projectId;
       if (projectId !== null) {
+        void this.refreshAudio(event.pipeline, projectId);
         void this.projects.refreshModules(projectId);
       }
       return;
     }
     this.reruns.set(trackPipeline(this.reruns(), event));
+  }
+
+  private async refreshAudio(pipeline: PipelineSnapshot, projectId: number): Promise<void> {
+    if (PIPELINE_RESULT_MODULES[pipeline.kind] !== 'audiobook') {
+      return;
+    }
+    const refresh = this.audiobook.refreshUnit.bind(this.audiobook, projectId);
+    await Promise.all(chapterIdsOf(pipeline).map(refresh)).catch(this.ignore);
   }
 
   private buildGroups(): PipelineGroup[] {

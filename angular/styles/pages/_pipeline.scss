@@ -386,6 +386,11 @@
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
 }
+.pl-tasks.is-grouped {
+  grid-template-columns:
+    minmax(112px, max-content) minmax(160px, 1.4fr) minmax(200px, 2fr)
+    max-content max-content;
+}
 .pl-trow,
 .pl-trow-head {
   display: contents;

@@ -9,7 +9,7 @@ import { formatStamp } from '@shared/utils/format';
 
 import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta } from './pipeline.models';
 import { PipelineLogEntry, PipelineLogKind, PipelineLogLevel } from './pipeline.models';
-import { PipelineSpan } from './pipeline.models';
+import { PipelineSpan, PipelineTally, PipelineTaskGroup } from './pipeline.models';
 import { PipelineConsoleRow, PipelineGroup, PipelineGroupId } from './pipeline.models';
 import { PipelineCellState, PipelineEngine } from './pipeline.models';
 
@@ -61,7 +61,10 @@ export const PIPELINE_FALLBACK_ICON = 'activity';
 
 export const PIPELINE_RESULT_MODULES: Record<string, ProjectModuleId> = {
   script: 'scripting',
+  audio: 'audiobook',
 };
+
+export const GROUPED_KINDS: string[] = ['audio'];
 
 export const PIPELINE_LOG_KEYS: Record<PipelineLogKind, LanguageKey> = {
   started: 'pipeline.log.started',
@@ -136,14 +139,20 @@ function percentOfTotal(total: number, units: number): number {
 }
 
 export function barOf(pipeline: PipelineSnapshot): PipelineBar {
-  const bar: PipelineBar = { completed: 0, failed: 0, running: 0 };
   if (pipeline.tasks.length === 0) {
-    bar.completed = percentOfTotal(pipeline.total, pipeline.done);
-    bar.failed = percentOfTotal(pipeline.total, pipeline.failed);
-    return bar;
+    return {
+      completed: percentOfTotal(pipeline.total, pipeline.done),
+      failed: percentOfTotal(pipeline.total, pipeline.failed),
+      running: 0,
+    };
   }
-  const total = pipeline.tasks.length;
-  for (const task of pipeline.tasks) {
+  return barOfTasks(pipeline.tasks);
+}
+
+export function barOfTasks(tasks: PipelineTask[]): PipelineBar {
+  const bar: PipelineBar = { completed: 0, failed: 0, running: 0 };
+  const total = tasks.length;
+  for (const task of tasks) {
     if (task.status === 'completed') {
       bar.completed += percentOfTotal(total, 1);
     } else if (task.status === 'failed') {
@@ -411,21 +420,43 @@ export function kindEngines(kind: string): PipelineEngine[] {
   return PIPELINE_KINDS[kind]?.engines ?? [];
 }
 
-export const RERUNNABLE_KINDS: string[] = ['script'];
+export const RERUNNABLE_KINDS: string[] = ['script', 'audio'];
 
 const RERUNNABLE_TASKS: TaskStatus[] = ['completed', 'failed', 'cancelled'];
+
+const RETRYABLE_SEGMENTS: TaskStatus[] = ['failed', 'cancelled'];
 
 const APP_NOTES: string[] = ['low_score', 'checker_unavailable'];
 
 export function canRerun(pipeline: PipelineSnapshot): boolean {
-  return RERUNNABLE_KINDS.includes(pipeline.kind) && !isActive(pipeline);
+  return (
+    RERUNNABLE_KINDS.includes(pipeline.kind) &&
+    !isActive(pipeline) &&
+    (!isGrouped(pipeline.kind) || requestsOf(pipeline) !== null)
+  );
+}
+
+export function retryTasksOf(pipeline: PipelineSnapshot, tasks: PipelineTask[]): PipelineTask[] {
+  if (!canRerun(pipeline)) {
+    return [];
+  }
+  return isGrouped(pipeline.kind) ? tasks.filter(isRetryableSegment) : tasks.filter(needsRerun);
+}
+
+function isRetryableSegment(task: PipelineTask): boolean {
+  return RETRYABLE_SEGMENTS.includes(task.status);
+}
+
+function requestsOf(pipeline: PipelineSnapshot): Record<string, unknown> | null {
+  const requests = pipeline.params['requests'];
+  return requests && typeof requests === 'object' ? (requests as Record<string, unknown>) : null;
 }
 
 export function canRerunTask(pipeline: PipelineSnapshot, task: PipelineTask): boolean {
   return canRerun(pipeline) && RERUNNABLE_TASKS.includes(task.status);
 }
 
-export function needsRerun(task: PipelineTask): boolean {
+function needsRerun(task: PipelineTask): boolean {
   return task.status === 'failed' || task.checks.some(isFailingCheck);
 }
 
@@ -449,20 +480,151 @@ export function rerunRequestOf(
   pipeline: PipelineSnapshot,
   tasks: PipelineTask[],
 ): PipelineStartRequest {
-  const revise: Record<string, { session: string; feedback: PipelineIssue[] }> = {};
-  for (const task of tasks) {
-    revise[task.chapterId] = { session: task.session, feedback: commentsOf(task) };
-  }
   return {
     kind: pipeline.kind,
     projectId: pipeline.projectId ?? undefined,
     novelId: pipeline.projectId === null ? (pipeline.novelId ?? undefined) : undefined,
     target: pipeline.target,
-    params: { ...pipeline.params, revise },
+    params: isGrouped(pipeline.kind)
+      ? { ...pipeline.params, requests: segmentRequestsOf(pipeline, tasks) }
+      : { ...pipeline.params, revise: reviseOf(tasks) },
     tasks: tasks.map(toTaskRequest),
   };
 }
 
+function reviseOf(
+  tasks: PipelineTask[],
+): Record<string, { session: string; feedback: PipelineIssue[] }> {
+  const revise: Record<string, { session: string; feedback: PipelineIssue[] }> = {};
+  for (const task of tasks) {
+    revise[task.chapterId] = { session: task.session, feedback: commentsOf(task) };
+  }
+  return revise;
+}
+
+function segmentRequestsOf(
+  pipeline: PipelineSnapshot,
+  tasks: PipelineTask[],
+): Record<string, unknown> {
+  const all = requestsOf(pipeline) ?? {};
+  const picked: Record<string, unknown> = {};
+  for (const task of tasks) {
+    if (task.segmentId !== null && all[task.segmentId] !== undefined) {
+      picked[task.segmentId] = all[task.segmentId];
+    }
+  }
+  return picked;
+}
+
 function toTaskRequest(task: PipelineTask): TaskRequest {
-  return { chapterId: task.chapterId, label: task.label };
+  return task.segmentId === null
+    ? { chapterId: task.chapterId, label: task.label }
+    : { chapterId: task.chapterId, segmentId: task.segmentId, label: task.label };
+}
+
+export function tallyOf(pipeline: PipelineSnapshot): PipelineTally {
+  const tasks = pipeline.tasks;
+  if (tasks.length === 0) {
+    return { done: pipeline.done, failed: pipeline.failed, total: pipeline.total };
+  }
+  return {
+    done: countStatus(tasks, 'completed'),
+    failed: countStatus(tasks, 'failed'),
+    total: tasks.length,
+  };
+}
+
+export function isGrouped(kind: string): boolean {
+  return GROUPED_KINDS.includes(kind);
+}
+
+export function chapterIdsOf(pipeline: PipelineSnapshot): string[] {
+  const ids: string[] = [];
+  for (const task of pipeline.tasks) {
+    if (!ids.includes(task.chapterId)) {
+      ids.push(task.chapterId);
+    }
+  }
+  return ids;
+}
+
+export function taskGroupsOf(pipeline: PipelineSnapshot): PipelineTaskGroup[] {
+  const buckets = new Map<string, PipelineTask[]>();
+  for (const task of pipeline.tasks) {
+    const bucket = buckets.get(task.chapterId) ?? [];
+    bucket.push(task);
+    buckets.set(task.chapterId, bucket);
+  }
+  return [...buckets.entries()].map(toTaskGroup);
+}
+
+function toTaskGroup([chapterId, tasks]: [string, PipelineTask[]]): PipelineTaskGroup {
+  const group: PipelineTaskGroup = {
+    chapterId,
+    tasks,
+    status: 'queued',
+    total: tasks.length,
+    done: countStatus(tasks, 'completed'),
+    failed: countStatus(tasks, 'failed'),
+    running: countStatus(tasks, 'running'),
+    startedAt: earliest(tasks.map(startedAtOf)),
+    finishedAt: null,
+    savedAt: latest(tasks.filter(isCompleted).map(finishedAtOf)),
+  };
+  group.status = groupStatusOf(group, countStatus(tasks, 'queued'));
+  group.finishedAt = isTerminal(group.status) ? latest(tasks.map(finishedAtOf)) : null;
+  return group;
+}
+
+function groupStatusOf(group: PipelineTaskGroup, queued: number): TaskStatus {
+  if (group.running > 0 || (queued > 0 && group.done + group.failed > 0)) {
+    return 'running';
+  }
+  if (queued > 0) {
+    return 'queued';
+  }
+  if (group.failed > 0) {
+    return 'failed';
+  }
+  return group.done === group.total ? 'completed' : 'cancelled';
+}
+
+function isTerminal(status: TaskStatus): boolean {
+  return status !== 'queued' && status !== 'running';
+}
+
+function isCompleted(task: PipelineTask): boolean {
+  return task.status === 'completed';
+}
+
+function countStatus(tasks: PipelineTask[], status: TaskStatus): number {
+  let count = 0;
+  for (const task of tasks) {
+    if (task.status === status) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function startedAtOf(task: PipelineTask): string | null {
+  return task.startedAt;
+}
+
+function finishedAtOf(task: PipelineTask): string | null {
+  return task.finishedAt;
+}
+
+function earliest(stamps: (string | null)[]): string | null {
+  const known = stamps.filter(isStamp).sort();
+  return known[0] ?? null;
+}
+
+function latest(stamps: (string | null)[]): string | null {
+  const known = stamps.filter(isStamp).sort();
+  return known[known.length - 1] ?? null;
+}
+
+function isStamp(stamp: string | null): stamp is string {
+  return !!stamp;
 }

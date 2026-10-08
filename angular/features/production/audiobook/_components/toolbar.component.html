@@ -22,16 +22,23 @@
   </div>
   <span class="spacer"></span>
   <div class="nv-bar-r" data-testid="audiobook-bar-right">
-    @if (canGenerate()) {
+    @if (ctx().summary; as summary) {
+      <span class="text-caps text-muted" data-testid="audiobook-listen-meta">
+        @if (ctx().canPlay) {
+          {{ labels.listenMeta(summary) }}
+        } @else {
+          {{ 'audiobook.editor.listen.empty' | t }}
+        }
+      </span>
       <button
         type="button"
         class="btn btn-sm btn-primary"
-        [disabled]="ctx().generating"
-        data-testid="ab-generate-btn"
-        (click)="generateAll()"
+        [disabled]="!ctx().canPlay"
+        data-testid="ab-play-all-btn"
+        (click)="togglePlayback()"
       >
-        <ds-icon name="spark" />
-        {{ 'audiobook.editor.bar.generateAll' | t }}
+        <ds-icon [name]="playing() ? 'pause' : 'play'" />
+        {{ 'audiobook.editor.listen.title' | t }}
       </button>
     }
   </div>

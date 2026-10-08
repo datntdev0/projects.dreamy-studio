@@ -85,32 +85,3 @@
   height: 1px;
   background: var(--hairline-strong);
 }
-app-audiobook-production-listen {
-  z-index: 1;
-}
-.ab-listen {
-  grid-template-columns: 36px minmax(0, 1fr);
-}
-.ab-listen.is-playing {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-.ab-listen-btn {
-  color: var(--on-primary);
-}
-.ab-listen-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-.ab-listen-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.ab-listen-bar {
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-}
-.ab-listen-bar i {
-  background: var(--success);
-}

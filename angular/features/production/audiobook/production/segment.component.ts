@@ -17,12 +17,14 @@ import { AudiobookNavigation } from '../audiobook.navigation';
 import { AudiobookPlayerService } from '../audiobook.player.service';
 import { AudiobookService } from '../audiobook.service';
 
-const NO_DURATION = '—';
-
-interface ReasonView {
-  reason: StaleReason;
+interface SegmentWarning {
+  kind: SegmentWarningKind;
   text: string;
 }
+
+type SegmentWarningKind = StaleReason | 'noVoice';
+
+const NO_DURATION = '—';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +48,7 @@ export class AudiobookProductionSegment {
   readonly playing = computed(this.buildPlaying.bind(this));
   readonly progress = computed(this.buildProgress.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
-  readonly reasons = computed(this.buildReasons.bind(this));
+  readonly warnings = computed(this.buildWarnings.bind(this));
   readonly actions = computed(this.buildActions.bind(this));
 
   play(): void {
@@ -84,11 +86,20 @@ export class AudiobookProductionSegment {
     return record ? this.labels.duration(record.dur) : NO_DURATION;
   }
 
-  private buildReasons(): ReasonView[] {
-    return this.row().reasons.map((reason) => ({
-      reason,
-      text: this.audiobook.reasonText(reason),
-    }));
+  private buildWarnings(): SegmentWarning[] {
+    const warnings = this.row().reasons.map(this.reasonWarning.bind(this));
+    return this.row().voice ? warnings : [this.noVoiceWarning(), ...warnings];
+  }
+
+  private reasonWarning(reason: StaleReason): SegmentWarning {
+    return { kind: reason, text: this.audiobook.reasonText(reason) };
+  }
+
+  private noVoiceWarning(): SegmentWarning {
+    return {
+      kind: 'noVoice',
+      text: this.languageService.translate('audiobook.editor.seg.noVoice'),
+    };
   }
 
   private buildActions(): SegmentAction[] {

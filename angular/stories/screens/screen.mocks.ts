@@ -47,6 +47,9 @@ export function baseHandlers(): IpcHandlers {
     prompt_styles_get: () => PROMPT_STYLES,
     prompt_templates_get: () => null,
     prompt_templates_save: () => undefined,
+    skill_defaults_get: () => [],
+    skill_versions_get: () => ({ versions: [], active: {} }),
+    skill_versions_save: () => undefined,
   };
 }
 

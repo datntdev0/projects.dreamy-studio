@@ -18,6 +18,11 @@ use crate::features::settings::prompts::models::PromptTemplatesFile;
 use crate::features::settings::prompts::service::PromptWorkspace;
 use crate::features::settings::prompts::styles::builtin_styles;
 use crate::features::settings::service::SettingsService;
+use crate::features::settings::skills::SkillDefault;
+use crate::features::settings::skills::SkillVersionsFile;
+use crate::features::settings::skills::read_versions;
+use crate::features::settings::skills::save_versions;
+use crate::features::settings::skills::skill_defaults;
 use crate::features::settings::usage::AgentUsage;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::window_state;
@@ -214,6 +219,30 @@ pub async fn prompt_templates_save<R: Runtime>(
     .await
 }
 
+#[tauri::command]
+pub fn skill_defaults_get() -> Vec<SkillDefault> {
+    skill_defaults()
+}
+
+#[tauri::command]
+pub async fn skill_versions_get<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<SkillVersionsFile, String> {
+    spawn_blocking(move || read_versions(&app.state::<SettingsService>().data_dir()))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn skill_versions_save<R: Runtime>(
+    app: AppHandle<R>,
+    file: SkillVersionsFile,
+) -> Result<(), String> {
+    spawn_blocking(move || save_versions(&app.state::<SettingsService>().data_dir(), file))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
 command_set!(
     settings_get,
     settings_general_save,
@@ -232,4 +261,7 @@ command_set!(
     prompt_styles_get,
     prompt_templates_get,
     prompt_templates_save,
+    skill_defaults_get,
+    skill_versions_get,
+    skill_versions_save,
 );

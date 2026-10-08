@@ -13,6 +13,7 @@ import { SettingsRemotePanel } from '../remote/container.panel';
 import { SettingsDialogsService } from '../settings.dialogs.service';
 import { SettingsScope, SettingsSection, SettingsSectionId } from '../settings.models';
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../settings.rules';
+import { SettingsSkillsPanel } from '../skills/container.panel';
 import { SettingsStylesPanel } from '../styles/container.panel';
 
 const GROUP_KEYS: Record<SettingsScope, LanguageKey> = {
@@ -32,6 +33,7 @@ const GROUP_KEYS: Record<SettingsScope, LanguageKey> = {
     SettingsAgentsPanel,
     SettingsPromptsPanel,
     SettingsRemotePanel,
+    SettingsSkillsPanel,
     SettingsStylesPanel,
   ],
   templateUrl: './settings.dialog.html',

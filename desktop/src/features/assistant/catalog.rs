@@ -1,40 +1,41 @@
+use serde::Deserialize;
+use serde::Serialize;
+
 pub const SKILL_PREFIX: &str = "dreamy-";
 pub const MCP_SKILL: &str = "dreamy-mcp";
 pub const SCRIPTING_SKILL: &str = "dreamy-chapter-scripting";
+pub const EDITABLE_SKILLS: [&str; 1] = [SCRIPTING_SKILL];
 const SKILL_NAMES: [&str; 2] = [MCP_SKILL, SCRIPTING_SKILL];
-const SCRIPTING_SKILL_FILE: &str = include_str!("skills/chapter-scripting.md");
-const FRONTMATTER_FENCE: &str = "---\n";
+const SCRIPTING_DESCRIPTION: &str = "How to adapt one chapter of a novel into an audiobook script: faithfulness, block types and sizes, narrator or character voicing. Use it before writing, rewriting, splitting, merging or fixing the blocks of a chapter script (viết, viết lại, sửa kịch bản chương, tách gộp block, lời thoại, audiobook).";
+const SCRIPTING_CONTENT: &str = include_str!("skills/chapter-scripting.md");
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillText {
+    pub description: String,
+    pub content: String,
+}
 
 pub struct Skill {
     pub name: &'static str,
-    pub content: &'static str,
-}
-
-pub fn assistant_skills(cli_id: &str) -> Vec<Skill> {
-    let Some(mcp) = mcp_skill(cli_id) else {
-        return Vec::new();
-    };
-    vec![
-        Skill {
-            name: MCP_SKILL,
-            content: mcp,
-        },
-        Skill {
-            name: SCRIPTING_SKILL,
-            content: SCRIPTING_SKILL_FILE,
-        },
-    ]
+    pub file: String,
 }
 
 pub fn is_known_skill(name: &str) -> bool {
     SKILL_NAMES.contains(&name)
 }
 
-pub fn scripting_rules() -> &'static str {
-    skill_body(SCRIPTING_SKILL_FILE)
+pub fn default_skill(name: &str) -> Option<SkillText> {
+    match name {
+        SCRIPTING_SKILL => Some(SkillText {
+            description: SCRIPTING_DESCRIPTION.to_string(),
+            content: SCRIPTING_CONTENT.trim().to_string(),
+        }),
+        _ => None,
+    }
 }
 
-fn mcp_skill(cli_id: &str) -> Option<&'static str> {
+pub fn mcp_skill(cli_id: &str) -> Option<&'static str> {
     match cli_id {
         "claude" => Some(include_str!("skills/mcp.claude.md")),
         "codex" => Some(include_str!("skills/mcp.codex.md")),
@@ -42,10 +43,10 @@ fn mcp_skill(cli_id: &str) -> Option<&'static str> {
     }
 }
 
-fn skill_body(skill: &str) -> &str {
-    skill
-        .strip_prefix(FRONTMATTER_FENCE)
-        .and_then(|rest| rest.split_once(FRONTMATTER_FENCE))
-        .map_or(skill, |(_, body)| body)
-        .trim()
+pub fn skill_file(name: &str, text: &SkillText) -> String {
+    let description = serde_json::to_string(&text.description).unwrap_or_default();
+    format!(
+        "---\nname: {name}\ndescription: {description}\n---\n\n{}\n",
+        text.content.trim()
+    )
 }

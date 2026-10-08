@@ -1,15 +1,26 @@
 import { BackendDownload } from '@services/models/backend.models';
 
 import { SettingsScope, SettingsSection, SettingsSectionGroup } from './settings.models';
+import { SkillTabDef } from './settings.models';
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'general', icon: 'settings', labelKey: 'settings.section.general', scope: 'app' },
   { id: 'agents', icon: 'nodes', labelKey: 'settings.section.agents', scope: 'app' },
+  { id: 'skills', icon: 'file-code', labelKey: 'settings.section.skills', scope: 'app' },
   { id: 'backend', icon: 'server', labelKey: 'common.localBackend', scope: 'app' },
   { id: 'remote', icon: 'globe', labelKey: 'settings.section.remote', scope: 'app' },
   { id: 'cloud', icon: 'cloud', labelKey: 'common.cloudProviders', scope: 'app' },
   { id: 'prompts', icon: 'prompt', labelKey: 'settings.section.prompts', scope: 'workspace' },
   { id: 'styles', icon: 'image', labelKey: 'settings.section.styles', scope: 'workspace' },
+];
+
+export const SKILL_TABS: SkillTabDef[] = [
+  {
+    id: 'dreamy-chapter-scripting',
+    labelKey: 'settings.skills.tab.scripting',
+    hintKey: 'settings.skills.tab.scripting.hint',
+    icon: 'file-code',
+  },
 ];
 
 const SETTINGS_SCOPES: SettingsScope[] = ['app', 'workspace'];

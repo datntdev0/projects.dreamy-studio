@@ -1,7 +1,8 @@
+import { SkillId } from '@services/models/skill.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type SettingsSectionId =
-  'general' | 'agents' | 'backend' | 'remote' | 'cloud' | 'prompts' | 'styles';
+  'general' | 'agents' | 'skills' | 'backend' | 'remote' | 'cloud' | 'prompts' | 'styles';
 
 export type SettingsScope = 'app' | 'workspace';
 
@@ -15,6 +16,13 @@ export interface SettingsSection {
 export interface SettingsSectionGroup {
   scope: SettingsScope;
   sections: SettingsSection[];
+}
+
+export interface SkillTabDef {
+  id: SkillId;
+  labelKey: LanguageKey;
+  hintKey: LanguageKey;
+  icon: string;
 }
 
 export interface SettingsLoader {

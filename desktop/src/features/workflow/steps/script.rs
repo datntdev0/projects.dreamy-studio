@@ -1,4 +1,3 @@
-use crate::features::assistant::catalog::scripting_rules;
 use crate::features::preproduction::scripting::apply::script_unit;
 use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::candidates::Candidate;
@@ -16,6 +15,7 @@ use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::production::audiobook::rules::DIALOGUE_TYPE;
 use crate::features::production::audiobook::rules::voiced_blocks;
 use crate::features::project::models::ProjectSummary;
+use crate::features::settings::skills::scripting_rules;
 use crate::features::workflow::agent::FollowUp;
 use crate::features::workflow::agent::ask_session_json;
 use crate::features::workflow::agent::session_of;
@@ -248,7 +248,10 @@ fn commit_draft(ctx: &StepContext, draft: ChapterDraft) -> Result<ChapterCommit,
 
 fn script_prompt(ctx: &StepContext, chapter: &ChapterSource, candidates: &[Candidate]) -> String {
     SCRIPT_PROMPT
-        .replace("{{SKILL}}", scripting_rules())
+        .replace(
+            "{{SKILL}}",
+            &scripting_rules(&ctx.host.settings().data_dir()),
+        )
         .replace("{{CAST}}", &cast_section(ctx.job.narration, candidates))
         .replace("{{VOICING}}", voicing(ctx.job.narration))
         .replace("{{HEADING}}", setting(ctx.job.heading))

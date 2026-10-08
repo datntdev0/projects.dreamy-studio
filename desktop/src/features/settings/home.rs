@@ -1,9 +1,9 @@
 use crate::features::assistant::catalog::SKILL_PREFIX;
-use crate::features::assistant::catalog::assistant_skills;
 use crate::features::assistant::catalog::is_known_skill;
 use crate::features::novel::files::write_atomic;
 use crate::features::settings::agent::CLI_SPECS;
 use crate::features::settings::agent::CliSpec;
+use crate::features::settings::skills::assistant_skills;
 use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
@@ -101,14 +101,14 @@ pub fn install_skills(cli: &CliSpec, data_dir: &Path) -> Result<(), String> {
     let Some(dir) = skills_dir(cli, data_dir) else {
         return Ok(());
     };
-    let skills = assistant_skills(cli.id);
+    let skills = assistant_skills(cli.id, data_dir);
     if skills.is_empty() {
         return Ok(());
     }
     remove_stale_skills(&dir)?;
-    skills.iter().try_for_each(|skill| {
-        write_if_changed(&dir.join(skill.name).join(SKILL_FILE), skill.content)
-    })
+    skills
+        .iter()
+        .try_for_each(|skill| write_if_changed(&dir.join(skill.name).join(SKILL_FILE), &skill.file))
 }
 
 fn remove_stale_skills(dir: &Path) -> Result<(), String> {

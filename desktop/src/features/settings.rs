@@ -12,5 +12,6 @@ pub mod prompts;
 pub mod repository;
 pub mod secrets;
 pub mod service;
+pub mod skills;
 pub mod usage;
 pub mod window;

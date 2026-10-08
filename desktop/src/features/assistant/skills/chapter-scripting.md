@@ -1,8 +1,3 @@
----
-name: dreamy-chapter-scripting
-description: "How to adapt one chapter of a novel into an audiobook script: faithfulness, block types and sizes, narrator or character voicing. Use it before writing, rewriting, splitting, merging or fixing the blocks of a chapter script (viết, viết lại, sửa kịch bản chương, tách gộp block, lời thoại, audiobook)."
----
-
 # Chapter scripting
 
 How to adapt one chapter of a novel into an audiobook script that will be read aloud. This skill only describes how to write the script: the task says where the chapter comes from and how to return the script.

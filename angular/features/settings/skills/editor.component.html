@@ -1,0 +1,70 @@
+<section class="st-card grid p-lg border rounded-md bg-card" data-testid="settings-skills-config">
+  <div class="min-w-0">
+    <div class="field py-md" data-testid="settings-skills-skill-row">
+      <span class="text-ink">{{ tab().labelKey | t }}</span>
+      <span class="field-hint">{{ tab().hintKey | t }}</span>
+      <span class="path text-muted" data-testid="settings-skills-name">{{ tab().id }}</span>
+    </div>
+    <app-settings-choice-rows
+      testPrefix="settings-skills"
+      itemKey="version"
+      [labels]="choiceLabels"
+      [usageLabels]="usageLabels"
+      [options]="options()"
+      [value]="version().id"
+      [name]="version().name"
+      [editable]="editable()"
+      [inUse]="inUse()"
+      (picked)="select($event)"
+      (used)="use()"
+      (duplicated)="duplicate()"
+      (renamed)="rename($event)"
+      (removed)="remove()"
+    />
+  </div>
+</section>
+<section
+  class="st-card grid p-lg border rounded-md bg-card"
+  data-testid="settings-skills-content-card"
+>
+  <div class="field">
+    <label class="text-ink" for="settings-skills-description">
+      {{ 'settings.skills.description' | t }}
+    </label>
+    <textarea
+      id="settings-skills-description"
+      class="textarea"
+      rows="4"
+      spellcheck="false"
+      [readOnly]="!editable()"
+      [value]="version().description"
+      data-testid="settings-skills-description"
+      (input)="onDescription($event)"
+    ></textarea>
+    <span
+      class="field-hint"
+      [class.st-pr-warn]="descriptionLength() > descriptionLimit"
+      data-testid="settings-skills-description-hint"
+    >
+      {{
+        'settings.skills.description.hint'
+          | t: { count: descriptionLength(), limit: descriptionLimit }
+      }}
+    </span>
+  </div>
+  <div class="field">
+    <label class="text-ink" for="settings-skills-body">{{ 'settings.skills.content' | t }}</label>
+    <span class="field-hint">
+      {{ (editable() ? 'settings.skills.content.hint' : 'settings.skills.readonly') | t }}
+    </span>
+  </div>
+  <textarea
+    id="settings-skills-body"
+    class="textarea st-pr-body"
+    spellcheck="false"
+    [readOnly]="!editable()"
+    [value]="version().content"
+    data-testid="settings-skills-body"
+    (input)="onContent($event)"
+  ></textarea>
+</section>

@@ -1,0 +1,29 @@
+<div class="st" data-testid="settings-skills-content">
+  <p class="text-body-sm text-muted" data-testid="settings-skills-intro">
+    {{ 'settings.skills.intro' | t }}
+  </p>
+  <ds-tabs
+    data-testid="settings-skills-tabs"
+    idPrefix="settings-skills"
+    [label]="'settings.skills.tabs' | t"
+    [options]="tabOptions()"
+    [value]="skill()"
+    (valueChange)="onTab($event)"
+  />
+  <div
+    class="st"
+    role="tabpanel"
+    [id]="'settings-skills-panel-' + skill()"
+    [attr.aria-labelledby]="'settings-skills-tab-' + skill()"
+    [attr.data-testid]="'settings-skills-' + skill()"
+  >
+    <app-settings-skills-editor [tab]="tab()" />
+  </div>
+  <div
+    class="st-note flex gap-sm items-start py-sm px-md rounded-md bg-soft text-caption text-body"
+    data-testid="settings-skills-note"
+  >
+    <ds-icon name="info" />
+    <span>{{ 'settings.skills.note' | t }}</span>
+  </div>
+</div>

@@ -1,6 +1,6 @@
-use crate::features::assistant::catalog::MCP_SKILL;
 use crate::features::assistant::catalog::SKILL_PREFIX;
-use crate::features::assistant::catalog::mcp_skill;
+use crate::features::assistant::catalog::assistant_skills;
+use crate::features::assistant::catalog::is_known_skill;
 use crate::features::novel::files::write_atomic;
 use crate::features::settings::agent::CLI_SPECS;
 use crate::features::settings::agent::CliSpec;
@@ -101,11 +101,14 @@ pub fn install_skills(cli: &CliSpec, data_dir: &Path) -> Result<(), String> {
     let Some(dir) = skills_dir(cli, data_dir) else {
         return Ok(());
     };
-    let Some(skill) = mcp_skill(cli.id) else {
+    let skills = assistant_skills(cli.id);
+    if skills.is_empty() {
         return Ok(());
-    };
+    }
     remove_stale_skills(&dir)?;
-    write_if_changed(&dir.join(MCP_SKILL).join(SKILL_FILE), skill)
+    skills.iter().try_for_each(|skill| {
+        write_if_changed(&dir.join(skill.name).join(SKILL_FILE), skill.content)
+    })
 }
 
 fn remove_stale_skills(dir: &Path) -> Result<(), String> {
@@ -125,7 +128,7 @@ fn remove_stale_skills(dir: &Path) -> Result<(), String> {
 }
 
 fn is_stale_skill(name: &str) -> bool {
-    name.starts_with(SKILL_PREFIX) && name != MCP_SKILL
+    name.starts_with(SKILL_PREFIX) && !is_known_skill(name)
 }
 
 pub fn install_present_skills(data_dir: &Path) -> Vec<String> {

@@ -1,3 +1,4 @@
+use crate::features::assistant::catalog::scripting_rules;
 use crate::features::preproduction::scripting::apply::script_unit;
 use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::candidates::Candidate;
@@ -36,16 +37,12 @@ use serde::Deserialize;
 use serde::Serialize;
 
 const SCRIPT_PROMPT: &str = include_str!("../prompts/script.md");
-const NARRATOR_VOICING: &str = include_str!("../prompts/script-narrator.md");
-const CAST_VOICING: &str = include_str!("../prompts/script-cast.md");
+const CAST_SECTION: &str = include_str!("../prompts/script-cast.md");
 const RETRY_PROMPT: &str = include_str!("../prompts/script-retry.md");
-const HEADING_RULE: &str =
-    "  - `heading`: used exactly once, as the first block, with the chapter title.";
-const NO_HEADING_RULE: &str = "  - Never use `heading` blocks and do not read the chapter title.";
-const PAUSE_RULE: &str =
-    "  - `pause`: a silence of `ms` milliseconds (600 to 1500), only at scene changes.";
-const NO_PAUSE_RULE: &str =
-    "  - Never use `pause` blocks. A scene change still starts a new block.";
+const SETTING_ON: &str = "on";
+const SETTING_OFF: &str = "off";
+const NARRATOR_VOICING: &str = "narrator";
+const CAST_VOICING: &str = "cast";
 pub const BLOCK_TARGET_PREFIX: &str = "block:";
 const QUOTE_WORDS: usize = 12;
 pub const NARRATION_TYPE: &str = "narration";
@@ -251,25 +248,19 @@ fn commit_draft(ctx: &StepContext, draft: ChapterDraft) -> Result<ChapterCommit,
 
 fn script_prompt(ctx: &StepContext, chapter: &ChapterSource, candidates: &[Candidate]) -> String {
     SCRIPT_PROMPT
-        .replace("{{VOICING}}", &voicing(ctx.job.narration, candidates))
-        .replace("{{HEADING_RULE}}", heading_rule(ctx.job.heading))
-        .replace("{{PAUSE_RULE}}", pause_rule(ctx.job.pause))
+        .replace("{{SKILL}}", scripting_rules())
+        .replace("{{CAST}}", &cast_section(ctx.job.narration, candidates))
+        .replace("{{VOICING}}", voicing(ctx.job.narration))
+        .replace("{{HEADING}}", setting(ctx.job.heading))
+        .replace("{{PAUSE}}", setting(ctx.job.pause))
         .replace("{{LANGUAGE}}", &chapter.language())
         .replace("{{FEEDBACK}}", &steps::feedback_text(&ctx.job.feedback))
         .replace("{{TITLE}}", &chapter.title)
         .replace("{{SOURCE}}", &numbered_paragraphs(chapter))
 }
 
-fn heading_rule(heading: bool) -> &'static str {
-    if heading {
-        HEADING_RULE
-    } else {
-        NO_HEADING_RULE
-    }
-}
-
-fn pause_rule(pause: bool) -> &'static str {
-    if pause { PAUSE_RULE } else { NO_PAUSE_RULE }
+fn setting(enabled: bool) -> &'static str {
+    if enabled { SETTING_ON } else { SETTING_OFF }
 }
 
 fn follow_up<'a>(
@@ -323,10 +314,17 @@ fn quoted_issue(issue: &WorkflowIssue, blocks: &[ScriptBlock]) -> WorkflowIssue 
     quoted
 }
 
-fn voicing(narration: Narration, candidates: &[Candidate]) -> String {
+fn voicing(narration: Narration) -> &'static str {
     match narration {
-        Narration::Narrator => NARRATOR_VOICING.to_string(),
-        Narration::Cast => CAST_VOICING.replace("{{CAST}}", &candidate_lines(candidates)),
+        Narration::Narrator => NARRATOR_VOICING,
+        Narration::Cast => CAST_VOICING,
+    }
+}
+
+fn cast_section(narration: Narration, candidates: &[Candidate]) -> String {
+    match narration {
+        Narration::Narrator => String::new(),
+        Narration::Cast => CAST_SECTION.replace("{{CAST}}", &candidate_lines(candidates)),
     }
 }
 

@@ -398,7 +398,9 @@
     {
       "id": "vieneu",
       "variants": {
-        "cpu": "vieneu-cpu"
+        "cpu": "vieneu-cpu",
+        "cuda": "vieneu-cuda",
+        "cu126": "vieneu-cu126"
       }
     },
     {

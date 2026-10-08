@@ -15,6 +15,22 @@ SPEAKER_KEY = "speaker_emb"
 CODES_KEY = "codes"
 VOICE_KEYS = (SPEAKER_KEY, CODES_KEY)
 PROMPT_CACHE_SIZE = 32
+CPU_DEVICE = "cpu"
+CUDA_DEVICE = "cuda"
+CUDA_PROVIDER = "CUDAExecutionProvider"
+CUDA_PROVIDERS = [CUDA_PROVIDER, "CPUExecutionProvider"]
+
+
+def cuda_available() -> bool:
+    import onnxruntime
+
+    return CUDA_PROVIDER in onnxruntime.get_available_providers()
+
+
+def pick_device(requested: str) -> str:
+    if requested == CUDA_DEVICE and cuda_available():
+        return CUDA_DEVICE
+    return CPU_DEVICE
 
 
 def read_voice(path: str) -> dict[str, Any]:
@@ -36,12 +52,37 @@ def preset_ids(tts: Any) -> set[str]:
     return {voice_id for _, voice_id in tts.list_preset_voices()}
 
 
+class SessionProviders:
+    def __init__(self) -> None:
+        self.session_class: Any = None
+        self.forced: list[str] | None = None
+        self.dlls_loaded = False
+
+    def use(self, device: str) -> None:
+        import onnxruntime
+
+        if self.session_class is None:
+            self.session_class = onnxruntime.InferenceSession
+            onnxruntime.InferenceSession = self.create
+        if device == CUDA_DEVICE and not self.dlls_loaded:
+            onnxruntime.preload_dlls()
+            self.dlls_loaded = True
+        self.forced = CUDA_PROVIDERS if device == CUDA_DEVICE else None
+
+    def create(self, path: Any, sess_options: Any = None, **kwargs: Any) -> Any:
+        if self.forced is not None:
+            kwargs["providers"] = self.forced
+        return self.session_class(path, sess_options, **kwargs)
+
+
 class VieneuEngine:
     def __init__(self) -> None:
         self.tts: Any = None
-        self.loaded: tuple[str, str] | None = None
+        self.loaded: tuple[str, str, str] | None = None
+        self.device = CPU_DEVICE
         self.presets: set[str] = set()
         self.lite_engine: Any = None
+        self.providers = SessionProviders()
         self.voices = PromptStore(PROMPT_CACHE_SIZE, read_voice, write_voice)
 
     def use_local_codec(self, model_dir: Path) -> None:
@@ -72,17 +113,20 @@ class VieneuEngine:
     def load(self, payload: dict[str, Any]) -> dict[str, Any]:
         mode = str((payload.get("options") or {}).get("mode", ""))
         model_dir = model_path(payload)
-        key = (mode, str(model_dir))
+        key = (mode, str(model_dir), str(payload.get("device", CPU_DEVICE)))
         if self.loaded != key:
             self.unload({})
+            self.device = pick_device(key[2])
+            self.providers.use(self.device)
             self.tts = self.create(mode, model_dir)
             self.presets = preset_ids(self.tts)
             self.loaded = key
-        return {"sampleRate": self.tts.sample_rate}
+        return {"sampleRate": self.tts.sample_rate, "device": self.device}
 
     def unload(self, payload: dict[str, Any]) -> dict[str, Any]:
         self.tts = None
         self.loaded = None
+        self.device = CPU_DEVICE
         self.presets = set()
         self.voices.clear()
         gc.collect()

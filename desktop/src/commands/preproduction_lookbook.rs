@@ -53,6 +53,13 @@ impl<R: Runtime> LookbookHost for AppLookbookHost<R> {
         app_settings(&self.0)
     }
 
+    fn render_lookbook(&self, request: LookbookGenerateRequest) -> AppResult<LookbookImage> {
+        let session = self.0.state::<WorkspaceSession>();
+        self.0
+            .state::<LookbookGenerator>()
+            .render(&session, request)
+    }
+
     fn lookbook_changed(&self, project_id: i64) {
         emit_lookbook_changed(&self.0, project_id);
     }

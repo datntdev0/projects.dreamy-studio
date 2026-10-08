@@ -21,17 +21,23 @@ export interface LookbookDescribeState {
   projectId: number;
 }
 
+export interface LookbookVisualState {
+  projectId: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LookbookDialogsService {
   private readonly previewState = signal<LookbookPreviewState | null>(null);
   private readonly importState = signal<LookbookImportState | null>(null);
   private readonly libraryState = signal<LookbookLibraryState | null>(null);
   private readonly describeState = signal<LookbookDescribeState | null>(null);
+  private readonly visualState = signal<LookbookVisualState | null>(null);
 
   readonly preview = this.previewState.asReadonly();
   readonly import = this.importState.asReadonly();
   readonly library = this.libraryState.asReadonly();
   readonly describe = this.describeState.asReadonly();
+  readonly visual = this.visualState.asReadonly();
 
   openDescribe(projectId: number): void {
     this.describeState.set({ projectId });
@@ -39,6 +45,14 @@ export class LookbookDialogsService {
 
   closeDescribe(): void {
     this.describeState.set(null);
+  }
+
+  openVisual(projectId: number): void {
+    this.visualState.set({ projectId });
+  }
+
+  closeVisual(): void {
+    this.visualState.set(null);
   }
 
   openPreview(state: LookbookPreviewState): void {

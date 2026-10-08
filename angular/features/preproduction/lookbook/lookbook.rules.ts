@@ -3,10 +3,12 @@ import { PromptKindId, PromptValues } from '@services/models/prompt.models';
 import { KbSubject, LookbookBook, LookbookContext, LookbookEngineDef } from './lookbook.models';
 import { LookbookEntry, LookbookGroup, LookbookKind, LookbookKindDef } from './lookbook.models';
 import { LookbookImage, LookbookProgress, LookbookSection, LookbookTab } from './lookbook.models';
-import { LookbookTarget, LookbookVariant, LookbookVariantRef } from './lookbook.models';
+import { LookbookTarget, LookbookVariant } from './lookbook.models';
 import { LookbookVersion, LookbookVersionNav, LookbookView } from './lookbook.models';
 
 export const LOOKBOOK_MEDIA_SCHEME = 'dreamy-lookbook';
+export const LOOKBOOK_RUN_ATTEMPTS: number[] = [0, 1, 2, 3];
+export const DEFAULT_RUN_ATTEMPTS = 2;
 
 const STATIC_IMAGE_PREFIXES = ['assets/', 'http', 'data:', 'blob:'];
 
@@ -311,17 +313,4 @@ export function withActive(variant: LookbookVariant, no: number): LookbookVarian
 export function referencePathOf(entry: LookbookEntry, variant: LookbookVariant): string | null {
   const base = variant.base ? null : baseOf(entry);
   return base ? (activeVersion(base)?.path ?? null) : null;
-}
-
-function missingRefsOf(entries: LookbookEntry[], base: boolean): LookbookVariantRef[] {
-  return entries.flatMap((entry) =>
-    entry.variants
-      .filter((variant) => variant.base === base && !hasImage(variant))
-      .map((variant) => ({ entryId: entry.id, variantId: variant.id })),
-  );
-}
-
-export function missingRefs(book: LookbookBook, kind: LookbookKind): LookbookVariantRef[] {
-  const entries = entriesOf(book.entries, kind);
-  return [...missingRefsOf(entries, true), ...missingRefsOf(entries, false)];
 }

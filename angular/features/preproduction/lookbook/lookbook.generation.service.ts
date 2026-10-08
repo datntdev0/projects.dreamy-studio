@@ -1,8 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
 
 import { LookbookGenerateRequest, LookbookImage, LookbookImportSource } from './lookbook.models';
-import { LookbookTarget, LookbookVariantRef } from './lookbook.models';
-import { canGenerate, findTarget, hasImage, missingRefs, referencePathOf } from './lookbook.rules';
+import { LookbookTarget } from './lookbook.models';
+import { canGenerate, findTarget, referencePathOf } from './lookbook.rules';
 import { LookbookService } from './lookbook.service';
 import { LookbookStoreService } from './lookbook.store.service';
 
@@ -17,14 +17,9 @@ export class LookbookGenerationService {
   private readonly lookbook = inject(LookbookService);
   private readonly store = inject(LookbookStoreService);
   private readonly busy = signal<string[]>([]);
-  private readonly batches = signal<number[]>([]);
 
   isBusy(projectId: number, variantId: string): boolean {
     return this.busy().includes(busyKey(projectId, variantId));
-  }
-
-  isBatching(projectId: number): boolean {
-    return this.batches().includes(projectId);
   }
 
   generate(projectId: number, entryId: string, variantId: string): Promise<void> {
@@ -48,25 +43,6 @@ export class LookbookGenerationService {
       imageId,
     });
     return this.attach(projectId, entryId, variantId, 'lookbook.toast.importFailed', source);
-  }
-
-  async generateMissing(projectId: number): Promise<void> {
-    if (this.isBatching(projectId)) {
-      return;
-    }
-    this.batches.update((ids) => [...ids, projectId]);
-    const kind = this.lookbook.viewOf(projectId).kind;
-    for (const ref of missingRefs(this.lookbook.bookOf(projectId), kind)) {
-      await this.generateIfReady(projectId, ref);
-    }
-    this.batches.update((ids) => ids.filter((id) => id !== projectId));
-  }
-
-  private async generateIfReady(projectId: number, ref: LookbookVariantRef): Promise<void> {
-    const target = findTarget(this.lookbook.bookOf(projectId), ref.entryId, ref.variantId);
-    if (target && !hasImage(target.variant) && canGenerate(target.entry, target.variant)) {
-      await this.generate(projectId, ref.entryId, ref.variantId);
-    }
   }
 
   private async attach(

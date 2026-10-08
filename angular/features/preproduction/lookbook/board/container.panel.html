@@ -39,25 +39,6 @@
         }
       </div>
     </div>
-    <span class="spacer"></span>
-    <div class="nv-bar-r" data-testid="lookbook-bar-right">
-      <button
-        type="button"
-        class="btn btn-sm btn-primary"
-        [disabled]="missing() === 0 || batching()"
-        data-testid="lb-gen-missing-btn"
-        (click)="generateMissing()"
-      >
-        <ds-icon
-          [class.lk-spin]="batching()"
-          [name]="batching() ? 'refresh' : 'image'"
-          [size]="14"
-        />
-        @if (batching()) { {{ 'common.generating' | t }} } @else if (missing() > 0) { {{
-        'lookbook.bar.generateMissing' | t: { n: missing() } }} } @else { {{ 'lookbook.bar.allReady'
-        | t }} }
-      </button>
-    </div>
   </div>
   <div class="nv-body" data-testid="lookbook-body">
     <app-lookbook-board-rail [ctx]="c" />

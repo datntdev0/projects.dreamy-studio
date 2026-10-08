@@ -20,13 +20,13 @@ import { batchesOf, busyChapterIds, coveredChapterIds } from '../lookbook.descri
 import { emptyDescribeDraft, planDescribe, presetDescribeScope } from '../lookbook.describe.rules';
 import { toggleDescribeKind } from '../lookbook.describe.rules';
 import { LOOKBOOK_DESCRIBE_KINDS, LOOKBOOK_DESCRIBE_SCOPES } from '../lookbook.describe.rules';
-import { LOOKBOOK_DESCRIBE_ATTEMPTS, LOOKBOOK_DESCRIBE_BATCHES } from '../lookbook.describe.rules';
+import { LOOKBOOK_DESCRIBE_BATCHES } from '../lookbook.describe.rules';
 import { LOOKBOOK_DESCRIBE_SCOPE_KEYS } from '../lookbook.describe.rules';
 import { LookbookDescribeService } from '../lookbook.describe.service';
 import { LookbookDialogsService } from '../lookbook.dialogs.service';
 import { LookbookDescribeDraft, LookbookDescribePlan } from '../lookbook.models';
 import { LookbookDescribeScope, LookbookKind, LookbookKindDef } from '../lookbook.models';
-import { kindDef } from '../lookbook.rules';
+import { kindDef, LOOKBOOK_RUN_ATTEMPTS } from '../lookbook.rules';
 import { LookbookService } from '../lookbook.service';
 
 function toNumberOption(value: number): SegmentOption {
@@ -56,7 +56,7 @@ export class LookbookDescribeDialog {
   readonly scopes = LOOKBOOK_DESCRIBE_SCOPES;
   readonly kinds: LookbookKindDef[] = LOOKBOOK_DESCRIBE_KINDS.map(kindDef);
   readonly batchOptions = LOOKBOOK_DESCRIBE_BATCHES.map(toNumberOption);
-  readonly attemptOptions = LOOKBOOK_DESCRIBE_ATTEMPTS.map(toNumberOption);
+  readonly attemptOptions = LOOKBOOK_RUN_ATTEMPTS.map(toNumberOption);
   readonly draft = signal<LookbookDescribeDraft>(emptyDescribeDraft());
   readonly starting = signal(false);
   readonly projectId = computed(this.buildProjectId.bind(this));

@@ -150,6 +150,14 @@ export class Titlebar {
     }
   }
 
+  openLookbookVisual(): void {
+    const project = this.activeProject();
+    if (project && this.lookbookBlockedKey() === null) {
+      this.closeMenus();
+      this.lookbookDialogs.openVisual(project.id);
+    }
+  }
+
   openAudioGenerate(): void {
     const project = this.activeProject();
     if (project && this.audiobookBlockedKey() === null) {

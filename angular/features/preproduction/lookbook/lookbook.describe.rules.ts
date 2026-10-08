@@ -5,14 +5,13 @@ import { LanguageKey } from '@shared/language/language.models';
 
 import { LookbookBook, LookbookDescribeDraft, LookbookDescribePlan } from './lookbook.models';
 import { LookbookDescribeScope, LookbookEntry, LookbookKind } from './lookbook.models';
+import { DEFAULT_RUN_ATTEMPTS } from './lookbook.rules';
 
 export const LOOKBOOK_DESCRIBE_KIND = 'lookbookDescription';
 export const LOOKBOOK_DESCRIBE_SCOPES: LookbookDescribeScope[] = ['missing', 'range', 'all'];
 export const LOOKBOOK_DESCRIBE_KINDS: LookbookKind[] = ['character', 'location', 'artifact'];
 export const LOOKBOOK_DESCRIBE_BATCHES: number[] = [3, 5, 10];
-export const LOOKBOOK_DESCRIBE_ATTEMPTS: number[] = [0, 1, 2, 3];
 export const DEFAULT_DESCRIBE_BATCH = 5;
-export const DEFAULT_DESCRIBE_ATTEMPTS = 2;
 
 export const LOOKBOOK_DESCRIBE_SCOPE_KEYS: Record<LookbookDescribeScope, LanguageKey> = {
   missing: 'lookbook.describe.scope.missing',
@@ -30,7 +29,7 @@ export function emptyDescribeDraft(): LookbookDescribeDraft {
     toSeq: 1,
     kinds: [...LOOKBOOK_DESCRIBE_KINDS],
     batchSize: DEFAULT_DESCRIBE_BATCH,
-    maxAttempts: DEFAULT_DESCRIBE_ATTEMPTS,
+    maxAttempts: DEFAULT_RUN_ATTEMPTS,
   };
 }
 

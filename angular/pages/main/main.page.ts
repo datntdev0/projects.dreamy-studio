@@ -14,6 +14,7 @@ import { LookbookDescribeDialog } from '@features/preproduction/lookbook/_dialog
 import { LookbookImportDialog } from '@features/preproduction/lookbook/_dialogs/import.dialog';
 import { LookbookLibraryDialog } from '@features/preproduction/lookbook/_dialogs/library.dialog';
 import { LookbookPreviewDialog } from '@features/preproduction/lookbook/_dialogs/preview.dialog';
+import { LookbookVisualDialog } from '@features/preproduction/lookbook/_dialogs/visual.dialog';
 import { ScriptingDefaultDialog } from '@features/preproduction/scripting/_dialogs/default.dialog';
 import { ScriptingWriteDialog } from '@features/preproduction/scripting/_dialogs/write.dialog';
 import { AudiobookGenerateDialog } from '@features/production/audiobook/_dialogs/generate.dialog';
@@ -47,6 +48,7 @@ const APP_TITLE = 'Dreamy Studio';
     LookbookImportDialog,
     LookbookLibraryDialog,
     LookbookDescribeDialog,
+    LookbookVisualDialog,
     LookbookPreviewDialog,
     ScriptingDefaultDialog,
     ScriptingWriteDialog,

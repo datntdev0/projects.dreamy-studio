@@ -26,6 +26,23 @@ export interface LookbookDescribePlan {
   missing: number[];
 }
 
+export interface LookbookVisualDraft {
+  entryIds: string[];
+  maxAttempts: number;
+}
+
+export interface LookbookVisualRow {
+  entry: LookbookEntry;
+  variants: number;
+  drawn: number;
+  busy: boolean;
+}
+
+export interface LookbookVisualGroup {
+  kind: LookbookKindDef;
+  rows: LookbookVisualRow[];
+}
+
 export interface LookbookBaseDef {
   nameKey: LanguageKey;
   hintKey: LanguageKey;

@@ -1,0 +1,122 @@
+@if (open()) {
+<ds-dialog
+  [title]="'lookbook.visual.title' | t"
+  [eyebrow]="'project.module.lookbook' | t"
+  size="large"
+  [closeLabel]="'common.closeEsc' | t"
+  data-testid="lookbook-visual-panel"
+  (closed)="close()"
+>
+  <div class="grid gap-xl min-w-0" data-testid="lookbook-visual-pane">
+    <div
+      class="flex items-center gap-sm py-sm px-md bg-card border rounded-md min-w-0"
+      data-testid="lookbook-visual-source"
+    >
+      <ds-icon name="book" />
+      <span class="grid gap-xxs min-w-0 flex-1">
+        <span class="text-ink text-truncate">{{ project()?.name }}</span>
+        <span class="text-body-sm text-muted text-truncate">
+          {{ novelName() || ("lookbook.visual.noNovel" | t) }}
+        </span>
+      </span>
+      <span class="text-body-sm text-muted text-nowrap">
+        {{ "lookbook.visual.entryCount" | t: { count: entryCount() } }}
+      </span>
+    </div>
+
+    <section class="grid gap-md" data-testid="lookbook-visual-entries">
+      <b class="text-ink">{{ "lookbook.visual.entries" | t }}</b>
+      @if (groups().length === 0) {
+      <span class="text-body-sm text-muted" data-testid="lookbook-visual-empty">
+        {{ "lookbook.visual.empty" | t }}
+      </span>
+      } @for (group of groups(); track group.kind.id) {
+      <div
+        class="grid bg-card border rounded-md"
+        [attr.data-testid]="'lookbook-visual-group-' + group.kind.id"
+      >
+        <label class="check items-center py-sm px-md">
+          <input
+            type="checkbox"
+            [attr.data-testid]="'lookbook-visual-group-toggle-' + group.kind.id"
+            [checked]="isGroupOn(group)"
+            (change)="onGroup(group, $event)"
+          />
+          <ds-icon [name]="group.kind.icon" />
+          <b class="text-ink">{{ group.kind.labelKey | t }}</b>
+          <span class="text-body-sm text-muted">({{ group.rows.length }})</span>
+        </label>
+        @for (row of group.rows; track row.entry.id) {
+        <label
+          class="check items-center py-sm px-md border-t"
+          [class.is-disabled]="row.busy"
+          [attr.data-testid]="'lookbook-visual-entry-' + row.entry.id"
+        >
+          <input
+            type="checkbox"
+            data-testid="lookbook-visual-entry-check"
+            [checked]="isOn(row)"
+            [disabled]="row.busy"
+            (change)="onEntry(row)"
+          />
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink text-truncate">{{ row.entry.name }}</span>
+            <span class="text-body-sm text-muted">
+              @if (row.busy) { {{ "lookbook.visual.busy" | t }} } @else { {{
+              "lookbook.visual.entryStats" | t: { variants: row.variants, drawn: row.drawn } }} }
+            </span>
+          </span>
+        </label>
+        }
+      </div>
+      }
+      <div class="card grid gap-md" data-testid="lookbook-visual-plan">
+        <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
+          <dt>{{ "lookbook.visual.sum.entries" | t }}</dt>
+          <dd data-testid="lookbook-visual-plan-entries">{{ count(selected().length) }}</dd>
+          <dt>{{ "lookbook.visual.sum.images" | t }}</dt>
+          <dd data-testid="lookbook-visual-plan-images">{{ count(images()) }}</dd>
+        </dl>
+        <span class="text-body-sm text-muted">{{ "lookbook.visual.sum.hint" | t }}</span>
+      </div>
+    </section>
+
+    <section class="grid gap-md" data-testid="lookbook-visual-options">
+      <b class="text-ink">{{ "lookbook.visual.options" | t }}</b>
+      <div class="grid bg-card border rounded-md">
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md"
+          data-testid="lookbook-visual-attempts"
+        >
+          <ds-icon name="shield" />
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "lookbook.visual.attempts" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "lookbook.visual.attempts.hint" | t }}</span>
+          </span>
+          <ds-segments
+            [label]="'lookbook.visual.attempts' | t"
+            [options]="attemptOptions"
+            [value]="attemptsValue()"
+            data-testid="lookbook-visual-attempts-options"
+            (valueChange)="onAttempts($event)"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+  <span class="spacer" dialogFoot></span>
+  <ds-button dialogFoot data-testid="lookbook-visual-cancel" (pressed)="close()">
+    {{ "common.cancel" | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    [disabled]="!canStart()"
+    data-testid="lookbook-visual-start"
+    (pressed)="start()"
+  >
+    <ds-icon name="image" />
+    {{ "lookbook.visual.start" | t }}@if (selected().length > 0) { ({{ selected().length }}) }
+  </ds-button>
+</ds-dialog>
+}

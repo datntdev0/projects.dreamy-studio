@@ -23,7 +23,7 @@ const ID_PREFIX: &str = "lb";
 const ID_DIGITS: usize = 10;
 const MAX_NEW_ENTRIES: usize = 10;
 const MAX_VARIANTS: usize = 4;
-const BASE_VARIANT: &str = "base";
+pub const BASE_VARIANT: &str = "base";
 const BASE_NAME: &str = "Base";
 const VARIANT_PREFIX: &str = "v-";
 
@@ -381,7 +381,7 @@ fn new_entry_id() -> String {
     format!("{ID_PREFIX}{}", &simple[..ID_DIGITS])
 }
 
-fn blank_base() -> LookbookVariant {
+pub fn blank_base() -> LookbookVariant {
     LookbookVariant {
         id: BASE_VARIANT.to_string(),
         name: BASE_NAME.to_string(),

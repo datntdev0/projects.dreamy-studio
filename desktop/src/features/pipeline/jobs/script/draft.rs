@@ -43,13 +43,6 @@ pub struct ScriptSettings {
     pub max_attempts: u32,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-pub struct Revision {
-    pub session: String,
-    pub feedback: Vec<PipelineIssue>,
-}
-
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Draft {

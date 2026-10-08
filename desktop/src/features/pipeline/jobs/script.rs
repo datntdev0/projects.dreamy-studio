@@ -8,7 +8,9 @@ use crate::features::pipeline::agent::Turn;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
+use crate::features::pipeline::jobs::review::RETRY_NOTE;
 use crate::features::pipeline::jobs::review::Reviewer;
+use crate::features::pipeline::jobs::review::Revision;
 use crate::features::pipeline::jobs::review::SAVE_PROGRESS;
 use crate::features::pipeline::jobs::review::attempt_progress;
 use crate::features::pipeline::jobs::review::check_cancel;
@@ -19,9 +21,9 @@ use crate::features::pipeline::jobs::review::ignore_progress;
 use crate::features::pipeline::jobs::review::log_checks;
 use crate::features::pipeline::jobs::review::parse_reply;
 use crate::features::pipeline::jobs::review::passed;
+use crate::features::pipeline::jobs::review::revisions_of;
 use crate::features::pipeline::jobs::script::draft::BLOCK_TARGET_PREFIX;
 use crate::features::pipeline::jobs::script::draft::Draft;
-use crate::features::pipeline::jobs::script::draft::Revision;
 use crate::features::pipeline::jobs::script::draft::ScriptSettings;
 use crate::features::pipeline::jobs::script::draft::Voicing;
 use crate::features::pipeline::jobs::script::draft::chapter_draft;
@@ -75,7 +77,6 @@ const VERIFIER_FEATURE: &str = "verifier";
 const MAX_ATTEMPTS: u32 = 5;
 const PURPOSE: &str = "chapter script";
 const EMPTY_SOURCE: &str = "the source chapter has no paragraphs";
-const RETRY_NOTE: &str = "Your previous reply was not valid JSON. Reply with ONLY the JSON object.";
 const BLOCK_TYPES: [&str; 5] = ["heading", "narration", "dialogue", "pause", "note"];
 const SOURCE_PROGRESS: u8 = 5;
 const WRITE_PROGRESS: u8 = 10;
@@ -519,14 +520,6 @@ fn summary_of(draft: &ChapterDraft) -> String {
         draft.blocks.len(),
         spoken_words(&draft.blocks)
     )
-}
-
-fn revisions_of(params: &serde_json::Value) -> PipelineResult<HashMap<String, Revision>> {
-    match params.get("revise") {
-        None | Some(serde_json::Value::Null) => Ok(HashMap::new()),
-        Some(raw) => serde_json::from_value(raw.clone())
-            .map_err(|error| PipelineError::invalid(format!("revise is malformed: {error}"))),
-    }
 }
 
 fn previous_blocks(script: &Script, project_id: i64, chapter_id: &str) -> Vec<ScriptBlock> {

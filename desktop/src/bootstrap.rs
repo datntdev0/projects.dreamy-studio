@@ -37,7 +37,8 @@ use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::encoder::EncoderJobFactory;
-use crate::features::pipeline::jobs::lookbook::DescriptionJobFactory;
+use crate::features::pipeline::jobs::lookbook::description::DescriptionJobFactory;
+use crate::features::pipeline::jobs::lookbook::visual::VisualJobFactory;
 use crate::features::pipeline::jobs::script::ScriptJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::postproduction::videoeditor::urls::ENCODER_SCHEME;
@@ -337,6 +338,9 @@ fn manage_pipeline<R: Runtime>(
             .register(Arc::new(DescriptionJobFactory::new(Arc::new(
                 AppLookbookHost(app.handle().clone()),
             ))))
+            .register(Arc::new(VisualJobFactory::new(Arc::new(AppLookbookHost(
+                app.handle().clone(),
+            )))))
             .register(Arc::new(CanvasJobFactory::new(
                 projects.clone(),
                 library.clone(),

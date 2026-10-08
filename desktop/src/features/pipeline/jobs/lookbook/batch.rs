@@ -259,7 +259,7 @@ fn variant_names(entry: &LookbookEntry) -> String {
     }
 }
 
-fn variant_text(variant: &LookbookVariant) -> String {
+pub fn variant_text(variant: &LookbookVariant) -> String {
     let description = variant.description.trim();
     if description.is_empty() {
         variant.name.clone()

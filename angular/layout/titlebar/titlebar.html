@@ -366,6 +366,20 @@
             class="menu-row"
             role="menuitem"
             aria-haspopup="dialog"
+            [disabled]="lookbookBlockedKey() !== null"
+            [class.is-disabled]="lookbookBlockedKey() !== null"
+            [attr.title]="lookbookBlockedKey() ? (lookbookBlockedKey()! | t) : null"
+            data-testid="titlebar-run-lookbook-visual"
+            (click)="openLookbookVisual()"
+          >
+            <ds-icon name="image" />
+            <span>{{ "main.menu.runMenu.generateLookbookImages" | t }}</span>
+          </button>
+          <button
+            type="button"
+            class="menu-row"
+            role="menuitem"
+            aria-haspopup="dialog"
             [disabled]="audiobookBlockedKey() !== null"
             [class.is-disabled]="audiobookBlockedKey() !== null"
             [attr.title]="audiobookBlockedKey() ? (audiobookBlockedKey()! | t) : null"

@@ -1,0 +1,192 @@
+@let c = counts();
+<div class="dash-scroll">
+  <div class="dash">
+    <header class="dash-panel dash-head" data-testid="pipeline-history-overview-hero">
+      <div class="dash-head-text">
+        <span class="eyebrow">{{ 'common.pipelines' | t }}</span>
+        <h1 class="display-xs text-truncate">{{ 'pipeline.overview.title' | t }}</h1>
+      </div>
+      <div class="dash-stats" data-testid="pipeline-history-overview-tiles">
+        <div class="dash-stat" data-tile="running">
+          <span class="dash-stat-main">
+            <ds-icon name="activity" [size]="14" />
+            <span class="dash-stat-value">{{ c.running + c.queued }}</span>
+            <span class="text-body-sm text-truncate">{{ 'pipeline.overview.running' | t }}</span>
+          </span>
+          <span class="dash-stat-note text-body-sm">
+            {{ 'pipeline.overview.queuedNote' | t: { count: c.queued } }}
+          </span>
+        </div>
+        <div class="dash-stat" data-tile="completed">
+          <span class="dash-stat-main">
+            <ds-icon name="check-circle" [size]="14" />
+            <span class="dash-stat-value">{{ c.completed }}</span>
+            <span class="text-body-sm text-truncate">{{ 'pipeline.overview.completed' | t }}</span>
+          </span>
+          <span class="dash-stat-note text-body-sm" [class.is-success]="c.completed > 0">
+            {{ 'pipeline.overview.successRate' | t: { rate: rate() } }}
+          </span>
+        </div>
+        <div class="dash-stat" data-tile="failed">
+          <span class="dash-stat-main">
+            <ds-icon name="alert" [size]="14" />
+            <span class="dash-stat-value">{{ c.failed }}</span>
+            <span class="text-body-sm text-truncate">{{ 'pipeline.overview.failed' | t }}</span>
+          </span>
+          <span class="dash-stat-note text-body-sm" [class.is-danger]="c.failed > 0">
+            @if (c.failed > 0) {
+              {{ 'pipeline.overview.needsReview' | t }}
+            } @else {
+              {{ 'pipeline.overview.noFailures' | t }}
+            }
+          </span>
+        </div>
+        <div class="dash-stat" data-tile="all">
+          <span class="dash-stat-main">
+            <ds-icon name="layers" [size]="14" />
+            <span class="dash-stat-value">{{ c.all }}</span>
+            <span class="text-body-sm text-truncate">{{ 'pipeline.overview.total' | t }}</span>
+          </span>
+          <span class="dash-stat-note text-body-sm">
+            {{ 'pipeline.overview.cancelledNote' | t: { count: c.cancelled } }}
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <div class="dash-grid">
+      <div class="dash-col">
+        <section class="dash-panel" data-testid="pipeline-history-overview-active">
+          <header class="dash-panel-h">
+            <h2>{{ 'pipeline.overview.active' | t }}</h2>
+            @if (active().length) {
+              <span class="badge badge-running">{{ active().length }}</span>
+            }
+          </header>
+          @for (pipeline of active(); track pipeline.id) {
+            <button
+              type="button"
+              class="dash-row"
+              [attr.data-pipeline-id]="pipeline.id"
+              data-testid="pipeline-history-overview-active-item"
+              (click)="select(pipeline)"
+            >
+              <span class="dash-ico"><ds-icon [name]="iconOf(pipeline)" /></span>
+              <span class="dash-row-main">
+                <span class="text-ink text-truncate">{{ ownerOf(pipeline) }}</span>
+                <span class="text-body-sm text-truncate text-muted">
+                  {{ kindOf(pipeline) }}
+                  @if (pipeline.target) {
+                    · {{ pipeline.target }}
+                  }
+                  ·
+                  <span class="text-caps">#{{ pipeline.id }}</span>
+                </span>
+              </span>
+              <span class="pl-ov-prog">
+                <span class="flex items-center gap-md">
+                  <span class="flex-1 min-w-0"><app-pipeline-strip [pipeline]="pipeline" /></span>
+                  <span class="text-caps text-body-sm text-ink">{{ percentOf(pipeline) }}%</span>
+                </span>
+                <span class="text-caps text-none text-body-sm text-muted text-end">
+                  {{ timeOf(pipeline) }}
+                  @if (etaOf(pipeline); as eta) {
+                    · {{ 'pipeline.eta' | t: { time: eta } }}
+                  }
+                </span>
+              </span>
+            </button>
+          } @empty {
+            <div class="dash-empty is-inline">
+              <ds-icon name="check-circle" />
+              <p class="text-body-sm">{{ 'pipeline.overview.activeEmpty' | t }}</p>
+            </div>
+          }
+        </section>
+
+        <section class="dash-panel" data-testid="pipeline-history-overview-recent">
+          <header class="dash-panel-h">
+            <h2>{{ 'pipeline.overview.recent' | t }}</h2>
+          </header>
+          @for (pipeline of recent(); track pipeline.id) {
+            <button
+              type="button"
+              class="dash-row"
+              [attr.data-pipeline-id]="pipeline.id"
+              [attr.data-status]="pipeline.status"
+              data-testid="pipeline-history-overview-recent-item"
+              (click)="select(pipeline)"
+            >
+              <span class="dash-ico"><ds-icon [name]="iconOf(pipeline)" /></span>
+              <span class="dash-row-main">
+                <span class="text-ink text-truncate">{{ ownerOf(pipeline) }}</span>
+                <span class="text-body-sm text-truncate text-muted">
+                  {{ kindOf(pipeline) }}
+                  @if (pipeline.target) {
+                    · {{ pipeline.target }}
+                  }
+                  ·
+                  <span class="text-caps">#{{ pipeline.id }}</span>
+                </span>
+              </span>
+              <span class="pl-ov-meta">
+                <span class="flex items-center gap-sm text-body-sm">
+                  <span class="dot" [class]="dotOf(pipeline)"></span>
+                  {{ statusKey(pipeline) | t }}
+                </span>
+                <span class="text-caps text-none text-body-sm text-muted">
+                  {{ timeOf(pipeline) }}
+                </span>
+              </span>
+              <ds-icon class="dash-row-chev" name="chev-r" [size]="14" />
+            </button>
+          } @empty {
+            <div class="dash-empty">
+              <p class="text-body-sm">{{ 'pipeline.empty.description' | t }}</p>
+            </div>
+          }
+        </section>
+      </div>
+
+      <div class="dash-col">
+        <section class="dash-panel" data-testid="pipeline-history-overview-kinds">
+          <header class="dash-panel-h">
+            <h2>{{ 'pipeline.overview.kinds' | t }}</h2>
+          </header>
+          <ul class="dash-list">
+            @for (stat of kinds(); track stat.kind) {
+              <li
+                class="dash-row pl-ov-kind"
+                [class.is-idle]="stat.total === 0"
+                [attr.data-kind]="stat.kind"
+                data-testid="pipeline-history-overview-kind"
+              >
+                <span class="dash-ico"><ds-icon [name]="stat.icon" [size]="14" /></span>
+                <span class="dash-row-main">
+                  <span class="flex items-center gap-md min-w-0">
+                    <span class="flex-1 text-ink text-truncate">{{ stat.labelKey | t }}</span>
+                    <span class="text-caps text-body-sm text-muted">{{ stat.total }}</span>
+                  </span>
+                  <span class="pstrip flex overflow-hidden min-w-0 bg-mid rounded-xs">
+                    <i
+                      class="pbar-fill is-completed block flex-none h-full"
+                      [style.width.%]="stat.bar.completed"
+                    ></i>
+                    <i
+                      class="pbar-fill is-failed block flex-none h-full"
+                      [style.width.%]="stat.bar.failed"
+                    ></i>
+                    <i
+                      class="pbar-fill is-running block flex-none h-full"
+                      [style.width.%]="stat.bar.running"
+                    ></i>
+                  </span>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>

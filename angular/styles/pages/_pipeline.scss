@@ -216,8 +216,33 @@
 .pl-now .ic {
   color: var(--secondary-text);
 }
-.pl-kinds {
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+.pl-ov-prog {
+  flex: none;
+  width: 220px;
+  display: grid;
+  gap: var(--sp-xs);
+}
+.pl-ov-meta {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: var(--sp-xxs);
+}
+.pl-ov-kind {
+  .dash-row-main {
+    gap: var(--sp-sm);
+  }
+  .pstrip {
+    height: 4px;
+  }
+  &.is-idle {
+    opacity: 0.55;
+  }
+}
+@container dash (max-width: 640px) {
+  .pl-ov-prog {
+    width: 120px;
+  }
 }
 
 .pl-del {

@@ -1,282 +1,243 @@
 @if (workspace(); as ws) {
-  <div class="hm flex flex-col gap-md" data-testid="home-panel">
-    <header class="hm-hero flex items-center py-md px-xl border rounded-lg" data-testid="home-hero">
-      <div class="hm-hero-text flex items-center gap-md min-w-0">
-        <span class="eyebrow text-primary" data-testid="home-greeting">{{ greeting | t }}</span>
-        <h1 class="display-xs text-nowrap" data-testid="home-workspace-name">{{ ws.name }}</h1>
-      </div>
-      <div class="hm-hero-acts flex gap-md">
-        <button
-          type="button"
-          class="btn btn-primary"
-          data-testid="home-new-project"
-          (click)="newProject()"
-        >
-          <ds-icon name="plus" />
-          {{ 'home.newProject' | t }}
-        </button>
-        <button type="button" class="btn" data-testid="home-open-novels" (click)="openNovels()">
-          <ds-icon name="book" />
-          {{ 'main.rail.novels' | t }}
-        </button>
-        <button type="button" class="btn" data-testid="home-open-library" (click)="openLibrary()">
-          <ds-icon name="library" />
-          {{ 'main.rail.library' | t }}
-        </button>
-      </div>
-    </header>
-
-    <section
-      class="hm-stats grid gap-sm"
-      [attr.aria-label]="'home.stats' | t"
-      data-testid="home-stats"
-    >
-      @for (stat of stats(); track stat.id) {
-        <button
-          type="button"
-          class="card hm-stat grid items-center gap-y-xxs gap-x-sm py-sm px-md"
-          [attr.data-stat]="stat.id"
-          data-testid="home-stat"
-          (click)="openStat(stat)"
-        >
-          <span class="hm-stat-top flex items-center gap-sm text-muted">
-            <ds-icon [name]="stat.icon" />
-            <span class="eyebrow">{{ stat.labelKey | t }}</span>
-          </span>
-          <span class="hm-stat-val fs-xl lh-tight text-ink" data-testid="home-stat-value">
-            {{ stat.value }}
-          </span>
-          <span
-            class="hm-stat-note inline-flex items-center gap-xs text-body-sm text-muted"
-            [class.is-warn]="stat.warn"
-          >
-            @if (stat.warn) {
-              <ds-icon name="alert" [size]="14" />
-            }
-            {{ stat.note }}
-          </span>
-        </button>
-      }
-    </section>
-
-    <div class="hm-cols grid flex-1 gap-md min-h-0">
-      <div class="hm-col grid content-start gap-md min-w-0 min-h-0">
-        <section class="grid gap-sm min-w-0" data-testid="home-recent">
-          <header class="hm-sec-head flex items-center gap-md">
-            <h2 class="eyebrow">{{ 'home.recent.title' | t }}</h2>
-            <span class="spacer"></span>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="openProjects()">
-              {{ 'home.viewAll' | t }}
-              <ds-icon name="chev-r" [size]="14" />
+  <div class="dash-scroll" data-testid="home-panel">
+    <div class="dash">
+      <header class="dash-panel dash-head" data-testid="home-hero">
+        <div class="dash-head-text">
+          <span class="eyebrow" data-testid="home-greeting">{{ greeting | t }}</span>
+          <h1 class="display-xs text-truncate" data-testid="home-workspace-name">{{ ws.name }}</h1>
+        </div>
+        <div class="dash-stats" [attr.aria-label]="'home.stats' | t" data-testid="home-stats">
+          @for (stat of stats(); track stat.id) {
+            <button
+              type="button"
+              class="dash-stat"
+              [attr.data-stat]="stat.id"
+              data-testid="home-stat"
+              (click)="openStat(stat)"
+            >
+              <span class="dash-stat-main">
+                <ds-icon [name]="stat.icon" [size]="14" />
+                <span class="dash-stat-value" data-testid="home-stat-value">{{ stat.value }}</span>
+                <span class="text-body-sm text-truncate">{{ stat.labelKey | t }}</span>
+              </span>
+              <span class="dash-stat-note text-body-sm" [class.is-warn]="stat.warn">
+                @if (stat.warn) {
+                  <ds-icon name="alert" [size]="12" />
+                }
+                <span class="text-truncate">{{ stat.note }}</span>
+              </span>
             </button>
-          </header>
-          @if (cards().length) {
-            <div class="grid overflow-hidden bg-card border rounded-md">
-              @for (card of cards(); track card.project.id) {
-                <button
-                  type="button"
-                  class="hm-proj flex gap-lg py-sm px-md bg-transparent border-0 border-b"
-                  [attr.data-project-id]="card.project.id"
-                  data-testid="home-recent-project"
-                  (click)="openProject(card.project)"
-                >
-                  <span
-                    class="hm-proj-ico grid flex-none place-center size-36 bg-primary-soft rounded-md"
+          }
+        </div>
+      </header>
+
+      <div class="dash-grid">
+        <div class="dash-col">
+          <section class="dash-panel" data-testid="home-recent">
+            <header class="dash-panel-h">
+              <h2>{{ 'home.recent.title' | t }}</h2>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="openProjects()">
+                {{ 'home.viewAll' | t }}
+                <ds-icon name="chev-r" [size]="14" />
+              </button>
+            </header>
+            @if (cards().length) {
+              <div class="dash-list">
+                @for (card of cards(); track card.project.id) {
+                  <button
+                    type="button"
+                    class="dash-row"
+                    [attr.data-project-id]="card.project.id"
+                    data-testid="home-recent-project"
+                    (click)="openProject(card.project)"
                   >
-                    <ds-icon [name]="projectIcon(card.project)" />
-                  </span>
-                  <span class="grid flex-1 gap-xs min-w-0">
-                    <span class="hm-proj-title flex items-center gap-md min-w-0">
-                      <span class="fs-lg text-truncate text-ink">{{ card.project.name }}</span>
-                      <span class="badge">{{ templateKey(card.project) | t }}</span>
+                    <span class="dash-ico">
+                      <ds-icon [name]="projectIcon(card.project)" />
                     </span>
-                    <span class="text-body-sm text-truncate text-muted">
-                      {{ card.project.description || (templateBlurb(card.project) | t) }}
-                    </span>
-                    <span class="flex items-center gap-md mt-xs">
-                      <span class="flex flex-wrap gap-xs">
-                        @for (state of card.states; track state.id) {
-                          <span
-                            [class]="'hm-mod hm-mod-' + state.state"
-                            [attr.title]="moduleTitle(state)"
-                          >
-                            <ds-icon [name]="moduleIcon(state.id)" [size]="14" />
-                          </span>
-                        }
+                    <span class="dash-row-main">
+                      <span class="flex items-center gap-md min-w-0">
+                        <span class="text-ink text-truncate fw-medium">
+                          {{ card.project.name }}
+                        </span>
+                        <span class="badge flex-none">{{ templateKey(card.project) | t }}</span>
                       </span>
-                      <span class="spacer"></span>
+                      <span class="text-body-sm text-truncate text-muted">
+                        {{ card.project.description || (templateBlurb(card.project) | t) }}
+                      </span>
+                    </span>
+                    <span class="hm-proj-mods">
+                      @for (state of card.states; track state.id) {
+                        <span
+                          [class]="'hm-mod hm-mod-' + state.state"
+                          [attr.title]="moduleTitle(state)"
+                        >
+                          <ds-icon [name]="moduleIcon(state.id)" [size]="14" />
+                        </span>
+                      }
+                    </span>
+                    <span class="hm-proj-meta">
+                      <span class="dash-meter">
+                        <span class="progress" [class.is-done]="card.percent === 100">
+                          <i [style.width.%]="card.percent"></i>
+                        </span>
+                        <span
+                          class="text-caps text-body-sm text-end"
+                          data-testid="home-project-percent"
+                        >
+                          {{ card.percent }}%
+                        </span>
+                      </span>
                       <span class="text-body-sm text-muted text-caps">
                         {{ dateOf(card.project.openedAt) }}
                       </span>
                     </span>
-                    <span class="hm-proj-pg grid items-center gap-md text-muted">
-                      <span class="progress" [class.is-done]="card.percent === 100">
-                        <i [style.width.%]="card.percent"></i>
-                      </span>
-                      <span
-                        class="text-caps text-body-sm text-end"
-                        data-testid="home-project-percent"
-                      >
-                        {{ card.percent }}%
-                      </span>
-                    </span>
-                  </span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="dash-empty" data-testid="home-recent-empty">
+                <p class="text-body-sm">{{ 'home.recent.empty' | t }}</p>
+                <button type="button" class="btn btn-primary btn-sm" (click)="newProject()">
+                  <ds-icon name="plus" [size]="14" />
+                  {{ 'home.newProject' | t }}
                 </button>
-              }
-            </div>
-          } @else {
-            <div
-              class="card hm-empty grid justify-items-center gap-md text-center"
-              data-testid="home-recent-empty"
-            >
-              <p class="text-body-sm text-muted">{{ 'home.recent.empty' | t }}</p>
-              <button type="button" class="btn btn-primary btn-sm" (click)="newProject()">
-                <ds-icon name="plus" [size]="14" />
-                {{ 'home.newProject' | t }}
-              </button>
-            </div>
-          }
-        </section>
-
-        <section class="grid gap-sm min-w-0" data-testid="home-novels">
-          <header class="hm-sec-head flex items-center gap-md">
-            <h2 class="eyebrow">{{ 'home.novels.title' | t }}</h2>
-            <span class="spacer"></span>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="openNovels()">
-              {{ 'home.viewAll' | t }}
-              <ds-icon name="chev-r" [size]="14" />
-            </button>
-          </header>
-          @if (recentNovels().length) {
-            <div class="hm-novels grid gap-lg">
-              @for (novel of recentNovels(); track novel.id) {
-                <button
-                  type="button"
-                  class="hm-novel grid content-start gap-xxs p-0 min-w-0 bg-transparent border-0"
-                  [attr.title]="novelName(novel)"
-                  [attr.data-novel-id]="novel.id"
-                  data-testid="home-novel"
-                  (click)="openNovel(novel)"
-                >
-                  <span class="hm-cover block relative mb-xs max-w-full">
-                    <ds-cover [image]="coverOf(novel)" size="lg" />
-                    <span class="badge">{{ novel.lang }}</span>
-                  </span>
-                  <span class="text-body-sm text-truncate text-ink">{{ novelName(novel) }}</span>
-                  <span class="text-body-sm text-truncate text-muted">
-                    {{ novel.author }} ·
-                    {{ 'home.novels.chapters' | t: { count: novel.chapterCount } }}
-                  </span>
-                </button>
-              }
-            </div>
-          } @else {
-            <div
-              class="card hm-empty grid justify-items-center gap-md text-center"
-              data-testid="home-novels-empty"
-            >
-              <p class="text-body-sm text-muted">{{ 'home.novels.empty' | t }}</p>
-            </div>
-          }
-        </section>
-      </div>
-
-      <aside class="hm-side grid gap-md min-h-0">
-        <section class="card hm-panel flex flex-col gap-md min-h-0" data-testid="home-attention">
-          <header class="hm-sec-head flex items-center gap-md">
-            <h2 class="eyebrow">{{ 'home.attention.title' | t }}</h2>
-            <span class="spacer"></span>
-            @if (allAttention().length) {
-              <span class="badge badge-warning" data-testid="home-attention-count">
-                {{ allAttention().length }}
-              </span>
+              </div>
             }
-            <button type="button" class="btn btn-ghost btn-sm" (click)="openPipelines()">
-              {{ 'home.viewAll' | t }}
-              <ds-icon name="chev-r" [size]="14" />
-            </button>
-          </header>
-          @if (attention().length) {
-            <div class="hm-issues grid content-start min-h-0">
-              @for (item of attention(); track item.id) {
-                <button
-                  type="button"
-                  class="hm-issue flex items-start gap-md p-md bg-transparent border-0 rounded-sm"
-                  [attr.data-kind]="item.kind"
-                  data-testid="home-attention-item"
-                  (click)="openAttention(item)"
-                >
-                  <span
-                    class="dot"
-                    [class.dot-warning]="item.level === 'warn'"
-                    [class.dot-danger]="item.level === 'danger'"
-                  ></span>
-                  <span class="grid flex-1 gap-xxs min-w-0">
-                    <span class="text-body-sm text-ink">{{ attentionTitle(item) }}</span>
-                    @if (attentionDetail(item); as detail) {
-                      <span class="text-body-sm">{{ detail }}</span>
-                    }
-                    <span class="text-body-sm text-muted">{{ item.owner }}</span>
-                  </span>
-                  <ds-icon name="chev-r" [size]="14" />
-                </button>
-              }
-            </div>
-          } @else {
-            <div
-              class="flex items-center gap-sm text-body-sm text-success"
-              data-testid="home-attention-empty"
-            >
-              <ds-icon name="check-circle" />
-              {{ 'home.attention.empty' | t }}
-            </div>
-          }
-        </section>
+          </section>
 
-        <section class="card hm-panel flex flex-col gap-md min-h-0" data-testid="home-activity">
-          <header class="hm-sec-head flex items-center gap-md">
-            <h2 class="eyebrow">{{ 'home.activity.title' | t }}</h2>
-            <span class="spacer"></span>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="openPipelines()">
-              {{ 'home.viewAll' | t }}
-              <ds-icon name="chev-r" [size]="14" />
-            </button>
-          </header>
-          @if (activity().length) {
-            <ul class="hm-act grid content-start p-0 m-0 min-h-0">
-              @for (row of activity(); track row.pipeline.id) {
-                <li
-                  class="hm-act-row flex relative gap-md px-0 pt-0 pb-lg"
-                  data-testid="home-activity-item"
-                >
-                  <span class="hm-act-ico grid flex-none place-center bg-soft border rounded-full">
-                    <ds-icon [name]="activityIcon(row.pipeline)" [size]="14" />
-                  </span>
+          <section class="dash-panel" data-testid="home-novels">
+            <header class="dash-panel-h">
+              <h2>{{ 'home.novels.title' | t }}</h2>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="openNovels()">
+                {{ 'home.viewAll' | t }}
+                <ds-icon name="chev-r" [size]="14" />
+              </button>
+            </header>
+            @if (recentNovels().length) {
+              <div class="hm-novels">
+                @for (novel of recentNovels(); track novel.id) {
                   <button
                     type="button"
-                    class="hm-act-main grid flex-1 gap-xxs p-0 min-w-0 bg-transparent border-0"
-                    (click)="openPipeline(row.pipeline.id)"
+                    class="hm-novel"
+                    [attr.title]="novelName(novel)"
+                    [attr.data-novel-id]="novel.id"
+                    data-testid="home-novel"
+                    (click)="openNovel(novel)"
                   >
-                    <span class="text-body-sm text-ink">{{ activityTitle(row) }}</span>
-                    <span class="text-body-sm text-muted">
-                      {{ row.owner }}
-                      @if (row.pipeline.target) {
-                        · {{ row.pipeline.target }}
-                      }
-                      ·
-                      <span class="text-caps">{{ clockOf(row.at) }}</span>
+                    <span class="hm-cover">
+                      <ds-cover [image]="coverOf(novel)" size="md" />
+                    </span>
+                    <span class="grid gap-xxs min-w-0">
+                      <span class="text-ink text-truncate">{{ novelName(novel) }}</span>
+                      <span class="text-body-sm text-truncate text-muted">{{ novel.author }}</span>
+                      <span class="flex items-center gap-sm text-body-sm text-muted">
+                        <span class="badge">{{ novel.lang }}</span>
+                        {{ 'home.novels.chapters' | t: { count: novel.chapterCount } }}
+                      </span>
                     </span>
                   </button>
-                </li>
+                }
+              </div>
+            } @else {
+              <div class="dash-empty" data-testid="home-novels-empty">
+                <p class="text-body-sm">{{ 'home.novels.empty' | t }}</p>
+              </div>
+            }
+          </section>
+        </div>
+
+        <div class="dash-col">
+          <section class="dash-panel" data-testid="home-attention">
+            <header class="dash-panel-h">
+              <h2>{{ 'home.attention.title' | t }}</h2>
+              @if (allAttention().length) {
+                <span class="badge badge-warning" data-testid="home-attention-count">
+                  {{ allAttention().length }}
+                </span>
               }
-            </ul>
-          } @else {
-            <p class="text-body-sm text-muted" data-testid="home-activity-empty">
-              {{ 'home.activity.empty' | t }}
-            </p>
-          }
-        </section>
-      </aside>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="openPipelines()">
+                {{ 'home.viewAll' | t }}
+                <ds-icon name="chev-r" [size]="14" />
+              </button>
+            </header>
+            @if (attention().length) {
+              <div class="dash-list">
+                @for (item of attention(); track item.id) {
+                  <button
+                    type="button"
+                    class="dash-row hm-issue"
+                    [attr.data-kind]="item.kind"
+                    data-testid="home-attention-item"
+                    (click)="openAttention(item)"
+                  >
+                    <span
+                      class="dot"
+                      [class.dot-warning]="item.level === 'warn'"
+                      [class.dot-danger]="item.level === 'danger'"
+                    ></span>
+                    <span class="dash-row-main">
+                      <span class="text-ink text-truncate">{{ attentionTitle(item) }}</span>
+                      @if (attentionDetail(item); as detail) {
+                        <span class="text-body-sm text-truncate">{{ detail }}</span>
+                      }
+                      <span class="text-body-sm text-truncate text-muted">{{ item.owner }}</span>
+                    </span>
+                    <ds-icon class="dash-row-chev" name="chev-r" [size]="14" />
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="dash-empty is-inline text-success" data-testid="home-attention-empty">
+                <ds-icon name="check-circle" />
+                <p class="text-body-sm">{{ 'home.attention.empty' | t }}</p>
+              </div>
+            }
+          </section>
+
+          <section class="dash-panel" data-testid="home-activity">
+            <header class="dash-panel-h">
+              <h2>{{ 'home.activity.title' | t }}</h2>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="openPipelines()">
+                {{ 'home.viewAll' | t }}
+                <ds-icon name="chev-r" [size]="14" />
+              </button>
+            </header>
+            @if (activity().length) {
+              <ul class="dash-list">
+                @for (row of activity(); track row.pipeline.id) {
+                  <li class="hm-act-row" data-testid="home-activity-item">
+                    <button type="button" class="dash-row" (click)="openPipeline(row.pipeline.id)">
+                      <span class="hm-act-ico">
+                        <ds-icon [name]="activityIcon(row.pipeline)" [size]="14" />
+                      </span>
+                      <span class="dash-row-main">
+                        <span class="text-ink text-truncate">{{ activityTitle(row) }}</span>
+                        <span class="text-body-sm text-truncate text-muted">
+                          {{ row.owner }}
+                          @if (row.pipeline.target) {
+                            · {{ row.pipeline.target }}
+                          }
+                        </span>
+                      </span>
+                      <span class="flex-none text-caps text-body-sm text-muted">
+                        {{ clockOf(row.at) }}
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="dash-empty is-inline" data-testid="home-activity-empty">
+                <p class="text-body-sm">{{ 'home.activity.empty' | t }}</p>
+              </div>
+            }
+          </section>
+        </div>
+      </div>
     </div>
   </div>
 }

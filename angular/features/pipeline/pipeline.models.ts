@@ -91,3 +91,11 @@ export interface PipelineTaskGroup {
   finishedAt: string | null;
   savedAt: string | null;
 }
+
+export interface PipelineKindStat {
+  kind: string;
+  icon: string;
+  labelKey: LanguageKey;
+  total: number;
+  bar: PipelineBar;
+}

@@ -21,59 +21,7 @@
     @if (pipelines.selected(); as pipeline) {
     <app-pipeline-history-run [pipeline]="pipeline" />
     } @else {
-    <div class="nv-body">
-      <div class="nv-scroll" data-testid="pipeline-history-overview">
-        <div class="pl-page grid gap-xl p-xl mx-auto">
-          <header class="grid gap-xs">
-            <span class="eyebrow">{{ 'common.pipelines' | t }}</span>
-            <h2 class="display-xs m-0">{{ 'pipeline.overview.title' | t }}</h2>
-            <p class="m-0 text-body-sm text-muted">{{ 'pipeline.overview.hint' | t }}</p>
-          </header>
-          <section class="pl-tiles grid gap-md" data-testid="pipeline-history-overview-tiles">
-            <div
-              class="pl-tile grid gap-xxs py-md px-lg bg-card border rounded-md"
-              data-tile="running"
-            >
-              <span class="eyebrow">{{ 'pipeline.overview.running' | t }}</span>
-              <b class="fs-2xl fw-medium text-ink">{{ counts().running + counts().queued }}</b>
-            </div>
-            <div
-              class="pl-tile grid gap-xxs py-md px-lg bg-card border rounded-md"
-              data-tile="completed"
-            >
-              <span class="eyebrow">{{ 'pipeline.overview.completed' | t }}</span>
-              <b class="fs-2xl fw-medium text-success">{{ counts().completed }}</b>
-            </div>
-            <div
-              class="pl-tile grid gap-xxs py-md px-lg bg-card border rounded-md"
-              data-tile="failed"
-            >
-              <span class="eyebrow">{{ 'pipeline.overview.failed' | t }}</span>
-              <b class="fs-2xl fw-medium text-danger">{{ counts().failed }}</b>
-            </div>
-            <div class="pl-tile grid gap-xxs py-md px-lg bg-card border rounded-md" data-tile="all">
-              <span class="eyebrow">{{ 'pipeline.overview.total' | t }}</span>
-              <b class="fs-2xl fw-medium text-ink">{{ counts().all }}</b>
-            </div>
-          </section>
-          <section class="grid gap-sm" data-testid="pipeline-history-overview-kinds">
-            <b class="text-ink">{{ 'pipeline.overview.kinds' | t }}</b>
-            <div class="pl-kinds grid gap-sm">
-              @for (kind of kinds; track kind.icon) {
-              <div class="flex items-center gap-sm py-sm px-md bg-card border rounded-md min-w-0">
-                <span
-                  class="pl-run-i grid place-center size-28 bg-soft border rounded-md text-body"
-                >
-                  <ds-icon [name]="kind.icon" />
-                </span>
-                <span class="text-ink text-truncate">{{ kind.labelKey | t }}</span>
-              </div>
-              }
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
+    <app-pipeline-history-overview />
     }
   </div>
 </section>

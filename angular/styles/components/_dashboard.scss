@@ -1,0 +1,254 @@
+.dash-scroll {
+  container: dash / inline-size;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.dash {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--sp-2xl) var(--sp-3xl) var(--sp-3xl);
+  display: grid;
+  gap: var(--sp-2xl);
+  align-content: start;
+
+  button:not(.btn) {
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+}
+
+.dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-md) var(--sp-xl);
+  padding: var(--sp-md) var(--sp-md) var(--sp-md) var(--sp-xl);
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.dash-head-text {
+  flex: 1 1 200px;
+  display: grid;
+  gap: var(--sp-xxs);
+  min-width: 0;
+}
+
+.dash-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+}
+
+.dash-stat {
+  display: grid;
+  gap: var(--sp-xxs);
+  min-width: 0;
+  padding: var(--sp-xs) var(--sp-lg);
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  background: transparent;
+
+  &:first-child {
+    border-left: 0;
+  }
+}
+
+button.dash-stat:hover {
+  background: var(--canvas-soft);
+}
+
+.dash-stat-main {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  min-width: 0;
+  color: var(--mute);
+
+  .ic {
+    color: var(--primary-text);
+  }
+}
+
+.dash-stat-value {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-stat-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  min-width: 0;
+  color: var(--mute);
+
+  &.is-warn {
+    color: var(--warning);
+  }
+
+  &.is-danger {
+    color: var(--danger);
+  }
+
+  &.is-success {
+    color: var(--success);
+  }
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  gap: var(--sp-2xl);
+  align-items: start;
+}
+
+.dash-col {
+  display: grid;
+  gap: var(--sp-2xl);
+  min-width: 0;
+}
+
+.dash-panel {
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--canvas-card);
+  overflow: hidden;
+}
+
+.dash-panel-h {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+  min-height: 44px;
+  padding: var(--sp-sm) var(--sp-md) var(--sp-sm) var(--sp-xl);
+  border-bottom: 1px solid var(--hairline);
+
+  h2 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 500;
+    color: var(--ink);
+  }
+}
+
+.dash-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-lg);
+  width: 100%;
+  min-width: 0;
+  padding: var(--sp-lg) var(--sp-xl);
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+button.dash-row:hover,
+.dash-row.is-link:hover {
+  background: var(--canvas-soft);
+}
+
+.dash-row-main {
+  flex: 1;
+  display: grid;
+  gap: var(--sp-xxs);
+  min-width: 0;
+}
+
+.dash-row-chev {
+  flex: none;
+  color: var(--mute);
+}
+
+.dash-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--canvas-soft);
+  color: var(--primary-text);
+}
+
+.dash-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--sp-md);
+  color: var(--mute);
+
+  .progress {
+    display: block;
+  }
+}
+
+.dash-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-lg);
+  padding: var(--sp-3xl) var(--sp-xl);
+  text-align: center;
+  color: var(--mute);
+
+  p {
+    margin: 0;
+  }
+
+  &.is-inline {
+    display: flex;
+    justify-items: start;
+    padding: var(--sp-xl);
+    text-align: left;
+  }
+}
+
+@container dash (max-width: 1040px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container dash (max-width: 760px) {
+  .dash {
+    padding: var(--sp-xl);
+    gap: var(--sp-xl);
+  }
+
+  .dash-head {
+    padding: var(--sp-md);
+  }
+
+  .dash-stats {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-stat {
+    padding: var(--sp-sm) var(--sp-md);
+    border-left: 0;
+  }
+}

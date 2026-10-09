@@ -8,19 +8,10 @@ import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { PipelineFilter, PipelineGroup } from '../pipeline.models';
-import { elapsedMs, formatDuration, isActive, isFinished, kindIcon } from '../pipeline.rules';
-import { durationLabel, matchesFilter, matchesQuery, percentOf } from '../pipeline.rules';
+import { isFinished, kindIcon, matchesFilter, matchesQuery, percentOf } from '../pipeline.rules';
 import { PIPELINE_FILTER_KEYS, PIPELINE_FILTERS, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
-import { startedStamp } from '../pipeline.rules';
+import { PIPELINE_STATUS_DOTS, timeLabel } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
-
-const STATUS_DOTS: Record<string, string> = {
-  queued: 'dot-info',
-  running: 'dot-running',
-  completed: 'dot-success',
-  failed: 'dot-danger',
-  cancelled: '',
-};
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,7 +52,7 @@ export class PipelineHistorySidebar {
   }
 
   dotOf(pipeline: PipelineSnapshot): string {
-    return STATUS_DOTS[pipeline.status] ?? '';
+    return PIPELINE_STATUS_DOTS[pipeline.status];
   }
 
   statusKey(pipeline: PipelineSnapshot): LanguageKey {
@@ -69,10 +60,7 @@ export class PipelineHistorySidebar {
   }
 
   timeOf(pipeline: PipelineSnapshot): string {
-    if (isActive(pipeline)) {
-      return formatDuration(elapsedMs(pipeline, this.pipelines.now()));
-    }
-    return `${startedStamp(pipeline)} · ${durationLabel(pipeline)}`;
+    return timeLabel(pipeline, this.pipelines.now());
   }
 
   select(pipeline: PipelineSnapshot): void {

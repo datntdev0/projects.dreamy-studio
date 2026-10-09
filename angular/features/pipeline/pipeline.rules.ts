@@ -1,4 +1,5 @@
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
+import { comparePipelinesNewestFirst } from '@services/models/pipeline.models';
 import { PipelineLogLine } from '@services/models/pipeline.models';
 import { PipelineCheck, PipelineCheckLayer } from '@services/models/pipeline.models';
 import { PipelineIssue, PipelineStartRequest, TaskRequest } from '@services/models/pipeline.models';
@@ -11,7 +12,7 @@ import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta } from '.
 import { PipelineLogEntry, PipelineLogKind, PipelineLogLevel } from './pipeline.models';
 import { PipelineSpan, PipelineTally, PipelineTaskGroup } from './pipeline.models';
 import { PipelineConsoleRow, PipelineGroup, PipelineGroupId } from './pipeline.models';
-import { PipelineCellState, PipelineEngine } from './pipeline.models';
+import { PipelineCellState, PipelineEngine, PipelineKindStat } from './pipeline.models';
 
 export const PIPELINE_FILTERS: PipelineFilter[] = [
   'all',
@@ -646,4 +647,57 @@ function latest(stamps: (string | null)[]): string | null {
 
 function isStamp(stamp: string | null): stamp is string {
   return !!stamp;
+}
+
+export const PIPELINE_STATUS_DOTS: Record<PipelineStatus, string> = {
+  queued: 'dot-info',
+  running: 'dot-running',
+  completed: 'dot-success',
+  failed: 'dot-danger',
+  cancelled: '',
+};
+
+export function timeLabel(pipeline: PipelineSnapshot, now: number): string {
+  if (isActive(pipeline)) {
+    return formatDuration(elapsedMs(pipeline, now));
+  }
+  return `${startedStamp(pipeline)} · ${durationLabel(pipeline)}`;
+}
+
+export function recentPipelines(pipelines: PipelineSnapshot[], limit: number): PipelineSnapshot[] {
+  return pipelines.filter(isFinished).sort(comparePipelinesNewestFirst).slice(0, limit);
+}
+
+export function successRate(counts: PipelineCounts): number {
+  const finished = counts.completed + counts.failed;
+  return finished > 0 ? Math.round((counts.completed / finished) * 100) : 0;
+}
+
+function kindStatOf(pipelines: PipelineSnapshot[], kind: string): PipelineKindStat {
+  const runs = pipelines.filter(isOfKind.bind(null, kind));
+  const counts = countsOf(runs);
+  const meta = PIPELINE_KINDS[kind];
+  return {
+    kind,
+    icon: meta.icon,
+    labelKey: meta.labelKey,
+    total: runs.length,
+    bar: {
+      completed: percentOfTotal(runs.length, counts.completed),
+      failed: percentOfTotal(runs.length, counts.failed),
+      running: percentOfTotal(runs.length, counts.running + counts.queued),
+    },
+  };
+}
+
+function isOfKind(kind: string, pipeline: PipelineSnapshot): boolean {
+  return pipeline.kind === kind;
+}
+
+function compareKindStats(a: PipelineKindStat, b: PipelineKindStat): number {
+  return b.total - a.total;
+}
+
+export function kindStatsOf(pipelines: PipelineSnapshot[]): PipelineKindStat[] {
+  return Object.keys(PIPELINE_KINDS).map(kindStatOf.bind(null, pipelines)).sort(compareKindStats);
 }

@@ -1,0 +1,148 @@
+<article
+  class="asst-card grid min-w-0 border rounded-md bg-card"
+  [attr.data-status]="status()"
+  [class.is-collapsed]="collapsed()"
+  [attr.aria-label]="label()"
+  data-testid="assistant-cards-action-card"
+>
+  <header
+    class="asst-card-head flex items-start gap-sm py-sm px-md"
+    data-testid="assistant-cards-action-head"
+  >
+    <span class="asst-card-icon grid flex-none place-center size-20 rounded-sm bg-primary-soft">
+      <ds-icon [name]="icon()" [size]="12" />
+    </span>
+    <div class="grid flex-1 gap-xxs min-w-0">
+      <span class="text-caps fs-2xs text-muted" data-testid="assistant-cards-action-eyebrow">
+        {{ eyebrow() | t }} · {{ proposedAt() }}
+      </span>
+      <span
+        class="text-label text-truncate text-ink"
+        [attr.title]="heading()"
+        data-testid="assistant-cards-action-heading"
+      >
+        {{ heading() }}
+      </span>
+    </div>
+    <div
+      class="asst-card-stats flex flex-none items-center gap-xs fs-xs font-mono"
+      data-testid="assistant-cards-action-stats"
+    >
+      @for (stat of statList(); track stat.op) {
+        <span [class]="'is-' + stat.op" [attr.title]="stat.key | t: { count: stat.count }">
+          {{ stat.mark }}{{ stat.count }}
+        </span>
+      }
+    </div>
+    @if (!pending()) {
+      <ds-button
+        variant="ghost"
+        size="small"
+        [iconOnly]="true"
+        [label]="(collapsed() ? 'assistant.card.open' : 'assistant.card.close') | t"
+        [attr.title]="(collapsed() ? 'assistant.card.open' : 'assistant.card.close') | t"
+        [attr.aria-expanded]="!collapsed()"
+        data-testid="assistant-cards-action-fold"
+        (pressed)="toggleOpened()"
+      >
+        <ds-icon [name]="collapsed() ? 'chev-r' : 'chev-d'" [size]="14" />
+      </ds-button>
+    }
+  </header>
+  @if (!collapsed()) {
+    @if (summary()) {
+      <p
+        class="m-0 py-sm px-md border-b text-body-sm lh-relaxed text-body"
+        data-testid="assistant-cards-action-summary"
+      >
+        {{ summary() }}
+      </p>
+    }
+    <ng-content />
+    @if (status() === 'rejected' && note()) {
+      <blockquote
+        class="asst-card-note m-0 py-sm px-md border-t text-body-sm lh-relaxed text-break text-body"
+        data-testid="assistant-cards-action-note"
+      >
+        <span class="block text-caps fs-2xs text-muted">{{ 'assistant.card.reason' | t }}</span>
+        {{ note() }}
+      </blockquote>
+    }
+  }
+  @if (rejecting()) {
+    <div class="grid gap-sm py-sm px-md border-t" data-testid="assistant-cards-action-reject-form">
+      <label class="grid gap-xs">
+        <span class="text-caps fs-2xs text-muted">{{ 'assistant.card.reason.optional' | t }}</span>
+        <textarea
+          class="textarea"
+          rows="2"
+          [value]="reason()"
+          [attr.placeholder]="'assistant.card.reason.placeholder' | t"
+          data-testid="assistant-cards-action-reason"
+          (input)="onReasonInput($event)"
+        ></textarea>
+      </label>
+      <div class="flex justify-end gap-sm">
+        <ds-button
+          variant="ghost"
+          size="small"
+          data-testid="assistant-cards-action-reject-cancel"
+          (pressed)="cancelReject()"
+        >
+          {{ 'common.cancel' | t }}
+        </ds-button>
+        <ds-button
+          variant="danger"
+          size="small"
+          data-testid="assistant-cards-action-reject-send"
+          (pressed)="sendReject()"
+        >
+          <ds-icon name="send" [size]="14" />
+          {{ 'assistant.card.reject.send' | t }}
+        </ds-button>
+      </div>
+    </div>
+  }
+  <footer
+    class="flex items-center gap-sm py-sm px-md"
+    [class.border-t]="!collapsed()"
+    data-testid="assistant-cards-action-foot"
+  >
+    <span
+      class="asst-card-status flex flex-1 items-center gap-xs min-w-0 text-body-sm"
+      [attr.data-status]="status()"
+      role="status"
+      data-testid="assistant-cards-action-status"
+    >
+      <ds-icon class="inline-flex flex-none" [name]="statusView().icon" [size]="14" />
+      <span class="text-break">
+        {{ statusView().key | t }}
+      </span>
+    </span>
+    @if (collapsible() && !collapsed()) {
+      <ds-button
+        variant="ghost"
+        size="small"
+        data-testid="assistant-cards-action-toggle"
+        (pressed)="expandToggled.emit()"
+      >
+        {{ (expanded() ? 'assistant.card.collapse' : 'assistant.card.expand') | t }}
+      </ds-button>
+    }
+    @if (pending() && !rejecting()) {
+      <ds-button size="small" data-testid="assistant-cards-action-reject" (pressed)="startReject()">
+        <ds-icon name="x" [size]="14" />
+        {{ 'assistant.card.reject' | t }}
+      </ds-button>
+      <ds-button
+        variant="primary"
+        size="small"
+        data-testid="assistant-cards-action-accept"
+        (pressed)="accept()"
+      >
+        <ds-icon name="check" [size]="14" />
+        {{ 'assistant.card.accept' | t }}
+      </ds-button>
+    }
+  </footer>
+</article>

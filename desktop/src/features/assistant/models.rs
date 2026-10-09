@@ -1,4 +1,4 @@
-use crate::features::preproduction::scripting::diff::ScriptingProposal;
+use crate::mcp::contract::ActionProposal;
 use crate::mcp::contract::McpScope;
 use crate::mcp::contract::McpScopeKind;
 use rusqlite::Error as SqliteError;
@@ -150,9 +150,8 @@ impl AssistantActionStatus {
 #[serde(rename_all = "camelCase")]
 pub struct AssistantAction {
     pub id: String,
-    pub kind: String,
     #[serde(flatten)]
-    pub proposal: ScriptingProposal,
+    pub proposal: ActionProposal,
     pub status: AssistantActionStatus,
     pub note: Option<String>,
     pub created_at: String,

@@ -1,3 +1,4 @@
+import { AssistantAction, AssistantActionStatus } from '@services/models/assistant.models';
 import { AssistantScriptingAction } from '@services/models/assistant.models';
 import { BlockType, CastMember, ScriptBlock } from '@services/models/scripting.models';
 import { narratorMember } from '@services/models/scripting.models';
@@ -134,11 +135,11 @@ export const UNCHANGED_ACTION: AssistantScriptingAction = {
   incoming: EPISODE_CURRENT,
 };
 
-export function withStatus(
-  action: AssistantScriptingAction,
-  status: AssistantScriptingAction['status'],
-  extra: Partial<AssistantScriptingAction> = {},
-): AssistantScriptingAction {
+export function withStatus<T extends AssistantAction>(
+  action: T,
+  status: AssistantActionStatus,
+  extra: Partial<T> = {},
+): T {
   return { ...action, status, ...extra };
 }
 

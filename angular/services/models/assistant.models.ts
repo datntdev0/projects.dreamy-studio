@@ -42,7 +42,7 @@ export interface AssistantMessage {
   activities: string[];
   citations: AssistantCitation[];
   actionId: string | null;
-  actions: AssistantScriptingAction[];
+  actions: AssistantAction[];
 }
 
 export interface AssistantSessionSummary {
@@ -62,6 +62,10 @@ export interface AssistantSession extends AssistantSessionSummary {
 export type AssistantActionStatus = 'pending' | 'accepted' | 'rejected';
 
 export type AssistantActionDecision = 'accept' | 'reject';
+
+export type AssistantLookbookKind = 'character' | 'location' | 'artifact';
+
+export type LookbookDiffTarget = 'entry' | 'variant';
 
 export interface AssistantActionAnswer {
   decision: AssistantActionDecision;
@@ -119,3 +123,43 @@ export interface AssistantScriptingAction {
   note: string | null;
   createdAt: string;
 }
+
+export interface LookbookDiffRow {
+  target: LookbookDiffTarget;
+  id: string;
+  name: string;
+  op: ScriptingDiffOp;
+  segments: ScriptingDiffSegment[];
+}
+
+export interface LookbookDiff {
+  stats: ScriptingDiffStats;
+  rows: LookbookDiffRow[];
+}
+
+export interface LookbookVariantText {
+  id: string;
+  description: string;
+}
+
+export interface LookbookIncoming {
+  description: string | null;
+  variants: LookbookVariantText[];
+}
+
+export interface AssistantLookbookAction {
+  id: string;
+  kind: 'lookbook';
+  projectId: number;
+  entryId: string;
+  entryKind: AssistantLookbookKind;
+  entryName: string;
+  summary: string;
+  diff: LookbookDiff;
+  incoming: LookbookIncoming;
+  status: AssistantActionStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+export type AssistantAction = AssistantScriptingAction | AssistantLookbookAction;

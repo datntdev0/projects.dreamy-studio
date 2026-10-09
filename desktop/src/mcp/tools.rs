@@ -6,6 +6,7 @@ use serde_json::Value;
 mod helpers;
 mod novel;
 mod project;
+mod project_lookbook;
 mod project_scripting;
 
 pub struct Toolset {
@@ -49,6 +50,15 @@ pub const PROJECT_SCRIPTING_TOOLSET: Toolset = Toolset {
     definitions: project_scripting::definitions,
 };
 
+pub const PROJECT_LOOKBOOK_TOOLSET: Toolset = Toolset {
+    name: "project-lookbook",
+    title: "Dreamy project lookbook tools",
+    summary: "Project lookbooks: read entries and variants, and propose new descriptions as a reviewed diff the user accepts or rejects.",
+    guide: include_str!("skills/project-lookbook.md"),
+    tools: &["read_project_lookbook", "diff_project_lookbook"],
+    definitions: project_lookbook::definitions,
+};
+
 pub struct ToolContext<'a> {
     pub scope: &'a McpScope,
     pub linked_novel: Option<i64>,
@@ -61,7 +71,12 @@ pub struct ToolOutput {
     pub effects: Vec<ToolEffect>,
 }
 
-const TOOLSETS: [&Toolset; 3] = [&NOVEL_TOOLSET, &PROJECT_TOOLSET, &PROJECT_SCRIPTING_TOOLSET];
+const TOOLSETS: [&Toolset; 4] = [
+    &NOVEL_TOOLSET,
+    &PROJECT_TOOLSET,
+    &PROJECT_SCRIPTING_TOOLSET,
+    &PROJECT_LOOKBOOK_TOOLSET,
+];
 
 pub fn toolsets(scope: &McpScope) -> Vec<&'static Toolset> {
     if helpers::scope::offers_project_tools(scope.kind) {
@@ -102,6 +117,8 @@ pub fn call(
         "read_project" => project::read_project(args, ctx, sources),
         "read_project_scripting" => project_scripting::read_project_scripting(args, ctx, sources),
         "diff_project_scripting" => project_scripting::diff_project_scripting(args, ctx, sources),
+        "read_project_lookbook" => project_lookbook::read_project_lookbook(args, ctx, sources),
+        "diff_project_lookbook" => project_lookbook::diff_project_lookbook(args, ctx, sources),
         other => Err(format!("unknown tool '{other}'")),
     }
 }

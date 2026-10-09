@@ -1,6 +1,12 @@
+use crate::features::preproduction::lookbook::diff::LookbookProposal;
 use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::mcp::grants::Grant;
 use crate::mcp::sources::Sources;
+use serde::Deserialize;
+use serde::Serialize;
+
+pub const SCRIPTING_KIND: &str = "scripting";
+pub const LOOKBOOK_KIND: &str = "lookbook";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum McpScopeKind {
@@ -16,9 +22,39 @@ pub struct McpScope {
     pub project_id: Option<i64>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum ActionProposal {
+    Scripting(ScriptingProposal),
+    Lookbook(LookbookProposal),
+}
+
+impl ActionProposal {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            ActionProposal::Scripting(_) => SCRIPTING_KIND,
+            ActionProposal::Lookbook(_) => LOOKBOOK_KIND,
+        }
+    }
+
+    pub fn project_id(&self) -> i64 {
+        match self {
+            ActionProposal::Scripting(proposal) => proposal.project_id,
+            ActionProposal::Lookbook(proposal) => proposal.project_id,
+        }
+    }
+
+    pub fn target_id(&self) -> &str {
+        match self {
+            ActionProposal::Scripting(proposal) => &proposal.unit_id,
+            ActionProposal::Lookbook(proposal) => &proposal.entry_id,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToolEffect {
-    Proposal(ScriptingProposal),
+    Proposal(ActionProposal),
 }
 
 pub trait CallSink: Send + Sync {

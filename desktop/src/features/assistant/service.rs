@@ -23,13 +23,13 @@ use crate::features::pipeline::agent::Turn;
 use crate::features::pipeline::log::RunLog;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::usage::QuotaSnapshot;
-use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::features::settings::agent::spec;
 use crate::features::settings::home;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
+use crate::mcp::contract::ActionProposal;
 use crate::mcp::contract::CallSink;
 use crate::mcp::contract::McpScope;
 use crate::mcp::contract::ToolEffect;
@@ -60,7 +60,6 @@ const FOLLOW_UP_PROMPT: &str = include_str!("prompts/follow-up.md");
 const TITLE_LIMIT: usize = 48;
 const PREVIEW_LIMIT: usize = 120;
 const SERVER_DOWN: &str = "assistant server is not running";
-const SCRIPTING_ACTION: &str = "scripting";
 
 pub type McpEndpoint = Arc<Mutex<Option<String>>>;
 
@@ -314,7 +313,7 @@ impl AssistantWorkspace {
         let mut user = new_message(Role::User, "", Vec::new(), Vec::new());
         let decision = rejection(Some(note), Some(&user.id));
         let action = self.decide(session_id, action_id, &decision, None)?;
-        user.text = answer_text(&action.proposal.unit_id, note);
+        user.text = answer_text(&action.proposal, note);
         user.action_id = Some(action.id);
         let reply = self.converse(session_id, user, sink, sources);
         if reply.is_err() {
@@ -500,7 +499,7 @@ struct Exchange {
     text: String,
     citations: Vec<AssistantCitation>,
     activities: Vec<String>,
-    proposals: Vec<ScriptingProposal>,
+    proposals: Vec<ActionProposal>,
 }
 
 struct BusyGuard {
@@ -516,7 +515,7 @@ impl Drop for BusyGuard {
 
 struct Collector {
     labels: Mutex<Vec<String>>,
-    proposals: Mutex<Vec<ScriptingProposal>>,
+    proposals: Mutex<Vec<ActionProposal>>,
     sink: Arc<dyn AssistantEventSink>,
 }
 
@@ -525,7 +524,7 @@ impl Collector {
         lock(&self.labels).clone()
     }
 
-    fn proposals(&self) -> Vec<ScriptingProposal> {
+    fn proposals(&self) -> Vec<ActionProposal> {
         lock(&self.proposals).clone()
     }
 }
@@ -543,20 +542,18 @@ impl CallSink for Collector {
     }
 }
 
-fn upsert_proposal(proposals: &mut Vec<ScriptingProposal>, proposal: ScriptingProposal) {
-    match proposals
-        .iter_mut()
-        .find(|current| current.unit_id == proposal.unit_id)
-    {
+fn upsert_proposal(proposals: &mut Vec<ActionProposal>, proposal: ActionProposal) {
+    match proposals.iter_mut().find(|current| {
+        current.kind() == proposal.kind() && current.target_id() == proposal.target_id()
+    }) {
         Some(current) => *current = proposal,
         None => proposals.push(proposal),
     }
 }
 
-fn pending_action_of(proposal: ScriptingProposal) -> AssistantAction {
+fn pending_action_of(proposal: ActionProposal) -> AssistantAction {
     AssistantAction {
         id: Uuid::new_v4().to_string(),
-        kind: SCRIPTING_ACTION.to_string(),
         proposal,
         status: AssistantActionStatus::Pending,
         note: None,
@@ -582,21 +579,28 @@ fn pending_action(
 }
 
 fn apply_action(action: &AssistantAction, sources: &Sources) -> AssistantResult<()> {
-    let proposal = &action.proposal;
-    if proposal.incoming.is_empty() {
-        return Err(AssistantError::invalid(format!(
-            "action {} has no blocks to apply",
-            action.id
-        )));
+    match &action.proposal {
+        ActionProposal::Scripting(proposal) => {
+            if proposal.incoming.is_empty() {
+                return Err(AssistantError::invalid(format!(
+                    "action {} has no blocks to apply",
+                    action.id
+                )));
+            }
+            sources
+                .details
+                .unit_apply(
+                    proposal.project_id,
+                    &proposal.unit_id,
+                    proposal.incoming.clone(),
+                )
+                .map_err(AssistantError::storage)?;
+        }
+        ActionProposal::Lookbook(proposal) => sources
+            .details
+            .lookbook_apply(proposal.project_id, &proposal.entry_id, &proposal.incoming)
+            .map_err(AssistantError::storage)?,
     }
-    sources
-        .details
-        .unit_apply(
-            proposal.project_id,
-            &proposal.unit_id,
-            proposal.incoming.clone(),
-        )
-        .map_err(AssistantError::storage)?;
     Ok(())
 }
 
@@ -608,8 +612,13 @@ fn rejection<'a>(note: Option<&'a str>, answer_message_id: Option<&'a str>) -> A
     }
 }
 
-fn answer_text(unit_id: &str, note: &str) -> String {
-    format!("<action-answer unit=\"{unit_id}\" decision=\"reject\">{note}</action-answer>")
+fn answer_text(proposal: &ActionProposal, note: &str) -> String {
+    let attribute = match proposal {
+        ActionProposal::Scripting(_) => "unit",
+        ActionProposal::Lookbook(_) => "entry",
+    };
+    let target = proposal.target_id();
+    format!("<action-answer {attribute}=\"{target}\" decision=\"reject\">{note}</action-answer>")
 }
 
 fn checked_scope(

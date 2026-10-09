@@ -11,6 +11,8 @@ use crate::features::preproduction::scripting::diff::ScriptingDiff;
 use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
+use crate::mcp::contract::ActionProposal;
+use crate::mcp::contract::LOOKBOOK_KIND;
 use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 use rusqlite::Row;
@@ -189,9 +191,9 @@ impl<'a> AssistantRepository<'a> {
                     action.id,
                     session_id,
                     message_id,
-                    action.kind,
-                    action.proposal.project_id,
-                    action.proposal.unit_id,
+                    action.proposal.kind(),
+                    action.proposal.project_id(),
+                    action.proposal.target_id(),
                     action.status.as_str(),
                     action.note,
                     stored_proposal(&action.proposal),
@@ -325,24 +327,15 @@ fn row_to_message(row: &Row<'_>) -> rusqlite::Result<AssistantMessage> {
 
 fn row_to_action(row: &Row<'_>) -> rusqlite::Result<(String, AssistantAction)> {
     let status: String = row.get(5)?;
+    let kind: String = row.get(2)?;
     let raw: String = row.get(7)?;
-    let stored: StoredProposal = serde_json::from_str(&raw).map_err(|error| {
-        rusqlite::Error::FromSqlConversionFailure(7, Type::Text, Box::new(error))
-    })?;
+    let proposal = match kind.as_str() {
+        LOOKBOOK_KIND => ActionProposal::Lookbook(parse_proposal(&raw)?),
+        _ => ActionProposal::Scripting(scripting_proposal(row, parse_proposal(&raw)?)?),
+    };
     let action = AssistantAction {
         id: row.get(0)?,
-        kind: row.get(2)?,
-        proposal: ScriptingProposal {
-            project_id: row.get(3)?,
-            unit_id: row.get(4)?,
-            unit: stored.unit,
-            unit_no: stored.unit_no,
-            unit_title: stored.unit_title,
-            summary: stored.summary,
-            cast: stored.cast,
-            diff: stored.diff,
-            incoming: stored.incoming,
-        },
+        proposal,
         status: AssistantActionStatus::parse(&status),
         note: row.get(6)?,
         created_at: row.get(8)?,
@@ -350,7 +343,36 @@ fn row_to_action(row: &Row<'_>) -> rusqlite::Result<(String, AssistantAction)> {
     Ok((row.get(1)?, action))
 }
 
-fn stored_proposal(proposal: &ScriptingProposal) -> String {
+fn parse_proposal<T: DeserializeOwned>(raw: &str) -> rusqlite::Result<T> {
+    serde_json::from_str(raw)
+        .map_err(|error| rusqlite::Error::FromSqlConversionFailure(7, Type::Text, Box::new(error)))
+}
+
+fn scripting_proposal(
+    row: &Row<'_>,
+    stored: StoredProposal,
+) -> rusqlite::Result<ScriptingProposal> {
+    Ok(ScriptingProposal {
+        project_id: row.get(3)?,
+        unit_id: row.get(4)?,
+        unit: stored.unit,
+        unit_no: stored.unit_no,
+        unit_title: stored.unit_title,
+        summary: stored.summary,
+        cast: stored.cast,
+        diff: stored.diff,
+        incoming: stored.incoming,
+    })
+}
+
+fn stored_proposal(proposal: &ActionProposal) -> String {
+    match proposal {
+        ActionProposal::Scripting(proposal) => stored_scripting(proposal),
+        ActionProposal::Lookbook(proposal) => serde_json::to_string(proposal).unwrap_or_default(),
+    }
+}
+
+fn stored_scripting(proposal: &ScriptingProposal) -> String {
     let stored = StoredProposal {
         unit: proposal.unit.clone(),
         unit_no: proposal.unit_no,

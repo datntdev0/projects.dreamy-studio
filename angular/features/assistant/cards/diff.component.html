@@ -1,0 +1,41 @@
+<div
+  class="asst-diff grid"
+  role="list"
+  [attr.aria-label]="'assistant.card.diff' | t"
+  data-testid="assistant-cards-diff-list"
+>
+  @for (entry of entries(); track entry.key) {
+    @if (entry.kind === 'row') {
+      <div
+        class="asst-diff-row grid gap-sm py-xs pr-md"
+        role="listitem"
+        [attr.data-op]="entry.row.op"
+        data-testid="assistant-cards-diff-row"
+      >
+        <span class="asst-diff-mark text-center fs-sm font-mono lh-relaxed" aria-hidden="true">
+          {{ mark(entry.row.op) }}
+        </span>
+        <div class="grid gap-xxs min-w-0">
+          <ng-container *ngTemplateOutlet="row(); context: { $implicit: entry.row }" />
+        </div>
+      </div>
+    } @else {
+      <button
+        type="button"
+        class="asst-diff-gap flex items-center gap-xs py-xs px-md border-0 bg-soft cursor-pointer fs-xs text-muted"
+        data-testid="assistant-cards-diff-gap"
+        (click)="expandToggled.emit()"
+      >
+        <ds-icon name="more" [size]="12" />
+        {{ gapKey() | t: { count: entry.count } }}
+      </button>
+    }
+  } @empty {
+    <p
+      class="m-0 py-md px-md text-body-sm text-center text-muted"
+      data-testid="assistant-cards-diff-empty"
+    >
+      {{ 'assistant.card.noChanges' | t }}
+    </p>
+  }
+</div>

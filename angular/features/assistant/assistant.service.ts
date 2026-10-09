@@ -2,7 +2,7 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { TabsService } from '@layout/tabs.service';
 import { AssistantContextService } from '@services/assistant-context.service';
 import { AssistantActionAnswer, AssistantEvent } from '@services/models/assistant.models';
-import { AssistantScope, AssistantScriptingAction } from '@services/models/assistant.models';
+import { AssistantAction, AssistantScope } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
 import { AssistantStartRequest, projectScope } from '@services/models/assistant.models';
 import { displayName } from '@services/models/novel.models';
@@ -185,7 +185,7 @@ export class AssistantService {
     return this.exchange(body, this.sendText.bind(this, body), null);
   }
 
-  answer(action: AssistantScriptingAction, answer: AssistantActionAnswer): Promise<boolean> {
+  answer(action: AssistantAction, answer: AssistantActionAnswer): Promise<boolean> {
     const session = this.active();
     if (!session || this.sending() || action.status !== 'pending') {
       return Promise.resolve(false);
@@ -361,19 +361,21 @@ export class AssistantService {
 
   private async acceptAction(
     sessionId: string,
-    action: AssistantScriptingAction,
+    action: AssistantAction,
   ): Promise<AssistantSession> {
     const next = await this.ipc.invoke<AssistantSession>('assistant_action_accept', {
       sessionId,
       actionId: action.id,
     });
-    void this.scripting.reload(action.projectId);
+    if (action.kind === 'scripting') {
+      void this.scripting.reload(action.projectId);
+    }
     return next;
   }
 
   private rejectAction(
     sessionId: string,
-    action: AssistantScriptingAction,
+    action: AssistantAction,
     note: string,
     onEvent: Channel<AssistantEvent>,
   ): Promise<AssistantSession> {
@@ -385,7 +387,7 @@ export class AssistantService {
     });
   }
 
-  private patchAction(sessionId: string, action: AssistantScriptingAction): void {
+  private patchAction(sessionId: string, action: AssistantAction): void {
     const session = this.active();
     if (session?.id === sessionId) {
       this.active.set(sessionWithAction(session, action));

@@ -3,13 +3,14 @@ import { viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { AssistantActionAnswer, AssistantMessage } from '@services/models/assistant.models';
-import { AssistantScriptingAction, AssistantSession } from '@services/models/assistant.models';
+import { AssistantAction, AssistantSession } from '@services/models/assistant.models';
 import { CoreModule } from '@shared/core.module';
 import { formatStamp } from '@shared/utils/format';
 import { openUrl } from '@tauri-apps/plugin-opener';
 
 import { renderMarkdown } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
+import { AssistantCardsLookbookAction } from '../cards/lookbook-action.component';
 import { AssistantCardsScriptingAction } from '../cards/scripting-action.component';
 import { AssistantChatComposer } from './composer.component';
 import { AssistantChatHeader } from './header.component';
@@ -21,6 +22,7 @@ import { AssistantChatHeader } from './header.component';
     Button,
     Icon,
     CoreModule,
+    AssistantCardsLookbookAction,
     AssistantCardsScriptingAction,
     AssistantChatComposer,
     AssistantChatHeader,
@@ -69,7 +71,7 @@ export class AssistantChatThread {
     return session?.title ?? this.assistant.pendingText() ?? '';
   }
 
-  answer(action: AssistantScriptingAction, answer: AssistantActionAnswer): void {
+  answer(action: AssistantAction, answer: AssistantActionAnswer): void {
     if (!this.assistant.sending()) {
       void this.assistant.answer(action, answer);
     }

@@ -2,7 +2,7 @@ import { novelScope, WORKSPACE_SCOPE } from '@features/assistant/assistant.rules
 import { projectScope } from '@services/models/assistant.models';
 import { AssistantEvent } from '@services/models/assistant.models';
 import { AssistantMessage, AssistantScope } from '@services/models/assistant.models';
-import { AssistantScriptingAction } from '@services/models/assistant.models';
+import { AssistantAction } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
 import { NovelSummary } from '@services/models/novel.models';
 import type { Decorator } from '@storybook/angular-vite';
@@ -11,6 +11,8 @@ import { knowledgeScreenHandlers } from '../screens/novel-knowledge.mocks';
 import { NOVEL_ID } from '../screens/novel-translation.mocks';
 import { IpcHandlers, withScreen } from '../screens/screen.mocks';
 import { CHAPTER_ACTION, EPISODE_ACTION } from './assistant-card.mocks';
+import { CHARACTER_LOOKBOOK_ACTION } from './assistant-card-lookbook.mocks';
+import { LOCATION_LOOKBOOK_ACTION } from './assistant-card-lookbook.mocks';
 
 export const SECOND_NOVEL_ID = 2;
 
@@ -39,7 +41,7 @@ interface Turn {
   activities?: string[];
   citations?: AssistantMessage['citations'];
   actionId?: string;
-  actions?: AssistantScriptingAction[];
+  actions?: AssistantAction[];
 }
 
 interface MockChannel {
@@ -171,6 +173,20 @@ const REWRITE_TURNS: Turn[] = [
   },
 ];
 
+const LOOKBOOK_TURNS: Turn[] = [
+  { role: 'user', text: 'Cập nhật mô tả lookbook của Lâm Triều và bến cảng theo chương 4.' },
+  {
+    role: 'assistant',
+    text: 'Mình đã soạn 2 đề xuất sửa mô tả lookbook. Bạn xem diff bên dưới và chấp nhận hoặc từ chối từng đề xuất; khi chấp nhận, mô tả mới sẽ được ghi vào lookbook.',
+    activities: [
+      'read_project_lookbook(L1, L7)',
+      'diff_project_lookbook(L1) → ~3',
+      'diff_project_lookbook(L7) → ~1',
+    ],
+    actions: [CHARACTER_LOOKBOOK_ACTION, LOCATION_LOOKBOOK_ACTION],
+  },
+];
+
 const REJECT_REPLY: Turn = {
   role: 'assistant',
   text: 'Mình đã ghi nhận lý do từ chối và giữ nguyên kịch bản hiện tại. Bạn mô tả thêm nếu muốn mình đề xuất lại theo hướng khác.',
@@ -194,6 +210,13 @@ function baseSessions(): AssistantSession[] {
       projectScope(EPISODE_ACTION.projectId),
       2 * DAY_MS,
       REWRITE_TURNS,
+    ),
+    session(
+      's-lookbook',
+      'Cập nhật mô tả lookbook',
+      projectScope(CHARACTER_LOOKBOOK_ACTION.projectId),
+      3 * HOUR_MS,
+      LOOKBOOK_TURNS,
     ),
     session('s-script', 'Lời thoại script chương 1', projectScope(1), 12 * 60 * 1000, SCRIPT_TURNS),
     session(
@@ -327,7 +350,7 @@ async function send(state: MockState, args: Record<string, unknown>): Promise<As
   return clone(target);
 }
 
-function findAction(target: AssistantSession, id: string): AssistantScriptingAction {
+function findAction(target: AssistantSession, id: string): AssistantAction {
   for (const item of target.messages) {
     const found = item.actions.find((action) => action.id === id);
     if (found) {
@@ -337,8 +360,12 @@ function findAction(target: AssistantSession, id: string): AssistantScriptingAct
   throw { code: 'not_found', detail: `action ${id}` };
 }
 
-function answerText(action: AssistantScriptingAction, note: string): string {
-  return `<action-answer unit="${action.unitId}" decision="reject">\n${note}\n</action-answer>`;
+function answerTarget(action: AssistantAction): string {
+  return action.kind === 'lookbook' ? `entry="${action.entryId}"` : `unit="${action.unitId}"`;
+}
+
+function answerText(action: AssistantAction, note: string): string {
+  return `<action-answer ${answerTarget(action)} decision="reject">\n${note}\n</action-answer>`;
 }
 
 async function failIfRequested(state: MockState, total: number): Promise<void> {
@@ -348,10 +375,7 @@ async function failIfRequested(state: MockState, total: number): Promise<void> {
   }
 }
 
-function pendingAction(
-  target: AssistantSession,
-  args: Record<string, unknown>,
-): AssistantScriptingAction {
+function pendingAction(target: AssistantSession, args: Record<string, unknown>): AssistantAction {
   const action = findAction(target, String(args['actionId']));
   if (action.status !== 'pending') {
     throw { code: 'invalid', detail: `action ${action.id} already answered` };

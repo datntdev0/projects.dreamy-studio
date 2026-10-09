@@ -1,4 +1,5 @@
 pub mod lookbook {
+    pub mod diff;
     pub mod files;
     pub mod models;
     pub mod progress;

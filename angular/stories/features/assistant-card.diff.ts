@@ -80,7 +80,7 @@ function stepToken(step: AlignStep<string>): string {
   return step.left ?? step.right ?? '';
 }
 
-function wordDiff(from: string, to: string): ScriptingDiffSegment[] {
+export function wordDiff(from: string, to: string): ScriptingDiffSegment[] {
   const left = from.split(WORD_SPLIT).filter(Boolean);
   const right = to.split(WORD_SPLIT).filter(Boolean);
   if (left.length * right.length > MAX_WORD_CELLS) {

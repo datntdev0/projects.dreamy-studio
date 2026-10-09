@@ -6,6 +6,10 @@ use crate::features::novel::models::ParagraphRow;
 use crate::features::novel::service::NovelWorkspace;
 use crate::features::novel::translation::service::NovelTranslation;
 use crate::features::novel::translation::service::TranslationWorkspace;
+use crate::features::preproduction::lookbook::diff::LookbookIncoming;
+use crate::features::preproduction::lookbook::diff::apply_incoming;
+use crate::features::preproduction::lookbook::models::LookbookBook;
+use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::chapters::with_chapter_units;
@@ -20,6 +24,8 @@ use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectWorkspace;
 use crate::mcp::contract::McpScope;
 use crate::mcp::contract::McpScopeKind;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
 
 const TRANSLATION_KIND: &str = "translation";
 const SOURCE_LANG: &str = "src";
@@ -63,6 +69,13 @@ pub trait ProjectDetailSource {
         unit_id: &str,
         blocks: Vec<ScriptBlock>,
     ) -> Result<ScriptUnit, String>;
+    fn lookbook(&self, project_id: i64) -> Result<Option<LookbookBook>, String>;
+    fn lookbook_apply(
+        &self,
+        project_id: i64,
+        entry_id: &str,
+        incoming: &LookbookIncoming,
+    ) -> Result<(), String>;
 }
 
 pub struct Sources {
@@ -128,14 +141,17 @@ impl ProjectSource for ProjectWorkspace {
 pub struct ProjectDetails {
     projects: ProjectWorkspace,
     scripting: ScriptingWorkspace,
+    lookbook: LookbookWorkspace,
 }
 
 impl ProjectDetails {
     pub fn new(projects: ProjectWorkspace) -> Self {
         let scripting = ScriptingWorkspace::new(projects.clone());
+        let lookbook = LookbookWorkspace::new(projects.clone());
         Self {
             projects,
             scripting,
+            lookbook,
         }
     }
 }
@@ -176,6 +192,36 @@ impl ProjectDetailSource for ProjectDetails {
             .unit_apply(project_id, unit_id, blocks)
             .map_err(|error| error.to_string())
     }
+
+    fn lookbook(&self, project_id: i64) -> Result<Option<LookbookBook>, String> {
+        self.lookbook
+            .get(project_id)
+            .map_err(|error| error.to_string())
+    }
+
+    fn lookbook_apply(
+        &self,
+        project_id: i64,
+        entry_id: &str,
+        incoming: &LookbookIncoming,
+    ) -> Result<(), String> {
+        self.lookbook
+            .update(project_id, |book| apply_to_book(book, entry_id, incoming))
+            .map_err(|error| error.to_string())
+    }
+}
+
+fn apply_to_book(
+    book: &mut LookbookBook,
+    entry_id: &str,
+    incoming: &LookbookIncoming,
+) -> AppResult<()> {
+    let entry = book
+        .entries
+        .iter_mut()
+        .find(|entry| entry.id == entry_id)
+        .ok_or_else(|| AppError::not_found(format!("lookbook entry {entry_id} not found")))?;
+    apply_incoming(entry, incoming).map_err(AppError::invalid)
 }
 
 pub fn project_cast(script: &Script) -> Vec<CastMember> {

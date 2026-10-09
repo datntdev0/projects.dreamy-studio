@@ -1,0 +1,54 @@
+@let item = action();
+<app-assistant-cards-action
+  eyebrow="assistant.card.lookbook.eyebrow"
+  acceptedKey="assistant.card.lookbook.accepted"
+  [icon]="kindIcon()"
+  [status]="item.status"
+  [note]="item.note"
+  [createdAt]="item.createdAt"
+  [heading]="kindLabel() + ' · ' + item.entryName"
+  [label]="'assistant.card.lookbook.label' | t: { kind: kindLabel(), name: item.entryName }"
+  [summary]="item.summary"
+  [stats]="item.diff.stats"
+  [statKeys]="statKeys"
+  [collapsible]="collapsible()"
+  [expanded]="expanded()"
+  (answered)="answered.emit($event)"
+  (expandToggled)="toggle()"
+>
+  <app-assistant-cards-diff
+    gapKey="assistant.card.lookbook.gap"
+    [entries]="entries()"
+    (expandToggled)="toggle()"
+  >
+    <ng-template let-row>
+      <div
+        class="flex flex-wrap items-center gap-xs text-caps fs-2xs text-muted"
+        [attr.data-target]="row.target"
+        [attr.data-target-id]="row.id"
+        data-testid="assistant-cards-lookbook-action-target"
+      >
+        @if (row.target === 'entry') {
+          <ds-icon [name]="kindIcon()" [size]="12" />
+          <span>{{ 'lookbook.entry.description' | t }}</span>
+        } @else {
+          <ds-icon name="layers" [size]="12" />
+          <span>{{ variantLabel() }}</span>
+          <span
+            class="asst-diff-who text-ink"
+            data-testid="assistant-cards-lookbook-action-variant"
+          >
+            {{ row.name }}
+          </span>
+        }
+      </div>
+      @if (row.segments.length > 0) {
+        <app-assistant-cards-segments [segments]="row.segments" />
+      } @else {
+        <span class="text-body-sm text-muted" data-testid="assistant-cards-lookbook-action-blank">
+          {{ 'assistant.card.empty' | t }}
+        </span>
+      }
+    </ng-template>
+  </app-assistant-cards-diff>
+</app-assistant-cards-action>

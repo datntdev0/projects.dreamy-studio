@@ -149,10 +149,20 @@
                 data-testid="assistant-message-actions"
               >
                 @for (action of message.actions; track action.id) {
-                  <app-assistant-cards-scripting-action
-                    [action]="action"
-                    (answered)="answer(action, $event)"
-                  />
+                  @switch (action.kind) {
+                    @case ('lookbook') {
+                      <app-assistant-cards-lookbook-action
+                        [action]="action"
+                        (answered)="answer(action, $event)"
+                      />
+                    }
+                    @default {
+                      <app-assistant-cards-scripting-action
+                        [action]="action"
+                        (answered)="answer(action, $event)"
+                      />
+                    }
+                  }
                 }
               </div>
             }

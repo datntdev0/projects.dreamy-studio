@@ -1,0 +1,13 @@
+@for (segment of segments(); track $index) {
+  @switch (segment.kind) {
+    @case ('added') {
+      <ins data-testid="assistant-cards-segments-ins">{{ segment.text }}</ins>
+    }
+    @case ('removed') {
+      <del data-testid="assistant-cards-segments-del">{{ segment.text }}</del>
+    }
+    @default {
+      <span>{{ segment.text }}</span>
+    }
+  }
+}

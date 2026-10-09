@@ -1,5 +1,5 @@
 import { AssistantActionAnswer, AssistantScope } from '@services/models/assistant.models';
-import { AssistantMessage, AssistantScriptingAction } from '@services/models/assistant.models';
+import { AssistantAction, AssistantMessage } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
 import { projectScope } from '@services/models/assistant.models';
 import { displayName, NovelSummary } from '@services/models/novel.models';
@@ -170,10 +170,10 @@ export function shortStamp(iso: string, now: Date): string {
   return dayKey(iso, now) === 'today' ? formatStamp(iso).slice(11) : formatMonthDay(iso);
 }
 
-export function answeredAction(
-  action: AssistantScriptingAction,
+export function answeredAction<T extends AssistantAction>(
+  action: T,
   answer: AssistantActionAnswer,
-): AssistantScriptingAction {
+): T {
   const note = answer.note.trim();
   return {
     ...action,
@@ -182,10 +182,7 @@ export function answeredAction(
   };
 }
 
-function messageWithAction(
-  action: AssistantScriptingAction,
-  message: AssistantMessage,
-): AssistantMessage {
+function messageWithAction(action: AssistantAction, message: AssistantMessage): AssistantMessage {
   if (!message.actions.some((item) => item.id === action.id)) {
     return message;
   }
@@ -197,7 +194,7 @@ function messageWithAction(
 
 export function sessionWithAction(
   session: AssistantSession,
-  action: AssistantScriptingAction,
+  action: AssistantAction,
 ): AssistantSession {
   return { ...session, messages: session.messages.map(messageWithAction.bind(null, action)) };
 }

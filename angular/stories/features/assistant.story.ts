@@ -38,3 +38,8 @@ export const ActionCards: AssistantStory = panel({ replyDelayMs: 2400 }, async (
   await openSession(root, 's-rewrite');
   await waitFor(root, '[data-testid="assistant-cards-scripting-action"]');
 });
+
+export const LookbookCards: AssistantStory = panel({ replyDelayMs: 2400 }, async (root) => {
+  await openSession(root, 's-lookbook');
+  await waitFor(root, '[data-testid="assistant-cards-lookbook-action"]');
+});

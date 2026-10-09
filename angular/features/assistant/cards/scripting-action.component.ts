@@ -1,26 +1,29 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { signal } from '@angular/core';
-import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { AssistantActionAnswer, AssistantScriptingAction } from '@services/models/assistant.models';
-import { ScriptingDiffOp, ScriptingDiffStats } from '@services/models/assistant.models';
-import { ScriptingFieldChange } from '@services/models/assistant.models';
+import { ScriptingDiffRow, ScriptingFieldChange } from '@services/models/assistant.models';
 import { BlockType, CastMember, pad2 } from '@services/models/scripting.models';
 import { SpeakerClass, speakerClass } from '@services/models/scripting.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { formatStamp } from '@shared/utils/format';
 
-import { ActionStatusView, ScriptingDiffEntry } from '../assistant.cards.models';
-import { ACTION_STATUS_VIEWS, BLOCK_ICONS, blockTypeKey } from '../assistant.cards.rules';
-import { collapseRows, DIFF_MARKS, fieldKey } from '../assistant.cards.rules';
-import { isPending, rowEntries } from '../assistant.cards.rules';
+import { DiffEntry } from '../assistant.cards.models';
+import { BLOCK_ICONS, blockTypeKey, collapseRows, fieldKey } from '../assistant.cards.rules';
+import { rowEntries, SCRIPTING_STAT_KEYS } from '../assistant.cards.rules';
+import { AssistantCardsAction } from './action.component';
+import { AssistantCardsDiff } from './diff.component';
+import { AssistantCardsSegments } from './segments.component';
+
+function blockRowId(row: ScriptingDiffRow): string {
+  return row.block.id;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-assistant-cards-scripting-action',
-  imports: [Button, Icon, CoreModule],
+  imports: [Icon, CoreModule, AssistantCardsAction, AssistantCardsDiff, AssistantCardsSegments],
   templateUrl: './scripting-action.component.html',
   host: { 'data-testid': 'assistant-cards-scripting-action', class: 'block min-w-0' },
 })
@@ -28,53 +31,13 @@ export class AssistantCardsScriptingAction {
   readonly action = input.required<AssistantScriptingAction>();
   readonly answered = output<AssistantActionAnswer>();
 
+  readonly statKeys = SCRIPTING_STAT_KEYS;
   readonly expanded = signal(false);
-  readonly opened = signal(false);
-  readonly rejecting = signal(false);
-  readonly note = signal('');
   readonly entries = computed(this.buildEntries.bind(this));
-  readonly stats = computed(this.buildStats.bind(this));
-  readonly pending = computed(this.buildPending.bind(this));
-  readonly collapsed = computed(this.buildCollapsed.bind(this));
-  readonly statusView = computed(this.buildStatusView.bind(this));
   readonly unitLabel = computed(this.buildUnitLabel.bind(this));
-  readonly proposedAt = computed(this.buildProposedAt.bind(this));
   readonly collapsible = computed(this.buildCollapsible.bind(this));
 
   private readonly language = inject(LanguageService);
-
-  accept(): void {
-    if (this.pending()) {
-      this.answered.emit({ decision: 'accept', note: '' });
-    }
-  }
-
-  startReject(): void {
-    if (this.pending()) {
-      this.rejecting.set(true);
-    }
-  }
-
-  cancelReject(): void {
-    this.rejecting.set(false);
-    this.note.set('');
-  }
-
-  sendReject(): void {
-    if (!this.pending()) {
-      return;
-    }
-    this.answered.emit({ decision: 'reject', note: this.note().trim() });
-    this.cancelReject();
-  }
-
-  onNoteInput(event: Event): void {
-    this.note.set((event.target as HTMLTextAreaElement).value);
-  }
-
-  toggleOpened(): void {
-    this.opened.set(!this.opened());
-  }
 
   toggle(): void {
     this.expanded.set(!this.expanded());
@@ -90,10 +53,6 @@ export class AssistantCardsScriptingAction {
 
   fieldLabel(change: ScriptingFieldChange): LanguageKey {
     return fieldKey(change.field);
-  }
-
-  mark(op: ScriptingDiffOp): string {
-    return DIFF_MARKS[op];
   }
 
   speaker(id: string): string {
@@ -124,35 +83,15 @@ export class AssistantCardsScriptingAction {
     return this.action().cast.find((item) => item.id === id);
   }
 
-  private buildEntries(): ScriptingDiffEntry[] {
+  private buildEntries(): DiffEntry<ScriptingDiffRow>[] {
     const rows = this.action().diff.rows;
-    return this.expanded() ? rowEntries(rows) : collapseRows(rows);
-  }
-
-  private buildStats(): ScriptingDiffStats {
-    return this.action().diff.stats;
-  }
-
-  private buildPending(): boolean {
-    return isPending(this.action().status);
-  }
-
-  private buildCollapsed(): boolean {
-    return !this.pending() && !this.opened();
-  }
-
-  private buildStatusView(): ActionStatusView {
-    return ACTION_STATUS_VIEWS[this.action().status];
+    return this.expanded() ? rowEntries(rows, blockRowId) : collapseRows(rows, blockRowId);
   }
 
   private buildUnitLabel(): string {
     const action = this.action();
     const unit = this.language.translate(`scripting.editor.unit.${action.unit}` as LanguageKey);
     return `${unit} ${pad2(action.unitNo)}`;
-  }
-
-  private buildProposedAt(): string {
-    return formatStamp(this.action().createdAt);
   }
 
   private buildCollapsible(): boolean {

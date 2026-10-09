@@ -1,9 +1,11 @@
-import { AssistantActionStatus, ScriptingDiffField } from '@services/models/assistant.models';
-import { ScriptingDiffOp, ScriptingDiffRow } from '@services/models/assistant.models';
+import { AssistantActionStatus, AssistantLookbookKind } from '@services/models/assistant.models';
+import { ScriptingDiffField, ScriptingDiffOp } from '@services/models/assistant.models';
+import { ScriptingDiffStats } from '@services/models/assistant.models';
 import { BlockType } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { ActionStatusView, ScriptingDiffEntry, ScriptingRowEntry } from './assistant.cards.models';
+import { ActionStatusView, DiffEntry, DiffRowEntry, DiffRowLike } from './assistant.cards.models';
+import { DiffStatKeys, DiffStatView } from './assistant.cards.models';
 
 const DIFF_CONTEXT = 1;
 const MIN_GAP = 2;
@@ -27,6 +29,24 @@ export const DIFF_MARKS: Record<ScriptingDiffOp, string> = {
   changed: '~',
 };
 
+export const SCRIPTING_STAT_KEYS: DiffStatKeys = {
+  added: 'assistant.card.stats.added',
+  removed: 'assistant.card.stats.removed',
+  changed: 'assistant.card.stats.changed',
+};
+
+export const LOOKBOOK_STAT_KEYS: DiffStatKeys = {
+  changed: 'assistant.card.lookbook.stats.changed',
+};
+
+export const LOOKBOOK_KIND_ICONS: Record<AssistantLookbookKind, string> = {
+  character: 'user',
+  location: 'globe',
+  artifact: 'cube',
+};
+
+const STAT_OPS: (keyof ScriptingDiffStats)[] = ['added', 'removed', 'changed'];
+
 export const ACTION_STATUS_VIEWS: Record<AssistantActionStatus, ActionStatusView> = {
   pending: { icon: 'clock', key: 'assistant.card.status.pending' },
   accepted: { icon: 'check-circle', key: 'assistant.card.status.accepted' },
@@ -41,34 +61,64 @@ export function fieldKey(field: ScriptingDiffField): LanguageKey {
   return `assistant.card.field.${field}` as LanguageKey;
 }
 
+export function lookbookKindKey(kind: AssistantLookbookKind): LanguageKey {
+  return `assistant.card.lookbook.kind.${kind}` as LanguageKey;
+}
+
+export function lookbookVariantKey(kind: AssistantLookbookKind): LanguageKey {
+  return `lookbook.variant.${kind}` as LanguageKey;
+}
+
+export function statViews(stats: ScriptingDiffStats, keys: DiffStatKeys): DiffStatView[] {
+  return STAT_OPS.filter((op) => keys[op] !== undefined && stats[op] > 0).map((op) => ({
+    op,
+    mark: DIFF_MARKS[op],
+    count: stats[op],
+    key: keys[op] as LanguageKey,
+  }));
+}
+
 export function isPending(status: AssistantActionStatus): boolean {
   return status === 'pending';
 }
 
-function rowEntry(row: ScriptingDiffRow, index: number): ScriptingRowEntry {
-  return { kind: 'row', key: `${row.op}-${row.block.id}-${index}`, row };
+function rowEntry<T extends DiffRowLike>(
+  keyOf: (row: T) => string,
+  row: T,
+  index: number,
+): DiffRowEntry<T> {
+  return { kind: 'row', key: `${row.op}-${keyOf(row)}-${index}`, row };
 }
 
-export function rowEntries(rows: ScriptingDiffRow[]): ScriptingDiffEntry[] {
-  return rows.map(rowEntry);
+export function rowEntries<T extends DiffRowLike>(
+  rows: T[],
+  keyOf: (row: T) => string,
+): DiffEntry<T>[] {
+  return rows.map((row, index) => rowEntry(keyOf, row, index));
 }
 
-function visibleMask(rows: ScriptingDiffRow[]): boolean[] {
+function widenVisible(visible: boolean[], index: number): void {
+  const from = Math.max(0, index - DIFF_CONTEXT);
+  const to = Math.min(visible.length - 1, index + DIFF_CONTEXT);
+  for (let near = from; near <= to; near++) {
+    visible[near] = true;
+  }
+}
+
+function visibleMask(rows: DiffRowLike[]): boolean[] {
   const visible = rows.map((row) => row.op !== 'same');
   rows.forEach((row, index) => {
-    if (row.op === 'same') {
-      return;
-    }
-    const from = Math.max(0, index - DIFF_CONTEXT);
-    const to = Math.min(rows.length - 1, index + DIFF_CONTEXT);
-    for (let near = from; near <= to; near++) {
-      visible[near] = true;
+    if (row.op !== 'same') {
+      widenVisible(visible, index);
     }
   });
   return visible;
 }
 
-function flushHidden(entries: ScriptingDiffEntry[], hidden: ScriptingRowEntry[]): void {
+function flushHidden<T extends DiffRowLike>(
+  entries: DiffEntry<T>[],
+  hidden: DiffRowEntry<T>[],
+): void {
   if (hidden.length >= MIN_GAP) {
     entries.push({ kind: 'gap', key: `gap-${hidden[0].key}`, count: hidden.length });
   } else {
@@ -77,12 +127,15 @@ function flushHidden(entries: ScriptingDiffEntry[], hidden: ScriptingRowEntry[])
   hidden.length = 0;
 }
 
-export function collapseRows(rows: ScriptingDiffRow[]): ScriptingDiffEntry[] {
+export function collapseRows<T extends DiffRowLike>(
+  rows: T[],
+  keyOf: (row: T) => string,
+): DiffEntry<T>[] {
   const visible = visibleMask(rows);
-  const entries: ScriptingDiffEntry[] = [];
-  const hidden: ScriptingRowEntry[] = [];
+  const entries: DiffEntry<T>[] = [];
+  const hidden: DiffRowEntry<T>[] = [];
   rows.forEach((row, index) => {
-    const entry = rowEntry(row, index);
+    const entry = rowEntry(keyOf, row, index);
     if (visible[index]) {
       flushHidden(entries, hidden);
       entries.push(entry);

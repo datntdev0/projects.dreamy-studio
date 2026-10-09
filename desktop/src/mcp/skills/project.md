@@ -1,6 +1,6 @@
 # Dreamy project tools
 
-Read the projects of the workspace through the `dreamy` MCP server. These tools only read a project; to read or change its script, use the `project-scripting` toolset.
+Read the projects of the workspace through the `dreamy` MCP server. These tools only read a project; to read or change its script, use the `project-scripting` toolset; to read or change its lookbook descriptions, use the `project-lookbook` toolset.
 
 ## Tools
 

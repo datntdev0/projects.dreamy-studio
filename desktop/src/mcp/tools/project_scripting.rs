@@ -16,6 +16,7 @@ use crate::features::preproduction::scripting::review::fill_ids;
 use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::review::validate_blocks;
 use crate::features::project::models::ProjectSummary;
+use crate::mcp::contract::ActionProposal;
 use crate::mcp::contract::ToolEffect;
 use crate::mcp::sources::Sources;
 use crate::mcp::sources::project_cast;
@@ -111,7 +112,9 @@ pub(super) fn diff_project_scripting(
     });
     let proposal = proposal(submission.scope, summary, diff, submission.blocks);
     let mut result = output(value, label);
-    result.effects.push(ToolEffect::Proposal(proposal));
+    result
+        .effects
+        .push(ToolEffect::Proposal(ActionProposal::Scripting(proposal)));
     Ok(result)
 }
 

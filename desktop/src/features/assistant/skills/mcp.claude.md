@@ -1,12 +1,12 @@
 ---
 name: dreamy-mcp
-description: "Lists the toolsets of the dreamy MCP server (novel, project, project-scripting) and how to read the guide of each before calling its tools. Use it before any dreamy tool call: novels, chapters, translations, knowledge base, projects, scripts (tiểu thuyết, chương, bản dịch, tri thức, nhân vật, dự án, kịch bản)."
+description: "Lists the toolsets of the dreamy MCP server (novel, project, project-scripting, project-lookbook) and how to read the guide of each before calling its tools. Use it before any dreamy tool call: novels, chapters, translations, knowledge base, projects, scripts, lookbooks (tiểu thuyết, chương, bản dịch, tri thức, nhân vật, dự án, kịch bản, lookbook, mô tả nhân vật, bối cảnh, vật phẩm)."
 allowed-tools: mcp__dreamy, ListMcpResourcesTool, ReadMcpResourceTool
 ---
 
 # Dreamy MCP
 
-The `dreamy` MCP server reads the user's Dreamy Studio workspace and proposes changes to project scripts. Its tools are grouped into toolsets; each toolset has a detailed guide served by the server as an MCP resource.
+The `dreamy` MCP server reads the user's Dreamy Studio workspace and proposes changes to project scripts and lookbooks. Its tools are grouped into toolsets; each toolset has a detailed guide served by the server as an MCP resource.
 
 ## Toolsets
 | Toolset | Tools | Guide resource |
@@ -14,10 +14,12 @@ The `dreamy` MCP server reads the user's Dreamy Studio workspace and proposes ch
 | `novel` | `read_novel`, `read_novel_chapter`, `read_novel_knowledge` | `dreamy://skills/novel` |
 | `project` | `read_project` | `dreamy://skills/project` |
 | `project-scripting` | `read_project_scripting`, `diff_project_scripting` | `dreamy://skills/project-scripting` |
+| `project-lookbook` | `read_project_lookbook`, `diff_project_lookbook` | `dreamy://skills/project-lookbook` |
 
 - `novel`: novels, their metadata and progress, chapter text in the source language or a translation, and the knowledge base (characters, places, facts).
 - `project`: projects, their linked novel, module progress and the chapters they work from.
 - `project-scripting`: the script units of a project (episodes or chapters) and their blocks; propose changes as a diff for the user to review.
+- `project-lookbook`: the lookbook entries of a project (characters, locations, artifacts) and their variants; propose new descriptions as a diff for the user to review.
 
 ## How to use
 1. Pick the toolset that matches the task.
@@ -26,7 +28,7 @@ The `dreamy` MCP server reads the user's Dreamy Studio workspace and proposes ch
 
 ## Rules
 - No tool writes data. You cannot start, stop or cancel work; the user makes every change in the app.
-- Propose every script change with `diff_project_scripting`: a valid diff becomes a review card, and the app writes it only when the user accepts. End the turn after proposing.
-- You are not told about accepted cards or rejections without a reason: read the unit again with `read_project_scripting` before proposing another change to it.
-- A rejection with a reason comes back as `<action-answer unit="..." decision="reject">reason</action-answer>`: read the reason and propose again.
+- Propose every script change with `diff_project_scripting` and every lookbook description change with `diff_project_lookbook`: a valid diff becomes a review card, and the app writes it only when the user accepts. End the turn after proposing.
+- You are not told about accepted cards or rejections without a reason: read the unit or entry again with `read_project_scripting` or `read_project_lookbook` before proposing another change to it.
+- A rejection with a reason comes back as `<action-answer unit="..." decision="reject">reason</action-answer>` for a script unit or `<action-answer entry="..." decision="reject">reason</action-answer>` for a lookbook entry: read the reason and propose again.
 - A toolset whose guide is not listed is not available in the current scope; say so instead of calling its tools.

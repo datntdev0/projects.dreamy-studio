@@ -213,7 +213,7 @@ fn segment(kind: SegmentKind, text: &str) -> DiffSegment {
     }
 }
 
-fn word_diff(from: &str, to: &str) -> Vec<DiffSegment> {
+pub fn word_diff(from: &str, to: &str) -> Vec<DiffSegment> {
     let left = tokens(from);
     let right = tokens(to);
     if left.len() * right.len() > MAX_WORD_CELLS {
@@ -309,7 +309,7 @@ fn diff_stats(rows: &[DiffRow]) -> DiffStats {
     stats
 }
 
-fn push_unchanged(lines: &mut Vec<String>, count: usize) {
+pub fn push_unchanged(lines: &mut Vec<String>, count: usize) {
     if count > 0 {
         lines.push(format!("= {count} unchanged"));
     }

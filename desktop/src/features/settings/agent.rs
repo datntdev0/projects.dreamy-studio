@@ -11,13 +11,7 @@ use std::process::Command;
 
 pub const AGENTS_DIR: &str = "agents";
 
-pub const FEATURES: [&str; 5] = [
-    "translation",
-    "knowledge",
-    "assistant",
-    "workflow",
-    "verifier",
-];
+pub const FEATURES: [&str; 4] = ["translation", "knowledge", "assistant", "verifier"];
 
 pub struct CliSpec {
     pub id: &'static str,
@@ -30,6 +24,7 @@ pub struct CliSpec {
     pub logout_args: Option<&'static [&'static str]>,
     pub status_args: Option<&'static [&'static str]>,
     pub account: Option<AccountSource>,
+    pub plan: Option<AccountSource>,
 }
 
 impl CliSpec {
@@ -75,6 +70,10 @@ pub const CLI_SPECS: [CliSpec; 2] = [
             file: ".claude.json",
             pointer: "/oauthAccount/emailAddress",
         }),
+        plan: Some(AccountSource::Field {
+            file: ".credentials.json",
+            pointer: "/claudeAiOauth/subscriptionType",
+        }),
     },
     CliSpec {
         id: "codex",
@@ -89,7 +88,12 @@ pub const CLI_SPECS: [CliSpec; 2] = [
         account: Some(AccountSource::TokenClaim {
             file: "auth.json",
             pointer: "/tokens/id_token",
-            claim: "email",
+            claim_pointer: "/email",
+        }),
+        plan: Some(AccountSource::TokenClaim {
+            file: "auth.json",
+            pointer: "/tokens/id_token",
+            claim_pointer: "/https:~1~1api.openai.com~1auth/chatgpt_plan_type",
         }),
     },
 ];

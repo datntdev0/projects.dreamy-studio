@@ -1,3 +1,4 @@
+use crate::features::settings::account::profile_plan;
 use crate::features::settings::agent::AGENTS_DIR;
 use crate::features::settings::agent::CliSpec;
 use crate::features::settings::probe::capture;
@@ -74,6 +75,9 @@ pub fn read_usage(spec: &CliSpec, data_dir: &Path) -> Result<Option<AgentUsage>,
         "codex" => codex_usage(&codex_limits(spec, &path, data_dir, &work)?),
         _ => return Ok(None),
     };
+    usage.plan = usage
+        .plan
+        .or_else(|| profile_plan(spec, data_dir).map(|plan| title_case(&plan)));
     usage.checked_at_ms = now_ms();
     Ok(Some(usage))
 }

@@ -55,7 +55,8 @@ use std::sync::atomic::AtomicBool;
 
 pub const KIND_STORYBOOK_IMAGES: &str = "storybookImages";
 const SCOPE: &str = "storybook";
-const WRITER_FEATURE: &str = "workflow";
+const WRITER_FEATURE: &str = "assistant";
+const WRITER_LABEL: &str = "pipeline";
 const VERIFIER_FEATURE: &str = "verifier";
 const MAX_ATTEMPTS: u32 = 5;
 const BEAT_PREFIX: &str = "beat:";
@@ -375,7 +376,7 @@ impl JobFactory for FramesJobFactory {
             .map_err(|error| PipelineError::invalid(format!("params are malformed: {error}")))?;
         settings.max_attempts = settings.max_attempts.min(MAX_ATTEMPTS);
         Ok(Box::new(FramesJob {
-            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_FEATURE),
+            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_LABEL),
             verifier: AgentClient::new(self.host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
             host: self.host.clone(),
             dir,

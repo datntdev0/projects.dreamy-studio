@@ -69,7 +69,7 @@ export interface BrowserSessionView {
   showWindow: boolean;
 }
 
-export type AgentCapability = 'translation' | 'knowledge' | 'assistant' | 'workflow' | 'verifier';
+export type AgentCapability = 'translation' | 'knowledge' | 'assistant' | 'verifier';
 
 export type AgentCheckStatus = 'none' | 'checking' | 'ok' | 'error';
 

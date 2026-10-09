@@ -60,7 +60,8 @@ use std::sync::atomic::AtomicBool;
 
 pub const KIND_LOOKBOOK_VISUAL: &str = "lookbookVisual";
 const SCOPE: &str = "lookbook";
-const WRITER_FEATURE: &str = "workflow";
+const WRITER_FEATURE: &str = "assistant";
+const WRITER_LABEL: &str = "pipeline";
 const VERIFIER_FEATURE: &str = "verifier";
 const MAX_ATTEMPTS: u32 = 5;
 const MISSING_ENTRY: &str = "the lookbook entry no longer exists";
@@ -386,7 +387,7 @@ impl JobFactory for VisualJobFactory {
             .map_err(|error| PipelineError::invalid(format!("params are malformed: {error}")))?;
         settings.max_attempts = settings.max_attempts.min(MAX_ATTEMPTS);
         Ok(Box::new(VisualJob {
-            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_FEATURE),
+            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_LABEL),
             verifier: AgentClient::new(self.host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
             host: self.host.clone(),
             dir,

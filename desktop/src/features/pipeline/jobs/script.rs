@@ -72,7 +72,8 @@ use std::sync::atomic::AtomicBool;
 
 pub const KIND_SCRIPT: &str = "script";
 const SCOPE: &str = "script";
-const WRITER_FEATURE: &str = "workflow";
+const WRITER_FEATURE: &str = "assistant";
+const WRITER_LABEL: &str = "pipeline";
 const VERIFIER_FEATURE: &str = "verifier";
 const MAX_ATTEMPTS: u32 = 5;
 const PURPOSE: &str = "chapter script";
@@ -490,7 +491,7 @@ impl JobFactory for ScriptJobFactory {
             ..settings
         };
         Ok(Box::new(ScriptJob {
-            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_FEATURE),
+            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_LABEL),
             verifier: AgentClient::new(self.host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
             host: self.host.clone(),
             dir,

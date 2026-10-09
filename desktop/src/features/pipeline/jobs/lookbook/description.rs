@@ -56,7 +56,8 @@ use std::sync::atomic::AtomicBool;
 
 pub const KIND_LOOKBOOK_DESCRIPTION: &str = "lookbookDescription";
 const SCOPE: &str = "lookbook";
-const WRITER_FEATURE: &str = "workflow";
+const WRITER_FEATURE: &str = "assistant";
+const WRITER_LABEL: &str = "pipeline";
 const VERIFIER_FEATURE: &str = "verifier";
 const MAX_ATTEMPTS: u32 = 5;
 const PURPOSE: &str = "lookbook description";
@@ -417,7 +418,7 @@ impl JobFactory for DescriptionJobFactory {
         settings.kinds.dedup();
         settings.max_attempts = settings.max_attempts.min(MAX_ATTEMPTS);
         Ok(Box::new(DescriptionJob {
-            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_FEATURE),
+            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_LABEL),
             verifier: AgentClient::new(self.host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
             host: self.host.clone(),
             dir,

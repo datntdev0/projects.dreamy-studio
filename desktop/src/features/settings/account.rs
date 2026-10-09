@@ -13,23 +13,30 @@ pub enum AccountSource {
     TokenClaim {
         file: &'static str,
         pointer: &'static str,
-        claim: &'static str,
+        claim_pointer: &'static str,
     },
 }
 
 pub fn profile_account(spec: &CliSpec, data_dir: &Path) -> Option<String> {
-    let profile = spec.profile_dir(data_dir);
-    match spec.account? {
+    read_source(spec.account?, &spec.profile_dir(data_dir))
+}
+
+pub fn profile_plan(spec: &CliSpec, data_dir: &Path) -> Option<String> {
+    read_source(spec.plan?, &spec.profile_dir(data_dir))
+}
+
+fn read_source(source: AccountSource, profile: &Path) -> Option<String> {
+    match source {
         AccountSource::Field { file, pointer } => {
             text_at(&read_json(&profile.join(file))?, pointer)
         }
         AccountSource::TokenClaim {
             file,
             pointer,
-            claim,
+            claim_pointer,
         } => {
             let token = text_at(&read_json(&profile.join(file))?, pointer)?;
-            text_at(&token_claims(&token)?, &format!("/{claim}"))
+            text_at(&token_claims(&token)?, claim_pointer)
         }
     }
 }

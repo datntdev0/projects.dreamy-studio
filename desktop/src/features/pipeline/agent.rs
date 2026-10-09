@@ -354,7 +354,7 @@ impl AgentClient {
     fn resolve(&self, mode: Mode, extras: &Extras) -> Result<Provider, ClientError> {
         let Selection { feature, cli } = self.select()?;
         let path = installed(cli).map_err(failed)?;
-        let streamed = self.feature == ASSISTANT_FEATURE;
+        let streamed = self.label == ASSISTANT_FEATURE;
         let flags = Flags {
             tools_off: !streamed,
             streamed,

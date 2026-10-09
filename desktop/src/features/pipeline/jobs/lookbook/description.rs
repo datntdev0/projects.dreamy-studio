@@ -1,3 +1,4 @@
+use crate::features::assistant::catalog::LOOKBOOK_SKILL;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
@@ -44,6 +45,7 @@ use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::settings::prompts::styles::project_art_style;
+use crate::features::settings::skills::skill_content;
 use crate::features::workspace::session::WorkspaceSession;
 use serde::Deserialize;
 use serde::Serialize;
@@ -86,6 +88,7 @@ pub struct DescriptionJob {
 
 struct Attempt<'a> {
     batch: &'a Batch,
+    skill: &'a str,
     workspace: &'a LookbookWorkspace,
     log: &'a TaskLog,
     cancel: &'a AtomicBool,
@@ -163,6 +166,7 @@ impl DescriptionJob {
             .collect();
         let prompt = create_prompt(&PromptInput {
             batch: context.batch,
+            skill: context.skill,
             kinds: self.kinds(),
             feedback,
             entries,
@@ -194,6 +198,7 @@ impl DescriptionJob {
             .collect();
         let prompt = refine_prompt(&PromptInput {
             batch: context.batch,
+            skill: context.skill,
             kinds: self.kinds(),
             feedback: rewrite.feedback,
             entries,
@@ -375,8 +380,10 @@ impl PipelineJob for DescriptionJob {
             kind_list(self.kinds())
         ));
         let workspace = self.workspace()?;
+        let skill = skill_content(&self.host.settings().data_dir(), LOOKBOOK_SKILL);
         let context = Attempt {
             batch: &batch,
+            skill: &skill,
             workspace: &workspace,
             log,
             cancel,

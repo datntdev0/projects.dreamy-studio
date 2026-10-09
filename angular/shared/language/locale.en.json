@@ -994,6 +994,8 @@
   "settings.skills.tabs": "Skills",
   "settings.skills.tab.scripting": "Scripting",
   "settings.skills.tab.scripting.hint": "How to adapt a chapter into an audiobook script. Used by the script pipeline and by the assistant.",
+  "settings.skills.tab.lookbook": "Lookbook",
+  "settings.skills.tab.lookbook.hint": "How to write the descriptions of lookbook entries and variants. Used by the lookbook description pipeline and by the assistant.",
   "settings.skills.version": "Version",
   "settings.skills.version.customHint": "Your version: editable, can be renamed or deleted.",
   "settings.skills.version.builtinHint": "The Default version follows the app and is updated with each new release. Duplicate it to write your own.",

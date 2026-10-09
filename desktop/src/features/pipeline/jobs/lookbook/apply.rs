@@ -17,7 +17,6 @@ pub const MIN_WORDS: usize = 50;
 pub const MAX_WORDS: usize = 100;
 const PROMPTS: &str = include_str!("description.md");
 const REFINE_MARKER: &str = "<!-- refine -->";
-const RULES_MARKER: &str = "<!-- rules -->";
 const FEEDBACK_TITLE: &str = "## Problems found in the previous attempt (fix them)";
 const ID_PREFIX: &str = "lb";
 const ID_DIGITS: usize = 10;
@@ -70,6 +69,7 @@ struct VariantDraft {
 
 pub struct PromptInput<'a> {
     pub batch: &'a Batch,
+    pub skill: &'a str,
     pub kinds: &'a [LookbookKind],
     pub feedback: &'a [PipelineIssue],
     pub entries: Vec<&'a LookbookEntry>,
@@ -162,19 +162,15 @@ pub fn apply_reply(
     reference
 }
 
-fn prompt_section(refine: bool) -> String {
-    let (sections, rules) = PROMPTS.split_once(RULES_MARKER).unwrap_or((PROMPTS, ""));
-    let (create, redo) = sections.split_once(REFINE_MARKER).unwrap_or((sections, ""));
-    let section = if refine { redo } else { create };
-    section.replace("{{RULES}}", rules.trim())
+fn prompt_section(refine: bool) -> &'static str {
+    let (create, redo) = PROMPTS.split_once(REFINE_MARKER).unwrap_or((PROMPTS, ""));
+    if refine { redo } else { create }
 }
 
-fn fill_prompt(section: String, input: &PromptInput) -> String {
+fn fill_prompt(section: &str, input: &PromptInput) -> String {
     section
+        .replace("{{SKILL}}", input.skill.trim())
         .replace("{{MAX}}", &MAX_NEW_ENTRIES.to_string())
-        .replace("{{MAX_VARIANTS}}", &MAX_VARIANTS.to_string())
-        .replace("{{MIN_WORDS}}", &MIN_WORDS.to_string())
-        .replace("{{MAX_WORDS}}", &MAX_WORDS.to_string())
         .replace("{{KINDS}}", &kind_choices(input.kinds))
         .replace("{{WORLD}}", &input.batch.world)
         .replace("{{FEEDBACK}}", &feedback_text(input.feedback))

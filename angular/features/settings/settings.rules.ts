@@ -21,6 +21,12 @@ export const SKILL_TABS: SkillTabDef[] = [
     hintKey: 'settings.skills.tab.scripting.hint',
     icon: 'file-code',
   },
+  {
+    id: 'dreamy-lookbook-description',
+    labelKey: 'settings.skills.tab.lookbook',
+    hintKey: 'settings.skills.tab.lookbook.hint',
+    icon: 'image',
+  },
 ];
 
 const SETTINGS_SCOPES: SettingsScope[] = ['app', 'workspace'];

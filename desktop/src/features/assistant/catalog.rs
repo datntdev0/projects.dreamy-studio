@@ -4,10 +4,13 @@ use serde::Serialize;
 pub const SKILL_PREFIX: &str = "dreamy-";
 pub const MCP_SKILL: &str = "dreamy-mcp";
 pub const SCRIPTING_SKILL: &str = "dreamy-chapter-scripting";
-pub const EDITABLE_SKILLS: [&str; 1] = [SCRIPTING_SKILL];
-const SKILL_NAMES: [&str; 2] = [MCP_SKILL, SCRIPTING_SKILL];
+pub const LOOKBOOK_SKILL: &str = "dreamy-lookbook-description";
+pub const EDITABLE_SKILLS: [&str; 2] = [SCRIPTING_SKILL, LOOKBOOK_SKILL];
+const SKILL_NAMES: [&str; 3] = [MCP_SKILL, SCRIPTING_SKILL, LOOKBOOK_SKILL];
 const SCRIPTING_DESCRIPTION: &str = "How to adapt one chapter of a novel into an audiobook script: faithfulness, block types and sizes, narrator or character voicing. Use it before writing, rewriting, splitting, merging or fixing the blocks of a chapter script (viết, viết lại, sửa kịch bản chương, tách gộp block, lời thoại, audiobook).";
 const SCRIPTING_CONTENT: &str = include_str!("skills/chapter-scripting.md");
+const LOOKBOOK_DESCRIPTION: &str = "How to write the descriptions of a lookbook entry and its variants (characters, locations, artifacts): the permanent base look, outfits and looks, length and fit with the story world. Use it before writing, rewriting, randomizing or fixing a lookbook description (viết, sửa, random mô tả lookbook, nhân vật, trang phục, bối cảnh, đạo cụ).";
+const LOOKBOOK_CONTENT: &str = include_str!("skills/lookbook-description.md");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,13 +29,15 @@ pub fn is_known_skill(name: &str) -> bool {
 }
 
 pub fn default_skill(name: &str) -> Option<SkillText> {
-    match name {
-        SCRIPTING_SKILL => Some(SkillText {
-            description: SCRIPTING_DESCRIPTION.to_string(),
-            content: SCRIPTING_CONTENT.trim().to_string(),
-        }),
-        _ => None,
-    }
+    let (description, content) = match name {
+        SCRIPTING_SKILL => (SCRIPTING_DESCRIPTION, SCRIPTING_CONTENT),
+        LOOKBOOK_SKILL => (LOOKBOOK_DESCRIPTION, LOOKBOOK_CONTENT),
+        _ => return None,
+    };
+    Some(SkillText {
+        description: description.to_string(),
+        content: content.trim().to_string(),
+    })
 }
 
 pub fn mcp_skill(cli_id: &str) -> Option<&'static str> {

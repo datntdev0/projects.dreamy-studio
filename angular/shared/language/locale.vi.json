@@ -994,6 +994,8 @@
   "settings.skills.tabs": "Skills",
   "settings.skills.tab.scripting": "Scripting",
   "settings.skills.tab.scripting.hint": "Cách chuyển một chương thành kịch bản audiobook. Dùng cho pipeline viết kịch bản và cho assistant.",
+  "settings.skills.tab.lookbook": "Lookbook",
+  "settings.skills.tab.lookbook.hint": "Cách viết mô tả cho các mục và biến thể của lookbook. Dùng cho pipeline mô tả lookbook và cho assistant.",
   "settings.skills.version": "Phiên bản",
   "settings.skills.version.customHint": "Phiên bản của bạn: chỉnh sửa, đổi tên hoặc xoá được.",
   "settings.skills.version.builtinHint": "Phiên bản Mặc định đi theo app và được cập nhật ở mỗi bản phát hành mới. Nhân bản để tự viết.",

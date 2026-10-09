@@ -1,6 +1,5 @@
 use crate::features::assistant::catalog::EDITABLE_SKILLS;
 use crate::features::assistant::catalog::MCP_SKILL;
-use crate::features::assistant::catalog::SCRIPTING_SKILL;
 use crate::features::assistant::catalog::Skill;
 use crate::features::assistant::catalog::SkillText;
 use crate::features::assistant::catalog::default_skill;
@@ -82,8 +81,8 @@ pub fn assistant_skills(cli_id: &str, data_dir: &Path) -> Vec<Skill> {
     skills
 }
 
-pub fn scripting_rules(data_dir: &Path) -> String {
-    active_text(&read_versions(data_dir), SCRIPTING_SKILL)
+pub fn skill_content(data_dir: &Path, skill: &str) -> String {
+    active_text(&read_versions(data_dir), skill)
         .map(|text| text.content)
         .unwrap_or_default()
 }

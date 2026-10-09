@@ -21,11 +21,9 @@ The lookbook is the catalogue of reference images of the book: characters, locat
 - When `ok` is true, the diff becomes a proposal card for the user. Accepting the card writes exactly the descriptions you sent; you do not write anything.
 
 ## Descriptions
-- Write in the language of the book, the same language as the current descriptions.
-- Describe only what can be seen and stays true: build, face, hair, clothing, colours, materials, shapes, light, atmosphere. Leave out story events, feelings and names of other entries.
-- Use only facts the chapters support; when the text does not say something, keep what the current description says.
+- Write every description with the `dreamy-lookbook-description` skill: load it before you write and follow its rules.
+- When you change an existing description, keep the details the user did not ask to change.
 - The base variant has no description of its own: it uses the entry description. To change it, send `description`; sending the base variant in `variants` is an error.
-- A variant description describes only how the variant differs from the entry (the outfit, the look, the state).
 - A description cannot be empty. You cannot add, rename or remove entries or variants; ask the user to do that in the Lookbook panel.
 
 ## Workflow: change an entry

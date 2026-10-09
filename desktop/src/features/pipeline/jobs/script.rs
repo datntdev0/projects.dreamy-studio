@@ -2,6 +2,7 @@ pub mod draft;
 pub mod source;
 pub mod verify;
 
+use crate::features::assistant::catalog::SCRIPTING_SKILL;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::agent::ClientError;
 use crate::features::pipeline::agent::Turn;
@@ -57,7 +58,7 @@ use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::settings::repository::SettingsRepository;
-use crate::features::settings::skills::scripting_rules;
+use crate::features::settings::skills::skill_content;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::mcp::sources::Sources;
 use crate::mcp::sources::knowledge_lang;
@@ -421,7 +422,7 @@ impl PipelineJob for ScriptJob {
             self.settings.voicing.as_str(),
             candidates.len()
         ));
-        let rules = scripting_rules(&self.host.settings().data_dir());
+        let rules = skill_content(&self.host.settings().data_dir(), SCRIPTING_SKILL);
         let context = Attempt {
             chapter_id: &task.chapter_id,
             chapter: &chapter,

@@ -1,10 +1,14 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
 use crate::commands::_changed::emit_project_changed;
+use crate::commands::_sources::app_projects;
+use crate::commands::_sources::app_settings;
+use crate::commands::_sources::app_sources;
 use crate::commands::preproduction_lookbook::import_source;
 use crate::commands::preproduction_lookbook::pick_image;
 use crate::commands::project::run_blocking;
 use crate::features::library::service::LibraryService;
+use crate::features::pipeline::jobs::beats::StorybookHost;
 use crate::features::production::storybook::models::Storybook;
 use crate::features::production::storybook::models::StorybookChapter;
 use crate::features::production::storybook::models::StorybookImportRequest;
@@ -13,7 +17,10 @@ use crate::features::production::storybook::models::StorybookSaveRequest;
 use crate::features::production::storybook::render::StorybookGenerator;
 use crate::features::production::storybook::service::StorybookWorkspace;
 use crate::features::project::service::ProjectService;
+use crate::features::project::service::ProjectWorkspace;
+use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::mcp::sources::Sources;
 use crate::models::error::AppResult;
 use tauri::AppHandle;
 use tauri::Manager;
@@ -23,6 +30,26 @@ use tauri::async_runtime::spawn_blocking;
 pub const STORYBOOK_MEDIA_SCHEME: &str = "dreamy-storybook";
 
 const STORYBOOK_CHANGED_EVENT: &str = "storybook-changed";
+
+pub struct AppStorybookHost<R: Runtime>(pub AppHandle<R>);
+
+impl<R: Runtime> StorybookHost for AppStorybookHost<R> {
+    fn projects(&self) -> AppResult<ProjectWorkspace> {
+        app_projects(&self.0)
+    }
+
+    fn sources(&self) -> Result<Sources, String> {
+        app_sources(&self.0)
+    }
+
+    fn settings(&self) -> SettingsRepository {
+        app_settings(&self.0)
+    }
+
+    fn storybook_changed(&self, project_id: i64) {
+        emit_storybook_changed(&self.0, project_id);
+    }
+}
 
 fn storybook(
     service: &ProjectService,

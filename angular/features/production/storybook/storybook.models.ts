@@ -5,6 +5,25 @@ export type StorybookChapterState = 'idle' | 'doing' | 'done';
 
 export type StorybookPlayerStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
+export type StorybookBeatsScope = 'missing' | 'range' | 'all';
+
+export interface StorybookBeatsDraft {
+  scope: StorybookBeatsScope;
+  fromNo: number;
+  toNo: number;
+  overwrite: boolean;
+  beatSeconds: number;
+  maxAttempts: number;
+}
+
+export interface StorybookBeatsPlan {
+  run: StorybookChapter[];
+  keep: number[];
+  busy: number[];
+  silent: number[];
+  missing: number[];
+}
+
 export interface StorybookPlayerState {
   projectId: number | null;
   chapterId: string | null;

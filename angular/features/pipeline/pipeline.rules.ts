@@ -60,6 +60,7 @@ export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
     labelKey: 'pipeline.kind.lookbookDescription',
     engines: ['llm'],
   },
+  storybookBeats: { icon: 'scissors', labelKey: 'pipeline.kind.storybookBeats', engines: ['llm'] },
   character: { icon: 'user', labelKey: 'common.character', engines: ['tti'] },
 };
 
@@ -70,6 +71,7 @@ export const PIPELINE_RESULT_MODULES: Record<string, ProjectModuleId> = {
   audio: 'audiobook',
   lookbookDescription: 'lookbook',
   lookbookVisual: 'lookbook',
+  storybookBeats: 'storybook',
 };
 
 export const GROUPED_KINDS: string[] = ['audio'];
@@ -433,6 +435,7 @@ export const RERUNNABLE_KINDS: string[] = [
   'audio',
   'lookbookDescription',
   'lookbookVisual',
+  'storybookBeats',
 ];
 
 const RERUNNABLE_TASKS: TaskStatus[] = ['completed', 'failed', 'cancelled'];

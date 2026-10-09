@@ -1,0 +1,185 @@
+@if (open()) {
+<ds-dialog
+  [title]="'storybook.beats.title' | t"
+  [eyebrow]="'storybook.beats.cap' | t"
+  size="large"
+  [closeLabel]="'common.closeEsc' | t"
+  data-testid="storybook-beats-panel"
+  (closed)="close()"
+>
+  <div class="grid gap-xl min-w-0" data-testid="storybook-beats-pane">
+    <div
+      class="flex items-center gap-sm py-sm px-md bg-card border rounded-md min-w-0"
+      data-testid="storybook-beats-source"
+    >
+      <ds-icon name="book" />
+      <span class="grid gap-xxs min-w-0 flex-1">
+        <span class="text-ink text-truncate">{{ project()?.name }}</span>
+        <span class="text-body-sm text-muted text-truncate">
+          {{ "storybook.beats.voiced" | t: { count: voiced() } }}
+        </span>
+      </span>
+      <span class="text-body-sm text-muted text-nowrap">
+        {{ "common.countChapters" | t: { count: chapters().length } }}
+      </span>
+    </div>
+
+    <section class="grid gap-md" data-testid="storybook-beats-chapters">
+      <b class="text-ink">{{ "storybook.beats.chapters" | t }}</b>
+      <div
+        class="opts opts-3 items-stretch"
+        role="radiogroup"
+        [attr.aria-label]="'common.scope' | t"
+        data-testid="storybook-beats-scopes"
+      >
+        @for (item of scopes; track item) {
+        <ds-mode-option
+          class="grid min-w-0"
+          [mode]="item"
+          [active]="draft().scope === item"
+          [titleKey]="scopeKey(item)"
+          groupName="storybook-beats-scope"
+          testid="storybook-beats-scope"
+          (picked)="onScope(item)"
+        >
+          @switch (item) { @case ("missing") {
+          <span class="text-body-sm text-muted">
+            @if (plan().missing.length > 0) { {{ "storybook.beats.scope.missing.count" | t: { count:
+            plan().missing.length, range: rangeOf(plan().missing) } }} } @else { {{
+            "storybook.beats.scope.missing.none" | t }} }
+          </span>
+          } @case ("range") {
+          <span class="text-body-sm text-muted">{{ "storybook.beats.scope.range.hint" | t }}</span>
+          <ds-range-fields
+            [from]="draft().fromNo"
+            [to]="draft().toNo"
+            [min]="firstNo()"
+            [max]="lastNo()"
+            testidPrefix="storybook-beats-range"
+            fromKey="common.fromChapter"
+            joinKey="novel.translation.run.to"
+            toKey="common.toChapter"
+            (fromChanged)="onFrom($event)"
+            (toChanged)="onTo($event)"
+          />
+          } @case ("all") {
+          <span class="text-body-sm text-muted">
+            {{ "common.countChapters" | t: { count: chapters().length } }}
+          </span>
+          } }
+        </ds-mode-option>
+        }
+      </div>
+      @if (draft().scope !== "missing") {
+      <label class="check" data-testid="storybook-beats-overwrite-field">
+        <input
+          type="checkbox"
+          data-testid="storybook-beats-overwrite"
+          [checked]="draft().overwrite"
+          (change)="onOverwrite($event)"
+        />
+        <span>
+          <b>{{ "storybook.beats.overwrite" | t }}</b>
+          <br />
+          <span class="text-body-sm text-muted">{{ "storybook.beats.overwrite.hint" | t }}</span>
+        </span>
+      </label>
+      }
+      <div class="card grid gap-md" data-testid="storybook-beats-plan">
+        <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
+          <dt>{{ "storybook.beats.sum.run" | t }}</dt>
+          <dd data-testid="storybook-beats-plan-run">
+            @if (plan().run.length > 0) {
+            <b class="text-ink">{{ "common.countChapters" | t: { count: plan().run.length } }}</b>
+            · {{ "novel.knowledge.edit.chapters" | t: { range: rangeOf(runNos()) } }} } @else {
+            <span class="text-muted">{{ "novel.translation.run.sum.none" | t }}</span>
+            }
+          </dd>
+          <dt>{{ "storybook.beats.sum.keep" | t }}</dt>
+          <dd data-testid="storybook-beats-plan-keep">
+            @if (plan().keep.length > 0) { {{ "storybook.beats.sum.keep.count" | t: { count:
+            plan().keep.length, range: rangeOf(plan().keep) } }} } @else { — }
+          </dd>
+        </dl>
+        @if (plan().silent.length > 0) {
+        <div
+          class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+          data-testid="storybook-beats-plan-silent"
+        >
+          <ds-icon name="alert" />
+          <span>
+            {{ "storybook.beats.warn.silent" | t: { count: plan().silent.length, range:
+            rangeOf(plan().silent) } }}
+          </span>
+        </div>
+        } @if (plan().busy.length > 0) {
+        <div
+          class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+          data-testid="storybook-beats-plan-busy"
+        >
+          <ds-icon name="alert" />
+          <span>
+            {{ "storybook.beats.warn.busy" | t: { count: plan().busy.length, range:
+            rangeOf(plan().busy) } }}
+          </span>
+        </div>
+        }
+      </div>
+    </section>
+
+    <section class="grid gap-md" data-testid="storybook-beats-options">
+      <b class="text-ink">{{ "storybook.beats.options" | t }}</b>
+      <div class="grid bg-card border rounded-md">
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md"
+          data-testid="storybook-beats-seconds"
+        >
+          <ds-icon name="clock" />
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "storybook.beats.seconds" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "storybook.beats.seconds.hint" | t }}</span>
+          </span>
+          <ds-segments
+            [label]="'storybook.beats.seconds' | t"
+            [options]="secondsOptions"
+            [value]="secondsValue()"
+            data-testid="storybook-beats-seconds-options"
+            (valueChange)="onSeconds($event)"
+          />
+        </div>
+        <div
+          class="flex flex-wrap items-center gap-md py-sm px-md border-t"
+          data-testid="storybook-beats-attempts"
+        >
+          <ds-icon name="shield" />
+          <span class="grid gap-xxs min-w-0 flex-1">
+            <span class="text-ink">{{ "storybook.beats.attempts" | t }}</span>
+            <span class="text-body-sm text-muted">{{ "storybook.beats.attempts.hint" | t }}</span>
+          </span>
+          <ds-segments
+            [label]="'storybook.beats.attempts' | t"
+            [options]="attemptOptions"
+            [value]="attemptsValue()"
+            data-testid="storybook-beats-attempts-options"
+            (valueChange)="onAttempts($event)"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+  <span class="spacer" dialogFoot></span>
+  <ds-button dialogFoot data-testid="storybook-beats-cancel" (pressed)="close()">
+    {{ "common.cancel" | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    [disabled]="!canStart()"
+    data-testid="storybook-beats-start"
+    (pressed)="start()"
+  >
+    <ds-icon name="scissors" />
+    {{ "storybook.beats.start" | t }}@if (plan().run.length > 0) { ({{ plan().run.length }}) }
+  </ds-button>
+</ds-dialog>
+}

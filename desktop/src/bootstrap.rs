@@ -14,6 +14,7 @@ use crate::commands;
 use crate::commands::preproduction_lookbook::AppLookbookHost;
 use crate::commands::preproduction_scripting::AppScriptHost;
 use crate::commands::production_audiobook::AppSynthesizer;
+use crate::commands::production_storybook::AppStorybookHost;
 use crate::commands::workflow::AppWorkflowHost;
 use crate::container::AppContainer;
 use crate::features::assistant::service::AssistantService;
@@ -35,6 +36,7 @@ use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
+use crate::features::pipeline::jobs::beats::BeatsJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::encoder::EncoderJobFactory;
 use crate::features::pipeline::jobs::lookbook::description::DescriptionJobFactory;
@@ -339,6 +341,9 @@ fn manage_pipeline<R: Runtime>(
                 AppLookbookHost(app.handle().clone()),
             ))))
             .register(Arc::new(VisualJobFactory::new(Arc::new(AppLookbookHost(
+                app.handle().clone(),
+            )))))
+            .register(Arc::new(BeatsJobFactory::new(Arc::new(AppStorybookHost(
                 app.handle().clone(),
             )))))
             .register(Arc::new(CanvasJobFactory::new(

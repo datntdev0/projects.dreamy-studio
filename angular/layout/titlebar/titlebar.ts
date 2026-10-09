@@ -6,6 +6,7 @@ import { NovelConfirmService } from '@features/novel/novel.confirm.service';
 import { LookbookDialogsService } from '@features/preproduction/lookbook/lookbook.dialogs.service';
 import { ScriptingDialogsService } from '@features/preproduction/scripting/scripting.dialogs.service';
 import { AudiobookDialogsService } from '@features/production/audiobook/audiobook.dialogs.service';
+import { StorybookDialogsService } from '@features/production/storybook/storybook.dialogs.service';
 import { ProjectConfirmService } from '@features/project/project.confirm.service';
 import { ProjectModule } from '@features/project/project.models';
 import { isModuleEnabled, projectModule } from '@features/project/project.rules';
@@ -60,6 +61,7 @@ export class Titlebar {
   private readonly scriptingDialogs = inject(ScriptingDialogsService);
   private readonly lookbookDialogs = inject(LookbookDialogsService);
   private readonly audiobookDialogs = inject(AudiobookDialogsService);
+  private readonly storybookDialogs = inject(StorybookDialogsService);
 
   readonly layout = inject(LayoutService);
   readonly openMenu = signal<TitlebarMenu | null>(null);
@@ -69,6 +71,7 @@ export class Titlebar {
   readonly scriptingBlockedKey = computed(this.moduleBlockedKey.bind(this, 'scripting'));
   readonly lookbookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'lookbook'));
   readonly audiobookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'audiobook'));
+  readonly storybookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'storybook'));
   readonly languageName = computed(this.currentLanguageName.bind(this));
   readonly themeIcon = computed(this.currentThemeIcon.bind(this));
 
@@ -155,6 +158,14 @@ export class Titlebar {
     if (project && this.lookbookBlockedKey() === null) {
       this.closeMenus();
       this.lookbookDialogs.openVisual(project.id);
+    }
+  }
+
+  openStorybookBeats(): void {
+    const project = this.activeProject();
+    if (project && this.storybookBlockedKey() === null) {
+      this.closeMenus();
+      this.storybookDialogs.openBeats(project.id);
     }
   }
 

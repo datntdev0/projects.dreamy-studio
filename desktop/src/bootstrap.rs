@@ -23,8 +23,6 @@ use crate::features::backend::cache::SpeechCache;
 use crate::features::backend::cloud::CloudAccountService;
 use crate::features::backend::remote::RemoteBackendService;
 use crate::features::backend::service::BackendService;
-use crate::features::browser::service::BrowserDeps;
-use crate::features::browser::service::BrowserSessionService;
 use crate::features::library::service::LibraryService;
 use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::service::NovelService;
@@ -94,7 +92,6 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::setup::commands(),
         commands::settings::commands(),
         commands::backend::commands(),
-        commands::browser::commands(),
         commands::workspace::commands(),
         commands::novel::commands(),
         commands::novel_translation::commands(),
@@ -159,9 +156,6 @@ fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
         if let Some(server) = app.try_state::<McpServer>() {
             server.stop();
         }
-        if let Some(browser) = app.try_state::<Arc<BrowserSessionService>>() {
-            browser.shutdown();
-        }
         if let Some(container) = app.try_state::<AppContainer>() {
             container.backend.stop();
             container.logger.info("app", "backend stopped on exit");
@@ -177,8 +171,7 @@ fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn std::error::Error>>
 
 pub fn install<R: Runtime>(app: &App<R>, container: AppContainer) {
     log_startup(app, &container);
-    let browser = manage_browser(app, &container);
-    manage_workspace(app, &container, browser);
+    manage_workspace(app, &container);
     manage_assistant(app, &container);
     manage_backend(app, &container);
     manage_setup(app, &container);
@@ -196,11 +189,7 @@ fn prepare_window<R: Runtime>(app: &App<R>) {
     window_state::prepare(&window, app.handle(), service.window());
 }
 
-fn manage_workspace<R: Runtime>(
-    app: &App<R>,
-    container: &AppContainer,
-    browser: Arc<BrowserSessionService>,
-) {
+fn manage_workspace<R: Runtime>(app: &App<R>, container: &AppContainer) {
     let repository = WorkspaceRepository::new(container.database_path.clone());
     let service = WorkspaceService::new(repository);
     let loader = WorkspaceLoader::from_container(container, service.clone());
@@ -215,7 +204,7 @@ fn manage_workspace<R: Runtime>(
     app.manage(NovelService::new());
     let projects = ProjectService::new();
     let library = LibraryService::new();
-    manage_pipeline(app, container, &projects, &library, browser);
+    manage_pipeline(app, container, &projects, &library);
     app.manage(projects);
     app.manage(library);
 }
@@ -254,20 +243,6 @@ fn manage_setup<R: Runtime>(app: &App<R>, container: &AppContainer) {
     ));
 }
 
-fn manage_browser<R: Runtime>(
-    app: &App<R>,
-    container: &AppContainer,
-) -> Arc<BrowserSessionService> {
-    let browser = BrowserSessionService::start(BrowserDeps {
-        config: container.config.clone(),
-        settings: container.settings_repository(),
-        installer: cli_installer(container),
-        logger: container.logger.clone(),
-    });
-    app.manage(browser.clone());
-    browser
-}
-
 fn cli_installer(container: &AppContainer) -> CliInstaller {
     CliInstaller::new(
         container.config.clone(),
@@ -304,7 +279,6 @@ fn manage_pipeline<R: Runtime>(
     container: &AppContainer,
     projects: &ProjectService,
     library: &LibraryService,
-    browser: Arc<BrowserSessionService>,
 ) {
     let translation = crate::features::novel::translation::service::TranslationService::new();
     let translator = std::sync::Arc::new(AgentTranslator::new(container.settings_repository()));
@@ -348,18 +322,15 @@ fn manage_pipeline<R: Runtime>(
             .register(Arc::new(CanvasJobFactory::new(
                 projects.clone(),
                 library.clone(),
-                browser.clone(),
                 CodexImageGenerator::new(container.settings_repository()),
             ))),
     );
     app.manage(StorybookGenerator::new(
         projects.clone(),
-        browser.clone(),
         CodexImageGenerator::new(container.settings_repository()),
     ));
     app.manage(LookbookGenerator::new(
         projects.clone(),
-        browser,
         CodexImageGenerator::new(container.settings_repository()),
     ));
 }

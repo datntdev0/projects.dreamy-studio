@@ -1,6 +1,3 @@
-use crate::features::browser::image::FlowImageRequest;
-use crate::features::browser::image::FlowImageResult;
-use crate::features::browser::service::BrowserSessionService;
 use crate::features::library::service::LibraryService;
 use crate::features::library::service::LibraryWorkspace;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
@@ -10,12 +7,8 @@ use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::jobs::audio::pipeline_error;
-use crate::features::pipeline::jobs::image::DEFAULT_FLOW_MODEL;
-use crate::features::pipeline::jobs::image::FlowSettings;
 use crate::features::pipeline::jobs::image::failure;
-use crate::features::pipeline::jobs::image::flow_request;
 use crate::features::pipeline::jobs::image::generate_codex;
-use crate::features::pipeline::jobs::image::generate_flow;
 use crate::features::pipeline::jobs::image::library_failure;
 use crate::features::pipeline::jobs::image::lock;
 use crate::features::pipeline::jobs::image::project_failure;
@@ -39,7 +32,6 @@ use chrono::Utc;
 use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::Condvar;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
@@ -49,15 +41,11 @@ use std::time::Duration;
 pub const KIND_CANVAS: &str = "canvas";
 const SCOPE: &str = "canvas";
 const ENGINE_KEY: &str = "engine";
-const ENGINE_FLOW: &str = "google-flow";
 const ENGINE_LOCAL: &str = "local";
 const ENGINE_CHATGPT: &str = "chatgpt";
 const CHATGPT_MODEL: &str = "gpt-image";
 const GPT_ASPECT_KEY: &str = "gptAspect";
 const DEFAULT_GPT_ASPECT: &str = "1:1";
-const FLOW_MODEL_KEY: &str = "flowModel";
-const ASPECT_KEY: &str = "aspect";
-const DEFAULT_ASPECT: &str = "16:9";
 const PROMPT_TEXT_KEY: &str = "text";
 const IMAGE_ASSET_KEY: &str = "asset";
 const PROMPT_SOURCE: &str = "prompt";
@@ -190,11 +178,9 @@ pub struct CanvasJob {
     project_dir: PathBuf,
     files: CanvasFiles,
     library: LibraryWorkspace,
-    browser: Arc<BrowserSessionService>,
     codex: CodexImageGenerator,
     graph: RunGraph,
     tracker: RunTracker,
-    flow_gate: Mutex<()>,
 }
 
 impl CanvasJob {
@@ -217,8 +203,7 @@ impl CanvasJob {
                 "This node type is not supported yet.".to_string(),
             ));
         }
-        match text_value(node, ENGINE_KEY).unwrap_or(ENGINE_FLOW) {
-            ENGINE_FLOW => self.generate_flow(node, log, progress, cancel),
+        match text_value(node, ENGINE_KEY).unwrap_or(ENGINE_CHATGPT) {
             ENGINE_CHATGPT => self.generate_chatgpt(node, log, progress, cancel),
             ENGINE_LOCAL => Err(TaskOutcome::Failed(
                 "Local image engine is not available yet.".to_string(),
@@ -227,38 +212,6 @@ impl CanvasJob {
                 "Image engine {engine} is not supported."
             ))),
         }
-    }
-
-    fn generate_flow(
-        &self,
-        node: &CanvasNode,
-        log: &TaskLog,
-        progress: &dyn Fn(u8),
-        cancel: &AtomicBool,
-    ) -> Result<(), TaskOutcome> {
-        let settings = FlowSettings {
-            model: text_value(node, FLOW_MODEL_KEY).unwrap_or(DEFAULT_FLOW_MODEL),
-            aspect: text_value(node, ASPECT_KEY).unwrap_or(DEFAULT_ASPECT),
-            prompt: self.prompt_of(node)?,
-            images: self.images_of(node, cancel)?,
-        };
-        let _gate = lock(&self.flow_gate);
-        if cancel.load(Ordering::SeqCst) {
-            return Err(TaskOutcome::Cancelled);
-        }
-        let generated_at = Utc::now().timestamp_millis();
-        let out = self
-            .files
-            .output_path(&node.id, generated_at)
-            .map_err(project_failure)?;
-        let request = flow_request(&self.files, self.project_id, settings, out)?;
-        let result = generate_flow(&self.browser, &self.files, &request, log, progress, cancel)?;
-        self.publish(
-            node,
-            &output_of(&request, result, generated_at),
-            log,
-            progress,
-        )
     }
 
     fn generate_chatgpt(
@@ -284,7 +237,7 @@ impl CanvasJob {
         let result = generate_codex(&self.codex, &request, log, progress, cancel)?;
         self.publish(
             node,
-            &chatgpt_output_of(&request, result, generated_at),
+            &output_of(&request, result, generated_at),
             log,
             progress,
         )
@@ -474,7 +427,6 @@ impl PipelineJob for CanvasJob {
 pub struct CanvasJobFactory {
     projects: ProjectService,
     library: LibraryService,
-    browser: Arc<BrowserSessionService>,
     codex: CodexImageGenerator,
 }
 
@@ -482,13 +434,11 @@ impl CanvasJobFactory {
     pub fn new(
         projects: ProjectService,
         library: LibraryService,
-        browser: Arc<BrowserSessionService>,
         codex: CodexImageGenerator,
     ) -> Self {
         Self {
             projects,
             library,
-            browser,
             codex,
         }
     }
@@ -518,11 +468,9 @@ impl JobFactory for CanvasJobFactory {
             files: CanvasFiles::new(&project_dir),
             project_dir,
             library,
-            browser: self.browser.clone(),
             codex: self.codex.clone(),
             graph: RunGraph::new(run_params_of(params)?),
             tracker: RunTracker::default(),
-            flow_gate: Mutex::new(()),
         }))
     }
 }
@@ -533,29 +481,6 @@ fn run_params_of(params: &serde_json::Value) -> PipelineResult<CanvasRunParams> 
 }
 
 fn output_of(
-    request: &FlowImageRequest,
-    result: FlowImageResult,
-    generated_at: i64,
-) -> CanvasOutput {
-    CanvasOutput {
-        image: request.out.to_string_lossy().into_owned(),
-        width: result.width,
-        height: result.height,
-        meta: CanvasOutputMeta {
-            engine: ENGINE_FLOW.to_string(),
-            model: request.model.clone(),
-            aspect: request.aspect.clone(),
-            prompt: request.prompt.clone(),
-            remote_prompt: result.prompt,
-            flow_project_id: result.flow_project_id,
-            media_id: result.media_id,
-            remote_url: result.remote_url,
-            generated_at,
-        },
-    }
-}
-
-fn chatgpt_output_of(
     request: &CodexImageRequest,
     result: CodexImageResult,
     generated_at: i64,
@@ -569,10 +494,7 @@ fn chatgpt_output_of(
             model: CHATGPT_MODEL.to_string(),
             aspect: request.aspect.clone(),
             prompt: request.prompt.clone(),
-            remote_prompt: String::new(),
-            flow_project_id: String::new(),
             media_id: result.thread_id,
-            remote_url: String::new(),
             generated_at,
         },
     }

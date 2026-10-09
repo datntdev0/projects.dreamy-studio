@@ -56,10 +56,7 @@ export interface CanvasResultSource {
   model: string;
   aspect: string;
   prompt: string;
-  remotePrompt: string;
-  flowProjectId: string;
   mediaId: string;
-  remoteUrl: string;
   generatedAt: number;
 }
 

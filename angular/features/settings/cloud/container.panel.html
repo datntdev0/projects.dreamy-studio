@@ -174,9 +174,7 @@
         </button>
       </footer>
     </article>
-    }
-    <app-settings-cloud-browser-session [kind]="tab()" />
-    @if (tab() === 'speech') {
+    } @if (tab() === 'speech') {
     <article
       class="agents-card grid gap-sm py-md px-lg min-w-0 border rounded-md bg-card"
       data-testid="settings-cloud-cache"

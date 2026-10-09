@@ -13,7 +13,6 @@ use std::time::Duration;
 
 use crate::infra::startup::manifest::ArchiveFormat;
 use crate::infra::startup::manifest::ManifestItem;
-use crate::infra::startup::manifest::PackageInstaller;
 use crate::infra::startup::models::SetupError;
 use crate::infra::startup::models::SetupErrorCode;
 use crate::infra::startup::models::is_disk_full;
@@ -37,15 +36,6 @@ const PIP_INSTALL_ARGS: [&str; 9] = [
     "--no-cache-dir",
     "--no-warn-script-location",
     "--only-binary=:all:",
-];
-const NPM_CLI: &str = "node_modules/npm/bin/npm-cli.js";
-const NPM_INSTALL_ARGS: [&str; 6] = [
-    "install",
-    "--global",
-    "--no-audit",
-    "--no-fund",
-    "--omit=dev",
-    "--prefix",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -253,8 +243,11 @@ fn install_packages(item: &ManifestItem, staging: &Path) -> Result<(), SetupErro
     if item.packages.is_empty() {
         return Ok(());
     }
-    let mut command = package_command(item, staging);
-    command.args(&item.packages).stdin(Stdio::null());
+    let mut command = Command::new(staging.join(&item.entry));
+    command
+        .args(PIP_INSTALL_ARGS)
+        .args(&item.packages)
+        .stdin(Stdio::null());
     hide_window(&mut command);
     let output = output_with_timeout(&mut command, PACKAGE_TIMEOUT)
         .map_err(|error| SetupError::io(&error))?;
@@ -269,16 +262,4 @@ fn install_packages(item: &ManifestItem, staging: &Path) -> Result<(), SetupErro
         SetupErrorCode::Network,
         format!("installing {} failed: {detail}", item.packages.join(", ")),
     ))
-}
-
-fn package_command(item: &ManifestItem, staging: &Path) -> Command {
-    let mut command = Command::new(staging.join(&item.entry));
-    match item.installer {
-        PackageInstaller::Pip => command.args(PIP_INSTALL_ARGS),
-        PackageInstaller::Npm => command
-            .arg(staging.join(NPM_CLI))
-            .args(NPM_INSTALL_ARGS)
-            .arg(staging),
-    };
-    command
 }

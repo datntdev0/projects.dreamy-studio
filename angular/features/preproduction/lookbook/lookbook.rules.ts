@@ -58,7 +58,6 @@ export const LOOKBOOK_KINDS: LookbookKindDef[] = [
 
 export const LOOKBOOK_ENGINES: LookbookEngineDef[] = [
   { id: 'codex', labelKey: 'canvas.engine.gpt.name' },
-  { id: 'flow', labelKey: 'common.googleFlow' },
 ];
 
 export const DEFAULT_VIEW: LookbookView = { kind: 'character', entryId: null, variantId: null };

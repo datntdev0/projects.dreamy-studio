@@ -17,7 +17,7 @@ export interface StorybookBeat {
   place: string | null;
 }
 
-export type StorybookImageEngine = 'codex' | 'flow';
+export type StorybookImageEngine = 'codex';
 
 export interface StorybookBlock {
   id: string;

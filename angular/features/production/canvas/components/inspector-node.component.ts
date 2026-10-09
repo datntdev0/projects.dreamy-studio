@@ -6,7 +6,6 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
-import { openUrl } from '@tauri-apps/plugin-opener';
 
 import { CANVAS_CATEGORIES } from '../canvas.defs';
 import { CanvasNode, CanvasResult, CanvasState, CanvasWidgetDef } from '../canvas.models';
@@ -118,10 +117,6 @@ export class CanvasInspectorNode {
 
   deleteVersion(nodeId: string, no: number): void {
     this.canvas.deleteVersion(this.state().projectId, nodeId, no);
-  }
-
-  openSource(url: string): void {
-    void openUrl(url);
   }
 
   align(axis: 'x' | 'y'): void {

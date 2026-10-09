@@ -29,14 +29,6 @@ pub enum ArchiveFormat {
     Raw,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum PackageInstaller {
-    #[default]
-    Pip,
-    Npm,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HashAlgorithm {
     Sha256,
@@ -94,8 +86,6 @@ pub struct ManifestItem {
     pub on_demand: bool,
     #[serde(default)]
     pub packages: Vec<String>,
-    #[serde(default)]
-    pub installer: PackageInstaller,
     #[serde(default)]
     pub variants: Vec<ItemVariant>,
     #[serde(skip)]

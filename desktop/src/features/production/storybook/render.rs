@@ -1,11 +1,9 @@
-use crate::features::browser::service::BrowserSessionService;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::jobs::image::WideImage;
 use crate::features::pipeline::jobs::image::WideImageEngines;
 use crate::features::pipeline::jobs::image::outcome_failure;
 use crate::features::pipeline::log::RunLog;
 use crate::features::preproduction::lookbook::files::require_project_file;
-use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::StorybookChapter;
 use crate::features::production::storybook::models::StorybookFrameRequest;
@@ -21,7 +19,6 @@ use crate::models::error::AppError;
 use crate::models::error::AppResult;
 use chrono::Utc;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicI64;
 use std::sync::atomic::Ordering;
@@ -38,14 +35,10 @@ pub struct StorybookGenerator {
 }
 
 impl StorybookGenerator {
-    pub fn new(
-        projects: ProjectService,
-        browser: Arc<BrowserSessionService>,
-        codex: CodexImageGenerator,
-    ) -> Self {
+    pub fn new(projects: ProjectService, codex: CodexImageGenerator) -> Self {
         Self {
             projects,
-            engines: WideImageEngines::new(browser, codex),
+            engines: WideImageEngines::new(codex),
         }
     }
 
@@ -79,14 +72,7 @@ impl StorybookGenerator {
         };
         let log = RunLog::none().task(0, TASK_LABEL);
         self.engines
-            .render(
-                &CanvasFiles::new(&project_dir),
-                request.project_id,
-                image,
-                &log,
-                &|_| {},
-                &AtomicBool::new(false),
-            )
+            .render(image, &log, &|_| {}, &AtomicBool::new(false))
             .map_err(outcome_failure)?;
         Ok(StorybookFrameResult {
             path: out.to_string_lossy().into_owned(),

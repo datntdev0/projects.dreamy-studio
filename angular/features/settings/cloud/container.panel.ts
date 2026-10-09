@@ -15,7 +15,6 @@ import { formatBytes } from '@shared/utils/format';
 import { CLOUD_NOTE_KEYS } from '../settings.cloud.rules';
 import { CloudService } from '../settings.cloud.service';
 import { SettingsService } from '../settings.service';
-import { SettingsCloudBrowserSession } from './browser-session.component';
 
 export interface CloudMessage {
   key: LanguageKey;
@@ -94,7 +93,7 @@ function keyStoreNote(store: KeyStoreView): LanguageKey {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings-cloud-panel',
-  imports: [Badge, Icon, CoreModule, SettingsCloudBrowserSession, Tabs],
+  imports: [Badge, Icon, CoreModule, Tabs],
   templateUrl: './container.panel.html',
   host: { 'data-testid': 'settings-cloud-panel' },
 })

@@ -12,7 +12,6 @@ import { integrationContextProvider } from '../features/integration.mocks';
 import { APP_INFO, CURRENT_WORKSPACE } from '../features/mocks';
 import { agentsServiceProvider } from '../features/settings-agents.mocks';
 import { backendServiceProvider } from '../features/settings-backend.mocks';
-import { browserSessionServiceProvider } from '../features/settings-browser.mocks';
 import { cloudServiceProvider } from '../features/settings-cloud.mocks';
 
 export type IpcHandlers = Record<string, (args: Record<string, unknown>) => unknown>;
@@ -84,7 +83,6 @@ export function screenProviders(
     agentsServiceProvider(),
     backendServiceProvider(),
     cloudServiceProvider(),
-    browserSessionServiceProvider(),
     provideAppInitializer(startup),
   ];
 }

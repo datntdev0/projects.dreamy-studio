@@ -6,7 +6,7 @@ export type LookbookKind = 'character' | 'location' | 'artifact';
 
 export type LookbookAspect = 'portrait' | 'landscape' | 'square';
 
-export type LookbookEngineId = 'flow' | 'codex';
+export type LookbookEngineId = 'codex';
 
 export type LookbookDescribeScope = 'missing' | 'range' | 'all';
 

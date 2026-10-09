@@ -1,6 +1,5 @@
 use crate::features::production::canvas::models::CanvasFile;
 use crate::features::production::canvas::models::CanvasOutput;
-use crate::features::production::canvas::models::FlowProjectLink;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::models::error::AppResult;
@@ -13,7 +12,6 @@ use std::path::PathBuf;
 
 const CANVAS_DIR: &str = "canvas";
 const GRAPH_FILE: &str = "graph.json";
-const FLOW_FILE: &str = "flow.json";
 const OUTPUTS_DIR: &str = "outputs";
 const LATEST_FILE: &str = "latest.json";
 const OUTPUT_EXTENSION: &str = "png";
@@ -36,20 +34,6 @@ impl CanvasFiles {
 
     pub fn write_graph(&self, file: &CanvasFile) -> AppResult<()> {
         write_json(&self.graph_path(), file)
-    }
-
-    pub fn read_flow_project(&self) -> AppResult<Option<String>> {
-        let link: Option<FlowProjectLink> = read_json(&self.dir.join(FLOW_FILE))?;
-        Ok(link.and_then(|link| link.flow_project_id))
-    }
-
-    pub fn write_flow_project(&self, flow_project_id: &str) -> AppResult<()> {
-        write_json(
-            &self.dir.join(FLOW_FILE),
-            &FlowProjectLink {
-                flow_project_id: Some(flow_project_id.to_string()),
-            },
-        )
     }
 
     pub fn output_path(&self, node_id: &str, generated_at: i64) -> AppResult<PathBuf> {

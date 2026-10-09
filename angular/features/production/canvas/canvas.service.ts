@@ -1,5 +1,4 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { IntegrationContextService } from '@services/integration-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
@@ -14,7 +13,6 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { boundsOrigin, clipboardOf, pasteClipboard } from './canvas.clipboard';
-import { FLOW_SESSION_ID } from './canvas.defs';
 import { aligned, createNode, groupPatched, markDirty, moved, newGroup } from './canvas.edit';
 import { NodeMove, patchNodes, snapValue, touched, withCollapsed } from './canvas.edit';
 import { withEnabled, withLink, withoutLink, withoutNodes, withValue } from './canvas.edit';
@@ -26,7 +24,7 @@ import { CanvasResourceService } from './canvas.resources.service';
 import { CanvasResourceIssue, clampValue, inputLinks, linkRejection } from './canvas.rules';
 import { missingInputs, nextId, nodeDef, nodeOf, normalizeGraph } from './canvas.rules';
 import { producesMedia, runOrder, unresolvedResources, widgetLabel } from './canvas.rules';
-import { applyTask, beginRun, CANVAS_KIND, finishRun, flowTasks, queuedGraph } from './canvas.run';
+import { applyTask, beginRun, CANVAS_KIND, finishRun, queuedGraph } from './canvas.run';
 import { queuedOrder, rejectRun, RunFailure, withoutStaleErrors, withPipeline } from './canvas.run';
 import { withResult } from './canvas.run';
 import { fromDocument, toDocument } from './canvas.storage';
@@ -105,7 +103,6 @@ export class CanvasService {
   private readonly toasts = inject(ToastService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly resources = inject(CanvasResourceService);
-  private readonly integration = inject(IntegrationContextService);
   private readonly states = signal<Record<number, CanvasState>>({});
   private readonly clipboard = signal<CanvasClipboard | null>(null);
   private readonly loads = new Map<number, Promise<void>>();
@@ -523,11 +520,6 @@ export class CanvasService {
       this.notify('canvas.toast.upToDate', {}, 'info');
       return;
     }
-    const flow = flowTasks(queued, tasks);
-    if (flow.length > 0 && !(await this.integration.isBrowserConnected(FLOW_SESSION_ID))) {
-      this.rejectFlow(projectId, { ...state, graph }, flow);
-      return;
-    }
     this.store(projectId, beginRun({ ...state, graph: queued }, tasks, Date.now()));
     await this.dispatch(projectId, { order, nodes: queued.nodes, links: queued.links }, tasks);
   }
@@ -539,18 +531,6 @@ export class CanvasService {
       .filter((issue) => !inputs.some((failure) => failure.node === issue.node))
       .map(this.resourceFailureOf.bind(this));
     return [...inputs, ...resources];
-  }
-
-  private rejectFlow(projectId: number, state: CanvasState, nodes: string[]): void {
-    const text = this.language.translate('canvas.error.flowNotConnected');
-    this.store(
-      projectId,
-      rejectRun(
-        state,
-        nodes.map((node) => ({ node, text })),
-      ),
-    );
-    this.notify('canvas.toast.flowNotConnected', {}, 'danger');
   }
 
   private rejectLaunch(projectId: number, state: CanvasState, failures: RunFailure[]): void {

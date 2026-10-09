@@ -2,7 +2,7 @@ import { PipelineTask } from '@services/models/pipeline.models';
 
 import { clearedError, markDirty, patchNodes } from './canvas.edit';
 import { CanvasGraph, CanvasNode, CanvasResult, CanvasState } from './canvas.models';
-import { nodeOf, usesFlow, usesRemote } from './canvas.rules';
+import { nodeOf, usesRemote } from './canvas.rules';
 import { withNewVersion } from './canvas.versions';
 
 export interface RunFailure {
@@ -23,15 +23,6 @@ export function withoutStaleErrors(graph: CanvasGraph): CanvasGraph {
 export function queuedGraph(graph: CanvasGraph, order: string[]): CanvasGraph {
   const dirty = order.filter((id) => nodeOf(graph, id)?.dirty);
   return markDirty(graph, dirty);
-}
-
-function isFlowTask(graph: CanvasGraph, id: string): boolean {
-  const node = nodeOf(graph, id);
-  return !!node && usesFlow(node);
-}
-
-export function flowTasks(graph: CanvasGraph, tasks: string[]): string[] {
-  return tasks.filter(isFlowTask.bind(null, graph));
 }
 
 export function queuedOrder(graph: CanvasGraph, order: string[]): string[] {

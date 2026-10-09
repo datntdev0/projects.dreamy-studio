@@ -1,4 +1,3 @@
-use crate::features::browser::service::BrowserSessionService;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::jobs::image::WideImage;
 use crate::features::pipeline::jobs::image::WideImageEngines;
@@ -10,13 +9,11 @@ use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
 use crate::features::preproduction::lookbook::models::LookbookImage;
 use crate::features::preproduction::lookbook::models::LookbookSource;
 use crate::features::preproduction::scripting::files::require_safe_id;
-use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
 use chrono::Utc;
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 const IMAGE_EXTENSION: &str = "png";
@@ -29,14 +26,10 @@ pub struct LookbookGenerator {
 }
 
 impl LookbookGenerator {
-    pub fn new(
-        projects: ProjectService,
-        browser: Arc<BrowserSessionService>,
-        codex: CodexImageGenerator,
-    ) -> Self {
+    pub fn new(projects: ProjectService, codex: CodexImageGenerator) -> Self {
         Self {
             projects,
-            engines: WideImageEngines::new(browser, codex),
+            engines: WideImageEngines::new(codex),
         }
     }
 
@@ -72,14 +65,7 @@ impl LookbookGenerator {
         };
         let log = RunLog::none().task(0, TASK_LABEL);
         self.engines
-            .render(
-                &CanvasFiles::new(&project_dir),
-                request.project_id,
-                image,
-                &log,
-                &|_| {},
-                &AtomicBool::new(false),
-            )
+            .render(image, &log, &|_| {}, &AtomicBool::new(false))
             .map_err(outcome_failure)?;
         Ok(LookbookImage::new(&out, LookbookSource::Generated))
     }

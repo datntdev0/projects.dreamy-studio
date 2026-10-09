@@ -1,11 +1,9 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-import { FLOW_ENGINE, GPT_ENGINE } from './canvas.defs';
-import { CanvasNodeOutput, CanvasResult, CanvasResultSource, CanvasValue } from './canvas.models';
+import { GPT_ENGINE } from './canvas.defs';
+import { CanvasNodeOutput, CanvasResult, CanvasValue } from './canvas.models';
 
 export const CANVAS_MEDIA_SCHEME = 'dreamy-canvas';
-
-const FLOW_PROJECT_URL = 'https://flow.google.com/project/';
 
 export interface CanvasEngineLabels {
   badge: LanguageKey;
@@ -14,11 +12,6 @@ export interface CanvasEngineLabels {
 }
 
 const REMOTE_ENGINE_LABELS: Record<string, CanvasEngineLabels> = {
-  [FLOW_ENGINE]: {
-    badge: 'canvas.engine.flow.badge',
-    title: 'canvas.engine.flow.title',
-    name: 'common.googleFlow',
-  },
   [GPT_ENGINE]: {
     badge: 'canvas.engine.gpt.badge',
     title: 'canvas.engine.gpt.title',
@@ -50,14 +43,6 @@ export function resultOfOutput(
     meta: captionOf(output),
     source: output.meta ?? undefined,
   };
-}
-
-export function isFlowSource(source: CanvasResultSource | undefined): boolean {
-  return source?.engine === FLOW_ENGINE;
-}
-
-export function flowProjectUrl(source: CanvasResultSource): string | null {
-  return source.flowProjectId ? `${FLOW_PROJECT_URL}${source.flowProjectId}` : null;
 }
 
 export function remoteEngineLabels(engine: CanvasValue | undefined): CanvasEngineLabels | null {

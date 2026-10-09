@@ -1,8 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { BackendCloudAccount, BrowserInstallProgress } from './models/integration.models';
-import { BrowserSessionView, CloudCacheStatus } from './models/integration.models';
+import { BackendCloudAccount, CloudCacheStatus } from './models/integration.models';
 import {
   AgentCapability,
   AgentFeatureSettings,
@@ -88,41 +87,5 @@ export class IntegrationStoreService {
 
   cloudCacheOpen(): Promise<void> {
     return this.ipc.invoke<void>('cloud_cache_open');
-  }
-
-  browserSessionList(): Promise<BrowserSessionView[] | undefined> {
-    return this.ipc.invoke<BrowserSessionView[] | undefined>('browser_session_list');
-  }
-
-  browserSessionInstall(
-    id: string,
-    onInstallProgress: (progress: BrowserInstallProgress) => void,
-  ): Promise<BrowserSessionView> {
-    const onProgress = this.ipc.channel<BrowserInstallProgress>(onInstallProgress);
-    return this.ipc.invoke<BrowserSessionView>('browser_session_install', { id, onProgress });
-  }
-
-  browserSessionInstallCancel(id: string): Promise<void> {
-    return this.ipc.invoke<void>('browser_session_install_cancel', { id });
-  }
-
-  browserSessionConnect(id: string): Promise<BrowserSessionView> {
-    return this.ipc.invoke<BrowserSessionView>('browser_session_connect', { id });
-  }
-
-  browserSessionCheck(id: string): Promise<BrowserSessionView> {
-    return this.ipc.invoke<BrowserSessionView>('browser_session_check', { id });
-  }
-
-  browserSessionOpenWindow(id: string): Promise<void> {
-    return this.ipc.invoke<void>('browser_session_open_window', { id });
-  }
-
-  browserSessionDisconnect(id: string): Promise<BrowserSessionView> {
-    return this.ipc.invoke<BrowserSessionView>('browser_session_disconnect', { id });
-  }
-
-  browserSessionShowWindowSet(id: string, show: boolean): Promise<BrowserSessionView> {
-    return this.ipc.invoke<BrowserSessionView>('browser_session_show_window_set', { id, show });
   }
 }

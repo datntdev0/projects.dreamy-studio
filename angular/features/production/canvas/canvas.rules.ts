@@ -1,4 +1,4 @@
-import { CANVAS_NODE_DEFS, ENGINE_KEY, FLOW_ENGINE } from './canvas.defs';
+import { CANVAS_NODE_DEFS, ENGINE_KEY } from './canvas.defs';
 import { CanvasCondition, CanvasEndpoint, CanvasGraph, CanvasLink } from './canvas.models';
 import { CanvasNode, CanvasNodeDef, CanvasPendingLink, CanvasSlotDef } from './canvas.models';
 import { CanvasSocketType, CanvasValue, CanvasWidgetDef } from './canvas.models';
@@ -108,10 +108,6 @@ export function visibleWidgets(node: CanvasNode): CanvasWidgetDef[] {
 
 export function slotOptional(slot: CanvasSlotDef | undefined, node: CanvasNode): boolean {
   return !!slot?.optional || conditionMet(slot?.optionalWhen, node.values);
-}
-
-export function usesFlow(node: CanvasNode): boolean {
-  return node.values[ENGINE_KEY] === FLOW_ENGINE;
 }
 
 export function engineLabelsOf(node: CanvasNode): CanvasEngineLabels | null {

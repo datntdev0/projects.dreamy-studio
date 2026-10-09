@@ -293,19 +293,6 @@
             </div>
           }
         </div>
-        @if (source.url; as url) {
-          <div class="flex flex-wrap gap-sm">
-            <button
-              type="button"
-              class="btn btn-sm"
-              data-testid="cv-inspector-source-open"
-              (click)="openSource(url)"
-            >
-              <ds-icon name="external" [size]="14" />
-              {{ 'canvas.inspector.source.openOnFlow' | t }}
-            </button>
-          </div>
-        }
       </section>
     }
   } @else if (selected().length > 1) {

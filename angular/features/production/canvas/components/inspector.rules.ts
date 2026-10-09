@@ -2,7 +2,7 @@ import { LanguageKey } from '@shared/language/language.models';
 
 import { CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef } from '../canvas.models';
 import { CanvasNodeStatus, CanvasResult, CanvasSlotDef, CanvasWidgetDef } from '../canvas.models';
-import { flowProjectUrl, isFlowSource, remoteEngineLabels } from '../canvas.output';
+import { remoteEngineLabels } from '../canvas.output';
 import { hasTextBody, inputLinks, nodeDef, nodeOf, outputLinks } from '../canvas.rules';
 import { slotOptional, visibleWidgets, widgetLabel } from '../canvas.rules';
 
@@ -46,7 +46,6 @@ export interface InspectorResultSource {
   model: string;
   aspect: string;
   generatedAt: string;
-  url: string | null;
 }
 
 export interface InspectorGroupRect {
@@ -152,7 +151,6 @@ export function resultSource(
     model: source.model,
     aspect: source.aspect,
     generatedAt,
-    url: isFlowSource(source) ? flowProjectUrl(source) : null,
   };
 }
 

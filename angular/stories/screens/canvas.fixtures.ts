@@ -1,9 +1,4 @@
-import {
-  ENGINE_KEY,
-  FLOW_ENGINE,
-  GPT_ENGINE,
-  LOCAL_ENGINE,
-} from '@features/production/canvas/canvas.defs';
+import { ENGINE_KEY, GPT_ENGINE, LOCAL_ENGINE } from '@features/production/canvas/canvas.defs';
 import {
   CanvasGraph,
   CanvasGroup,
@@ -16,7 +11,7 @@ import {
   CanvasValue,
 } from '@features/production/canvas/canvas.models';
 import { resultOfOutput } from '@features/production/canvas/canvas.output';
-import { nodeDef, usesFlow, usesRemote } from '@features/production/canvas/canvas.rules';
+import { nodeDef, usesRemote } from '@features/production/canvas/canvas.rules';
 import { CANVAS_KIND } from '@features/production/canvas/canvas.run';
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 
@@ -52,16 +47,8 @@ const SEED_VERSIONS: Record<string, number> = { n6: 3, n7: 2 };
 const SEED_VERSION_TIMES = ['2026-11-28T21:20:41Z', '2026-11-28T21:42:38Z', '2026-11-29T08:15:12Z'];
 const MISSING_MODEL_ERROR = 'Required input “model” is not connected';
 const LOCAL_T2I_NODE = 'n6';
-const FLOW_MS = 2400;
-const FLOW_PROJECT_ID = '7c1e2f4a-5b8d-4e1f-9a3c-2d6b8e0f1a57';
-const FLOW_GENERATED_AT = Date.parse('2026-11-29T08:15:12Z');
-const FLOW_SIZES: Record<string, [number, number]> = {
-  '16:9': [1376, 768],
-  '4:3': [1184, 864],
-  '1:1': [1024, 1024],
-  '3:4': [864, 1184],
-  '9:16': [768, 1376],
-};
+const REMOTE_MS = 2400;
+const REMOTE_GENERATED_AT = Date.parse('2026-11-29T08:15:12Z');
 const GPT_SIZES: Record<string, [number, number]> = {
   '1:1': [1024, 1024],
   '3:2': [1536, 1024],
@@ -181,7 +168,7 @@ function poolArt(index: number): string {
 
 export function canvasDuration(node: CanvasNode): number {
   if (node.type === 't2i') {
-    return usesRemote(node) ? FLOW_MS : Number(node.values['steps']) * 90;
+    return usesRemote(node) ? REMOTE_MS : Number(node.values['steps']) * 90;
   }
   if (node.type === 'i2v') {
     return Number(node.values['duration']) * 450;
@@ -229,18 +216,6 @@ interface RemoteSpec {
   model: string;
   aspect: string;
   size: [number, number];
-  flowProjectId: string;
-}
-
-function flowSpec(node: CanvasNode): RemoteSpec {
-  const aspect = String(node.values['aspect']);
-  return {
-    engine: FLOW_ENGINE,
-    model: String(node.values['flowModel']),
-    aspect,
-    size: FLOW_SIZES[aspect] ?? FLOW_SIZES['16:9'],
-    flowProjectId: FLOW_PROJECT_ID,
-  };
 }
 
 function gptSpec(node: CanvasNode): RemoteSpec {
@@ -250,16 +225,14 @@ function gptSpec(node: CanvasNode): RemoteSpec {
     model: 'gpt-image',
     aspect,
     size: GPT_SIZES[aspect] ?? GPT_SIZES['1:1'],
-    flowProjectId: '',
   };
 }
 
 function remoteOutput(graph: CanvasRunGraph, node: CanvasNode): CanvasNodeOutput {
   const seed = Number(node.values['seed']);
-  const spec = usesFlow(node) ? flowSpec(node) : gptSpec(node);
+  const spec = gptSpec(node);
   const [width, height] = spec.size;
   const prompt = String(inputSource(graph, node, 1)?.values['text'] ?? '');
-  const flow = spec.engine === FLOW_ENGINE;
   return {
     image: poolArt(seed),
     width,
@@ -269,11 +242,8 @@ function remoteOutput(graph: CanvasRunGraph, node: CanvasNode): CanvasNodeOutput
       model: spec.model,
       aspect: spec.aspect,
       prompt,
-      remotePrompt: flow ? prompt : '',
-      flowProjectId: spec.flowProjectId,
       mediaId: `media-${node.id}-${seed}`,
-      remoteUrl: flow ? poolArt(seed) : '',
-      generatedAt: FLOW_GENERATED_AT,
+      generatedAt: REMOTE_GENERATED_AT,
     },
   };
 }

@@ -1,6 +1,5 @@
 pub mod assistant;
 pub mod backend;
-pub mod browser;
 pub mod library;
 pub mod novel;
 pub mod pipeline;

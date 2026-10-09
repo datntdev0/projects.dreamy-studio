@@ -41,34 +41,6 @@ export interface CloudCacheStatus {
   dir: string;
 }
 
-export type BrowserSessionId = 'google-flow';
-
-export type BrowserSessionStatus = 'none' | 'checking' | 'signedIn' | 'signedOut' | 'error';
-
-export interface BrowserRuntime extends BackendDownload {
-  version: string;
-}
-
-export interface BrowserInstallProgress {
-  receivedBytes: number;
-  totalBytes: number;
-}
-
-export interface BrowserSessionView {
-  id: BrowserSessionId;
-  name: string;
-  site: string;
-  services: CloudServiceKind[];
-  runtime: BrowserRuntime;
-  running: boolean;
-  status: BrowserSessionStatus;
-  accountHint: string;
-  models: string[];
-  checkedAt: number | null;
-  error: string;
-  showWindow: boolean;
-}
-
 export type AgentCapability = 'translation' | 'knowledge' | 'assistant' | 'verifier';
 
 export type AgentCheckStatus = 'none' | 'checking' | 'ok' | 'error';
@@ -254,8 +226,4 @@ export function agentAssignmentOf(
   const feature = features.find((item) => item.id === id);
   const provider = providers.find((item) => item.id === feature?.provider);
   return feature && provider ? { feature, provider } : null;
-}
-
-export function isBrowserConnected(view: BrowserSessionView): boolean {
-  return view.status === 'signedIn' && view.runtime.state === 'installed';
 }

@@ -1,6 +1,5 @@
 packages:
   - angular
-  - desktop/automation
   - playwright
 allowBuilds:
   '@parcel/watcher': true

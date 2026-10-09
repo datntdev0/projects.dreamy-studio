@@ -13,7 +13,6 @@ import {
   agentsServiceProvider,
 } from './settings-agents.mocks';
 import { backendServiceProvider, remoteBackendServiceProvider } from './settings-backend.mocks';
-import { browserSessionServiceProvider } from './settings-browser.mocks';
 import { cloudServiceProvider } from './settings-cloud.mocks';
 
 const ASSISTANT_FEATURES: AgentFeature[] = AGENT_FEATURES.map((item) =>
@@ -42,7 +41,6 @@ function settings(
     backendServiceProvider(),
     remoteBackendServiceProvider(),
     cloudServiceProvider(),
-    browserSessionServiceProvider(),
   ]);
 }
 

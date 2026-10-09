@@ -10,7 +10,6 @@ export const STORYBOOK_MEDIA_SCHEME = 'dreamy-storybook';
 
 export const STORYBOOK_ENGINES: { id: StorybookImageEngine; labelKey: LanguageKey }[] = [
   { id: 'codex', labelKey: 'canvas.engine.gpt.name' },
-  { id: 'flow', labelKey: 'common.googleFlow' },
 ];
 
 const PERCENT = 100;

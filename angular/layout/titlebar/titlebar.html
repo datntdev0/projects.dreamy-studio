@@ -403,6 +403,20 @@
             <ds-icon name="scissors" />
             <span>{{ "main.menu.runMenu.writeStorybookBeats" | t }}</span>
           </button>
+          <button
+            type="button"
+            class="menu-row"
+            role="menuitem"
+            aria-haspopup="dialog"
+            [disabled]="storybookBlockedKey() !== null"
+            [class.is-disabled]="storybookBlockedKey() !== null"
+            [attr.title]="storybookBlockedKey() ? (storybookBlockedKey()! | t) : null"
+            data-testid="titlebar-run-storybook-images"
+            (click)="openStorybookImages()"
+          >
+            <ds-icon name="image" />
+            <span>{{ "main.menu.runMenu.generateStorybookImages" | t }}</span>
+          </button>
         </div>
         }
       </span>

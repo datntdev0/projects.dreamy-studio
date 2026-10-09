@@ -1,10 +1,11 @@
 pub mod analysis;
 pub mod audio;
-pub mod beats;
 pub mod canvas;
 pub mod encoder;
 pub mod image;
 pub mod lookbook;
 pub mod review;
 pub mod script;
+pub mod storybook;
 pub mod translation;
+pub mod vision;

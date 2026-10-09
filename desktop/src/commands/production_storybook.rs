@@ -8,9 +8,11 @@ use crate::commands::preproduction_lookbook::import_source;
 use crate::commands::preproduction_lookbook::pick_image;
 use crate::commands::project::run_blocking;
 use crate::features::library::service::LibraryService;
-use crate::features::pipeline::jobs::beats::StorybookHost;
+use crate::features::pipeline::jobs::storybook::StorybookHost;
 use crate::features::production::storybook::models::Storybook;
 use crate::features::production::storybook::models::StorybookChapter;
+use crate::features::production::storybook::models::StorybookFrameRequest;
+use crate::features::production::storybook::models::StorybookFrameResult;
 use crate::features::production::storybook::models::StorybookImportRequest;
 use crate::features::production::storybook::models::StorybookRenderRequest;
 use crate::features::production::storybook::models::StorybookSaveRequest;
@@ -44,6 +46,13 @@ impl<R: Runtime> StorybookHost for AppStorybookHost<R> {
 
     fn settings(&self) -> SettingsRepository {
         app_settings(&self.0)
+    }
+
+    fn render_frame(&self, request: StorybookFrameRequest) -> AppResult<StorybookFrameResult> {
+        let session = self.0.state::<WorkspaceSession>();
+        self.0
+            .state::<StorybookGenerator>()
+            .render_frame(&session, request)
     }
 
     fn storybook_changed(&self, project_id: i64) {

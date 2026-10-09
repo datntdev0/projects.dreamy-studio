@@ -5,14 +5,23 @@ export type StorybookChapterState = 'idle' | 'doing' | 'done';
 
 export type StorybookPlayerStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
-export type StorybookBeatsScope = 'missing' | 'range' | 'all';
+export type StorybookRunScope = 'missing' | 'range' | 'all';
 
-export interface StorybookBeatsDraft {
-  scope: StorybookBeatsScope;
+export interface StorybookRunRange {
+  scope: StorybookRunScope;
   fromNo: number;
   toNo: number;
+}
+
+export interface StorybookBeatsDraft extends StorybookRunRange {
   overwrite: boolean;
   beatSeconds: number;
+  maxAttempts: number;
+}
+
+export interface StorybookImagesDraft extends StorybookRunRange {
+  redraw: boolean;
+  engine: StorybookImageEngine;
   maxAttempts: number;
 }
 
@@ -22,6 +31,15 @@ export interface StorybookBeatsPlan {
   busy: number[];
   silent: number[];
   missing: number[];
+}
+
+export interface StorybookImagesPlan {
+  run: StorybookChapter[];
+  done: number[];
+  busy: number[];
+  empty: number[];
+  missing: number[];
+  images: number;
 }
 
 export interface StorybookPlayerState {

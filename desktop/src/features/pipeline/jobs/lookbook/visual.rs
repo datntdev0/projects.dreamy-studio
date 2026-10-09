@@ -12,8 +12,6 @@ use crate::features::pipeline::jobs::lookbook::rewrite::RewriteSource;
 use crate::features::pipeline::jobs::lookbook::rewrite::rewritten_prompt;
 use crate::features::pipeline::jobs::lookbook::variant_target;
 use crate::features::pipeline::jobs::lookbook::vision::Drawn;
-use crate::features::pipeline::jobs::lookbook::vision::Looker;
-use crate::features::pipeline::jobs::lookbook::vision::SCORE_ISSUE;
 use crate::features::pipeline::jobs::lookbook::vision::VisionTarget;
 use crate::features::pipeline::jobs::lookbook::vision::inspect;
 use crate::features::pipeline::jobs::review::Revision;
@@ -26,6 +24,9 @@ use crate::features::pipeline::jobs::review::failed_issues;
 use crate::features::pipeline::jobs::review::log_checks;
 use crate::features::pipeline::jobs::review::passed;
 use crate::features::pipeline::jobs::review::revisions_of;
+use crate::features::pipeline::jobs::vision::Looker;
+use crate::features::pipeline::jobs::vision::SCORE_ISSUE;
+use crate::features::pipeline::jobs::vision::vision_client;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::LogLevel;
@@ -61,7 +62,6 @@ pub const KIND_LOOKBOOK_VISUAL: &str = "lookbookVisual";
 const SCOPE: &str = "lookbook";
 const WRITER_FEATURE: &str = "workflow";
 const VERIFIER_FEATURE: &str = "verifier";
-const VISION_CLIS: [&str; 2] = ["claude", "codex"];
 const MAX_ATTEMPTS: u32 = 5;
 const MISSING_ENTRY: &str = "the lookbook entry no longer exists";
 const MISSING_VARIANT: &str = "the lookbook variant no longer exists";
@@ -123,14 +123,6 @@ impl VisualJob {
             .get(&task.chapter_id)
             .map(|revision| revision.feedback.clone())
             .unwrap_or_default()
-    }
-
-    fn vision_client(&self) -> Option<&AgentClient> {
-        [&self.verifier, &self.writer].into_iter().find(|client| {
-            client
-                .provider()
-                .is_ok_and(|id| VISION_CLIS.contains(&id.as_str()))
-        })
     }
 
     fn template_of(
@@ -231,7 +223,7 @@ impl VisualJob {
                 style: &drawing.style.text,
             };
             let looker = Looker {
-                client: self.vision_client(),
+                client: vision_client([&self.verifier, &self.writer]),
                 log: drawing.log,
                 cancel: drawing.cancel,
             };

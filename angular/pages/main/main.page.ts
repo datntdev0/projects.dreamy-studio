@@ -20,6 +20,7 @@ import { ScriptingWriteDialog } from '@features/preproduction/scripting/_dialogs
 import { AudiobookGenerateDialog } from '@features/production/audiobook/_dialogs/generate.dialog';
 import { CanvasPreviewDialog } from '@features/production/canvas/components/preview.dialog';
 import { StorybookBeatsDialog } from '@features/production/storybook/_dialogs/beats.dialog';
+import { StorybookImagesDialog } from '@features/production/storybook/_dialogs/images.dialog';
 import { ProjectCreateDialog } from '@features/project/_dialogs/create.dialog';
 import { SettingsDialog } from '@features/settings/_dialogs/settings.dialog';
 import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
@@ -55,6 +56,7 @@ const APP_TITLE = 'Dreamy Studio';
     ScriptingWriteDialog,
     AudiobookGenerateDialog,
     StorybookBeatsDialog,
+    StorybookImagesDialog,
     LibraryCollectionDialog,
     LibraryImagePreviewDialog,
     CanvasPreviewDialog,

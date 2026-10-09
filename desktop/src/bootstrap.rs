@@ -36,12 +36,13 @@ use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
-use crate::features::pipeline::jobs::beats::BeatsJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::encoder::EncoderJobFactory;
 use crate::features::pipeline::jobs::lookbook::description::DescriptionJobFactory;
 use crate::features::pipeline::jobs::lookbook::visual::VisualJobFactory;
 use crate::features::pipeline::jobs::script::ScriptJobFactory;
+use crate::features::pipeline::jobs::storybook::beats::BeatsJobFactory;
+use crate::features::pipeline::jobs::storybook::frames::FramesJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::postproduction::videoeditor::urls::ENCODER_SCHEME;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
@@ -344,6 +345,9 @@ fn manage_pipeline<R: Runtime>(
                 app.handle().clone(),
             )))))
             .register(Arc::new(BeatsJobFactory::new(Arc::new(AppStorybookHost(
+                app.handle().clone(),
+            )))))
+            .register(Arc::new(FramesJobFactory::new(Arc::new(AppStorybookHost(
                 app.handle().clone(),
             )))))
             .register(Arc::new(CanvasJobFactory::new(

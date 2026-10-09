@@ -5,14 +5,6 @@ use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
-use crate::features::pipeline::jobs::beats::sheet::BeatSource;
-use crate::features::pipeline::jobs::beats::sheet::PromptInput;
-use crate::features::pipeline::jobs::beats::sheet::SourceQuery;
-use crate::features::pipeline::jobs::beats::sheet::beats_prompt;
-use crate::features::pipeline::jobs::beats::sheet::load_source;
-use crate::features::pipeline::jobs::beats::sheet::seconds_of;
-use crate::features::pipeline::jobs::beats::verify::Verification;
-use crate::features::pipeline::jobs::beats::verify::verify;
 use crate::features::pipeline::jobs::review::Reviewer;
 use crate::features::pipeline::jobs::review::Revision;
 use crate::features::pipeline::jobs::review::SAVE_PROGRESS;
@@ -26,6 +18,15 @@ use crate::features::pipeline::jobs::review::passed;
 use crate::features::pipeline::jobs::review::revisions_of;
 use crate::features::pipeline::jobs::script::source::chapter_ids;
 use crate::features::pipeline::jobs::script::source::project_of;
+use crate::features::pipeline::jobs::storybook::StorybookHost;
+use crate::features::pipeline::jobs::storybook::beats::sheet::BeatSource;
+use crate::features::pipeline::jobs::storybook::beats::sheet::PromptInput;
+use crate::features::pipeline::jobs::storybook::beats::sheet::SourceQuery;
+use crate::features::pipeline::jobs::storybook::beats::sheet::beats_prompt;
+use crate::features::pipeline::jobs::storybook::beats::sheet::load_source;
+use crate::features::pipeline::jobs::storybook::beats::sheet::seconds_of;
+use crate::features::pipeline::jobs::storybook::beats::verify::Verification;
+use crate::features::pipeline::jobs::storybook::beats::verify::verify;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::LogLevel;
@@ -40,11 +41,7 @@ use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::BeatDraft;
 use crate::features::production::storybook::models::BeatSheet;
-use crate::features::project::service::ProjectWorkspace;
-use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::session::WorkspaceSession;
-use crate::mcp::sources::Sources;
-use crate::models::error::AppResult;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -63,13 +60,6 @@ const PURPOSE: &str = "storybook beats";
 const INVALID_SHEET: &str = "no valid beat range";
 const SOURCE_PROGRESS: u8 = 5;
 const WRITE_PROGRESS: u8 = 10;
-
-pub trait StorybookHost: Send + Sync {
-    fn projects(&self) -> AppResult<ProjectWorkspace>;
-    fn sources(&self) -> Result<Sources, String>;
-    fn settings(&self) -> SettingsRepository;
-    fn storybook_changed(&self, project_id: i64);
-}
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

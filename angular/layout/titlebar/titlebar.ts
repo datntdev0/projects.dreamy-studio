@@ -169,6 +169,14 @@ export class Titlebar {
     }
   }
 
+  openStorybookImages(): void {
+    const project = this.activeProject();
+    if (project && this.storybookBlockedKey() === null) {
+      this.closeMenus();
+      this.storybookDialogs.openImages(project.id);
+    }
+  }
+
   openAudioGenerate(): void {
     const project = this.activeProject();
     if (project && this.audiobookBlockedKey() === null) {

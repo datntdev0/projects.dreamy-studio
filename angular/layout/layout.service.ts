@@ -185,7 +185,7 @@ export class LayoutService {
 
   private isExplorerVisible(): boolean {
     const kind = this.tabs.active().kind;
-    return this.explorerOpen() && kind !== 'pipelines' && kind !== 'workflows';
+    return this.explorerOpen() && kind !== 'pipelines';
   }
 
   private isAssistantActive(): boolean {

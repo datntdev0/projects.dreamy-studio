@@ -24,15 +24,12 @@ import { StorybookBookToolbar } from './toolbar.component';
 })
 export class StorybookBookPanel {
   private readonly storybook = inject(StorybookService);
-  private lastStamp: number | null = null;
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
-  readonly stamp = computed(this.buildStamp.bind(this));
 
   constructor() {
     effect(this.ensureData.bind(this));
-    effect(this.watchWorkflow.bind(this));
     inject(DestroyRef).onDestroy(this.storybook.stopPlayback.bind(this.storybook));
   }
 
@@ -40,21 +37,8 @@ export class StorybookBookPanel {
     return this.storybook.contextOf(this.projectId());
   }
 
-  private buildStamp(): number {
-    return this.storybook.workflowStamp(this.projectId());
-  }
-
   private ensureData(): void {
     const projectId = this.projectId();
     untracked(this.storybook.open.bind(this.storybook, projectId));
-  }
-
-  private watchWorkflow(): void {
-    const stamp = this.stamp();
-    const previous = this.lastStamp;
-    this.lastStamp = stamp;
-    if (previous !== null && previous !== stamp) {
-      untracked(this.storybook.reload.bind(this.storybook, this.projectId()));
-    }
   }
 }

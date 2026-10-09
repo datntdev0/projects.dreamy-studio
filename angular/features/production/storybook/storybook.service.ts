@@ -4,7 +4,6 @@ import { Storybook, StorybookBeat, StorybookBeatDraft } from '@services/models/s
 import { StorybookChapter, StorybookImageEngine } from '@services/models/storybook.models';
 import { StorybookContextService } from '@services/production-storybook-context.service';
 import { StorybookStoreService } from '@services/production-storybook-store.service';
-import { WorkflowContextService } from '@services/workflow-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
@@ -18,7 +17,6 @@ import { activeChapter, beatIndexAt, beatIndexOf, beatRows } from './storybook.r
 import { chapterTotalMs, clampIndex, drawnCount, entriesById } from './storybook.rules';
 import { railRows, railSummary, stageOf, STORYBOOK_MEDIA_SCHEME } from './storybook.rules';
 
-const STORYBOOK_STEPS = new Set(['beats', 'images']);
 const STORYBOOK_CHANGED_EVENT = 'storybook-changed';
 
 interface StorybookChangedPayload {
@@ -29,7 +27,6 @@ interface StorybookChangedPayload {
 export class StorybookService {
   private readonly context = inject(StorybookContextService);
   private readonly player = inject(StorybookPlayerService);
-  private readonly workflows = inject(WorkflowContextService);
   private readonly ipc = inject(DesktopIpcService);
   private readonly store = inject(StorybookStoreService);
   private readonly generation = inject(StorybookGenerationService);
@@ -55,14 +52,6 @@ export class StorybookService {
   contextOf(projectId: number): StorybookContext | null {
     const book = this.context.bookOf(projectId);
     return book ? this.buildContext(projectId, book) : null;
-  }
-
-  workflowStamp(projectId: number): number {
-    return this.workflows
-      .runs()
-      .filter((run) => run.projectId === projectId)
-      .flatMap((run) => run.deliverables)
-      .filter((deliverable) => STORYBOOK_STEPS.has(deliverable.step)).length;
   }
 
   selectChapter(projectId: number, chapterId: string): void {

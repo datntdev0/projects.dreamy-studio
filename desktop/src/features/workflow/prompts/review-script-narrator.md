@@ -1,1 +1,0 @@
-- The script is read by a single narrator: it has no `dialogue` blocks, and the spoken lines stay inside the narration with the speech tags that tell the listener who speaks.

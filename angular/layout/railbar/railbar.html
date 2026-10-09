@@ -22,23 +22,6 @@
   <button
     type="button"
     class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
-    [class.is-active]="tabs.isActive(workflowsTabId)"
-    [attr.aria-pressed]="tabs.isActive(workflowsTabId)"
-    [attr.aria-label]="'workflow.title' | t"
-    [attr.title]="'workflow.title' | t"
-    data-testid="railbar-workflows"
-    (click)="tabs.openWorkflows()"
-  >
-    <ds-icon name="workflow" [size]="20" />
-    @if (workflows.reviewCount() > 0) {
-    <span class="rail-badge" data-testid="railbar-workflows-reviews">
-      {{ workflows.reviewCount() }}
-    </span>
-    }
-  </button>
-  <button
-    type="button"
-    class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
     [class.is-active]="tabs.isActive(pipelinesTabId)"
     [attr.aria-pressed]="tabs.isActive(pipelinesTabId)"
     [attr.aria-label]="'common.pipelineHistory' | t"

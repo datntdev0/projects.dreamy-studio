@@ -20,8 +20,8 @@ export class StorybookBookEmpty {
   readonly ctx = input.required<StorybookContext>();
   readonly canCreate = computed(this.buildCanCreate.bind(this));
 
-  openWorkflows(): void {
-    this.tabs.openWorkflows();
+  openPipelines(): void {
+    this.tabs.openPipelines();
   }
 
   create(): void {

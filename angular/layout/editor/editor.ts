@@ -18,7 +18,6 @@ import { ProjectManagementPanel } from '@features/project/management/container.p
 import { ProjectModulePanel } from '@features/project/module/container.panel';
 import { ProjectOverviewPanel } from '@features/project/overview/container.panel';
 import { projectModule } from '@features/project/project.rules';
-import { WorkflowBoardPanel } from '@features/workflow/board/container.panel';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
@@ -52,7 +51,6 @@ import { TabsService } from '../tabs.service';
     LibraryVoicesPanel,
     LibraryPronunciationsPanel,
     PipelineHistoryPanel,
-    WorkflowBoardPanel,
     Home,
   ],
   templateUrl: './editor.html',

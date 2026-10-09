@@ -57,8 +57,8 @@ export class StorybookBookToolbar {
     this.storybook.renderMissing(this.ctx());
   }
 
-  openWorkflows(): void {
-    this.tabs.openWorkflows();
+  openPipelines(): void {
+    this.tabs.openPipelines();
   }
 
   private buildEngineOptions(): PickerOption[] {

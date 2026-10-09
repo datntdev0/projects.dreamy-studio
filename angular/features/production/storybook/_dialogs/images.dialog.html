@@ -134,23 +134,6 @@
       <div class="grid bg-card border rounded-md">
         <div
           class="flex flex-wrap items-center gap-md py-sm px-md"
-          data-testid="storybook-images-engine"
-        >
-          <ds-icon name="image" />
-          <span class="grid gap-xxs min-w-0 flex-1">
-            <span class="text-ink">{{ "storybook.images.engine" | t }}</span>
-            <span class="text-body-sm text-muted">{{ "storybook.images.engine.hint" | t }}</span>
-          </span>
-          <ds-segments
-            [label]="'storybook.images.engine' | t"
-            [options]="engineOptions()"
-            [value]="draft().engine"
-            data-testid="storybook-images-engine-options"
-            (valueChange)="onEngine($event)"
-          />
-        </div>
-        <div
-          class="flex flex-wrap items-center gap-md py-sm px-md border-t"
           data-testid="storybook-images-attempts"
         >
           <ds-icon name="shield" />

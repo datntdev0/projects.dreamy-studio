@@ -5,9 +5,9 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
 import { LookbookImagePipe } from '../_components/image.pipe';
-import { LookbookContext, LookbookEngineId, LookbookVersion } from '../lookbook.models';
+import { LookbookContext, LookbookVersion } from '../lookbook.models';
 import { LookbookVersionNav } from '../lookbook.models';
-import { activeVersion, LOOKBOOK_ENGINES, versionNav } from '../lookbook.rules';
+import { activeVersion, versionNav } from '../lookbook.rules';
 import { LookbookService } from '../lookbook.service';
 
 const NO_GROUP = '';
@@ -28,12 +28,7 @@ export class LookbookBoardInspectorPanel {
   readonly ctx = computed(this.buildContext.bind(this));
   readonly version = computed(this.buildVersion.bind(this));
   readonly nav = computed(this.buildNav.bind(this));
-  readonly engineOptions = computed(this.buildEngineOptions.bind(this));
   readonly groupOptions = computed(this.buildGroupOptions.bind(this));
-
-  changeEngine(engine: string): void {
-    this.lookbook.setEngine(this.projectId(), engine as LookbookEngineId);
-  }
 
   rename(name: string): void {
     const entry = this.ctx().entry;
@@ -96,13 +91,6 @@ export class LookbookBoardInspectorPanel {
   private buildNav(): LookbookVersionNav | null {
     const variant = this.ctx().variant;
     return variant ? versionNav(variant) : null;
-  }
-
-  private buildEngineOptions(): PickerOption[] {
-    return LOOKBOOK_ENGINES.map((engine) => ({
-      value: engine.id,
-      label: this.language.translate(engine.labelKey),
-    }));
   }
 
   private buildGroupOptions(): PickerOption[] {

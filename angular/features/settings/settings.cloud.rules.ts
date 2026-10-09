@@ -8,3 +8,10 @@ export const CLOUD_NOTE_KEYS: Record<CloudServiceKind, Record<string, LanguageKe
   },
   image: { elevenlabs: 'settings.cloud.note.image.elevenlabs' },
 };
+
+export const CLOUD_DISABLED_ACCOUNTS: Record<CloudServiceKind, string[]> = {
+  speech: [],
+  image: ['elevenlabs'],
+};
+
+export const DEFAULT_IMAGE_AGENT = 'codex';

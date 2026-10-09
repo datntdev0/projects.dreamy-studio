@@ -4,7 +4,7 @@ import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
 import { CLOUD_SERVICE_KINDS, CloudAccount } from '@services/models/integration.models';
-import { CloudServiceKind } from '@services/models/integration.models';
+import { AgentProvider, CloudServiceKind, isInstalled } from '@services/models/integration.models';
 import { KeyStoreView } from '@services/models/settings.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -12,8 +12,13 @@ import { LanguageService } from '@shared/language/language.service';
 import { toggleValue, withoutValue, withValueLast } from '@shared/utils/collection';
 import { formatBytes } from '@shared/utils/format';
 
-import { CLOUD_NOTE_KEYS } from '../settings.cloud.rules';
+import { agentMessage, agentMode, AgentsMessage } from '../settings.agents.rules';
+import { agentStatusKey, agentStatusTone } from '../settings.agents.rules';
+import { AgentsService } from '../settings.agents.service';
+import { CLOUD_DISABLED_ACCOUNTS, CLOUD_NOTE_KEYS } from '../settings.cloud.rules';
+import { DEFAULT_IMAGE_AGENT } from '../settings.cloud.rules';
 import { CloudService } from '../settings.cloud.service';
+import { SettingsDialogsService } from '../settings.dialogs.service';
 import { SettingsService } from '../settings.service';
 
 export interface CloudMessage {
@@ -98,7 +103,9 @@ function keyStoreNote(store: KeyStoreView): LanguageKey {
   host: { 'data-testid': 'settings-cloud-panel' },
 })
 export class SettingsCloudPanel implements OnInit {
+  private readonly agents = inject(AgentsService);
   private readonly cloud = inject(CloudService);
+  private readonly dialogs = inject(SettingsDialogsService);
   private readonly languageService = inject(LanguageService);
   private readonly settings = inject(SettingsService);
 
@@ -113,6 +120,7 @@ export class SettingsCloudPanel implements OnInit {
   readonly cacheUsage = computed(this.buildCacheUsage.bind(this));
   readonly canClearCache = computed(this.buildCanClearCache.bind(this));
   readonly storageNote = computed(this.buildStorageNote.bind(this));
+  readonly imageAgent = computed(this.buildImageAgent.bind(this));
 
   ngOnInit(): void {
     void this.cloud.loadCache();
@@ -226,6 +234,38 @@ export class SettingsCloudPanel implements OnInit {
     return this.isKeyless(account) ? keylessMessage(account) : keyedMessage(account);
   }
 
+  isDisabled(account: CloudAccount): boolean {
+    return CLOUD_DISABLED_ACCOUNTS[this.tab()].includes(account.id);
+  }
+
+  agentTone(provider: AgentProvider): BadgeTone {
+    return agentStatusTone(provider);
+  }
+
+  agentKey(provider: AgentProvider): LanguageKey {
+    return agentStatusKey(provider);
+  }
+
+  agentMessage(provider: AgentProvider): AgentsMessage {
+    return agentMessage(provider);
+  }
+
+  agentMode(provider: AgentProvider): string {
+    return agentMode(provider);
+  }
+
+  canCheckAgent(provider: AgentProvider): boolean {
+    return isInstalled(provider) && provider.status !== 'checking';
+  }
+
+  checkAgent(provider: AgentProvider): void {
+    void this.agents.check(provider.id);
+  }
+
+  openAgents(): void {
+    this.dialogs.selectSection('agents');
+  }
+
   private buildCacheUsage(): Record<string, string | number> | null {
     const cache = this.cache();
     if (!cache) {
@@ -240,6 +280,10 @@ export class SettingsCloudPanel implements OnInit {
 
   private buildStorageNote(): LanguageKey {
     return keyStoreNote(this.settings.keyStore());
+  }
+
+  private buildImageAgent(): AgentProvider | null {
+    return this.agents.providers().find((provider) => provider.id === DEFAULT_IMAGE_AGENT) ?? null;
   }
 
   private buildCanClearCache(): boolean {

@@ -1,16 +1,10 @@
 import { Storybook, StorybookBeat, StorybookChapter } from '@services/models/storybook.models';
 import { StorybookEntry, StorybookView } from '@services/models/storybook.models';
-import { StorybookImageEngine } from '@services/models/storybook.models';
-import { LanguageKey } from '@shared/language/language.models';
 
 import { StorybookBeatRow, StorybookChapterState, StorybookPlayerState } from './storybook.models';
 import { StorybookRailRow, StorybookRailSummary, StorybookStage } from './storybook.models';
 
 export const STORYBOOK_MEDIA_SCHEME = 'dreamy-storybook';
-
-export const STORYBOOK_ENGINES: { id: StorybookImageEngine; labelKey: LanguageKey }[] = [
-  { id: 'codex', labelKey: 'canvas.engine.gpt.name' },
-];
 
 const PERCENT = 100;
 

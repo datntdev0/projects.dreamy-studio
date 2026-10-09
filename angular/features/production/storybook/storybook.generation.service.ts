@@ -19,7 +19,6 @@ export class StorybookGenerationService {
   private readonly store = inject(StorybookStoreService);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
-  private readonly engineChoice = signal<StorybookImageEngine>(DEFAULT_ENGINE);
   private readonly working = signal<Record<string, true>>({});
   private readonly batches = signal<Record<number, StorybookBatch>>({});
 
@@ -29,21 +28,15 @@ export class StorybookGenerationService {
       .filter((key) => key.startsWith(prefix))
       .map((key) => Number(key.slice(prefix.length)));
     return {
-      engine: this.engineChoice(),
       busy,
       batch: this.batches()[projectId] ?? null,
     };
   }
 
-  setEngine(engine: StorybookImageEngine): void {
-    this.engineChoice.set(engine);
-  }
-
   async render(projectId: number, chapterId: string, beat: StorybookBeat): Promise<boolean> {
-    const engine = this.engineChoice();
     const request = this.store.storybookRender.bind(this.store, projectId, chapterId, beat.no);
     return this.run(projectId, chapterId, beat.no, 'storybook.toast.renderFailed', () =>
-      request(engine),
+      request(DEFAULT_ENGINE),
     );
   }
 

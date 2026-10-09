@@ -1,18 +1,3 @@
-<section class="ins-sec p-md border-b" data-testid="lookbook-ins-project">
-  <span class="eyebrow">{{ 'lookbook.inspector.project' | t }}</span>
-  <div class="field">
-    <label>{{ 'lookbook.engine.label' | t }}</label>
-    <ds-picker
-      class="is-block"
-      data-testid="lookbook-ins-engine"
-      [label]="'lookbook.engine.label' | t"
-      [options]="engineOptions()"
-      [value]="ctx().book.engine"
-      (valueChange)="changeEngine($event)"
-    />
-    <span class="text-body-sm text-muted">{{ 'lookbook.engine.hint' | t }}</span>
-  </div>
-</section>
 @if (ctx().entry; as entry) {
 <section class="ins-sec p-md border-b" data-testid="lookbook-ins-entry">
   <div class="flex items-center gap-xs" data-testid="lookbook-ins-entry-head">
@@ -98,26 +83,44 @@
     </button>
     } }
   </div>
-  <div class="lk-ins-thumb grid place-center overflow-hidden border rounded-md bg-soft">
-    @if (version(); as current) {
-    <img
-      class="lk-ins-img block w-full h-full"
-      alt=""
-      data-testid="lookbook-ins-img"
-      [src]="current.path | lookbookImage"
-    />
-    } @else {
-    <span class="text-body-sm text-muted" data-testid="lookbook-ins-noimage">
-      {{ 'lookbook.inspector.noImage' | t }}
-    </span>
+  @if (variant.versions.length > 0) {
+  <div class="flex flex-wrap gap-sm" data-testid="lookbook-ins-version-list">
+    @for (item of variant.versions; track item.no) {
+    <div
+      class="lk-ins-ver relative overflow-hidden border rounded-md bg-soft"
+      [class.is-active]="item.no === version()?.no"
+    >
+      <button
+        type="button"
+        class="lk-ins-ver-pick block p-0 w-full h-full border-0 cursor-pointer"
+        [attr.aria-pressed]="item.no === version()?.no"
+        [attr.title]="item.at"
+        [attr.data-testid]="'lookbook-ins-version-' + item.no"
+        (click)="pickVersion(item.no)"
+      >
+        <img class="block w-full h-full" alt="" [src]="item.path | lookbookImage" />
+      </button>
+      <span class="lk-ins-ver-no absolute rounded-xs bg-card fs-2xs font-mono text-ink">
+        v{{ item.no }}
+      </span>
+      <button
+        type="button"
+        class="lk-ins-ver-delete absolute btn btn-icon btn-sm"
+        [attr.aria-label]="'lookbook.version.delete' | t"
+        [attr.title]="'lookbook.version.delete' | t"
+        [attr.data-testid]="'lookbook-ins-version-delete-' + item.no"
+        (click)="deleteVersion(item.no)"
+      >
+        <ds-icon name="trash" [size]="14" />
+      </button>
+    </div>
     }
   </div>
-  <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
-    <dt>{{ ctx().kind.variantKey | t }}</dt>
-    <dd data-testid="lookbook-ins-variant-name">{{ variant.name }}</dd>
-    <dt>{{ 'lookbook.variant.versions' | t }}</dt>
-    <dd data-testid="lookbook-ins-versions">{{ variant.versions.length }}</dd>
-  </dl>
+  } @else {
+  <span class="text-body-sm text-muted" data-testid="lookbook-ins-noimage">
+    {{ 'lookbook.inspector.noImage' | t }}
+  </span>
+  }
   @if (!variant.base) {
   <div class="field">
     <label for="lookbook-ins-variant-description">{{ 'lookbook.variant.description' | t }}</label>
@@ -131,37 +134,6 @@
       (change)="describeVariant(variantDescription.value)"
     ></textarea>
     <span class="text-body-sm text-muted">{{ 'lookbook.variant.descriptionHint' | t }}</span>
-  </div>
-  } @if (variant.versions.length > 0) {
-  <div class="flex flex-wrap gap-xs" data-testid="lookbook-ins-version-list">
-    @for (item of variant.versions; track item.no) {
-    <button
-      type="button"
-      class="lk-ins-ver relative overflow-hidden p-0 w-48 h-32 border rounded-xs bg-soft cursor-pointer"
-      [class.is-active]="item.no === version()?.no"
-      [attr.aria-pressed]="item.no === version()?.no"
-      [attr.title]="item.at"
-      [attr.data-testid]="'lookbook-ins-version-' + item.no"
-      (click)="pickVersion(item.no)"
-    >
-      <img class="block w-full h-full" alt="" [src]="item.path | lookbookImage" />
-      <span class="lk-ins-ver-no absolute rounded-xs bg-card fs-2xs font-mono text-ink">
-        v{{ item.no }}
-      </span>
-    </button>
-    }
-  </div>
-  } @if (version(); as current) {
-  <div class="flex flex-wrap gap-sm">
-    <button
-      type="button"
-      class="btn btn-sm btn-ghost"
-      data-testid="lookbook-ins-version-delete"
-      (click)="deleteVersion(current.no)"
-    >
-      <ds-icon name="trash" [size]="14" />
-      {{ 'lookbook.version.delete' | t }}
-    </button>
   </div>
   }
 </section>

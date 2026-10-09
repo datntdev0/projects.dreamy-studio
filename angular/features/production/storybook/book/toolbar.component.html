@@ -27,13 +27,6 @@
   </div>
   <span class="spacer"></span>
   <div class="nv-bar-r" data-testid="stb-bar-right">
-    <ds-picker
-      data-testid="stb-engine"
-      [label]="'storybook.pic.engine' | t"
-      [options]="engineOptions()"
-      [value]="ctx().generation.engine"
-      (valueChange)="changeEngine($event)"
-    />
     <button
       type="button"
       class="btn btn-sm"

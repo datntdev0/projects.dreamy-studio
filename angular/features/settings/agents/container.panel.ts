@@ -4,7 +4,6 @@ import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { TabOption, Tabs } from '@components/tabs';
-import { DownloadState } from '@services/models/backend.models';
 import { AgentCapability, AgentEffort, isInstalled } from '@services/models/integration.models';
 import { AgentFeature, AgentInstall, AgentProvider } from '@services/models/integration.models';
 import { AgentUsageWindow, AgentUsageWindowId } from '@services/models/integration.models';
@@ -13,6 +12,8 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { formatBytes } from '@shared/utils/format';
 
+import { agentMessage, AgentsMessage } from '../settings.agents.rules';
+import { agentStatusKey, agentStatusTone } from '../settings.agents.rules';
 import { AgentsService } from '../settings.agents.service';
 import { downloadPercent } from '../settings.rules';
 
@@ -46,12 +47,6 @@ const EFFORT_OPTIONS: EffortOption[] = [
   { value: 'high', key: 'settings.agents.feature.effort.high' },
 ];
 
-const INSTALL_STATUS: Record<Exclude<DownloadState, 'installed'>, [BadgeTone, LanguageKey]> = {
-  none: ['default', 'common.notInstalled'],
-  downloading: ['running', 'common.downloading'],
-  error: ['danger', 'settings.agents.status.installFailed'],
-};
-
 function toEffort(value: string): AgentEffort | null {
   const option = EFFORT_OPTIONS.find((item) => item.value === value);
   return option && option.value !== '' ? option.value : null;
@@ -72,12 +67,6 @@ const RESET_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 export type UsageTone = 'ok' | 'warning' | 'danger';
-
-export interface AgentsMessage {
-  key: LanguageKey;
-  tone: 'ok' | 'warn' | 'mute';
-  params?: Record<string, string | number>;
-}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -154,60 +143,15 @@ export class SettingsAgentsPanel implements OnInit {
   }
 
   statusTone(provider: AgentProvider): BadgeTone {
-    const install = this.installStatus(provider);
-    if (install) {
-      return install[0];
-    }
-    if (provider.signedIn === false) {
-      return 'warning';
-    }
-    const tones: Record<string, BadgeTone> = {
-      none: 'default',
-      checking: 'running',
-      ok: 'success',
-      error: 'danger',
-    };
-    return tones[provider.status];
+    return agentStatusTone(provider);
   }
 
   statusKey(provider: AgentProvider): LanguageKey {
-    const install = this.installStatus(provider);
-    if (install) {
-      return install[1];
-    }
-    if (provider.signedIn === false) {
-      return 'settings.agents.status.notSignedIn';
-    }
-    const keys: Record<string, LanguageKey> = {
-      none: 'settings.cloud.status.notChecked',
-      checking: 'settings.cloud.status.checking',
-      ok: 'common.ready',
-      error: 'common.error',
-    };
-    return keys[provider.status];
+    return agentStatusKey(provider);
   }
 
   message(provider: AgentProvider): AgentsMessage {
-    if (provider.status === 'checking') {
-      return { key: 'settings.agents.msg.checking', tone: 'mute' };
-    }
-    if (provider.signing) {
-      return { key: 'settings.agents.msg.waiting', tone: 'mute' };
-    }
-    if (provider.signedIn === false) {
-      return { key: 'settings.agents.msg.needSignIn', tone: 'warn' };
-    }
-    if (provider.status === 'ok') {
-      return {
-        key: 'settings.agents.msg.ok',
-        tone: 'ok',
-        params: { ms: provider.latencyMs, time: provider.checkedAt },
-      };
-    }
-    if (provider.status === 'error') {
-      return { key: 'settings.agents.msg.failed', tone: 'warn' };
-    }
-    return { key: 'settings.agents.msg.unchecked', tone: 'mute' };
+    return agentMessage(provider);
   }
 
   installPercent(install: AgentInstall): number {
@@ -286,11 +230,6 @@ export class SettingsAgentsPanel implements OnInit {
 
   canCheck(provider: AgentProvider): boolean {
     return provider.status !== 'checking';
-  }
-
-  private installStatus(provider: AgentProvider): [BadgeTone, LanguageKey] | null {
-    const state = provider.install.state;
-    return state === 'installed' ? null : INSTALL_STATUS[state];
   }
 
   private buildProviderOptions(): Partial<Record<AgentCapability, PickerOption[]>> {

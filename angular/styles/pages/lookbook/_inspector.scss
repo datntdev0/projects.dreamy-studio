@@ -1,8 +1,9 @@
-.lk-ins-thumb {
+.lk-ins-ver {
+  height: 96px;
   aspect-ratio: 4 / 3;
 }
-.lk-ins-img {
-  object-fit: contain;
+.lk-ins-ver-pick {
+  background: transparent;
 }
 .lk-ins-ver img {
   object-fit: cover;
@@ -15,9 +16,21 @@
   box-shadow: 0 0 0 1px var(--primary);
 }
 .lk-ins-ver-no {
-  right: var(--sp-xxs);
-  bottom: 1px;
-  padding: 0 3px;
+  left: var(--sp-xs);
+  bottom: var(--sp-xs);
+  padding: 0 var(--sp-xxs);
+  pointer-events: none;
+}
+.lk-ins-ver-delete {
+  top: var(--sp-xs);
+  right: var(--sp-xs);
+  background: var(--canvas-card);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.lk-ins-ver:hover .lk-ins-ver-delete,
+.lk-ins-ver-delete:focus-visible {
+  opacity: 1;
 }
 
 .lk-prev-img {

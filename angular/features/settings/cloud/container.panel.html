@@ -24,18 +24,101 @@
     [attr.aria-labelledby]="'settings-cloud-tab-' + tab()"
     [attr.data-testid]="'settings-cloud-' + tab()"
   >
-    @for (a of visible(); track a.id) { @let prefix = 'settings-cloud-' + tab() + '-' + a.id;
+    @if (tab() === 'image' && imageAgent(); as agent) { @let agentMsg = agentMessage(agent);
+    <article
+      class="agents-card grid gap-sm py-md px-lg min-w-0 border rounded-md bg-card"
+      [class]="agentMode(agent)"
+      data-testid="settings-cloud-image-codex"
+    >
+      <header class="flex items-center gap-md">
+        <div class="flex items-center gap-md flex-1 flex-wrap min-w-0">
+          <span class="fs-lg text-ink" data-testid="settings-cloud-image-codex-name">
+            {{ agent.name }}
+          </span>
+          <ds-badge tone="info" data-testid="settings-cloud-image-codex-default">
+            {{ 'common.default' | t }}
+          </ds-badge>
+          <ds-badge [tone]="agentTone(agent)" data-testid="settings-cloud-image-codex-badge">
+            {{ agentKey(agent) | t }}
+          </ds-badge>
+        </div>
+      </header>
+      <div class="flex items-center gap-sm flex-wrap">
+        <span class="path text-muted" data-testid="settings-cloud-image-codex-command">
+          {{ agent.command }}
+        </span>
+      </div>
+      <p class="text-body-sm text-muted" data-testid="settings-cloud-image-codex-note">
+        {{ 'settings.cloud.note.image.codex' | t }}
+      </p>
+      @if (agent.status === 'error' && agent.error) {
+      <div
+        class="agents-err flex items-start gap-sm py-xs px-md rounded-sm bg-danger-soft text-caption text-break text-body"
+        role="alert"
+        data-testid="settings-cloud-image-codex-error"
+      >
+        <ds-icon name="alert" [size]="14" />
+        <span>{{ agent.error }}</span>
+      </div>
+      }
+      <footer class="flex items-center gap-sm flex-wrap">
+        <div
+          class="agents-msg text-body-sm text-break text-muted"
+          [class.is-ok]="agentMsg.tone === 'ok'"
+          [class.is-warn]="agentMsg.tone === 'warn'"
+          role="status"
+          data-testid="settings-cloud-image-codex-status"
+        >
+          @switch (agentMsg.tone) { @case ('ok') {
+          <ds-icon name="check" [size]="14" />
+          } @case ('warn') {
+          <ds-icon name="alert" [size]="14" />
+          } @default { @if (agent.status === 'checking') {
+          <span class="dot dot-running"></span>
+          } } }
+          <span>{{ agentMsg.key | t: agentMsg.params }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-testid="settings-cloud-image-codex-manage"
+          (click)="openAgents()"
+        >
+          {{ 'settings.cloud.codex.manage' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          [disabled]="!canCheckAgent(agent)"
+          data-testid="settings-cloud-image-codex-check"
+          (click)="checkAgent(agent)"
+        >
+          <ds-icon name="refresh" />
+          {{ 'common.check' | t }}
+        </button>
+      </footer>
+    </article>
+    } @for (a of visible(); track a.id) { @let prefix = 'settings-cloud-' + tab() + '-' + a.id;
     <article
       class="agents-card grid gap-sm py-md px-lg min-w-0 border rounded-md bg-card"
       [class]="mode(a)"
+      [class.is-disabled]="isDisabled(a)"
+      [attr.inert]="isDisabled(a) ? '' : null"
+      [attr.aria-disabled]="isDisabled(a)"
       [attr.data-testid]="prefix"
     >
       <header class="flex items-center gap-md">
         <div class="flex items-center gap-md flex-1 flex-wrap min-w-0">
           <span class="fs-lg text-ink" [attr.data-testid]="prefix + '-name'">{{ a.name }}</span>
+          @if (isDisabled(a)) {
+          <ds-badge tone="default" [attr.data-testid]="prefix + '-badge'">
+            {{ 'settings.cloud.status.comingSoon' | t }}
+          </ds-badge>
+          } @else {
           <ds-badge [tone]="statusTone(a)" [attr.data-testid]="prefix + '-badge'">
             {{ statusKey(a) | t }}
           </ds-badge>
+          }
         </div>
       </header>
       <div class="flex items-center gap-sm flex-wrap">

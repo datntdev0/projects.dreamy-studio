@@ -3,18 +3,16 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { ModeOption } from '@components/mode-option';
 import { RangeFields } from '@components/range-fields';
-import { SegmentOption, Segments } from '@components/segments';
-import { StorybookChapter, StorybookImageEngine } from '@services/models/storybook.models';
+import { Segments } from '@components/segments';
+import { StorybookChapter } from '@services/models/storybook.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
-import { LanguageService } from '@shared/language/language.service';
 import { fieldChecked } from '@shared/utils/dom';
 
 import { emptyImagesDraft, planImages, STORYBOOK_IMAGES_KIND } from '../storybook.images.rules';
 import { STORYBOOK_IMAGES_SCOPE_KEYS } from '../storybook.images.rules';
 import { StorybookImagesService } from '../storybook.images.service';
 import { StorybookImagesDraft, StorybookImagesPlan, StorybookRunScope } from '../storybook.models';
-import { STORYBOOK_ENGINES } from '../storybook.rules';
 import { StorybookRunDialogBase } from './dialog.base';
 
 function beatTotal(total: number, chapter: StorybookChapter): number {
@@ -33,9 +31,7 @@ export class StorybookImagesDialog extends StorybookRunDialogBase<
   StorybookImagesPlan
 > {
   private readonly painter = inject(StorybookImagesService);
-  private readonly languageService = inject(LanguageService);
 
-  readonly engineOptions = computed(this.buildEngineOptions.bind(this));
   readonly beats = computed(this.buildBeats.bind(this));
 
   constructor() {
@@ -52,10 +48,6 @@ export class StorybookImagesDialog extends StorybookRunDialogBase<
 
   onRedraw(event: Event): void {
     this.patch({ redraw: fieldChecked(event) });
-  }
-
-  onEngine(value: string): void {
-    this.patch({ engine: value as StorybookImageEngine });
   }
 
   attemptsValue(): string {
@@ -92,16 +84,5 @@ export class StorybookImagesDialog extends StorybookRunDialogBase<
 
   private buildBeats(): number {
     return this.chapters().reduce(beatTotal, 0);
-  }
-
-  private buildEngineOptions(): SegmentOption[] {
-    return STORYBOOK_ENGINES.map(this.toEngineOption.bind(this));
-  }
-
-  private toEngineOption(engine: {
-    id: StorybookImageEngine;
-    labelKey: LanguageKey;
-  }): SegmentOption {
-    return { value: engine.id, label: this.languageService.translate(engine.labelKey) };
   }
 }

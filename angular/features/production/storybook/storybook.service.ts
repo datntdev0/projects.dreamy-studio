@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { toProjectError } from '@services/models/project.models';
 import { Storybook, StorybookBeat, StorybookBeatDraft } from '@services/models/storybook.models';
-import { StorybookChapter, StorybookImageEngine } from '@services/models/storybook.models';
+import { StorybookChapter } from '@services/models/storybook.models';
 import { StorybookContextService } from '@services/production-storybook-context.service';
 import { StorybookStoreService } from '@services/production-storybook-store.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
@@ -169,10 +169,6 @@ export class StorybookService {
     if (chapter) {
       void this.generation.clear(ctx.projectId, chapter.id, beat);
     }
-  }
-
-  setEngine(engine: StorybookImageEngine): void {
-    this.generation.setEngine(engine);
   }
 
   imageUrl(path: string): string {

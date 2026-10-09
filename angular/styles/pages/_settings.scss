@@ -94,6 +94,9 @@
 .agents-card.is-error {
   border-left-color: var(--danger);
 }
+.agents-card.is-disabled {
+  opacity: 0.55;
+}
 .agents-row .input {
   flex: 1;
   min-width: 0;

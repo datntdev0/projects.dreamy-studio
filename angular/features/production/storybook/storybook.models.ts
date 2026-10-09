@@ -86,7 +86,6 @@ export interface StorybookBatch {
 }
 
 export interface StorybookGeneration {
-  engine: StorybookImageEngine;
   busy: number[];
   batch: StorybookBatch | null;
 }

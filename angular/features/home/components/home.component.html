@@ -126,7 +126,7 @@
                     data-testid="home-novel"
                     (click)="openNovel(novel)"
                   >
-                    <span class="hm-cover">
+                    <span class="dash-cover">
                       <ds-cover [image]="coverOf(novel)" size="md" />
                     </span>
                     <span class="grid gap-xxs min-w-0">
@@ -168,7 +168,7 @@
                 @for (item of attention(); track item.id) {
                   <button
                     type="button"
-                    class="dash-row hm-issue"
+                    class="dash-row"
                     [attr.data-kind]="item.kind"
                     data-testid="home-attention-item"
                     (click)="openAttention(item)"

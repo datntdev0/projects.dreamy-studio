@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { signal } from '@angular/core';
-import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
@@ -8,21 +7,19 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { ProjectLabels } from '../project.labels';
 import { ProjectService } from '../project.service';
 import { ProjectOverviewDashboard } from './dashboard.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-overview-panel',
-  imports: [Icon, CoreModule, ProjectOverviewDashboard],
+  imports: [CoreModule, ProjectOverviewDashboard],
   templateUrl: './container.panel.html',
   host: { 'data-testid': 'project-overview-panel' },
 })
 export class ProjectOverviewPanel {
   private readonly projects = inject(ProjectService);
   private readonly tabs = inject(TabsService);
-  readonly labels = inject(ProjectLabels);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
 

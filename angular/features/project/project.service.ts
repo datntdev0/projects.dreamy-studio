@@ -120,6 +120,14 @@ export class ProjectService {
     return this.context.ensureModules(projectId);
   }
 
+  imageCountOf(projectId: number): number | null {
+    return this.context.imageCountOf(projectId);
+  }
+
+  refreshImageCount(projectId: number): Promise<void> {
+    return this.context.refreshImageCount(projectId);
+  }
+
   selectOnly(id: number): void {
     this.context.selectOnly(id);
   }

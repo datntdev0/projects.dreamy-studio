@@ -9,30 +9,22 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { checkCoverFile, prepareCover } from '@shared/utils/cover';
 
-import { ProjectThumb } from '../_components/thumb.component';
 import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectLabels } from '../project.labels';
 import { ProjectField, ProjectModuleRow } from '../project.models';
-import { artStyleOptions, doneModuleCount, enabledModuleStates } from '../project.rules';
+import { artStyleOptions } from '../project.rules';
 import { moduleBadgeClass, templateUsesArtStyle } from '../project.rules';
 import { moduleRows, moduleStateKey, projectCode } from '../project.rules';
-import { projectFieldPatch, projectPercent } from '../project.rules';
+import { projectFieldPatch } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 type EditableElement = HTMLInputElement | HTMLTextAreaElement;
 
-interface ProjectProgress {
-  percent: number;
-  done: number;
-  total: number;
-}
-
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-management-inspector',
-  imports: [Icon, Picker, CoreModule, ProjectThumb],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'project-management-inspector' },
 })
@@ -47,8 +39,6 @@ export class ProjectManagementInspector {
   readonly projectId = input.required<number>();
   readonly showOpen = input(false);
   readonly project = computed(this.buildProject.bind(this));
-  readonly hasCover = computed(this.buildHasCover.bind(this));
-  readonly progress = computed(this.buildProgress.bind(this));
   readonly modules = computed(this.buildModules.bind(this));
   readonly usesArtStyle = computed(this.buildUsesArtStyle.bind(this));
   readonly artStyleOptions = computed(this.buildArtStyleOptions.bind(this));
@@ -73,10 +63,6 @@ export class ProjectManagementInspector {
 
   remove(project: ProjectSummary): void {
     this.confirms.deleteProjects([project.id]);
-  }
-
-  coverKey(): LanguageKey {
-    return this.hasCover() ? 'common.changeCover' : 'common.chooseCover';
   }
 
   fixedNote(project: ProjectSummary): string {
@@ -126,32 +112,6 @@ export class ProjectManagementInspector {
     }
   }
 
-  async onCoverFile(project: ProjectSummary, event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) {
-      return;
-    }
-    const check = checkCoverFile(file);
-    if (check === 'notImage') {
-      this.toasts.show(this.languageService.translate('novel.toast.notImage'), 'warning');
-    } else if (check === 'tooLarge') {
-      this.toasts.show(this.languageService.translate('novel.toast.imageTooLarge'), 'warning');
-    } else {
-      await this.applyCover(project.id, file);
-    }
-  }
-
-  async clearCover(project: ProjectSummary): Promise<void> {
-    try {
-      await this.projects.clearCover(project.id);
-      this.toasts.show(this.languageService.translate('project.toast.coverRemoved'));
-    } catch (cause) {
-      this.fail(cause);
-    }
-  }
-
   private async save(
     project: ProjectSummary,
     field: ProjectField,
@@ -163,22 +123,6 @@ export class ProjectManagementInspector {
       this.tabs.renameProject(updated.id, updated.name);
     } catch (cause) {
       element.value = project[field];
-      this.fail(cause);
-    }
-  }
-
-  private async applyCover(id: number, file: File): Promise<void> {
-    let dataUrl: string;
-    try {
-      dataUrl = await prepareCover(file);
-    } catch {
-      this.toasts.show(this.languageService.translate('novel.toast.imageUnreadable'), 'warning');
-      return;
-    }
-    try {
-      await this.projects.setCover(id, dataUrl);
-      this.toasts.show(this.languageService.translate('common.coverChanged'));
-    } catch (cause) {
       this.fail(cause);
     }
   }
@@ -205,10 +149,6 @@ export class ProjectManagementInspector {
     return artStyleOptions(this.prompts.styles());
   }
 
-  private buildHasCover(): boolean {
-    return this.projects.coverUrl(this.projectId()) !== null;
-  }
-
   private buildModules(): ProjectModuleRow[] {
     const project = this.project();
     return project ? moduleRows(project.template, this.projects.moduleStates(project.id)) : [];
@@ -216,18 +156,5 @@ export class ProjectManagementInspector {
 
   private buildProject(): ProjectSummary | undefined {
     return this.projects.projectById(this.projectId());
-  }
-
-  private buildProgress(): ProjectProgress | null {
-    const project = this.project();
-    if (!project) {
-      return null;
-    }
-    const states = enabledModuleStates(project, this.projects.moduleStates(project.id));
-    return {
-      percent: projectPercent(states),
-      done: doneModuleCount(states),
-      total: states.length,
-    };
   }
 }

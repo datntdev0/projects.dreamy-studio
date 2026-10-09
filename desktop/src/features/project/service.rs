@@ -305,6 +305,12 @@ impl ProjectWorkspace {
         require_summary(&repo, id)
     }
 
+    pub fn image_count(&self, id: i64) -> ProjectResult<u64> {
+        let db = self.database()?;
+        let summary = require_summary(&ProjectRepository::new(db.connection()), id)?;
+        self.files().count_images(&summary.folder)
+    }
+
     pub fn with_project<T, C>(
         &self,
         id: i64,

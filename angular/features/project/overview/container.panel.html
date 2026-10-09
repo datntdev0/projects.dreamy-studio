@@ -10,18 +10,6 @@
     </div>
   </div>
   } @else if (project(); as project) {
-  <div class="nv-bar" data-testid="project-view-header">
-    <div class="nv-bar-l" data-testid="project-view-heading">
-      <span class="nv-ttl">
-        <ds-icon [name]="labels.iconOf(project.template)" />
-        <span class="text-ink" data-testid="project-view-title">{{ project.name }}</span>
-      </span>
-    </div>
-  </div>
-  <div class="nv-body" data-testid="project-view-overview">
-    <div class="nv-scroll" data-testid="project-view-overview-scroll">
-      <app-project-overview-dashboard [project]="project" />
-    </div>
-  </div>
+  <app-project-overview-dashboard class="nv-body" [project]="project" />
   }
 </div>

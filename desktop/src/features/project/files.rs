@@ -5,6 +5,7 @@ use crate::models::error::AppError;
 use crate::models::error::AppErrorCode;
 use crate::models::error::AppResult;
 use crate::models::media::image::CoverKind;
+use crate::models::media::image::IMAGE_EXTENSIONS;
 use crate::shared::files::read_if_exists;
 use crate::shared::files::remove_if_exists;
 use serde::Serialize;
@@ -66,6 +67,23 @@ impl ProjectFiles {
         Ok(())
     }
 
+    pub fn count_images(&self, folder: &str) -> ProjectResult<u64> {
+        let mut pending = vec![self.project_dir(folder)];
+        let mut count = 0;
+        while let Some(dir) = pending.pop() {
+            for entry in read_entries(&dir)? {
+                let entry = entry?;
+                let path = entry.path();
+                if entry.file_type()?.is_dir() {
+                    pending.push(path);
+                } else if is_image(&path) {
+                    count += 1;
+                }
+            }
+        }
+        Ok(count)
+    }
+
     fn cover_path(&self, id: i64, kind: CoverKind) -> PathBuf {
         self.root
             .join(COVERS_DIR)
@@ -97,4 +115,18 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
     }
     write_atomic(path, &bytes)?;
     Ok(())
+}
+
+fn read_entries(dir: &Path) -> std::io::Result<Vec<std::io::Result<fs::DirEntry>>> {
+    match fs::read_dir(dir) {
+        Ok(entries) => Ok(entries.collect()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error),
+    }
+}
+
+fn is_image(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
 }

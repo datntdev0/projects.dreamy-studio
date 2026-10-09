@@ -47,4 +47,8 @@ export class ProjectStoreService {
   projectModules(projectId: number): Promise<ProjectModuleState[] | null> {
     return this.ipc.invoke<ProjectModuleState[] | null>('project_modules', { projectId });
   }
+
+  projectImageCount(projectId: number): Promise<number> {
+    return this.ipc.invoke<number>('project_image_count', { projectId });
+  }
 }

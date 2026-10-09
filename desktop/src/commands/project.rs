@@ -130,6 +130,17 @@ pub async fn project_modules<R: Runtime>(
     .await
 }
 
+#[tauri::command]
+pub async fn project_image_count<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+) -> ProjectResult<u64> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.image_count(project_id)
+    })
+    .await
+}
+
 command_set!(
     project_list,
     project_create,
@@ -141,4 +152,5 @@ command_set!(
     project_cover_set,
     project_cover_clear,
     project_modules,
+    project_image_count,
 );

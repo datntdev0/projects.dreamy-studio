@@ -1,106 +1,246 @@
-<div class="pw grid gap-xl p-xl mx-auto" data-testid="project-overview-root">
-  <section class="pw-hero grid items-start gap-xl" data-testid="project-overview-hero">
-    <div class="grid content-start gap-md min-w-0">
-      <h1 class="display-sm" data-testid="project-overview-name">{{ project().name }}</h1>
+<div class="dash-scroll" data-testid="project-overview-root">
+  <div class="dash">
+    <header class="dash-panel dash-head p-md" data-testid="project-overview-hero">
       <div
-        class="flex items-center gap-md p-md bg-card border rounded-md"
-        data-testid="project-overview-source"
+        class="flex flex-auto items-center gap-lg min-w-0"
+        data-testid="project-overview-identity"
       >
-        @if (novel()) {
-          <ds-cover size="md" [image]="novelCover()" />
-        } @else {
-          <span
-            class="pw-src-i grid flex-none place-center bg-soft rounded-xs text-muted"
-            data-testid="project-overview-source-icon"
-          >
-            <ds-icon name="book" />
+        <app-project-thumb kind="hero" [project]="project()">
+          <span class="cover-actions" data-testid="project-overview-cover-actions">
+            <button
+              type="button"
+              class="cover-action"
+              [attr.data-tip]="coverKey() | t"
+              [attr.aria-label]="coverKey() | t"
+              data-testid="project-overview-cover-pick"
+              (click)="coverInput.click()"
+            >
+              <ds-icon name="image" />
+            </button>
+            <input
+              #coverInput
+              type="file"
+              accept="image/jpeg,image/png"
+              hidden
+              data-testid="project-overview-cover-input"
+              (change)="onCoverFile($event)"
+            />
+            <button
+              type="button"
+              class="cover-action"
+              [attr.data-tip]="'project.panel.coverRemove' | t"
+              [attr.aria-label]="'project.panel.coverRemove' | t"
+              [disabled]="!hasCover()"
+              data-testid="project-overview-cover-remove"
+              (click)="clearCover()"
+            >
+              <ds-icon name="x" />
+            </button>
           </span>
-        }
-        <div class="grid gap-xxs min-w-0">
-          <div class="text-ink" data-testid="project-overview-source-name">
-            {{ labels.sourceOf(project()) }}
-          </div>
-          <div class="text-body-sm text-muted" data-testid="project-overview-source-note">
-            {{ sourceNote() }}
-          </div>
+        </app-project-thumb>
+        <div class="flex flex-1 items-center gap-lg min-w-0" data-testid="project-overview-source">
+          @if (novel()) {
+            <span class="dash-cover">
+              <ds-cover size="md" [image]="novelCover()" />
+            </span>
+          } @else {
+            <span class="dash-ico" data-testid="project-overview-source-icon">
+              <ds-icon name="book" />
+            </span>
+          }
+          <span class="dash-head-text">
+            <span class="eyebrow">{{ 'project.view.sourceTitle' | t }}</span>
+            <span
+              class="fs-lg fw-medium text-ink text-truncate"
+              data-testid="project-overview-source-name"
+            >
+              {{ labels.sourceOf(project()) }}
+            </span>
+            <span class="text-body-sm text-muted" data-testid="project-overview-source-note">
+              {{ sourceNote() }}
+            </span>
+          </span>
         </div>
       </div>
-      @if (project().description) {
-        <p class="pw-desc m-0 text-body-sm" data-testid="project-overview-description">
-          {{ project().description }}
-        </p>
-      }
-    </div>
-    <div class="pw-stats grid gap-md" data-testid="project-overview-stats">
-      @for (metric of metrics(); track metric.id) {
-        <div
-          class="grid gap-xxs py-md px-lg bg-card border rounded-md"
-          [attr.data-metric]="metric.id"
-          data-testid="project-overview-metric"
-        >
-          <span class="eyebrow">{{ metric.labelKey | t }}</span>
-          <b class="fs-2xl fw-medium text-ink" data-testid="project-overview-metric-value">
-            {{ metric.value }}
-          </b>
-          <span class="text-body-sm text-muted" data-testid="project-overview-metric-note">
-            {{ metric.note }}
-          </span>
-        </div>
-      }
-    </div>
-  </section>
-  <section class="pw-flow grid items-start gap-lg" data-testid="project-overview-flow">
-    @for (stage of stages(); track stage.id) {
-      <div
-        class="grid content-start gap-sm min-w-0"
-        [attr.data-stage]="stage.id"
-        data-testid="project-overview-stage"
-      >
-        <header class="pw-col-h flex items-center justify-between">
-          <span class="eyebrow">{{ stage.labelKey | t }}</span>
-          <span class="text-caps text-muted" data-testid="project-overview-stage-count">
-            {{ stage.done }}/{{ stage.rows.length }}
-          </span>
-        </header>
-        @for (row of stage.rows; track row.module.id) {
+      <div class="dash-stats" data-testid="project-overview-stats">
+        @for (metric of metrics(); track metric.id) {
           <div
-            class="pw-mod grid gap-sm py-md px-lg bg-card rounded-md cursor-pointer text-start text-body"
-            [class]="'is-' + row.state.state"
-            role="button"
-            tabindex="0"
-            [attr.data-module-id]="row.module.id"
-            [attr.data-state]="row.state.state"
-            data-testid="project-overview-module"
-            (click)="open(row)"
-            (keydown)="onKeydown(row, $event)"
+            class="dash-stat"
+            [attr.data-metric]="metric.id"
+            data-testid="project-overview-metric"
           >
-            <div class="pw-mod-h flex items-center gap-sm text-ink">
-              <ds-icon [name]="row.module.icon" />
-              <b>{{ row.module.labelKey | t }}</b>
-              <span class="spacer"></span>
-              @if (row.module.implemented) {
+            <span class="dash-stat-main">
+              <ds-icon [name]="metric.icon" [size]="14" />
+              <span class="dash-stat-value" data-testid="project-overview-metric-value">
+                {{ metric.value }}
+              </span>
+              <span class="text-body-sm text-truncate">{{ metric.labelKey | t }}</span>
+            </span>
+            <span class="dash-stat-note text-body-sm" data-testid="project-overview-metric-note">
+              <span class="text-truncate">{{ metric.note }}</span>
+            </span>
+          </div>
+        }
+      </div>
+    </header>
+
+    <div class="dash-grid">
+      <div class="dash-col">
+        <section class="dash-panel" data-testid="project-overview-flow">
+          <header class="dash-panel-h">
+            <h2>{{ 'project.view.modulesTitle' | t }}</h2>
+            <span class="badge" data-testid="project-overview-flow-count">
+              {{ doneCount() }}/{{ rows().length }}
+            </span>
+            <span class="spacer"></span>
+            @if (nextRow(); as next) {
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                data-testid="project-overview-continue"
+                (click)="open(next)"
+              >
+                {{ continueLabel(next) }}
+                <ds-icon name="chev-r" [size]="14" />
+              </button>
+            }
+          </header>
+          @for (stage of stages(); track stage.id) {
+            <div [attr.data-stage]="stage.id" data-testid="project-overview-stage">
+              <div
+                class="flex items-center gap-md py-sm px-xl border-b bg-soft"
+                [class.border-t]="!$first"
+              >
+                <span class="eyebrow">{{ stage.labelKey | t }}</span>
+                <span class="spacer"></span>
                 <span
-                  class="badge"
-                  [class]="badgeClass(row)"
-                  data-testid="project-overview-module-state"
+                  class="text-caps text-body-sm text-muted"
+                  data-testid="project-overview-stage-count"
                 >
-                  {{ stateKey(row) | t }}
+                  {{ stage.done }}/{{ stage.rows.length }}
                 </span>
-              } @else {
-                <span class="badge badge-info" data-testid="project-overview-module-soon">
-                  {{ 'project.module.soon' | t }}
-                </span>
+              </div>
+              <div class="dash-list">
+                @for (row of stage.rows; track row.module.id) {
+                  <button
+                    type="button"
+                    class="dash-row"
+                    [attr.data-module-id]="row.module.id"
+                    [attr.data-state]="row.state.state"
+                    data-testid="project-overview-module"
+                    (click)="open(row)"
+                  >
+                    <span class="dash-ico" [class]="'is-' + row.state.state">
+                      <ds-icon [name]="row.module.icon" />
+                    </span>
+                    <span class="dash-row-main">
+                      <span class="flex items-center gap-md min-w-0">
+                        <span class="text-ink text-truncate fw-medium">
+                          {{ row.module.labelKey | t }}
+                        </span>
+                        @if (row.module.implemented) {
+                          <span
+                            class="badge flex-none"
+                            [class]="badgeClass(row)"
+                            data-testid="project-overview-module-state"
+                          >
+                            {{ stateKey(row) | t }}
+                          </span>
+                        } @else {
+                          <span
+                            class="badge badge-info flex-none"
+                            data-testid="project-overview-module-soon"
+                          >
+                            {{ 'project.module.soon' | t }}
+                          </span>
+                        }
+                      </span>
+                      <span class="text-body-sm text-truncate text-muted">
+                        {{ row.state.note || (row.module.blurbKey | t) }}
+                      </span>
+                    </span>
+                    <span class="dash-meter">
+                      <span class="progress" [class.is-done]="row.state.state === 'done'">
+                        <i [style.width.%]="percentOf(row)"></i>
+                      </span>
+                      <span class="text-caps text-body-sm text-end">{{ percentOf(row) }}%</span>
+                    </span>
+                    <ds-icon class="dash-row-chev" name="chev-r" [size]="14" />
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      </div>
+
+      <div class="dash-col">
+        <section class="dash-panel" data-testid="project-overview-attention">
+          <header class="dash-panel-h">
+            <h2>{{ 'home.attention.title' | t }}</h2>
+            @if (staleRows().length) {
+              <span class="badge badge-warning" data-testid="project-overview-attention-count">
+                {{ staleRows().length }}
+              </span>
+            }
+          </header>
+          @if (staleRows().length) {
+            <div class="dash-list">
+              @for (row of staleRows(); track row.module.id) {
+                <button
+                  type="button"
+                  class="dash-row"
+                  [attr.data-module-id]="row.module.id"
+                  data-testid="project-overview-attention-item"
+                  (click)="open(row)"
+                >
+                  <span class="dot dot-warning"></span>
+                  <span class="dash-row-main">
+                    <span class="text-ink text-truncate">{{ attentionTitle(row) }}</span>
+                    @if (row.state.note) {
+                      <span class="text-body-sm text-truncate text-muted">
+                        {{ row.state.note }}
+                      </span>
+                    }
+                  </span>
+                  <ds-icon class="dash-row-chev" name="chev-r" [size]="14" />
+                </button>
               }
             </div>
-            <div class="text-body-sm text-muted pw-mod-n">
-              {{ row.state.note || (row.module.blurbKey | t) }}
+          } @else {
+            <div
+              class="dash-empty is-inline text-success"
+              data-testid="project-overview-attention-empty"
+            >
+              <ds-icon name="check-circle" />
+              <p class="text-body-sm">{{ 'home.attention.empty' | t }}</p>
             </div>
-            <div class="progress" [class.is-done]="row.state.state === 'done'">
-              <i [style.width.%]="percentOf(row)"></i>
-            </div>
-          </div>
-        }
+          }
+        </section>
+
+        <section class="dash-panel" data-testid="project-overview-details">
+          <header class="dash-panel-h">
+            <h2>{{ 'project.view.details' | t }}</h2>
+          </header>
+          <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 py-lg px-xl">
+            <dt>{{ 'project.create.template' | t }}</dt>
+            <dd>{{ labels.templateKey(project().template) | t }}</dd>
+            <dt>{{ 'project.view.folder' | t }}</dt>
+            <dd class="text-truncate" [attr.title]="labels.pathOf(project())">
+              {{ labels.pathOf(project()) }}
+            </dd>
+            <dt>{{ 'common.created' | t }}</dt>
+            <dd class="text-caps">{{ labels.stampOf(project().createdAt) }}</dd>
+            <dt>{{ 'common.updated' | t }}</dt>
+            <dd class="text-caps">{{ labels.stampOf(project().updatedAt) }}</dd>
+          </dl>
+          @if (project().description) {
+            <p class="pj-desc m-0 py-lg px-xl border-t" data-testid="project-overview-description">
+              {{ project().description }}
+            </p>
+          }
+        </section>
       </div>
-    }
-  </section>
+    </div>
+  </div>
 </div>

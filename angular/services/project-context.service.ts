@@ -76,6 +76,7 @@ export class ProjectContextService {
   private readonly pendingCovers = new Set<number>();
   private readonly modules = signal<Record<number, ProjectModuleState[]>>({});
   private readonly pendingModules = new Map<number, Promise<ProjectModuleState[]>>();
+  private readonly imageCounts = signal<Record<number, number>>({});
   private readonly done = signal(false);
   private readonly busy = signal(false);
   private readonly failure = signal<ProjectError | null>(null);
@@ -219,6 +220,22 @@ export class ProjectContextService {
     return this.requestModules(projectId);
   }
 
+  imageCountOf(projectId: number): number | null {
+    return this.imageCounts()[projectId] ?? null;
+  }
+
+  async refreshImageCount(projectId: number): Promise<void> {
+    const epoch = this.epoch;
+    try {
+      const count = await this.store.projectImageCount(projectId);
+      if (epoch === this.epoch) {
+        this.imageCounts.set({ ...this.imageCounts(), [projectId]: count });
+      }
+    } catch {
+      return;
+    }
+  }
+
   private apply(next: ProjectSummary): ProjectSummary {
     this.items.set(replaceProject(this.items(), next));
     return next;
@@ -277,6 +294,7 @@ export class ProjectContextService {
     this.pendingCovers.clear();
     this.modules.set({});
     this.pendingModules.clear();
+    this.imageCounts.set({});
     this.done.set(false);
     this.busy.set(false);
     this.failure.set(null);

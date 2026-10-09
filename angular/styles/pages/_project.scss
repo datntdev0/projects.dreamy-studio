@@ -52,7 +52,7 @@
 .pj-th.is-md {
   width: var(--size-64);
 }
-.pj-ins-thumb {
+.pj-hero-thumb {
   position: relative;
   display: block;
   overflow: hidden;
@@ -63,9 +63,16 @@
 }
 .pj-th.is-empty,
 .pj-thumb.is-empty,
-.pj-ins-thumb.is-empty {
+.pj-hero-thumb.is-empty {
   background: var(--canvas-soft);
   color: var(--mute);
+}
+.dash-head .pj-hero-thumb {
+  flex: none;
+  width: 168px;
+}
+.pj-desc {
+  white-space: pre-wrap;
 }
 .pj-mono {
   pointer-events: none;
@@ -81,7 +88,7 @@
   font-size: var(--fs-3xl);
   letter-spacing: var(--ls-caps);
 }
-.pj-ins-thumb .pj-mono {
+.pj-hero-thumb .pj-mono {
   font-size: var(--fs-4xl);
   letter-spacing: var(--ls-caps);
 }
@@ -101,8 +108,8 @@ app-project-thumb .is-empty.tone-3 {
   background: var(--success-soft);
   color: var(--success);
 }
-.pj-ins-thumb:hover .cover-actions,
-.pj-ins-thumb:focus-within .cover-actions {
+.pj-hero-thumb:hover .cover-actions,
+.pj-hero-thumb:focus-within .cover-actions {
   opacity: 1;
 }
 app-project-management-inspector {
@@ -111,16 +118,6 @@ app-project-management-inspector {
 }
 app-project-management-inspector .ins-panel-actions {
   flex-wrap: wrap;
-}
-.ins-hero.pj-ins-hero {
-  grid-template-columns: minmax(0, 1fr);
-}
-.pj-ins-hero .pj-ins-thumb {
-  width: 100%;
-  align-self: start;
-}
-.pj-ins-hero .ins-hero-t {
-  overflow-wrap: break-word;
 }
 .pj-ins-lock .ic {
   flex: none;
@@ -178,31 +175,12 @@ app-project-management-inspector .ins-panel-actions {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-@container pj-ins (min-width: 300px) {
-  .ins-hero.pj-ins-hero {
-    grid-template-columns: 112px minmax(0, 1fr);
-  }
-  .pj-ins-hero .pj-ins-thumb .pj-mono {
-    font-size: var(--fs-xl);
-  }
-}
 @container pj-ins (min-width: 440px) {
-  .ins-hero.pj-ins-hero {
-    grid-template-columns: 160px minmax(0, 1fr);
-  }
-  .pj-ins-hero .pj-ins-thumb .pj-mono {
-    font-size: var(--fs-3xl);
-  }
   .pj-ins-mod-hint {
     display: -webkit-box;
   }
   .pj-ins-mod-stage {
     display: inline;
-  }
-}
-@container pj-ins (min-width: 600px) {
-  .ins-hero.pj-ins-hero {
-    grid-template-columns: 200px minmax(0, 1fr);
   }
 }
 .table td .ellip {

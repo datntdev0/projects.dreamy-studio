@@ -4,13 +4,17 @@ import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { NovelSummary } from '@services/models/novel.models';
 import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
+import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { ToastService } from '@shared/toast/toast.service';
+import { checkCoverFile, prepareCover } from '@shared/utils/cover';
 import { durationText } from '@shared/utils/format';
 
+import { ProjectThumb } from '../_components/thumb.component';
 import { ProjectLabels } from '../project.labels';
 import { ProjectModuleRow, ProjectModuleStage } from '../project.models';
 import { doneModuleCount, enabledModuleStates } from '../project.rules';
@@ -21,6 +25,7 @@ import { ProjectService } from '../project.service';
 
 export interface ProjectOverviewMetric {
   id: string;
+  icon: string;
   labelKey: LanguageKey;
   value: string;
   note: string;
@@ -38,7 +43,7 @@ const UNMEASURED = '--';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-overview-dashboard',
-  imports: [Cover, Icon, CoreModule],
+  imports: [Cover, Icon, CoreModule, ProjectThumb],
   templateUrl: './dashboard.component.html',
   host: { 'data-testid': 'project-overview-dashboard' },
 })
@@ -48,29 +53,69 @@ export class ProjectOverviewDashboard {
   private readonly audiobooks = inject(AudiobookContextService);
   private readonly tabs = inject(TabsService);
   private readonly languageService = inject(LanguageService);
+  private readonly toasts = inject(ToastService);
   readonly labels = inject(ProjectLabels);
 
   readonly project = input.required<ProjectSummary>();
+  readonly projectId = computed(this.buildProjectId.bind(this));
+  readonly hasCover = computed(this.buildHasCover.bind(this));
   readonly novel = computed(this.findNovel.bind(this));
   readonly novelCover = computed(this.buildNovelCover.bind(this));
   readonly sourceNote = computed(this.buildSourceNote.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
+  readonly doneCount = computed(this.countDone.bind(this));
+  readonly nextRow = computed(this.findNextRow.bind(this));
+  readonly staleRows = computed(this.buildStaleRows.bind(this));
   readonly metrics = computed(this.buildMetrics.bind(this));
   readonly stages = computed(this.buildStages.bind(this));
 
   constructor() {
     effect(this.ensureData.bind(this));
+    effect(this.syncImageCount.bind(this));
   }
 
   open(row: ProjectModuleRow): void {
     this.tabs.openModule(this.project().id, this.project().name, row.module.id);
   }
 
-  onKeydown(row: ProjectModuleRow, event: KeyboardEvent): void {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.open(row);
+  coverKey(): LanguageKey {
+    return this.hasCover() ? 'common.changeCover' : 'common.chooseCover';
+  }
+
+  async onCoverFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
     }
+    const check = checkCoverFile(file);
+    if (check === 'notImage') {
+      this.toasts.show(this.languageService.translate('novel.toast.notImage'), 'warning');
+    } else if (check === 'tooLarge') {
+      this.toasts.show(this.languageService.translate('novel.toast.imageTooLarge'), 'warning');
+    } else {
+      await this.applyCover(file);
+    }
+  }
+
+  async clearCover(): Promise<void> {
+    try {
+      await this.projects.clearCover(this.projectId());
+      this.toasts.show(this.languageService.translate('project.toast.coverRemoved'));
+    } catch (cause) {
+      this.fail(cause);
+    }
+  }
+
+  continueLabel(row: ProjectModuleRow): string {
+    const module = this.languageService.translate(row.module.labelKey);
+    return this.languageService.translate('project.overview.continue', { module });
+  }
+
+  attentionTitle(row: ProjectModuleRow): string {
+    const module = this.languageService.translate(row.module.labelKey);
+    return this.languageService.translate('home.attention.module', { module });
   }
 
   stateKey(row: ProjectModuleRow): LanguageKey {
@@ -83,6 +128,35 @@ export class ProjectOverviewDashboard {
 
   percentOf(row: ProjectModuleRow): number {
     return Math.round(moduleFraction(row.state) * 100);
+  }
+
+  private buildProjectId(): number {
+    return this.project().id;
+  }
+
+  private buildHasCover(): boolean {
+    return this.projects.coverUrl(this.projectId()) !== null;
+  }
+
+  private async applyCover(file: File): Promise<void> {
+    let dataUrl: string;
+    try {
+      dataUrl = await prepareCover(file);
+    } catch {
+      this.toasts.show(this.languageService.translate('novel.toast.imageUnreadable'), 'warning');
+      return;
+    }
+    try {
+      await this.projects.setCover(this.projectId(), dataUrl);
+      this.toasts.show(this.languageService.translate('common.coverChanged'));
+    } catch (cause) {
+      this.fail(cause);
+    }
+  }
+
+  private fail(cause: unknown): void {
+    const detail = toProjectError(cause).detail;
+    this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
   }
 
   private findNovel(): NovelSummary | undefined {
@@ -112,6 +186,18 @@ export class ProjectOverviewDashboard {
     return moduleRows(this.project().template, this.projects.moduleStates(this.project().id));
   }
 
+  private countDone(): number {
+    return doneModuleCount(this.rows().map(toState));
+  }
+
+  private findNextRow(): ProjectModuleRow | null {
+    return this.rows().find(isPending) ?? null;
+  }
+
+  private buildStaleRows(): ProjectModuleRow[] {
+    return this.rows().filter(isStale);
+  }
+
   private enabledStates(): ProjectModuleState[] {
     return enabledModuleStates(this.project(), this.projects.moduleStates(this.project().id));
   }
@@ -122,6 +208,7 @@ export class ProjectOverviewDashboard {
     return [
       {
         id: 'progress',
+        icon: 'check-circle',
         labelKey: 'common.progress',
         value: `${projectPercent(states)}%`,
         note: translate('project.overview.modulesDone', {
@@ -130,18 +217,19 @@ export class ProjectOverviewDashboard {
         }),
       },
       this.audioMetric(),
-      this.unmeasured('images', 'project.overview.images', 'project.overview.imagesNote'),
-      this.unmeasured('video', 'project.overview.video', 'project.overview.videoNote'),
+      this.imageMetric(),
+      this.unmeasured('video', 'film', 'project.overview.video', 'project.overview.videoNote'),
     ];
   }
 
   private audioMetric(): ProjectOverviewMetric {
     const stats = this.audiobooks.statsOf(this.project().id);
     if (!stats) {
-      return this.unmeasured('audio', 'common.audio', 'project.overview.audioPending');
+      return this.unmeasured('audio', 'music', 'common.audio', 'project.overview.audioPending');
     }
     return {
       id: 'audio',
+      icon: 'music',
       labelKey: 'common.audio',
       value: String(stats.clips),
       note: this.languageService.translate('project.overview.audioNote', {
@@ -150,12 +238,28 @@ export class ProjectOverviewDashboard {
     };
   }
 
+  private imageMetric(): ProjectOverviewMetric {
+    const count = this.projects.imageCountOf(this.projectId());
+    return {
+      id: 'images',
+      icon: 'image',
+      labelKey: 'project.overview.images',
+      value: count === null ? UNMEASURED : String(count),
+      note: this.languageService.translate('project.overview.imagesNote'),
+    };
+  }
+
+  private syncImageCount(): void {
+    void this.projects.refreshImageCount(this.projectId());
+  }
+
   private unmeasured(
     id: string,
+    icon: string,
     labelKey: LanguageKey,
     noteKey: LanguageKey,
   ): ProjectOverviewMetric {
-    return { id, labelKey, value: UNMEASURED, note: this.languageService.translate(noteKey) };
+    return { id, icon, labelKey, value: UNMEASURED, note: this.languageService.translate(noteKey) };
   }
 
   private buildStages(): ProjectOverviewStage[] {
@@ -186,4 +290,12 @@ export class ProjectOverviewDashboard {
 
 function toState(row: ProjectModuleRow): ProjectModuleState {
   return row.state;
+}
+
+function isPending(row: ProjectModuleRow): boolean {
+  return row.module.implemented && row.state.state !== 'done';
+}
+
+function isStale(row: ProjectModuleRow): boolean {
+  return row.state.state === 'stale';
 }

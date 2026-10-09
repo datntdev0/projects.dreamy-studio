@@ -177,6 +177,17 @@ button.dash-row:hover,
   min-width: 0;
 }
 
+.dash-row > .dot {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 7px;
+}
+
+.dash-row > .dash-meter {
+  flex: none;
+  width: 140px;
+}
+
 .dash-row-chev {
   flex: none;
   color: var(--mute);
@@ -192,6 +203,36 @@ button.dash-row:hover,
   border-radius: var(--r-md);
   background: var(--canvas-soft);
   color: var(--primary-text);
+}
+
+.dash-ico.is-doing {
+  border-color: transparent;
+  background: var(--secondary-soft);
+  color: var(--secondary-text);
+}
+
+.dash-ico.is-done {
+  border-color: transparent;
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.dash-ico.is-stale {
+  border-color: transparent;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.dash-cover {
+  flex: none;
+  width: 44px;
+
+  .cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    transition: border-color 0.15s ease;
+  }
 }
 
 .dash-meter {
@@ -250,5 +291,9 @@ button.dash-row:hover,
   .dash-stat {
     padding: var(--sp-sm) var(--sp-md);
     border-left: 0;
+  }
+
+  .dash-row > .dash-meter {
+    width: 96px;
   }
 }

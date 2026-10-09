@@ -64,24 +64,6 @@
   }
 }
 
-.hm-cover {
-  flex: none;
-  width: 44px;
-
-  .cover {
-    display: block;
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    transition: border-color 0.15s ease;
-  }
-}
-
-.hm-issue .dot {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 7px;
-}
-
 .hm-act-row {
   border-bottom: 1px solid var(--hairline);
 

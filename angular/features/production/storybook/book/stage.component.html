@@ -6,15 +6,17 @@
   <div class="stb-screen relative overflow-hidden rounded-md" data-testid="stb-screen">
     @for (beat of shown(); track beat.no) {
       @if (beat.image; as image) {
-        <img class="stb-shot" [src]="url(image)" [alt]="beat.summary" data-testid="stb-shot" />
+        <img
+          class="stb-shot"
+          [src]="url(image)"
+          [alt]="'storybook.beat.no' | t: { no: beat.no }"
+          data-testid="stb-shot"
+        />
       } @else {
         <div class="stb-missing grid place-center gap-sm text-muted" data-testid="stb-missing">
           <ds-icon name="image" [size]="32" />
           <span class="text-body-sm">{{ 'storybook.stage.noImage' | t }}</span>
         </div>
-      }
-      @if (beat.summary) {
-        <p class="stb-caption m-0 text-body" data-testid="stb-caption">{{ beat.summary }}</p>
       }
     }
     @if (ctx().stage.status === 'loading') {

@@ -41,7 +41,7 @@ function beatOption(
     return null;
   }
   const label = `${chapter.no}.${beat.no} · ${labels.beat}`;
-  const hint = [labels.storybook, beat.summary].filter(Boolean).join(' · ');
+  const hint = [labels.storybook, beat.shot].filter(Boolean).join(' · ');
   return projectImageOption(beat.image, 'storybook', label, hint);
 }
 

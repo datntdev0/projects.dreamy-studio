@@ -2,6 +2,7 @@ use crate::features::pipeline::jobs::lookbook::batch::listing;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
+use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::preproduction::scripting::apply::script_unit;
 use crate::features::preproduction::scripting::apply::stored_script;
@@ -28,6 +29,7 @@ const PREVIOUS_TITLE: &str = "## Previous beat sheet (keep what is right, fix th
 const NO_SCRIPT: &str = "the chapter has no voiced script";
 const NO_AUDIO: &str = "the chapter has no complete audio yet";
 const MS_PER_SECOND: f64 = 1000.0;
+const VARIANT_TEXT_LIMIT: usize = 160;
 
 pub type BlockIndex<'a> = HashMap<&'a str, &'a ScriptBlock>;
 
@@ -129,14 +131,43 @@ pub fn lookbook_lines(entries: &[LookbookEntry]) -> String {
             .iter()
             .map(|entry| {
                 format!(
-                    "- {} | {} | {}",
+                    "- {} | {} | {} | {}",
                     entry.id,
                     kind_label(entry.kind),
-                    entry.name
+                    entry.name,
+                    variants_text(&entry.variants)
                 )
             })
             .collect(),
     )
+}
+
+fn variants_text(variants: &[LookbookVariant]) -> String {
+    if variants.is_empty() {
+        return "none".to_string();
+    }
+    variants
+        .iter()
+        .map(variant_text)
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn variant_text(variant: &LookbookVariant) -> String {
+    let base = if variant.base { " (base)" } else { "" };
+    let description: String = variant
+        .description
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(VARIANT_TEXT_LIMIT)
+        .collect();
+    if description.is_empty() {
+        format!("{} = {}{base}", variant.id, variant.name)
+    } else {
+        format!("{} = {}{base}: {description}", variant.id, variant.name)
+    }
 }
 
 pub fn beat_range(timing: &ChapterTiming, beat: &Beat) -> Option<(usize, usize)> {
@@ -186,16 +217,27 @@ fn previous_text(input: &PromptInput) -> String {
 
 fn previous_line(beat: &Beat) -> String {
     format!(
-        "- beat:{} {}–{} | {} | {} | characters: {} | location: {} | {}",
+        "- beat:{} {}–{} | {} | characters: {} | location: {} | variants: {} | {}",
         beat.no,
         beat.from,
         beat.to,
         beat.shot,
-        beat.summary,
         beat.characters.join(", "),
         beat.location.as_deref().unwrap_or("none"),
+        chosen_text(beat),
         beat.prompt
     )
+}
+
+fn chosen_text(beat: &Beat) -> String {
+    if beat.variants.is_empty() {
+        return "none".to_string();
+    }
+    beat.variants
+        .iter()
+        .map(|(entry, variant)| format!("{entry}={variant}"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn speaker_name<'a>(cast: &'a [CastMember], who: &'a str) -> &'a str {

@@ -1,3 +1,4 @@
+import { PickerOption } from '@components/picker';
 import { StorybookBeat, StorybookChapter, StorybookEntry } from '@services/models/storybook.models';
 import { StorybookImageEngine } from '@services/models/storybook.models';
 
@@ -70,6 +71,13 @@ export interface StorybookBeatRow {
   index: number;
   focused: boolean;
   share: number;
+  text: string;
+}
+
+export interface StorybookLookRow {
+  entry: StorybookEntry;
+  variantId: string;
+  options: PickerOption[];
 }
 
 export interface StorybookStage {

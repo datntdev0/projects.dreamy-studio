@@ -3,12 +3,14 @@ import {
   StorybookBeatDraft,
   StorybookBlock,
 } from '@services/models/storybook.models';
-import { StorybookChapter } from '@services/models/storybook.models';
+import { StorybookChapter, StorybookEntry } from '@services/models/storybook.models';
+
+import { StorybookLookRow } from './storybook.models';
 
 const LABEL_CHARS = 56;
 
 export type StorybookBeatPatch = Partial<
-  Pick<StorybookBeatDraft, 'summary' | 'shot' | 'prompt' | 'characters' | 'location'>
+  Pick<StorybookBeatDraft, 'shot' | 'prompt' | 'characters' | 'location' | 'variants'>
 >;
 
 export interface StorybookStartOption {
@@ -20,10 +22,10 @@ export function draftOf(beat: StorybookBeat): StorybookBeatDraft {
   return {
     from: beat.from,
     to: beat.to,
-    summary: beat.summary,
     shot: beat.shot,
     characters: beat.cast,
     location: beat.place,
+    variants: beat.variants,
     prompt: beat.prompt,
   };
 }
@@ -46,16 +48,16 @@ function emptyDraft(from: string, to: string, source: StorybookBeatDraft): Story
   return {
     from,
     to,
-    summary: '',
     shot: '',
     characters: source.characters,
     location: source.location,
+    variants: source.variants,
     prompt: '',
   };
 }
 
 function blankDraft(): StorybookBeatDraft {
-  return { from: '', to: '', summary: '', shot: '', characters: [], location: null, prompt: '' };
+  return { from: '', to: '', shot: '', characters: [], location: null, variants: {}, prompt: '' };
 }
 
 export function createDrafts(chapter: StorybookChapter): StorybookBeatDraft[] {
@@ -147,4 +149,35 @@ export function removeDrafts(
     drafts[0] = { ...drafts[0], from: removed.from };
   }
   return drafts;
+}
+
+export function variantOf(entry: StorybookEntry, variants: Record<string, string>): string {
+  const chosen = variants[entry.id];
+  if (chosen && entry.variants.some((variant) => variant.id === chosen)) {
+    return chosen;
+  }
+  return (entry.variants.find((variant) => variant.base) ?? entry.variants[0])?.id ?? '';
+}
+
+export function lookRow(entry: StorybookEntry, variants: Record<string, string>): StorybookLookRow {
+  return {
+    entry,
+    variantId: variantOf(entry, variants),
+    options: entry.variants.map((variant) => ({ value: variant.id, label: variant.name })),
+  };
+}
+
+export function withVariant(
+  variants: Record<string, string>,
+  entryId: string,
+  variantId: string,
+): Record<string, string> {
+  return { ...variants, [entryId]: variantId };
+}
+
+export function withoutVariant(
+  variants: Record<string, string>,
+  entryId: string | null,
+): Record<string, string> {
+  return Object.fromEntries(Object.entries(variants).filter(([id]) => id !== entryId));
 }

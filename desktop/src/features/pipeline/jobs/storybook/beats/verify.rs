@@ -14,6 +14,7 @@ use crate::features::pipeline::models::PipelineIssue;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::BeatSheet;
+use crate::features::production::storybook::rules::chosen_variant;
 use crate::features::production::storybook::timing::ChapterTiming;
 use std::collections::HashSet;
 
@@ -138,6 +139,18 @@ fn content_issues(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<PipelineIssue>
             beat,
         ));
     }
+    let wrong = wrong_variants(beat, lookbook);
+    if !wrong.is_empty() {
+        issues.push(issue(
+            "unknown_variant",
+            format!(
+                "beat {} dùng mã variant không thuộc entry tương ứng: {}",
+                beat.no,
+                wrong.join(", ")
+            ),
+            beat,
+        ));
+    }
     if beat.prompt.trim().is_empty() {
         issues.push(issue(
             "empty_prompt",
@@ -146,6 +159,22 @@ fn content_issues(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<PipelineIssue>
         ));
     }
     issues
+}
+
+fn wrong_variants(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<String> {
+    beat.variants
+        .iter()
+        .filter(|(entry_id, variant_id)| {
+            !lookbook.iter().any(|entry| {
+                &entry.id == *entry_id
+                    && entry
+                        .variants
+                        .iter()
+                        .any(|variant| &variant.id == *variant_id)
+            })
+        })
+        .map(|(entry_id, variant_id)| format!("{entry_id}={variant_id}"))
+        .collect()
 }
 
 fn is_out_of_range(beat: &Beat, timing: &ChapterTiming, target_seconds: u32) -> bool {
@@ -204,27 +233,32 @@ fn beat_text(beat: &Beat, timing: &ChapterTiming, blocks: &BlockIndex) -> String
     truncated(&texts.join(" "))
 }
 
-fn label_of(lookbook: &[LookbookEntry], id: &str) -> String {
-    lookbook
-        .iter()
-        .find(|entry| entry.id == id)
-        .map_or_else(|| id.to_string(), |entry| format!("{} ({id})", entry.name))
+fn label_of(lookbook: &[LookbookEntry], id: &str, beat: &Beat) -> String {
+    let Some(entry) = lookbook.iter().find(|entry| entry.id == id) else {
+        return id.to_string();
+    };
+    match chosen_variant(entry, &beat.variants) {
+        Some(variant) => format!(
+            "{} ({id}) in variant {} ({})",
+            entry.name, variant.name, variant.id
+        ),
+        None => format!("{} ({id})", entry.name),
+    }
 }
 
 fn beat_section(beat: &Beat, source: &BeatSource, blocks: &BlockIndex) -> String {
     let characters: Vec<String> = beat
         .characters
         .iter()
-        .map(|id| label_of(&source.lookbook, id))
+        .map(|id| label_of(&source.lookbook, id, beat))
         .collect();
-    let location = beat
-        .location
-        .as_deref()
-        .map_or_else(|| "none".to_string(), |id| label_of(&source.lookbook, id));
+    let location = beat.location.as_deref().map_or_else(
+        || "none".to_string(),
+        |id| label_of(&source.lookbook, id, beat),
+    );
     format!(
         "Beat {} ({}–{}, {:.1}s)
 Text: {}
-Summary: {}
 Characters: {}
 Location: {location}
 Picture prompt: {}",
@@ -233,7 +267,6 @@ Picture prompt: {}",
         beat.to,
         seconds_of(beat.duration_ms()),
         beat_text(beat, &source.timing, blocks),
-        beat.summary,
         listing(characters),
         beat.prompt
     )

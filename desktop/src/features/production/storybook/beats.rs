@@ -3,6 +3,7 @@ use crate::features::production::storybook::models::BeatDraft;
 use crate::features::production::storybook::models::BeatSheet;
 use crate::features::production::storybook::rules::scene_id;
 use crate::features::production::storybook::timing::ChapterTiming;
+use std::collections::BTreeMap;
 
 struct Span {
     first: usize,
@@ -89,7 +90,7 @@ fn beat_of(chapter_id: &str, timing: &ChapterTiming, no: u32, span: Span) -> Bea
         to: timing.blocks[span.last].id.clone(),
         start_ms,
         end_ms: 0,
-        summary: span.draft.summary,
+        variants: attached_variants(&span.draft),
         shot: span.draft.shot,
         characters: span.draft.characters,
         location: span
@@ -99,6 +100,18 @@ fn beat_of(chapter_id: &str, timing: &ChapterTiming, no: u32, span: Span) -> Bea
         prompt: span.draft.prompt,
         image: None,
     }
+}
+
+fn attached_variants(draft: &BeatDraft) -> BTreeMap<String, String> {
+    draft
+        .variants
+        .iter()
+        .filter(|(entry, variant)| {
+            !variant.trim().is_empty()
+                && (draft.characters.contains(entry) || draft.location.as_ref() == Some(entry))
+        })
+        .map(|(entry, variant)| (entry.clone(), variant.clone()))
+        .collect()
 }
 
 fn close_ends(beats: &mut [Beat], total_ms: i64) {

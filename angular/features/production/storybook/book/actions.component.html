@@ -1,0 +1,58 @@
+<div class="flex items-center gap-xxs" data-testid="stb-actions">
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-primary"
+    [disabled]="working()"
+    [attr.aria-label]="drawLabel() | t"
+    [attr.data-tip]="drawLabel() | t"
+    data-testid="stb-actions-generate"
+    (click)="generate()"
+  >
+    <ds-icon [name]="working() ? 'refresh' : 'spark'" [size]="14" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm"
+    [disabled]="working()"
+    [attr.aria-label]="'storybook.pic.upload' | t"
+    [attr.data-tip]="'storybook.pic.upload' | t"
+    data-testid="stb-actions-upload"
+    (click)="upload()"
+  >
+    <ds-icon name="upload" [size]="14" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm"
+    [disabled]="working() || !beat().image"
+    [attr.aria-label]="'storybook.pic.clear' | t"
+    [attr.data-tip]="'storybook.pic.clear' | t"
+    data-testid="stb-actions-clear"
+    (click)="clear()"
+  >
+    <ds-icon name="eye-off" [size]="14" />
+  </button>
+  <span class="stb-actions-sep" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm"
+    [disabled]="!canSplit()"
+    [attr.aria-label]="'storybook.edit.split' | t"
+    [attr.data-tip]="'storybook.edit.split' | t"
+    data-testid="stb-actions-split"
+    (click)="split()"
+  >
+    <ds-icon name="scissors" [size]="14" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm"
+    [disabled]="!canRemove()"
+    [attr.aria-label]="'storybook.edit.remove' | t"
+    [attr.data-tip]="'storybook.edit.remove' | t"
+    data-testid="stb-actions-remove"
+    (click)="remove()"
+  >
+    <ds-icon name="trash" [size]="14" />
+  </button>
+</div>

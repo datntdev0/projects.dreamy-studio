@@ -2,10 +2,16 @@ use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::production::storybook::models::Beat;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 const SCENE_PREFIX: &str = "bk";
 const CHAPTER_KEY: usize = 12;
+
+pub struct BeatLook<'a> {
+    pub entry: &'a LookbookEntry,
+    pub variant: Option<&'a LookbookVariant>,
+}
 
 pub fn scene_id(chapter_id: &str, no: u32) -> String {
     let key: String = chapter_id.chars().take(CHAPTER_KEY).collect();
@@ -40,8 +46,66 @@ pub fn beat_location<'a>(book: &'a LookbookBook, beat: &Beat) -> Option<&'a Look
     find_entry(book, beat.location.as_deref()?)
 }
 
-pub fn entry_text(entry: &LookbookEntry) -> String {
-    format!("{}: {}", entry.name, entry.description.trim())
+pub fn base_variant(entry: &LookbookEntry) -> Option<&LookbookVariant> {
+    entry
+        .variants
+        .iter()
+        .find(|variant| variant.base)
+        .or_else(|| entry.variants.first())
+}
+
+pub fn chosen_variant<'a>(
+    entry: &'a LookbookEntry,
+    variants: &BTreeMap<String, String>,
+) -> Option<&'a LookbookVariant> {
+    variants
+        .get(&entry.id)
+        .and_then(|id| entry.variants.iter().find(|variant| &variant.id == id))
+        .or_else(|| base_variant(entry))
+}
+
+pub fn look_of<'a>(entry: &'a LookbookEntry, beat: &Beat) -> BeatLook<'a> {
+    BeatLook {
+        entry,
+        variant: chosen_variant(entry, &beat.variants),
+    }
+}
+
+pub fn beat_cast_looks<'a>(book: &'a LookbookBook, beat: &Beat) -> Vec<BeatLook<'a>> {
+    beat_characters(book, beat)
+        .into_iter()
+        .map(|entry| look_of(entry, beat))
+        .collect()
+}
+
+pub fn beat_place_look<'a>(book: &'a LookbookBook, beat: &Beat) -> Option<BeatLook<'a>> {
+    beat_location(book, beat).map(|entry| look_of(entry, beat))
+}
+
+pub fn beat_variants(book: &LookbookBook, beat: &Beat) -> BTreeMap<String, String> {
+    beat_cast_looks(book, beat)
+        .into_iter()
+        .chain(beat_place_look(book, beat))
+        .filter_map(|look| Some((look.entry.id.clone(), look.variant?.id.clone())))
+        .collect()
+}
+
+pub fn look_text(look: &BeatLook) -> String {
+    let base = format!("{}: {}", look.entry.name, look.entry.description.trim());
+    match look.variant {
+        Some(variant) if !variant.base && !variant.description.trim().is_empty() => format!(
+            "{base}; look \"{}\": {}",
+            variant.name.trim(),
+            variant.description.trim()
+        ),
+        _ => base,
+    }
+}
+
+pub fn look_image(look: &BeatLook) -> Option<String> {
+    look.variant
+        .and_then(variant_image)
+        .or_else(|| entry_image(look.entry))
 }
 
 pub fn entry_image(entry: &LookbookEntry) -> Option<String> {

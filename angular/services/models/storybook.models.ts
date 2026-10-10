@@ -7,10 +7,10 @@ export interface StorybookBeat {
   to: string;
   startMs: number;
   endMs: number;
-  summary: string;
   shot: string;
   characters: string[];
   location: string | null;
+  variants: Record<string, string>;
   prompt: string;
   image: string | null;
   cast: string[];
@@ -29,10 +29,10 @@ export interface StorybookBlock {
 export interface StorybookBeatDraft {
   from: string;
   to: string;
-  summary: string;
   shot: string;
   characters: string[];
   location: string | null;
+  variants: Record<string, string>;
   prompt: string;
 }
 
@@ -46,11 +46,18 @@ export interface StorybookChapter {
   blocks: StorybookBlock[];
 }
 
+export interface StorybookVariant {
+  id: string;
+  name: string;
+  base: boolean;
+}
+
 export interface StorybookEntry {
   id: string;
   kind: StorybookEntryKind;
   name: string;
   image: string | null;
+  variants: StorybookVariant[];
 }
 
 export interface Storybook {

@@ -1,16 +1,9 @@
 @if (ctx(); as c) { @if (c.focus; as beat) {
 <section class="ins-sec p-md border-b" data-testid="stb-ins-beat">
-  <span class="eyebrow">{{ 'storybook.beat.no' | t: { no: beat.no } }}</span>
-  <div class="stb-ins-shot overflow-hidden rounded-md" data-testid="stb-ins-shot">
-    @if (beat.image; as image) {
-    <img [src]="url(image)" [alt]="beat.summary" />
-    } @else {
-    <span class="stb-blank grid place-center text-muted">
-      <ds-icon name="image" [size]="24" />
-    </span>
-    }
+  <div class="flex items-center gap-sm" data-testid="stb-ins-head">
+    <span class="eyebrow flex-1">{{ 'storybook.beat.no' | t: { no: beat.no } }}</span>
+    <app-storybook-book-actions [ctx]="c" [beat]="beat" />
   </div>
-  <app-storybook-book-picture [ctx]="c" [beat]="beat" />
   <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="stb-ins-kv">
     <dt>{{ 'storybook.inspector.time' | t }}</dt>
     <dd class="stb-clock">{{ span(beat) }}</dd>
@@ -18,38 +11,15 @@
     <dd>{{ 'storybook.seconds' | t: { n: length(beat) } }}</dd>
     <dt>{{ 'storybook.inspector.blocks' | t }}</dt>
     <dd>{{ beat.from === beat.to ? beat.from : beat.from + ' → ' + beat.to }}</dd>
-    @if (!beat.image) {
     <dt>{{ 'storybook.inspector.picture' | t }}</dt>
+    @if (beat.image) {
+    <dd class="text-success">{{ 'storybook.inspector.drawn' | t }}</dd>
+    } @else {
     <dd class="text-warning">{{ 'storybook.stage.noImage' | t }}</dd>
     }
   </dl>
 </section>
 <app-storybook-book-editor [ctx]="c" [beat]="beat" />
-<section class="ins-sec p-md border-b" data-testid="stb-ins-cast">
-  <span class="eyebrow">{{ 'storybook.inspector.cast' | t: { n: cast().length } }}</span>
-  @for (entry of cast(); track entry.id) {
-  <div class="flex items-center gap-sm min-w-0" [attr.data-testid]="'stb-ins-entry-' + entry.id">
-    @if (entry.image; as image) {
-    <img class="stb-cast-img flex-none rounded-sm" [src]="url(image)" [alt]="entry.name" />
-    } @else {
-    <ds-icon name="user" [size]="20" />
-    }
-    <span class="text-body-sm text-ink ellip">{{ entry.name }}</span>
-  </div>
-  } @empty {
-  <span class="text-body-sm text-muted">{{ 'storybook.inspector.noCast' | t }}</span>
-  } @if (place(); as entry) {
-  <span class="eyebrow mt-sm">{{ 'storybook.inspector.place' | t }}</span>
-  <div class="flex items-center gap-sm min-w-0" data-testid="stb-ins-place">
-    @if (entry.image; as image) {
-    <img class="stb-cast-img flex-none rounded-sm" [src]="url(image)" [alt]="entry.name" />
-    } @else {
-    <ds-icon name="globe" [size]="20" />
-    }
-    <span class="text-body-sm text-ink ellip">{{ entry.name }}</span>
-  </div>
-  }
-</section>
 } @if (c.chapter; as chapter) {
 <section class="ins-sec p-md border-b" data-testid="stb-ins-chapter">
   <span class="eyebrow">{{ 'storybook.inspector.chapter' | t }}</span>

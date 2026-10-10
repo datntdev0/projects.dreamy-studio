@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Chip } from '@components/chip';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { StorybookBeat, StorybookEntry } from '@services/models/storybook.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
-import { startOptions } from '../storybook.edit.rules';
-import { StorybookContext } from '../storybook.models';
+import { lookRow, startOptions, withoutVariant, withVariant } from '../storybook.edit.rules';
+import { StorybookContext, StorybookLookRow } from '../storybook.models';
 import { StorybookService } from '../storybook.service';
 
 const NO_PLACE = '';
@@ -16,7 +15,7 @@ const NO_PLACE = '';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storybook-book-editor',
   host: { 'data-testid': 'storybook-book-editor', class: 'contents' },
-  imports: [Chip, Icon, Picker, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './editor.component.html',
 })
 export class StorybookBookEditor {
@@ -26,16 +25,11 @@ export class StorybookBookEditor {
   readonly ctx = input.required<StorybookContext>();
   readonly beat = input.required<StorybookBeat>();
   readonly noPlace = NO_PLACE;
-  readonly cast = computed(this.buildCast.bind(this));
+  readonly castRows = computed(this.buildCastRows.bind(this));
+  readonly placeRow = computed(this.buildPlaceRow.bind(this));
   readonly castOptions = computed(this.buildCastOptions.bind(this));
   readonly placeOptions = computed(this.buildPlaceOptions.bind(this));
   readonly startPickerOptions = computed(this.buildStartOptions.bind(this));
-  readonly canSplit = computed(this.buildCanSplit.bind(this));
-  readonly canRemove = computed(this.buildCanRemove.bind(this));
-
-  changeSummary(summary: string): void {
-    this.storybook.editBeat(this.ctx(), this.beat(), { summary });
-  }
 
   changeShot(shot: string): void {
     this.storybook.editBeat(this.ctx(), this.beat(), { shot });
@@ -50,7 +44,16 @@ export class StorybookBookEditor {
   }
 
   changePlace(placeId: string): void {
-    this.storybook.editBeat(this.ctx(), this.beat(), { location: placeId || null });
+    const beat = this.beat();
+    this.storybook.editBeat(this.ctx(), beat, {
+      location: placeId || null,
+      variants: withoutVariant(beat.variants, beat.place),
+    });
+  }
+
+  changeVariant(entryId: string, variantId: string): void {
+    const variants = withVariant(this.beat().variants, entryId, variantId);
+    this.storybook.editBeat(this.ctx(), this.beat(), { variants });
   }
 
   addCast(entryId: string): void {
@@ -61,25 +64,27 @@ export class StorybookBookEditor {
   }
 
   removeCast(entryId: string): void {
-    const characters = this.beat().cast.filter((id) => id !== entryId);
-    this.storybook.editBeat(this.ctx(), this.beat(), { characters });
-  }
-
-  split(): void {
-    this.storybook.splitBeat(this.ctx(), this.beat());
-  }
-
-  remove(): void {
-    this.storybook.removeBeat(this.ctx(), this.beat());
+    const beat = this.beat();
+    this.storybook.editBeat(this.ctx(), beat, {
+      characters: beat.cast.filter((id) => id !== entryId),
+      variants: withoutVariant(beat.variants, entryId),
+    });
   }
 
   private entriesOf(kind: string): StorybookEntry[] {
     return Object.values(this.ctx().entries).filter((entry) => entry.kind === kind);
   }
 
-  private buildCast(): StorybookEntry[] {
+  private buildCastRows(): StorybookLookRow[] {
     const entries = this.ctx().entries;
-    return this.beat().cast.flatMap((id) => entries[id] ?? []);
+    const beat = this.beat();
+    return beat.cast.flatMap((id) => (entries[id] ? [lookRow(entries[id], beat.variants)] : []));
+  }
+
+  private buildPlaceRow(): StorybookLookRow | null {
+    const beat = this.beat();
+    const entry = beat.place ? this.ctx().entries[beat.place] : undefined;
+    return entry ? lookRow(entry, beat.variants) : null;
   }
 
   private buildCastOptions(): PickerOption[] {
@@ -98,17 +103,5 @@ export class StorybookBookEditor {
     const chapter = this.ctx().chapter;
     const options = chapter ? startOptions(chapter, this.beat().no) : [];
     return options.map((option) => ({ value: option.id, label: option.label }));
-  }
-
-  private buildCanSplit(): boolean {
-    const chapter = this.ctx().chapter;
-    const beat = this.beat();
-    const first = chapter?.blocks.findIndex((block) => block.id === beat.from) ?? -1;
-    const last = chapter?.blocks.findIndex((block) => block.id === beat.to) ?? -1;
-    return first >= 0 && last > first;
-  }
-
-  private buildCanRemove(): boolean {
-    return (this.ctx().chapter?.beats.length ?? 0) > 1;
   }
 }

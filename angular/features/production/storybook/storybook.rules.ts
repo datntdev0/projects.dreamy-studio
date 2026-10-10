@@ -1,6 +1,7 @@
 import { Storybook, StorybookBeat, StorybookChapter } from '@services/models/storybook.models';
 import { StorybookEntry, StorybookView } from '@services/models/storybook.models';
 
+import { blockIndex } from './storybook.edit.rules';
 import { StorybookBeatRow, StorybookChapterState, StorybookPlayerState } from './storybook.models';
 import { StorybookRailRow, StorybookRailSummary, StorybookStage } from './storybook.models';
 
@@ -89,6 +90,18 @@ export function beatIndexOf(beats: StorybookBeat[], beatNo: number | null): numb
   );
 }
 
+export function beatText(chapter: StorybookChapter, beat: StorybookBeat): string {
+  const first = blockIndex(chapter, beat.from);
+  const last = blockIndex(chapter, beat.to);
+  if (first < 0 || last < first) {
+    return '';
+  }
+  return chapter.blocks
+    .slice(first, last + 1)
+    .map((block) => block.text.trim())
+    .join(' ');
+}
+
 export function beatRows(chapter: StorybookChapter, focusIndex: number): StorybookBeatRow[] {
   const totalMs = chapterTotalMs(chapter) || 1;
   return chapter.beats.map((beat, index) => ({
@@ -96,6 +109,7 @@ export function beatRows(chapter: StorybookChapter, focusIndex: number): Storybo
     index,
     focused: index === focusIndex,
     share: ((beat.endMs - beat.startMs) / totalMs) * PERCENT,
+    text: beatText(chapter, beat),
   }));
 }
 

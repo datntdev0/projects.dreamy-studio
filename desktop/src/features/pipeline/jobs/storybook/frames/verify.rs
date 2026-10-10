@@ -8,8 +8,9 @@ use crate::features::postproduction::videoeditor::catalog::image_size;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::BeatSheet;
-use crate::features::production::storybook::rules::beat_characters;
+use crate::features::production::storybook::rules::beat_cast_looks;
 use crate::features::production::storybook::rules::has_image;
+use crate::features::production::storybook::rules::look_text;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -108,10 +109,7 @@ fn vision_ask<'a>(book: &LookbookBook, beats: &[&Beat]) -> VisionAsk<'a> {
 }
 
 fn image_line(book: &LookbookBook, number: usize, beat: &Beat) -> String {
-    let cast: Vec<String> = beat_characters(book, beat)
-        .into_iter()
-        .map(|entry| format!("{} — {}", entry.name, entry.description.trim()))
-        .collect();
+    let cast: Vec<String> = beat_cast_looks(book, beat).iter().map(look_text).collect();
     let cast = if cast.is_empty() {
         "none".to_string()
     } else {
@@ -120,7 +118,7 @@ fn image_line(book: &LookbookBook, number: usize, beat: &Beat) -> String {
     format!(
         "Image {number} → target {}: {}; characters: {cast}; shot {}",
         beat.target(),
-        beat.summary,
+        beat.prompt.trim(),
         beat.shot
     )
 }

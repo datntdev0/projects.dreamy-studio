@@ -1,27 +1,5 @@
 <section class="ins-sec p-md border-b" data-testid="stb-edit">
-  <div class="flex items-center gap-xs" data-testid="stb-edit-head">
-    <span class="eyebrow flex-1">{{ 'storybook.edit.title' | t }}</span>
-    <button
-      type="button"
-      class="btn btn-sm"
-      [disabled]="!canSplit()"
-      data-testid="stb-edit-split"
-      (click)="split()"
-    >
-      <ds-icon name="scissors" [size]="14" />
-      {{ 'storybook.edit.split' | t }}
-    </button>
-    <button
-      type="button"
-      class="btn btn-sm"
-      [disabled]="!canRemove()"
-      data-testid="stb-edit-remove"
-      (click)="remove()"
-    >
-      <ds-icon name="trash" [size]="14" />
-      {{ 'storybook.edit.remove' | t }}
-    </button>
-  </div>
+  <span class="eyebrow">{{ 'storybook.edit.title' | t }}</span>
   <div class="field">
     <label>{{ 'storybook.edit.start' | t }}</label>
     @if (beat().no === 1) {
@@ -40,18 +18,6 @@
     }
   </div>
   <div class="field">
-    <label for="stb-edit-summary">{{ 'storybook.edit.summary' | t }}</label>
-    <textarea
-      #summary
-      id="stb-edit-summary"
-      class="textarea w-full lh-relaxed"
-      rows="3"
-      data-testid="stb-edit-summary"
-      [value]="beat().summary"
-      (change)="changeSummary(summary.value)"
-    ></textarea>
-  </div>
-  <div class="field">
     <label for="stb-edit-shot">{{ 'storybook.edit.shot' | t }}</label>
     <input
       #shot
@@ -65,14 +31,35 @@
   </div>
   <div class="field">
     <label>{{ 'storybook.edit.cast' | t }}</label>
-    <div class="flex flex-wrap items-center gap-xs" data-testid="stb-edit-cast">
-      @for (entry of cast(); track entry.id) {
-        <ds-chip
-          [label]="entry.name"
-          [removable]="true"
-          [attr.data-testid]="'stb-edit-cast-' + entry.id"
-          (removed)="removeCast(entry.id)"
-        />
+    <div class="grid gap-xs" data-testid="stb-edit-cast">
+      @for (row of castRows(); track row.entry.id) {
+        <div
+          class="stb-look flex items-center gap-xs"
+          [attr.data-testid]="'stb-edit-cast-' + row.entry.id"
+        >
+          <ds-icon class="flex-none text-muted" name="user" [size]="14" />
+          <span class="stb-look-name text-body-sm text-ink ellip">{{ row.entry.name }}</span>
+          <ds-picker
+            class="stb-look-variant"
+            icon="shirt"
+            [label]="'storybook.edit.variant' | t"
+            [options]="row.options"
+            [value]="row.variantId"
+            [disabled]="row.options.length < 2"
+            [attr.data-testid]="'stb-edit-cast-variant-' + row.entry.id"
+            (valueChange)="changeVariant(row.entry.id, $event)"
+          />
+          <button
+            type="button"
+            class="btn btn-icon btn-sm flex-none"
+            [attr.aria-label]="'storybook.edit.removeCast' | t"
+            [attr.data-tip]="'storybook.edit.removeCast' | t"
+            [attr.data-testid]="'stb-edit-cast-remove-' + row.entry.id"
+            (click)="removeCast(row.entry.id)"
+          >
+            <ds-icon name="x" [size]="14" />
+          </button>
+        </div>
       }
     </div>
     <ds-picker
@@ -96,6 +83,24 @@
       [value]="beat().place ?? noPlace"
       (valueChange)="changePlace($event)"
     />
+    @if (placeRow(); as row) {
+      <div class="stb-look flex items-center gap-xs" data-testid="stb-edit-place-look">
+        <ds-icon class="flex-none text-muted" name="globe" [size]="14" />
+        <span class="stb-look-name text-body-sm text-muted ellip">
+          {{ 'storybook.edit.variant' | t }}
+        </span>
+        <ds-picker
+          class="stb-look-variant"
+          icon="layers"
+          [label]="'storybook.edit.variant' | t"
+          [options]="row.options"
+          [value]="row.variantId"
+          [disabled]="row.options.length < 2"
+          data-testid="stb-edit-place-variant"
+          (valueChange)="changeVariant(row.entry.id, $event)"
+        />
+      </div>
+    }
   </div>
   <div class="field">
     <label for="stb-edit-prompt">{{ 'storybook.edit.prompt' | t }}</label>

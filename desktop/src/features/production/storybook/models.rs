@@ -3,6 +3,7 @@ use crate::features::preproduction::lookbook::models::LookbookImportSource;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use serde::Deserialize;
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -13,10 +14,10 @@ pub struct Beat {
     pub to: String,
     pub start_ms: i64,
     pub end_ms: i64,
-    pub summary: String,
     pub shot: String,
     pub characters: Vec<String>,
     pub location: Option<String>,
+    pub variants: BTreeMap<String, String>,
     pub prompt: String,
     pub image: Option<String>,
 }
@@ -78,11 +79,20 @@ impl StorybookChapter {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StorybookVariant {
+    pub id: String,
+    pub name: String,
+    pub base: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct StorybookEntry {
     pub id: String,
     pub kind: LookbookKind,
     pub name: String,
     pub image: Option<String>,
+    pub variants: Vec<StorybookVariant>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -97,10 +107,10 @@ pub struct Storybook {
 pub struct BeatDraft {
     pub from: String,
     pub to: String,
-    pub summary: String,
     pub shot: String,
     pub characters: Vec<String>,
     pub location: Option<String>,
+    pub variants: BTreeMap<String, String>,
     pub prompt: String,
 }
 

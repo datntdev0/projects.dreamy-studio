@@ -8,10 +8,11 @@ For every beat check:
 - The right characters are present, and characters that are not in the beat are not in the picture.
 - The prompt does not spoil anything that only happens in later beats.
 - The location is consistent with the neighbouring beats of the same scene and with the lookbook.
+- Every character and the location is in the variant that matches the moment: outfit, age, injury or form of a character, time of day or state of a place, consistent with the neighbouring beats.
 
 Use `beat:<number>` as the issue target.
 
-## Lookbook (id | kind | name)
+## Lookbook (id | kind | name | variants as variant id = name: description)
 
 {{LOOKBOOK}}
 

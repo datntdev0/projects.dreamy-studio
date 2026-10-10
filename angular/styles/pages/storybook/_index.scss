@@ -22,19 +22,6 @@
 .stb-missing {
   height: 100%;
 }
-.stb-caption {
-  position: absolute;
-  left: 50%;
-  bottom: var(--sp-lg);
-  transform: translateX(-50%);
-  max-width: 86%;
-  padding: var(--sp-xs) var(--sp-md);
-  border-radius: var(--r-sm);
-  background: rgb(0 0 0 / 62%);
-  color: #fff;
-  text-align: center;
-  line-height: 1.45;
-}
 .stb-veil {
   position: absolute;
   inset: 0;
@@ -131,16 +118,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.stb-ins-shot {
-  aspect-ratio: 16 / 9;
-  background: var(--canvas-mid);
-}
-.stb-ins-shot img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .stb-ins-prompt {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -148,11 +125,22 @@
   overflow: auto;
   background: var(--canvas-soft);
 }
-.stb-cast-img {
-  width: var(--size-24);
-  height: var(--size-24);
-  object-fit: cover;
-  background: var(--canvas-mid);
+.stb-actions-sep {
+  width: 1px;
+  height: var(--size-16);
+  margin-inline: var(--sp-xxs);
+  background: var(--hairline);
+}
+.stb-look {
+  min-width: 0;
+}
+.stb-look-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.stb-look-variant {
+  flex: 0 1 50%;
+  min-width: 0;
 }
 
 @keyframes stb-fade {

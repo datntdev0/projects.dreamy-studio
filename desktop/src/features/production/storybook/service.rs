@@ -14,8 +14,10 @@ use crate::features::production::storybook::models::Storybook;
 use crate::features::production::storybook::models::StorybookBeat;
 use crate::features::production::storybook::models::StorybookChapter;
 use crate::features::production::storybook::models::StorybookEntry;
+use crate::features::production::storybook::models::StorybookVariant;
 use crate::features::production::storybook::rules::beat_characters;
 use crate::features::production::storybook::rules::beat_location;
+use crate::features::production::storybook::rules::beat_variants;
 use crate::features::production::storybook::rules::entry_image;
 use crate::features::production::storybook::rules::has_image;
 use crate::features::production::storybook::timing::chapter_blocks;
@@ -185,6 +187,7 @@ fn beat_of(book: &LookbookBook, mut beat: Beat) -> StorybookBeat {
     if !has_image(&beat) {
         beat.image = None;
     }
+    beat.variants = beat_variants(book, &beat);
     StorybookBeat {
         cast: beat_characters(book, &beat)
             .into_iter()
@@ -201,5 +204,14 @@ fn entry_of(entry: &LookbookEntry) -> StorybookEntry {
         kind: entry.kind,
         name: entry.name.clone(),
         image: entry_image(entry),
+        variants: entry
+            .variants
+            .iter()
+            .map(|variant| StorybookVariant {
+                id: variant.id.clone(),
+                name: variant.name.clone(),
+                base: variant.base,
+            })
+            .collect(),
     }
 }

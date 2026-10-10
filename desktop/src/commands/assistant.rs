@@ -1,5 +1,4 @@
 use crate::commands::_blocking::run_blocking_with;
-use crate::commands::preproduction_lookbook::emit_lookbook_changed;
 use crate::features::assistant::models::AssistantError;
 use crate::features::assistant::models::AssistantEvent;
 use crate::features::assistant::models::AssistantEventSink;
@@ -16,7 +15,6 @@ use crate::features::pipeline::usage::QuotaSnapshot;
 use crate::features::project::models::ProjectError;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
-use crate::mcp::contract::ActionProposal;
 use crate::mcp::provider::SourceServices;
 use crate::mcp::provider::build_sources;
 use std::sync::Arc;
@@ -89,18 +87,6 @@ pub fn send_message(
             sink,
             &sources,
         ),
-    }
-}
-
-fn lookbook_project(session: &AssistantSession, action_id: &str) -> Option<i64> {
-    let action = session
-        .messages
-        .iter()
-        .flat_map(|message| message.actions.iter())
-        .find(|action| action.id == action_id)?;
-    match &action.proposal {
-        ActionProposal::Lookbook(proposal) => Some(proposal.project_id),
-        ActionProposal::Scripting(_) => None,
     }
 }
 
@@ -211,9 +197,7 @@ pub async fn assistant_action_accept<R: Runtime>(
     session_id: String,
     action_id: String,
 ) -> AssistantResult<AssistantSession> {
-    let handle = app.clone();
-    let accepted = action_id.clone();
-    let session = run_blocking(app.clone(), move |service, novels, session| {
+    run_blocking(app.clone(), move |service, novels, session| {
         send_with_sources(
             &app,
             service,
@@ -225,11 +209,7 @@ pub async fn assistant_action_accept<R: Runtime>(
             }),
         )
     })
-    .await?;
-    if let Some(project_id) = lookbook_project(&session, &accepted) {
-        emit_lookbook_changed(&handle, project_id);
-    }
-    Ok(session)
+    .await
 }
 
 #[tauri::command]

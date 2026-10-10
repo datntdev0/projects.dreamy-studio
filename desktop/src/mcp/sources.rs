@@ -1,5 +1,6 @@
 use crate::features::novel::knowledge::models::WireKnowledge;
 use crate::features::novel::knowledge::service::KnowledgeWorkspace;
+use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::NovelSummary;
 use crate::features::novel::models::ParagraphRow;
@@ -7,7 +8,7 @@ use crate::features::novel::service::NovelWorkspace;
 use crate::features::novel::translation::service::NovelTranslation;
 use crate::features::novel::translation::service::TranslationWorkspace;
 use crate::features::preproduction::lookbook::diff::LookbookIncoming;
-use crate::features::preproduction::lookbook::diff::apply_incoming;
+use crate::features::preproduction::lookbook::diff::apply_to_book;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
@@ -25,7 +26,6 @@ use crate::features::project::service::ProjectWorkspace;
 use crate::mcp::contract::McpScope;
 use crate::mcp::contract::McpScopeKind;
 use crate::models::error::AppError;
-use crate::models::error::AppResult;
 
 const TRANSLATION_KIND: &str = "translation";
 const SOURCE_LANG: &str = "src";
@@ -36,6 +36,7 @@ pub trait NovelSource {
     fn list(&self) -> Result<Vec<NovelSummary>, String>;
     fn chapters(&self, novel_id: i64) -> Result<Vec<ChapterRow>, String>;
     fn chapter_read(&self, novel_id: i64, chapter_id: &str) -> Result<Vec<ParagraphRow>, String>;
+    fn search(&self, novel_id: i64, query: &str) -> Result<Vec<ChapterMatch>, String>;
 }
 
 pub trait KnowledgeSource {
@@ -107,6 +108,10 @@ impl NovelSource for NovelWorkspace {
 
     fn chapter_read(&self, novel_id: i64, chapter_id: &str) -> Result<Vec<ParagraphRow>, String> {
         NovelWorkspace::chapter_read(self, novel_id, chapter_id).map_err(|error| error.to_string())
+    }
+
+    fn search(&self, novel_id: i64, query: &str) -> Result<Vec<ChapterMatch>, String> {
+        NovelWorkspace::search(self, novel_id, query).map_err(|error| error.to_string())
     }
 }
 
@@ -206,22 +211,11 @@ impl ProjectDetailSource for ProjectDetails {
         incoming: &LookbookIncoming,
     ) -> Result<(), String> {
         self.lookbook
-            .update(project_id, |book| apply_to_book(book, entry_id, incoming))
+            .update(project_id, |book| {
+                apply_to_book(book, entry_id, incoming).map_err(AppError::invalid)
+            })
             .map_err(|error| error.to_string())
     }
-}
-
-fn apply_to_book(
-    book: &mut LookbookBook,
-    entry_id: &str,
-    incoming: &LookbookIncoming,
-) -> AppResult<()> {
-    let entry = book
-        .entries
-        .iter_mut()
-        .find(|entry| entry.id == entry_id)
-        .ok_or_else(|| AppError::not_found(format!("lookbook entry {entry_id} not found")))?;
-    apply_incoming(entry, incoming).map_err(AppError::invalid)
 }
 
 pub fn project_cast(script: &Script) -> Vec<CastMember> {

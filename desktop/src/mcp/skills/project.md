@@ -15,7 +15,8 @@ Read the projects of the workspace through the `dreamy` MCP server. These tools 
 
 ## Rules
 - Read the project before you answer about it.
-- To read the text the project works from, use the novel tools (see the `novel` toolset): call `read_novel_chapter` with the linked `novelId` and `lang` set to `src` when `srcKind` is `original`, or to `srcLang` when it is `translation`.
+- The text language of a project is `src` when `srcKind` is `original`, or `srcLang` when it is `translation`.
+- To read the text the project works from, use the novel tools (see the `novel` toolset) with the linked `novelId` and `lang` set to the text language: `read_novel_chapter`, `read_novel_knowledge` and `search_novel` all take it. The project's lookbook and script are built from that version, so its knowledge base (and the `kbId` of lookbook entries) is the one in that language.
 - In a project scope the novel tools accept only the linked novel.
 - To read or change the script of a project, use the `project-scripting` toolset: you propose the change as a diff and the app writes it only after the user accepts it.
 - When the user wants to change anything else in a project, suggest the exact change and tell the user to make it in the project view of the app.

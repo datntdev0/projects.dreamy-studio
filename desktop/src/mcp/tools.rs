@@ -21,13 +21,14 @@ pub struct Toolset {
 pub const NOVEL_TOOLSET: Toolset = Toolset {
     name: "novel",
     title: "Dreamy novel tools",
-    summary: "Novels: list and metadata, chapter text in the source language or a translation, and the knowledge base.",
+    summary: "Novels: list and metadata, chapter text in the source language or a translation, full-text search, and the knowledge base.",
     guide: include_str!("skills/novel.md"),
     tools: &[
         "list_novel",
         "read_novel",
         "read_novel_chapter",
         "read_novel_knowledge",
+        "search_novel",
     ],
     definitions: novel::definitions,
 };
@@ -53,7 +54,7 @@ pub const PROJECT_SCRIPTING_TOOLSET: Toolset = Toolset {
 pub const PROJECT_LOOKBOOK_TOOLSET: Toolset = Toolset {
     name: "project-lookbook",
     title: "Dreamy project lookbook tools",
-    summary: "Project lookbooks: read entries and variants, and propose new descriptions as a reviewed diff the user accepts or rejects.",
+    summary: "Project lookbooks: read entries and variants, and propose new descriptions, variants and entries as a reviewed diff the user accepts or rejects.",
     guide: include_str!("skills/project-lookbook.md"),
     tools: &["read_project_lookbook", "diff_project_lookbook"],
     definitions: project_lookbook::definitions,
@@ -113,6 +114,7 @@ pub fn call(
         "read_novel" => novel::read_novel(args, ctx, sources),
         "read_novel_chapter" => novel::read_novel_chapter(args, ctx, sources),
         "read_novel_knowledge" => novel::read_novel_knowledge(args, ctx, sources),
+        "search_novel" => novel::search_novel(args, ctx, sources),
         "list_project" => project::list_project(ctx, sources),
         "read_project" => project::read_project(args, ctx, sources),
         "read_project_scripting" => project_scripting::read_project_scripting(args, ctx, sources),

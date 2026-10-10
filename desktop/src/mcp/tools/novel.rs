@@ -4,13 +4,17 @@ use crate::features::novel::knowledge::models::KnowledgeFact;
 use crate::features::novel::knowledge::models::KnowledgeItem;
 use crate::features::novel::knowledge::models::KnowledgeLang;
 use crate::features::novel::knowledge::service::parse_lang;
+use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::NovelSummary;
 use crate::features::novel::models::ParagraphRow;
+use crate::features::novel::models::SearchHit;
 use crate::features::novel::progress::knowledge_langs;
 use crate::features::novel::progress::translation_langs;
+use crate::features::novel::service::MAX_SEARCH_HITS;
 use crate::features::novel::translation::models::TranslationTarget;
 use crate::features::novel::translation::service::ChapterTranslation;
+use crate::features::novel::translation::service::search_translation;
 use crate::mcp::sources::Sources;
 use crate::mcp::tools::ToolContext;
 use crate::mcp::tools::ToolOutput;
@@ -19,7 +23,9 @@ use crate::mcp::tools::helpers::args::optional_str;
 use crate::mcp::tools::helpers::args::output;
 use crate::mcp::tools::helpers::args::required_int;
 use crate::mcp::tools::helpers::args::required_str;
+use crate::mcp::tools::helpers::paging::next_offset;
 use crate::mcp::tools::helpers::paging::next_position;
+use crate::mcp::tools::helpers::paging::offset_limit;
 use crate::mcp::tools::helpers::paging::page_bounds;
 use crate::mcp::tools::helpers::scope::allowed;
 use crate::mcp::tools::helpers::scope::chapter_by_seq;
@@ -34,6 +40,8 @@ use std::collections::HashSet;
 pub const OUTLINE_PAGE: usize = 50;
 pub const PAGE_ENTITIES: usize = 80;
 pub const MAX_PAGE_ENTITIES: usize = 400;
+pub const PAGE_SEARCH_CHAPTERS: usize = 20;
+pub const MAX_PAGE_SEARCH_CHAPTERS: usize = 100;
 const SOURCE_LANG: &str = "src";
 
 struct LangProgress {
@@ -323,10 +331,7 @@ pub(super) fn read_novel_knowledge(
         .map(|text| text.trim().to_lowercase())
         .filter(|text| !text.is_empty());
     let kind = optional_str(args, "type")?;
-    let offset = optional_int(args, "offset")?.unwrap_or(0).max(0) as usize;
-    let limit = optional_int(args, "limit")?.map_or(PAGE_ENTITIES, |value| {
-        value.clamp(1, MAX_PAGE_ENTITIES as i64) as usize
-    });
+    let (offset, limit) = offset_limit(args, PAGE_ENTITIES, MAX_PAGE_ENTITIES)?;
     find_novel(ctx, sources.novels.as_ref(), novel_id)?;
     let knowledge = sources.knowledge.get(novel_id, lang.as_str())?;
     let entities: Vec<&KnowledgeEntity> = knowledge
@@ -355,7 +360,7 @@ pub(super) fn read_novel_knowledge(
             _ => None,
         })
         .collect();
-    let next = if end < total { json!(end) } else { Value::Null };
+    let next = next_offset(end, total);
     let label = format!(
         "read_novel_knowledge(novel {novel_id}, {}) → {} thực thể, {} sự kiện",
         lang.as_str(),
@@ -372,6 +377,76 @@ pub(super) fn read_novel_knowledge(
         "next": next,
     });
     Ok(output(value, label))
+}
+
+pub(super) fn search_novel(
+    args: &Value,
+    ctx: &ToolContext,
+    sources: &Sources,
+) -> Result<ToolOutput, String> {
+    let novel_id = required_int(args, "novelId")?;
+    let raw_query = required_str(args, "query")?;
+    let target = chapter_target(args)?;
+    let (offset, limit) = offset_limit(args, PAGE_SEARCH_CHAPTERS, MAX_PAGE_SEARCH_CHAPTERS)?;
+    let query = raw_query.trim();
+    if query.is_empty() {
+        return Err("argument 'query' must not be empty".to_string());
+    }
+    find_novel(ctx, sources.novels.as_ref(), novel_id)?;
+    let matches = search_matches(sources, novel_id, query, target)?;
+    let paragraph_hits: usize = matches.iter().map(|item| item.hits.len()).sum();
+    let title_hits = matches.iter().filter(|item| item.title_match).count();
+    let hits = paragraph_hits + title_hits;
+    let total = matches.len();
+    let page: Vec<Value> = matches
+        .iter()
+        .skip(offset)
+        .take(limit)
+        .map(match_json)
+        .collect();
+    let end = offset + page.len();
+    let lang = target.map_or(SOURCE_LANG, TranslationTarget::as_str);
+    let label = format!(
+        "search_novel(novel {novel_id}, {lang}, \"{query}\") → {hits} kết quả, {total} chương"
+    );
+    let value = json!({
+        "novelId": novel_id,
+        "lang": lang,
+        "query": query,
+        "hits": hits,
+        "total": total,
+        "limited": paragraph_hits >= MAX_SEARCH_HITS,
+        "chapters": page,
+        "next": next_offset(end, total),
+    });
+    Ok(output(value, label))
+}
+
+fn search_matches(
+    sources: &Sources,
+    novel_id: i64,
+    query: &str,
+    target: Option<TranslationTarget>,
+) -> Result<Vec<ChapterMatch>, String> {
+    let Some(target) = target else {
+        return sources.novels.search(novel_id, query);
+    };
+    let chapters = sources.novels.chapters(novel_id)?;
+    let translation = sources.translation.get(novel_id, target.as_str())?;
+    Ok(search_translation(&chapters, &translation, query))
+}
+
+fn match_json(found: &ChapterMatch) -> Value {
+    json!({
+        "chapter": found.seq,
+        "title": found.title,
+        "titleMatch": found.title_match,
+        "hits": found.hits.iter().map(hit_json).collect::<Vec<_>>(),
+    })
+}
+
+fn hit_json(hit: &SearchHit) -> Value {
+    json!({ "p": hit.n, "text": hit.text })
 }
 
 fn matches_query(entity: &KnowledgeEntity, query: &str) -> bool {
@@ -468,6 +543,22 @@ pub(super) fn definitions() -> Vec<Value> {
                     "limit": { "type": "integer", "minimum": 1, "maximum": 400 }
                 },
                 "required": ["novelId", "lang"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "search_novel",
+            "description": "Search the chapter titles and paragraphs of one novel in the source language or a translation.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "novelId": novel_id_property(),
+                    "query": { "type": "string", "minLength": 1, "description": "Text to find, case-insensitive." },
+                    "lang": { "type": "string", "enum": ["src", "VI", "EN"], "description": "Default src." },
+                    "offset": { "type": "integer", "minimum": 0 },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+                },
+                "required": ["novelId", "query"],
                 "additionalProperties": false
             }
         }),

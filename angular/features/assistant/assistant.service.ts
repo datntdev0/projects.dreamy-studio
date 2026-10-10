@@ -1,6 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { TabsService } from '@layout/tabs.service';
 import { AssistantContextService } from '@services/assistant-context.service';
+import { LookbookContextService } from '@services/lookbook-context.service';
 import { AssistantActionAnswer, AssistantEvent } from '@services/models/assistant.models';
 import { AssistantAction, AssistantScope } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
@@ -49,6 +50,7 @@ export class AssistantService {
   private readonly novels = inject(NovelContextService);
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingContextService);
+  private readonly lookbook = inject(LookbookContextService);
   private readonly tabs = inject(TabsService);
   private readonly assistantContext = inject(AssistantContextService);
   private handledStart = 0;
@@ -369,6 +371,8 @@ export class AssistantService {
     });
     if (action.kind === 'scripting') {
       void this.scripting.reload(action.projectId);
+    } else {
+      void this.lookbook.reload(action.projectId);
     }
     return next;
   }

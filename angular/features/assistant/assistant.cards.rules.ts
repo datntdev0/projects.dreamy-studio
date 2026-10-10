@@ -36,6 +36,7 @@ export const SCRIPTING_STAT_KEYS: DiffStatKeys = {
 };
 
 export const LOOKBOOK_STAT_KEYS: DiffStatKeys = {
+  added: 'assistant.card.lookbook.stats.added',
   changed: 'assistant.card.lookbook.stats.changed',
 };
 

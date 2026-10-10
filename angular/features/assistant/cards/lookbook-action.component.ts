@@ -35,6 +35,7 @@ export class AssistantCardsLookbookAction {
   readonly kindLabel = computed(this.buildKindLabel.bind(this));
   readonly variantLabel = computed(this.buildVariantLabel.bind(this));
   readonly collapsible = computed(this.buildCollapsible.bind(this));
+  readonly created = computed(this.buildCreated.bind(this));
 
   private readonly language = inject(LanguageService);
 
@@ -57,6 +58,10 @@ export class AssistantCardsLookbookAction {
 
   private buildVariantLabel(): string {
     return this.language.translate(lookbookVariantKey(this.action().entryKind));
+  }
+
+  private buildCreated(): boolean {
+    return this.action().incoming.entry != null;
   }
 
   private buildCollapsible(): boolean {

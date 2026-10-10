@@ -1,12 +1,19 @@
+import { LookbookBook, LookbookEngineId, LookbookEntry } from '@services/models/lookbook.models';
+import { LookbookGroup, LookbookKind, LookbookVariant } from '@services/models/lookbook.models';
 import { ChapterRow } from '@services/models/novel.models';
 import { PromptKindId } from '@services/models/prompt.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-export type LookbookKind = 'character' | 'location' | 'artifact';
+export type { LookbookBook, LookbookEngineId } from '@services/models/lookbook.models';
+export type { LookbookEntry, LookbookGroup } from '@services/models/lookbook.models';
+export type { LookbookKind, LookbookVariant } from '@services/models/lookbook.models';
+export type { LookbookImage, LookbookImportSource } from '@services/models/lookbook.models';
+export type { LookbookSource, LookbookVersion } from '@services/models/lookbook.models';
+export type { LookbookGenerateRequest } from '@services/models/lookbook.models';
+export type { LookbookImportRequest } from '@services/models/lookbook.models';
+export type { LookbookRandomRequest } from '@services/models/lookbook.models';
 
 export type LookbookAspect = 'portrait' | 'landscape' | 'square';
-
-export type LookbookEngineId = 'codex';
 
 export type LookbookDescribeScope = 'missing' | 'range' | 'all';
 
@@ -73,85 +80,11 @@ export interface KbSubject {
   looks: string[];
 }
 
-export interface LookbookGroup {
-  id: string;
-  kind: LookbookKind;
-  name: string;
-}
-
-export type LookbookSource = 'generated' | 'uploaded' | 'library';
-
-export interface LookbookVersion {
-  no: number;
-  path: string;
-  at: string;
-  source: LookbookSource;
-}
-
-export interface LookbookVariant {
-  id: string;
-  name: string;
-  base: boolean;
-  description: string;
-  prompt: string;
-  active: number | null;
-  versions: LookbookVersion[];
-}
-
-export interface LookbookEntry {
-  id: string;
-  kind: LookbookKind;
-  kbId: string | null;
-  name: string;
-  groupId: string | null;
-  description: string;
-  chapters: string[];
-  variants: LookbookVariant[];
-}
-
-export interface LookbookBook {
-  engine: LookbookEngineId;
-  groups: LookbookGroup[];
-  entries: LookbookEntry[];
-  seq: number;
-}
-
 export interface LookbookVersionNav {
   index: number;
   count: number;
   prev: number | null;
   next: number | null;
-}
-
-export interface LookbookImage {
-  path: string;
-  at: string;
-  source: LookbookSource;
-}
-
-export interface LookbookRandomRequest {
-  projectId: number;
-  entryId: string;
-  variantId: string;
-}
-
-export interface LookbookGenerateRequest {
-  projectId: number;
-  entryId: string;
-  variantId: string;
-  engine: LookbookEngineId;
-  prompt: string;
-  referencePath: string | null;
-}
-
-export type LookbookImportSource =
-  { kind: 'file'; path: string } | { kind: 'library'; imageId: number };
-
-export interface LookbookImportRequest {
-  projectId: number;
-  entryId: string;
-  variantId: string;
-  source: LookbookImportSource;
 }
 
 export interface LookbookTarget {

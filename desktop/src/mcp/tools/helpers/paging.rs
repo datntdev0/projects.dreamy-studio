@@ -1,3 +1,4 @@
+use crate::mcp::tools::helpers::args::optional_int;
 use serde_json::Value;
 use serde_json::json;
 
@@ -26,4 +27,19 @@ pub(in crate::mcp::tools) fn next_position(end: usize, total: usize) -> Value {
     } else {
         Value::Null
     }
+}
+
+pub(in crate::mcp::tools) fn offset_limit(
+    args: &Value,
+    page: usize,
+    max_page: usize,
+) -> Result<(usize, usize), String> {
+    let offset = optional_int(args, "offset")?.unwrap_or(0).max(0) as usize;
+    let limit =
+        optional_int(args, "limit")?.map_or(page, |value| value.clamp(1, max_page as i64) as usize);
+    Ok((offset, limit))
+}
+
+pub(in crate::mcp::tools) fn next_offset(end: usize, total: usize) -> Value {
+    if end < total { json!(end) } else { Value::Null }
 }

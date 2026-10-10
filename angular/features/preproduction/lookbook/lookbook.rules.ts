@@ -62,10 +62,6 @@ export const LOOKBOOK_ENGINES: LookbookEngineDef[] = [
 
 export const DEFAULT_VIEW: LookbookView = { kind: 'character', entryId: null, variantId: null };
 
-export function emptyBook(): LookbookBook {
-  return { engine: 'codex', groups: [], entries: [], seq: 0 };
-}
-
 export function isStaticImage(path: string): boolean {
   return STATIC_IMAGE_PREFIXES.some((prefix) => path.startsWith(prefix));
 }

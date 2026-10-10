@@ -3,7 +3,6 @@ use crate::features::pipeline::jobs::lookbook::apply::MAX_WORDS;
 use crate::features::pipeline::jobs::lookbook::apply::MIN_WORDS;
 use crate::features::pipeline::jobs::lookbook::batch::Batch;
 use crate::features::pipeline::jobs::lookbook::batch::extra_variants;
-use crate::features::pipeline::jobs::lookbook::batch::name_key;
 use crate::features::pipeline::jobs::lookbook::batch::target_of;
 use crate::features::pipeline::jobs::review::Reviewer;
 use crate::features::pipeline::jobs::review::code_check;
@@ -14,6 +13,7 @@ use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::models::LookbookVariant;
+use crate::features::preproduction::lookbook::rules::name_key;
 use std::collections::HashSet;
 
 const REVIEW_PROMPT: &str = include_str!("review.md");

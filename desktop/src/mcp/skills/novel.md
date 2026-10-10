@@ -1,6 +1,6 @@
 # Dreamy novel tools
 
-Read novels, their chapters in the source language or a translation, and their knowledge base through the `dreamy` MCP server. The tools only read data: you cannot change a novel, a translation or the knowledge base.
+Read and search novels, their chapters in the source language or a translation, and their knowledge base through the `dreamy` MCP server. The tools only read data: you cannot change a novel, a translation or the knowledge base.
 
 ## Tools
 
@@ -25,8 +25,16 @@ Read novels, their chapters in the source language or a translation, and their k
 - Filter entities with `query` (matches name, titles or aliases) and `type` (an entity type key from `types`, for example `character`).
 - `limit` sets the page size (default 80, at most 400); page with `offset`.
 
+### `search_novel`
+- Find a word or phrase in one novel by `novelId` and `query` (case-insensitive substring match on chapter titles and paragraphs).
+- `lang`: `src` (default) searches the original text; `VI` or `EN` searches that translation, only in chapters already translated.
+- It returns `hits` (matching paragraphs plus matching titles), `total` (matching chapters) and `chapters`: one page of matching chapters, each with its `chapter` number, `title`, `titleMatch` and `hits` (paragraph position `p` and full `text`).
+- At most 500 paragraphs are matched per search; when `limited` is true, narrow the `query`.
+- `limit` sets how many chapters a page holds (default 20, at most 100); page with `offset`.
+- Use it to locate a name, term or passage before you read the chapters with `read_novel_chapter`.
+
 ## Paging
-- Results that come in pages carry `next`. While `next` is not null, call the tool again with `from` (or `offset` for `read_novel_knowledge`) set to `next`.
+- Results that come in pages carry `next`. While `next` is not null, call the tool again with `from` (or `offset` for `read_novel_knowledge` and `search_novel`) set to `next`.
 
 ## Rules
 - Read the chapter before you answer about it, and point to paragraphs by chapter number and position `p`.
@@ -37,6 +45,6 @@ Read novels, their chapters in the source language or a translation, and their k
 ## Workflow: review a translated chapter
 1. Call `read_novel` with `novelId` and check in `translation` that the chapter is translated into the target language.
 2. Call `read_novel_chapter` with `lang` `src` and then with the target language, reading every page of both.
-3. Call `read_novel_knowledge` with `lang` `src` and filter `type` `character` (or other types) to check that names match the knowledge base.
+3. Call `read_novel_knowledge` with `lang` set to the target language (or `src` when it has no knowledge base yet) and filter `type` `character` (or other types) to check that names match the knowledge base.
 4. Compare paragraph by paragraph: wrong meaning, omissions, inconsistent names and style.
 5. Report the problems most serious first, each with the paragraph position, the current text, the suggested text and why. The user applies the changes in the translation editor.

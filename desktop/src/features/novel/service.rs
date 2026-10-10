@@ -180,29 +180,57 @@ pub fn match_chapter(
     needle: &str,
     budget: usize,
 ) -> Option<ChapterMatch> {
-    let title_match = chapter.title.to_lowercase().contains(needle);
-    let mut hits = Vec::new();
-    for (index, paragraph) in paragraphs.iter().enumerate() {
-        if hits.len() >= budget {
-            break;
-        }
-        if paragraph.text.to_lowercase().contains(needle) {
-            hits.push(SearchHit {
-                n: index + 1,
-                text: paragraph.text.clone(),
-            });
-        }
-    }
+    let texts = paragraphs
+        .iter()
+        .enumerate()
+        .map(|(index, paragraph)| (index + 1, paragraph.text.as_str()));
+    match_texts(chapter, &chapter.title, texts, needle, budget)
+}
+
+pub fn match_texts<'a>(
+    chapter: &ChapterRow,
+    title: &str,
+    texts: impl Iterator<Item = (usize, &'a str)>,
+    needle: &str,
+    budget: usize,
+) -> Option<ChapterMatch> {
+    let title_match = title.to_lowercase().contains(needle);
+    let hits: Vec<SearchHit> = texts
+        .filter(|(_, text)| text.to_lowercase().contains(needle))
+        .take(budget)
+        .map(|(n, text)| SearchHit {
+            n,
+            text: text.to_string(),
+        })
+        .collect();
     if !title_match && hits.is_empty() {
         return None;
     }
     Some(ChapterMatch {
         chapter_id: chapter.id.clone(),
         seq: chapter.seq,
-        title: chapter.title.clone(),
+        title: title.to_string(),
         title_match,
         hits,
     })
+}
+
+pub fn collect_matches(
+    chapters: &[ChapterRow],
+    mut find: impl FnMut(&ChapterRow, usize) -> Option<ChapterMatch>,
+) -> Vec<ChapterMatch> {
+    let mut matches = Vec::new();
+    let mut budget = MAX_SEARCH_HITS;
+    for chapter in chapters {
+        if budget == 0 {
+            break;
+        }
+        if let Some(found) = find(chapter, budget) {
+            budget -= found.hits.len();
+            matches.push(found);
+        }
+    }
+    matches
 }
 
 pub fn replace_paragraph(
@@ -532,25 +560,14 @@ impl NovelWorkspace {
     pub fn search(&self, novel_id: i64, query: &str) -> NovelResult<Vec<ChapterMatch>> {
         let needle = query.trim().to_lowercase();
         let chapters = self.chapters(novel_id)?;
-        let mut matches = Vec::new();
         if needle.is_empty() {
-            return Ok(matches);
+            return Ok(Vec::new());
         }
         let files = self.files();
-        let mut budget = MAX_SEARCH_HITS;
-        for chapter in &chapters {
-            if budget == 0 {
-                break;
-            }
-            let Ok(paragraphs) = files.read_chapter(novel_id, &chapter.id) else {
-                continue;
-            };
-            if let Some(found) = match_chapter(chapter, &paragraphs, &needle, budget) {
-                budget -= found.hits.len();
-                matches.push(found);
-            }
-        }
-        Ok(matches)
+        Ok(collect_matches(&chapters, |chapter, budget| {
+            let paragraphs = files.read_chapter(novel_id, &chapter.id).ok()?;
+            match_chapter(chapter, &paragraphs, &needle, budget)
+        }))
     }
 
     pub fn paragraph_update(

@@ -41,6 +41,8 @@ const CHARACTER: LookbookMockEntry = {
 };
 
 const CHARACTER_INCOMING: LookbookIncoming = {
+  entry: null,
+  added: [],
   description:
     'Thanh niên khoảng hai mươi tuổi, dáng gầy cao, tóc đen cắt ngắn rối, mắt sâu thâm quầng, vết sẹo nhỏ ở cằm trái. Thường mặc áo vải thô màu xám tro.',
   variants: [
@@ -70,6 +72,8 @@ const LOCATION: LookbookMockEntry = {
 };
 
 const LOCATION_INCOMING: LookbookIncoming = {
+  entry: null,
+  added: [],
   description:
     'Cầu tàu gỗ mục dài nhô ra biển xám, hai hàng cột đèn sắt gỉ, xa xa là ngọn hải đăng tắt.',
   variants: [],
@@ -110,8 +114,8 @@ export const UNCHANGED_LOOKBOOK_ACTION: AssistantLookbookAction = {
   ...CHARACTER_LOOKBOOK_ACTION,
   id: 'act-lookbook-unchanged',
   summary: '',
-  diff: lookbookDiff(CHARACTER, { description: null, variants: [] }),
-  incoming: { description: null, variants: [] },
+  diff: lookbookDiff(CHARACTER, { entry: null, description: null, variants: [], added: [] }),
+  incoming: { entry: null, description: null, variants: [], added: [] },
 };
 
 export const LOOKBOOK_ACTION_STREAM: AssistantLookbookAction[] = [

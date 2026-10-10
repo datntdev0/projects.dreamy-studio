@@ -1,7 +1,11 @@
 use crate::features::novel::files::NovelFiles;
+use crate::features::novel::models::ChapterMatch;
+use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::Paragraph;
 use crate::features::novel::repository::NovelRepository;
 use crate::features::novel::repository::NovelRow;
+use crate::features::novel::service::collect_matches;
+use crate::features::novel::service::match_texts;
 use crate::features::novel::service::normalize_paragraph;
 use crate::features::novel::service::split_paragraphs;
 use crate::features::novel::translation::dictionary::DictionaryFiles;
@@ -652,4 +656,37 @@ fn chapter_translation(chapter: &ChapterFile) -> ChapterTranslation {
             })
             .collect(),
     }
+}
+
+pub fn search_translation(
+    chapters: &[ChapterRow],
+    translation: &NovelTranslation,
+    query: &str,
+) -> Vec<ChapterMatch> {
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() {
+        return Vec::new();
+    }
+    collect_matches(chapters, |chapter, budget| {
+        let translated = translation.chapters.get(&chapter.id)?;
+        match_translated_chapter(chapter, translated, &needle, budget)
+    })
+}
+
+fn match_translated_chapter(
+    chapter: &ChapterRow,
+    translated: &ChapterTranslation,
+    needle: &str,
+    budget: usize,
+) -> Option<ChapterMatch> {
+    let title = if translated.title.is_empty() {
+        &chapter.title
+    } else {
+        &translated.title
+    };
+    let texts = translated
+        .paragraphs
+        .iter()
+        .map(|paragraph| (paragraph.n, paragraph.text.as_str()));
+    match_texts(chapter, title, texts, needle, budget)
 }

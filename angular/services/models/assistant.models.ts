@@ -142,9 +142,22 @@ export interface LookbookVariantText {
   description: string;
 }
 
+export interface LookbookNewEntry {
+  kind: AssistantLookbookKind;
+  name: string;
+  kbId: string | null;
+}
+
+export interface LookbookNewVariant {
+  name: string;
+  description: string;
+}
+
 export interface LookbookIncoming {
+  entry: LookbookNewEntry | null;
   description: string | null;
   variants: LookbookVariantText[];
+  added: LookbookNewVariant[];
 }
 
 export interface AssistantLookbookAction {

@@ -1,30 +1,27 @@
 use crate::features::pipeline::jobs::lookbook::batch::Batch;
 use crate::features::pipeline::jobs::lookbook::batch::kind_name;
 use crate::features::pipeline::jobs::lookbook::batch::listing;
-use crate::features::pipeline::jobs::lookbook::batch::name_key;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::models::LookbookVariant;
+use crate::features::preproduction::lookbook::rules::blank_base;
+use crate::features::preproduction::lookbook::rules::name_key;
+use crate::features::preproduction::lookbook::rules::new_entry_id;
+use crate::features::preproduction::lookbook::rules::next_variant_id;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashSet;
-use uuid::Uuid;
 
 pub const MIN_WORDS: usize = 50;
 pub const MAX_WORDS: usize = 100;
 const PROMPTS: &str = include_str!("description.md");
 const REFINE_MARKER: &str = "<!-- refine -->";
 const FEEDBACK_TITLE: &str = "## Problems found in the previous attempt (fix them)";
-const ID_PREFIX: &str = "lb";
-const ID_DIGITS: usize = 10;
 const MAX_NEW_ENTRIES: usize = 10;
 const MAX_VARIANTS: usize = 4;
-pub const BASE_VARIANT: &str = "base";
-const BASE_NAME: &str = "Base";
-const VARIANT_PREFIX: &str = "v-";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -332,9 +329,8 @@ fn fresh_drafts(entry: &LookbookEntry, drafts: Vec<VariantDraft>) -> Vec<Variant
 }
 
 fn drafted_variant(book: &mut LookbookBook, draft: &VariantDraft) -> LookbookVariant {
-    book.seq += 1;
     LookbookVariant {
-        id: format!("{VARIANT_PREFIX}{}", book.seq),
+        id: next_variant_id(book),
         name: draft.name.trim().to_string(),
         description: draft.description.trim().to_string(),
         ..LookbookVariant::default()
@@ -369,19 +365,5 @@ fn new_entry(proposal: Proposal, kb_ids: &HashSet<&str>, chapters: Vec<String>) 
         description: proposal.description,
         variants: vec![blank_base()],
         chapters,
-    }
-}
-
-fn new_entry_id() -> String {
-    let simple = Uuid::new_v4().simple().to_string();
-    format!("{ID_PREFIX}{}", &simple[..ID_DIGITS])
-}
-
-pub fn blank_base() -> LookbookVariant {
-    LookbookVariant {
-        id: BASE_VARIANT.to_string(),
-        name: BASE_NAME.to_string(),
-        base: true,
-        ..LookbookVariant::default()
     }
 }

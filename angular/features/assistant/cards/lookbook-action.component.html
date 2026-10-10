@@ -1,13 +1,16 @@
 @let item = action();
 <app-assistant-cards-action
-  eyebrow="assistant.card.lookbook.eyebrow"
+  [eyebrow]="created() ? 'assistant.card.lookbook.eyebrowNew' : 'assistant.card.lookbook.eyebrow'"
   acceptedKey="assistant.card.lookbook.accepted"
   [icon]="kindIcon()"
   [status]="item.status"
   [note]="item.note"
   [createdAt]="item.createdAt"
   [heading]="kindLabel() + ' · ' + item.entryName"
-  [label]="'assistant.card.lookbook.label' | t: { kind: kindLabel(), name: item.entryName }"
+  [label]="
+    (created() ? 'assistant.card.lookbook.labelNew' : 'assistant.card.lookbook.label')
+      | t: { kind: kindLabel(), name: item.entryName }
+  "
   [summary]="item.summary"
   [stats]="item.diff.stats"
   [statKeys]="statKeys"

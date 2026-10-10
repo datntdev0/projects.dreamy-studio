@@ -38,6 +38,7 @@ use crate::mcp::grants::McpGrants;
 use crate::mcp::sources::NovelSource;
 use crate::mcp::sources::ProjectSource;
 use crate::mcp::sources::Sources;
+use crate::mcp::sources::knowledge_lang;
 use crate::mcp::sources::linked_novel;
 use crate::shared::text::truncate;
 use chrono::Local;
@@ -399,7 +400,9 @@ impl AssistantWorkspace {
                 let scope = &record.summary.scope;
                 let linked = linked_novel(&McpScope::from(scope), sources.projects.as_ref())
                     .map_err(AssistantError::not_found)?;
-                let opening = opening_prompt(scope, linked, &history[start..], &novels, text);
+                let lang = text_lang(scope, sources.projects.as_ref());
+                let context = scope_json(scope, linked, lang);
+                let opening = opening_prompt(&context, &history[start..], &novels, text);
                 agent.start(opening, &token)
             }
         };
@@ -705,14 +708,13 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn opening_prompt(
-    scope: &AssistantScope,
-    linked_novel: Option<i64>,
+    scope: &Value,
     history: &[AssistantMessage],
     novels: &[NovelSummary],
     text: &str,
 ) -> String {
     OPENING_PROMPT
-        .replace("{{scope}}", &scope_json(scope, linked_novel).to_string())
+        .replace("{{scope}}", &scope.to_string())
         .replace("{{novels}}", &novels_json(novels).to_string())
         .replace("{{history}}", &history_json(history).to_string())
         .replace("{{question}}", text.trim())
@@ -722,12 +724,25 @@ fn follow_up_prompt(text: &str) -> String {
     FOLLOW_UP_PROMPT.replace("{{question}}", text.trim())
 }
 
-fn scope_json(scope: &AssistantScope, linked_novel: Option<i64>) -> Value {
+fn text_lang(scope: &AssistantScope, projects: &dyn ProjectSource) -> Option<&'static str> {
+    if scope.kind != ScopeKind::Project {
+        return None;
+    }
+    let project = projects.get(scope.project_id?).ok().flatten()?;
+    project.novel_id.map(|_| knowledge_lang(&project))
+}
+
+fn scope_json(
+    scope: &AssistantScope,
+    linked_novel: Option<i64>,
+    text_lang: Option<&'static str>,
+) -> Value {
     json!({
         "kind": scope.kind.as_str(),
         "novelId": scope.novel_id,
         "projectId": scope.project_id,
         "linkedNovelId": linked_novel,
+        "textLang": text_lang,
     })
 }
 

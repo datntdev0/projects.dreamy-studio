@@ -1,8 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { LookbookBook, LookbookGenerateRequest, LookbookImage } from './lookbook.models';
-import { LookbookImportRequest, LookbookRandomRequest } from './lookbook.models';
+import { LookbookBook, LookbookGenerateRequest, LookbookImage } from './models/lookbook.models';
+import { LookbookImportRequest, LookbookRandomRequest } from './models/lookbook.models';
 
 @Injectable({ providedIn: 'root' })
 export class LookbookStoreService {

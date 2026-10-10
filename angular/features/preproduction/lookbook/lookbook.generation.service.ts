@@ -1,11 +1,11 @@
 import { inject, Injectable } from '@angular/core';
+import { LookbookStoreService } from '@services/lookbook-store.service';
 
 import { LookbookBusyKeys } from './lookbook.busy';
 import { LookbookGenerateRequest, LookbookImage, LookbookImportSource } from './lookbook.models';
 import { LookbookTarget } from './lookbook.models';
 import { canGenerate, findTarget, referencePathOf } from './lookbook.rules';
 import { LookbookService } from './lookbook.service';
-import { LookbookStoreService } from './lookbook.store.service';
 
 type ImageSource = () => Promise<LookbookImage | null>;
 type ImageFailureKey = 'lookbook.toast.generateFailed' | 'lookbook.toast.importFailed';

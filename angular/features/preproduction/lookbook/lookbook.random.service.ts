@@ -1,9 +1,9 @@
 import { inject, Injectable } from '@angular/core';
+import { LookbookStoreService } from '@services/lookbook-store.service';
 
 import { LookbookBusyKeys } from './lookbook.busy';
 import { findTarget } from './lookbook.rules';
 import { LookbookService } from './lookbook.service';
-import { LookbookStoreService } from './lookbook.store.service';
 
 @Injectable({ providedIn: 'root' })
 export class LookbookRandomService {

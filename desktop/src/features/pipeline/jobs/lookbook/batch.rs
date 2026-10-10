@@ -164,10 +164,6 @@ pub fn kind_name(kind: LookbookKind) -> &'static str {
     }
 }
 
-pub fn name_key(name: &str) -> String {
-    name.trim().to_lowercase()
-}
-
 pub fn target_of(id: &str) -> Option<String> {
     Some(format!("{REF_PREFIX}{id}"))
 }

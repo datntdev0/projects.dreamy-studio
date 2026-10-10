@@ -11,6 +11,8 @@ import { delay } from './novel-screen.helpers';
 import { IpcHandlers } from './screen.mocks';
 
 const GENERATE_MS = 1500;
+const RANDOM_DESCRIPTION =
+  'Thiếu niên mười bảy tuổi, dáng cao gầy, da ngăm nắng, gương mặt góc cạnh, mắt nâu sẫm, tóc đen dài buộc đuôi ngựa cao, vết sẹo mảnh trên chân mày trái.';
 
 interface LookbookMockState {
   books: Record<number, LookbookBook>;
@@ -36,6 +38,11 @@ function nextImage(state: LookbookMockState, source: LookbookImage['source']): L
 async function generate(state: LookbookMockState): Promise<LookbookImage> {
   await delay(GENERATE_MS);
   return nextImage(state, 'generated');
+}
+
+async function randomDescription(): Promise<string> {
+  await delay(GENERATE_MS);
+  return RANDOM_DESCRIPTION;
 }
 
 function importImage(state: LookbookMockState, request: LookbookImportRequest): LookbookImage {
@@ -73,6 +80,7 @@ export function lookbookHandlers(source: IpcHandlers): IpcHandlers {
     lookbook_save: (args) => saveBook(state, args),
     lookbook_pick: () => DEMO_IMAGE_PATHS[0],
     lookbook_generate: () => generate(state),
+    lookbook_random: () => randomDescription(),
     lookbook_import: (args) => importImage(state, args['request'] as LookbookImportRequest),
   };
 }

@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { LookbookBook, LookbookGenerateRequest, LookbookImage } from './lookbook.models';
-import { LookbookImportRequest } from './lookbook.models';
+import { LookbookImportRequest, LookbookRandomRequest } from './lookbook.models';
 
 @Injectable({ providedIn: 'root' })
 export class LookbookStoreService {
@@ -18,6 +18,10 @@ export class LookbookStoreService {
 
   generate(request: LookbookGenerateRequest): Promise<LookbookImage> {
     return this.ipc.invoke<LookbookImage>('lookbook_generate', { request });
+  }
+
+  random(request: LookbookRandomRequest): Promise<string> {
+    return this.ipc.invoke<string>('lookbook_random', { request });
   }
 
   pick(): Promise<string | null> {

@@ -129,6 +129,12 @@ export interface LookbookImage {
   source: LookbookSource;
 }
 
+export interface LookbookRandomRequest {
+  projectId: number;
+  entryId: string;
+  variantId: string;
+}
+
 export interface LookbookGenerateRequest {
   projectId: number;
   entryId: string;

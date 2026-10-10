@@ -153,6 +153,14 @@ impl LookbookImage {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct LookbookRandomRequest {
+    pub project_id: i64,
+    pub entry_id: String,
+    pub variant_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LookbookGenerateRequest {
     pub project_id: i64,
     pub entry_id: String,

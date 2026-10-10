@@ -1,5 +1,6 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 
+import { LookbookBusyKeys } from './lookbook.busy';
 import { LookbookGenerateRequest, LookbookImage, LookbookImportSource } from './lookbook.models';
 import { LookbookTarget } from './lookbook.models';
 import { canGenerate, findTarget, referencePathOf } from './lookbook.rules';
@@ -7,19 +8,16 @@ import { LookbookService } from './lookbook.service';
 import { LookbookStoreService } from './lookbook.store.service';
 
 type ImageSource = () => Promise<LookbookImage | null>;
-
-function busyKey(projectId: number, variantId: string): string {
-  return `${projectId}:${variantId}`;
-}
+type ImageFailureKey = 'lookbook.toast.generateFailed' | 'lookbook.toast.importFailed';
 
 @Injectable({ providedIn: 'root' })
 export class LookbookGenerationService {
   private readonly lookbook = inject(LookbookService);
   private readonly store = inject(LookbookStoreService);
-  private readonly busy = signal<string[]>([]);
+  private readonly busy = new LookbookBusyKeys();
 
   isBusy(projectId: number, variantId: string): boolean {
-    return this.busy().includes(busyKey(projectId, variantId));
+    return this.busy.has(projectId, variantId);
   }
 
   generate(projectId: number, entryId: string, variantId: string): Promise<void> {
@@ -45,18 +43,24 @@ export class LookbookGenerationService {
     return this.attach(projectId, entryId, variantId, 'lookbook.toast.importFailed', source);
   }
 
-  private async attach(
+  private attach(
     projectId: number,
     entryId: string,
     variantId: string,
-    failureKey: 'lookbook.toast.generateFailed' | 'lookbook.toast.importFailed',
+    failureKey: ImageFailureKey,
     source: ImageSource,
   ): Promise<void> {
-    const key = busyKey(projectId, variantId);
-    if (this.busy().includes(key)) {
-      return;
-    }
-    this.busy.update((keys) => [...keys, key]);
+    const task = this.attachImage.bind(this, projectId, entryId, variantId, failureKey, source);
+    return this.busy.run(projectId, variantId, task);
+  }
+
+  private async attachImage(
+    projectId: number,
+    entryId: string,
+    variantId: string,
+    failureKey: ImageFailureKey,
+    source: ImageSource,
+  ): Promise<void> {
     try {
       const image = await source();
       if (image) {
@@ -64,8 +68,6 @@ export class LookbookGenerationService {
       }
     } catch (cause) {
       this.lookbook.fail(failureKey, cause);
-    } finally {
-      this.busy.update((keys) => keys.filter((item) => item !== key));
     }
   }
 

@@ -9,11 +9,13 @@ use crate::commands::workspace::picked_path;
 use crate::features::library::models::LibraryError;
 use crate::features::library::service::LibraryService;
 use crate::features::pipeline::jobs::lookbook::LookbookHost;
+use crate::features::pipeline::jobs::lookbook::random::random_description;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
 use crate::features::preproduction::lookbook::models::LookbookImage;
 use crate::features::preproduction::lookbook::models::LookbookImportRequest;
 use crate::features::preproduction::lookbook::models::LookbookImportSource;
+use crate::features::preproduction::lookbook::models::LookbookRandomRequest;
 use crate::features::preproduction::lookbook::models::LookbookSource;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
 use crate::features::preproduction::lookbook::service::LookbookWorkspace;
@@ -177,6 +179,17 @@ pub async fn lookbook_generate<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn lookbook_random<R: Runtime>(
+    app: AppHandle<R>,
+    request: LookbookRandomRequest,
+) -> AppResult<String> {
+    run_blocking_with(app, task_failure, move |app| {
+        random_description(&AppLookbookHost(app.clone()), &request)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn lookbook_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
     let task = spawn_blocking(move || pick_image(&app));
     task.await.ok().flatten()
@@ -204,6 +217,7 @@ command_set!(
     lookbook_get,
     lookbook_save,
     lookbook_generate,
+    lookbook_random,
     lookbook_pick,
     lookbook_import,
 );

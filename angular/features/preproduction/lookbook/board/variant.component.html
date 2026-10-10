@@ -35,6 +35,17 @@
     }
     <button
       type="button"
+      class="btn btn-icon btn-sm"
+      [disabled]="rolling()"
+      [attr.title]="'lookbook.variant.random' | t"
+      [attr.aria-label]="'lookbook.variant.random' | t"
+      [attr.data-testid]="'lb-random-' + variant().id"
+      (click)="randomize()"
+    >
+      <ds-icon name="dice" [class.lk-spin]="rolling()" [size]="14" />
+    </button>
+    <button
+      type="button"
       class="btn btn-sm"
       [class.btn-primary]="!shown()"
       [disabled]="!generatable() || busy()"

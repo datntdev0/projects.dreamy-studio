@@ -1,6 +1,7 @@
 pub mod apply;
 pub mod batch;
 pub mod description;
+pub mod random;
 pub mod rewrite;
 pub mod verify;
 pub mod vision;

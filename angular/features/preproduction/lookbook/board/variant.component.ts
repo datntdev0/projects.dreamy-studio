@@ -8,6 +8,7 @@ import { LookbookDialogsService } from '../lookbook.dialogs.service';
 import { LookbookGenerationService } from '../lookbook.generation.service';
 import { LookbookContext, LookbookEntry, LookbookVariant } from '../lookbook.models';
 import { LookbookVersion } from '../lookbook.models';
+import { LookbookRandomService } from '../lookbook.random.service';
 import { activeVersion, baseOf, canGenerate } from '../lookbook.rules';
 import { LookbookService } from '../lookbook.service';
 
@@ -27,6 +28,7 @@ export class LookbookBoardVariant {
   private readonly lookbook = inject(LookbookService);
   private readonly dialogs = inject(LookbookDialogsService);
   private readonly generation = inject(LookbookGenerationService);
+  private readonly random = inject(LookbookRandomService);
 
   readonly ctx = input.required<LookbookContext>();
   readonly entry = input.required<LookbookEntry>();
@@ -37,6 +39,7 @@ export class LookbookBoardVariant {
   readonly generatable = computed(this.buildGeneratable.bind(this));
   readonly baseImage = computed(this.buildBaseImage.bind(this));
   readonly busy = computed(this.buildBusy.bind(this));
+  readonly rolling = computed(this.buildRolling.bind(this));
 
   select(): void {
     this.lookbook.selectVariant(this.ctx().projectId, this.variant().id);
@@ -72,6 +75,10 @@ export class LookbookBoardVariant {
 
   generate(): void {
     void this.generation.generate(this.ctx().projectId, this.entry().id, this.variant().id);
+  }
+
+  randomize(): void {
+    void this.random.randomize(this.ctx().projectId, this.entry().id, this.variant().id);
   }
 
   upload(): void {
@@ -117,5 +124,9 @@ export class LookbookBoardVariant {
 
   private buildBusy(): boolean {
     return this.generation.isBusy(this.ctx().projectId, this.variant().id);
+  }
+
+  private buildRolling(): boolean {
+    return this.random.isBusy(this.ctx().projectId, this.variant().id);
   }
 }

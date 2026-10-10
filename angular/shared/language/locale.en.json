@@ -2347,7 +2347,7 @@
   "lookbook.import.go": "Import {n}",
   "lookbook.base.name": "Base look",
   "lookbook.base.character": "Base look: plain, short white clothes. Other outfits use it as a reference and add clothing, patterns and details.",
-  "lookbook.base.location": "Base look: uncolored lineart sketch. Other variants use it as a reference and add color, lighting and time of day.",
+  "lookbook.base.location": "Base look: painted in the art style with neutral daylight. Other variants use it as a reference and change the lighting, weather and time of day.",
   "lookbook.base.reference": "References the base look",
   "lookbook.base.needed": "Generate the base look before this variant",
   "lookbook.library.title": "Pick an image from the library",

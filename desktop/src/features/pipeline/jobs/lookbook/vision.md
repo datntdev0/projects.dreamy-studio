@@ -7,7 +7,7 @@ For every image check:
 - It matches the description of its entry (who or what it is, build, face, hair, colours, layout).
 - A character base sheet shows the character in plain white base clothes with a neutral expression and a neutral standing pose: no outfit from the story, no emotion, no action.
 - A character outfit variant shows the SAME character as the base sheet (same face, hair, build) wearing exactly the outfit named in brackets, still with a neutral expression and a neutral standing pose.
-- A location base lineart sheet is clean black ink lineart without colour; a location look variant keeps the same layout as the base sheet and shows the time of day, lighting, weather and palette named in brackets.
+- A location base sheet is fully painted in the art style below, in neutral, even daylight: no dramatic lighting, sunset, night or weather. A location look variant keeps the same layout, materials and colours as the base sheet and shows the time of day, lighting, weather and palette named in brackets.
 - An outfit variant keeps NOTHING of the plain white base clothes: every piece of clothing comes from its outfit description.
 - An outfit variant shows the garments its outfit description names, in the culture and era of the story world the art style below implies: never clothing from another culture or era, and never something that looks like sleepwear or underwear when the outfit is not. Report such clothes on the VARIANT target and name the garments that should be there.
 - The image follows the art style below.

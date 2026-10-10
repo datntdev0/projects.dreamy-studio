@@ -62,7 +62,7 @@ fn image_role(kind: LookbookKind, variant: &LookbookVariant) -> String {
     match (kind, variant.base) {
         (LookbookKind::Character, true) => "character base sheet".to_string(),
         (LookbookKind::Character, false) => format!("outfit variant: {}", variant_text(variant)),
-        (LookbookKind::Location, true) => "location base lineart sheet".to_string(),
+        (LookbookKind::Location, true) => "location base sheet".to_string(),
         (LookbookKind::Location, false) => {
             format!("location look variant: {}", variant_text(variant))
         }

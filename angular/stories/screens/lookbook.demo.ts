@@ -21,7 +21,7 @@ const SHEET_AT = '2026-12-07T09:00:00Z';
 const CHARACTER_BASE =
   'Base look: same face, hair and body proportions, plain white fitted short-sleeve top and plain white knee-length shorts, barefoot, no accessories.';
 const LOCATION_BASE =
-  'Clean black ink lineart sketch, no color, no shading: layout, structures and perspective of the place.';
+  'Painted environment concept art in the art style, neutral even daylight: layout, structures and materials of the place.';
 
 function version(no: number): LookbookVersion {
   return { no, path: MOCKUP_IMAGE, at: SHEET_AT, source: 'generated' };

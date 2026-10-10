@@ -22,7 +22,7 @@ How to write the descriptions of a lookbook: the catalogue of reference images (
 - Every description is purely visual and 50 to 100 words long: never shorter, never longer.
 - The entry `description` holds ONLY the permanent base look:
   - Character: age, gender, height and build, skin tone, face shape, eye colour, hair colour and style, permanent marks (scars, tattoos). NEVER clothes, shoes, accessories, weapons, emotion, facial expression, pose or action: the base image is drawn in plain white base clothes with a neutral expression and a neutral standing pose.
-  - Location: the fixed layout and architecture: structures, materials, key objects with their position, size and count, the entrance and the focal point. NEVER time of day, lighting, weather, season, colour mood or people.
+  - Location: the fixed layout and architecture: structures, materials, key objects with their position, size and count, the entrance and the focal point. NEVER time of day, lighting, weather, season, colour mood or people: the base image is drawn in neutral, even daylight.
   - Artifact: shape, size, material, colours, markings.
 - A variant `description` holds ONLY what the variant adds:
   - Character: ONE outfit: concrete pieces, materials, colours, patterns, accessories and shoes. No emotion, expression, pose or action.

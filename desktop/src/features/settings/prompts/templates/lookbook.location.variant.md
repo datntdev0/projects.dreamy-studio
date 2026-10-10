@@ -1,6 +1,6 @@
-Use the attached lineart view sheet (Image 1) ONLY for structure: keep exactly the same six-panel sheet layout,
-and in every panel the same structures, camera position, perspective and composition.
-Image 1 is uncolored lineart: do NOT keep its white paper look; fully paint every panel with the look below.
+Use the attached base view sheet (Image 1) as the ground truth of the place: keep exactly the same six-panel sheet layout,
+and in every panel the same structures, materials, object colors, camera position, perspective and composition.
+Image 1 is painted in neutral, even daylight: change ONLY the time of day, lighting, weather and color palette to the look below.
 Paint it as finished environment concept art; panel 1 stays a clean colored top-down plan with its camera arrows.
 
 Place: {{entry.name}}.

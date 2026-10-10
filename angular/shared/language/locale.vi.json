@@ -2347,7 +2347,7 @@
   "lookbook.import.go": "Import {n} mục",
   "lookbook.base.name": "Ảnh gốc",
   "lookbook.base.character": "Ảnh gốc: mặc đồ trắng trơn, ngắn. Các trang phục khác lấy ảnh này làm tham chiếu rồi thêm trang phục, hoạ tiết, chi tiết.",
-  "lookbook.base.location": "Ảnh gốc: sketch lineart không màu. Các biến thể khác lấy ảnh này làm tham chiếu rồi thêm màu sắc, ánh sáng, thời gian.",
+  "lookbook.base.location": "Ảnh gốc: vẽ theo art style với ánh sáng ban ngày trung tính. Các biến thể khác lấy ảnh này làm tham chiếu rồi đổi ánh sáng, thời tiết, thời gian.",
   "lookbook.base.reference": "Tham chiếu từ ảnh gốc",
   "lookbook.base.needed": "Cần có ảnh gốc trước khi tạo biến thể này",
   "lookbook.library.title": "Chọn ảnh từ thư viện",

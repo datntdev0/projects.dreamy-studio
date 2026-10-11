@@ -8,7 +8,7 @@ use std::fmt;
 
 macro_rules! status_enum {
     ($name:ident) => {
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
         #[serde(rename_all = "snake_case")]
         pub enum $name {
             Queued,
@@ -45,6 +45,12 @@ macro_rules! status_enum {
 
 status_enum!(PipelineStatus);
 status_enum!(TaskStatus);
+
+impl TaskStatus {
+    pub fn is_pending(self) -> bool {
+        matches!(self, Self::Queued | Self::Running)
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -85,6 +91,14 @@ pub struct PipelineLogEntry {
     pub text: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubtaskRequest {
+    pub id: String,
+    #[serde(default)]
+    pub label: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskRequest {
@@ -95,6 +109,69 @@ pub struct TaskRequest {
     pub segment_id: Option<String>,
     #[serde(default)]
     pub label: String,
+    #[serde(default)]
+    pub subtasks: Vec<SubtaskRequest>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RunPhase {
+    Generating,
+    Verifying,
+}
+
+impl RunPhase {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Generating => "generating",
+            Self::Verifying => "verifying",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "generating" => Some(Self::Generating),
+            "verifying" => Some(Self::Verifying),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RunMode {
+    Sequential,
+    Concurrent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PipelineSchedule {
+    pub steps: RunMode,
+    pub subtasks: Option<RunMode>,
+}
+
+impl PipelineSchedule {
+    pub const CONCURRENT_STEPS: Self = Self {
+        steps: RunMode::Concurrent,
+        subtasks: None,
+    };
+    pub const SEQUENTIAL_STEPS: Self = Self {
+        steps: RunMode::Sequential,
+        subtasks: None,
+    };
+    pub const SEQUENTIAL_STEPS_CONCURRENT_SUBTASKS: Self = Self {
+        steps: RunMode::Sequential,
+        subtasks: Some(RunMode::Concurrent),
+    };
+    pub const CONCURRENT_STEPS_SEQUENTIAL_SUBTASKS: Self = Self {
+        steps: RunMode::Concurrent,
+        subtasks: Some(RunMode::Sequential),
+    };
+
+    pub fn step_holds_slot(self) -> bool {
+        self.subtasks != Some(RunMode::Concurrent)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -144,6 +221,42 @@ pub struct TaskReport {
     pub attempts: u32,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PipelineSubtask {
+    pub id: String,
+    pub label: String,
+    pub status: TaskStatus,
+    #[serde(default)]
+    pub error: String,
+    #[serde(default)]
+    pub checks: Vec<PipelineCheck>,
+    #[serde(default)]
+    pub attempts: u32,
+    #[serde(default)]
+    pub phase: Option<RunPhase>,
+    #[serde(default)]
+    pub started_at: Option<String>,
+    #[serde(default)]
+    pub finished_at: Option<String>,
+}
+
+impl PipelineSubtask {
+    pub fn queued(request: &SubtaskRequest) -> Self {
+        Self {
+            id: request.id.clone(),
+            label: request.label.clone(),
+            status: TaskStatus::Queued,
+            error: String::new(),
+            checks: Vec::new(),
+            attempts: 0,
+            phase: None,
+            started_at: None,
+            finished_at: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PipelineTask {
@@ -161,6 +274,17 @@ pub struct PipelineTask {
     pub session: String,
     pub started_at: Option<String>,
     pub finished_at: Option<String>,
+    pub subtasks: Vec<PipelineSubtask>,
+    pub phase: Option<RunPhase>,
+}
+
+impl PipelineTask {
+    pub fn subtask_ids(&self) -> Vec<String> {
+        self.subtasks
+            .iter()
+            .map(|subtask| subtask.id.clone())
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

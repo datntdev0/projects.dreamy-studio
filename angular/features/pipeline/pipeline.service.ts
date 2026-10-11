@@ -9,20 +9,23 @@ import { PipelineEvent, PipelineLogLine } from '@services/models/pipeline.models
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { toProjectError } from '@services/models/project.models';
 import { ProjectSummary } from '@services/models/project.models';
+import { clampLimit, DEFAULT_MAX_TASKS, MAX_TASKS_LIMIT } from '@services/models/settings.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { ProjectContextService } from '@services/project-context.service';
+import { SettingsStoreService } from '@services/settings-store.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { PipelineChapter, PipelineGroup } from './pipeline.models';
+import { PipelineChapter, PipelineGroup, PipelineTally } from './pipeline.models';
 import { chapterIdsOf, kindIcon, kindKey, PIPELINE_RESULT_MODULES } from './pipeline.rules';
 import { groupPipelines, isActive, lastLineId, mergeLines } from './pipeline.rules';
 import { PIPELINE_SIDE_LIMITS, rerunRequestOf } from './pipeline.rules';
+import { stepNounKey, subtaskNounKey } from './pipeline.rules';
 
 const CLOCK_MS = 1000;
 
@@ -39,6 +42,7 @@ export class PipelineService {
   private readonly layout = inject(LayoutService);
   private readonly tabs = inject(TabsService);
   private readonly store = inject(PipelineStoreService);
+  private readonly settings = inject(SettingsStoreService);
   private readonly lines = signal<Record<number, PipelineLogLine[]>>({});
   private readonly fetching = new Set<number>();
   private readonly reruns = signal<PipelineSnapshot[]>([]);
@@ -57,6 +61,7 @@ export class PipelineService {
   readonly sideWidth = signal(PIPELINE_SIDE_LIMITS.initial);
   readonly groups = computed(this.buildGroups.bind(this));
   readonly rerunning = signal(false);
+  readonly maxTasks = signal(DEFAULT_MAX_TASKS);
 
   constructor() {
     effect(this.syncLines.bind(this));
@@ -96,6 +101,23 @@ export class PipelineService {
   kindLabel(kind: string): string {
     const key = kindKey(kind);
     return key ? this.language.translate(key) : kind;
+  }
+
+  stepNoun(kind: string): string {
+    return this.language.translate(stepNounKey(kind));
+  }
+
+  subtaskNoun(kind: string): string {
+    const key = subtaskNounKey(kind);
+    return key ? this.language.translate(key) : '';
+  }
+
+  tallyText(tally: PipelineTally, noun: string): string {
+    return this.language.translate('pipeline.count.of', {
+      done: tally.done,
+      total: tally.total,
+      noun,
+    });
   }
 
   novelName(novelId: number): string {
@@ -170,6 +192,7 @@ export class PipelineService {
     }
     await this.context.load(this.buildOwners());
     this.loadRunningChapters(this.history());
+    void this.loadLimits();
   }
 
   async clearHistory(): Promise<void> {
@@ -248,6 +271,16 @@ export class PipelineService {
     }
     const refresh = this.audiobook.refreshUnit.bind(this.audiobook, projectId);
     await Promise.all(chapterIdsOf(pipeline).map(refresh)).catch(this.ignore);
+  }
+
+  private async loadLimits(): Promise<void> {
+    try {
+      const view = await this.settings.get();
+      const limit = view.general.pipelines?.maxTasks;
+      this.maxTasks.set(clampLimit(limit, MAX_TASKS_LIMIT, DEFAULT_MAX_TASKS));
+    } catch {
+      return;
+    }
   }
 
   private buildGroups(): PipelineGroup[] {

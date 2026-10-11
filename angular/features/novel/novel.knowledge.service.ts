@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { KnowledgeEdit, KnowledgeEditResult, KnowledgeLang } from '@services/models/novel.models';
+import { ChapterRow, KnowledgeEdit, KnowledgeEditResult } from '@services/models/novel.models';
+import { KnowledgeLang } from '@services/models/novel.models';
 import { NovelKnowledge } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
@@ -9,7 +10,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { KnowledgeIssue, KnowledgeTab, KnowledgeView } from './novel.knowledge.models';
 import { KnowledgeVisibility } from './novel.knowledge.models';
 import { buildOntology, EMPTY_ONTOLOGY, Ontology } from './novel.knowledge.ontology';
-import { checkKnowledge, emptyView, visibilityOf } from './novel.knowledge.rules';
+import { batchesOf, checkKnowledge, emptyView, visibilityOf } from './novel.knowledge.rules';
 import { AnalysisStatus } from './novel.models';
 import { NovelService } from './novel.service';
 import { NovelTranslationService } from './novel.translation.service';
@@ -20,6 +21,10 @@ function isDefined<T>(value: T | undefined): value is T {
 
 function isFresh(chapter: { stale: boolean }): boolean {
   return !chapter.stale;
+}
+
+function rowsOfSeqs(rows: ChapterRow[], seqs: number[]): ChapterRow[] {
+  return rows.filter((row) => seqs.includes(row.seq));
 }
 
 function hasItemId(id: string, item: { id: string }): boolean {
@@ -159,11 +164,11 @@ export class NovelKnowledgeService {
     lang: KnowledgeLang,
     _overwrite: boolean,
   ): Promise<void> {
-    const chapterIds = this.novels
-      .chaptersOf(novelId)
-      .filter((row) => seqs.includes(row.seq))
-      .map((row) => row.id);
-    await this.translation.startAnalysis(novelId, lang, chapterIds);
+    const rows = this.novels.chaptersOf(novelId);
+    const batches = batchesOf(seqs)
+      .map(rowsOfSeqs.bind(null, rows))
+      .filter((batch) => batch.length > 0);
+    await this.translation.startAnalysis(novelId, lang, batches);
   }
 
   private analyzedChapter(

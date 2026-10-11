@@ -1,10 +1,9 @@
 import { applyEdits } from '@features/novel/novel.knowledge.draft';
-import { batchesOf } from '@features/novel/novel.knowledge.rules';
 import { AnalyzedChapter, KnowledgeEdit, KnowledgeEditResult } from '@services/models/novel.models';
 import { KnowledgeItem, KnowledgeLang, NovelSummary } from '@services/models/novel.models';
 import { WireKnowledge } from '@services/models/novel.models';
-import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
-import { TaskRequest } from '@services/models/pipeline.models';
+import { PipelineEvent, PipelineSnapshot, PipelineSubtask } from '@services/models/pipeline.models';
+import { PipelineTask, SubtaskRequest, TaskRequest } from '@services/models/pipeline.models';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
 import { chapterItems, CHARACTER_PREDICATE_FACT } from './novel-knowledge.fixtures';
@@ -165,7 +164,7 @@ function acceptStale(state: MockState, args: Record<string, unknown>): WireKnowl
 }
 
 function emitTask(pipeline: MockPipeline, task: PipelineTask): void {
-  pipeline.emit({ type: 'task', pipelineId: pipeline.snapshot.id, task: { ...task } });
+  pipeline.emit({ type: 'task', pipelineId: pipeline.snapshot.id, task: clone(task) });
 }
 
 function writeChapter(state: MockState, seq: number, lang: KnowledgeLang): void {
@@ -183,42 +182,59 @@ function writeChapter(state: MockState, seq: number, lang: KnowledgeLang): void 
   clearStale(target, [seq]);
 }
 
-async function runTask(
+function batchProgress(task: PipelineTask): number {
+  const done = task.subtasks.filter((subtask) => subtask.status === 'completed').length;
+  return 50 + Math.round((50 * done) / Math.max(1, task.subtasks.length));
+}
+
+async function runSubtask(
   state: MockState,
   pipeline: MockPipeline,
   task: PipelineTask,
+  subtask: PipelineSubtask,
 ): Promise<void> {
   const tick = state.scenario.tickMs ?? TICK_MS;
-  for (const progress of PROGRESS_TICKS) {
-    await pause(tick + (seqOf(task.chapterId) % 3) * Math.round(tick / 3));
+  subtask.status = 'running';
+  subtask.startedAt = new Date().toISOString();
+  emitTask(pipeline, task);
+  for (let step = 0; step < PROGRESS_TICKS.length; step += 1) {
+    await pause(tick + (seqOf(subtask.id) % 3) * Math.round(tick / 3));
     if (pipeline.cancelled) {
+      subtask.status = 'cancelled';
       return;
     }
-    task.progress = progress;
-    emitTask(pipeline, task);
   }
-  writeChapter(state, seqOf(task.chapterId), pipeline.lang);
-  task.status = 'completed';
-  task.finishedAt = new Date().toISOString();
+  writeChapter(state, seqOf(subtask.id), pipeline.lang);
+  subtask.status = 'completed';
+  subtask.finishedAt = new Date().toISOString();
+  task.progress = batchProgress(task);
   emitTask(pipeline, task);
 }
 
 async function runBatch(
   state: MockState,
   pipeline: MockPipeline,
-  tasks: PipelineTask[],
+  task: PipelineTask,
 ): Promise<void> {
   const tick = state.scenario.tickMs ?? TICK_MS;
-  for (const task of tasks) {
-    task.status = 'running';
-    task.startedAt = new Date().toISOString();
-    task.progress = 10;
-    emitTask(pipeline, task);
-  }
+  task.status = 'running';
+  task.startedAt = new Date().toISOString();
+  task.progress = 10;
+  emitTask(pipeline, task);
   await pause(tick * 3);
-  if (!pipeline.cancelled) {
-    await Promise.all(tasks.map((task) => runTask(state, pipeline, task)));
+  if (pipeline.cancelled) {
+    return;
   }
+  task.progress = 50;
+  emitTask(pipeline, task);
+  await Promise.all(task.subtasks.map((subtask) => runSubtask(state, pipeline, task, subtask)));
+  if (pipeline.cancelled) {
+    return;
+  }
+  task.status = 'completed';
+  task.result = `${task.subtasks.length} of ${task.subtasks.length} chapters analyzed`;
+  task.finishedAt = new Date().toISOString();
+  emitTask(pipeline, task);
 }
 
 function finish(state: MockState, pipeline: MockPipeline): void {
@@ -243,18 +259,48 @@ function finish(state: MockState, pipeline: MockPipeline): void {
 async function runAnalysis(state: MockState, pipeline: MockPipeline): Promise<void> {
   pipeline.snapshot.startedAt = new Date().toISOString();
   pipeline.emit({ type: 'started', pipeline: clone(pipeline.snapshot) });
-  const bySeq = new Map(pipeline.snapshot.tasks.map((task) => [seqOf(task.chapterId), task]));
-  for (const group of batchesOf([...bySeq.keys()])) {
+  for (const task of pipeline.snapshot.tasks) {
     if (pipeline.cancelled) {
       break;
     }
-    await runBatch(
-      state,
-      pipeline,
-      group.map((seq) => bySeq.get(seq) as PipelineTask),
-    );
+    await runBatch(state, pipeline, task);
   }
   finish(state, pipeline);
+}
+
+function queuedSubtask(request: SubtaskRequest): PipelineSubtask {
+  return {
+    id: request.id,
+    label: request.label ?? '',
+    status: 'queued',
+    phase: null,
+    error: '',
+    checks: [],
+    attempts: 0,
+    startedAt: null,
+    finishedAt: null,
+  };
+}
+
+function queuedTask(request: TaskRequest, index: number): PipelineTask {
+  return {
+    id: index + 1,
+    chapterId: request.chapterId,
+    passage: null,
+    segmentId: null,
+    label: request.label ?? '',
+    status: 'queued',
+    phase: null,
+    progress: 0,
+    error: '',
+    result: '',
+    checks: [],
+    attempts: 0,
+    session: '',
+    startedAt: null,
+    finishedAt: null,
+    subtasks: (request.subtasks ?? [{ id: request.chapterId }]).map(queuedSubtask),
+  };
 }
 
 function startAnalysis(state: MockState, args: Record<string, unknown>): PipelineSnapshot {
@@ -276,17 +322,8 @@ function startAnalysis(state: MockState, args: Record<string, unknown>): Pipelin
     createdAt,
     startedAt: null,
     finishedAt: null,
-    tasks: requests.map((task, index) => ({
-      id: index + 1,
-      chapterId: task.chapterId,
-      passage: null,
-      segmentId: null,
-      status: 'queued',
-      progress: 0,
-      error: '',
-      startedAt: null,
-      finishedAt: null,
-    })),
+    params: {},
+    tasks: requests.map(queuedTask),
   };
   state.nextPipeline += 1;
   const emit = (args['onEvent'] as { emit: (event: PipelineEvent) => void }).emit;

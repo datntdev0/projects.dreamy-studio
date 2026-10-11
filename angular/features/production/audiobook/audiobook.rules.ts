@@ -32,6 +32,8 @@ export const COST_PER_CHAR = 0.000016;
 
 export const TITLE_EXCERPT = 48;
 
+export const SEGMENT_LABEL_EXCERPT = 32;
+
 export const NARRATION_INTRO_SECONDS = 0.8;
 
 export const NARRATION_GAP_SECONDS = 0.6;
@@ -258,9 +260,13 @@ export function formatCost(value: number): string {
   return `≈ $${value.toFixed(3)}`;
 }
 
+export function excerptOf(text: string, limit: number): string {
+  const trimmed = text.trim();
+  return trimmed.length > limit ? `${trimmed.slice(0, limit)}…` : trimmed;
+}
+
 export function excerptTitle(unitTitle: string, text: string): string {
-  const cut = text.length > TITLE_EXCERPT ? `${text.slice(0, TITLE_EXCERPT)}…` : text;
-  return `${unitTitle} · ${cut}`;
+  return `${unitTitle} · ${excerptOf(text, TITLE_EXCERPT)}`;
 }
 
 export function stampNow(): string {

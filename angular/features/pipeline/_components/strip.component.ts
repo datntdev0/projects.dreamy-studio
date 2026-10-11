@@ -3,7 +3,7 @@ import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { PipelineBar } from '../pipeline.models';
-import { barOf } from '../pipeline.rules';
+import { barOf, stepNounKey } from '../pipeline.rules';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +27,7 @@ export class PipelineStrip {
     return this.languageService.translate('pipeline.strip.label', {
       done: pipeline.done,
       total: pipeline.total,
+      noun: this.languageService.translate(stepNounKey(pipeline.kind)),
     });
   }
 }

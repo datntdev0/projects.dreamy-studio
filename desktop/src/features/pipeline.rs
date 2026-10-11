@@ -8,5 +8,6 @@ pub mod jobs;
 pub mod log;
 pub mod models;
 pub mod repository;
+pub mod subtask;
 pub mod translator;
 pub mod usage;

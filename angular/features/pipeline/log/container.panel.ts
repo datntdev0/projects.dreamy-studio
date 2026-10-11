@@ -32,6 +32,10 @@ export class PipelineLogPanel {
     return startedStamp(pipeline);
   }
 
+  nounOf(pipeline: PipelineSnapshot): string {
+    return this.pipelines.stepNoun(pipeline.kind);
+  }
+
   kindOf(pipeline: PipelineSnapshot): LanguageKey | null {
     return kindKey(pipeline.kind);
   }

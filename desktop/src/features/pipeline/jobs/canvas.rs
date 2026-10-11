@@ -19,6 +19,7 @@ use crate::features::pipeline::models::PipelineErrorCode;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::preproduction::scripting::files::require_safe_id;
 use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::production::canvas::models::CanvasLink;
@@ -405,6 +406,7 @@ impl PipelineJob for CanvasJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        _subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         let mut settlement = Settlement {
             tracker: &self.tracker,

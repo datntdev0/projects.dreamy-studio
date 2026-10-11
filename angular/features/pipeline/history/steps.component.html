@@ -1,90 +1,40 @@
 @let p = pipeline();
-<ol class="pl-steps m-0 p-0 bg-card border rounded-md">
-  <li
-    class="pl-sr"
-    [class.is-open]="open()"
-    [attr.data-state]="state()"
-    data-testid="pipeline-history-steps-row"
-  >
-    <button
-      type="button"
-      class="pl-sr-h is-link grid items-center gap-md py-sm px-md w-full bg-none border-0 text-start"
-      [attr.aria-expanded]="open()"
-      data-testid="pipeline-history-steps-toggle"
-      (click)="toggle()"
-    >
-      <span class="pl-node grid place-center rounded-full" [class]="'is-' + state()">
-        @if (nodeIcon(); as icon) {
-          <ds-icon [name]="icon" [size]="14" />
-        } @else {
-          1
-        }
-      </span>
-      <span class="grid gap-xxs min-w-0">
-        <span class="flex flex-wrap items-center gap-xs">
-          <ds-icon class="pl-sr-i" [name]="icon()" [size]="14" />
-          <span class="text-ink fw-medium">
-            @if (labelKey(); as key) {
-              {{ key | t }}
-            } @else {
-              {{ p.kind }}
-            }
-          </span>
-          @for (engine of engines(); track engine) {
-            <span class="pl-eng" [class]="'is-' + engine">{{ engine }}</span>
-          }
-        </span>
-        <span class="text-body-sm text-muted text-truncate">
-          {{ 'pipeline.step.target' | t: { target: p.target } }}
-        </span>
-      </span>
-      <span class="text-body-sm text-muted text-nowrap" data-testid="pipeline-history-steps-count">
-        @if (grouped()) {
-          {{ 'pipeline.step.chapters' | t: { done: doneGroups(), total: groups().length } }}
-          · {{ 'pipeline.chapter.segments' | t: { done: tally().done, total: tally().total } }}
-        } @else {
-          {{ 'pipeline.step.tasks' | t: { done: tally().done, total: tally().total } }}
-        }
-      </span>
-      <span
-        class="pl-sr-state badge text-nowrap"
-        [class]="'is-' + state()"
-        data-testid="pipeline-history-steps-state"
-      >
-        {{ stateKey() | t }}
-      </span>
-      <ds-icon class="pl-sr-chev" name="chev-r" [size]="14" />
-    </button>
-    @if (open()) {
-      <div
-        class="pl-tasks"
-        [class.is-grouped]="grouped()"
-        role="table"
-        data-testid="pipeline-history-steps-tasks"
-      >
-        <div class="pl-trow-head" role="row">
-          @for (column of columns(); track column) {
-            <span class="pl-th text-caps text-muted" role="columnheader">{{ column | t }}</span>
-          }
-        </div>
-        @if (grouped()) {
-          @for (group of groups(); track group.chapterId) {
-            <app-pipeline-history-chapter [pipeline]="p" [group]="group" />
-          }
-        } @else {
-          @for (task of p.tasks; track task.id) {
-            <app-pipeline-history-task [pipeline]="p" [task]="task" />
-          }
-        }
-      </div>
+<header class="flex flex-wrap items-center gap-sm" data-testid="pipeline-history-steps-schedule">
+  <b class="text-ink">{{ 'pipeline.run.steps' | t }}</b>
+  @for (badge of schedule(); track $index) {
+    @if (!$first) {
+      <ds-icon class="pl-sr-i" name="chev-r" [size]="12" />
     }
-  </li>
+    <span class="badge" data-testid="pipeline-history-steps-level">
+      <ds-icon [name]="badge.icon" [size]="12" />
+      {{ badge.text }}
+    </span>
+  }
+  @for (engine of engines(); track engine) {
+    <span class="pl-eng" [class]="'is-' + engine">{{ engine }}</span>
+  }
+  <span class="spacer"></span>
+  <span class="text-body-sm text-muted text-nowrap" data-testid="pipeline-history-steps-count">
+    {{ stepCount() }}
+    @if (subtaskCount(); as count) {
+      · {{ count }}
+    }
+  </span>
+</header>
+<ol class="pl-steps m-0 p-0 bg-card border rounded-md" data-testid="pipeline-history-steps-list">
+  @for (task of p.tasks; track task.id) {
+    <li app-pipeline-history-step [pipeline]="p" [task]="task" [index]="$index"></li>
+  } @empty {
+    <li class="p-md text-body-sm text-muted" data-testid="pipeline-history-steps-empty">
+      {{ 'pipeline.step.empty' | t }}
+    </li>
+  }
 </ol>
-<div class="pl-legend flex flex-wrap items-center gap-md pt-sm">
-  @for (status of legend; track status) {
+<div class="pl-legend flex flex-wrap items-center gap-md">
+  @for (state of legend; track state) {
     <span class="flex items-center gap-xs text-body-sm text-muted">
-      <i class="pl-tick" [class]="'is-' + legendState(status)"></i>
-      {{ legendKey(status) | t }}
+      <i class="pl-tick" [class]="'is-' + state"></i>
+      {{ legendKey(state) | t }}
     </span>
   }
 </div>

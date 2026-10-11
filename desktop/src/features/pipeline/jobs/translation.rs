@@ -16,6 +16,7 @@ use crate::features::pipeline::models::PipelineErrorCode;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::pipeline::translator::TranslateError;
 use crate::features::pipeline::translator::TranslateJob;
 use crate::features::pipeline::translator::Translator;
@@ -176,6 +177,7 @@ impl PipelineJob for TranslationJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        _subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         let job = self.build_job(task)?;
         log.line(&format!(

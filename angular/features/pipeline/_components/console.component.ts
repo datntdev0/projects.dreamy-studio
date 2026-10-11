@@ -62,6 +62,7 @@ export class PipelineConsole {
       kind: this.pipelines.kindLabel(pipeline.kind),
       target: pipeline.target,
       total: pipeline.total,
+      noun: this.pipelines.stepNoun(pipeline.kind),
       done: pipeline.done,
       failed: pipeline.failed,
       status: this.languageService.translate(PIPELINE_STATUS_KEYS[pipeline.status]),

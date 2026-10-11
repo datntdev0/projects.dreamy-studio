@@ -14,12 +14,12 @@ use crate::features::pipeline::jobs::lookbook::vision::VisionTarget;
 use crate::features::pipeline::jobs::lookbook::vision::inspect;
 use crate::features::pipeline::jobs::review::Revision;
 use crate::features::pipeline::jobs::review::SAVE_PROGRESS;
-use crate::features::pipeline::jobs::review::attempt_progress;
 use crate::features::pipeline::jobs::review::check_cancel;
 use crate::features::pipeline::jobs::review::code_check;
 use crate::features::pipeline::jobs::review::failed;
 use crate::features::pipeline::jobs::review::failed_issues;
 use crate::features::pipeline::jobs::review::log_checks;
+use crate::features::pipeline::jobs::review::merged_checks;
 use crate::features::pipeline::jobs::review::passed;
 use crate::features::pipeline::jobs::review::revisions_of;
 use crate::features::pipeline::jobs::vision::Looker;
@@ -32,8 +32,14 @@ use crate::features::pipeline::models::PipelineCheck;
 use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::pipeline::models::PipelineResult;
+use crate::features::pipeline::models::PipelineSchedule;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::RunPhase;
+use crate::features::pipeline::models::SubtaskRequest;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
+use crate::features::pipeline::subtask::any_cancelled;
+use crate::features::pipeline::subtask::failures;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
@@ -57,6 +63,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
 
 pub const KIND_LOOKBOOK_VISUAL: &str = "lookbookVisual";
 const SCOPE: &str = "lookbook";
@@ -68,7 +75,6 @@ const MISSING_ENTRY: &str = "the lookbook entry no longer exists";
 const MISSING_VARIANT: &str = "the lookbook variant no longer exists";
 const NO_BASE_IMAGE: &str = "the entry has no base image to use as the variant reference";
 const START_PROGRESS: u8 = 10;
-const DRAW_PROGRESS: u8 = 55;
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -92,12 +98,13 @@ struct Drawing<'a> {
     entry_id: &'a str,
     log: &'a TaskLog,
     cancel: &'a AtomicBool,
+    subtasks: &'a Subtasks<'a>,
 }
 
-struct Round<'a> {
-    wanted: &'a [String],
-    feedback: &'a [PipelineIssue],
-    attempt: u32,
+struct Assignment {
+    variant_id: String,
+    name: String,
+    feedback: Vec<PipelineIssue>,
 }
 
 impl VisualJob {
@@ -160,7 +167,7 @@ impl VisualJob {
         let variant = variant_in(entry, variant_id)?;
         let reference = reference_of(entry, &variant)?;
         let template = self.template_of(drawing, &book, entry, &variant)?;
-        let issues = issues_of(entry, &variant, feedback);
+        let issues = prompt_issues(feedback);
         let source = RewriteSource {
             entry,
             variant: &variant,
@@ -194,34 +201,69 @@ impl VisualJob {
         Ok(())
     }
 
-    fn draw_round(
+    fn verify_unless_stopped(
         &self,
         drawing: &Drawing,
-        round: &Round,
-        progress: &dyn Fn(u8),
-    ) -> Result<(), TaskOutcome> {
-        for (index, variant_id) in round.wanted.iter().enumerate() {
-            check_cancel(drawing.cancel)?;
-            progress(round_progress(round, index));
-            self.draw(drawing, variant_id, round.feedback)?;
+        assignment: &Assignment,
+        stopped: &AtomicBool,
+    ) -> Result<u32, TaskOutcome> {
+        if stopped.load(Ordering::SeqCst) {
+            return Err(TaskOutcome::Cancelled);
         }
-        Ok(())
+        let result = self.verify_variant(drawing, assignment);
+        if result.is_err() {
+            stopped.store(true, Ordering::SeqCst);
+        }
+        result
+    }
+
+    fn verify_variant(
+        &self,
+        drawing: &Drawing,
+        assignment: &Assignment,
+    ) -> Result<u32, TaskOutcome> {
+        let variant_id = assignment.variant_id.as_str();
+        let target = variant_target(drawing.entry_id, variant_id);
+        let mut feedback = assignment.feedback.clone();
+        let mut attempt = 1;
+        loop {
+            drawing.subtasks.attempt(variant_id, attempt);
+            drawing.subtasks.phase(variant_id, RunPhase::Generating);
+            self.draw(drawing, variant_id, &feedback)?;
+            drawing.subtasks.phase(variant_id, RunPhase::Verifying);
+            let checks = self.checks_of(drawing, variant_id)?;
+            log_checks(drawing.log, &checks);
+            check_cancel(drawing.cancel)?;
+            if passed(&checks) || attempt > self.settings.max_attempts {
+                drawing.subtasks.verified(variant_id, checks, attempt);
+                return Ok(attempt);
+            }
+            feedback = own_issues(&target, failed_issues(&checks));
+            attempt += 1;
+            drawing.log.level(
+                LogLevel::Warn,
+                &format!(
+                    "vision check of {} did not pass, redrawing (attempt {attempt})",
+                    assignment.name
+                ),
+            );
+        }
     }
 
     fn checks_of(
         &self,
         drawing: &Drawing,
-        drawn_ids: &[String],
+        variant_id: &str,
     ) -> Result<Vec<PipelineCheck>, TaskOutcome> {
         let book = self.book(drawing.workspace)?;
         let entry = entry_in(&book, drawing.entry_id)?;
-        let mut checks = vec![code_check(image_issues(entry, drawn_ids))];
-        let drawn = drawn_images(entry, drawn_ids);
-        if checks[0].pass && !drawn.is_empty() {
+        let mut checks = vec![code_check(
+            image_issue(entry, variant_id).into_iter().collect(),
+        )];
+        if let Some(drawn) = drawn_image(entry, variant_id).filter(|_| checks[0].pass) {
             let target = VisionTarget {
                 entry,
                 drawn: &drawn,
-                style: &drawing.style.text,
             };
             let looker = Looker {
                 client: vision_client([&self.verifier, &self.writer]),
@@ -237,44 +279,31 @@ impl VisualJob {
     fn draw_verified(
         &self,
         drawing: &Drawing,
-        first: Vec<String>,
-        feedback: Vec<PipelineIssue>,
+        items: &[(String, Assignment)],
         progress: &dyn Fn(u8),
     ) -> Result<(), TaskOutcome> {
-        let mut wanted = first;
-        let mut feedback = feedback;
-        let mut drawn_ids: Vec<String> = Vec::new();
-        let mut attempt = 1;
-        loop {
-            let round = Round {
-                wanted: &wanted,
-                feedback: &feedback,
-                attempt,
-            };
-            self.draw_round(drawing, &round, progress)?;
-            remember(&mut drawn_ids, &wanted);
-            progress(attempt_progress(attempt));
-            let checks = self.checks_of(drawing, &drawn_ids)?;
-            log_checks(drawing.log, &checks);
-            check_cancel(drawing.cancel)?;
-            if passed(&checks) || attempt > self.settings.max_attempts {
-                progress(SAVE_PROGRESS);
-                report(drawing.log, drawn_ids.len(), checks, attempt);
-                return Ok(());
-            }
-            feedback = failed_issues(&checks);
-            let book = self.book(drawing.workspace)?;
-            wanted = redraw_ids(entry_in(&book, drawing.entry_id)?, &feedback, &drawn_ids);
-            drawing.log.level(
-                LogLevel::Warn,
-                &format!(
-                    "vision check did not pass, redrawing {} images (attempt {})",
-                    wanted.len(),
-                    attempt + 1
-                ),
-            );
-            attempt += 1;
+        let stopped = AtomicBool::new(false);
+        let outcomes = drawing.subtasks.run(
+            items,
+            |assignment| self.verify_unless_stopped(drawing, assignment, &stopped),
+            &|done, total| progress(done_progress(done, total)),
+        );
+        if let Some((_, error)) = failures(&outcomes).first() {
+            return Err(TaskOutcome::Failed(error.to_string()));
         }
+        if any_cancelled(&outcomes) {
+            return Err(TaskOutcome::Cancelled);
+        }
+        let attempts = outcomes
+            .iter()
+            .filter_map(|outcome| outcome.result.as_ref().ok())
+            .copied()
+            .max()
+            .unwrap_or(1);
+        let checks = merged_checks(&drawing.subtasks.checks());
+        progress(SAVE_PROGRESS);
+        report(drawing.log, items.len(), checks, attempts);
+        Ok(())
     }
 }
 
@@ -309,14 +338,23 @@ impl PipelineJob for VisualJob {
             .map_err(|error| PipelineError::invalid(error.detail))?
             .unwrap_or_default();
         for task in tasks {
-            if !book.entries.iter().any(|entry| entry.id == task.chapter_id) {
+            let Some(entry) = book
+                .entries
+                .iter()
+                .find(|entry| entry.id == task.chapter_id)
+            else {
                 return Err(PipelineError::not_found(format!(
                     "lookbook entry {} does not exist in project {}",
                     task.chapter_id, self.project_id
                 )));
-            }
+            };
+            validate_variants(entry, task)?;
         }
         Ok(())
+    }
+
+    fn schedule(&self) -> PipelineSchedule {
+        PipelineSchedule::CONCURRENT_STEPS_SEQUENTIAL_SUBTASKS
     }
 
     fn prepare(&self) -> Result<(), String> {
@@ -329,6 +367,7 @@ impl PipelineJob for VisualJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         check_cancel(cancel)?;
         let workspace = self.workspace()?;
@@ -336,7 +375,12 @@ impl PipelineJob for VisualJob {
         let book = self.book(&workspace)?;
         let entry = entry_in(&book, &task.chapter_id)?;
         let feedback = self.feedback_of(task);
-        let wanted = first_ids(entry, &feedback);
+        let wanted = match task.subtask_ids() {
+            requested if requested.is_empty() => first_ids(entry, &feedback),
+            requested => requested_ids(entry, &requested),
+        };
+        let items = assignments(entry, &wanted, &feedback);
+        subtasks.plan(&subtask_requests(&items));
         log.line(&format!("drawing {}: {} images", entry.name, wanted.len()));
         if !feedback.is_empty() {
             log.line(&format!(
@@ -350,9 +394,10 @@ impl PipelineJob for VisualJob {
             entry_id: &task.chapter_id,
             log,
             cancel,
+            subtasks,
         };
         progress(START_PROGRESS);
-        self.draw_verified(&drawing, wanted, feedback, progress)
+        self.draw_verified(&drawing, &items, progress)
     }
 }
 
@@ -450,19 +495,60 @@ fn first_ids(entry: &LookbookEntry, feedback: &[PipelineIssue]) -> Vec<String> {
     picked_ids(entry, &targets)
 }
 
-fn redraw_ids(
+fn requested_ids(entry: &LookbookEntry, requested: &[String]) -> Vec<String> {
+    let base = base_id(entry);
+    let rebase = !has_base_image(entry);
+    ordered_ids(entry)
+        .into_iter()
+        .filter(|id| requested.contains(id) || (rebase && *id == base))
+        .collect()
+}
+
+fn assignments(
     entry: &LookbookEntry,
+    wanted: &[String],
     feedback: &[PipelineIssue],
-    drawn_ids: &[String],
-) -> Vec<String> {
-    let targets = variant_targets(entry, feedback);
-    if targets.is_empty() {
-        return ordered_ids(entry)
-            .into_iter()
-            .filter(|id| drawn_ids.contains(id))
-            .collect();
+) -> Vec<(String, Assignment)> {
+    wanted
+        .iter()
+        .map(|id| {
+            let assignment = Assignment {
+                variant_id: id.clone(),
+                name: variant_name(entry, id),
+                feedback: aimed_issues(&variant_target(&entry.id, id), feedback),
+            };
+            (id.clone(), assignment)
+        })
+        .collect()
+}
+
+fn subtask_requests(items: &[(String, Assignment)]) -> Vec<SubtaskRequest> {
+    items
+        .iter()
+        .map(|(id, assignment)| SubtaskRequest {
+            id: id.clone(),
+            label: assignment.name.clone(),
+        })
+        .collect()
+}
+
+fn variant_name(entry: &LookbookEntry, variant_id: &str) -> String {
+    variant_in(entry, variant_id).map_or_else(|_| variant_id.to_string(), |variant| variant.name)
+}
+
+fn validate_variants(entry: &LookbookEntry, task: &TaskRequest) -> PipelineResult<()> {
+    let known = ordered_ids(entry);
+    match task
+        .subtasks
+        .iter()
+        .find(|subtask| !known.contains(&subtask.id))
+    {
+        Some(subtask) => Err(PipelineError::not_found(format!(
+            "variant {} does not exist in lookbook entry {}",
+            subtask.id, entry.name
+        ))),
+        None => Ok(()),
     }
-    picked_ids(entry, &targets)
 }
 
 fn picked_ids(entry: &LookbookEntry, targets: &[String]) -> Vec<String> {
@@ -489,15 +575,25 @@ fn variant_targets(entry: &LookbookEntry, feedback: &[PipelineIssue]) -> Vec<Str
     targets
 }
 
-fn issues_of(
-    entry: &LookbookEntry,
-    variant: &LookbookVariant,
-    feedback: &[PipelineIssue],
-) -> Vec<String> {
-    let target = variant_target(&entry.id, &variant.id);
+fn aimed_issues(target: &str, feedback: &[PipelineIssue]) -> Vec<PipelineIssue> {
     feedback
         .iter()
-        .filter(|issue| issue.code != SCORE_ISSUE && issue.target.as_deref() == Some(&target))
+        .filter(|issue| issue.target.as_deref() == Some(target))
+        .cloned()
+        .collect()
+}
+
+fn own_issues(target: &str, issues: Vec<PipelineIssue>) -> Vec<PipelineIssue> {
+    issues
+        .into_iter()
+        .filter(|issue| issue.target.as_deref().is_none_or(|aim| aim == target))
+        .collect()
+}
+
+fn prompt_issues(feedback: &[PipelineIssue]) -> Vec<String> {
+    feedback
+        .iter()
+        .filter(|issue| issue.code != SCORE_ISSUE)
         .map(|issue| format!("- {}", issue.message))
         .collect()
 }
@@ -583,29 +679,9 @@ fn attach_image(variant: &mut LookbookVariant, image: LookbookImage) -> i64 {
     no
 }
 
-fn remember(drawn_ids: &mut Vec<String>, wanted: &[String]) {
-    for id in wanted {
-        if !drawn_ids.contains(id) {
-            drawn_ids.push(id.clone());
-        }
-    }
-}
-
-fn image_issues(entry: &LookbookEntry, drawn_ids: &[String]) -> Vec<PipelineIssue> {
-    drawn_ids
-        .iter()
-        .filter_map(|id| image_issue(entry, id))
-        .collect()
-}
-
 fn image_issue(entry: &LookbookEntry, variant_id: &str) -> Option<PipelineIssue> {
     let target = Some(variant_target(&entry.id, variant_id));
-    let variant = if variant_id == BASE_VARIANT {
-        base_variant(entry)
-    } else {
-        variant_of(entry, variant_id)
-    };
-    let Some(variant) = variant else {
+    let Some(variant) = subject_of(entry, variant_id) else {
         return Some(PipelineIssue::new(
             "missing_variant",
             format!("biến thể {variant_id} của mục {} không còn", entry.name),
@@ -627,14 +703,16 @@ fn image_issue(entry: &LookbookEntry, variant_id: &str) -> Option<PipelineIssue>
     }
 }
 
-fn drawn_images(entry: &LookbookEntry, drawn_ids: &[String]) -> Vec<Drawn> {
-    let base = base_id(entry);
-    ordered_ids(entry)
-        .iter()
-        .filter(|id| **id == base || drawn_ids.contains(id))
-        .filter_map(|id| variant_of(entry, id))
-        .filter_map(drawn_of)
-        .collect()
+fn subject_of<'a>(entry: &'a LookbookEntry, variant_id: &str) -> Option<&'a LookbookVariant> {
+    if variant_id == BASE_VARIANT {
+        base_variant(entry)
+    } else {
+        variant_of(entry, variant_id)
+    }
+}
+
+fn drawn_image(entry: &LookbookEntry, variant_id: &str) -> Option<Drawn> {
+    subject_of(entry, variant_id).and_then(drawn_of)
 }
 
 fn drawn_of(variant: &LookbookVariant) -> Option<Drawn> {
@@ -677,11 +755,8 @@ fn report(log: &TaskLog, images: usize, checks: Vec<PipelineCheck>, attempts: u3
     log.set_checks(checks, attempts);
 }
 
-fn round_progress(round: &Round, index: usize) -> u8 {
-    if round.attempt > 1 {
-        return attempt_progress(round.attempt);
-    }
-    let span = usize::from(DRAW_PROGRESS - START_PROGRESS);
-    let step = span * index / round.wanted.len().max(1);
+fn done_progress(done: usize, total: usize) -> u8 {
+    let span = usize::from(SAVE_PROGRESS - START_PROGRESS);
+    let step = span * done / total.max(1);
     START_PROGRESS + u8::try_from(step).unwrap_or(0)
 }

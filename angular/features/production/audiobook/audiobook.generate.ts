@@ -2,14 +2,15 @@ import { engineName } from '@features/library/library.voices.rules';
 import { AudioStart, PreviewRequest, SegmentRequest } from '@services/models/audiobook.models';
 import { CloudAccount } from '@services/models/integration.models';
 import { LibraryVoice } from '@services/models/library.models';
-import { PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineSnapshot, PipelineSubtask, PipelineTask } from '@services/models/pipeline.models';
+import { SubtaskRequest, TaskRequest, TaskStatus } from '@services/models/pipeline.models';
 import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 
 import { AudioEnv, CloudBilling, GenerateChapter, GenerateGroup } from './audiobook.models';
 import { GeneratePlan } from './audiobook.models';
 import { GenerationJob, SegmentState, VoiceAvailability } from './audiobook.models';
-import { COST_PER_CHAR, segmentInfo, todoBlocks } from './audiobook.rules';
-import { voicedBlocks, voicingOf } from './audiobook.rules';
+import { COST_PER_CHAR, excerptOf, SEGMENT_LABEL_EXCERPT, segmentInfo } from './audiobook.rules';
+import { todoBlocks, voicedBlocks, voicingOf } from './audiobook.rules';
 
 export const LOCAL_GROUP = 'local';
 
@@ -142,18 +143,33 @@ export function previewRequestOf(voice: LibraryVoice, speed: number): PreviewReq
   return { voiceId: voice.id, speed, text: voice.sampleText || PREVIEW_FALLBACK_TEXT };
 }
 
+function segmentLabelOf(env: AudioEnv, block: ScriptBlock): string {
+  const { speaker } = voicingOf(env, block);
+  const excerpt = excerptOf(block.text, SEGMENT_LABEL_EXCERPT);
+  return speaker ? `${speaker.name} · ${excerpt}` : excerpt;
+}
+
+function unitTaskOf(unit: ScriptUnit, subtasks: SubtaskRequest[]): TaskRequest {
+  const label = unit.title.trim();
+  return label ? { chapterId: unit.id, label, subtasks } : { chapterId: unit.id, subtasks };
+}
+
 function appendStart(
   env: AudioEnv,
   overwrite: boolean,
   start: AudioStart,
   unit: ScriptUnit,
 ): AudioStart {
+  const subtasks: SubtaskRequest[] = [];
   for (const block of blocksToGenerate(env, unit, overwrite)) {
     const request = segmentRequestOf(env, block);
     if (request) {
-      start.tasks.push({ chapterId: unit.id, segmentId: block.id });
+      subtasks.push({ id: block.id, label: segmentLabelOf(env, block) });
       start.requests[block.id] = request;
     }
+  }
+  if (subtasks.length > 0) {
+    start.tasks.push(unitTaskOf(unit, subtasks));
   }
   return start;
 }
@@ -163,19 +179,41 @@ export function audioStartOf(env: AudioEnv, units: ScriptUnit[], overwrite = fal
   return units.reduce(appendStart.bind(null, env, overwrite), empty);
 }
 
-function isPending(task: PipelineTask): boolean {
-  return task.status === 'queued' || task.status === 'running';
+export function segmentCountOf(start: AudioStart): number {
+  return Object.keys(start.requests).length;
+}
+
+function isPending(status: TaskStatus): boolean {
+  return status === 'queued' || status === 'running';
+}
+
+function subtaskJobOf(task: PipelineTask, subtask: PipelineSubtask): GenerationJob {
+  return { unitId: task.chapterId, blockId: subtask.id, active: subtask.status === 'running' };
+}
+
+function legacyJobsOf(task: PipelineTask): GenerationJob[] {
+  return task.segmentId === null
+    ? []
+    : [{ unitId: task.chapterId, blockId: task.segmentId, active: task.status === 'running' }];
+}
+
+function isPendingSubtask(subtask: PipelineSubtask): boolean {
+  return isPending(subtask.status);
+}
+
+function taskJobsOf(task: PipelineTask): GenerationJob[] {
+  if (!isPending(task.status)) {
+    return [];
+  }
+  if (task.subtasks.length === 0) {
+    return legacyJobsOf(task);
+  }
+  return task.subtasks.filter(isPendingSubtask).map(subtaskJobOf.bind(null, task));
 }
 
 function collectJobs(pipeline: PipelineSnapshot, jobs: GenerationJob[]): void {
   for (const task of pipeline.tasks) {
-    if (task.segmentId !== null && isPending(task)) {
-      jobs.push({
-        unitId: task.chapterId,
-        blockId: task.segmentId,
-        active: task.status === 'running',
-      });
-    }
+    jobs.push(...taskJobsOf(task));
   }
 }
 
@@ -187,6 +225,42 @@ export function audioJobsOf(pipelines: PipelineSnapshot[], projectId: number): G
     }
   }
   return jobs;
+}
+
+export function findPipelineTask(
+  pipelines: PipelineSnapshot[],
+  pipelineId: number,
+  taskId: number,
+): PipelineTask | undefined {
+  const pipeline = pipelines.find((item) => item.id === pipelineId);
+  return pipeline?.tasks.find((task) => task.id === taskId);
+}
+
+function isNewlySettled(
+  before: PipelineSubtask[],
+  status: TaskStatus,
+  subtask: PipelineSubtask,
+): boolean {
+  return (
+    subtask.status === status &&
+    !before.some((item) => item.id === subtask.id && item.status === status)
+  );
+}
+
+export function newlySettledSubtasks(
+  previous: PipelineTask | undefined,
+  task: PipelineTask,
+  status: TaskStatus,
+): PipelineSubtask[] {
+  return task.subtasks.filter(isNewlySettled.bind(null, previous?.subtasks ?? [], status));
+}
+
+export function isNewlyFailedStep(previous: PipelineTask | undefined, task: PipelineTask): boolean {
+  return (
+    task.status === 'failed' &&
+    previous?.status !== 'failed' &&
+    !task.subtasks.some((subtask) => subtask.status === 'failed')
+  );
 }
 
 export function pipelineUnits(pipeline: PipelineSnapshot): string[] {

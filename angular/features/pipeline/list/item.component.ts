@@ -6,7 +6,8 @@ import { LanguageKey } from '@shared/language/language.models';
 
 import { PipelineStrip } from '../_components/strip.component';
 import { durationLabel, elapsedMs, etaMs, firstError, formatDuration } from '../pipeline.rules';
-import { isActive, kindIcon, kindKey, percentOf, PIPELINE_STATUS_BADGES } from '../pipeline.rules';
+import { isActive, kindIcon, kindKey, percentOf, phaseKeyOf } from '../pipeline.rules';
+import { PIPELINE_STATUS_BADGES } from '../pipeline.rules';
 import { PIPELINE_STATUS_KEYS, queuedCount, runningTasks, startedStamp } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 
@@ -45,9 +46,14 @@ export class PipelineListItem {
   readonly kind = computed(this.buildKind.bind(this));
   readonly badge = computed(this.buildBadge.bind(this));
   readonly statusKey = computed(this.buildStatusKey.bind(this));
+  readonly noun = computed(this.buildNoun.bind(this));
 
   taskTag(task: PipelineTask): string {
     return this.pipelines.taskTag(this.pipeline(), task);
+  }
+
+  phaseKey(task: PipelineTask): LanguageKey | null {
+    return phaseKeyOf(task);
   }
 
   open(): void {
@@ -105,6 +111,10 @@ export class PipelineListItem {
 
   private buildKind(): LanguageKey | null {
     return kindKey(this.pipeline().kind);
+  }
+
+  private buildNoun(): string {
+    return this.pipelines.stepNoun(this.pipeline().kind);
   }
 
   private buildBadge(): string {

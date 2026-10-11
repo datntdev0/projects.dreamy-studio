@@ -105,6 +105,26 @@ pub fn failed_issues(checks: &[PipelineCheck]) -> Vec<PipelineIssue> {
         .collect()
 }
 
+pub fn merged_checks(groups: &[Vec<PipelineCheck>]) -> Vec<PipelineCheck> {
+    let mut merged: Vec<PipelineCheck> = Vec::new();
+    for check in groups.iter().flatten() {
+        match merged.iter_mut().find(|item| item.layer == check.layer) {
+            Some(item) => merge_check(item, check),
+            None => merged.push(check.clone()),
+        }
+    }
+    merged
+}
+
+fn merge_check(into: &mut PipelineCheck, check: &PipelineCheck) {
+    into.pass = into.pass && check.pass;
+    into.score = match (into.score, check.score) {
+        (Some(left), Some(right)) => Some(left.min(right)),
+        (left, right) => left.or(right),
+    };
+    into.issues.extend(check.issues.iter().cloned());
+}
+
 pub fn is_app_note(code: &str) -> bool {
     code == LOW_SCORE || code == UNAVAILABLE
 }

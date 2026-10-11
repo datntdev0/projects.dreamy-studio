@@ -1,5 +1,5 @@
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
-import { TaskStatus } from '@services/models/pipeline.models';
+import { PipelineRunMode, PipelineSchedule } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type PipelineFilter = 'all' | PipelineStatus;
@@ -8,7 +8,8 @@ export type PipelineLogLevel = 'info' | 'ok' | 'warn' | 'err';
 
 export type PipelineGroupId = 'running' | 'today' | 'earlier';
 
-export type PipelineCellState = 'done' | 'running' | 'queued' | 'failed' | 'skipped';
+export type PipelineCellState =
+  'done' | 'review' | 'running' | 'verifying' | 'queued' | 'failed' | 'skipped';
 
 export type PipelineEngine = 'llm' | 'tts' | 'tti' | 'code';
 
@@ -46,6 +47,28 @@ export interface PipelineKindMeta {
   icon: string;
   labelKey: LanguageKey;
   engines: PipelineEngine[];
+  schedule: PipelineSchedule;
+  stepKey: LanguageKey;
+  subtaskKey: LanguageKey | null;
+}
+
+export interface PipelineScheduleLevel {
+  nounKey: LanguageKey;
+  mode: PipelineRunMode;
+}
+
+export interface PipelineScheduleBadge {
+  text: string;
+  icon: string;
+}
+
+export interface PipelineSubtaskCell {
+  id: string;
+  label: string;
+  state: PipelineCellState;
+  icon: string;
+  attempt: string;
+  tip: string;
 }
 
 export interface PipelineCounts {
@@ -75,21 +98,10 @@ export interface PipelineChapter {
 
 export interface PipelineTally {
   done: number;
-  failed: number;
-  total: number;
-}
-
-export interface PipelineTaskGroup {
-  chapterId: string;
-  tasks: PipelineTask[];
-  status: TaskStatus;
-  total: number;
-  done: number;
+  review: number;
   failed: number;
   running: number;
-  startedAt: string | null;
-  finishedAt: string | null;
-  savedAt: string | null;
+  total: number;
 }
 
 export interface PipelineKindStat {

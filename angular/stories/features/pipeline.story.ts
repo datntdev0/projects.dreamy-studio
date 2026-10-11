@@ -4,7 +4,7 @@ import { type Meta, moduleMetadata, type StoryObj } from '@storybook/angular-vit
 
 import { CURRENT_WORKSPACE, withProviders, workspaceProvider } from './mocks';
 import { mixedHistory, runningAnalysis, runningAudio, runningLarge } from './pipeline.fixtures';
-import { runningPipeline, runningRender } from './pipeline.fixtures';
+import { runningPipeline, runningRender, runningStoryboard } from './pipeline.fixtures';
 import { pipelineProvider, PipelineScenario } from './pipeline.mocks';
 
 @Component({
@@ -45,7 +45,13 @@ class PipelineListStory {
   @Input() width = '100%';
 }
 
-const ALL_RUNNING = [runningPipeline(), runningAnalysis(), runningAudio(), runningRender()];
+const ALL_RUNNING = [
+  runningPipeline(),
+  runningAnalysis(),
+  runningAudio(),
+  runningRender(),
+  runningStoryboard(),
+];
 
 function providers(scenario: PipelineScenario) {
   return withProviders([

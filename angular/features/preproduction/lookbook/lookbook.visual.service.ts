@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { PipelineRunMessages, ProjectPipelineRuns } from '@services/project-pipeline-runs';
+import { LanguageService } from '@shared/language/language.service';
 
 import { LookbookVisualDraft } from './lookbook.models';
 import { LookbookService } from './lookbook.service';
@@ -15,6 +16,7 @@ const VISUAL_MESSAGES: PipelineRunMessages = {
 @Injectable({ providedIn: 'root' })
 export class LookbookVisualService {
   private readonly lookbook = inject(LookbookService);
+  private readonly language = inject(LanguageService);
   private readonly runs = new ProjectPipelineRuns(
     VISUAL_MESSAGES,
     this.lookbook.reload.bind(this.lookbook),
@@ -23,7 +25,9 @@ export class LookbookVisualService {
   readonly running = this.runs.running;
 
   start(projectId: number, draft: LookbookVisualDraft): Promise<boolean> {
-    const request = visualRequestOf(projectId, draft, this.lookbook.bookOf(projectId));
+    const book = this.lookbook.bookOf(projectId);
+    const baseName = this.language.translate('lookbook.base.name');
+    const request = visualRequestOf(projectId, draft, book, baseName);
     return this.runs.start(projectId, request, request.tasks.length);
   }
 }

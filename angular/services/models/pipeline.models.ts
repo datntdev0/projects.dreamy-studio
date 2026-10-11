@@ -2,12 +2,20 @@ export type PipelineStatus = 'queued' | 'running' | 'completed' | 'failed' | 'ca
 export type TaskStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type PipelineLineLevel = 'info' | 'ok' | 'warn' | 'err';
 export type PipelineCheckLayer = 'code' | 'llm';
+export type PipelineRunMode = 'sequential' | 'concurrent';
+export type PipelineRunPhase = 'generating' | 'verifying';
+
+export interface SubtaskRequest {
+  id: string;
+  label?: string;
+}
 
 export interface TaskRequest {
   chapterId: string;
   passage?: number | null;
   segmentId?: string;
   label?: string;
+  subtasks?: SubtaskRequest[];
 }
 
 export interface PipelineIssue {
@@ -24,6 +32,23 @@ export interface PipelineCheck {
   issues: PipelineIssue[];
 }
 
+export interface PipelineSubtask {
+  id: string;
+  label: string;
+  status: TaskStatus;
+  phase: PipelineRunPhase | null;
+  error: string;
+  checks: PipelineCheck[];
+  attempts: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface PipelineSchedule {
+  steps: PipelineRunMode;
+  subtasks: PipelineRunMode | null;
+}
+
 export interface PipelineTask {
   id: number;
   chapterId: string;
@@ -31,6 +56,7 @@ export interface PipelineTask {
   segmentId: string | null;
   label: string;
   status: TaskStatus;
+  phase: PipelineRunPhase | null;
   progress: number;
   error: string;
   result: string;
@@ -39,6 +65,7 @@ export interface PipelineTask {
   session: string;
   startedAt: string | null;
   finishedAt: string | null;
+  subtasks: PipelineSubtask[];
 }
 
 export interface PipelineLogLine {

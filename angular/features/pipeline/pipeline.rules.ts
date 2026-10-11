@@ -3,14 +3,16 @@ import { comparePipelinesNewestFirst } from '@services/models/pipeline.models';
 import { PipelineLogLine } from '@services/models/pipeline.models';
 import { PipelineCheck, PipelineCheckLayer } from '@services/models/pipeline.models';
 import { PipelineIssue, PipelineStartRequest, TaskRequest } from '@services/models/pipeline.models';
-import { TaskStatus } from '@services/models/pipeline.models';
+import { PipelineRunMode, PipelineSchedule } from '@services/models/pipeline.models';
+import { PipelineRunPhase } from '@services/models/pipeline.models';
+import { PipelineSubtask, SubtaskRequest, TaskStatus } from '@services/models/pipeline.models';
 import { ProjectModuleId } from '@services/models/project.models';
 import { LanguageKey } from '@shared/language/language.models';
 import { formatStamp } from '@shared/utils/format';
 
 import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta } from './pipeline.models';
 import { PipelineLogEntry, PipelineLogKind, PipelineLogLevel } from './pipeline.models';
-import { PipelineSpan, PipelineTally, PipelineTaskGroup } from './pipeline.models';
+import { PipelineScheduleLevel, PipelineSpan, PipelineTally } from './pipeline.models';
 import { PipelineConsoleRow, PipelineGroup, PipelineGroupId } from './pipeline.models';
 import { PipelineCellState, PipelineEngine, PipelineKindStat } from './pipeline.models';
 
@@ -48,22 +50,121 @@ export const PIPELINE_STATUS_BADGES: Record<PipelineStatus, string> = {
   cancelled: 'badge-warning',
 };
 
+const CONCURRENT_STEPS: PipelineSchedule = { steps: 'concurrent', subtasks: null };
+
+const SEQUENTIAL_STEPS: PipelineSchedule = { steps: 'sequential', subtasks: null };
+
+const SEQUENTIAL_STEPS_CONCURRENT_SUBTASKS: PipelineSchedule = {
+  steps: 'sequential',
+  subtasks: 'concurrent',
+};
+
+const CONCURRENT_STEPS_SEQUENTIAL_SUBTASKS: PipelineSchedule = {
+  steps: 'concurrent',
+  subtasks: 'sequential',
+};
+
+const FALLBACK_STEP_KEY: LanguageKey = 'pipeline.noun.step';
+
 export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
-  translation: { icon: 'lang', labelKey: 'common.translate', engines: ['llm'] },
-  analysis: { icon: 'graph', labelKey: 'common.analysis', engines: ['llm'] },
-  audio: { icon: 'mic', labelKey: 'pipeline.kind.audio', engines: ['tts'] },
-  render: { icon: 'film', labelKey: 'pipeline.kind.render', engines: ['code'] },
-  canvas: { icon: 'nodes', labelKey: 'pipeline.kind.canvas', engines: ['tti'] },
-  script: { icon: 'pen', labelKey: 'pipeline.kind.script', engines: ['llm'] },
-  lookbookVisual: { icon: 'image', labelKey: 'pipeline.kind.lookbookVisual', engines: ['tti'] },
+  translation: {
+    icon: 'lang',
+    labelKey: 'common.translate',
+    engines: ['llm'],
+    schedule: CONCURRENT_STEPS,
+    stepKey: 'pipeline.noun.chapter',
+    subtaskKey: null,
+  },
+  analysis: {
+    icon: 'graph',
+    labelKey: 'common.analysis',
+    engines: ['llm'],
+    schedule: SEQUENTIAL_STEPS_CONCURRENT_SUBTASKS,
+    stepKey: 'pipeline.noun.batch',
+    subtaskKey: 'pipeline.noun.chapter',
+  },
+  audio: {
+    icon: 'mic',
+    labelKey: 'pipeline.kind.audio',
+    engines: ['tts'],
+    schedule: SEQUENTIAL_STEPS_CONCURRENT_SUBTASKS,
+    stepKey: 'pipeline.noun.unit',
+    subtaskKey: 'pipeline.noun.segment',
+  },
+  render: {
+    icon: 'film',
+    labelKey: 'pipeline.kind.render',
+    engines: ['code'],
+    schedule: CONCURRENT_STEPS,
+    stepKey: FALLBACK_STEP_KEY,
+    subtaskKey: null,
+  },
+  canvas: {
+    icon: 'nodes',
+    labelKey: 'pipeline.kind.canvas',
+    engines: ['tti'],
+    schedule: CONCURRENT_STEPS,
+    stepKey: 'pipeline.noun.node',
+    subtaskKey: null,
+  },
+  script: {
+    icon: 'pen',
+    labelKey: 'pipeline.kind.script',
+    engines: ['llm'],
+    schedule: CONCURRENT_STEPS,
+    stepKey: 'pipeline.noun.unit',
+    subtaskKey: null,
+  },
+  lookbookVisual: {
+    icon: 'image',
+    labelKey: 'pipeline.kind.lookbookVisual',
+    engines: ['tti'],
+    schedule: CONCURRENT_STEPS_SEQUENTIAL_SUBTASKS,
+    stepKey: 'pipeline.noun.entry',
+    subtaskKey: 'pipeline.noun.variant',
+  },
   lookbookDescription: {
     icon: 'layers',
     labelKey: 'pipeline.kind.lookbookDescription',
     engines: ['llm'],
+    schedule: SEQUENTIAL_STEPS,
+    stepKey: 'pipeline.noun.batch',
+    subtaskKey: null,
   },
-  storybookBeats: { icon: 'scissors', labelKey: 'pipeline.kind.storybookBeats', engines: ['llm'] },
-  storybookImages: { icon: 'image', labelKey: 'pipeline.kind.storybookImages', engines: ['tti'] },
-  character: { icon: 'user', labelKey: 'common.character', engines: ['tti'] },
+  storybookBeats: {
+    icon: 'scissors',
+    labelKey: 'pipeline.kind.storybookBeats',
+    engines: ['llm'],
+    schedule: CONCURRENT_STEPS,
+    stepKey: 'pipeline.noun.unit',
+    subtaskKey: null,
+  },
+  storybookImages: {
+    icon: 'image',
+    labelKey: 'pipeline.kind.storybookImages',
+    engines: ['tti'],
+    schedule: SEQUENTIAL_STEPS_CONCURRENT_SUBTASKS,
+    stepKey: 'pipeline.noun.unit',
+    subtaskKey: 'pipeline.noun.beat',
+  },
+  character: {
+    icon: 'user',
+    labelKey: 'common.character',
+    engines: ['tti'],
+    schedule: CONCURRENT_STEPS,
+    stepKey: FALLBACK_STEP_KEY,
+    subtaskKey: null,
+  },
+};
+
+export const PIPELINE_RUN_MODE_KEYS: Record<PipelineRunMode, LanguageKey> = {
+  sequential: 'pipeline.schedule.sequential',
+  concurrent: 'pipeline.schedule.concurrent',
+};
+
+export const PIPELINE_RUN_MODE_ICONS: Record<PipelineRunMode, string> = {
+  sequential: 'list',
+  concurrent: 'columns',
 };
 
 export const PIPELINE_FALLBACK_ICON = 'activity';
@@ -76,8 +177,6 @@ export const PIPELINE_RESULT_MODULES: Record<string, ProjectModuleId> = {
   storybookBeats: 'storybook',
   storybookImages: 'storybook',
 };
-
-export const GROUPED_KINDS: string[] = ['audio'];
 
 export const PIPELINE_LOG_KEYS: Record<PipelineLogKind, LanguageKey> = {
   started: 'pipeline.log.started',
@@ -115,6 +214,32 @@ export function kindKey(kind: string): LanguageKey | null {
 
 export function kindIcon(kind: string): string {
   return PIPELINE_KINDS[kind]?.icon ?? PIPELINE_FALLBACK_ICON;
+}
+
+function kindSchedule(kind: string): PipelineSchedule {
+  return PIPELINE_KINDS[kind]?.schedule ?? CONCURRENT_STEPS;
+}
+
+export function hasSubtasks(kind: string): boolean {
+  return kindSchedule(kind).subtasks !== null;
+}
+
+export function stepNounKey(kind: string): LanguageKey {
+  return PIPELINE_KINDS[kind]?.stepKey ?? FALLBACK_STEP_KEY;
+}
+
+export function subtaskNounKey(kind: string): LanguageKey | null {
+  return PIPELINE_KINDS[kind]?.subtaskKey ?? null;
+}
+
+export function scheduleLevelsOf(kind: string): PipelineScheduleLevel[] {
+  const schedule = kindSchedule(kind);
+  const levels: PipelineScheduleLevel[] = [{ nounKey: stepNounKey(kind), mode: schedule.steps }];
+  const subtaskKey = subtaskNounKey(kind);
+  if (schedule.subtasks !== null && subtaskKey !== null) {
+    levels.push({ nounKey: subtaskKey, mode: schedule.subtasks });
+  }
+  return levels;
 }
 
 export function countsOf(pipelines: PipelineSnapshot[]): PipelineCounts {
@@ -405,28 +530,34 @@ export const PIPELINE_CELL_STATES: Record<TaskStatus, PipelineCellState> = {
   cancelled: 'skipped',
 };
 
-export const PIPELINE_STEP_STATES: Record<PipelineStatus, PipelineCellState> = {
-  queued: 'queued',
-  running: 'running',
-  completed: 'done',
-  failed: 'failed',
-  cancelled: 'skipped',
-};
-
 export const PIPELINE_CELL_ICONS: Record<PipelineCellState, string> = {
   queued: 'clock',
   running: '',
+  verifying: 'eye',
   done: 'check',
+  review: 'alert',
   failed: 'x',
   skipped: 'minus',
 };
 
-export const PIPELINE_LEGEND: TaskStatus[] = [
-  'completed',
+export const PIPELINE_CELL_STATE_KEYS: Record<PipelineCellState, LanguageKey> = {
+  queued: 'pipeline.status.queued',
+  running: 'pipeline.status.running',
+  verifying: 'pipeline.status.verifying',
+  done: 'pipeline.status.completed',
+  review: 'pipeline.status.review',
+  failed: 'pipeline.status.failed',
+  skipped: 'pipeline.status.cancelled',
+};
+
+export const PIPELINE_LEGEND: PipelineCellState[] = [
+  'done',
+  'review',
   'running',
+  'verifying',
   'queued',
   'failed',
-  'cancelled',
+  'skipped',
 ];
 
 export function kindEngines(kind: string): PipelineEngine[] {
@@ -442,9 +573,17 @@ export const RERUNNABLE_KINDS: string[] = [
   'storybookImages',
 ];
 
+const NARROWED_REQUEST_KINDS: string[] = ['audio'];
+
 const RERUNNABLE_TASKS: TaskStatus[] = ['completed', 'failed', 'cancelled'];
 
-const RETRYABLE_SEGMENTS: TaskStatus[] = ['failed', 'cancelled'];
+const RETRYABLE_STATUSES: TaskStatus[] = ['failed', 'cancelled'];
+
+const RETRYABLE_STATES: PipelineCellState[] = ['failed', 'skipped', 'review'];
+
+const ACTIVE_STATES: PipelineCellState[] = ['running', 'verifying'];
+
+const PENDING_STATUSES: TaskStatus[] = ['queued', 'running'];
 
 const APP_NOTES: string[] = ['low_score', 'checker_unavailable'];
 
@@ -452,7 +591,7 @@ export function canRerun(pipeline: PipelineSnapshot): boolean {
   return (
     RERUNNABLE_KINDS.includes(pipeline.kind) &&
     !isActive(pipeline) &&
-    (!isGrouped(pipeline.kind) || requestsOf(pipeline) !== null)
+    (!NARROWED_REQUEST_KINDS.includes(pipeline.kind) || requestsOf(pipeline) !== null)
   );
 }
 
@@ -460,20 +599,81 @@ export function retryTasksOf(pipeline: PipelineSnapshot, tasks: PipelineTask[]):
   if (!canRerun(pipeline)) {
     return [];
   }
-  return isGrouped(pipeline.kind) ? tasks.filter(isRetryableSegment) : tasks.filter(needsRerun);
+  return hasSubtasks(pipeline.kind) ? tasks.filter(isRetryableStep) : tasks.filter(needsRerun);
 }
 
-function isRetryableSegment(task: PipelineTask): boolean {
-  return RETRYABLE_SEGMENTS.includes(task.status);
+export function canRerunTask(pipeline: PipelineSnapshot, task: PipelineTask): boolean {
+  return canRerun(pipeline) && RERUNNABLE_TASKS.includes(task.status);
+}
+
+export function subtaskStatusOf(task: PipelineTask, subtask: PipelineSubtask): TaskStatus {
+  return isTerminal(task.status) && PENDING_STATUSES.includes(subtask.status)
+    ? 'cancelled'
+    : subtask.status;
+}
+
+function phaseStateOf(status: TaskStatus, phase: PipelineRunPhase | null): PipelineCellState {
+  return status === 'running' && phase === 'verifying' ? 'verifying' : PIPELINE_CELL_STATES[status];
+}
+
+export function taskStateOf(task: PipelineTask): PipelineCellState {
+  return phaseStateOf(task.status, task.phase);
+}
+
+export function subtaskStateOf(task: PipelineTask, subtask: PipelineSubtask): PipelineCellState {
+  const status = subtaskStatusOf(task, subtask);
+  return status === 'completed' && subtask.checks.some(isFailingCheck)
+    ? 'review'
+    : phaseStateOf(status, subtask.phase);
+}
+
+function isActiveState(state: PipelineCellState): boolean {
+  return ACTIVE_STATES.includes(state);
+}
+
+export function phaseKeyOf(task: PipelineTask): LanguageKey | null {
+  return taskStateOf(task) === 'verifying' ? PIPELINE_CELL_STATE_KEYS.verifying : null;
+}
+
+export function failingMessagesOf(checks: PipelineCheck[]): string[] {
+  return checks.filter(isFailingCheck).flatMap(checkIssues).map(issueMessageOf);
+}
+
+function issueMessageOf(issue: PipelineIssue): string {
+  return issue.message;
+}
+
+export function subtaskLabelOf(subtask: PipelineSubtask): string {
+  return subtask.label || subtask.id;
+}
+
+export function retrySubtasksOf(task: PipelineTask): PipelineSubtask[] {
+  return task.subtasks.filter(isRetryableSubtask.bind(null, task));
+}
+
+function isRetryableSubtask(task: PipelineTask, subtask: PipelineSubtask): boolean {
+  return RETRYABLE_STATES.includes(subtaskStateOf(task, subtask));
+}
+
+function isRetryableStep(task: PipelineTask): boolean {
+  return (
+    RETRYABLE_STATUSES.includes(task.status) ||
+    retrySubtasksOf(task).length > 0 ||
+    task.checks.some(isFailingCheck)
+  );
+}
+
+function rerunSubtasksOf(kind: string, task: PipelineTask): PipelineSubtask[] {
+  const retry = retrySubtasksOf(task);
+  if (retry.length > 0) {
+    return retry;
+  }
+  return NARROWED_REQUEST_KINDS.includes(kind) ? task.subtasks : [];
 }
 
 function requestsOf(pipeline: PipelineSnapshot): Record<string, unknown> | null {
   const requests = pipeline.params['requests'];
   return requests && typeof requests === 'object' ? (requests as Record<string, unknown>) : null;
-}
-
-export function canRerunTask(pipeline: PipelineSnapshot, task: PipelineTask): boolean {
-  return canRerun(pipeline) && RERUNNABLE_TASKS.includes(task.status);
 }
 
 function needsRerun(task: PipelineTask): boolean {
@@ -505,11 +705,16 @@ export function rerunRequestOf(
     projectId: pipeline.projectId ?? undefined,
     novelId: pipeline.projectId === null ? (pipeline.novelId ?? undefined) : undefined,
     target: pipeline.target,
-    params: isGrouped(pipeline.kind)
-      ? { ...pipeline.params, requests: segmentRequestsOf(pipeline, tasks) }
-      : { ...pipeline.params, revise: reviseOf(tasks) },
-    tasks: tasks.map(toTaskRequest),
+    params: rerunParamsOf(pipeline, tasks),
+    tasks: tasks.map(toTaskRequest.bind(null, pipeline.kind)),
   };
+}
+
+function rerunParamsOf(pipeline: PipelineSnapshot, tasks: PipelineTask[]): Record<string, unknown> {
+  if (NARROWED_REQUEST_KINDS.includes(pipeline.kind)) {
+    return { ...pipeline.params, requests: narrowedRequestsOf(pipeline, tasks) };
+  }
+  return { ...pipeline.params, revise: reviseOf(tasks) };
 }
 
 function reviseOf(
@@ -522,40 +727,88 @@ function reviseOf(
   return revise;
 }
 
-function segmentRequestsOf(
+function narrowedRequestsOf(
   pipeline: PipelineSnapshot,
   tasks: PipelineTask[],
 ): Record<string, unknown> {
   const all = requestsOf(pipeline) ?? {};
   const picked: Record<string, unknown> = {};
-  for (const task of tasks) {
-    if (task.segmentId !== null && all[task.segmentId] !== undefined) {
-      picked[task.segmentId] = all[task.segmentId];
+  for (const id of tasks.flatMap(requestIdsOf.bind(null, pipeline.kind))) {
+    if (all[id] !== undefined) {
+      picked[id] = all[id];
     }
   }
   return picked;
 }
 
-function toTaskRequest(task: PipelineTask): TaskRequest {
-  return task.segmentId === null
-    ? { chapterId: task.chapterId, label: task.label }
-    : { chapterId: task.chapterId, segmentId: task.segmentId, label: task.label };
+function requestIdsOf(kind: string, task: PipelineTask): string[] {
+  const ids = rerunSubtasksOf(kind, task).map(subtaskIdOf);
+  return ids.length === 0 && task.segmentId !== null ? [task.segmentId] : ids;
+}
+
+function subtaskIdOf(subtask: PipelineSubtask): string {
+  return subtask.id;
+}
+
+function toSubtaskRequest(subtask: PipelineSubtask): SubtaskRequest {
+  return subtask.label ? { id: subtask.id, label: subtask.label } : { id: subtask.id };
+}
+
+function toTaskRequest(kind: string, task: PipelineTask): TaskRequest {
+  const request: TaskRequest = { chapterId: task.chapterId, label: task.label };
+  if (task.segmentId !== null) {
+    request.segmentId = task.segmentId;
+  }
+  const subtasks = rerunSubtasksOf(kind, task);
+  if (subtasks.length > 0) {
+    request.subtasks = subtasks.map(toSubtaskRequest);
+  }
+  return request;
 }
 
 export function tallyOf(pipeline: PipelineSnapshot): PipelineTally {
-  const tasks = pipeline.tasks;
-  if (tasks.length === 0) {
-    return { done: pipeline.done, failed: pipeline.failed, total: pipeline.total };
+  if (pipeline.tasks.length === 0) {
+    return {
+      done: pipeline.done,
+      review: 0,
+      failed: pipeline.failed,
+      running: 0,
+      total: pipeline.total,
+    };
   }
-  return {
-    done: countStatus(tasks, 'completed'),
-    failed: countStatus(tasks, 'failed'),
-    total: tasks.length,
-  };
+  return tallyOfStates(pipeline.tasks.map(taskStateOf));
 }
 
-export function isGrouped(kind: string): boolean {
-  return GROUPED_KINDS.includes(kind);
+export function stepSubtaskTally(task: PipelineTask): PipelineTally {
+  return tallyOfStates(subtaskStatesOf(task));
+}
+
+export function subtaskTallyOf(pipeline: PipelineSnapshot): PipelineTally | null {
+  if (!hasSubtasks(pipeline.kind)) {
+    return null;
+  }
+  const tally = tallyOfStates(pipeline.tasks.flatMap(subtaskStatesOf));
+  return tally.total > 0 ? tally : null;
+}
+
+function subtaskStatesOf(task: PipelineTask): PipelineCellState[] {
+  return task.subtasks.map(subtaskStateOf.bind(null, task));
+}
+
+function tallyOfStates(states: PipelineCellState[]): PipelineTally {
+  const tally: PipelineTally = { done: 0, review: 0, failed: 0, running: 0, total: states.length };
+  for (const state of states) {
+    if (state === 'done') {
+      tally.done += 1;
+    } else if (state === 'review') {
+      tally.review += 1;
+    } else if (state === 'failed') {
+      tally.failed += 1;
+    } else if (isActiveState(state)) {
+      tally.running += 1;
+    }
+  }
+  return tally;
 }
 
 export function chapterIdsOf(pipeline: PipelineSnapshot): string[] {
@@ -568,85 +821,16 @@ export function chapterIdsOf(pipeline: PipelineSnapshot): string[] {
   return ids;
 }
 
-export function taskGroupsOf(pipeline: PipelineSnapshot): PipelineTaskGroup[] {
-  const buckets = new Map<string, PipelineTask[]>();
-  for (const task of pipeline.tasks) {
-    const bucket = buckets.get(task.chapterId) ?? [];
-    bucket.push(task);
-    buckets.set(task.chapterId, bucket);
-  }
-  return [...buckets.entries()].map(toTaskGroup);
-}
-
-function toTaskGroup([chapterId, tasks]: [string, PipelineTask[]]): PipelineTaskGroup {
-  const group: PipelineTaskGroup = {
-    chapterId,
-    tasks,
-    status: 'queued',
-    total: tasks.length,
-    done: countStatus(tasks, 'completed'),
-    failed: countStatus(tasks, 'failed'),
-    running: countStatus(tasks, 'running'),
-    startedAt: earliest(tasks.map(startedAtOf)),
-    finishedAt: null,
-    savedAt: latest(tasks.filter(isCompleted).map(finishedAtOf)),
-  };
-  group.status = groupStatusOf(group, countStatus(tasks, 'queued'));
-  group.finishedAt = isTerminal(group.status) ? latest(tasks.map(finishedAtOf)) : null;
-  return group;
-}
-
-function groupStatusOf(group: PipelineTaskGroup, queued: number): TaskStatus {
-  if (group.running > 0 || (queued > 0 && group.done + group.failed > 0)) {
-    return 'running';
-  }
-  if (queued > 0) {
-    return 'queued';
-  }
-  if (group.failed > 0) {
-    return 'failed';
-  }
-  return group.done === group.total ? 'completed' : 'cancelled';
-}
-
 function isTerminal(status: TaskStatus): boolean {
-  return status !== 'queued' && status !== 'running';
+  return !PENDING_STATUSES.includes(status);
 }
 
-function isCompleted(task: PipelineTask): boolean {
+export function isCompleted(task: PipelineTask): boolean {
   return task.status === 'completed';
 }
 
-function countStatus(tasks: PipelineTask[], status: TaskStatus): number {
-  let count = 0;
-  for (const task of tasks) {
-    if (task.status === status) {
-      count += 1;
-    }
-  }
-  return count;
-}
-
-function startedAtOf(task: PipelineTask): string | null {
-  return task.startedAt;
-}
-
-function finishedAtOf(task: PipelineTask): string | null {
-  return task.finishedAt;
-}
-
-function earliest(stamps: (string | null)[]): string | null {
-  const known = stamps.filter(isStamp).sort();
-  return known[0] ?? null;
-}
-
-function latest(stamps: (string | null)[]): string | null {
-  const known = stamps.filter(isStamp).sort();
-  return known[known.length - 1] ?? null;
-}
-
-function isStamp(stamp: string | null): stamp is string {
-  return !!stamp;
+export function compareFinishedNewestFirst(left: PipelineTask, right: PipelineTask): number {
+  return (right.finishedAt ?? '').localeCompare(left.finishedAt ?? '');
 }
 
 export const PIPELINE_STATUS_DOTS: Record<PipelineStatus, string> = {

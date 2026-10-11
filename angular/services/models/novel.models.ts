@@ -419,6 +419,9 @@ export interface CoverEntry {
 
 export const RECENT_LIMIT = 3;
 
+const CHAPTER_TAG_PREFIX = 'Ch.';
+const CHAPTER_RANGE_JOIN = '–';
+
 export function compareNewestFirst(a: NovelSummary, b: NovelSummary): number {
   return b.id - a.id;
 }
@@ -470,6 +473,18 @@ export function isRowInRange(row: ChapterRow, fromSeq: number, toSeq: number): b
   const low = Math.min(fromSeq, toSeq);
   const high = Math.max(fromSeq, toSeq);
   return row.seq >= low && row.seq <= high;
+}
+
+export function chapterTag(row: ChapterRow): string {
+  return `${CHAPTER_TAG_PREFIX}${row.seq}`;
+}
+
+export function chapterBatchLabel(batch: ChapterRow[]): string {
+  const first = batch[0];
+  const last = batch[batch.length - 1];
+  return first.seq === last.seq
+    ? chapterTag(first)
+    : `${chapterTag(first)}${CHAPTER_RANGE_JOIN}${last.seq}`;
 }
 
 function addRowWords(total: number, row: ChapterRow): number {

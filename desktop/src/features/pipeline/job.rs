@@ -2,8 +2,10 @@ use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineResult;
+use crate::features::pipeline::models::PipelineSchedule;
 use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::workspace::session::WorkspaceSession;
 use std::collections::HashMap;
 use std::path::Path;
@@ -25,8 +27,8 @@ pub trait PipelineJob: Send + Sync {
     fn params(&self) -> serde_json::Value {
         serde_json::Value::Object(serde_json::Map::new())
     }
-    fn batch_key(&self, _task: &PipelineTask) -> Option<String> {
-        None
+    fn schedule(&self) -> PipelineSchedule {
+        PipelineSchedule::CONCURRENT_STEPS
     }
     fn prepare(&self) -> Result<(), String>;
     fn run(
@@ -35,6 +37,7 @@ pub trait PipelineJob: Send + Sync {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome>;
 }
 

@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 
+import { chapterBatchLabel, chapterTag } from '../models/novel.models';
 import { ChapterRow, DictChange, DictDraft, emptyTranslation } from '../models/novel.models';
 import { fromWireChapter, NovelSummary } from '../models/novel.models';
 import { fromWireTranslation, fromWireWarnings, NovelError } from '../models/novel.models';
@@ -7,7 +8,7 @@ import { NovelTranslation, replaceEntry, TargetLang, targetsOf } from '../models
 import { toNovelError, TranslationWarning, TranslationWrite } from '../models/novel.models';
 import { WireChapter, withoutEntry } from '../models/novel.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '../models/pipeline.models';
-import { TaskRequest } from '../models/pipeline.models';
+import { SubtaskRequest, TaskRequest } from '../models/pipeline.models';
 import { trackPipeline, withoutPipeline } from '../models/pipeline.models';
 import { NovelStoreService } from '../novel-store.service';
 import { PipelineStoreService } from '../pipeline-store.service';
@@ -29,6 +30,18 @@ function storeKey(novelId: number, target: TargetLang): string {
 
 function toTask(chapterId: string): TaskRequest {
   return { chapterId, passage: null };
+}
+
+function toChapterSubtask(row: ChapterRow): SubtaskRequest {
+  return { id: row.id, label: row.title ? `${chapterTag(row)} ${row.title}` : chapterTag(row) };
+}
+
+function toAnalysisTask(batch: ChapterRow[]): TaskRequest {
+  return {
+    chapterId: batch[0].id,
+    label: chapterBatchLabel(batch),
+    subtasks: batch.map(toChapterSubtask),
+  };
 }
 
 function isTranslationOf(novelId: number, pipeline: PipelineSnapshot): boolean {
@@ -254,9 +267,9 @@ export class NovelTranslationCache {
     return snapshot.id;
   }
 
-  async startAnalysis(novelId: number, lang: string, chapterIds: string[]): Promise<number> {
+  async startAnalysis(novelId: number, lang: string, batches: ChapterRow[][]): Promise<number> {
     const snapshot = await this.pipelines.start(
-      { kind: ANALYSIS_KIND, novelId, lang, tasks: chapterIds.map(toTask) },
+      { kind: ANALYSIS_KIND, novelId, lang, tasks: batches.map(toAnalysisTask) },
       this.handlePipelineEvent.bind(this),
     );
     return snapshot.id;

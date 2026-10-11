@@ -1,0 +1,1 @@
+ALTER TABLE ws_pipeline_tasks ADD COLUMN phase TEXT NOT NULL DEFAULT '';

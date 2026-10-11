@@ -72,6 +72,7 @@ fn start_render<R: Runtime>(
         passage: None,
         segment_id: None,
         label: String::new(),
+        subtasks: Vec::new(),
     }];
     let started = start_limited_pipeline(
         app,

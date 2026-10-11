@@ -1,5 +1,6 @@
-import { PipelineStartRequest } from '@services/models/pipeline.models';
-import { StorybookChapter } from '@services/models/storybook.models';
+import { PipelineStartRequest, SubtaskRequest } from '@services/models/pipeline.models';
+import { TaskRequest } from '@services/models/pipeline.models';
+import { StorybookBeat, StorybookChapter } from '@services/models/storybook.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { StorybookImagesDraft, StorybookImagesPlan, StorybookRunScope } from './storybook.models';
@@ -48,7 +49,7 @@ export function planImages(
     if (!inRunRange(chapter, draft) || (draft.scope === 'missing' && (pending === 0 || isBusy))) {
       continue;
     }
-    const images = draft.redraw ? chapter.beats.length : pending;
+    const images = beatsToDraw(chapter, draft.redraw).length;
     if (!hasBeats) {
       plan.empty.push(chapter.no);
     } else if (isBusy) {
@@ -71,11 +72,23 @@ export function imagesRequestOf(
   return {
     kind: STORYBOOK_IMAGES_KIND,
     projectId,
-    tasks: chapters.map(chapterTask),
+    tasks: chapters.map(imagesTaskOf.bind(null, draft.redraw)),
     params: {
       engine: draft.engine,
       redraw: draft.redraw,
       maxAttempts: draft.maxAttempts,
     },
   };
+}
+
+function beatsToDraw(chapter: StorybookChapter, redraw: boolean): StorybookBeat[] {
+  return redraw ? chapter.beats : missingBeats(chapter);
+}
+
+function beatSubtask(beat: StorybookBeat): SubtaskRequest {
+  return { id: `beat-${beat.no}`, label: `Beat ${beat.no}` };
+}
+
+function imagesTaskOf(redraw: boolean, chapter: StorybookChapter): TaskRequest {
+  return { ...chapterTask(chapter), subtasks: beatsToDraw(chapter, redraw).map(beatSubtask) };
 }

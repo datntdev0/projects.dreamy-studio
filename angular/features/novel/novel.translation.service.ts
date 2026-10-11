@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DictChange, DictDraft, NovelTranslation } from '@services/models/novel.models';
+import { ChapterRow, DictChange, DictDraft, NovelTranslation } from '@services/models/novel.models';
 import { TargetLang, translatedCount } from '@services/models/novel.models';
 import { TranslationWarning, TranslationWrite } from '@services/models/novel.models';
 import { PipelineSnapshot } from '@services/models/pipeline.models';
@@ -257,8 +257,8 @@ export class NovelTranslationService {
     return this.context.cancelNovel(novelId);
   }
 
-  startAnalysis(novelId: number, lang: string, chapterIds: string[]): Promise<number> {
-    return this.context.startAnalysis(novelId, lang, chapterIds);
+  startAnalysis(novelId: number, lang: string, batches: ChapterRow[][]): Promise<number> {
+    return this.context.startAnalysis(novelId, lang, batches);
   }
 
   private patchView(novelId: number, patch: Partial<TranslationView>): void {

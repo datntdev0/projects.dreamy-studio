@@ -32,6 +32,7 @@ function variant(id: string, name: string, prompt: string, files: string[] = [])
     id,
     name,
     base: false,
+    description: '',
     prompt,
     active: null,
     versions: files.map((_file, index) => version(index + 1)),

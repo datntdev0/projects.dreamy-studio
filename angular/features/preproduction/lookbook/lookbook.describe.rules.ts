@@ -1,4 +1,4 @@
-import { ChapterRow, isRowInRange } from '@services/models/novel.models';
+import { chapterBatchLabel, ChapterRow, isRowInRange } from '@services/models/novel.models';
 import { PipelineSnapshot, PipelineStartRequest } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
@@ -18,9 +18,6 @@ export const LOOKBOOK_DESCRIBE_SCOPE_KEYS: Record<LookbookDescribeScope, Languag
   range: 'lookbook.describe.scope.range',
   all: 'lookbook.describe.scope.all',
 };
-
-const BATCH_LABEL_PREFIX = 'Ch.';
-const BATCH_LABEL_JOIN = '–';
 
 export function emptyDescribeDraft(): LookbookDescribeDraft {
   return {
@@ -155,14 +152,6 @@ function rowId(row: ChapterRow): string {
   return row.id;
 }
 
-function batchLabel(batch: ChapterRow[]): string {
-  const first = batch[0].seq;
-  const last = batch[batch.length - 1].seq;
-  return first === last
-    ? `${BATCH_LABEL_PREFIX}${first}`
-    : `${BATCH_LABEL_PREFIX}${first}${BATCH_LABEL_JOIN}${last}`;
-}
-
 function toTaskRequest(batch: ChapterRow[]): TaskRequest {
-  return { chapterId: batch[0].id, label: batchLabel(batch) };
+  return { chapterId: batch[0].id, label: chapterBatchLabel(batch) };
 }

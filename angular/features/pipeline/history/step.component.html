@@ -1,0 +1,194 @@
+@let t = task();
+<div class="pl-sr-h grid items-center gap-md py-sm px-md">
+  <span
+    class="pl-node pl-sr-node grid place-center rounded-full"
+    [class]="'is-' + state()"
+    data-testid="pipeline-history-step-node"
+  >
+    @if (nodeIcon(); as icon) {
+      <ds-icon [name]="icon" [size]="14" />
+    } @else {
+      {{ index() + 1 }}
+    }
+  </span>
+  <span class="pl-sr-main grid gap-xxs min-w-0">
+    @if (canExpand()) {
+      <button
+        type="button"
+        class="pl-sr-link flex items-center min-w-0 p-0 bg-none border-0 text-start"
+        [attr.aria-expanded]="isOpen()"
+        data-testid="pipeline-history-step-label-toggle"
+        (click)="toggle()"
+      >
+        <span class="fw-medium text-truncate" data-testid="pipeline-history-step-label">
+          {{ label() }}
+        </span>
+      </button>
+    } @else {
+      <span class="text-ink fw-medium text-truncate" data-testid="pipeline-history-step-label">
+        {{ label() }}
+      </span>
+    }
+    <span
+      class="flex flex-wrap items-center gap-xs min-w-0 text-body-sm text-muted"
+      data-testid="pipeline-history-step-summary"
+    >
+      @if (tally(); as sub) {
+        <span data-testid="pipeline-history-step-subtasks">{{ subtaskCount() }}</span>
+        @if (sub.running > 0) {
+          <span>· {{ 'pipeline.count.running' | t: { count: sub.running } }}</span>
+        }
+        @if (sub.review > 0) {
+          <span class="text-warning" data-testid="pipeline-history-step-review">
+            · {{ 'pipeline.count.review' | t: { count: sub.review } }}
+          </span>
+        }
+        @if (sub.failed > 0) {
+          <span class="text-danger">· {{ 'pipeline.failed' | t: { count: sub.failed } }}</span>
+        }
+      }
+      @if (time(); as span) {
+        <span class="text-caps text-none" data-testid="pipeline-history-step-time">
+          @if (tally()) {
+            ·
+          }
+          {{ span }}
+        </span>
+      }
+      @if (t.status === 'failed' && t.error) {
+        <span class="pl-sr-note text-danger" [attr.title]="t.error">{{ t.error }}</span>
+      } @else if (t.result && !tally()) {
+        <span class="pl-sr-note" data-testid="pipeline-history-step-note">{{ t.result }}</span>
+      }
+    </span>
+    @if (t.status === 'running') {
+      <span class="progress" data-testid="pipeline-history-step-progress">
+        <i [style.width.%]="t.progress"></i>
+      </span>
+    }
+  </span>
+  <span
+    class="pl-sr-meta flex flex-wrap items-center justify-end gap-xs min-w-0"
+    data-testid="pipeline-history-step-meta"
+  >
+    @for (check of t.checks; track check.layer) {
+      <span class="pl-tchip" [class.is-fail]="!check.pass" [attr.data-layer]="check.layer">
+        <ds-icon [name]="check.pass ? 'check-circle' : 'x-circle'" [size]="12" />
+        <span class="pl-eng" [class]="'is-' + check.layer">{{ layerKey(check) | t }}</span>
+        @if (check.score !== null) {
+          <span class="text-caps text-muted">{{ check.score.toFixed(2) }}</span>
+        }
+      </span>
+    }
+    @if (t.attempts > 1) {
+      <span class="badge badge-warning text-nowrap" data-testid="pipeline-history-step-attempts">
+        {{ 'pipeline.task.attempts' | t: { count: t.attempts } }}
+      </span>
+    }
+    <span
+      class="pl-sr-state badge text-nowrap"
+      [class]="'is-' + state()"
+      data-testid="pipeline-history-step-state"
+    >
+      {{ stateKey() | t }}
+      @if (t.status === 'running') {
+        · {{ t.progress }}%
+      }
+    </span>
+  </span>
+  <span class="pl-sr-actions flex flex-none items-center">
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost btn-icon"
+      [disabled]="!canOpen()"
+      [attr.aria-label]="'pipeline.run.openResult' | t"
+      [attr.data-tip]="'pipeline.run.openResult' | t"
+      data-testid="pipeline-history-step-open"
+      (click)="open()"
+    >
+      <ds-icon name="external" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost btn-icon"
+      [disabled]="!canRerun()"
+      [attr.aria-label]="rerunTip()"
+      [attr.data-tip]="rerunTip()"
+      data-testid="pipeline-history-step-rerun"
+      (click)="rerun()"
+    >
+      <ds-icon name="refresh" />
+    </button>
+  </span>
+  @if (canExpand()) {
+    <button
+      type="button"
+      class="pl-sr-link pl-sr-toggle grid place-center p-0 bg-none border-0"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-label]="'pipeline.step.details' | t"
+      data-testid="pipeline-history-step-toggle"
+      (click)="toggle()"
+    >
+      <ds-icon class="pl-sr-chev" name="chev-r" [size]="14" />
+    </button>
+  }
+</div>
+@if (isOpen()) {
+  <div class="pl-sr-body grid gap-md p-md" data-testid="pipeline-history-step-detail">
+    @if (cells().length > 0) {
+      <div class="grid gap-xs">
+        <span class="eyebrow">{{ subtaskCount() }}</span>
+        <div class="pl-subs grid gap-xs" role="list" data-testid="pipeline-history-step-subtasks">
+          @for (cell of cells(); track cell.id) {
+            <div
+              class="flex items-center gap-xs min-w-0"
+              role="listitem"
+              [attr.data-state]="cell.state"
+              [attr.title]="cell.tip"
+              data-testid="pipeline-history-step-subtask"
+            >
+              <span
+                class="pl-cell pl-cell-sm grid flex-none place-center rounded-xs"
+                [class]="'is-' + cell.state"
+              >
+                @if (cell.icon) {
+                  <ds-icon [name]="cell.icon" [size]="12" />
+                }
+              </span>
+              <span
+                class="text-body-sm text-truncate"
+                [class.text-danger]="cell.state === 'failed'"
+                [class.text-warning]="cell.state === 'review'"
+                [class.text-muted]="cell.state === 'skipped' || cell.state === 'queued'"
+              >
+                {{ cell.label }}
+              </span>
+              @if (cell.attempt) {
+                <span
+                  class="flex-none ml-auto text-caps text-muted text-nowrap"
+                  data-testid="pipeline-history-step-subtask-attempts"
+                >
+                  {{ cell.attempt }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @if (t.result || t.error || t.status === 'completed') {
+      <div class="flex flex-wrap items-center gap-sm">
+        <span class="eyebrow">{{ 'pipeline.task.result' | t }}</span>
+        <span class="text-ink" data-testid="pipeline-history-step-result">
+          {{ t.result || t.error || ('pipeline.task.done' | t) }}
+        </span>
+        @if (savedAt()) {
+          <span class="text-caps text-muted text-nowrap">{{ savedAt() }}</span>
+        }
+      </div>
+    }
+    @if (t.checks.length > 0) {
+      <app-pipeline-checks [checks]="t.checks" />
+    }
+  </div>
+}

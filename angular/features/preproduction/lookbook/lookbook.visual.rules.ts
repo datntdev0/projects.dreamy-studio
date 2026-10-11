@@ -1,11 +1,13 @@
 import { PipelineSnapshot, PipelineStartRequest } from '@services/models/pipeline.models';
-import { TaskRequest } from '@services/models/pipeline.models';
+import { SubtaskRequest, TaskRequest } from '@services/models/pipeline.models';
 
-import { LookbookBook, LookbookEntry, LookbookKindDef } from './lookbook.models';
+import { LookbookBook, LookbookEntry, LookbookKindDef, LookbookVariant } from './lookbook.models';
 import { LookbookVisualDraft, LookbookVisualGroup, LookbookVisualRow } from './lookbook.models';
 import { baseOf, DEFAULT_RUN_ATTEMPTS, hasImage, LOOKBOOK_KINDS } from './lookbook.rules';
 
 export const LOOKBOOK_VISUAL_KIND = 'lookbookVisual';
+
+export const BASE_VARIANT_ID = 'base';
 
 export function emptyVisualDraft(): LookbookVisualDraft {
   return { entryIds: [], maxAttempts: DEFAULT_RUN_ATTEMPTS };
@@ -56,11 +58,12 @@ export function visualRequestOf(
   projectId: number,
   draft: LookbookVisualDraft,
   book: LookbookBook,
+  baseName: string,
 ): PipelineStartRequest {
   return {
     kind: LOOKBOOK_VISUAL_KIND,
     projectId,
-    tasks: selectedEntries(book, draft).map(toTaskRequest),
+    tasks: selectedEntries(book, draft).map(toTaskRequest.bind(null, baseName)),
     params: { maxAttempts: draft.maxAttempts },
   };
 }
@@ -135,6 +138,24 @@ function addImages(total: number, entry: LookbookEntry): number {
   return total + variantCount(entry);
 }
 
-function toTaskRequest(entry: LookbookEntry): TaskRequest {
-  return { chapterId: entry.id, label: entry.name };
+function variantSubtask(variant: LookbookVariant): SubtaskRequest {
+  return { id: variant.id, label: variant.name };
+}
+
+function isExtraVariant(variant: LookbookVariant): boolean {
+  return !variant.base;
+}
+
+function baseSubtask(entry: LookbookEntry, baseName: string): SubtaskRequest {
+  const base = baseOf(entry);
+  return base ? variantSubtask(base) : { id: BASE_VARIANT_ID, label: baseName };
+}
+
+function variantSubtasks(entry: LookbookEntry, baseName: string): SubtaskRequest[] {
+  const extras = entry.variants.filter(isExtraVariant).map(variantSubtask);
+  return [baseSubtask(entry, baseName), ...extras];
+}
+
+function toTaskRequest(baseName: string, entry: LookbookEntry): TaskRequest {
+  return { chapterId: entry.id, label: entry.name, subtasks: variantSubtasks(entry, baseName) };
 }

@@ -44,7 +44,7 @@
         {{ percent() }}%
       </span>
       <span data-testid="pipeline-list-item-count">
-        {{ 'common.doneTotalDone' | t: { done: p.done, total: p.total } }}
+        {{ 'pipeline.count.done' | t: { done: p.done, total: p.total, noun: noun() } }}
       </span>
       @if (p.failed > 0) {
         <span class="text-danger" data-testid="pipeline-list-item-failed">
@@ -57,7 +57,13 @@
             <span class="text-ink">
               {{ taskTag(task) }}
             </span>
-            {{ task.progress }}%
+            @if (phaseKey(task); as phase) {
+              <span class="pl-verifying" data-testid="pipeline-list-item-phase">
+                {{ phase | t }}
+              </span>
+            } @else {
+              {{ task.progress }}%
+            }
           </span>
         }
         @if (queued() > 0) {

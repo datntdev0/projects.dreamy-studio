@@ -1,8 +1,10 @@
-import { computed, Provider, signal } from '@angular/core';
-import { PipelineChapter } from '@features/pipeline/pipeline.models';
+import { computed, inject, Provider, signal } from '@angular/core';
+import { PipelineChapter, PipelineTally } from '@features/pipeline/pipeline.models';
+import { kindKey, stepNounKey, subtaskNounKey } from '@features/pipeline/pipeline.rules';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { NovelError } from '@services/models/novel.models';
-import { PipelineSnapshot, totalsOf } from '@services/models/pipeline.models';
+import { PipelineSnapshot, PipelineTask, totalsOf } from '@services/models/pipeline.models';
+import { LanguageService } from '@shared/language/language.service';
 
 import { LANTERN_CHAPTERS } from '../screens/novel-translation.fixtures';
 import { NOVEL_NAMES, PROJECT_NAMES } from './pipeline.fixtures';
@@ -28,7 +30,14 @@ function ownerName(pipeline: PipelineSnapshot): string {
   return NOVEL_NAMES[novelId] ?? `#${novelId}`;
 }
 
-function serviceMock(scenario: PipelineScenario): Partial<PipelineService> {
+function taskTag(pipeline: PipelineSnapshot, task: PipelineTask): string {
+  return task.label || `Ch.${chapterOf(pipeline, task.chapterId).seq}`;
+}
+
+function serviceMock(
+  scenario: PipelineScenario,
+  language: LanguageService,
+): Partial<PipelineService> {
   const running = signal(scenario.running ?? []);
   const history = signal([...(scenario.running ?? []), ...(scenario.pipelines ?? [])]);
   const selectedId = signal<number | null>(scenario.selectedId ?? null);
@@ -42,8 +51,24 @@ function serviceMock(scenario: PipelineScenario): Partial<PipelineService> {
     history,
     selected,
     totals: computed(() => totalsOf(running())),
+    now: signal(Date.now()),
+    rerunning: signal(false),
+    maxTasks: signal(5),
     ownerName,
     chapterOf,
+    taskTag,
+    taskLabel: taskTag,
+    kindLabel: (kind) => {
+      const key = kindKey(kind);
+      return key ? language.translate(key) : kind;
+    },
+    stepNoun: (kind) => language.translate(stepNounKey(kind)),
+    subtaskNoun: (kind) => {
+      const key = subtaskNounKey(kind);
+      return key ? language.translate(key) : '';
+    },
+    tallyText: (tally: PipelineTally, noun: string) =>
+      language.translate('pipeline.count.of', { done: tally.done, total: tally.total, noun }),
     load: () => Promise.resolve(),
     select: (id) => selectedId.set(id),
     openLog: (id) => selectedId.set(id),
@@ -52,5 +77,8 @@ function serviceMock(scenario: PipelineScenario): Partial<PipelineService> {
 }
 
 export function pipelineProvider(scenario: PipelineScenario = {}): Provider {
-  return { provide: PipelineService, useValue: serviceMock(scenario) };
+  return {
+    provide: PipelineService,
+    useFactory: () => serviceMock(scenario, inject(LanguageService)),
+  };
 }

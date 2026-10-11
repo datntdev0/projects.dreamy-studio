@@ -3,7 +3,9 @@ use crate::features::pipeline::models::LogLevel;
 use crate::features::pipeline::models::PipelineLogEntry;
 use crate::features::pipeline::models::PipelineSnapshot;
 use crate::features::pipeline::models::PipelineStatus;
+use crate::features::pipeline::models::PipelineSubtask;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::RunPhase;
 use crate::features::pipeline::models::TaskReport;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::models::TaskStatus;
@@ -15,7 +17,7 @@ use rusqlite::params;
 const HISTORY_COLUMNS: &str = "id, novel_id, project_id, kind, target, status, total, done, \
      failed, created_at, started_at, finished_at, params";
 const TASK_COLUMNS: &str = "id, chapter_id, segment_id, passage, status, progress, error, started_at, finished_at, result, \
-     checks, attempts, session, label";
+     checks, attempts, session, label, subtasks, phase";
 
 pub struct PipelineRepository<'a> {
     conn: &'a Connection,
@@ -56,14 +58,21 @@ impl<'a> PipelineRepository<'a> {
         for task in tasks {
             transaction.execute(
                 "INSERT INTO ws_pipeline_tasks \
-                 (pipeline_id, chapter_id, segment_id, passage, status, label) \
-                 VALUES (?1, ?2, ?3, ?4, 'queued', ?5)",
+                 (pipeline_id, chapter_id, segment_id, passage, status, label, subtasks) \
+                 VALUES (?1, ?2, ?3, ?4, 'queued', ?5, ?6)",
                 params![
                     pipeline_id,
                     task.chapter_id,
                     task.segment_id,
                     task.passage.map(|passage| passage as i64),
-                    task.label
+                    task.label,
+                    subtasks_json(
+                        &task
+                            .subtasks
+                            .iter()
+                            .map(PipelineSubtask::queued)
+                            .collect::<Vec<_>>()
+                    )
                 ],
             )?;
         }
@@ -102,8 +111,8 @@ impl<'a> PipelineRepository<'a> {
 
     pub fn set_task_running(&self, task_id: i64, now: &str) -> rusqlite::Result<()> {
         self.conn.execute(
-            "UPDATE ws_pipeline_tasks SET status = 'running', started_at = ?2, progress = 0 \
-             WHERE id = ?1",
+            "UPDATE ws_pipeline_tasks SET status = 'running', started_at = ?2, progress = 0, \
+             phase = '' WHERE id = ?1",
             params![task_id, now],
         )?;
         Ok(())
@@ -125,9 +134,29 @@ impl<'a> PipelineRepository<'a> {
         now: &str,
     ) -> rusqlite::Result<()> {
         self.conn.execute(
-            "UPDATE ws_pipeline_tasks SET status = ?2, error = ?3, finished_at = ?4, \
+            "UPDATE ws_pipeline_tasks SET status = ?2, error = ?3, finished_at = ?4, phase = '', \
              progress = CASE WHEN ?2 = 'completed' THEN 100 ELSE progress END WHERE id = ?1",
             params![task_id, status.as_str(), error, now],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_task_phase(&self, task_id: i64, phase: Option<RunPhase>) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE ws_pipeline_tasks SET phase = ?2 WHERE id = ?1",
+            params![task_id, phase.map_or("", RunPhase::as_str)],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_task_subtasks(
+        &self,
+        task_id: i64,
+        subtasks: &[PipelineSubtask],
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE ws_pipeline_tasks SET subtasks = ?2 WHERE id = ?1",
+            params![task_id, subtasks_json(subtasks)],
         )?;
         Ok(())
     }
@@ -332,5 +361,11 @@ fn row_to_task(row: &Row<'_>) -> rusqlite::Result<PipelineTask> {
         attempts: row.get(11)?,
         session: row.get(12)?,
         label: row.get(13)?,
+        subtasks: serde_json::from_str(&row.get::<_, String>(14)?).unwrap_or_default(),
+        phase: RunPhase::parse(&row.get::<_, String>(15)?),
     })
+}
+
+fn subtasks_json(subtasks: &[PipelineSubtask]) -> String {
+    serde_json::to_string(subtasks).unwrap_or_else(|_| "[]".to_string())
 }

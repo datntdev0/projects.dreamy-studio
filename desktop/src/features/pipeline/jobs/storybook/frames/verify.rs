@@ -5,63 +5,22 @@ use crate::features::pipeline::jobs::vision::inspect_images;
 use crate::features::pipeline::models::PipelineCheck;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::postproduction::videoeditor::catalog::image_size;
-use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::production::storybook::models::Beat;
-use crate::features::production::storybook::models::BeatSheet;
-use crate::features::production::storybook::rules::beat_cast_looks;
 use crate::features::production::storybook::rules::has_image;
-use crate::features::production::storybook::rules::look_text;
 use std::path::Path;
 use std::path::PathBuf;
 
 const REVIEW_PROMPT: &str = include_str!("review.md");
 const VISION_PURPOSE: &str = "storybook images vision";
-const BATCH_SIZE: usize = 4;
 const RATIO_MIN: f64 = 1.3;
 const RATIO_MAX: f64 = 1.95;
 
-pub struct FrameReview<'a> {
-    pub sheet: &'a BeatSheet,
-    pub book: &'a LookbookBook,
-    pub drawn: &'a [u32],
-    pub failed: &'a [(u32, String)],
-}
-
-pub fn verify(review: &FrameReview, looker: &Looker) -> Vec<PipelineCheck> {
-    let mut issues: Vec<PipelineIssue> = review
-        .failed
-        .iter()
-        .filter_map(|(no, error)| failed_issue(review.sheet, *no, error))
-        .collect();
-    let drawn: Vec<&Beat> = review
-        .sheet
-        .beats
-        .iter()
-        .filter(|beat| review.drawn.contains(&beat.no))
-        .collect();
-    let mut checked: Vec<&Beat> = Vec::new();
-    for beat in drawn {
-        match image_issue(beat) {
-            Some(issue) => issues.push(issue),
-            None => checked.push(beat),
-        }
+pub fn verify_beat(beat: &Beat, looker: &Looker) -> Vec<PipelineCheck> {
+    let code = code_check(image_issue(beat).into_iter().collect());
+    if !code.pass {
+        return vec![code];
     }
-    let mut checks = vec![code_check(issues)];
-    checks.extend(
-        checked
-            .chunks(BATCH_SIZE)
-            .map(|chunk| inspect_images(vision_ask(review.book, chunk), looker)),
-    );
-    checks
-}
-
-fn failed_issue(sheet: &BeatSheet, no: u32, error: &str) -> Option<PipelineIssue> {
-    let beat = sheet.beats.iter().find(|beat| beat.no == no)?;
-    Some(PipelineIssue::new(
-        "render_failed",
-        format!("beat {no} vẽ ảnh thất bại: {error}"),
-        Some(beat.target()),
-    ))
+    vec![code, inspect_images(vision_ask(beat), looker)]
 }
 
 fn image_issue(beat: &Beat) -> Option<PipelineIssue> {
@@ -92,33 +51,14 @@ fn aspect_issue(beat: &Beat, path: &Path) -> Option<PipelineIssue> {
     Some(PipelineIssue::new("aspect", message, Some(beat.target())))
 }
 
-fn vision_ask<'a>(book: &LookbookBook, beats: &[&Beat]) -> VisionAsk<'a> {
-    let lines: Vec<String> = beats
-        .iter()
-        .enumerate()
-        .map(|(position, beat)| image_line(book, position + 1, beat))
-        .collect();
+fn vision_ask<'a>(beat: &Beat) -> VisionAsk<'a> {
     VisionAsk {
         purpose: VISION_PURPOSE,
-        criteria: REVIEW_PROMPT.replace("{{IMAGES}}", &lines.join("\n")),
-        images: beats
-            .iter()
-            .filter_map(|beat| beat.image.as_deref().map(PathBuf::from))
-            .collect(),
+        criteria: REVIEW_PROMPT.replace("{{IMAGES}}", &image_line(beat)),
+        images: beat.image.iter().map(PathBuf::from).collect(),
     }
 }
 
-fn image_line(book: &LookbookBook, number: usize, beat: &Beat) -> String {
-    let cast: Vec<String> = beat_cast_looks(book, beat).iter().map(look_text).collect();
-    let cast = if cast.is_empty() {
-        "none".to_string()
-    } else {
-        cast.join("; ")
-    };
-    format!(
-        "Image {number} → target {}: {}; characters: {cast}; shot {}",
-        beat.target(),
-        beat.prompt.trim(),
-        beat.shot
-    )
+fn image_line(beat: &Beat) -> String {
+    format!("Image 1 → target {}", beat.target())
 }

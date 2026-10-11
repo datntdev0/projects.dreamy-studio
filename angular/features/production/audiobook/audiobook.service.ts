@@ -26,7 +26,9 @@ import { ToastService } from '@shared/toast/toast.service';
 import { buildContext } from './audiobook.context';
 import * as edit from './audiobook.edit';
 import { AUDIO_KIND, audioJobsOf, audioStartOf, generateChaptersOf } from './audiobook.generate';
-import { generatePlanOf, pipelineUnits, segmentRequestOf } from './audiobook.generate';
+import { findPipelineTask, generatePlanOf, isNewlyFailedStep } from './audiobook.generate';
+import { newlySettledSubtasks, pipelineUnits, segmentCountOf } from './audiobook.generate';
+import { segmentRequestOf } from './audiobook.generate';
 import { AudiobookContext, AudioEnv, GenerateChapter } from './audiobook.models';
 import { GeneratePlan, GenerationJob, RegenerateResult, StaleReason } from './audiobook.models';
 import { VoiceAvailability, VoiceIssue } from './audiobook.models';
@@ -209,7 +211,7 @@ export class AudiobookService {
     await this.flush(projectId);
     try {
       await this.launch(projectId, start);
-      return start.tasks.length;
+      return segmentCountOf(start);
     } catch (cause) {
       this.showFailure(cause);
       return 0;
@@ -340,18 +342,35 @@ export class AudiobookService {
     if (event.type === 'started' && this.finishedIds.has(event.pipeline.id)) {
       return;
     }
+    const previous =
+      event.type === 'task'
+        ? findPipelineTask(this.pipelines(), event.pipelineId, event.task.id)
+        : undefined;
     this.pipelines.set(trackPipeline(this.pipelines(), event));
     if (event.type === 'task') {
-      this.applyAudioTask(projectId, event.task);
+      this.applyAudioTask(projectId, previous, event.task);
     }
   }
 
-  private applyAudioTask(projectId: number, task: PipelineTask): void {
-    if (task.status === 'completed') {
+  private applyAudioTask(
+    projectId: number,
+    previous: PipelineTask | undefined,
+    task: PipelineTask,
+  ): void {
+    const completed = newlySettledSubtasks(previous, task, 'completed');
+    if (completed.length > 0 || task.status === 'completed') {
       void this.context.refreshUnit(projectId, task.chapterId);
-    } else if (task.status === 'failed') {
-      this.toast('audiobook.toast.segmentFailed', { reason: task.error }, 'danger');
     }
+    for (const subtask of newlySettledSubtasks(previous, task, 'failed')) {
+      this.toastSegmentFailed(subtask.error);
+    }
+    if (isNewlyFailedStep(previous, task)) {
+      this.toastSegmentFailed(task.error);
+    }
+  }
+
+  private toastSegmentFailed(reason: string): void {
+    this.toast('audiobook.toast.segmentFailed', { reason }, 'danger');
   }
 
   private async finishAudio(projectId: number, pipeline: PipelineSnapshot): Promise<void> {

@@ -1,4 +1,3 @@
-use crate::features::pipeline::jobs::lookbook::batch::variant_text;
 use crate::features::pipeline::jobs::lookbook::variant_target;
 use crate::features::pipeline::jobs::vision::Looker;
 use crate::features::pipeline::jobs::vision::VisionAsk;
@@ -19,54 +18,37 @@ pub struct Drawn {
 
 pub struct VisionTarget<'a> {
     pub entry: &'a LookbookEntry,
-    pub drawn: &'a [Drawn],
-    pub style: &'a str,
+    pub drawn: &'a Drawn,
 }
 
 pub fn inspect(target: &VisionTarget, looker: &Looker) -> PipelineCheck {
     let ask = VisionAsk {
         purpose: PURPOSE,
         criteria: vision_prompt(target),
-        images: target
-            .drawn
-            .iter()
-            .map(|image| image.path.clone())
-            .collect(),
+        images: vec![target.drawn.path.clone()],
     };
     inspect_images(ask, looker)
 }
 
 fn vision_prompt(target: &VisionTarget) -> String {
-    let lines: Vec<String> = target
-        .drawn
-        .iter()
-        .enumerate()
-        .map(|(index, image)| image_line(target.entry, index + 1, &image.variant))
-        .collect();
-    VISION_PROMPT
-        .replace("{{STYLE}}", target.style)
-        .replace("{{IMAGES}}", &lines.join("\n"))
-}
-
-fn image_line(entry: &LookbookEntry, number: usize, variant: &LookbookVariant) -> String {
-    format!(
-        "Image {number} → target {}: {} — {} [{}]",
-        variant_target(&entry.id, &variant.id),
-        entry.name,
-        entry.description,
-        image_role(entry.kind, variant)
+    VISION_PROMPT.replace(
+        "{{IMAGES}}",
+        &image_line(target.entry, &target.drawn.variant),
     )
 }
 
-fn image_role(kind: LookbookKind, variant: &LookbookVariant) -> String {
-    match (kind, variant.base) {
-        (LookbookKind::Character, true) => "character base sheet".to_string(),
-        (LookbookKind::Character, false) => format!("outfit variant: {}", variant_text(variant)),
-        (LookbookKind::Location, true) => "location base sheet".to_string(),
-        (LookbookKind::Location, false) => {
-            format!("location look variant: {}", variant_text(variant))
-        }
-        (LookbookKind::Artifact, true) => "artifact sheet".to_string(),
-        (LookbookKind::Artifact, false) => format!("artifact variant: {}", variant_text(variant)),
+fn image_line(entry: &LookbookEntry, variant: &LookbookVariant) -> String {
+    format!(
+        "Image 1 → target {}: {}",
+        variant_target(&entry.id, &variant.id),
+        sheet_kind(entry.kind)
+    )
+}
+
+fn sheet_kind(kind: LookbookKind) -> &'static str {
+    match kind {
+        LookbookKind::Character => "character sheet",
+        LookbookKind::Location => "location sheet",
+        LookbookKind::Artifact => "artifact sheet",
     }
 }

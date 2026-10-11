@@ -35,7 +35,9 @@ use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::RunPhase;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::production::storybook::beats::build_sheet;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
@@ -158,7 +160,9 @@ impl BeatsJob {
         &self,
         context: &Attempt,
         progress: &dyn Fn(u8),
+        subtasks: &Subtasks,
     ) -> Result<Written, TaskOutcome> {
+        subtasks.step_phase(RunPhase::Generating);
         progress(WRITE_PROGRESS);
         let mut feedback = self.feedback_of(context.chapter_id);
         if !feedback.is_empty() {
@@ -176,6 +180,7 @@ impl BeatsJob {
                 sheet_line(sheet.as_ref())
             ));
             progress(attempt_progress(attempt));
+            subtasks.step_phase(RunPhase::Verifying);
             let checks = self.checks_of(context, sheet.as_ref());
             log_checks(context.log, &checks);
             check_cancel(context.cancel)?;
@@ -192,6 +197,7 @@ impl BeatsJob {
             );
             feedback = failed_issues(&checks);
             let previous = sheet.map(|sheet| sheet.beats).unwrap_or_default();
+            subtasks.step_phase(RunPhase::Generating);
             sheet = self.draft(context, &feedback, &previous)?;
             attempt += 1;
         }
@@ -255,6 +261,7 @@ impl PipelineJob for BeatsJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         check_cancel(cancel)?;
         let source = self.load(&task.chapter_id)?;
@@ -271,7 +278,7 @@ impl PipelineJob for BeatsJob {
             log,
             cancel,
         };
-        let written = self.write_verified(&context, progress)?;
+        let written = self.write_verified(&context, progress, subtasks)?;
         let sheet = written
             .sheet
             .ok_or_else(|| TaskOutcome::Failed(INVALID_SHEET.to_string()))?;

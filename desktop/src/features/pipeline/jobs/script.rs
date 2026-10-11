@@ -44,7 +44,9 @@ use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::RunPhase;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::preproduction::scripting::apply::script_unit;
 use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::candidates::Candidate;
@@ -298,8 +300,10 @@ impl ScriptJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        subtasks: &Subtasks,
     ) -> Result<Written, TaskOutcome> {
         progress(WRITE_PROGRESS);
+        subtasks.step_phase(RunPhase::Generating);
         let mut reply = self.first_reply(context, log, cancel)?;
         let mut attempt = 1;
         loop {
@@ -311,6 +315,7 @@ impl ScriptJob {
                 draft.new_cast.len()
             ));
             progress(attempt_progress(attempt));
+            subtasks.step_phase(RunPhase::Verifying);
             let checks = self.checks_of(&draft, context, log, cancel);
             log_checks(log, &checks);
             check_cancel(cancel)?;
@@ -335,6 +340,7 @@ impl ScriptJob {
                 &feedback,
             );
             let retry = retry_prompt(&feedback, &draft.blocks);
+            subtasks.step_phase(RunPhase::Generating);
             reply = self.follow_up(&reply.session, retry, &fallback, log, cancel)?;
             attempt += 1;
         }
@@ -400,6 +406,7 @@ impl PipelineJob for ScriptJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         check_cancel(cancel)?;
         let sources = self.sources()?;
@@ -430,7 +437,7 @@ impl PipelineJob for ScriptJob {
             candidates: &candidates,
             rules: &rules,
         };
-        let mut written = self.write_verified(&context, log, progress, cancel)?;
+        let mut written = self.write_verified(&context, log, progress, cancel, subtasks)?;
         let summary = summary_of(&written.draft);
         progress(SAVE_PROGRESS);
         let remap = self.commit(&task.chapter_id, written.draft)?;

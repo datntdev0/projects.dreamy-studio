@@ -38,8 +38,11 @@ use crate::features::pipeline::models::PipelineCheck;
 use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineIssue;
 use crate::features::pipeline::models::PipelineResult;
+use crate::features::pipeline::models::PipelineSchedule;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::RunPhase;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::preproduction::lookbook::models::LookbookKind;
@@ -275,8 +278,10 @@ impl DescriptionJob {
         context: &Attempt,
         feedback: &[PipelineIssue],
         progress: &dyn Fn(u8),
+        subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         progress(WRITE_PROGRESS);
+        subtasks.step_phase(RunPhase::Generating);
         let mut reference = self.first_write(context, feedback)?;
         let mut attempt = 1;
         loop {
@@ -289,6 +294,7 @@ impl DescriptionJob {
                 reference.updated.len()
             ));
             progress(attempt_progress(attempt));
+            subtasks.step_phase(RunPhase::Verifying);
             let mut checks = self.checks_of(context, &book, &reference);
             log_checks(context.log, &checks);
             check_cancel(context.cancel)?;
@@ -303,6 +309,7 @@ impl DescriptionJob {
                 &format!("verify did not pass, rewriting (attempt {})", attempt + 1),
             );
             let issues = failed_issues(&checks);
+            subtasks.step_phase(RunPhase::Generating);
             let rewritten = self.rewrite(context, &issues, &reference)?;
             reference.merge(rewritten);
             attempt += 1;
@@ -351,8 +358,8 @@ impl PipelineJob for DescriptionJob {
         Ok(())
     }
 
-    fn batch_key(&self, task: &PipelineTask) -> Option<String> {
-        Some(task.id.to_string())
+    fn schedule(&self) -> PipelineSchedule {
+        PipelineSchedule::SEQUENTIAL_STEPS
     }
 
     fn prepare(&self) -> Result<(), String> {
@@ -365,6 +372,7 @@ impl PipelineJob for DescriptionJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         check_cancel(cancel)?;
         let batch = self.load(task)?;
@@ -388,7 +396,7 @@ impl PipelineJob for DescriptionJob {
             log,
             cancel,
         };
-        self.write_verified(&context, &self.feedback_of(task), progress)
+        self.write_verified(&context, &self.feedback_of(task), progress, subtasks)
     }
 }
 

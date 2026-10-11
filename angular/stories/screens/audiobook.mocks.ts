@@ -4,7 +4,7 @@ import { stampNow } from '@features/production/audiobook/audiobook.rules';
 import { Audiobook, AudiobookConfig, AudioRecord } from '@services/models/audiobook.models';
 import { SegmentRequest, UnitAudio } from '@services/models/audiobook.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
-import { TaskRequest } from '@services/models/pipeline.models';
+import { PipelineSubtask, SubtaskRequest, TaskRequest } from '@services/models/pipeline.models';
 import { ProjectModuleState } from '@services/models/project.models';
 import { findBlock, findUnit } from '@services/models/scripting.models';
 import { silenceWav } from '@shared/audio/wav';
@@ -139,36 +139,91 @@ function emitTask(pipeline: AudioPipeline, task: PipelineTask): void {
   emit(pipeline, { type: 'task', pipelineId: pipeline.snapshot.id, task });
 }
 
-function taskOf(request: TaskRequest, index: number): PipelineTask {
+function subtaskOf(request: SubtaskRequest): PipelineSubtask {
   return {
-    id: index + 1,
-    chapterId: request.chapterId,
-    passage: null,
-    segmentId: request.segmentId ?? null,
+    id: request.id,
+    label: request.label ?? request.id,
     status: 'queued',
-    progress: 0,
+    phase: null,
     error: '',
+    checks: [],
+    attempts: 0,
     startedAt: null,
     finishedAt: null,
   };
 }
 
-function settleTask(
+function taskOf(request: TaskRequest, index: number): PipelineTask {
+  return {
+    id: index + 1,
+    chapterId: request.chapterId,
+    passage: null,
+    segmentId: null,
+    label: request.label ?? request.chapterId,
+    status: 'queued',
+    phase: null,
+    progress: 0,
+    error: '',
+    result: '',
+    checks: [],
+    attempts: 0,
+    session: '',
+    startedAt: null,
+    finishedAt: null,
+    subtasks: (request.subtasks ?? []).map(subtaskOf),
+  };
+}
+
+function settleSubtask(
   state: AudiobookState,
   scripting: ScriptingState,
   pipeline: AudioPipeline,
   task: PipelineTask,
+  subtask: PipelineSubtask,
 ): void {
-  const blockId = task.segmentId ?? '';
-  const args = { projectId: pipeline.snapshot.projectId, unitId: task.chapterId, blockId };
+  const args = {
+    projectId: pipeline.snapshot.projectId,
+    unitId: task.chapterId,
+    blockId: subtask.id,
+  };
   try {
-    writeSegment(state, scripting, args, pipeline.requests[blockId]);
-    task.status = 'completed';
-    task.progress = 100;
+    writeSegment(state, scripting, args, pipeline.requests[subtask.id]);
+    subtask.status = 'completed';
   } catch (cause) {
-    task.status = 'failed';
-    task.error = (cause as { detail?: string }).detail ?? String(cause);
+    subtask.status = 'failed';
+    subtask.error = (cause as { detail?: string }).detail ?? String(cause);
   }
+  subtask.finishedAt = stampNow();
+}
+
+function progressPercent(task: PipelineTask): number {
+  const settled = task.subtasks.filter((subtask) => subtask.status !== 'queued').length;
+  return task.subtasks.length === 0 ? 100 : Math.round((settled * 100) / task.subtasks.length);
+}
+
+async function runSubtask(
+  state: AudiobookState,
+  scripting: ScriptingState,
+  pipeline: AudioPipeline,
+  task: PipelineTask,
+  subtask: PipelineSubtask,
+): Promise<void> {
+  subtask.status = 'running';
+  subtask.startedAt = stampNow();
+  emitTask(pipeline, task);
+  await pause(GENERATE_DELAY_MS);
+  if (!pipeline.cancelled) {
+    settleSubtask(state, scripting, pipeline, task, subtask);
+    task.progress = progressPercent(task);
+    emitTask(pipeline, task);
+  }
+}
+
+function finishTask(task: PipelineTask): void {
+  const failed = task.subtasks.find((subtask) => subtask.status === 'failed');
+  task.status = failed ? 'failed' : 'completed';
+  task.error = failed ? failed.error : '';
+  task.progress = 100;
   task.finishedAt = stampNow();
 }
 
@@ -181,16 +236,31 @@ async function runTask(
   task.status = 'running';
   task.startedAt = stampNow();
   emitTask(pipeline, task);
-  await pause(GENERATE_DELAY_MS);
+  for (const subtask of task.subtasks) {
+    if (pipeline.cancelled) {
+      return;
+    }
+    await runSubtask(state, scripting, pipeline, task, subtask);
+  }
   if (!pipeline.cancelled) {
-    settleTask(state, scripting, pipeline, task);
+    finishTask(task);
     emitTask(pipeline, task);
+  }
+}
+
+function cancelSubtasks(task: PipelineTask): void {
+  for (const subtask of task.subtasks) {
+    if (subtask.status === 'queued' || subtask.status === 'running') {
+      subtask.status = 'cancelled';
+      subtask.finishedAt = stampNow();
+    }
   }
 }
 
 function cancelRest(pipeline: AudioPipeline): void {
   for (const task of pipeline.snapshot.tasks) {
     if (task.status === 'queued' || task.status === 'running') {
+      cancelSubtasks(task);
       task.status = 'cancelled';
       task.finishedAt = stampNow();
       emitTask(pipeline, task);
@@ -239,6 +309,7 @@ function startAudio(
     createdAt: stampNow(),
     startedAt: null,
     finishedAt: null,
+    params: clone(params),
     tasks: requests.map(taskOf),
   };
   state.nextPipeline += 1;

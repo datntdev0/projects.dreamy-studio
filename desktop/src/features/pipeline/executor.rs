@@ -10,12 +10,18 @@ use crate::features::pipeline::models::PipelineEvent;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineSnapshot;
 use crate::features::pipeline::models::PipelineStatus;
+use crate::features::pipeline::models::PipelineSubtask;
 use crate::features::pipeline::models::PipelineTarget;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::RunMode;
+use crate::features::pipeline::models::RunPhase;
 use crate::features::pipeline::models::TaskReport;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::models::TaskStatus;
 use crate::features::pipeline::repository::PipelineRepository;
+use crate::features::pipeline::subtask::Slot;
+use crate::features::pipeline::subtask::SubtaskHost;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::settings::models::PipelineSettings;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
@@ -157,6 +163,26 @@ struct CoordinatorContext {
     cancel: Arc<AtomicBool>,
     sink: Arc<dyn PipelineTarget>,
     log: RunLog,
+}
+
+impl SubtaskHost for CoordinatorContext {
+    fn save(&self, task_id: i64, subtasks: &[PipelineSubtask]) {
+        with_task_update(self, task_id, |repo| {
+            repo.set_task_subtasks(task_id, subtasks)
+        });
+    }
+
+    fn save_phase(&self, task_id: i64, phase: Option<RunPhase>) {
+        with_task_update(self, task_id, |repo| repo.set_task_phase(task_id, phase));
+    }
+
+    fn acquire(&self) -> Option<Slot<'_>> {
+        acquire_slot(&self.inner, &self.cancel).map(|slot| Box::new(slot) as Slot<'_>)
+    }
+
+    fn max_workers(&self) -> usize {
+        MAX_WORKERS_PER_PIPELINE
+    }
 }
 
 impl Default for PipelineExecutor {
@@ -456,39 +482,25 @@ fn coordinator(context: Arc<CoordinatorContext>, promoted: bool) {
             .level(LogLevel::Err, &format!("prepare failed: {error}")),
     }
     let prepare_error = prepared.err();
-    for (key, tasks) in take_batches(&context) {
-        run_batch(&context, key, tasks, &prepare_error);
-    }
+    run_steps(&context, &prepare_error);
     finish_pipeline(&context);
     release_active(&context.inner, context.token);
 }
 
-fn take_batches(context: &CoordinatorContext) -> Vec<(Option<String>, Vec<PipelineTask>)> {
-    let tasks: Vec<PipelineTask> = lock(&context.tasks).drain(..).collect();
-    let mut batches: Vec<(Option<String>, Vec<PipelineTask>)> = Vec::new();
-    for task in tasks {
-        let key = context.job.batch_key(&task);
-        match batches.last_mut() {
-            Some((last, items)) if *last == key => items.push(task),
-            _ => batches.push((key, vec![task])),
-        }
-    }
-    batches
-}
-
-fn run_batch(
-    context: &Arc<CoordinatorContext>,
-    key: Option<String>,
-    tasks: Vec<PipelineTask>,
-    prepare_error: &Option<String>,
-) {
-    if let Some(key) = &key {
-        context
-            .log
-            .line("pipeline", &format!("batch {key}: {} tasks", tasks.len()));
-    }
-    let workers = tasks.len().min(MAX_WORKERS_PER_PIPELINE);
-    *lock(&context.tasks) = VecDeque::from(tasks);
+fn run_steps(context: &Arc<CoordinatorContext>, prepare_error: &Option<String>) {
+    let schedule = context.job.schedule();
+    let pending = lock(&context.tasks).len();
+    let workers = match schedule.steps {
+        RunMode::Concurrent => pending.min(MAX_WORKERS_PER_PIPELINE),
+        RunMode::Sequential => pending.min(1),
+    };
+    context.log.line(
+        "pipeline",
+        &format!(
+            "{pending} steps, run {} by {workers} workers",
+            mode_label(schedule.steps)
+        ),
+    );
     let mut handles = Vec::with_capacity(workers);
     for _ in 0..workers {
         let worker = context.clone();
@@ -502,9 +514,26 @@ fn run_batch(
     }
 }
 
+fn mode_label(mode: RunMode) -> &'static str {
+    match mode {
+        RunMode::Concurrent => "concurrent",
+        RunMode::Sequential => "sequential",
+    }
+}
+
+fn step_slot(context: &CoordinatorContext) -> Option<Slot<'_>> {
+    if context.job.schedule().step_holds_slot() {
+        return context.acquire();
+    }
+    if context.cancel.load(Ordering::SeqCst) {
+        return None;
+    }
+    Some(Box::new(()))
+}
+
 fn worker_loop(context: Arc<CoordinatorContext>, prepare_error: Option<String>) {
     loop {
-        let slot = acquire_slot(&context.inner, &context.cancel);
+        let slot = step_slot(&context);
         let Some(task) = pop_task(&context.tasks) else {
             break;
         };
@@ -565,14 +594,22 @@ fn execute_task(
     log: &TaskLog,
 ) -> Result<(), TaskOutcome> {
     let task_id = task.id;
+    let subtasks = Subtasks::new(
+        context,
+        task,
+        context.job.schedule().subtasks,
+        &context.cancel,
+    );
     let result = std::panic::catch_unwind(AssertUnwindSafe(|| {
         context.job.run(
             task,
             log,
             &|value| set_progress(context, task_id, value),
             &context.cancel,
+            &subtasks,
         )
     }));
+    subtasks.finish();
     match result {
         Ok(outcome) => outcome,
         Err(_) => Err(TaskOutcome::Failed("pipeline task panicked".to_string())),

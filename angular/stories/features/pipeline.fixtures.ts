@@ -1,5 +1,6 @@
 import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
-import { PipelineCheck, TaskStatus } from '@services/models/pipeline.models';
+import { PipelineCheck, PipelineSubtask, TaskStatus } from '@services/models/pipeline.models';
+import { PipelineRunPhase } from '@services/models/pipeline.models';
 
 export const NOVEL_NAMES: Record<number, string> = {
   1: 'Người giữ đèn Harrowmere',
@@ -10,12 +11,23 @@ export const PROJECT_NAMES: Record<number, string> = {
   1: 'Harrowmere audiobook',
 };
 
+interface SubtaskSpec {
+  status: TaskStatus;
+  phase?: PipelineRunPhase;
+  attempts?: number;
+  issues?: string[];
+  error?: string;
+}
+
 interface TaskSpec {
   chapter: number;
   status: TaskStatus;
+  phase?: PipelineRunPhase;
   passage?: number;
   progress?: number;
   error?: string;
+  noun?: string;
+  subtasks?: (TaskStatus | SubtaskSpec)[];
 }
 
 interface PipelineSpec {
@@ -31,6 +43,9 @@ interface PipelineSpec {
 }
 
 const TASK_STEP_MS = 24000;
+const SUBTASK_NOUN = 'Segment';
+const SUBTASK_ERROR = 'TTS model is not loaded: vieneu-v2';
+const REVIEW_SCORE = 0.41;
 const TASK_SPAN_MS = 21000;
 const MINUTE_MS = 60000;
 
@@ -61,6 +76,64 @@ const SAMPLE_CHECKS: PipelineCheck[] = [
   },
 ];
 
+function reviewChecksOf(issues: string[]): PipelineCheck[] {
+  return [
+    { layer: 'code', pass: true, score: null, issues: [] },
+    {
+      layer: 'llm',
+      pass: false,
+      score: REVIEW_SCORE,
+      issues: issues.map((message, at) => ({
+        code: 'anatomy',
+        message,
+        target: null,
+        label: `#${at + 1}`,
+      })),
+    },
+  ];
+}
+
+function subtaskSpecOf(spec: TaskStatus | SubtaskSpec): SubtaskSpec {
+  return typeof spec === 'string' ? { status: spec } : spec;
+}
+
+function subtaskOf(task: TaskSpec, item: TaskStatus | SubtaskSpec, index: number): PipelineSubtask {
+  const spec = subtaskSpecOf(item);
+  const noun = task.noun ?? SUBTASK_NOUN;
+  const issues = spec.issues ?? [];
+  return {
+    id: `${noun.toLowerCase()}-${task.chapter}-${index + 1}`,
+    label: `${noun} ${index + 1}`,
+    status: spec.status,
+    phase: spec.phase ?? null,
+    error: spec.status === 'failed' ? (spec.error ?? SUBTASK_ERROR) : '',
+    checks: issues.length > 0 ? reviewChecksOf(issues) : [],
+    attempts: spec.attempts ?? (spec.status === 'queued' ? 0 : 1),
+    startedAt: null,
+    finishedAt: null,
+  };
+}
+
+function subtaskIssuesOf(task: TaskSpec): string[] {
+  return (task.subtasks ?? []).flatMap((item) => subtaskSpecOf(item).issues ?? []);
+}
+
+function taskChecksOf(spec: TaskSpec): PipelineCheck[] {
+  const issues = subtaskIssuesOf(spec);
+  if (issues.length > 0) {
+    return reviewChecksOf(issues);
+  }
+  return spec.status === 'completed' ? SAMPLE_CHECKS : [];
+}
+
+function segments(done: number, running: number, queued: number): TaskStatus[] {
+  return [
+    ...Array<TaskStatus>(done).fill('completed'),
+    ...Array<TaskStatus>(running).fill('running'),
+    ...Array<TaskStatus>(queued).fill('queued'),
+  ];
+}
+
 function taskOf(spec: TaskSpec, index: number, base: string): PipelineTask {
   const startedAt = shifted(base, index * TASK_STEP_MS);
   const started = spec.status === 'queued' ? null : startedAt;
@@ -73,14 +146,18 @@ function taskOf(spec: TaskSpec, index: number, base: string): PipelineTask {
     chapterId: `ch-${spec.chapter}`,
     passage: spec.passage ?? null,
     segmentId: null,
+    label: '',
     status: spec.status,
+    phase: spec.phase ?? null,
     progress,
     error: spec.error ?? '',
     result: spec.status === 'completed' ? '33 blocks, 1528 words' : '',
-    checks: spec.status === 'completed' ? SAMPLE_CHECKS : [],
+    checks: taskChecksOf(spec),
     attempts: spec.status === 'completed' ? 1 : 0,
+    session: '',
     startedAt: started,
     finishedAt: finished,
+    subtasks: (spec.subtasks ?? []).map((item, at) => subtaskOf(spec, item, at)),
   };
 }
 
@@ -103,6 +180,7 @@ function pipelineOf(spec: PipelineSpec): PipelineSnapshot {
     createdAt: spec.startedAt,
     startedAt: spec.startedAt,
     finishedAt: spec.finishedAt,
+    params: {},
     tasks,
   };
 }
@@ -129,8 +207,8 @@ export function runningPipeline(novelId = 1): PipelineSnapshot {
     finishedAt: null,
     tasks: [
       ...chapters(1, 2, 'completed'),
-      { chapter: 3, status: 'running', progress: 60 },
-      { chapter: 4, status: 'running', progress: 20 },
+      { chapter: 3, status: 'running', phase: 'verifying', progress: 60 },
+      { chapter: 4, status: 'running', phase: 'generating', progress: 20 },
       ...chapters(5, 12, 'queued'),
     ],
   });
@@ -165,9 +243,54 @@ export function runningAudio(projectId = 1): PipelineSnapshot {
     startedAt: minutesAgo(1, 5),
     finishedAt: null,
     tasks: [
-      ...chapters(1, 2, 'completed'),
-      { chapter: 3, status: 'running', progress: 35 },
-      ...chapters(4, 8, 'queued'),
+      { chapter: 1, status: 'completed', subtasks: segments(12, 0, 0) },
+      { chapter: 2, status: 'completed', subtasks: segments(9, 0, 0) },
+      { chapter: 3, status: 'running', progress: 35, subtasks: segments(5, 3, 6) },
+      { chapter: 4, status: 'queued', subtasks: segments(0, 0, 10) },
+      { chapter: 5, status: 'queued', subtasks: segments(0, 0, 8) },
+    ],
+  });
+}
+
+export function runningStoryboard(projectId = 1): PipelineSnapshot {
+  return pipelineOf({
+    id: 10,
+    novelId: null,
+    projectId,
+    kind: 'storybookImages',
+    target: 'Storyboard',
+    status: 'running',
+    startedAt: minutesAgo(3, 20),
+    finishedAt: null,
+    tasks: [
+      {
+        chapter: 1,
+        status: 'completed',
+        noun: 'Beat',
+        subtasks: [
+          ...segments(6, 0, 0),
+          {
+            status: 'completed',
+            attempts: 3,
+            issues: ['The left hand has six fingers.', 'The lamp post merges into the roof line.'],
+          },
+          { status: 'completed', attempts: 2 },
+        ],
+      },
+      {
+        chapter: 2,
+        status: 'running',
+        phase: 'generating',
+        progress: 40,
+        noun: 'Beat',
+        subtasks: [
+          ...segments(3, 0, 0),
+          { status: 'running', phase: 'verifying', attempts: 2 },
+          { status: 'running', phase: 'generating', attempts: 3 },
+          ...segments(0, 0, 3),
+        ],
+      },
+      { chapter: 3, status: 'queued', noun: 'Beat', subtasks: segments(0, 0, 6) },
     ],
   });
 }
@@ -258,6 +381,42 @@ export function pipelineHistory(): PipelineSnapshot[] {
 export function mixedHistory(): PipelineSnapshot[] {
   return [
     pipelineOf({
+      id: 15,
+      novelId: null,
+      projectId: 1,
+      kind: 'lookbookVisual',
+      target: 'Lookbook',
+      status: 'completed',
+      startedAt: '2026-11-17T09:10:00Z',
+      finishedAt: '2026-11-17T09:16:30Z',
+      tasks: [
+        {
+          chapter: 1,
+          status: 'completed',
+          noun: 'Variant',
+          subtasks: [
+            'completed',
+            { status: 'completed', attempts: 2 },
+            {
+              status: 'completed',
+              attempts: 3,
+              issues: ['The coat collar is drawn on the wrong side of the neck.'],
+            },
+          ],
+        },
+        {
+          chapter: 2,
+          status: 'failed',
+          error: 'Variant 2 failed after 3 attempts',
+          noun: 'Variant',
+          subtasks: [
+            'completed',
+            { status: 'failed', attempts: 3, error: 'Image provider returned an empty result' },
+          ],
+        },
+      ],
+    }),
+    pipelineOf({
       id: 14,
       novelId: 1,
       kind: 'audio',
@@ -266,9 +425,15 @@ export function mixedHistory(): PipelineSnapshot[] {
       startedAt: '2026-11-17T08:20:00Z',
       finishedAt: '2026-11-17T08:22:40Z',
       tasks: [
-        ...chapters(1, 4, 'completed'),
-        { chapter: 5, status: 'failed', error: 'TTS model is not loaded: vieneu-v2' },
-        ...chapters(6, 8, 'cancelled'),
+        { chapter: 1, status: 'completed', subtasks: segments(10, 0, 0) },
+        { chapter: 2, status: 'completed', subtasks: segments(8, 0, 0) },
+        {
+          chapter: 3,
+          status: 'failed',
+          error: 'TTS model is not loaded: vieneu-v2',
+          subtasks: [...segments(4, 0, 0), 'failed', 'failed', 'cancelled', 'running'],
+        },
+        { chapter: 4, status: 'cancelled', subtasks: segments(0, 0, 6) },
       ],
     }),
     pipelineOf({

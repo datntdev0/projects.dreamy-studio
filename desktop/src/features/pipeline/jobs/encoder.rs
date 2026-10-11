@@ -8,6 +8,7 @@ use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::subtask::Subtasks;
 use crate::features::postproduction::videoeditor::exporter::ExportContext;
 use crate::features::postproduction::videoeditor::exporter::ExportError;
 use crate::features::postproduction::videoeditor::exporter::export_render;
@@ -80,6 +81,7 @@ impl PipelineJob for EncoderJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
+        _subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
         let report = |line: &str| log.line(line);
         let context = ExportContext {

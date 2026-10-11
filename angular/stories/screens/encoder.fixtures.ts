@@ -1,4 +1,5 @@
-import { EncoderClip, EncoderMedia, EncoderMediaKind } from '@services/models/encoder.models';
+import { EncoderClip, EncoderFrame, EncoderMedia } from '@services/models/encoder.models';
+import { EncoderMediaKind } from '@services/models/encoder.models';
 import { EncoderMediaSource, EncoderRender, EncoderUnit } from '@services/models/encoder.models';
 import { EncoderHardware, EncoderTimeline } from '@services/models/encoder.models';
 import { EncoderTrack } from '@services/models/encoder.models';
@@ -41,7 +42,10 @@ interface MediaSeed {
   art?: [string[], boolean, number];
   image?: string;
   size?: [number, number];
+  shots?: ShotSeed[];
 }
+
+type ShotSeed = [string[], boolean, number, number];
 
 type ClipSeed = [string, string, string, number, number, Partial<EncoderClip>?];
 
@@ -55,7 +59,21 @@ function peaksOf(seed: number, energy: number): number[] {
   return peaks;
 }
 
+function framesOf(shots: ShotSeed[]): EncoderFrame[] {
+  const frames: EncoderFrame[] = [];
+  let cursor = 0;
+  for (const [colors, night, variant, seconds] of shots) {
+    const endMs = cursor + seconds * SECOND;
+    frames.push({ startMs: cursor, endMs, url: hifiArt(colors, night, variant) });
+    cursor = endMs;
+  }
+  return frames;
+}
+
 function mediaOf(seed: MediaSeed, index: number): EncoderMedia {
+  if (seed.shots) {
+    return reelOf(seed, index);
+  }
   const art = seed.art;
   return {
     id: seed.id,
@@ -72,99 +90,50 @@ function mediaOf(seed: MediaSeed, index: number): EncoderMedia {
     url: seed.image ?? null,
     missing: false,
     peaks: seed.kind === 'audio' ? peaksOf(index, seed.source === 'audiobook' ? 0.8 : 1) : null,
+    frames: null,
   };
+}
+
+function reelOf(seed: MediaSeed, index: number): EncoderMedia {
+  const frames = framesOf(seed.shots ?? []);
+  const plain = mediaOf({ ...seed, shots: undefined }, index);
+  const durationMs = frames.length > 0 ? frames[frames.length - 1].endMs : 0;
+  return { ...plain, durationMs, thumb: frames[0]?.url ?? null, frames };
 }
 
 const MEDIA_SEEDS: MediaSeed[] = [
   {
-    id: 'f1',
+    id: 'bk:u1',
     unitId: 'u1',
-    kind: 'image',
+    kind: 'video',
     source: 'storybook',
-    name: 'Ch1 · Sc1 · Shot 1',
-    group: 'Chợ đêm Harrowmere',
+    name: 'Chương 1 · Chợ đêm Harrowmere',
+    group: 'Storybook',
     seconds: 0,
-    art: [[AMBER], true, 1],
+    size: [1920, 1080],
+    shots: [
+      [[AMBER], true, 1, 4.5],
+      [[AMBER, VIOLET], true, 2, 5],
+      [[VIOLET], true, 4, 4],
+      [[TEAL], false, 5, 5],
+      [[TEAL, AMBER], false, 7, 4.5],
+    ],
   },
   {
-    id: 'f2',
-    unitId: 'u1',
-    kind: 'image',
-    source: 'storybook',
-    name: 'Ch1 · Sc1 · Shot 2',
-    group: 'Chợ đêm Harrowmere',
-    seconds: 0,
-    art: [[AMBER, VIOLET], true, 2],
-  },
-  {
-    id: 'f3',
-    unitId: 'u1',
-    kind: 'image',
-    source: 'storybook',
-    name: 'Ch1 · Sc1 · Shot 4',
-    group: 'Chợ đêm Harrowmere',
-    seconds: 0,
-    art: [[VIOLET], true, 4],
-  },
-  {
-    id: 'f4',
-    unitId: 'u1',
-    kind: 'image',
-    source: 'storybook',
-    name: 'Ch1 · Sc2 · Shot 1',
-    group: 'Bến cảng sương mù',
-    seconds: 0,
-    art: [[TEAL], false, 5],
-  },
-  {
-    id: 'f5',
-    unitId: 'u1',
-    kind: 'image',
-    source: 'storybook',
-    name: 'Ch1 · Sc2 · Shot 3',
-    group: 'Bến cảng sương mù',
-    seconds: 0,
-    art: [[TEAL, AMBER], false, 7],
-  },
-  {
-    id: 'f6',
+    id: 'bk:u2',
     unitId: 'u2',
-    kind: 'image',
+    kind: 'video',
     source: 'storybook',
-    name: 'Ch2 · Sc1 · Shot 1',
-    group: 'Tháp đồng hồ',
+    name: 'Chương 2 · Tháp đồng hồ',
+    group: 'Storybook',
     seconds: 0,
-    art: [[ROSE], false, 8],
-  },
-  {
-    id: 'f7',
-    unitId: 'u2',
-    kind: 'image',
-    source: 'storybook',
-    name: 'Ch2 · Sc1 · Shot 2',
-    group: 'Tháp đồng hồ',
-    seconds: 0,
-    art: [[ROSE, SLATE, AMBER], false, 9],
-  },
-  {
-    id: 'f8',
-    unitId: 'u2',
-    kind: 'image',
-    source: 'storybook',
-    name: 'Ch2 · Sc1 · Shot 3',
-    group: 'Tháp đồng hồ',
-    seconds: 0,
-    art: [[SLATE], true, 11],
-  },
-  {
-    id: 'f9',
-    unitId: 'u2',
-    kind: 'image',
-    source: 'storybook',
-    name: 'Ch2 · Sc2 · Shot 1',
-    group: 'Mái vòm kính',
-    seconds: 0,
-    art: [[VIOLET, TEAL], true, 12],
+    size: [1920, 1080],
+    shots: [
+      [[ROSE], false, 8, 5],
+      [[ROSE, SLATE, AMBER], false, 9, 6],
+      [[SLATE], true, 11, 5],
+      [[VIOLET, TEAL], true, 12, 5],
+    ],
   },
   {
     id: 'k1',
@@ -323,16 +292,12 @@ const TRACKS: EncoderTrack[] = [
 ];
 
 const CLIP_SEEDS: ClipSeed[] = [
-  ['c1', 'v1', 'f1', 0, 4.5, { motion: 'zoom-in', transition: 'fade', transitionMs: 1200 }],
-  ['c2', 'v1', 'f2', 4.5, 5, { motion: 'pan-right' }],
+  ['c1', 'v1', 'bk:u1', 0, 9.5, { motion: 'zoom-in', transition: 'fade', transitionMs: 1200 }],
   ['c3', 'v1', 'k1', 9.5, 6, { volume: 40 }],
-  ['c4', 'v1', 'f3', 15.5, 4, { motion: 'zoom-out', transition: 'dissolve', transitionMs: 600 }],
-  ['c5', 'v1', 'f4', 19.5, 5, { motion: 'zoom-in', transition: 'fade', transitionMs: 800 }],
+  ['c4', 'v1', 'bk:u1', 15.5, 9, { inMs: 9500, motion: 'zoom-out', transition: 'dissolve' }],
   ['c6', 'v1', 'k2', 24.5, 7, { volume: 30 }],
-  ['c7', 'v1', 'f5', 31.5, 4.5, { motion: 'pan-left' }],
-  ['c8', 'v1', 'f6', 36, 5, { motion: 'zoom-in', transition: 'dissolve', transitionMs: 700 }],
-  ['c9', 'v1', 'f7', 41, 6, { motion: 'pan-right' }],
-  ['c10', 'v1', 'f8', 47, 5, { motion: 'zoom-out', transition: 'wipe', transitionMs: 500 }],
+  ['c7', 'v1', 'bk:u1', 31.5, 4.5, { inMs: 18500, motion: 'pan-left' }],
+  ['c8', 'v1', 'bk:u2', 36, 16, { motion: 'zoom-in', transition: 'dissolve', transitionMs: 700 }],
   ['c11', 'v2', 't1', 0.6, 3.6, { text: 'HARROWMERE', transition: 'fade', transitionMs: 900 }],
   [
     'c12',

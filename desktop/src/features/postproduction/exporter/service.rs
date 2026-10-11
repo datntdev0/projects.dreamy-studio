@@ -15,7 +15,6 @@ use crate::features::postproduction::exporter::catalog::build_catalog;
 use crate::features::postproduction::exporter::catalog::import_item;
 use crate::features::postproduction::exporter::catalog::prepared_meta;
 use crate::features::postproduction::exporter::catalog::project_units;
-use crate::features::postproduction::exporter::catalog::story_frames;
 use crate::features::postproduction::exporter::exports::export_stem;
 use crate::features::postproduction::exporter::exports::render_summary;
 use crate::features::postproduction::exporter::exports::require_valid_settings;
@@ -50,6 +49,9 @@ use crate::features::postproduction::exporter::premiere::premiere_xml;
 use crate::features::postproduction::exporter::rules::missing_media;
 use crate::features::postproduction::exporter::rules::normalize_transform;
 use crate::features::postproduction::exporter::rules::require_valid_timeline;
+use crate::features::postproduction::exporter::storyboard::StoryShot;
+use crate::features::postproduction::exporter::storyboard::expand_reels;
+use crate::features::postproduction::exporter::storyboard::story_reels;
 use crate::features::postproduction::exporter::timeline::render_range;
 use crate::features::postproduction::exporter::waveform;
 use crate::features::project::service::ProjectWorkspace;
@@ -72,6 +74,7 @@ pub struct ResolvedMedia {
     pub media: EncoderMedia,
     pub file: Option<PathBuf>,
     pub subtitles: Option<PathBuf>,
+    pub shots: Vec<StoryShot>,
 }
 
 #[derive(Debug, Clone)]
@@ -126,14 +129,14 @@ impl EncoderWorkspace {
         let dir = input.current_dir();
         let mut units = project_units(&input.workspace_dir, &input.current, &dir)?;
         units.sort_by_key(|unit| unit.no);
-        let frames = story_frames(&dir, &units)?;
+        let reels = story_reels(&dir, &units)?;
         Ok(units
             .into_iter()
             .map(|unit| EncoderUnit {
-                frames: frames
+                frames: reels
                     .iter()
-                    .filter(|frame| frame.unit_id == unit.id)
-                    .count(),
+                    .find(|reel| reel.unit.id == unit.id)
+                    .map_or(0, |reel| reel.shots.len()),
                 id: unit.id,
                 no: unit.no,
                 title: unit.title,
@@ -212,19 +215,21 @@ impl EncoderWorkspace {
             .ok_or_else(|| {
                 AppError::not_found(format!("unit {} does not exist", request.unit_id))
             })?;
-        let frames = story_frames(&dir, std::slice::from_ref(unit))?;
+        let reel = story_reels(&dir, std::slice::from_ref(unit))?.pop();
         let files = EncoderFiles::new(&dir);
         let narration = self.narration_for_assemble(&input, &files, request)?;
-        if frames.is_empty() && narration.is_none() {
+        if reel.is_none() && narration.is_none() {
             return Err(AppError::invalid(format!(
                 "unit {} has neither storybook images nor narration",
                 unit.id
             )));
         }
-        let frame_media_ids: Vec<String> = frames.into_iter().map(|frame| frame.media_id).collect();
+        let story = reel.map(|reel| (reel.media_id(), reel.total_ms));
         let file = assemble_file(&AssembleInput {
             unit_title: &unit.title,
-            frame_media_ids: &frame_media_ids,
+            story: story
+                .as_ref()
+                .map(|(id, duration)| (id.as_str(), *duration)),
             narration: narration
                 .as_ref()
                 .map(|(id, duration)| (id.as_str(), *duration)),
@@ -311,7 +316,8 @@ impl EncoderWorkspace {
             .collect::<HashSet<String>>()
             .into_iter()
             .collect();
-        let media = self.resolve_media(project_id, &ids)?;
+        let expanded = expand_reels(&timeline.clips, &self.resolve_media(project_id, &ids)?);
+        let (clips, media) = (&expanded.clips, &expanded.media);
         let files = self.files(project_id)?;
         let output = reserve_export(
             &files.exports_dir(),
@@ -322,17 +328,12 @@ impl EncoderWorkspace {
             name: &output.stem,
             sequence: &timeline.sequence,
             tracks: &timeline.tracks,
-            clips: &timeline.clips,
-            media: &media,
+            clips,
+            media,
             range,
         });
         write_atomic(&output.path, xml.as_bytes())?;
-        let cues = timeline_cues(
-            &timeline.tracks,
-            &timeline.clips,
-            &media_cues(&media),
-            &range,
-        );
+        let cues = timeline_cues(&timeline.tracks, clips, &media_cues(media), &range);
         let subtitles = write_export_sidecar(&output, settings, &cues)?;
         let record = EncoderRender {
             file_name: output.stem.clone(),
@@ -475,16 +476,15 @@ impl EncoderWorkspace {
     }
 
     fn input(&self, project_id: i64) -> AppResult<CatalogInput> {
-        let projects = self.projects.list()?;
-        let current = projects
-            .iter()
+        let current = self
+            .projects
+            .list()?
+            .into_iter()
             .find(|project| project.id == project_id)
-            .cloned()
             .ok_or_else(|| AppError::not_found(format!("project {project_id} does not exist")))?;
         Ok(CatalogInput {
             workspace_dir: self.projects.dir().to_path_buf(),
             current,
-            projects,
         })
     }
 }
@@ -517,6 +517,7 @@ fn resolved_of(item: CatalogItem) -> ResolvedMedia {
         media: item.media,
         file: item.file,
         subtitles: item.subtitles,
+        shots: item.shots,
     }
 }
 

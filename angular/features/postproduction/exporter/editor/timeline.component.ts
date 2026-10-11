@@ -12,7 +12,7 @@ import { EncoderRulerTick, EncoderTool, EncoderTrackRow, EncoderView } from '../
 import { EncoderViewport } from '../encoder.models';
 import { canvasWidth, msToPx, pxToMs, rulerTicks, timecode } from '../encoder.rules';
 import { timelineDuration } from '../encoder.rules';
-import { trackRows, ZOOM_MAX, ZOOM_MIN } from '../encoder.rules';
+import { sliderToZoom, trackRows, ZOOM_SLIDER_MAX, zoomToSlider } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 import { EncoderEditorTrack } from './track.component';
 
@@ -62,8 +62,8 @@ export class EncoderEditorTimeline {
   readonly canRedo = computed(this.buildCanRedo.bind(this));
   readonly viewport = signal<EncoderViewport>({ left: 0, right: 0 });
   readonly extent = signal<ScrollExtent>({ width: 0, height: 0 });
-  readonly zoomMin = ZOOM_MIN;
-  readonly zoomMax = ZOOM_MAX;
+  readonly zoomMax = ZOOM_SLIDER_MAX;
+  readonly zoomPosition = computed(this.buildZoomPosition.bind(this));
   private seeking = false;
   private mirroredLeft = 0;
   private mirroredTop = 0;
@@ -131,7 +131,7 @@ export class EncoderEditorTimeline {
   }
 
   setZoom(event: Event): void {
-    this.encoder.setZoom(this.projectId(), Number(fieldValue(event)));
+    this.encoder.setZoom(this.projectId(), sliderToZoom(Number(fieldValue(event))));
   }
 
   fit(): void {
@@ -255,6 +255,10 @@ export class EncoderEditorTimeline {
 
   private buildView(): EncoderView {
     return this.encoder.viewOf(this.projectId());
+  }
+
+  private buildZoomPosition(): number {
+    return zoomToSlider(this.view().pxPerSec);
   }
 
   private buildTimeline(): EncoderTimeline | null {

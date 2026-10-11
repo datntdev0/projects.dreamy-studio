@@ -20,6 +20,7 @@ use crate::features::postproduction::exporter::render::build_render;
 use crate::features::postproduction::exporter::runner::RunError;
 use crate::features::postproduction::exporter::runner::run_ffmpeg;
 use crate::features::postproduction::exporter::service::EncoderWorkspace;
+use crate::features::postproduction::exporter::storyboard::expand_reels;
 use crate::features::postproduction::exporter::timeline::render_range;
 use crate::features::production::audiobook::subtitles::Cue;
 use crate::features::production::audiobook::subtitles::srt_text;
@@ -213,12 +214,16 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
     let range = render_range(settings, clips);
     let ids: HashSet<String> = clips.iter().map(|clip| clip.media_id.clone()).collect();
     let ids: Vec<String> = ids.into_iter().collect();
-    let media = context.workspace.resolve_media(context.project_id, &ids)?;
+    let expanded = expand_reels(
+        clips,
+        &context.workspace.resolve_media(context.project_id, &ids)?,
+    );
+    let (clips, media) = (&expanded.clips, &expanded.media);
     require_running(context)?;
     let audio_only = is_audio_only(settings);
     let wants_cues = settings.sidecar_subtitles || (settings.burn_subtitles && !audio_only);
     let cues = if wants_cues {
-        timeline_cues(tracks, clips, &media_cues(&media), &range)
+        timeline_cues(tracks, clips, &media_cues(media), &range)
     } else {
         Vec::new()
     };
@@ -230,7 +235,7 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         settings,
         tracks,
         clips,
-        media: &media,
+        media,
         range,
         burn_subtitles: burn,
         backend,

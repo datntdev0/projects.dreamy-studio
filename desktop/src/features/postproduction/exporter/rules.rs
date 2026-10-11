@@ -53,7 +53,7 @@ pub fn guess_media(id: &str) -> (EncoderMediaKind, EncoderMediaSource) {
     } else if id.starts_with(CANVAS_PREFIX) {
         (EncoderMediaKind::Image, EncoderMediaSource::Canvas)
     } else {
-        (EncoderMediaKind::Image, EncoderMediaSource::Storybook)
+        (EncoderMediaKind::Video, EncoderMediaSource::Storybook)
     }
 }
 

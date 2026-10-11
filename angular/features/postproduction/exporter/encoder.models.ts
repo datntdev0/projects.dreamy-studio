@@ -131,6 +131,11 @@ export interface EncoderMonitorLayer {
   opacity: number;
 }
 
+export interface EncoderStoryShot {
+  timing: EncoderClip;
+  url: string;
+}
+
 export interface EncoderMonitorFrame {
   layers: EncoderMonitorLayer[];
   name: string;

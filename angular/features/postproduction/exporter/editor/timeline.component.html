@@ -138,10 +138,10 @@
   <input
     class="enc-zoom"
     type="range"
-    [min]="zoomMin"
+    min="0"
     [max]="zoomMax"
     step="1"
-    [value]="view().pxPerSec"
+    [value]="zoomPosition()"
     [attr.aria-label]="'encoder.timeline.zoom' | t"
     data-testid="encoder-zoom"
     (input)="setZoom($event)"

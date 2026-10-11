@@ -1,4 +1,5 @@
-import { EncoderClip, EncoderMedia, EncoderMediaKind } from '@services/models/encoder.models';
+import { EncoderClip, EncoderFrame, EncoderMedia } from '@services/models/encoder.models';
+import { EncoderMediaKind } from '@services/models/encoder.models';
 import { EncoderFit, EncoderMediaSource, EncoderMotion } from '@services/models/encoder.models';
 import { EncoderTimeline, EncoderUnit } from '@services/models/encoder.models';
 import { EncoderTrack, EncoderTrackKind, EncoderTransition } from '@services/models/encoder.models';
@@ -8,13 +9,14 @@ import { EncoderBinFilter, EncoderBinGroup, EncoderBinSection } from './encoder.
 import { EncoderClipBox, EncoderMonitorBox, EncoderMonitorFrame } from './encoder.models';
 import { EncoderMonitorLayer, EncoderMonitorVideo } from './encoder.models';
 import { EncoderNarrationGroup } from './encoder.models';
-import { EncoderRulerTick, EncoderSpan, EncoderTrackRow } from './encoder.models';
+import { EncoderRulerTick, EncoderSpan, EncoderStoryShot, EncoderTrackRow } from './encoder.models';
 import { EncoderView, EncoderViewport } from './encoder.models';
 import { boundRect, pictureRect } from './encoder.transform';
 
-export const ZOOM_MIN = 4;
+export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 160;
 export const ZOOM_STEP = 1.5;
+export const ZOOM_SLIDER_MAX = 100;
 export const ZOOM_DEFAULT = 24;
 export const TAIL_SECONDS = 20;
 export const SNAP_PX = 8;
@@ -23,6 +25,7 @@ export const STILL_MS = 4000;
 export const BIN_WIDTH_LIMITS = { min: 220, max: 560, initial: 300 };
 export const TIMELINE_HEIGHT_LIMITS = { min: 160, max: 960, initial: 320 };
 export const TITLE_MS = 3000;
+export const DISSOLVE_MS = 500;
 export const TRACKS_PER_KIND_MAX = 32;
 export const TRACK_NAME_MAX = 40;
 export const WAVEFORM_LEVEL_MAX = 255;
@@ -31,7 +34,7 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const TICK_MIN_PX = 72;
-const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 const TICK_DIVISIONS = 4;
 const WAVE_HEIGHT = 100;
 const FULL_VOLUME = 100;
@@ -120,6 +123,15 @@ export function frameMs(fps: number): number {
 
 export function clampZoom(pxPerSec: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, pxPerSec));
+}
+
+export function zoomToSlider(pxPerSec: number): number {
+  const ratio = Math.log(clampZoom(pxPerSec) / ZOOM_MIN) / Math.log(ZOOM_MAX / ZOOM_MIN);
+  return Math.round(ratio * ZOOM_SLIDER_MAX);
+}
+
+export function sliderToZoom(position: number): number {
+  return ZOOM_MIN * Math.pow(ZOOM_MAX / ZOOM_MIN, position / ZOOM_SLIDER_MAX);
 }
 
 export function clipEnd(clip: EncoderClip): number {
@@ -455,26 +467,69 @@ export function frameRatio(timeline: EncoderTimeline): number {
   return timeline.sequence.width / timeline.sequence.height;
 }
 
+function containsMs(ms: number, frame: EncoderFrame): boolean {
+  return frame.startMs <= ms && ms < frame.endMs;
+}
+
+function endsAfter(ms: number, frame: EncoderFrame): boolean {
+  return frame.endMs > ms;
+}
+
+function innerTransition(transition: EncoderTransition): EncoderTransition {
+  return transition === 'cut' ? 'cut' : 'dissolve';
+}
+
+export function storyShotAt(
+  clip: EncoderClip,
+  frames: EncoderFrame[],
+  ms: number,
+): EncoderStoryShot | null {
+  const index = frames.findIndex(containsMs.bind(null, clip.inMs + ms - clip.startMs));
+  if (index < 0) {
+    return null;
+  }
+  const frame = frames[index];
+  const from = Math.max(frame.startMs, clip.inMs);
+  const to = Math.min(frame.endMs, clip.inMs + clip.durationMs);
+  const opening = index === frames.findIndex(endsAfter.bind(null, clip.inMs));
+  const timing: EncoderClip = {
+    ...clip,
+    startMs: clip.startMs + from - clip.inMs,
+    inMs: 0,
+    durationMs: to - from,
+  };
+  if (!opening) {
+    timing.transition = innerTransition(clip.transition);
+    timing.transitionMs = DISSOLVE_MS;
+  }
+  return { timing, url: frame.url };
+}
+
 function layerOf(
   timeline: EncoderTimeline,
   ms: number,
   clip: EncoderClip,
   media: EncoderMedia,
   order: number,
-): EncoderMonitorLayer {
-  const progress = (ms - clip.startMs) / clip.durationMs;
+): EncoderMonitorLayer | null {
+  const shot = media.frames ? storyShotAt(clip, media.frames, ms) : null;
+  if (media.frames && !shot) {
+    return null;
+  }
+  const timing = shot?.timing ?? clip;
+  const progress = (ms - timing.startMs) / timing.durationMs;
   return {
     clipId: clip.id,
     order,
     name: media.name,
     kind: media.kind,
     fit: clip.fit,
-    source: pictureSource(media),
+    source: shot?.url ?? pictureSource(media),
     video: videoOf(media, clip, ms),
     bound: boundRect(clip),
     picture: pictureRect(clip, media, frameRatio(timeline)),
-    motion: motionTransform(clip, progress),
-    opacity: (fadeOf(clip, ms) * clip.opacity) / FULL_VOLUME,
+    motion: motionTransform(timing, progress),
+    opacity: (fadeOf(timing, ms) * clip.opacity) / FULL_VOLUME,
   };
 }
 
@@ -485,8 +540,12 @@ function layersAt(timeline: EncoderTimeline, ms: number): EncoderMonitorLayer[] 
     for (const clip of timeline.clips) {
       const media =
         clip.trackId === tracks[position].id && covers(clip, ms) ? mediaOf(timeline, clip) : null;
-      if (isVisualMedia(media) && !media.missing) {
-        layers.push(layerOf(timeline, ms, clip, media, stackOrder(position)));
+      const layer =
+        isVisualMedia(media) && !media.missing
+          ? layerOf(timeline, ms, clip, media, stackOrder(position))
+          : null;
+      if (layer) {
+        layers.push(layer);
       }
     }
   }

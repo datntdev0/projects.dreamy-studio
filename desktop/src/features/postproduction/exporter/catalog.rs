@@ -10,6 +10,7 @@ use crate::features::library::videos::VideoFiles;
 use crate::features::postproduction::exporter::files::EncoderFiles;
 use crate::features::postproduction::exporter::files::NarrationPaths;
 use crate::features::postproduction::exporter::mixdown::segment_stamps;
+use crate::features::postproduction::exporter::models::EncoderFrame;
 use crate::features::postproduction::exporter::models::EncoderMedia;
 use crate::features::postproduction::exporter::models::EncoderMediaKind;
 use crate::features::postproduction::exporter::models::EncoderMediaSource;
@@ -17,6 +18,9 @@ use crate::features::postproduction::exporter::models::NarrationMeta;
 use crate::features::postproduction::exporter::narration::NarrationPlan;
 use crate::features::postproduction::exporter::narration::narration_plan;
 use crate::features::postproduction::exporter::narration::plan_signature;
+use crate::features::postproduction::exporter::storyboard::StoryReel;
+use crate::features::postproduction::exporter::storyboard::StoryShot;
+use crate::features::postproduction::exporter::storyboard::story_reels;
 use crate::features::postproduction::exporter::urls::SOUND_SCHEME;
 use crate::features::postproduction::exporter::urls::VIDEO_SCHEME;
 use crate::features::postproduction::exporter::urls::encoder_url;
@@ -33,8 +37,6 @@ use crate::features::production::audiobook::files::AudiobookFiles;
 use crate::features::production::audiobook::models::AudioRecord;
 use crate::features::production::audiobook::voice::voice_error;
 use crate::features::production::canvas::files::CanvasFiles;
-use crate::features::production::storybook::files::StorybookFiles;
-use crate::features::production::storybook::rules::has_image;
 use crate::features::project::models::ProjectSummary;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::infra::storage::database::Database;
@@ -63,6 +65,7 @@ const IMPORT_GROUP: &str = "Imported images";
 const SOUND_GROUP: &str = "Library sounds";
 const VIDEO_GROUP: &str = "Library videos";
 const CANVAS_GROUP: &str = "Canvas";
+const STORYBOOK_GROUP: &str = "Storybook";
 const AUDIOBOOK_GROUP: &str = "Audiobook";
 const CHAPTER_WORDS: [&str; 2] = ["chương", "chapter"];
 const TITLES: [(&str, &str); 3] = [
@@ -77,16 +80,6 @@ pub struct UnitInfo {
     pub chapter_id: Option<String>,
     pub no: i64,
     pub title: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StoryFrame {
-    pub media_id: String,
-    pub unit_id: String,
-    pub unit_no: i64,
-    pub unit_title: String,
-    pub beat_no: u32,
-    pub path: PathBuf,
 }
 
 #[derive(Debug, Clone)]
@@ -106,6 +99,7 @@ pub struct CatalogItem {
     pub file: Option<PathBuf>,
     pub subtitles: Option<PathBuf>,
     pub narration: Option<NarrationSource>,
+    pub shots: Vec<StoryShot>,
 }
 
 impl CatalogItem {
@@ -115,6 +109,7 @@ impl CatalogItem {
             file,
             subtitles: None,
             narration: None,
+            shots: Vec::new(),
         }
     }
 }
@@ -123,7 +118,6 @@ impl CatalogItem {
 pub struct CatalogInput {
     pub workspace_dir: PathBuf,
     pub current: ProjectSummary,
-    pub projects: Vec<ProjectSummary>,
 }
 
 impl CatalogInput {
@@ -133,18 +127,6 @@ impl CatalogInput {
 
     pub fn current_dir(&self) -> PathBuf {
         self.project_dir(&self.current)
-    }
-
-    fn narration_sources(&self) -> Vec<&ProjectSummary> {
-        let novel_id = self.current.novel_id;
-        let siblings = self.projects.iter().filter(|project| {
-            project.id != self.current.id && !project.archived && project.novel_id == novel_id
-        });
-        let mut sources = vec![&self.current];
-        if novel_id.is_some() {
-            sources.extend(siblings);
-        }
-        sources
     }
 }
 
@@ -184,47 +166,33 @@ pub fn project_units(
         .collect())
 }
 
-pub fn story_frames(dir: &Path, units: &[UnitInfo]) -> AppResult<Vec<StoryFrame>> {
-    let files = StorybookFiles::new(dir);
-    let mut frames = Vec::new();
-    for unit in units {
-        let sheet = files.read_sheet(&unit.id)?.unwrap_or_default();
-        frames.extend(
-            sheet
-                .beats
-                .iter()
-                .filter(|beat| has_image(beat))
-                .filter_map(|beat| {
-                    Some(StoryFrame {
-                        media_id: format!("{STORYBOOK_PREFIX}{}", beat.scene_id),
-                        unit_id: unit.id.clone(),
-                        unit_no: unit.no,
-                        unit_title: unit.title.clone(),
-                        beat_no: beat.no,
-                        path: PathBuf::from(beat.image.as_ref()?),
-                    })
-                }),
-        );
+fn story_frame(shot: &StoryShot) -> EncoderFrame {
+    EncoderFrame {
+        start_ms: shot.start_ms,
+        end_ms: shot.end_ms,
+        url: encoder_url(&shot.path),
     }
-    Ok(frames)
 }
 
-fn story_item(frame: StoryFrame) -> CatalogItem {
-    let reference = frame.media_id[STORYBOOK_PREFIX.len()..].to_string();
+fn story_item(reel: StoryReel) -> CatalogItem {
     let mut media = EncoderMedia::new(
-        frame.media_id,
-        EncoderMediaKind::Image,
+        reel.media_id(),
+        EncoderMediaKind::Video,
         EncoderMediaSource::Storybook,
-        reference,
-        format!("Beat {}", frame.beat_no),
+        reel.unit.id.clone(),
+        chapter_name(reel.unit.no, &reel.unit.title),
     );
-    media.group = format!("Ch{} · {}", frame.unit_no, frame.unit_title);
-    media.unit_id = Some(frame.unit_id);
-    let url = encoder_url(&frame.path);
-    media.thumb = Some(url.clone());
-    media.url = Some(url);
-    set_size(&mut media, image_size(&frame.path));
-    CatalogItem::plain(media, Some(frame.path))
+    media.group = STORYBOOK_GROUP.to_string();
+    media.unit_id = Some(reel.unit.id.clone());
+    media.duration_ms = reel.total_ms;
+    media.frames = Some(reel.shots.iter().map(story_frame).collect());
+    if let Some(first) = reel.shots.first() {
+        media.thumb = Some(encoder_url(&first.path));
+        set_size(&mut media, image_size(&first.path));
+    }
+    let mut item = CatalogItem::plain(media, None);
+    item.shots = reel.shots;
+    item
 }
 
 fn canvas_items(dir: &Path) -> AppResult<Vec<CatalogItem>> {
@@ -278,56 +246,13 @@ fn canvas_item(node_id: &str, title: &str, path: PathBuf) -> Option<CatalogItem>
     Some(CatalogItem::plain(media, Some(path)))
 }
 
-fn matching_unit<'a>(
-    units: &'a [UnitInfo],
-    source_project: i64,
-    current_project: i64,
-    source: &UnitInfo,
-) -> Option<&'a UnitInfo> {
-    if source_project == current_project {
-        return units.iter().find(|unit| unit.id == source.id);
-    }
-    let by_chapter = source.chapter_id.as_deref().and_then(|chapter| {
-        units
-            .iter()
-            .find(|unit| unit.chapter_id.as_deref() == Some(chapter))
-    });
-    by_chapter.or_else(|| {
-        units
-            .iter()
-            .find(|unit| source.no > 0 && unit.no == source.no)
-    })
-}
-
-struct NarrationScope<'a> {
-    input: &'a CatalogInput,
-    files: EncoderFiles,
-    units: &'a [UnitInfo],
-}
-
 fn narration_items(input: &CatalogInput, units: &[UnitInfo]) -> AppResult<Vec<CatalogItem>> {
-    let scope = NarrationScope {
-        input,
-        files: EncoderFiles::new(&input.current_dir()),
-        units,
-    };
-    let mut items = Vec::new();
-    for source in input.narration_sources() {
-        items.extend(project_narrations(&scope, source)?);
-    }
-    Ok(items)
-}
-
-fn project_narrations(
-    scope: &NarrationScope<'_>,
-    source: &ProjectSummary,
-) -> AppResult<Vec<CatalogItem>> {
-    let dir = scope.input.project_dir(source);
+    let dir = input.current_dir();
+    let files = EncoderFiles::new(&dir);
     let audiobook = AudiobookFiles::new(&dir);
-    let source_units = project_units(&scope.input.workspace_dir, source, &dir)?;
     let script = ScriptFiles::new(&dir);
     let mut items = Vec::new();
-    for info in &source_units {
+    for info in units {
         if !is_safe_id(&info.id) {
             continue;
         }
@@ -346,35 +271,23 @@ fn project_narrations(
             continue;
         };
         let signature = plan_signature(&plan, &stamps);
-        let paths = scope.files.narration_paths(source.id, &info.id)?;
-        let source_unit = NarrationUnit {
-            project: source,
-            info,
-            matched: matching_unit(scope.units, source.id, scope.input.current.id, info),
-        };
         let narration = NarrationSource {
-            project_id: source.id,
+            project_id: input.current.id,
             unit_id: info.id.clone(),
             audiobook: audiobook.clone(),
             plan,
             records,
             signature,
-            paths,
+            paths: files.narration_paths(input.current.id, &info.id)?,
         };
-        items.push(narration_item(&scope.files, &source_unit, narration));
+        items.push(narration_item(&files, info, narration));
     }
     Ok(items)
 }
 
-struct NarrationUnit<'a> {
-    project: &'a ProjectSummary,
-    info: &'a UnitInfo,
-    matched: Option<&'a UnitInfo>,
-}
-
 fn narration_item(
     files: &EncoderFiles,
-    unit: &NarrationUnit<'_>,
+    info: &UnitInfo,
     narration: NarrationSource,
 ) -> CatalogItem {
     let id = format!(
@@ -386,13 +299,10 @@ fn narration_item(
         EncoderMediaKind::Audio,
         EncoderMediaSource::Audiobook,
         format!("{}:{}", narration.project_id, narration.unit_id),
-        narration_name(unit.info.no, &unit.info.title),
+        chapter_name(info.no, &info.title),
     );
-    media.group = format!("{AUDIOBOOK_GROUP} · {}", unit.project.name);
-    media.unit_id = Some(
-        unit.matched
-            .map_or_else(|| unit.info.id.clone(), |matched| matched.id.clone()),
-    );
+    media.group = AUDIOBOOK_GROUP.to_string();
+    media.unit_id = Some(info.id.clone());
     media.duration_ms = narration.plan.total_ms();
     let mut item = CatalogItem::plain(media, None);
     apply_prepared(files, &mut item, &narration);
@@ -400,7 +310,7 @@ fn narration_item(
     item
 }
 
-fn narration_name(no: i64, title: &str) -> String {
+fn chapter_name(no: i64, title: &str) -> String {
     let lowered = title.trim_start().to_lowercase();
     if CHAPTER_WORDS.iter().any(|word| lowered.starts_with(word)) {
         title.trim().to_string()
@@ -567,7 +477,7 @@ fn title_items() -> Vec<CatalogItem> {
 pub fn build_catalog(input: &CatalogInput) -> AppResult<Vec<CatalogItem>> {
     let current_dir = input.current_dir();
     let units = project_units(&input.workspace_dir, &input.current, &current_dir)?;
-    let mut items: Vec<CatalogItem> = story_frames(&current_dir, &units)?
+    let mut items: Vec<CatalogItem> = story_reels(&current_dir, &units)?
         .into_iter()
         .map(story_item)
         .collect();

@@ -25,7 +25,14 @@ export interface EncoderMedia {
   thumb: string | null;
   url: string | null;
   peaks: number[] | null;
+  frames: EncoderFrame[] | null;
   missing: boolean;
+}
+
+export interface EncoderFrame {
+  startMs: number;
+  endMs: number;
+  url: string;
 }
 
 /**

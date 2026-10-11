@@ -152,7 +152,7 @@ export class EncoderEditorInspectorPanel {
       end: timecode(clipEnd(clip), fps),
       visual: media.kind !== 'audio',
       transformable: media.kind === 'image' || media.kind === 'video',
-      audible: media.kind === 'audio' || media.kind === 'video',
+      audible: media.kind === 'audio' || (media.kind === 'video' && !media.frames),
       locked: track?.locked ?? false,
     };
   }

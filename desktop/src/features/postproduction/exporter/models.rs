@@ -46,7 +46,17 @@ pub struct EncoderMedia {
     pub thumb: Option<String>,
     pub url: Option<String>,
     pub peaks: Option<Vec<f32>>,
+    #[serde(default)]
+    pub frames: Option<Vec<EncoderFrame>>,
     pub missing: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EncoderFrame {
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub url: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +97,7 @@ impl EncoderMedia {
             thumb: None,
             url: None,
             peaks: None,
+            frames: None,
             missing: false,
         }
     }

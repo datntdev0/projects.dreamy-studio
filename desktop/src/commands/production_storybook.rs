@@ -79,6 +79,17 @@ pub async fn production_storybook_get<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn production_storybook_delete<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+) -> AppResult<()> {
+    run_blocking(app, move |service, session| {
+        storybook(service, session)?.delete(project_id)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn production_storybook_save<R: Runtime>(
     app: AppHandle<R>,
     request: StorybookSaveRequest,
@@ -151,6 +162,7 @@ pub fn emit_storybook_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
 
 command_set!(
     production_storybook_get,
+    production_storybook_delete,
     production_storybook_save,
     production_storybook_render,
     production_storybook_pick,

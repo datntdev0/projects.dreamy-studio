@@ -59,6 +59,17 @@ pub async fn preproduction_scripting_get<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn preproduction_scripting_delete<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+) -> AppResult<()> {
+    run_blocking(app, move |service, session| {
+        scripting(service, session)?.delete(project_id)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn preproduction_scripting_create<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -149,6 +160,7 @@ pub fn emit_scripting_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
 
 command_set!(
     preproduction_scripting_get,
+    preproduction_scripting_delete,
     preproduction_scripting_create,
     preproduction_scripting_save,
     preproduction_scripting_unit_save,

@@ -117,6 +117,17 @@ pub async fn production_audiobook_get<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn production_audiobook_delete<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+) -> AppResult<()> {
+    run_blocking(app, move |service, session| {
+        audiobook(service, session)?.delete(project_id)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn production_audiobook_unit_get<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -194,6 +205,7 @@ pub async fn production_audiobook_voice_preview<R: Runtime>(
 
 command_set!(
     production_audiobook_get,
+    production_audiobook_delete,
     production_audiobook_unit_get,
     production_audiobook_config_save,
     production_audiobook_segment_generate,

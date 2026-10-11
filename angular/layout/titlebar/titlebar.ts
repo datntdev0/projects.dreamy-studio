@@ -34,6 +34,14 @@ interface ProjectModuleItem {
   blockedKey: LanguageKey | null;
 }
 
+type ProjectClear = (projectId: number) => Promise<boolean>;
+
+interface ProjectClearItem {
+  id: string;
+  labelKey: LanguageKey;
+  clear: ProjectClear;
+}
+
 const VIEW_PROJECT_MODULES: ProjectModuleId[] = ['scripting', 'audiobook'];
 
 const LANGUAGE_NAMES: Record<Language, string> = {
@@ -65,6 +73,28 @@ export class Titlebar {
   private readonly audiobookDialogs = inject(AudiobookDialogsService);
   private readonly storybookDialogs = inject(StorybookDialogsService);
 
+  readonly projectClearItems: ProjectClearItem[] = [
+    {
+      id: 'clear-lookbook',
+      labelKey: 'main.menu.editMenu.clearLookbook',
+      clear: this.projectConfirm.clearLookbook.bind(this.projectConfirm),
+    },
+    {
+      id: 'delete-scripting',
+      labelKey: 'main.menu.editMenu.deleteScripting',
+      clear: this.projectConfirm.deleteScripting.bind(this.projectConfirm),
+    },
+    {
+      id: 'delete-audiobook',
+      labelKey: 'main.menu.editMenu.deleteAudiobook',
+      clear: this.projectConfirm.deleteAudiobook.bind(this.projectConfirm),
+    },
+    {
+      id: 'delete-storybook',
+      labelKey: 'main.menu.editMenu.deleteStorybook',
+      clear: this.projectConfirm.deleteStorybook.bind(this.projectConfirm),
+    },
+  ];
   readonly layout = inject(LayoutService);
   readonly openMenu = signal<TitlebarMenu | null>(null);
   readonly activeProject = computed(this.findActiveProject.bind(this));
@@ -131,12 +161,12 @@ export class Titlebar {
     }
   }
 
-  clearLookbook(): void {
-    this.runProjectClear(this.projectConfirm.clearLookbook.bind(this.projectConfirm));
-  }
-
-  clearCanvas(): void {
-    this.runProjectClear(this.projectConfirm.clearCanvas.bind(this.projectConfirm));
+  runProjectClear(clear: ProjectClear): void {
+    const project = this.activeProject();
+    if (project) {
+      this.closeMenus();
+      void clear(project.id);
+    }
   }
 
   openScriptWrite(): void {
@@ -198,14 +228,6 @@ export class Titlebar {
 
   toggleLanguage(): void {
     this.settings.setLanguage(this.languageService.language() === 'vi' ? 'en' : 'vi');
-  }
-
-  private runProjectClear(clear: (projectId: number) => Promise<boolean>): void {
-    const project = this.activeProject();
-    if (project) {
-      this.closeMenus();
-      void clear(project.id);
-    }
   }
 
   private findActiveProject(): ProjectSummary | null {

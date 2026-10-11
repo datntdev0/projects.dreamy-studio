@@ -51,6 +51,11 @@ impl StorybookWorkspace {
         })
     }
 
+    pub fn delete(&self, project_id: i64) -> AppResult<()> {
+        self.projects
+            .with_project(project_id, |_, dir| StorybookFiles::new(dir).delete())
+    }
+
     pub fn chapter(&self, project_id: i64, chapter_id: &str) -> AppResult<StorybookChapter> {
         self.get(project_id)?
             .chapters

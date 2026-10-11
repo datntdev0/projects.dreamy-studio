@@ -18,6 +18,10 @@ export class ScriptingStoreService {
     return this.ipc.invoke<Script | null>('preproduction_scripting_get', { projectId });
   }
 
+  scriptingDelete(projectId: number): Promise<void> {
+    return this.ipc.invoke<void>('preproduction_scripting_delete', { projectId });
+  }
+
   scriptingCreate(projectId: number, script: WireScript): Promise<Script> {
     return this.ipc.invoke<Script>('preproduction_scripting_create', { projectId, script });
   }

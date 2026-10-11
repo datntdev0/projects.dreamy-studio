@@ -4,6 +4,7 @@ use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
+use crate::shared::files::remove_dir_if_exists;
 use crate::shared::files::remove_if_exists;
 use std::collections::BTreeSet;
 use std::fs;
@@ -26,6 +27,11 @@ impl ScriptFiles {
         Self {
             dir: project_dir.join(SCRIPTING_DIR),
         }
+    }
+
+    pub fn delete(&self) -> AppResult<()> {
+        remove_dir_if_exists(&self.dir)?;
+        Ok(())
     }
 
     pub fn read_script(&self) -> AppResult<Option<ScriptFile>> {

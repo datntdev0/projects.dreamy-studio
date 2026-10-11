@@ -5,6 +5,7 @@ use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
+use crate::shared::files::remove_dir_if_exists;
 use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
@@ -27,6 +28,12 @@ impl StorybookFiles {
         Self {
             dir: project_dir.join(STORYBOOK_DIR),
         }
+    }
+
+    pub fn delete(&self) -> AppResult<()> {
+        let _guard = sheet_lock();
+        remove_dir_if_exists(&self.dir)?;
+        Ok(())
     }
 
     pub fn read_sheet(&self, chapter_id: &str) -> AppResult<Option<BeatSheet>> {

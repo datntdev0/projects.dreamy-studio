@@ -5,11 +5,13 @@ import { ProjectError, toProjectError } from './models/project.models';
 import { emptyStorybookView, Storybook, StorybookChapter } from './models/storybook.models';
 import { StorybookView } from './models/storybook.models';
 import { StorybookStoreService } from './production-storybook-store.service';
+import { ProjectContextService } from './project-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
 @Injectable({ providedIn: 'root' })
 export class StorybookContextService {
   private readonly store = inject(StorybookStoreService);
+  private readonly projects = inject(ProjectContextService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly books = signal<Record<number, Storybook>>({});
   private readonly views = signal<Record<number, StorybookView>>({});
@@ -52,6 +54,22 @@ export class StorybookContextService {
     }
   }
 
+  async reload(projectId: number): Promise<void> {
+    if (this.bookOf(projectId)) {
+      await this.load(projectId);
+    }
+  }
+
+  async delete(projectId: number): Promise<void> {
+    const loaded = this.bookOf(projectId) !== null;
+    await this.store.storybookDelete(projectId);
+    this.forget(projectId);
+    if (loaded) {
+      await this.load(projectId);
+    }
+    await this.projects.refreshModules(projectId);
+  }
+
   async load(projectId: number): Promise<void> {
     this.busy.set({ ...this.busy(), [projectId]: true });
     this.failure.set(null);
@@ -70,5 +88,11 @@ export class StorybookContextService {
     this.views.set({});
     this.busy.set({});
     this.failure.set(null);
+  }
+
+  private forget(projectId: number): void {
+    const ids = new Set([projectId]);
+    this.books.set(withoutKeys(this.books(), ids));
+    this.views.set(withoutKeys(this.views(), ids));
   }
 }

@@ -1,9 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { LookbookService } from '@features/preproduction/lookbook/lookbook.service';
-import { CanvasService } from '@features/production/canvas/canvas.service';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
+import { PipelineContextService } from '@services/pipeline-context.service';
+import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
+import { AudiobookContextService } from '@services/production-audiobook-context.service';
+import { StorybookContextService } from '@services/production-storybook-context.service';
 import { DialogItem } from '@shared/dialogs/dialog.models';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -34,7 +37,10 @@ export class ProjectConfirmService {
   private readonly projects = inject(ProjectService);
   private readonly labels = inject(ProjectLabels);
   private readonly lookbook = inject(LookbookService);
-  private readonly canvas = inject(CanvasService);
+  private readonly pipelines = inject(PipelineContextService);
+  private readonly scripting = inject(ScriptingContextService);
+  private readonly audiobook = inject(AudiobookContextService);
+  private readonly storybook = inject(StorybookContextService);
 
   deleteProjects(ids: number[]): Promise<boolean> {
     const rows = pickByIds(this.projects.projects(), ids);
@@ -80,14 +86,36 @@ export class ProjectConfirmService {
     });
   }
 
-  clearCanvas(projectId: number): Promise<boolean> {
+  deleteScripting(projectId: number): Promise<boolean> {
     return this.askClear(projectId, {
-      title: 'project.clearCanvas.title',
-      message: 'project.clearCanvas.message',
-      warning: 'project.clearCanvas.warning',
-      done: 'project.clearCanvas.done',
-      working: this.canvas.isRunning(projectId),
-      run: this.canvas.clear.bind(this.canvas, projectId),
+      title: 'project.deleteScripting.title',
+      message: 'project.deleteScripting.message',
+      warning: 'project.deleteScripting.warning',
+      done: 'project.deleteScripting.done',
+      working: this.hasRunningPipeline(projectId),
+      run: this.removeScripting.bind(this, projectId),
+    });
+  }
+
+  deleteAudiobook(projectId: number): Promise<boolean> {
+    return this.askClear(projectId, {
+      title: 'project.deleteAudiobook.title',
+      message: 'project.deleteAudiobook.message',
+      warning: 'project.deleteAudiobook.warning',
+      done: 'project.deleteAudiobook.done',
+      working: this.hasRunningPipeline(projectId),
+      run: this.removeAudiobook.bind(this, projectId),
+    });
+  }
+
+  deleteStorybook(projectId: number): Promise<boolean> {
+    return this.askClear(projectId, {
+      title: 'project.deleteStorybook.title',
+      message: 'project.deleteStorybook.message',
+      warning: 'project.deleteStorybook.warning',
+      done: 'project.deleteStorybook.done',
+      working: this.hasRunningPipeline(projectId),
+      run: this.storybook.delete.bind(this.storybook, projectId),
     });
   }
 
@@ -113,6 +141,20 @@ export class ProjectConfirmService {
       tone: 'danger',
       onConfirm: this.runClear.bind(this, spec, name),
     });
+  }
+
+  private hasRunningPipeline(projectId: number): boolean {
+    return this.pipelines.running().some((pipeline) => pipeline.projectId === projectId);
+  }
+
+  private async removeScripting(projectId: number): Promise<void> {
+    await this.scripting.delete(projectId);
+    await this.storybook.reload(projectId);
+  }
+
+  private async removeAudiobook(projectId: number): Promise<void> {
+    await this.audiobook.delete(projectId);
+    await this.storybook.reload(projectId);
   }
 
   private async runClear(spec: ClearSpec, name: string): Promise<void> {

@@ -12,6 +12,10 @@ export class StorybookStoreService {
     return this.ipc.invoke<Storybook>('production_storybook_get', { projectId });
   }
 
+  storybookDelete(projectId: number): Promise<void> {
+    return this.ipc.invoke<void>('production_storybook_delete', { projectId });
+  }
+
   storybookSave(
     projectId: number,
     chapterId: string,

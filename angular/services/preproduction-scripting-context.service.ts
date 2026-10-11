@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { withoutKeys } from '@shared/utils/collection';
 
 import { NovelKnowledge, ParagraphRow } from './models/novel.models';
 import { ProjectError, ProjectSummary, toProjectError } from './models/project.models';
@@ -189,6 +190,17 @@ export class ScriptingContextService {
     }
   }
 
+  async delete(projectId: number): Promise<void> {
+    const loaded = this.isLoaded(projectId);
+    await this.flush(projectId);
+    await this.store.scriptingDelete(projectId);
+    this.forget(projectId);
+    if (loaded) {
+      await this.load(projectId);
+    }
+    await this.projects.refreshModules(projectId);
+  }
+
   async ensureSources(projectId: number): Promise<void> {
     const project = this.projects.projectById(projectId);
     const script = this.scriptOf(projectId);
@@ -315,6 +327,14 @@ export class ScriptingContextService {
     this.chains.clear();
     this.busy.set(false);
     this.failure.set(null);
+  }
+
+  private forget(projectId: number): void {
+    const ids = new Set([projectId]);
+    this.stored.set(withoutKeys(this.stored(), ids));
+    this.views.set(withoutKeys(this.views(), ids));
+    this.loadedIds.set(withoutKeys(this.loadedIds(), ids));
+    this.chains.delete(projectId);
   }
 
   private kbOfProject(project: ProjectSummary): KbSnapshot | null {

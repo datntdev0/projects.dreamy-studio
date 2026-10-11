@@ -288,6 +288,7 @@
               role="menu"
               data-testid="titlebar-edit-project-menu"
             >
+              @for (item of projectClearItems; track item.id) {
               <button
                 type="button"
                 class="menu-row"
@@ -295,25 +296,13 @@
                 [disabled]="!activeProject()"
                 [class.is-disabled]="!activeProject()"
                 [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
-                data-testid="titlebar-edit-project-clear-lookbook"
-                (click)="clearLookbook()"
+                [attr.data-testid]="'titlebar-edit-project-' + item.id"
+                (click)="runProjectClear(item.clear)"
               >
                 <ds-icon name="trash" />
-                <span>{{ "main.menu.editMenu.clearLookbook" | t }}</span>
+                <span>{{ item.labelKey | t }}</span>
               </button>
-              <button
-                type="button"
-                class="menu-row"
-                role="menuitem"
-                [disabled]="!activeProject()"
-                [class.is-disabled]="!activeProject()"
-                [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
-                data-testid="titlebar-edit-project-clear-canvas"
-                (click)="clearCanvas()"
-              >
-                <ds-icon name="trash" />
-                <span>{{ "main.menu.editMenu.clearCanvas" | t }}</span>
-              </button>
+              }
             </div>
           </div>
         </div>

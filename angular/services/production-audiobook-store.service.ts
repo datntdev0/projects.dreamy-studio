@@ -12,6 +12,10 @@ export class AudiobookStoreService {
     return this.ipc.invoke<Audiobook | null>('production_audiobook_get', { projectId });
   }
 
+  audiobookDelete(projectId: number): Promise<void> {
+    return this.ipc.invoke<void>('production_audiobook_delete', { projectId });
+  }
+
   audiobookConfigSave(projectId: number, config: AudiobookConfig): Promise<void> {
     return this.ipc.invoke<void>('production_audiobook_config_save', { projectId, config });
   }

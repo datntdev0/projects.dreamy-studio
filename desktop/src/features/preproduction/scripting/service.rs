@@ -50,6 +50,11 @@ impl ScriptingWorkspace {
             .with_project(project_id, |_, dir| read_script(&ScriptFiles::new(dir)))
     }
 
+    pub fn delete(&self, project_id: i64) -> AppResult<()> {
+        self.projects
+            .with_project(project_id, |_, dir| ScriptFiles::new(dir).delete())
+    }
+
     pub fn create_if_missing(&self, project_id: i64, script: Script) -> AppResult<Script> {
         self.projects
             .with_project(project_id, |_, dir| create_script(dir, script))

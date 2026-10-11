@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { withoutKeys } from '@shared/utils/collection';
 
 import { Audiobook, AudiobookConfig, AudiobookView, AudioStats } from './models/audiobook.models';
 import { bookAudioStats, emptyView, normalizeBook } from './models/audiobook.models';
@@ -87,6 +88,17 @@ export class AudiobookContextService {
     }
   }
 
+  async delete(projectId: number): Promise<void> {
+    const loaded = this.isLoaded(projectId);
+    await this.flush(projectId);
+    await this.store.audiobookDelete(projectId);
+    this.forget(projectId);
+    if (loaded) {
+      await this.load(projectId);
+    }
+    await this.projects.refreshModules(projectId);
+  }
+
   flush(projectId: number): Promise<void> {
     return this.chains.get(projectId) ?? Promise.resolve();
   }
@@ -107,6 +119,14 @@ export class AudiobookContextService {
     this.chains.clear();
     this.busy.set(false);
     this.failure.set(null);
+  }
+
+  private forget(projectId: number): void {
+    const ids = new Set([projectId]);
+    this.books.set(withoutKeys(this.books(), ids));
+    this.views.set(withoutKeys(this.views(), ids));
+    this.loadedIds.set(withoutKeys(this.loadedIds(), ids));
+    this.chains.delete(projectId);
   }
 
   private enqueue(projectId: number, task: () => Promise<void>): Promise<void> {

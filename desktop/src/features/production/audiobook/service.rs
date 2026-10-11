@@ -39,6 +39,10 @@ impl AudiobookWorkspace {
         self.with_files(project_id, |files| files.read_book())
     }
 
+    pub fn delete(&self, project_id: i64) -> AppResult<()> {
+        self.with_files(project_id, |files| files.delete())
+    }
+
     pub fn unit_get(&self, project_id: i64, unit_id: &str) -> AppResult<UnitAudio> {
         self.with_files(project_id, |files| Ok(files.read_unit(unit_id)?.into()))
     }

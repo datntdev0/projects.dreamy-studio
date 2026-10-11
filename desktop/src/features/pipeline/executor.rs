@@ -4,6 +4,7 @@ use crate::features::pipeline::log::LogSink;
 use crate::features::pipeline::log::RunLog;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::models::LogLevel;
+use crate::features::pipeline::models::PipelineCheck;
 use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineErrorCode;
 use crate::features::pipeline::models::PipelineEvent;
@@ -574,8 +575,16 @@ fn run_task(context: &CoordinatorContext, task: PipelineTask) {
             finish_task(context, task.id, TaskStatus::Cancelled, String::new());
         }
         Ok(()) => {
-            log.level(LogLevel::Ok, "completed");
-            complete_task(context, task.id, &log.report());
+            let report = log.report();
+            if PipelineCheck::all_pass(&report.checks) {
+                log.level(LogLevel::Ok, "completed");
+            } else {
+                log.level(
+                    LogLevel::Warn,
+                    "completed with warnings: verify did not pass",
+                );
+            }
+            complete_task(context, task.id, &report);
         }
         Err(TaskOutcome::Cancelled) => {
             log.level(LogLevel::Warn, "cancelled");
@@ -711,6 +720,11 @@ fn finish_pipeline(context: &CoordinatorContext) {
         .iter()
         .filter(|task| task.status == TaskStatus::Failed)
         .count() as i64;
+    let review = snapshot
+        .tasks
+        .iter()
+        .filter(|task| task.needs_review())
+        .count();
     let status = if context.cancel.load(Ordering::SeqCst) {
         PipelineStatus::Cancelled
     } else if failed > 0 {
@@ -719,9 +733,9 @@ fn finish_pipeline(context: &CoordinatorContext) {
         PipelineStatus::Completed
     };
     context.log.level(
-        finish_level(status),
+        finish_level(status, review),
         &format!(
-            "finished {}: {done} done, {failed} failed of {} tasks",
+            "finished {}: {done} done, {review} need review, {failed} failed of {} tasks",
             status.as_str(),
             snapshot.tasks.len()
         ),
@@ -742,8 +756,9 @@ fn finish_pipeline(context: &CoordinatorContext) {
     }
 }
 
-fn finish_level(status: PipelineStatus) -> LogLevel {
+fn finish_level(status: PipelineStatus, review: usize) -> LogLevel {
     match status {
+        PipelineStatus::Completed if review > 0 => LogLevel::Warn,
         PipelineStatus::Completed => LogLevel::Ok,
         PipelineStatus::Failed => LogLevel::Err,
         PipelineStatus::Cancelled => LogLevel::Warn,

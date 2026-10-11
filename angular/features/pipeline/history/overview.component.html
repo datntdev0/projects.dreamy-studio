@@ -20,12 +20,18 @@
         <div class="dash-stat" data-tile="completed">
           <span class="dash-stat-main">
             <ds-icon name="check-circle" [size]="14" />
-            <span class="dash-stat-value">{{ c.completed }}</span>
+            <span class="dash-stat-value">{{ c.completed + c.review }}</span>
             <span class="text-body-sm text-truncate">{{ 'pipeline.overview.completed' | t }}</span>
           </span>
-          <span class="dash-stat-note text-body-sm" [class.is-success]="c.completed > 0">
-            {{ 'pipeline.overview.successRate' | t: { rate: rate() } }}
-          </span>
+          @if (c.review > 0) {
+            <span class="dash-stat-note text-body-sm is-warn">
+              {{ 'pipeline.count.review' | t: { count: c.review } }}
+            </span>
+          } @else {
+            <span class="dash-stat-note text-body-sm" [class.is-success]="c.completed > 0">
+              {{ 'pipeline.overview.successRate' | t: { rate: rate() } }}
+            </span>
+          }
         </div>
         <div class="dash-stat" data-tile="failed">
           <span class="dash-stat-main">
@@ -171,6 +177,10 @@
                     <i
                       class="pbar-fill is-completed block flex-none h-full"
                       [style.width.%]="stat.bar.completed"
+                    ></i>
+                    <i
+                      class="pbar-fill is-review block flex-none h-full"
+                      [style.width.%]="stat.bar.review"
                     ></i>
                     <i
                       class="pbar-fill is-failed block flex-none h-full"

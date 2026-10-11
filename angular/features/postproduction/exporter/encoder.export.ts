@@ -226,7 +226,6 @@ function baseSettings(
     audioKbps: 320,
     loudness: -14,
     ...rangeSettings(timeline, view, marked ? 'marks' : 'all'),
-    burnSubtitles: false,
     sidecarSubtitles: true,
     acceleration: 'auto',
   };

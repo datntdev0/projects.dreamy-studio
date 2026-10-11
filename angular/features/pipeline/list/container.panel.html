@@ -25,7 +25,7 @@
   <div class="empty pipes-empty" data-testid="pipeline-list-empty">
     <div class="empty-inner">
       <div class="pipes-kinds grid justify-center" data-testid="pipeline-list-empty-kinds">
-        @for (kind of kinds; track kind.icon) {
+        @for (feature of features; track feature.labelKey) {
         <span
           class="grid justify-items-center gap-xs min-w-0"
           data-testid="pipeline-list-empty-kind"
@@ -33,9 +33,9 @@
           <span
             class="pipe-kind inline-grid relative flex-none place-center size-28 bg-soft border rounded-md text-body"
           >
-            <ds-icon [name]="kind.icon" />
+            <ds-icon [name]="feature.icon" />
           </span>
-          <span class="text-body-sm text-muted">{{ kind.labelKey | t }}</span>
+          <span class="text-body-sm text-muted">{{ feature.labelKey | t }}</span>
         </span>
         }
       </div>

@@ -26,21 +26,15 @@ use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::Path;
 
-pub const BURN_FILE: &str = "burn.srt";
-
 const SAMPLE_RATE: u32 = 48_000;
 const QSV_PIXEL_FORMAT: &str = "nv12";
 const ZOOM_DELTA: f64 = 0.15;
 const TITLE_FADE_MS: i64 = 400;
 const TITLE_FONT: &str = "C\\:/Windows/Fonts/arial.ttf";
-const FONTS_DIR: &str = "C\\:/Windows/Fonts";
 const GLYPH_WIDTH: f64 = 0.55;
 const TEXT_AREA: f64 = 0.86;
 const MAIN_TITLE: &str = "title:main";
 const LOWER_TITLE: &str = "title:lower";
-const SCRIPT_HEIGHT: f64 = 288.0;
-const SUBTITLE_SIZE: f64 = 0.045;
-const SUBTITLE_MARGIN: f64 = 0.05;
 const SCALE_EPSILON: f64 = 0.001;
 const OFFSET_EPSILON: f64 = 0.01;
 const EVEN: i64 = 2;
@@ -57,7 +51,6 @@ pub struct RenderInput<'a> {
     pub clips: &'a [EncoderClip],
     pub media: &'a HashMap<String, ResolvedMedia>,
     pub range: RenderRange,
-    pub burn_subtitles: bool,
     pub backend: EncoderBackend,
 }
 
@@ -651,15 +644,6 @@ fn title_filter(graph: &mut Graph, title: &Title<'_>, frame: Frame) -> String {
     )
 }
 
-fn burn_filter() -> String {
-    let size = (SCRIPT_HEIGHT * SUBTITLE_SIZE).round();
-    let margin = (SCRIPT_HEIGHT * SUBTITLE_MARGIN).round();
-    format!(
-        "subtitles=filename={BURN_FILE}:fontsdir='{FONTS_DIR}':\
-         force_style='FontName=Arial,FontSize={size},Outline=1,Shadow=0,MarginV={margin}'"
-    )
-}
-
 fn layer_track(
     graph: &mut Graph,
     input: &RenderInput<'_>,
@@ -701,15 +685,9 @@ fn add_video(graph: &mut Graph, input: &RenderInput<'_>, frame: Frame) -> AppRes
     for track in visible_tracks(input.tracks) {
         current = layer_track(graph, input, track, frame, current)?;
     }
-    let mut finishing = Vec::new();
-    if input.burn_subtitles {
-        finishing.push(burn_filter());
-    }
-    finishing.extend(feed_format(input.settings, input.backend));
-    if finishing.is_empty() {
-        finishing.push("null".to_string());
-    }
-    graph.line(format!("[{current}]{}[vout]", finishing.join(",")));
+    let finishing =
+        feed_format(input.settings, input.backend).unwrap_or_else(|| "null".to_string());
+    graph.line(format!("[{current}]{finishing}[vout]"));
     Ok(())
 }
 

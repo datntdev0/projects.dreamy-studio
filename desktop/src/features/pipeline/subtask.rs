@@ -82,6 +82,20 @@ impl<'a> Subtasks<'a> {
         self.update(id, |subtask| subtask.attempts = attempt);
     }
 
+    pub fn enter(&self, id: &str) {
+        if self.running_id().as_deref() != Some(id) {
+            self.leave(&Ok(()));
+            self.mark_running(id);
+        }
+        self.update(id, |subtask| subtask.attempts += 1);
+    }
+
+    pub fn leave(&self, result: &SubtaskResult<()>) {
+        if let Some(id) = self.running_id() {
+            self.mark_finished(&id, result);
+        }
+    }
+
     pub fn verified(&self, id: &str, checks: Vec<PipelineCheck>, attempts: u32) {
         self.update(id, |subtask| {
             subtask.checks = checks;
@@ -267,6 +281,13 @@ impl<'a> Subtasks<'a> {
             change(subtask);
             self.host.save(self.task_id, &items);
         }
+    }
+
+    fn running_id(&self) -> Option<String> {
+        self.lock()
+            .iter()
+            .find(|subtask| subtask.status == TaskStatus::Running)
+            .map(|subtask| subtask.id.clone())
     }
 
     fn cancelled(&self) -> bool {

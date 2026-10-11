@@ -4,7 +4,6 @@ use crate::features::postproduction::exporter::acceleration::used_encoder;
 use crate::features::postproduction::exporter::captions::media_cues;
 use crate::features::postproduction::exporter::captions::timeline_cues;
 use crate::features::postproduction::exporter::exports::ExportOutput;
-use crate::features::postproduction::exporter::exports::is_audio_only;
 use crate::features::postproduction::exporter::exports::render_summary;
 use crate::features::postproduction::exporter::exports::reserve_export;
 use crate::features::postproduction::exporter::exports::write_export_sidecar;
@@ -13,7 +12,6 @@ use crate::features::postproduction::exporter::models::EncoderBackend;
 use crate::features::postproduction::exporter::models::EncoderExportSettings;
 use crate::features::postproduction::exporter::models::EncoderHardware;
 use crate::features::postproduction::exporter::models::EncoderRenderStatus;
-use crate::features::postproduction::exporter::render::BURN_FILE;
 use crate::features::postproduction::exporter::render::RenderInput;
 use crate::features::postproduction::exporter::render::RenderPlan;
 use crate::features::postproduction::exporter::render::build_render;
@@ -22,8 +20,6 @@ use crate::features::postproduction::exporter::runner::run_ffmpeg;
 use crate::features::postproduction::exporter::service::EncoderWorkspace;
 use crate::features::postproduction::exporter::storyboard::expand_reels;
 use crate::features::postproduction::exporter::timeline::render_range;
-use crate::features::production::audiobook::subtitles::Cue;
-use crate::features::production::audiobook::subtitles::srt_text;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
 use crate::shared::files::remove_dir_if_exists;
@@ -50,6 +46,25 @@ const MIN_ETA_FRACTION: f64 = 0.005;
 pub enum ExportError {
     Cancelled,
     Failed(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExportStage {
+    Prepare,
+    Encode,
+    Finish,
+}
+
+impl ExportStage {
+    pub const ALL: [Self; 3] = [Self::Prepare, Self::Encode, Self::Finish];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Prepare => "prepare",
+            Self::Encode => "encode",
+            Self::Finish => "finish",
+        }
+    }
 }
 
 impl From<AppError> for ExportError {
@@ -80,6 +95,7 @@ pub struct ExportContext<'a> {
     pub render_id: i64,
     pub cancel: &'a AtomicBool,
     pub log: &'a dyn Fn(&str),
+    pub enter: &'a dyn Fn(ExportStage),
     pub progress: &'a dyn Fn(u8),
 }
 
@@ -153,7 +169,8 @@ impl<'a> Meter<'a> {
     }
 }
 
-pub fn export_render(context: &ExportContext<'_>) -> Result<(), ExportError> {
+pub fn export_render(context: &ExportContext<'_>) -> Result<String, ExportError> {
+    (context.enter)(ExportStage::Prepare);
     let outcome = begin(context).and_then(|()| run_export(context));
     let settled =
         context
@@ -179,9 +196,16 @@ pub fn export_render(context: &ExportContext<'_>) -> Result<(), ExportError> {
                     }
                 }
                 render.eta_sec = 0;
+                render.summary.clone()
             });
-    settled.map_err(ExportError::from)?;
-    outcome.map(|_| ())
+    let summary = settled.map_err(ExportError::from)?;
+    outcome.map(|finished| format!("{} · {summary}", file_name_of(&finished.path)))
+}
+
+fn file_name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 fn begin(context: &ExportContext<'_>) -> Result<(), ExportError> {
@@ -220,14 +244,11 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
     );
     let (clips, media) = (&expanded.clips, &expanded.media);
     require_running(context)?;
-    let audio_only = is_audio_only(settings);
-    let wants_cues = settings.sidecar_subtitles || (settings.burn_subtitles && !audio_only);
-    let cues = if wants_cues {
+    let cues = if settings.sidecar_subtitles {
         timeline_cues(tracks, clips, &media_cues(media), &range)
     } else {
         Vec::new()
     };
-    let burn = settings.burn_subtitles && !audio_only && !cues.is_empty();
     let backend = resolve_backend(settings, context.hardware)?;
     let output = reserve_output(&files, settings)?;
     let scratch = files.scratch_dir(context.render_id);
@@ -237,21 +258,15 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         clips,
         media,
         range,
-        burn_subtitles: burn,
         backend,
     };
-    let encoded = encode_with_fallback(
-        context,
-        &input,
-        &scratch,
-        &output.path,
-        burn.then_some(cues.as_slice()),
-    );
+    let encoded = encode_with_fallback(context, &input, &scratch, &output.path);
     let _ = remove_dir_if_exists(&scratch);
     if let Err(error) = encoded {
         let _ = remove_if_exists(&output.path);
         return Err(error);
     }
+    (context.enter)(ExportStage::Finish);
     let subtitles = write_export_sidecar(&output, settings, &cues)?;
     Ok(Finished {
         path: output.path,
@@ -278,17 +293,10 @@ fn reserve_output(
     )
 }
 
-fn write_scratch(
-    scratch: &Path,
-    plan: &RenderPlan,
-    burn: Option<&[Cue]>,
-) -> Result<PathBuf, ExportError> {
+fn write_scratch(scratch: &Path, plan: &RenderPlan) -> Result<PathBuf, ExportError> {
     fs::create_dir_all(scratch)?;
     for text in &plan.texts {
         fs::write(scratch.join(&text.name), &text.content)?;
-    }
-    if let Some(cues) = burn {
-        fs::write(scratch.join(BURN_FILE), srt_text(cues))?;
     }
     let script = scratch.join(GRAPH_FILE);
     fs::write(&script, &plan.graph)?;
@@ -312,11 +320,10 @@ fn encode_with_fallback(
     input: &RenderInput<'_>,
     scratch: &Path,
     output: &Path,
-    burn: Option<&[Cue]>,
 ) -> Result<(), ExportError> {
     record_encoder(context, input)?;
     let plan = build_render(input)?;
-    let failure = match encode(context, &plan, scratch, output, burn) {
+    let failure = match encode(context, &plan, scratch, output) {
         Ok(()) => return Ok(()),
         Err(failure) => failure,
     };
@@ -345,7 +352,7 @@ fn encode_with_fallback(
     record_encoder(context, &software)?;
     let plan = build_render(&software)?;
     let fresh = scratch.join(RETRY_DIR);
-    encode(context, &plan, &fresh, output, burn).map_err(|failure| failure.error)
+    encode(context, &plan, &fresh, output).map_err(|failure| failure.error)
 }
 
 fn encode(
@@ -353,9 +360,9 @@ fn encode(
     plan: &RenderPlan,
     scratch: &Path,
     output: &Path,
-    burn: Option<&[Cue]>,
 ) -> Result<(), Failure> {
-    let script = write_scratch(scratch, plan, burn).map_err(Failure::early)?;
+    (context.enter)(ExportStage::Encode);
+    let script = write_scratch(scratch, plan).map_err(Failure::early)?;
     let args = plan.ffmpeg_args(&script, output);
     let command: Vec<String> = args
         .iter()

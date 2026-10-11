@@ -7,6 +7,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { PipelineStrip } from '../_components/strip.component';
 import { PipelineCounts, PipelineKindStat } from '../pipeline.models';
 import { countsOf, etaMs, formatDuration, kindIcon, kindStatsOf } from '../pipeline.rules';
+import { outcomeOf } from '../pipeline.rules';
 import { percentOf, PIPELINE_STATUS_DOTS, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
 import { recentPipelines, successRate, timeLabel } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
@@ -45,11 +46,11 @@ export class PipelineHistoryOverview {
   }
 
   dotOf(pipeline: PipelineSnapshot): string {
-    return PIPELINE_STATUS_DOTS[pipeline.status];
+    return PIPELINE_STATUS_DOTS[outcomeOf(pipeline)];
   }
 
   statusKey(pipeline: PipelineSnapshot): LanguageKey {
-    return PIPELINE_STATUS_KEYS[pipeline.status];
+    return PIPELINE_STATUS_KEYS[outcomeOf(pipeline)];
   }
 
   timeOf(pipeline: PipelineSnapshot): string {

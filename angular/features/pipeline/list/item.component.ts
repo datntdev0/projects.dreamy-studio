@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { PipelineStrip } from '../_components/strip.component';
 import { durationLabel, elapsedMs, etaMs, firstError, formatDuration } from '../pipeline.rules';
 import { isActive, kindIcon, kindKey, percentOf, phaseKeyOf } from '../pipeline.rules';
-import { PIPELINE_STATUS_BADGES } from '../pipeline.rules';
+import { outcomeOf, PIPELINE_STATUS_BADGES } from '../pipeline.rules';
 import { PIPELINE_STATUS_KEYS, queuedCount, runningTasks, startedStamp } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 
@@ -118,11 +118,10 @@ export class PipelineListItem {
   }
 
   private buildBadge(): string {
-    return PIPELINE_STATUS_BADGES[this.pipeline().status];
+    return PIPELINE_STATUS_BADGES[outcomeOf(this.pipeline())];
   }
 
   private buildStatusKey(): LanguageKey {
-    const status: PipelineStatus = this.pipeline().status;
-    return PIPELINE_STATUS_KEYS[status];
+    return PIPELINE_STATUS_KEYS[outcomeOf(this.pipeline())];
   }
 }

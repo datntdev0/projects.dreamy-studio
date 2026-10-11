@@ -6,9 +6,10 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { formatStamp, rangeText } from '@shared/utils/format';
 
-import { PipelineTally } from '../pipeline.models';
+import { PipelineOutcome, PipelineTally } from '../pipeline.models';
 import { chapterIdsOf, compareFinishedNewestFirst, elapsedMs, etaMs } from '../pipeline.rules';
 import { formatDuration, hasResultView, isActive, isCompleted, kindIcon } from '../pipeline.rules';
+import { outcomeOf } from '../pipeline.rules';
 import { percentOf, phaseKeyOf, retryTasksOf, runningTasks } from '../pipeline.rules';
 import { stepSubtaskTally } from '../pipeline.rules';
 import { subtaskTallyOf, tallyOf } from '../pipeline.rules';
@@ -28,6 +29,7 @@ export class PipelineHistoryRun {
 
   readonly pipelines = inject(PipelineService);
   readonly pipeline = input.required<PipelineSnapshot>();
+  readonly outcome = computed(this.buildOutcome.bind(this));
   readonly running = computed(this.buildRunning.bind(this));
   readonly current = computed(this.buildCurrent.bind(this));
   readonly active = computed(this.buildActive.bind(this));
@@ -53,11 +55,11 @@ export class PipelineHistoryRun {
   }
 
   statusKey(): LanguageKey {
-    return PIPELINE_STATUS_KEYS[this.pipeline().status];
+    return PIPELINE_STATUS_KEYS[this.outcome()];
   }
 
   statusBadge(): string {
-    return PIPELINE_STATUS_BADGES[this.pipeline().status];
+    return PIPELINE_STATUS_BADGES[this.outcome()];
   }
 
   taskTag(task: PipelineTask): string {
@@ -113,6 +115,10 @@ export class PipelineHistoryRun {
 
   cancel(): void {
     void this.pipelines.cancel(this.pipeline().id);
+  }
+
+  private buildOutcome(): PipelineOutcome {
+    return outcomeOf(this.pipeline());
   }
 
   private buildRunning(): PipelineTask[] {

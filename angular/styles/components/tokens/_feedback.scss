@@ -78,6 +78,9 @@
 .progress.is-done > i {
   background: var(--success);
 }
+.progress.is-warning > i {
+  background: var(--warning);
+}
 
 .is-dblclick,
 .is-dblclick * {

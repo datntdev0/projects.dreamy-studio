@@ -94,7 +94,7 @@ pub fn code_check(issues: Vec<PipelineIssue>) -> PipelineCheck {
 }
 
 pub fn passed(checks: &[PipelineCheck]) -> bool {
-    checks.iter().all(|check| check.pass)
+    PipelineCheck::all_pass(checks)
 }
 
 pub fn failed_issues(checks: &[PipelineCheck]) -> Vec<PipelineIssue> {

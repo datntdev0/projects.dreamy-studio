@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Icon } from '@components/icon';
-import { PipelineSnapshot, PipelineStatus } from '@services/models/pipeline.models';
+import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { PipelineConsole } from '../_components/console.component';
 import { PipelineStrip } from '../_components/strip.component';
 import { durationLabel, isActive, kindIcon, kindKey, percentOf } from '../pipeline.rules';
+import { outcomeOf } from '../pipeline.rules';
 import { PIPELINE_STATUS_BADGES, PIPELINE_STATUS_KEYS, startedStamp } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 
@@ -40,12 +41,12 @@ export class PipelineLogPanel {
     return kindKey(pipeline.kind);
   }
 
-  statusKey(status: PipelineStatus): LanguageKey {
-    return PIPELINE_STATUS_KEYS[status];
+  statusKey(pipeline: PipelineSnapshot): LanguageKey {
+    return PIPELINE_STATUS_KEYS[outcomeOf(pipeline)];
   }
 
-  statusBadge(status: PipelineStatus): string {
-    return PIPELINE_STATUS_BADGES[status];
+  statusBadge(pipeline: PipelineSnapshot): string {
+    return PIPELINE_STATUS_BADGES[outcomeOf(pipeline)];
   }
 
   percent(pipeline: PipelineSnapshot): number {

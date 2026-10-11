@@ -175,19 +175,31 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-sm) var(--sp-md);
 }
-.enc-export-rate {
-  display: flex;
-  flex-wrap: wrap;
+.enc-export-sidecar {
+  align-self: end;
   align-items: center;
-  gap: var(--sp-md);
+  min-height: var(--ctl-h);
+}
+.enc-export-sidecar input {
+  margin-top: 0;
+}
+.enc-export-value {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  min-height: var(--ctl-h);
+  font-size: var(--fs-sm);
+  color: var(--mute);
+}
+.enc-export-value input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
 }
 .enc-export-file {
   display: flex;
   align-items: center;
   gap: var(--sp-xs);
-}
-.enc-export-num {
-  width: 100%;
 }
 .enc-export-summary {
   display: grid;

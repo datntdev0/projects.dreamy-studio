@@ -247,6 +247,13 @@ impl EncoderWorkspace {
         Ok(renders)
     }
 
+    pub fn render(&self, project_id: i64, render_id: i64) -> AppResult<EncoderRender> {
+        self.list_renders(project_id)?
+            .into_iter()
+            .find(|render| render.id == render_id)
+            .ok_or_else(|| AppError::not_found(format!("render {render_id} does not exist")))
+    }
+
     pub fn update_renders<T>(
         &self,
         project_id: i64,

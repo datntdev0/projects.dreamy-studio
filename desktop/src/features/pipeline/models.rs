@@ -168,6 +168,10 @@ impl PipelineSchedule {
         steps: RunMode::Concurrent,
         subtasks: Some(RunMode::Sequential),
     };
+    pub const SEQUENTIAL_STEPS_SEQUENTIAL_SUBTASKS: Self = Self {
+        steps: RunMode::Sequential,
+        subtasks: Some(RunMode::Sequential),
+    };
 
     pub fn step_holds_slot(self) -> bool {
         self.subtasks != Some(RunMode::Concurrent)
@@ -211,6 +215,12 @@ pub struct PipelineCheck {
     pub pass: bool,
     pub score: Option<f64>,
     pub issues: Vec<PipelineIssue>,
+}
+
+impl PipelineCheck {
+    pub fn all_pass(checks: &[Self]) -> bool {
+        checks.iter().all(|check| check.pass)
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -279,6 +289,10 @@ pub struct PipelineTask {
 }
 
 impl PipelineTask {
+    pub fn needs_review(&self) -> bool {
+        self.status == TaskStatus::Completed && !PipelineCheck::all_pass(&self.checks)
+    }
+
     pub fn subtask_ids(&self) -> Vec<String> {
         self.subtasks
             .iter()

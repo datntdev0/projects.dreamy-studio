@@ -5,7 +5,7 @@ import { LayoutService } from '@layout/layout.service';
 import { TabsService } from '@layout/tabs.service';
 import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { PipelineOwner, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
-import { PipelineEvent, PipelineLogLine } from '@services/models/pipeline.models';
+import { PipelineEvent, PipelineLogLine, PipelineSubtask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { toProjectError } from '@services/models/project.models';
 import { ProjectSummary } from '@services/models/project.models';
@@ -22,10 +22,11 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { PipelineChapter, PipelineGroup, PipelineTally } from './pipeline.models';
-import { chapterIdsOf, kindIcon, kindKey, PIPELINE_RESULT_MODULES } from './pipeline.rules';
+import { chapterIdsOf, EXPORTER_KIND, kindIcon, kindKey } from './pipeline.rules';
 import { groupPipelines, isActive, lastLineId, mergeLines } from './pipeline.rules';
+import { PIPELINE_RESULT_MODULES } from './pipeline.rules';
 import { PIPELINE_SIDE_LIMITS, rerunRequestOf } from './pipeline.rules';
-import { stepNounKey, subtaskNounKey } from './pipeline.rules';
+import { stageKeyOf, stepNounKey, subtaskLabelOf, subtaskNounKey } from './pipeline.rules';
 
 const CLOCK_MS = 1000;
 
@@ -112,6 +113,11 @@ export class PipelineService {
     return key ? this.language.translate(key) : '';
   }
 
+  subtaskLabel(kind: string, subtask: PipelineSubtask): string {
+    const key = stageKeyOf(kind, subtask);
+    return key ? this.language.translate(key) : subtaskLabelOf(subtask);
+  }
+
   tallyText(tally: PipelineTally, noun: string): string {
     return this.language.translate('pipeline.count.of', {
       done: tally.done,
@@ -137,6 +143,9 @@ export class PipelineService {
   }
 
   chapterOf(pipeline: PipelineSnapshot, chapterId: string): PipelineChapter | undefined {
+    if (pipeline.kind === EXPORTER_KIND) {
+      return undefined;
+    }
     if (pipeline.projectId !== null) {
       return (
         this.unitOf(pipeline.projectId, chapterId) ??

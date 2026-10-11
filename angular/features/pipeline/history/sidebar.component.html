@@ -121,7 +121,11 @@
               <span class="pl-sep mx-xs">·</span>
               <span class="text-caps">#{{ pipeline.id }}</span>
             </span>
-            <span class="progress" [class.is-done]="pipeline.status === 'completed'">
+            <span
+              class="progress"
+              [class.is-done]="outcomeOf(pipeline) === 'completed'"
+              [class.is-warning]="outcomeOf(pipeline) === 'review'"
+            >
               <i [style.width.%]="percentOf(pipeline)"></i>
             </span>
             <span class="text-caps text-none text-muted pl-run-time">{{ timeOf(pipeline) }}</span>

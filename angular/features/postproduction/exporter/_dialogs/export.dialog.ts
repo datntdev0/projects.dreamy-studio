@@ -3,7 +3,6 @@ import { signal } from '@angular/core';
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
-import { SegmentOption, Segments } from '@components/segments';
 import { EncoderAcceleration, EncoderAudioCodec } from '@services/models/encoder.models';
 import { EncoderContainer, EncoderExportSettings } from '@services/models/encoder.models';
 import { EncoderHardware } from '@services/models/encoder.models';
@@ -64,7 +63,7 @@ function unitOptionsOf(values: number[], unit: string): PickerOption[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-encoder-export-dialog',
   host: { 'data-testid': 'encoder-export-dialog' },
-  imports: [Icon, CoreModule, Picker, Segments],
+  imports: [Icon, CoreModule, Picker],
   templateUrl: './export.dialog.html',
 })
 export class EncoderExportDialog {
@@ -79,6 +78,7 @@ export class EncoderExportDialog {
   readonly video = computed(this.buildVideo.bind(this));
   readonly audioOnly = computed(this.buildAudioOnly.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
+  readonly durationText = computed(this.buildDurationText.bind(this));
   readonly estimate = computed(this.buildEstimate.bind(this));
   readonly summary = computed(this.buildSummary.bind(this));
   readonly poster = computed(this.buildPoster.bind(this));
@@ -154,8 +154,8 @@ export class EncoderExportDialog {
     }
   }
 
-  setFlag(field: 'burnSubtitles' | 'sidecarSubtitles', event: Event): void {
-    this.patch({ [field]: fieldChecked(event) });
+  setSidecar(event: Event): void {
+    this.patch({ sidecarSubtitles: fieldChecked(event) });
   }
 
   resolutionOf(settings: EncoderExportSettings): string {
@@ -217,6 +217,10 @@ export class EncoderExportDialog {
     return settings && timeline ? rangeDuration(settings, timeline) : 0;
   }
 
+  private buildDurationText(): string {
+    return shortTime(this.duration());
+  }
+
   private buildEstimate(): string {
     const settings = this.settings();
     const timeline = this.timeline();
@@ -245,12 +249,12 @@ export class EncoderExportDialog {
     const settings = this.settings();
     const fps = this.timeline()?.sequence.fps ?? 24;
     if (!settings || settings.range === 'all') {
-      return shortTime(this.duration());
+      return this.durationText();
     }
     return `${timecode(settings.rangeInMs, fps)} → ${timecode(settings.rangeOutMs, fps)}`;
   }
 
-  private buildRateOptions(): SegmentOption[] {
+  private buildRateOptions(): PickerOption[] {
     return [
       { value: 'crf', label: this.language.translate('encoder.export.rate.crf') },
       { value: 'vbr', label: this.language.translate('encoder.export.rate.vbr') },

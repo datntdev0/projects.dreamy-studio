@@ -27,6 +27,8 @@ interface TaskSpec {
   progress?: number;
   error?: string;
   noun?: string;
+  label?: string;
+  stages?: TaskStatus[];
   subtasks?: (TaskStatus | SubtaskSpec)[];
 }
 
@@ -42,6 +44,8 @@ interface PipelineSpec {
   tasks: TaskSpec[];
 }
 
+const EXPORT_STAGES = ['prepare', 'encode', 'finish'];
+const EXPORT_NAME = 'Harrowmere tập 1';
 const TASK_STEP_MS = 24000;
 const SUBTASK_NOUN = 'Segment';
 const SUBTASK_ERROR = 'TTS model is not loaded: vieneu-v2';
@@ -134,6 +138,16 @@ function segments(done: number, running: number, queued: number): TaskStatus[] {
   ];
 }
 
+function stageOf(task: TaskSpec, status: TaskStatus, index: number): PipelineSubtask {
+  return { ...subtaskOf(task, status, index), id: EXPORT_STAGES[index], label: '' };
+}
+
+function subtasksOf(spec: TaskSpec): PipelineSubtask[] {
+  return spec.stages
+    ? spec.stages.map((status, at) => stageOf(spec, status, at))
+    : (spec.subtasks ?? []).map((item, at) => subtaskOf(spec, item, at));
+}
+
 function taskOf(spec: TaskSpec, index: number, base: string): PipelineTask {
   const startedAt = shifted(base, index * TASK_STEP_MS);
   const started = spec.status === 'queued' ? null : startedAt;
@@ -146,7 +160,7 @@ function taskOf(spec: TaskSpec, index: number, base: string): PipelineTask {
     chapterId: `ch-${spec.chapter}`,
     passage: spec.passage ?? null,
     segmentId: null,
-    label: '',
+    label: spec.label ?? '',
     status: spec.status,
     phase: spec.phase ?? null,
     progress,
@@ -157,7 +171,7 @@ function taskOf(spec: TaskSpec, index: number, base: string): PipelineTask {
     session: '',
     startedAt: started,
     finishedAt: finished,
-    subtasks: (spec.subtasks ?? []).map((item, at) => subtaskOf(spec, item, at)),
+    subtasks: subtasksOf(spec),
   };
 }
 
@@ -299,15 +313,19 @@ export function runningRender(novelId = 1): PipelineSnapshot {
   return pipelineOf({
     id: 8,
     novelId,
-    kind: 'render',
-    target: '1080p',
+    kind: 'exporter',
+    target: EXPORT_NAME,
     status: 'running',
     startedAt: minutesAgo(12, 30),
     finishedAt: null,
     tasks: [
-      ...chapters(1, 3, 'completed'),
-      { chapter: 4, status: 'running', progress: 82 },
-      { chapter: 5, status: 'queued' },
+      {
+        chapter: 1,
+        label: EXPORT_NAME,
+        status: 'running',
+        progress: 82,
+        stages: ['completed', 'running', 'queued'],
+      },
     ],
   });
 }
@@ -449,12 +467,40 @@ export function mixedHistory(): PipelineSnapshot[] {
     pipelineOf({
       id: 12,
       novelId: 1,
-      kind: 'render',
-      target: '1080p',
+      kind: 'exporter',
+      target: EXPORT_NAME,
       status: 'completed',
       startedAt: '2026-11-16T22:10:00Z',
       finishedAt: '2026-11-16T22:31:45Z',
-      tasks: chapters(1, 5, 'completed'),
+      tasks: [
+        {
+          chapter: 1,
+          label: EXPORT_NAME,
+          status: 'completed',
+          stages: ['completed', 'completed', 'completed'],
+        },
+      ],
+    }),
+    pipelineOf({
+      id: 11,
+      novelId: 1,
+      kind: 'storybookImages',
+      target: 'Storybook',
+      status: 'completed',
+      startedAt: '2026-11-16T20:40:00Z',
+      finishedAt: '2026-11-16T20:52:10Z',
+      tasks: [
+        { chapter: 1, status: 'completed', noun: 'Beat', subtasks: segments(4, 0, 0) },
+        {
+          chapter: 2,
+          status: 'completed',
+          noun: 'Beat',
+          subtasks: [
+            ...segments(3, 0, 0),
+            { status: 'completed', attempts: 3, issues: ['Bàn tay trái có sáu ngón.'] },
+          ],
+        },
+      ],
     }),
     ...pipelineHistory(),
   ];

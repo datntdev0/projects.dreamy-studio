@@ -73,7 +73,7 @@
   >
     @for (check of t.checks; track check.layer) {
       <span class="pl-tchip" [class.is-fail]="!check.pass" [attr.data-layer]="check.layer">
-        <ds-icon [name]="check.pass ? 'check-circle' : 'x-circle'" [size]="12" />
+        <ds-icon [name]="check.pass ? 'check-circle' : 'alert'" [size]="12" />
         <span class="pl-eng" [class]="'is-' + check.layer">{{ layerKey(check) | t }}</span>
         @if (check.score !== null) {
           <span class="text-caps text-muted">{{ check.score.toFixed(2) }}</span>

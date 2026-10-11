@@ -7,10 +7,10 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
-import { PipelineFilter, PipelineGroup } from '../pipeline.models';
+import { PipelineFilter, PipelineGroup, PipelineOutcome } from '../pipeline.models';
 import { isFinished, kindIcon, matchesFilter, matchesQuery, percentOf } from '../pipeline.rules';
 import { PIPELINE_FILTER_KEYS, PIPELINE_FILTERS, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
-import { PIPELINE_STATUS_DOTS, timeLabel } from '../pipeline.rules';
+import { outcomeOf, PIPELINE_STATUS_DOTS, timeLabel } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 
 @Component({
@@ -51,12 +51,16 @@ export class PipelineHistorySidebar {
     return percentOf(pipeline);
   }
 
+  outcomeOf(pipeline: PipelineSnapshot): PipelineOutcome {
+    return outcomeOf(pipeline);
+  }
+
   dotOf(pipeline: PipelineSnapshot): string {
-    return PIPELINE_STATUS_DOTS[pipeline.status];
+    return PIPELINE_STATUS_DOTS[outcomeOf(pipeline)];
   }
 
   statusKey(pipeline: PipelineSnapshot): LanguageKey {
-    return PIPELINE_STATUS_KEYS[pipeline.status];
+    return PIPELINE_STATUS_KEYS[outcomeOf(pipeline)];
   }
 
   timeOf(pipeline: PipelineSnapshot): string {
@@ -113,7 +117,7 @@ export class PipelineHistorySidebar {
 
   private isVisible(pipeline: PipelineSnapshot): boolean {
     return (
-      matchesFilter(pipeline.status, this.filter()) &&
+      matchesFilter(pipeline, this.filter()) &&
       matchesQuery(
         `${this.ownerOf(pipeline)} ${this.kindOf(pipeline)} #${pipeline.id}`,
         this.query(),

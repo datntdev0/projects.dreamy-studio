@@ -8,7 +8,7 @@
     >
       <div class="flex items-center gap-sm">
         <span class="pl-layer" [class]="'is-' + check.layer">{{ layerKey(check) | t }}</span>
-        <ds-icon class="pl-check-i" [name]="check.pass ? 'check-circle' : 'x-circle'" [size]="14" />
+        <ds-icon class="pl-check-i" [name]="check.pass ? 'check-circle' : 'alert'" [size]="14" />
         <span class="text-body-sm" [class.text-muted]="check.pass">
           {{ (check.pass ? 'pipeline.check.pass' : 'pipeline.check.fail') | t }}
         </span>

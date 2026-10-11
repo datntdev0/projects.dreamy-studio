@@ -49,11 +49,21 @@
           <b class="fs-2xl fw-medium text-ink" data-testid="pipeline-history-run-percent">
             {{ percent() }}%
           </b>
-          <div class="progress" [class.is-done]="p.status === 'completed'">
+          <div
+            class="progress"
+            [class.is-done]="outcome() === 'completed'"
+            [class.is-warning]="outcome() === 'review'"
+          >
             <i [style.width.%]="percent()"></i>
           </div>
           <span class="text-body-sm text-muted" data-testid="pipeline-history-run-count">
             {{ tallyText(tally(), stepNoun()) }}
+            @if (tally().review > 0) {
+              ·
+              <span class="text-warning" data-testid="pipeline-history-run-review">
+                {{ 'pipeline.count.review' | t: { count: tally().review } }}
+              </span>
+            }
             @if (subtaskTally(); as sub) {
               · {{ tallyText(sub, subtaskNoun()) }}
               @if (sub.review > 0) {

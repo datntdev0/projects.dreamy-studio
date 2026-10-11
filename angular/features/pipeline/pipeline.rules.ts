@@ -1,4 +1,4 @@
-import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { comparePipelinesNewestFirst } from '@services/models/pipeline.models';
 import { PipelineLogLine } from '@services/models/pipeline.models';
 import { PipelineCheck, PipelineCheckLayer } from '@services/models/pipeline.models';
@@ -11,6 +11,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { formatStamp } from '@shared/utils/format';
 
 import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta } from './pipeline.models';
+import { PipelineOutcome } from './pipeline.models';
 import { PipelineLogEntry, PipelineLogKind, PipelineLogLevel } from './pipeline.models';
 import { PipelineScheduleLevel, PipelineSpan, PipelineTally } from './pipeline.models';
 import { PipelineConsoleRow, PipelineGroup, PipelineGroupId } from './pipeline.models';
@@ -21,6 +22,7 @@ export const PIPELINE_FILTERS: PipelineFilter[] = [
   'queued',
   'running',
   'completed',
+  'review',
   'failed',
   'cancelled',
 ];
@@ -30,22 +32,25 @@ export const PIPELINE_FILTER_KEYS: Record<PipelineFilter, LanguageKey> = {
   queued: 'pipeline.status.queued',
   running: 'pipeline.status.running',
   completed: 'pipeline.status.completed',
+  review: 'pipeline.status.review',
   failed: 'pipeline.status.failed',
   cancelled: 'pipeline.status.cancelled',
 };
 
-export const PIPELINE_STATUS_KEYS: Record<PipelineStatus, LanguageKey> = {
+export const PIPELINE_STATUS_KEYS: Record<PipelineOutcome, LanguageKey> = {
   queued: 'pipeline.status.queued',
   running: 'pipeline.status.running',
   completed: 'pipeline.status.completed',
+  review: 'pipeline.status.review',
   failed: 'pipeline.status.failed',
   cancelled: 'pipeline.status.cancelled',
 };
 
-export const PIPELINE_STATUS_BADGES: Record<PipelineStatus, string> = {
+export const PIPELINE_STATUS_BADGES: Record<PipelineOutcome, string> = {
   queued: 'badge-info',
   running: 'badge-running',
   completed: 'badge-success',
+  review: 'badge-warning',
   failed: 'badge-danger',
   cancelled: 'badge-warning',
 };
@@ -64,7 +69,14 @@ const CONCURRENT_STEPS_SEQUENTIAL_SUBTASKS: PipelineSchedule = {
   subtasks: 'sequential',
 };
 
+const SEQUENTIAL_STEPS_SEQUENTIAL_SUBTASKS: PipelineSchedule = {
+  steps: 'sequential',
+  subtasks: 'sequential',
+};
+
 const FALLBACK_STEP_KEY: LanguageKey = 'pipeline.noun.step';
+
+export const EXPORTER_KIND = 'exporter';
 
 export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
   translation: {
@@ -91,13 +103,13 @@ export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
     stepKey: 'pipeline.noun.unit',
     subtaskKey: 'pipeline.noun.segment',
   },
-  render: {
+  [EXPORTER_KIND]: {
     icon: 'film',
-    labelKey: 'pipeline.kind.render',
+    labelKey: 'project.module.exporter',
     engines: ['code'],
-    schedule: CONCURRENT_STEPS,
-    stepKey: FALLBACK_STEP_KEY,
-    subtaskKey: null,
+    schedule: SEQUENTIAL_STEPS_SEQUENTIAL_SUBTASKS,
+    stepKey: 'pipeline.noun.export',
+    subtaskKey: 'pipeline.noun.stage',
   },
   canvas: {
     icon: 'nodes',
@@ -157,6 +169,21 @@ export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
   },
 };
 
+export const PIPELINE_FEATURES: Pick<PipelineKindMeta, 'icon' | 'labelKey'>[] = [
+  { icon: 'lang', labelKey: 'main.bottom.pipelines.translation' },
+  { icon: 'graph', labelKey: 'common.analysis' },
+  { icon: 'pen', labelKey: 'project.module.scripting' },
+  { icon: 'mic', labelKey: 'project.module.audiobook' },
+  { icon: 'layers', labelKey: 'project.module.lookbook' },
+  { icon: 'image', labelKey: 'project.module.storybook' },
+];
+
+const EXPORT_STAGE_KEYS: Record<string, LanguageKey> = {
+  prepare: 'pipeline.stage.prepare',
+  encode: 'pipeline.stage.encode',
+  finish: 'pipeline.stage.finish',
+};
+
 export const PIPELINE_RUN_MODE_KEYS: Record<PipelineRunMode, LanguageKey> = {
   sequential: 'pipeline.schedule.sequential',
   concurrent: 'pipeline.schedule.concurrent',
@@ -176,6 +203,7 @@ export const PIPELINE_RESULT_MODULES: Record<string, ProjectModuleId> = {
   lookbookVisual: 'lookbook',
   storybookBeats: 'storybook',
   storybookImages: 'storybook',
+  [EXPORTER_KIND]: 'exporter',
 };
 
 export const PIPELINE_LOG_KEYS: Record<PipelineLogKind, LanguageKey> = {
@@ -188,10 +216,11 @@ export const PIPELINE_LOG_KEYS: Record<PipelineLogKind, LanguageKey> = {
   finished: 'pipeline.log.finished',
 };
 
-export const PIPELINE_FINISH_LEVELS: Record<PipelineStatus, PipelineLogLevel> = {
+export const PIPELINE_FINISH_LEVELS: Record<PipelineOutcome, PipelineLogLevel> = {
   queued: 'info',
   running: 'info',
   completed: 'ok',
+  review: 'warn',
   failed: 'err',
   cancelled: 'warn',
 };
@@ -202,6 +231,12 @@ export function isActive(pipeline: PipelineSnapshot): boolean {
 
 export function isFinished(pipeline: PipelineSnapshot): boolean {
   return !isActive(pipeline);
+}
+
+export function outcomeOf(pipeline: PipelineSnapshot): PipelineOutcome {
+  return pipeline.status === 'completed' && pipeline.tasks.some(needsReview)
+    ? 'review'
+    : pipeline.status;
 }
 
 export function startedStamp(pipeline: PipelineSnapshot): string {
@@ -248,11 +283,12 @@ export function countsOf(pipelines: PipelineSnapshot[]): PipelineCounts {
     queued: 0,
     running: 0,
     completed: 0,
+    review: 0,
     failed: 0,
     cancelled: 0,
   };
   for (const pipeline of pipelines) {
-    counts[pipeline.status] += 1;
+    counts[outcomeOf(pipeline)] += 1;
   }
   return counts;
 }
@@ -280,6 +316,7 @@ export function barOf(pipeline: PipelineSnapshot): PipelineBar {
   if (pipeline.tasks.length === 0) {
     return {
       completed: percentOfTotal(pipeline.total, pipeline.done),
+      review: 0,
       failed: percentOfTotal(pipeline.total, pipeline.failed),
       running: 0,
     };
@@ -288,10 +325,12 @@ export function barOf(pipeline: PipelineSnapshot): PipelineBar {
 }
 
 export function barOfTasks(tasks: PipelineTask[]): PipelineBar {
-  const bar: PipelineBar = { completed: 0, failed: 0, running: 0 };
+  const bar: PipelineBar = { completed: 0, review: 0, failed: 0, running: 0 };
   const total = tasks.length;
   for (const task of tasks) {
-    if (task.status === 'completed') {
+    if (needsReview(task)) {
+      bar.review += percentOfTotal(total, 1);
+    } else if (task.status === 'completed') {
       bar.completed += percentOfTotal(total, 1);
     } else if (task.status === 'failed') {
       bar.failed += percentOfTotal(total, 1);
@@ -350,8 +389,8 @@ export function firstError(pipeline: PipelineSnapshot): string {
   return '';
 }
 
-export function matchesFilter(status: PipelineStatus, filter: PipelineFilter): boolean {
-  return filter === 'all' || status === filter;
+export function matchesFilter(pipeline: PipelineSnapshot, filter: PipelineFilter): boolean {
+  return filter === 'all' || outcomeOf(pipeline) === filter;
 }
 
 export function matchesQuery(name: string, query: string): boolean {
@@ -405,7 +444,12 @@ function taskEntries(task: PipelineTask, fallback: string): PipelineLogEntry[] {
   }
   const finished = task.finishedAt ?? fallback;
   if (task.status === 'completed') {
-    out.push({ time: finished, level: 'ok', kind: 'taskDone', task });
+    out.push({
+      time: finished,
+      level: needsReview(task) ? 'warn' : 'ok',
+      kind: 'taskDone',
+      task,
+    });
   }
   if (task.status === 'failed') {
     out.push({ time: finished, level: 'err', kind: 'taskFailed', task });
@@ -433,7 +477,7 @@ export function logOf(pipeline: PipelineSnapshot): PipelineLogEntry[] {
   if (isFinished(pipeline)) {
     entries.push({
       time: pipeline.finishedAt ?? begin,
-      level: PIPELINE_FINISH_LEVELS[pipeline.status],
+      level: PIPELINE_FINISH_LEVELS[outcomeOf(pipeline)],
       kind: 'finished',
       task: null,
     });
@@ -617,7 +661,7 @@ function phaseStateOf(status: TaskStatus, phase: PipelineRunPhase | null): Pipel
 }
 
 export function taskStateOf(task: PipelineTask): PipelineCellState {
-  return phaseStateOf(task.status, task.phase);
+  return needsReview(task) ? 'review' : phaseStateOf(task.status, task.phase);
 }
 
 export function subtaskStateOf(task: PipelineTask, subtask: PipelineSubtask): PipelineCellState {
@@ -625,6 +669,14 @@ export function subtaskStateOf(task: PipelineTask, subtask: PipelineSubtask): Pi
   return status === 'completed' && subtask.checks.some(isFailingCheck)
     ? 'review'
     : phaseStateOf(status, subtask.phase);
+}
+
+function needsReview(task: PipelineTask): boolean {
+  return isCompleted(task) && (task.checks.some(isFailingCheck) || hasReviewSubtask(task));
+}
+
+function hasReviewSubtask(task: PipelineTask): boolean {
+  return subtaskStatesOf(task).includes('review');
 }
 
 function isActiveState(state: PipelineCellState): boolean {
@@ -641,6 +693,10 @@ export function failingMessagesOf(checks: PipelineCheck[]): string[] {
 
 function issueMessageOf(issue: PipelineIssue): string {
   return issue.message;
+}
+
+export function stageKeyOf(kind: string, subtask: PipelineSubtask): LanguageKey | null {
+  return kind === EXPORTER_KIND ? (EXPORT_STAGE_KEYS[subtask.id] ?? null) : null;
 }
 
 export function subtaskLabelOf(subtask: PipelineSubtask): string {
@@ -833,10 +889,11 @@ export function compareFinishedNewestFirst(left: PipelineTask, right: PipelineTa
   return (right.finishedAt ?? '').localeCompare(left.finishedAt ?? '');
 }
 
-export const PIPELINE_STATUS_DOTS: Record<PipelineStatus, string> = {
+export const PIPELINE_STATUS_DOTS: Record<PipelineOutcome, string> = {
   queued: 'dot-info',
   running: 'dot-running',
   completed: 'dot-success',
+  review: 'dot-warning',
   failed: 'dot-danger',
   cancelled: '',
 };
@@ -853,8 +910,9 @@ export function recentPipelines(pipelines: PipelineSnapshot[], limit: number): P
 }
 
 export function successRate(counts: PipelineCounts): number {
-  const finished = counts.completed + counts.failed;
-  return finished > 0 ? Math.round((counts.completed / finished) * 100) : 0;
+  const succeeded = counts.completed + counts.review;
+  const finished = succeeded + counts.failed;
+  return finished > 0 ? Math.round((succeeded / finished) * 100) : 0;
 }
 
 function kindStatOf(pipelines: PipelineSnapshot[], kind: string): PipelineKindStat {
@@ -868,6 +926,7 @@ function kindStatOf(pipelines: PipelineSnapshot[], kind: string): PipelineKindSt
     total: runs.length,
     bar: {
       completed: percentOfTotal(runs.length, counts.completed),
+      review: percentOfTotal(runs.length, counts.review),
       failed: percentOfTotal(runs.length, counts.failed),
       running: percentOfTotal(runs.length, counts.running + counts.queued),
     },

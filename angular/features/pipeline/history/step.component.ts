@@ -12,7 +12,7 @@ import { PipelineChecks } from '../_components/checks.component';
 import { PipelineCellState, PipelineSubtaskCell, PipelineTally } from '../pipeline.models';
 import { canRerunTask, commentsOf, durationLabel, failingMessagesOf } from '../pipeline.rules';
 import { formatDuration, hasResultView, hasSubtasks } from '../pipeline.rules';
-import { retrySubtasksOf, stepSubtaskTally, subtaskLabelOf } from '../pipeline.rules';
+import { retrySubtasksOf, stepSubtaskTally } from '../pipeline.rules';
 import { PIPELINE_CELL_ICONS, PIPELINE_CELL_STATE_KEYS } from '../pipeline.rules';
 import { PIPELINE_LAYER_KEYS, subtaskStateOf, taskStateOf } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
@@ -121,12 +121,16 @@ export class PipelineHistoryStep {
     const state = subtaskStateOf(task, subtask);
     return {
       id: subtask.id,
-      label: subtaskLabelOf(subtask),
+      label: this.subtaskLabel(subtask),
       state,
       icon: PIPELINE_CELL_ICONS[state],
       attempt: this.attemptText(state, subtask.attempts),
       tip: this.tipOf(state, subtask),
     };
+  }
+
+  private subtaskLabel(subtask: PipelineSubtask): string {
+    return this.pipelines.subtaskLabel(this.pipeline().kind, subtask);
   }
 
   private attemptText(state: PipelineCellState, attempts: number): string {
@@ -144,7 +148,7 @@ export class PipelineHistoryStep {
     if (state === 'failed' && subtask.error) {
       return subtask.error;
     }
-    const head = `${subtaskLabelOf(subtask)} · ${this.stateText(state, subtask.attempts)}`;
+    const head = `${this.subtaskLabel(subtask)} · ${this.stateText(state, subtask.attempts)}`;
     return [head, ...failingMessagesOf(subtask.checks)].join('\n');
   }
 

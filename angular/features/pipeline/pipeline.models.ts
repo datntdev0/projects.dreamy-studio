@@ -2,7 +2,9 @@ import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models
 import { PipelineRunMode, PipelineSchedule } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-export type PipelineFilter = 'all' | PipelineStatus;
+export type PipelineOutcome = PipelineStatus | 'review';
+
+export type PipelineFilter = 'all' | PipelineOutcome;
 
 export type PipelineLogLevel = 'info' | 'ok' | 'warn' | 'err';
 
@@ -76,12 +78,14 @@ export interface PipelineCounts {
   queued: number;
   running: number;
   completed: number;
+  review: number;
   failed: number;
   cancelled: number;
 }
 
 export interface PipelineBar {
   completed: number;
+  review: number;
   failed: number;
   running: number;
 }

@@ -48,20 +48,32 @@
           <span class="enc-export-ext font-mono text-muted">.{{ extensionOf(s) }}</span>
         </div>
       </div>
+      <div class="enc-export-grid">
+        <div class="field">
+          <label>{{ 'encoder.export.container' | t }}</label>
+          <ds-picker
+            class="is-block"
+            data-testid="encoder-export-container"
+            [label]="'encoder.export.container' | t"
+            [options]="containerOptions"
+            [value]="s.container"
+            (valueChange)="setContainer($event)"
+          />
+        </div>
+        <label class="check enc-export-sidecar">
+          <input
+            type="checkbox"
+            [checked]="s.sidecarSubtitles"
+            data-testid="encoder-export-srt"
+            (change)="setSidecar($event)"
+          />
+          <span>{{ 'encoder.export.sidecar' | t }}</span>
+        </label>
+      </div>
+      @if (!audioOnly()) {
       <section class="enc-export-sec" data-testid="encoder-export-video">
         <span class="eyebrow">{{ 'encoder.export.video' | t }}</span>
         <div class="enc-export-grid">
-          <div class="field">
-            <label>{{ 'encoder.export.container' | t }}</label>
-            <ds-picker
-              class="is-block"
-              data-testid="encoder-export-container"
-              [label]="'encoder.export.container' | t"
-              [options]="containerOptions"
-              [value]="s.container"
-              (valueChange)="setContainer($event)"
-            />
-          </div>
           <div class="field">
             <label>{{ 'encoder.export.codec' | t }}</label>
             <ds-picker
@@ -70,7 +82,6 @@
               [label]="'encoder.export.codec' | t"
               [options]="videoCodecOptions"
               [value]="s.videoCodec"
-              [disabled]="audioOnly()"
               (valueChange)="setVideoCodec($event)"
             />
           </div>
@@ -110,46 +121,54 @@
               (valueChange)="setAcceleration($event)"
             />
           </div>
-        </div>
-        @if (video()) {
-        <div class="enc-export-rate">
-          <ds-segments
-            [label]="'encoder.export.rate' | t"
-            [options]="rateOptions()"
-            [value]="s.rateMode"
-            data-testid="encoder-export-rate"
-            (valueChange)="setRateMode($event)"
-          />
+          @if (video()) {
+          <div class="field">
+            <label>{{ 'encoder.export.rate' | t }}</label>
+            <ds-picker
+              class="is-block"
+              data-testid="encoder-export-rate"
+              [label]="'encoder.export.rate' | t"
+              [options]="rateOptions()"
+              [value]="s.rateMode"
+              (valueChange)="setRateMode($event)"
+            />
+          </div>
           @if (s.rateMode === 'crf') {
-          <label class="enc-ins-range flex-1" data-testid="encoder-export-crf">
-            <span>{{ 'encoder.export.quality' | t }}</span>
-            <input
-              type="range"
-              min="12"
-              max="34"
-              step="1"
-              [value]="s.crf"
-              (input)="setNumber('crf', $event)"
-            />
-            <span class="font-mono">CRF {{ s.crf }}</span>
-          </label>
+          <div class="field" data-testid="encoder-export-crf">
+            <label for="encoder-export-crf">{{ 'encoder.export.quality' | t }}</label>
+            <div class="enc-export-value">
+              <input
+                id="encoder-export-crf"
+                type="range"
+                min="12"
+                max="34"
+                step="1"
+                [value]="s.crf"
+                (input)="setNumber('crf', $event)"
+              />
+              <span class="font-mono">CRF {{ s.crf }}</span>
+            </div>
+          </div>
           } @else {
-          <label class="enc-ins-range flex-1" data-testid="encoder-export-bitrate">
-            <span>{{ 'encoder.export.bitrate' | t }}</span>
-            <input
-              class="input enc-export-num"
-              type="number"
-              min="500"
-              step="500"
-              [value]="s.bitrateKbps"
-              (change)="setNumber('bitrateKbps', $event)"
-            />
-            <span class="font-mono">kbps</span>
-          </label>
-          }
+          <div class="field" data-testid="encoder-export-bitrate">
+            <label for="encoder-export-bitrate">{{ 'encoder.export.bitrate' | t }}</label>
+            <div class="enc-export-value">
+              <input
+                id="encoder-export-bitrate"
+                class="input"
+                type="number"
+                min="500"
+                step="500"
+                [value]="s.bitrateKbps"
+                (change)="setNumber('bitrateKbps', $event)"
+              />
+              <span class="font-mono">kbps</span>
+            </div>
+          </div>
+          } }
         </div>
-        }
       </section>
+      }
       <section class="enc-export-sec" data-testid="encoder-export-audio">
         <span class="eyebrow">{{ 'encoder.export.audio' | t }}</span>
         <div class="enc-export-grid">
@@ -192,8 +211,9 @@
       </section>
       <section class="enc-export-sec" data-testid="encoder-export-range">
         <span class="eyebrow">{{ 'encoder.export.range' | t }}</span>
-        <div class="enc-export-rate">
+        <div class="enc-export-grid items-center">
           <ds-picker
+            class="is-block"
             data-testid="encoder-export-range-mode"
             [label]="'encoder.export.range' | t"
             [options]="rangeOptions()"
@@ -204,26 +224,6 @@
             {{ rangeText() }}
           </span>
         </div>
-        <label class="check">
-          <input
-            type="checkbox"
-            [checked]="s.sidecarSubtitles"
-            data-testid="encoder-export-srt"
-            (change)="setFlag('sidecarSubtitles', $event)"
-          />
-          <span>{{ 'encoder.export.sidecar' | t }}</span>
-        </label>
-        @if (video()) {
-        <label class="check">
-          <input
-            type="checkbox"
-            [checked]="s.burnSubtitles"
-            data-testid="encoder-export-burn"
-            (change)="setFlag('burnSubtitles', $event)"
-          />
-          <span>{{ 'encoder.export.burn' | t }}</span>
-        </label>
-        }
       </section>
     </div>
     <aside class="enc-export-summary" data-testid="encoder-export-summary">
@@ -244,7 +244,7 @@
         <dt>{{ 'encoder.export.output' | t }}</dt>
         <dd class="text-truncate">{{ s.fileName }}.{{ extensionOf(s) }}</dd>
         <dt>{{ 'encoder.inspector.duration' | t }}</dt>
-        <dd class="font-mono">{{ rangeText() }}</dd>
+        <dd class="font-mono" data-testid="encoder-export-duration">{{ durationText() }}</dd>
         <dt>{{ 'encoder.export.estimate' | t }}</dt>
         <dd class="font-mono" data-testid="encoder-export-estimate">~{{ estimate() }}</dd>
       </dl>

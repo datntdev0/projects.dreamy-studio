@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
-import { PIPELINE_KINDS } from '../pipeline.rules';
+import { PIPELINE_FEATURES } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 import { PipelineListItem } from './item.component';
 
@@ -20,7 +20,7 @@ export class PipelineListPanel implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pipelines = inject(PipelineService);
-  readonly kinds = Object.values(PIPELINE_KINDS);
+  readonly features = PIPELINE_FEATURES;
   readonly now = signal(Date.now());
 
   ngOnInit(): void {

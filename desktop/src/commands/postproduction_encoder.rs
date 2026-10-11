@@ -5,7 +5,7 @@ use crate::commands::pipeline::start_limited_pipeline;
 use crate::commands::project::run_blocking;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
-use crate::features::pipeline::jobs::encoder::KIND_ENCODER;
+use crate::features::pipeline::jobs::encoder::KIND_EXPORTER;
 use crate::features::pipeline::models::PipelineEvent;
 use crate::features::pipeline::models::PipelineTarget;
 use crate::features::pipeline::models::TaskRequest;
@@ -60,7 +60,7 @@ fn start_render<R: Runtime>(
     let workspace = encoder_of(app)?;
     let render = workspace.create_render(project_id, settings, &detect_hardware())?;
     let request = JobRequest {
-        kind: Some(KIND_ENCODER.to_string()),
+        kind: Some(KIND_EXPORTER.to_string()),
         project_id: Some(project_id),
         params: Some(json!({ "renderId": render.id })),
         ..JobRequest::default()
@@ -69,7 +69,7 @@ fn start_render<R: Runtime>(
         chapter_id: render.id.to_string(),
         passage: None,
         segment_id: None,
-        label: String::new(),
+        label: render.file_name.clone(),
         subtasks: Vec::new(),
     }];
     let started = start_limited_pipeline(

@@ -341,7 +341,6 @@ pub struct EncoderExportSettings {
     pub range: EncoderRange,
     pub range_in_ms: i64,
     pub range_out_ms: i64,
-    pub burn_subtitles: bool,
     pub sidecar_subtitles: bool,
     #[serde(default)]
     pub acceleration: EncoderAcceleration,

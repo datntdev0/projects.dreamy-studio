@@ -137,7 +137,6 @@ export interface EncoderExportSettings {
   range: EncoderRange;
   rangeInMs: number;
   rangeOutMs: number;
-  burnSubtitles: boolean;
   sidecarSubtitles: boolean;
   acceleration: EncoderAcceleration;
 }

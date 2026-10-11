@@ -5,8 +5,8 @@ import { LanguageService } from '@shared/language/language.service';
 import { formatClock } from '@shared/utils/format';
 
 import { PipelineConsoleRow, PipelineLogEntry } from '../pipeline.models';
-import { durationLabel, lineRowOf, logOf, PIPELINE_LOG_KEYS } from '../pipeline.rules';
-import { PIPELINE_STATUS_KEYS } from '../pipeline.rules';
+import { durationLabel, lineRowOf, logOf, outcomeOf } from '../pipeline.rules';
+import { PIPELINE_LOG_KEYS, PIPELINE_STATUS_KEYS } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
 
 @Component({
@@ -65,7 +65,7 @@ export class PipelineConsole {
       noun: this.pipelines.stepNoun(pipeline.kind),
       done: pipeline.done,
       failed: pipeline.failed,
-      status: this.languageService.translate(PIPELINE_STATUS_KEYS[pipeline.status]),
+      status: this.languageService.translate(PIPELINE_STATUS_KEYS[outcomeOf(pipeline)]),
       duration: durationLabel(pipeline),
       label: entry.task ? this.pipelines.taskLabel(pipeline, entry.task) : '',
       progress: entry.task?.progress ?? 0,

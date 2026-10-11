@@ -6,11 +6,14 @@ use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineResult;
+use crate::features::pipeline::models::PipelineSchedule;
 use crate::features::pipeline::models::PipelineTask;
+use crate::features::pipeline::models::SubtaskRequest;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::subtask::Subtasks;
 use crate::features::postproduction::exporter::export_render::ExportContext;
 use crate::features::postproduction::exporter::export_render::ExportError;
+use crate::features::postproduction::exporter::export_render::ExportStage;
 use crate::features::postproduction::exporter::export_render::export_render;
 use crate::features::postproduction::exporter::hardware::detect_hardware;
 use crate::features::postproduction::exporter::service::EncoderWorkspace;
@@ -21,8 +24,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
-pub const KIND_ENCODER: &str = "encoder";
-const SCOPE: &str = "encoder";
+pub const KIND_EXPORTER: &str = "exporter";
 const RENDER_KEY: &str = "renderId";
 
 pub struct EncoderJob {
@@ -30,23 +32,30 @@ pub struct EncoderJob {
     dir: PathBuf,
     project_id: i64,
     render_id: i64,
+    file_name: String,
 }
 
 impl EncoderJob {
-    pub fn new(workspace: EncoderWorkspace, project_id: i64, render_id: i64) -> Self {
+    pub fn new(
+        workspace: EncoderWorkspace,
+        project_id: i64,
+        render_id: i64,
+        file_name: String,
+    ) -> Self {
         let dir = workspace.dir().to_path_buf();
         Self {
             workspace,
             dir,
             project_id,
             render_id,
+            file_name,
         }
     }
 }
 
 impl PipelineJob for EncoderJob {
     fn kind(&self) -> &'static str {
-        KIND_ENCODER
+        KIND_EXPORTER
     }
 
     fn owner(&self) -> JobOwner {
@@ -54,7 +63,7 @@ impl PipelineJob for EncoderJob {
     }
 
     fn scope(&self) -> String {
-        SCOPE.to_string()
+        self.file_name.clone()
     }
 
     fn dir(&self) -> &Path {
@@ -66,9 +75,13 @@ impl PipelineJob for EncoderJob {
         match tasks {
             [task] if task.chapter_id == expected => Ok(()),
             _ => Err(PipelineError::invalid(
-                "an encoder pipeline renders exactly one render",
+                "an exporter pipeline renders exactly one render",
             )),
         }
+    }
+
+    fn schedule(&self) -> PipelineSchedule {
+        PipelineSchedule::SEQUENTIAL_STEPS_SEQUENTIAL_SUBTASKS
     }
 
     fn prepare(&self) -> Result<(), String> {
@@ -81,9 +94,11 @@ impl PipelineJob for EncoderJob {
         log: &TaskLog,
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
-        _subtasks: &Subtasks,
+        subtasks: &Subtasks,
     ) -> Result<(), TaskOutcome> {
+        subtasks.plan(&ExportStage::ALL.map(stage_request));
         let report = |line: &str| log.line(line);
+        let enter = |stage: ExportStage| subtasks.enter(stage.id());
         let context = ExportContext {
             workspace: &self.workspace,
             hardware: &detect_hardware(),
@@ -91,11 +106,21 @@ impl PipelineJob for EncoderJob {
             render_id: self.render_id,
             cancel,
             log: &report,
+            enter: &enter,
             progress,
         };
-        export_render(&context).map_err(outcome_of)?;
+        let exported = export_render(&context).map_err(outcome_of);
+        subtasks.leave(&exported.as_ref().map(|_| ()).map_err(TaskOutcome::clone));
+        log.set_result(&exported?);
         progress(100);
         Ok(())
+    }
+}
+
+fn stage_request(stage: ExportStage) -> SubtaskRequest {
+    SubtaskRequest {
+        id: stage.id().to_string(),
+        label: String::new(),
     }
 }
 
@@ -118,7 +143,7 @@ impl EncoderJobFactory {
 
 impl JobFactory for EncoderJobFactory {
     fn kind(&self) -> &'static str {
-        KIND_ENCODER
+        KIND_EXPORTER
     }
 
     fn create(
@@ -133,10 +158,13 @@ impl JobFactory for EncoderJobFactory {
         projects
             .with_project(project_id, |_, _| Ok::<_, ProjectError>(()))
             .map_err(pipeline_error)?;
+        let workspace = EncoderWorkspace::new(projects);
+        let file_name = workspace
+            .render(project_id, render_id)
+            .map_err(pipeline_error)?
+            .file_name;
         Ok(Box::new(EncoderJob::new(
-            EncoderWorkspace::new(projects),
-            project_id,
-            render_id,
+            workspace, project_id, render_id, file_name,
         )))
     }
 }

@@ -31,8 +31,8 @@
         </span>
       </span>
     </span>
-    <span class="badge" [class]="statusBadge(pipeline.status)" data-testid="pipeline-log-status">
-      {{ statusKey(pipeline.status) | t }}
+    <span class="badge" [class]="statusBadge(pipeline)" data-testid="pipeline-log-status">
+      {{ statusKey(pipeline) | t }}
     </span>
     <span class="pipe-log-meter grid" data-testid="pipeline-log-meter">
       <app-pipeline-strip [pipeline]="pipeline" />

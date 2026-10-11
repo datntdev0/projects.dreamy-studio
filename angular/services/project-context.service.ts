@@ -200,7 +200,8 @@ export class ProjectContextService {
   }
 
   moduleStates(projectId: number): ProjectModuleState[] {
-    return this.modules()[projectId] ?? completeModuleStates(null);
+    const ids = this.projectById(projectId)?.modules ?? [];
+    return completeModuleStates(ids, this.modules()[projectId]);
   }
 
   moduleStateOf(projectId: number, moduleId: ProjectModuleId): ProjectModuleState {
@@ -208,9 +209,8 @@ export class ProjectContextService {
   }
 
   async ensureModules(projectId: number): Promise<ProjectModuleState[]> {
-    const cached = this.modules()[projectId];
-    if (cached) {
-      return cached;
+    if (this.modules()[projectId]) {
+      return this.moduleStates(projectId);
     }
     return this.pendingModules.get(projectId) ?? this.requestModules(projectId);
   }
@@ -272,11 +272,10 @@ export class ProjectContextService {
     } catch {
       rows = null;
     }
-    const states = completeModuleStates(rows);
     if (epoch === this.epoch) {
-      this.modules.set({ ...this.modules(), [projectId]: states });
+      this.modules.set({ ...this.modules(), [projectId]: rows ?? [] });
     }
-    return states;
+    return this.moduleStates(projectId);
   }
 
   private applyWorkspace(path: string | null): void {

@@ -3,7 +3,7 @@ import { effect, ElementRef, inject, Injector, input, untracked } from '@angular
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { ProjectLabels } from '@features/project/project.labels';
-import { projectModule } from '@features/project/project.rules';
+import { moduleLabelKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { BlockType, ViewFocus } from '@services/models/scripting.models';
@@ -51,7 +51,7 @@ export class ScriptingEditorPanel {
   readonly project = computed(this.findProject.bind(this));
   readonly preset = computed(this.findPreset.bind(this));
   readonly addOptions = computed(this.buildAddOptions.bind(this));
-  readonly moduleLabel = projectModule('scripting').labelKey;
+  readonly moduleLabel = moduleLabelKey('scripting');
 
   constructor() {
     effect(this.ensureData.bind(this));

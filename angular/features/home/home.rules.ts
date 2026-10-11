@@ -1,4 +1,4 @@
-import { enabledModuleStates, projectPercent } from '@features/project/project.rules';
+import { projectPercent } from '@features/project/project.rules';
 import { LibrarySummary } from '@services/models/library.models';
 import { comparePipelinesNewestFirst, PipelineSnapshot } from '@services/models/pipeline.models';
 import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
@@ -31,8 +31,7 @@ export function projectCard(
   project: ProjectSummary,
   states: ProjectModuleState[],
 ): HomeProjectCard {
-  const enabled = enabledModuleStates(project, states);
-  return { project, states: enabled, percent: projectPercent(enabled) };
+  return { project, states, percent: projectPercent(states) };
 }
 
 function isStale(state: ProjectModuleState): boolean {

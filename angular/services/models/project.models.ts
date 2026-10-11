@@ -38,7 +38,6 @@ export interface ProjectPatch {
   name?: string;
   description?: string;
   artStyle?: string;
-  modules?: ProjectModuleId[];
 }
 
 export interface ProjectError {
@@ -53,9 +52,31 @@ export interface ProjectTotals {
 }
 
 export type ProjectModuleId =
-  'lookbook' | 'scripting' | 'world' | 'audiobook' | 'storybook' | 'canvas' | 'video';
+  'lookbook' | 'scripting' | 'world' | 'audiobook' | 'storybook' | 'canvas' | 'exporter';
+
+export type ProjectModuleStage = 'pre' | 'prod' | 'post';
 
 export type ProjectModuleStatus = 'idle' | 'doing' | 'done' | 'stale';
+
+export interface ProjectModuleDef {
+  id: ProjectModuleId;
+  stage: ProjectModuleStage;
+  icon: string;
+  implemented: boolean;
+}
+
+export interface ProjectTemplateDef {
+  id: ProjectTemplateId;
+  icon: string;
+  modules: ProjectModuleId[];
+  enabled: boolean;
+  requiresNovel: boolean;
+}
+
+export interface ProjectCatalog {
+  modules: ProjectModuleDef[];
+  templates: ProjectTemplateDef[];
+}
 
 export interface ProjectModuleState {
   id: ProjectModuleId;
@@ -65,15 +86,7 @@ export interface ProjectModuleState {
   note: string;
 }
 
-export const PROJECT_MODULE_IDS: ProjectModuleId[] = [
-  'lookbook',
-  'scripting',
-  'world',
-  'audiobook',
-  'storybook',
-  'canvas',
-  'video',
-];
+export const EMPTY_PROJECT_CATALOG: ProjectCatalog = { modules: [], templates: [] };
 
 function isProjectError(value: unknown): value is ProjectError {
   if (typeof value !== 'object' || value === null) {
@@ -105,11 +118,12 @@ export function moduleStateById(
 }
 
 export function completeModuleStates(
+  ids: ProjectModuleId[],
   states: ProjectModuleState[] | null | undefined,
 ): ProjectModuleState[] {
   const known = states ?? [];
   const complete: ProjectModuleState[] = [];
-  for (const id of PROJECT_MODULE_IDS) {
+  for (const id of ids) {
     complete.push(moduleStateById(known, id) ?? idleModuleState(id));
   }
   return complete;

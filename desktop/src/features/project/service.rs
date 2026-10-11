@@ -2,6 +2,7 @@ use crate::features::novel::models::NovelErrorCode;
 use crate::features::novel::service::cover_data_url;
 use crate::features::novel::service::parse_cover_data_url;
 use crate::features::novel::translation::models::TranslationTarget;
+use crate::features::project::catalog::is_creatable;
 use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::files::ProjectFiles;
 use crate::features::project::models::ProjectError;
@@ -10,7 +11,6 @@ use crate::features::project::models::ProjectInput;
 use crate::features::project::models::ProjectPatch;
 use crate::features::project::models::ProjectResult;
 use crate::features::project::models::ProjectSummary;
-use crate::features::project::modules::extra_modules;
 use crate::features::project::repository::NewProject;
 use crate::features::project::repository::ProjectRepository;
 use crate::features::project::repository::ProjectRow;
@@ -30,8 +30,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
-
-pub const CREATABLE_TEMPLATES: [&str; 1] = ["audiobook"];
 
 fn now_text() -> String {
     format_timestamp(Utc::now())
@@ -125,7 +123,7 @@ impl ProjectWorkspace {
 
     pub fn create(&self, input: ProjectInput) -> ProjectResult<ProjectSummary> {
         let name = clean_name(&input.name)?;
-        if !CREATABLE_TEMPLATES.contains(&input.template.as_str()) {
+        if !is_creatable(&input.template) {
             return Err(ProjectError::invalid("unsupported project template"));
         }
         if input.novel_id.is_none() && input.src_kind.is_some() {
@@ -207,9 +205,6 @@ impl ProjectWorkspace {
         }
         if let Some(art_style) = art_style {
             row.art_style = art_style;
-        }
-        if let Some(modules) = patch.modules.as_deref() {
-            row.modules = extra_modules(&row.template, modules)?;
         }
         repo.update(&row, &now_text())?;
         let summary = repo

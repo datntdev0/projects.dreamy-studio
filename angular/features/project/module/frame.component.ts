@@ -8,7 +8,7 @@ import { LanguageKey } from '@shared/language/language.models';
 
 import { ProjectLabels } from '../project.labels';
 import { ProjectModule } from '../project.models';
-import { moduleBadgeClass, moduleStateKey, projectModule, templateKey } from '../project.rules';
+import { moduleBadgeClass, moduleStateKey, templateKey } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 @Component({
@@ -50,7 +50,7 @@ export class ProjectModuleFrame {
   }
 
   private findModule(): ProjectModule {
-    return projectModule(this.moduleId());
+    return this.projects.moduleOf(this.moduleId());
   }
 
   private findState(): ProjectModuleState {

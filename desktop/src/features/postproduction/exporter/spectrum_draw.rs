@@ -1,4 +1,4 @@
-use crate::features::postproduction::videoeditor::models::EncoderSpectrum;
+use crate::features::postproduction::exporter::models::EncoderSpectrum;
 
 const PERCENT: f32 = 100.0;
 const EDGE: f32 = 0.5;

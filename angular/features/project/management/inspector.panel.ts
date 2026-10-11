@@ -14,8 +14,7 @@ import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectLabels } from '../project.labels';
 import { ProjectField, ProjectModuleRow } from '../project.models';
 import { artStyleOptions } from '../project.rules';
-import { moduleBadgeClass, templateUsesArtStyle } from '../project.rules';
-import { moduleRows, moduleStateKey, projectCode } from '../project.rules';
+import { moduleBadgeClass, moduleStateKey, projectCode } from '../project.rules';
 import { projectFieldPatch } from '../project.rules';
 import { ProjectService } from '../project.service';
 
@@ -142,7 +141,7 @@ export class ProjectManagementInspector {
 
   private buildUsesArtStyle(): boolean {
     const project = this.project();
-    return project !== undefined && templateUsesArtStyle(project.template);
+    return project !== undefined && this.projects.usesArtStyle(project.template);
   }
 
   private buildArtStyleOptions(): PickerOption[] {
@@ -151,7 +150,7 @@ export class ProjectManagementInspector {
 
   private buildModules(): ProjectModuleRow[] {
     const project = this.project();
-    return project ? moduleRows(project.template, this.projects.moduleStates(project.id)) : [];
+    return project ? this.projects.moduleRowsOf(project) : [];
   }
 
   private buildProject(): ProjectSummary | undefined {

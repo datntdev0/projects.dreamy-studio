@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { EncoderEditorPanel } from '@features/postproduction/videoeditor/editor/container.panel';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { EncoderEditorPanel } from '@features/postproduction/exporter/editor/container.panel';
 import { LookbookBoardPanel } from '@features/preproduction/lookbook/board/container.panel';
 import { ScriptingEditorPanel } from '@features/preproduction/scripting/editor/container.panel';
 import { AudiobookProductionPanel } from '@features/production/audiobook/production/container.panel';
@@ -7,7 +7,7 @@ import { Canvas } from '@features/production/canvas/components/canvas.component'
 import { StorybookBookPanel } from '@features/production/storybook/book/container.panel';
 import { ProjectModuleId } from '@services/models/project.models';
 
-import { isModuleAvailable } from '../project.rules';
+import { ProjectService } from '../project.service';
 import { ProjectModuleFrame } from './frame.component';
 import { ProjectModulePlaceholder } from './placeholder.component';
 
@@ -28,11 +28,13 @@ import { ProjectModulePlaceholder } from './placeholder.component';
   host: { 'data-testid': 'project-module-panel', class: 'contents' },
 })
 export class ProjectModulePanel {
+  private readonly projects = inject(ProjectService);
+
   readonly projectId = input.required<number>();
   readonly moduleId = input.required<ProjectModuleId>();
   readonly available = computed(this.buildAvailable.bind(this));
 
   private buildAvailable(): boolean {
-    return isModuleAvailable(this.moduleId());
+    return this.projects.moduleOf(this.moduleId()).implemented;
   }
 }

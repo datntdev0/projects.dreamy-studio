@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
-import { projectModule, templateKey } from '@features/project/project.rules';
+import { moduleLabelKey, templateKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
 import { EncoderTimeline } from '@services/models/encoder.models';
 import { ProjectSummary } from '@services/models/project.models';
@@ -41,7 +41,7 @@ export class EncoderEditorPanel {
   readonly binWidth = this.encoder.binWidth;
   readonly timelineHeight = this.encoder.timelineHeight;
   readonly templateKey = templateKey;
-  readonly moduleLabel = projectModule('video').labelKey;
+  readonly moduleLabel = moduleLabelKey('exporter');
 
   constructor() {
     effect(this.ensureData.bind(this));

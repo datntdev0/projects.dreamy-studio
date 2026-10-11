@@ -6,7 +6,6 @@ import { ProjectSummary } from '@services/models/project.models';
 import { CoreModule } from '@shared/core.module';
 
 import { ProjectModuleRow } from '../project.models';
-import { moduleRows } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 @Component({
@@ -47,6 +46,6 @@ export class ProjectManagementModules {
   }
 
   private buildRows(): ProjectModuleRow[] {
-    return moduleRows(this.project().template, this.projects.moduleStates(this.project().id));
+    return this.projects.moduleRowsOf(this.project());
   }
 }

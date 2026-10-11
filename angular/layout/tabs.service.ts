@@ -1,6 +1,7 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { projectModule } from '@features/project/project.rules';
+import { moduleIcon } from '@features/project/project.rules';
 import { ProjectModuleId } from '@services/models/project.models';
+import { ProjectCatalogService } from '@services/project-catalog.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 
 import { COLLECTIONS_TAB, collectionTab, collectionTabId, EditorTab } from './layout.models';
@@ -28,6 +29,7 @@ export type TabReopenListener = (tab: EditorTab) => void;
 @Injectable({ providedIn: 'root' })
 export class TabsService {
   private readonly workspace = inject(WorkspaceContextService);
+  private readonly catalog = inject(ProjectCatalogService);
   private readonly workspacePath = computed(this.currentPath.bind(this));
   private readonly closedIds = new Set<string>();
   private readonly reopenListeners: TabReopenListener[] = [];
@@ -131,7 +133,9 @@ export class TabsService {
       this.activate(tabId);
       return;
     }
-    this.open(moduleTab(projectId, moduleId, projectName, projectModule(moduleId).icon));
+    this.open(
+      moduleTab(projectId, moduleId, projectName, moduleIcon(this.catalog.catalog(), moduleId)),
+    );
   }
 
   openNovel(novelId: number, title: string): void {

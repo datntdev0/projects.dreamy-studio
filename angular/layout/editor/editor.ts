@@ -17,7 +17,7 @@ import { PipelineHistoryPanel } from '@features/pipeline/history/container.panel
 import { ProjectManagementPanel } from '@features/project/management/container.panel';
 import { ProjectModulePanel } from '@features/project/module/container.panel';
 import { ProjectOverviewPanel } from '@features/project/overview/container.panel';
-import { projectModule } from '@features/project/project.rules';
+import { moduleLabelKey } from '@features/project/project.rules';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
@@ -73,7 +73,7 @@ export class Editor {
     }
     if (tab.kind === 'module' && tab.moduleId) {
       return this.languageService.translate('tabs.project.module', {
-        module: this.languageService.translate(projectModule(tab.moduleId).labelKey),
+        module: this.languageService.translate(moduleLabelKey(tab.moduleId)),
         name: tab.title,
       });
     }
@@ -135,7 +135,7 @@ export class Editor {
       return tab.title;
     }
     if (tab.kind === 'module' && tab.moduleId) {
-      return this.languageService.translate(projectModule(tab.moduleId).labelKey);
+      return this.languageService.translate(moduleLabelKey(tab.moduleId));
     }
     if (tab.kind === 'translation') {
       return this.languageService.translate('common.translate');

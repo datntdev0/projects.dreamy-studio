@@ -17,11 +17,11 @@ export default meta;
 type Story = StoryObj<MainPage>;
 
 function encoderScreen(variant: EncoderVariant = 'default'): ReturnType<typeof withProjects> {
-  return withProjects({ modules: ['video'], encoderVariant: variant });
+  return withProjects({ modules: ['exporter'], encoderVariant: variant });
 }
 
 async function openEncoder(root: HTMLElement): Promise<void> {
-  await openProjectModule(root, ENCODER_PROJECT, 'video');
+  await openProjectModule(root, ENCODER_PROJECT, 'exporter');
   await waitFor(root, '[data-testid="encoder-root"]');
 }
 

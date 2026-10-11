@@ -1,8 +1,8 @@
-use crate::features::postproduction::videoeditor::models::EncoderClip;
-use crate::features::postproduction::videoeditor::models::EncoderExportSettings;
-use crate::features::postproduction::videoeditor::models::EncoderRange;
-use crate::features::postproduction::videoeditor::models::EncoderTrack;
-use crate::features::postproduction::videoeditor::models::EncoderTrackKind;
+use crate::features::postproduction::exporter::models::EncoderClip;
+use crate::features::postproduction::exporter::models::EncoderExportSettings;
+use crate::features::postproduction::exporter::models::EncoderRange;
+use crate::features::postproduction::exporter::models::EncoderTrack;
+use crate::features::postproduction::exporter::models::EncoderTrackKind;
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

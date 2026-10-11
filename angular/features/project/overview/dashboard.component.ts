@@ -3,7 +3,8 @@ import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { NovelSummary } from '@services/models/novel.models';
-import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
+import { ProjectModuleStage, ProjectModuleState } from '@services/models/project.models';
+import { ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';
@@ -16,9 +17,8 @@ import { durationText } from '@shared/utils/format';
 
 import { ProjectThumb } from '../_components/thumb.component';
 import { ProjectLabels } from '../project.labels';
-import { ProjectModuleRow, ProjectModuleStage } from '../project.models';
-import { doneModuleCount, enabledModuleStates } from '../project.rules';
-import { moduleBadgeClass, moduleFraction, moduleRows } from '../project.rules';
+import { ProjectModuleRow } from '../project.models';
+import { doneModuleCount, moduleBadgeClass, moduleFraction } from '../project.rules';
 import { moduleStateKey, PROJECT_MODULE_STAGES, projectPercent } from '../project.rules';
 import { stageModuleRows } from '../project.rules';
 import { ProjectService } from '../project.service';
@@ -183,7 +183,7 @@ export class ProjectOverviewDashboard {
   }
 
   private buildRows(): ProjectModuleRow[] {
-    return moduleRows(this.project().template, this.projects.moduleStates(this.project().id));
+    return this.projects.moduleRowsOf(this.project());
   }
 
   private countDone(): number {
@@ -199,7 +199,7 @@ export class ProjectOverviewDashboard {
   }
 
   private enabledStates(): ProjectModuleState[] {
-    return enabledModuleStates(this.project(), this.projects.moduleStates(this.project().id));
+    return this.projects.moduleStates(this.project().id);
   }
 
   private buildMetrics(): ProjectOverviewMetric[] {

@@ -41,7 +41,7 @@ use crate::features::pipeline::jobs::script::ScriptJobFactory;
 use crate::features::pipeline::jobs::storybook::beats::BeatsJobFactory;
 use crate::features::pipeline::jobs::storybook::frames::FramesJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
-use crate::features::postproduction::videoeditor::urls::ENCODER_SCHEME;
+use crate::features::postproduction::exporter::urls::ENCODER_SCHEME;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
 use crate::features::production::storybook::render::StorybookGenerator;
 use crate::features::project::service::ProjectService;

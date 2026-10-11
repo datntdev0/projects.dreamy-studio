@@ -6,7 +6,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { ProjectModule } from '../project.models';
-import { moduleStateKey, projectModule } from '../project.rules';
+import { moduleStateKey } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 @Component({
@@ -31,7 +31,7 @@ export class ProjectModulePlaceholder {
   }
 
   private findModule(): ProjectModule {
-    return projectModule(this.moduleId());
+    return this.projects.moduleOf(this.moduleId());
   }
 
   private findState(): ProjectModuleState {

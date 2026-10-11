@@ -4,7 +4,7 @@ use crate::features::pipeline::jobs::vision::VisionAsk;
 use crate::features::pipeline::jobs::vision::inspect_images;
 use crate::features::pipeline::models::PipelineCheck;
 use crate::features::pipeline::models::PipelineIssue;
-use crate::features::postproduction::videoeditor::catalog::image_size;
+use crate::features::postproduction::exporter::catalog::image_size;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::rules::has_image;
 use std::path::Path;

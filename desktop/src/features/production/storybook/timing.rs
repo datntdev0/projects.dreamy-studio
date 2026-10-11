@@ -1,5 +1,5 @@
-use crate::features::postproduction::videoeditor::narration::NarrationStep;
-use crate::features::postproduction::videoeditor::narration::narration_plan;
+use crate::features::postproduction::exporter::narration::NarrationStep;
+use crate::features::postproduction::exporter::narration::narration_plan;
 use crate::features::preproduction::scripting::files::ScriptFiles;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::production::audiobook::files::AudiobookFiles;

@@ -1,12 +1,12 @@
-use crate::features::postproduction::videoeditor::models::ENCODER_SCHEMA;
-use crate::features::postproduction::videoeditor::models::EncoderClip;
-use crate::features::postproduction::videoeditor::models::EncoderFile;
-use crate::features::postproduction::videoeditor::models::EncoderFit;
-use crate::features::postproduction::videoeditor::models::EncoderMotion;
-use crate::features::postproduction::videoeditor::models::EncoderSequence;
-use crate::features::postproduction::videoeditor::models::EncoderTrack;
-use crate::features::postproduction::videoeditor::models::EncoderTrackKind;
-use crate::features::postproduction::videoeditor::models::EncoderTransition;
+use crate::features::postproduction::exporter::models::ENCODER_SCHEMA;
+use crate::features::postproduction::exporter::models::EncoderClip;
+use crate::features::postproduction::exporter::models::EncoderFile;
+use crate::features::postproduction::exporter::models::EncoderFit;
+use crate::features::postproduction::exporter::models::EncoderMotion;
+use crate::features::postproduction::exporter::models::EncoderSequence;
+use crate::features::postproduction::exporter::models::EncoderTrack;
+use crate::features::postproduction::exporter::models::EncoderTrackKind;
+use crate::features::postproduction::exporter::models::EncoderTransition;
 
 pub const PICTURE_TRACK: &str = "v1";
 pub const TITLE_TRACK: &str = "v2";

@@ -1,7 +1,5 @@
+use crate::features::project::catalog::template_modules;
 use crate::features::project::models::ProjectSummary;
-use crate::features::project::modules::decode_modules;
-use crate::features::project::modules::effective_modules;
-use crate::features::project::modules::encode_modules;
 use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 use rusqlite::Row;
@@ -9,7 +7,7 @@ use rusqlite::params;
 
 const SUMMARY: &str = "SELECT p.id, p.name, 'projects/' || p.id, p.template, p.description, p.novel_id, \
     CASE WHEN p.novel_id IS NOT NULL AND n.id IS NULL THEN 1 ELSE 0 END, p.src_kind, p.src_lang, \
-    p.archived, p.created_at, p.updated_at, p.opened_at, p.modules, p.art_style \
+    p.archived, p.created_at, p.updated_at, p.opened_at, p.art_style \
     FROM ws_projects p LEFT JOIN ws_novels n ON n.id = p.novel_id";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,7 +18,6 @@ pub struct ProjectRow {
     pub template: String,
     pub description: String,
     pub art_style: String,
-    pub modules: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,7 +56,7 @@ impl<'a> ProjectRepository<'a> {
     pub fn find_project(&self, id: i64) -> rusqlite::Result<Option<ProjectRow>> {
         self.conn
             .query_row(
-                "SELECT id, name, 'projects/' || id, template, description, modules, art_style FROM ws_projects WHERE id = ?1",
+                "SELECT id, name, 'projects/' || id, template, description, art_style FROM ws_projects WHERE id = ?1",
                 [id],
                 |row| {
                     Ok(ProjectRow {
@@ -68,8 +65,7 @@ impl<'a> ProjectRepository<'a> {
                         folder: row.get(2)?,
                         template: row.get(3)?,
                         description: row.get(4)?,
-                        modules: decode_modules(&row.get::<_, String>(5)?),
-                        art_style: row.get(6)?,
+                        art_style: row.get(5)?,
                     })
                 },
             )
@@ -111,8 +107,8 @@ impl<'a> ProjectRepository<'a> {
 
     pub fn update(&self, row: &ProjectRow, now: &str) -> rusqlite::Result<()> {
         self.conn.execute(
-            "UPDATE ws_projects SET name = ?2, description = ?3, modules = ?4, art_style = ?5, updated_at = ?6 WHERE id = ?1",
-            params![row.id, row.name, row.description, encode_modules(&row.modules), row.art_style, now],
+            "UPDATE ws_projects SET name = ?2, description = ?3, art_style = ?4, updated_at = ?5 WHERE id = ?1",
+            params![row.id, row.name, row.description, row.art_style, now],
         )?;
         Ok(())
     }
@@ -143,14 +139,14 @@ impl<'a> ProjectRepository<'a> {
 
 fn row_to_summary(row: &Row<'_>) -> rusqlite::Result<ProjectSummary> {
     let template: String = row.get(3)?;
-    let modules = effective_modules(&template, &decode_modules(&row.get::<_, String>(13)?));
+    let modules = template_modules(&template);
     Ok(ProjectSummary {
         id: row.get(0)?,
         name: row.get(1)?,
         folder: row.get(2)?,
         template,
         description: row.get(4)?,
-        art_style: row.get(14)?,
+        art_style: row.get(13)?,
         novel_id: row.get(5)?,
         novel_missing: row.get::<_, i64>(6)? != 0,
         src_kind: row.get(7)?,

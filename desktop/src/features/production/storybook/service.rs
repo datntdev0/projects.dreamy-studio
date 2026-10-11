@@ -1,5 +1,5 @@
-use crate::features::postproduction::videoeditor::catalog::UnitInfo;
-use crate::features::postproduction::videoeditor::catalog::project_units;
+use crate::features::postproduction::exporter::catalog::UnitInfo;
+use crate::features::postproduction::exporter::catalog::project_units;
 use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;

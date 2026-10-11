@@ -52,8 +52,32 @@ pub struct ProjectPatch {
     pub description: Option<String>,
     #[serde(default)]
     pub art_style: Option<String>,
-    #[serde(default)]
-    pub modules: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectModuleDef {
+    pub id: &'static str,
+    pub stage: &'static str,
+    pub icon: &'static str,
+    pub implemented: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectTemplateDef {
+    pub id: &'static str,
+    pub icon: &'static str,
+    pub modules: &'static [&'static str],
+    pub enabled: bool,
+    pub requires_novel: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectCatalog {
+    pub modules: Vec<ProjectModuleDef>,
+    pub templates: Vec<ProjectTemplateDef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

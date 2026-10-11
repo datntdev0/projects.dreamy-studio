@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { displayName } from '@services/models/novel.models';
 import { ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectCatalogService } from '@services/project-catalog.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { formatStamp } from '@shared/utils/format';
@@ -12,6 +13,7 @@ import { templateIcon, templateKey } from './project.rules';
 export class ProjectLabels {
   private readonly languageService = inject(LanguageService);
   private readonly novels = inject(NovelContextService);
+  private readonly catalog = inject(ProjectCatalogService);
 
   novelNameOf(project: ProjectSummary): string {
     if (project.novelId === null) {
@@ -54,7 +56,7 @@ export class ProjectLabels {
   }
 
   iconOf(template: ProjectTemplateId): string {
-    return templateIcon(template);
+    return templateIcon(this.catalog.catalog(), template);
   }
 
   templateKey(template: ProjectTemplateId): LanguageKey {

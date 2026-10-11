@@ -25,7 +25,7 @@ const SHELL_HANDLERS: IpcHandlers = {
   library_summary: () => ({ assets: NO_ASSETS, unfiled: NO_ASSETS }),
 };
 
-export type ProjectModuleMock = 'scripting' | 'audiobook' | 'canvas' | 'lookbook' | 'video';
+export type ProjectModuleMock = 'scripting' | 'audiobook' | 'canvas' | 'lookbook' | 'exporter';
 
 export const ALL_PROJECT_MODULES: ProjectModuleMock[] = ['scripting', 'audiobook', 'canvas'];
 
@@ -108,7 +108,7 @@ function moduleHandlers(
     ...scripted,
     ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
     ...(modules.includes('lookbook') ? lookbookHandlers(fallback) : {}),
-    ...(modules.includes('video') ? encoderHandlers(scenario.encoderVariant) : {}),
+    ...(modules.includes('exporter') ? encoderHandlers(scenario.encoderVariant) : {}),
   };
 }
 

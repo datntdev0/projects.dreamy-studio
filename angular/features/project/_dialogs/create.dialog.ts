@@ -9,6 +9,7 @@ import { NovelSummary } from '@services/models/novel.models';
 import { ProjectInput, ProjectTemplateId } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectCatalogService } from '@services/project-catalog.service';
 import { PromptContextService } from '@services/prompt-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -17,8 +18,8 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { ProjectDialogsService } from '../project.dialogs.service';
-import { ProjectTextVersion } from '../project.models';
-import { DEFAULT_TEMPLATE, isTemplateEnabled, PROJECT_TEMPLATES } from '../project.rules';
+import { ProjectTemplate, ProjectTextVersion } from '../project.models';
+import { catalogTemplates, defaultTemplate, isTemplateEnabled } from '../project.rules';
 import { artStyleOptions, templateRequiresNovel, templateUsesArtStyle } from '../project.rules';
 import { validateProjectName } from '../project.rules';
 import { ProjectService } from '../project.service';
@@ -31,9 +32,8 @@ interface CreateForm {
   artStyle: string;
 }
 
-const EMPTY_FORM: CreateForm = {
+const EMPTY_FORM: Omit<CreateForm, 'template'> = {
   name: '',
-  template: DEFAULT_TEMPLATE,
   novelId: null,
   version: 'original',
   artStyle: '',
@@ -48,6 +48,7 @@ const EMPTY_FORM: CreateForm = {
 })
 export class ProjectCreateDialog {
   private readonly projects = inject(ProjectService);
+  private readonly catalog = inject(ProjectCatalogService);
   readonly novels = inject(NovelContextService);
   private readonly translations = inject(NovelContextService).translation;
   private readonly prompts = inject(PromptContextService);
@@ -58,12 +59,12 @@ export class ProjectCreateDialog {
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   readonly open = this.dialogs.createOpen;
-  readonly form = signal<CreateForm>({ ...EMPTY_FORM });
+  readonly form = signal<CreateForm>({ ...EMPTY_FORM, template: this.fallbackTemplate() });
   readonly busy = signal(false);
   readonly nameError = signal<LanguageKey | null>(null);
   readonly novelError = signal<LanguageKey | null>(null);
   readonly formError = signal('');
-  readonly templates = PROJECT_TEMPLATES;
+  readonly templates = computed(this.buildTemplates.bind(this));
   readonly selectedNovel = computed(this.buildSelectedNovel.bind(this));
   readonly versions = computed(this.buildVersions.bind(this));
   readonly versionOptions = computed(this.buildVersionOptions.bind(this));
@@ -105,7 +106,7 @@ export class ProjectCreateDialog {
   }
 
   onTemplate(template: ProjectTemplateId): void {
-    if (isTemplateEnabled(template)) {
+    if (isTemplateEnabled(this.catalog.catalog(), template)) {
       this.form.set({ ...this.form(), template });
       this.novelError.set(null);
     }
@@ -162,12 +163,20 @@ export class ProjectCreateDialog {
     return !missing;
   }
 
+  private buildTemplates(): ProjectTemplate[] {
+    return catalogTemplates(this.catalog.catalog());
+  }
+
+  private fallbackTemplate(): ProjectTemplateId {
+    return defaultTemplate(this.catalog.catalog());
+  }
+
   private buildRequiresNovel(): boolean {
-    return templateRequiresNovel(this.form().template);
+    return templateRequiresNovel(this.catalog.catalog(), this.form().template);
   }
 
   private buildUsesArtStyle(): boolean {
-    return templateUsesArtStyle(this.form().template);
+    return templateUsesArtStyle(this.catalog.catalog(), this.form().template);
   }
 
   private buildArtStyleOptions(): PickerOption[] {
@@ -265,7 +274,8 @@ export class ProjectCreateDialog {
 
   private resetForm(): void {
     const requested = this.dialogs.createTemplate();
-    const template = requested && isTemplateEnabled(requested) ? requested : DEFAULT_TEMPLATE;
+    const enabled = requested && isTemplateEnabled(this.catalog.catalog(), requested);
+    const template = enabled ? requested : this.fallbackTemplate();
     this.form.set({ ...EMPTY_FORM, template });
     this.nameError.set(null);
     this.novelError.set(null);

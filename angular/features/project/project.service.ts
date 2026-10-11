@@ -2,13 +2,16 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { ProjectInput, ProjectModuleId } from '@services/models/project.models';
 import { ProjectModuleState, ProjectPatch } from '@services/models/project.models';
 import { ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
+import { ProjectCatalogService } from '@services/project-catalog.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { readStored, writeStored } from '@shared/utils/storage';
 
-import { ProjectFilters, ProjectStatus, ProjectStatusCount } from './project.models';
+import { ProjectFilters, ProjectModule, ProjectModuleRow } from './project.models';
+import { ProjectStatus, ProjectStatusCount } from './project.models';
 import { ProjectTemplateCount, ProjectViewMode } from './project.models';
-import { filterProjects, PROJECT_TEMPLATES, projectStatus, sortProjects } from './project.rules';
+import { filterProjects, moduleRows, projectModule, projectStatus } from './project.rules';
+import { sortProjects, templateUsesArtStyle } from './project.rules';
 import { toggled } from './project.rules';
 
 const VIEW_STORAGE_KEY = 'ds.pj.view';
@@ -28,6 +31,7 @@ function isExpandedKeyKept(removed: Set<number>, key: string): boolean {
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
   private readonly context = inject(ProjectContextService);
+  private readonly catalog = inject(ProjectCatalogService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly rawTemplates = signal<ProjectTemplateId[]>([]);
   private readonly rawStatuses = signal<ProjectStatus[]>([]);
@@ -110,6 +114,18 @@ export class ProjectService {
 
   moduleStates(projectId: number): ProjectModuleState[] {
     return this.context.moduleStates(projectId);
+  }
+
+  moduleRowsOf(project: ProjectSummary): ProjectModuleRow[] {
+    return moduleRows(this.catalog.catalog(), project, this.moduleStates(project.id));
+  }
+
+  moduleOf(moduleId: ProjectModuleId): ProjectModule {
+    return projectModule(this.catalog.catalog(), moduleId);
+  }
+
+  usesArtStyle(template: ProjectTemplateId): boolean {
+    return templateUsesArtStyle(this.catalog.catalog(), template);
   }
 
   moduleStateOf(projectId: number, moduleId: ProjectModuleId): ProjectModuleState {
@@ -213,7 +229,7 @@ export class ProjectService {
       counts.set(project.template, (counts.get(project.template) ?? 0) + 1);
     }
     const rows: ProjectTemplateCount[] = [];
-    for (const template of PROJECT_TEMPLATES) {
+    for (const template of this.catalog.catalog().templates) {
       rows.push({ template: template.id, count: counts.get(template.id) ?? 0 });
     }
     return rows;

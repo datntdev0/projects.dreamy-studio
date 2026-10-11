@@ -16,7 +16,7 @@
         [attr.aria-label]="'project.create.template' | t"
         data-testid="project-create-template-options"
       >
-        @for (template of templates; track template.id) {
+        @for (template of templates(); track template.id) {
         <label
           class="opt"
           [class.is-on]="form().template === template.id"

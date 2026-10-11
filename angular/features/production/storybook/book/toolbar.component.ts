@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
-import { projectModule, templateKey } from '@features/project/project.rules';
+import { moduleLabelKey, templateKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
@@ -27,7 +27,7 @@ export class StorybookBookToolbar {
   readonly ctx = input.required<StorybookContext>();
   readonly project = computed(this.findProject.bind(this));
   readonly templateKey = templateKey;
-  readonly moduleLabel = projectModule('storybook').labelKey;
+  readonly moduleLabel = moduleLabelKey('storybook');
   readonly missing = computed(this.buildMissing.bind(this));
 
   back(): void {

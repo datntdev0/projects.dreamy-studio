@@ -1,12 +1,17 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { ProjectInput, ProjectModuleState, ProjectPatch } from './models/project.models';
+import { ProjectCatalog, ProjectInput, ProjectModuleState } from './models/project.models';
+import { ProjectPatch } from './models/project.models';
 import { ProjectSummary } from './models/project.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectStoreService {
   private readonly ipc = inject(DesktopIpcService);
+
+  projectCatalogGet(): Promise<ProjectCatalog> {
+    return this.ipc.invoke<ProjectCatalog>('project_catalog_get');
+  }
 
   projectList(): Promise<ProjectSummary[]> {
     return this.ipc.invoke<ProjectSummary[]>('project_list');

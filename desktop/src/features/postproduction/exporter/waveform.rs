@@ -1,8 +1,8 @@
-use crate::features::postproduction::videoeditor::files::EncoderFiles;
-use crate::features::postproduction::videoeditor::models::EncoderWaveform;
-use crate::features::postproduction::videoeditor::peaks::cache_key;
-use crate::features::postproduction::videoeditor::peaks::decode_pcm;
-use crate::features::postproduction::videoeditor::peaks::pcm_magnitude;
+use crate::features::postproduction::exporter::files::EncoderFiles;
+use crate::features::postproduction::exporter::models::EncoderWaveform;
+use crate::features::postproduction::exporter::peaks::cache_key;
+use crate::features::postproduction::exporter::peaks::decode_pcm;
+use crate::features::postproduction::exporter::peaks::pcm_magnitude;
 use std::path::Path;
 
 pub const WAVEFORM_RATE: u32 = 100;

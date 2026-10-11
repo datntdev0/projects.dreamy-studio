@@ -1,8 +1,9 @@
-import { templateModules } from '@features/project/project.rules';
 import { NovelSummary } from '@services/models/novel.models';
 import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
 import { ProjectModuleStatus, ProjectSummary } from '@services/models/project.models';
 import { ProjectTemplateId } from '@services/models/project.models';
+
+import { catalogTemplateModules } from '../features/project-catalog.mocks';
 
 const WORKSPACE_ROOT = 'D:/Dreamy/Harrowmere/projects';
 
@@ -40,7 +41,7 @@ function projectOf(seed: ProjectSeed): ProjectSummary {
     srcKind: seed.srcKind,
     srcLang: seed.srcLang,
     archived: seed.archived,
-    modules: templateModules(seed.template),
+    modules: catalogTemplateModules(seed.template),
     createdAt: seed.createdAt,
     updatedAt: seed.updatedAt,
     openedAt: seed.openedAt,
@@ -175,9 +176,9 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
     ['world', 'idle', 0, 0, ''],
     ['audiobook', 'stale', 8, 12, '8/12 chapters · 2 need review'],
     ['canvas', 'idle', 0, 0, ''],
-    ['video', 'doing', 0, 1, '1 timeline · 2 exports'],
+    ['exporter', 'doing', 0, 1, '1 timeline · 2 exports'],
   ],
-  2: [['video', 'done', 1, 1, '1 timeline · 1 export']],
+  2: [['exporter', 'done', 1, 1, '1 timeline · 1 export']],
   3: [
     ['scripting', 'doing', 1, 2, '1/2 episodes'],
     ['lookbook', 'doing', 1, 3, '1/3 looks'],
@@ -186,7 +187,7 @@ const MODULE_SEEDS: Record<number, ModuleSeed[]> = {
     ['scripting', 'done', 3, 3, '3/3 chapters'],
     ['audiobook', 'done', 3, 3, '3/3 chapters'],
     ['canvas', 'done', 8, 8, '8 nodes'],
-    ['video', 'done', 3, 3, '3 exports'],
+    ['exporter', 'done', 3, 3, '3 exports'],
   ],
   6: [
     ['scripting', 'done', 2, 2, '2/2 chapters'],

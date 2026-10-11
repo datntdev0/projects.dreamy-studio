@@ -15,6 +15,7 @@ import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.s
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { ProjectModuleId, ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectCatalogService } from '@services/project-catalog.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
@@ -55,6 +56,7 @@ export class Titlebar {
   private readonly settings = inject(SettingsService);
   private readonly tabs = inject(TabsService);
   private readonly projects = inject(ProjectContextService);
+  private readonly catalog = inject(ProjectCatalogService);
   private readonly novels = inject(NovelContextService);
   private readonly novelConfirm = inject(NovelConfirmService);
   private readonly projectConfirm = inject(ProjectConfirmService);
@@ -216,7 +218,8 @@ export class Titlebar {
   }
 
   private projectModuleItem(moduleId: ProjectModuleId): ProjectModuleItem {
-    return { module: projectModule(moduleId), blockedKey: this.moduleBlockedKey(moduleId) };
+    const module = projectModule(this.catalog.catalog(), moduleId);
+    return { module, blockedKey: this.moduleBlockedKey(moduleId) };
   }
 
   private moduleBlockedKey(moduleId: ProjectModuleId): LanguageKey | null {

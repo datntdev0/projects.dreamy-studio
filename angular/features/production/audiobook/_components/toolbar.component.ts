@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { projectModule, templateKey } from '@features/project/project.rules';
+import { moduleLabelKey, templateKey } from '@features/project/project.rules';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -30,7 +30,7 @@ export class AudiobookToolbar {
   readonly ctx = input.required<AudiobookContext>();
   readonly project = computed(this.findProject.bind(this));
   readonly templateKey = templateKey;
-  readonly moduleLabel = projectModule('audiobook').labelKey;
+  readonly moduleLabel = moduleLabelKey('audiobook');
   readonly chapterActive = computed(this.buildChapterActive.bind(this));
   readonly playing = computed(this.buildPlaying.bind(this));
 

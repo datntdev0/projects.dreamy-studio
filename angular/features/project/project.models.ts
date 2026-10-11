@@ -1,5 +1,6 @@
 import { TargetLang } from '@services/models/novel.models';
-import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
+import { ProjectModuleDef, ProjectModuleId } from '@services/models/project.models';
+import { ProjectModuleState, ProjectTemplateDef } from '@services/models/project.models';
 import { ProjectTemplateId } from '@services/models/project.models';
 
 export type ProjectStatus = 'active' | 'archived';
@@ -15,12 +16,7 @@ export interface ProjectFilters {
   status: ProjectStatus[];
 }
 
-export interface ProjectTemplate {
-  id: ProjectTemplateId;
-  icon: string;
-  modules: ProjectModuleId[];
-  enabled: boolean;
-  requiresNovel: boolean;
+export interface ProjectTemplate extends ProjectTemplateDef {
   labelKey: `project.template.${ProjectTemplateId}`;
   blurbKey: `project.template.${ProjectTemplateId}.blurb`;
 }
@@ -35,14 +31,7 @@ export interface ProjectStatusCount {
   count: number;
 }
 
-export type ProjectModuleStage = 'pre' | 'prod' | 'post';
-
-export interface ProjectModule {
-  id: ProjectModuleId;
-  stage: ProjectModuleStage;
-  icon: string;
-  implemented: boolean;
-  available: boolean;
+export interface ProjectModule extends ProjectModuleDef {
   labelKey: `project.module.${ProjectModuleId}`;
   blurbKey: `project.module.${ProjectModuleId}.blurb`;
 }

@@ -10,6 +10,7 @@ import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
 import { integrationContextProvider } from '../features/integration.mocks';
 import { APP_INFO, CURRENT_WORKSPACE } from '../features/mocks';
+import { PROJECT_CATALOG } from '../features/project-catalog.mocks';
 import { agentsServiceProvider } from '../features/settings-agents.mocks';
 import { backendServiceProvider } from '../features/settings-backend.mocks';
 import { cloudServiceProvider } from '../features/settings-cloud.mocks';
@@ -41,6 +42,7 @@ export function baseHandlers(): IpcHandlers {
   return {
     app_info: () => APP_INFO,
     workspace_current: () => CURRENT_WORKSPACE,
+    project_catalog_get: () => PROJECT_CATALOG,
     settings_get: () => SETTINGS,
     prompt_defaults_get: () => [],
     prompt_styles_get: () => PROMPT_STYLES,

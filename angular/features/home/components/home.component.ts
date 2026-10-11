@@ -5,8 +5,7 @@ import { Icon } from '@components/icon';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { ProjectDialogsService } from '@features/project/project.dialogs.service';
 import { ProjectLabels } from '@features/project/project.labels';
-import { ProjectTemplate } from '@features/project/project.models';
-import { moduleStateKey, PROJECT_TEMPLATES, projectModule } from '@features/project/project.rules';
+import { moduleIcon, moduleLabelKey, moduleStateKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
 import { LibraryContextService } from '@services/library-context.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
@@ -16,6 +15,7 @@ import { ProjectSummary } from '@services/models/project.models';
 import { ProjectTemplateId } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
+import { ProjectCatalogService } from '@services/project-catalog.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -41,6 +41,7 @@ const HOME_LIST_LIMIT = 5;
 export class Home {
   private readonly workspaceService = inject(WorkspaceContextService);
   private readonly projects = inject(ProjectContextService);
+  private readonly catalog = inject(ProjectCatalogService);
   private readonly novels = inject(NovelContextService);
   private readonly library = inject(LibraryContextService);
   private readonly pipelines = inject(PipelineService);
@@ -53,7 +54,6 @@ export class Home {
 
   readonly workspace = this.workspaceService.current;
   readonly greeting = greetingKey(new Date().getHours());
-  readonly templates = PROJECT_TEMPLATES;
   readonly recentProjects = computed(this.buildRecentProjects.bind(this));
   readonly cards = computed(this.buildCards.bind(this));
   readonly recentNovels = computed(this.buildRecentNovels.bind(this));
@@ -126,10 +126,6 @@ export class Home {
     return this.novels.coverUrl(novel) ?? '';
   }
 
-  templateIcon(template: ProjectTemplate): string {
-    return this.labels.iconOf(template.id);
-  }
-
   projectIcon(project: ProjectSummary): string {
     return this.labels.iconOf(project.template);
   }
@@ -147,17 +143,17 @@ export class Home {
   }
 
   moduleIcon(id: ProjectModuleId): string {
-    return projectModule(id).icon;
+    return moduleIcon(this.catalog.catalog(), id);
   }
 
   moduleTitle(state: ProjectModuleState): string {
-    const label = this.languageService.translate(projectModule(state.id).labelKey);
+    const label = this.languageService.translate(moduleLabelKey(state.id));
     return `${label} · ${this.languageService.translate(moduleStateKey(state.state))}`;
   }
 
   attentionTitle(item: HomeAttention): string {
     if (item.kind === 'module' && item.moduleId !== null) {
-      const module = this.languageService.translate(projectModule(item.moduleId).labelKey);
+      const module = this.languageService.translate(moduleLabelKey(item.moduleId));
       return this.languageService.translate('home.attention.module', { module });
     }
     return this.languageService.translate('home.attention.pipeline', {

@@ -1,6 +1,8 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
+use crate::features::project::catalog::project_catalog;
+use crate::features::project::models::ProjectCatalog;
 use crate::features::project::models::ProjectInput;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::models::ProjectPatch;
@@ -27,6 +29,11 @@ where
         job(&service, &session)
     })
     .await
+}
+
+#[tauri::command]
+pub fn project_catalog_get() -> ProjectCatalog {
+    project_catalog()
 }
 
 #[tauri::command]
@@ -142,6 +149,7 @@ pub async fn project_image_count<R: Runtime>(
 }
 
 command_set!(
+    project_catalog_get,
     project_list,
     project_create,
     project_update,

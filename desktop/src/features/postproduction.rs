@@ -1,9 +1,9 @@
-pub mod videoeditor {
+pub mod exporter {
     pub mod acceleration;
     pub mod assemble;
     pub mod captions;
     pub mod catalog;
-    pub mod exporter;
+    pub mod export_render;
     pub mod exports;
     pub mod files;
     pub mod hardware;

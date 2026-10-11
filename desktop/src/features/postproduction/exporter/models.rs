@@ -3,7 +3,7 @@ use serde::Serialize;
 
 pub const ENCODER_SCHEMA: u32 = 1;
 pub const RENDERS_SCHEMA: u32 = 1;
-pub const ENCODER_MODULE: &str = "video";
+pub const ENCODER_MODULE: &str = "exporter";
 
 fn schema_default() -> u32 {
     ENCODER_SCHEMA

@@ -16,8 +16,8 @@ export class LookbookGenerationService {
   private readonly store = inject(LookbookStoreService);
   private readonly busy = new LookbookBusyKeys();
 
-  isBusy(projectId: number, variantId: string): boolean {
-    return this.busy.has(projectId, variantId);
+  isBusy(projectId: number, entryId: string, variantId: string): boolean {
+    return this.busy.has(projectId, entryId, variantId);
   }
 
   generate(projectId: number, entryId: string, variantId: string): Promise<void> {
@@ -51,7 +51,7 @@ export class LookbookGenerationService {
     source: ImageSource,
   ): Promise<void> {
     const task = this.attachImage.bind(this, projectId, entryId, variantId, failureKey, source);
-    return this.busy.run(projectId, variantId, task);
+    return this.busy.run(projectId, entryId, variantId, task);
   }
 
   private async attachImage(

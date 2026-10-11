@@ -2328,7 +2328,7 @@
   "lookbook.add.artifact": "Add artifact",
   "lookbook.variant.add": "Add variant",
   "lookbook.variant.generate": "Generate",
-  "lookbook.variant.random": "Random description",
+  "lookbook.variant.random": "Random description and image",
   "lookbook.variant.empty": "No concept art yet",
   "lookbook.variant.versions": "Versions",
   "lookbook.variant.description": "Variant description",

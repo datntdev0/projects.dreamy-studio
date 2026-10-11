@@ -123,10 +123,10 @@ export class LookbookBoardVariant {
   }
 
   private buildBusy(): boolean {
-    return this.generation.isBusy(this.ctx().projectId, this.variant().id);
+    return this.generation.isBusy(this.ctx().projectId, this.entry().id, this.variant().id);
   }
 
   private buildRolling(): boolean {
-    return this.random.isBusy(this.ctx().projectId, this.variant().id);
+    return this.random.isBusy(this.ctx().projectId, this.entry().id, this.variant().id);
   }
 }

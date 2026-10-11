@@ -36,7 +36,7 @@
     <button
       type="button"
       class="btn btn-icon btn-sm"
-      [disabled]="rolling()"
+      [disabled]="rolling() || busy()"
       [attr.title]="'lookbook.variant.random' | t"
       [attr.aria-label]="'lookbook.variant.random' | t"
       [attr.data-testid]="'lb-random-' + variant().id"
@@ -48,7 +48,7 @@
       type="button"
       class="btn btn-sm"
       [class.btn-primary]="!shown()"
-      [disabled]="!generatable() || busy()"
+      [disabled]="!generatable() || busy() || rolling()"
       [attr.title]="generatable() ? null : ('lookbook.base.needed' | t)"
       [attr.data-testid]="'lb-gen-' + variant().id"
       (click)="generate()"

@@ -1,18 +1,23 @@
 import { signal } from '@angular/core';
 
-function busyKey(projectId: number, variantId: string): string {
-  return `${projectId}:${variantId}`;
+function busyKey(projectId: number, entryId: string, variantId: string): string {
+  return `${projectId}:${entryId}:${variantId}`;
 }
 
 export class LookbookBusyKeys {
   private readonly keys = signal<string[]>([]);
 
-  has(projectId: number, variantId: string): boolean {
-    return this.keys().includes(busyKey(projectId, variantId));
+  has(projectId: number, entryId: string, variantId: string): boolean {
+    return this.keys().includes(busyKey(projectId, entryId, variantId));
   }
 
-  async run(projectId: number, variantId: string, task: () => Promise<void>): Promise<void> {
-    const key = busyKey(projectId, variantId);
+  async run(
+    projectId: number,
+    entryId: string,
+    variantId: string,
+    task: () => Promise<void>,
+  ): Promise<void> {
+    const key = busyKey(projectId, entryId, variantId);
     if (this.keys().includes(key)) {
       return;
     }

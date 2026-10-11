@@ -24,6 +24,9 @@ const PCM_SAMPLE_RATE = 48000;
 const PCM_CHANNELS = 2;
 const PCM_BITS = 24;
 const PCM_KBPS = (PCM_SAMPLE_RATE * PCM_CHANNELS * PCM_BITS) / KILO;
+const PREMIERE_ICON = 'layers';
+
+export const PREMIERE_PRESET_ID = 'premiere-xml';
 
 const CONTAINER_AUDIO: Partial<Record<EncoderContainer, Partial<EncoderExportSettings>>> = {
   wav: { audioCodec: 'pcm', audioKbps: PCM_KBPS },
@@ -186,6 +189,10 @@ export function presetById(id: string): EncoderPreset {
   return EXPORT_PRESETS[0];
 }
 
+export function renderIcon(presetId: string): string {
+  return presetId === PREMIERE_PRESET_ID ? PREMIERE_ICON : presetById(presetId).icon;
+}
+
 export function rangeSettings(
   timeline: EncoderTimeline,
   view: EncoderView,
@@ -289,7 +296,7 @@ function videoKbps(settings: EncoderExportSettings, motionShare: number): number
   );
 }
 
-const PICTURE_KINDS: EncoderMediaKind[] = ['video', 'image', 'spectrum'];
+const PICTURE_KINDS: EncoderMediaKind[] = ['video', 'image'];
 
 export function motionShare(timeline: EncoderTimeline): number {
   const mediaKinds = new Map(timeline.media.map(kindEntry));

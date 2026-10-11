@@ -30,6 +30,8 @@ import { EncoderMonitorFrame, EncoderOption } from '../encoder.models';
 import { monitorFrame, shortTime, timecode } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 
+type ExportAction = (projectId: number, settings: EncoderExportSettings) => Promise<void>;
+
 const POSTER_RATIO = 0.3;
 const HARDWARE_ORDER: EncoderHardware['id'][] = ['cpu', 'nvenc', 'qsv', 'amf'];
 
@@ -161,12 +163,20 @@ export class EncoderExportDialog {
   }
 
   submit(): void {
+    this.dispatch(this.encoder.render.bind(this.encoder));
+  }
+
+  exportPremiere(): void {
+    this.dispatch(this.encoder.exportPremiere.bind(this.encoder));
+  }
+
+  private dispatch(action: ExportAction): void {
     const projectId = this.projectId();
     const settings = this.settings();
     if (projectId === null || !settings || !settings.fileName.trim()) {
       return;
     }
-    void this.encoder.render(projectId, { ...settings, fileName: settings.fileName.trim() });
+    void action(projectId, { ...settings, fileName: settings.fileName.trim() });
     this.close();
   }
 

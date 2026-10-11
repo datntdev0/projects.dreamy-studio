@@ -10,8 +10,7 @@ import { EncoderContextService } from '@services/postproduction-encoder-context.
 import { LanguageService } from '@shared/language/language.service';
 
 import { EncoderConfirmService } from './encoder.confirm.service';
-import { addTrack, canCreateSpectrum, createSpectrumTrack } from './encoder.edit';
-import { dragClip, dropSlot, emptyTimeline } from './encoder.edit';
+import { addTrack, dragClip, dropSlot, emptyTimeline } from './encoder.edit';
 import { firstTrackFor } from './encoder.edit';
 import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './encoder.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './encoder.edit';
@@ -91,29 +90,6 @@ export class EncoderService {
 
   waveformOf(projectId: number, mediaId: string): EncoderWaveform | null {
     return this.context.waveformOf(projectId, mediaId);
-  }
-
-  spectrumPcm(projectId: number, mediaId: string): Promise<ArrayBuffer> {
-    return this.context.spectrumPcm(projectId, mediaId);
-  }
-
-  canCreateSpectrum(projectId: number, audioTrackId: string): boolean {
-    const timeline = this.timelineOf(projectId);
-    return timeline ? canCreateSpectrum(timeline, audioTrackId) : false;
-  }
-
-  createSpectrum(projectId: number, audioTrackId: string): void {
-    const timeline = this.timelineOf(projectId);
-    const track = timeline ? trackById(timeline, audioTrackId) : null;
-    if (!timeline || !track) {
-      return;
-    }
-    const name = this.language.translate('encoder.spectrum.trackName', { name: track.name });
-    const result = createSpectrumTrack(timeline, audioTrackId, name);
-    if (result.clipId) {
-      this.commit(projectId, result.timeline);
-      this.select(projectId, result.clipId);
-    }
   }
 
   beginEdit(projectId: number): void {
@@ -456,6 +432,11 @@ export class EncoderService {
   async render(projectId: number, settings: EncoderExportSettings): Promise<void> {
     this.layout.showBottomTab('output');
     await this.context.render(projectId, settings);
+  }
+
+  async exportPremiere(projectId: number, settings: EncoderExportSettings): Promise<void> {
+    this.layout.showBottomTab('output');
+    await this.context.exportPremiere(projectId, settings);
   }
 
   cancelRender(projectId: number, renderId: number): Promise<void> {

@@ -6,9 +6,13 @@ use crate::features::postproduction::exporter::models::EncoderExportSettings;
 use crate::features::postproduction::exporter::models::EncoderRange;
 use crate::features::postproduction::exporter::models::EncoderRateMode;
 use crate::features::postproduction::exporter::models::EncoderVideoCodec;
+use crate::features::production::audiobook::subtitles::Cue;
+use crate::features::production::audiobook::subtitles::srt_text;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
+use std::fs;
 use std::path::Path;
+use std::path::PathBuf;
 
 const MIN_SIDE: u32 = 16;
 const MAX_SIDE: u32 = 8192;
@@ -22,6 +26,18 @@ const NAME_MAX: usize = 120;
 const REPLACEMENT: char = '_';
 const FORBIDDEN: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 const RESERVED: [&str; 8] = ["con", "prn", "aux", "nul", "com1", "com2", "lpt1", "lpt2"];
+
+pub struct ExportOutput {
+    pub stem: String,
+    pub path: PathBuf,
+}
+
+impl ExportOutput {
+    pub fn sidecar_path(&self) -> PathBuf {
+        self.path
+            .with_file_name(format!("{}.{SIDECAR_EXTENSION}", self.stem))
+    }
+}
 
 impl EncoderContainer {
     pub fn extension(self) -> &'static str {
@@ -103,6 +119,38 @@ pub fn container_stem_exists(dir: &Path, stem: &str, extension: &str) -> bool {
     [extension, SIDECAR_EXTENSION]
         .iter()
         .any(|extension| dir.join(format!("{stem}.{extension}")).exists())
+}
+
+pub fn reserve_export(dir: &Path, file_name: &str, extension: &str) -> AppResult<ExportOutput> {
+    fs::create_dir_all(dir)?;
+    let wanted = export_stem(file_name)?;
+    let stem = (1..)
+        .map(|attempt| numbered_stem(&wanted, attempt))
+        .find(|stem| !container_stem_exists(dir, stem, extension))
+        .unwrap_or(wanted);
+    let path = dir.join(format!("{stem}.{extension}"));
+    Ok(ExportOutput { stem, path })
+}
+
+fn numbered_stem(stem: &str, attempt: u32) -> String {
+    if attempt <= 1 {
+        stem.to_string()
+    } else {
+        format!("{stem} ({attempt})")
+    }
+}
+
+pub fn write_export_sidecar(
+    output: &ExportOutput,
+    settings: &EncoderExportSettings,
+    cues: &[Cue],
+) -> AppResult<Option<PathBuf>> {
+    if !settings.sidecar_subtitles || cues.is_empty() {
+        return Ok(None);
+    }
+    let path = output.sidecar_path();
+    fs::write(&path, srt_text(cues))?;
+    Ok(Some(path))
 }
 
 pub fn export_stem(file_name: &str) -> AppResult<String> {

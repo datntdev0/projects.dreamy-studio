@@ -54,13 +54,6 @@ export class EncoderStoreService {
     });
   }
 
-  spectrumPcm(projectId: number, mediaId: string): Promise<ArrayBuffer> {
-    return this.ipc.invoke<ArrayBuffer>('postproduction_encoder_spectrum_pcm', {
-      projectId,
-      mediaId,
-    });
-  }
-
   hardware(): Promise<EncoderHardware[]> {
     return this.ipc.invoke<EncoderHardware[]>('postproduction_encoder_hardware');
   }
@@ -71,6 +64,13 @@ export class EncoderStoreService {
 
   renderStart(projectId: number, settings: EncoderExportSettings): Promise<EncoderRender> {
     return this.ipc.invoke<EncoderRender>('postproduction_encoder_render', {
+      projectId,
+      settings,
+    });
+  }
+
+  premiereExport(projectId: number, settings: EncoderExportSettings): Promise<EncoderRender> {
+    return this.ipc.invoke<EncoderRender>('postproduction_encoder_premiere', {
       projectId,
       settings,
     });

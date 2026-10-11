@@ -19,6 +19,18 @@ pub fn scheme_url(scheme: &str, value: &str) -> String {
     }
 }
 
+pub fn file_url(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    let plain = text.trim_start_matches("//?/");
+    let encoded: Vec<String> = plain.split('/').map(percent_encode).collect();
+    let joined = encoded.join("/");
+    if joined.starts_with('/') {
+        format!("file://localhost{joined}")
+    } else {
+        format!("file://localhost/{joined}")
+    }
+}
+
 fn percent_encode(value: &str) -> String {
     let mut encoded = String::with_capacity(value.len() * 2);
     for byte in value.bytes() {

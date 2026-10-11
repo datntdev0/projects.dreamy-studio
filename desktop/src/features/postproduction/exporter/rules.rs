@@ -1,5 +1,4 @@
 use crate::features::postproduction::exporter::catalog::CANVAS_PREFIX;
-use crate::features::postproduction::exporter::catalog::EFFECT_PREFIX;
 use crate::features::postproduction::exporter::catalog::IMPORT_PREFIX;
 use crate::features::postproduction::exporter::catalog::LIBRARY_IMAGE_PREFIX;
 use crate::features::postproduction::exporter::catalog::LIBRARY_SOUND_PREFIX;
@@ -10,12 +9,9 @@ use crate::features::postproduction::exporter::models::EncoderClip;
 use crate::features::postproduction::exporter::models::EncoderMedia;
 use crate::features::postproduction::exporter::models::EncoderMediaKind;
 use crate::features::postproduction::exporter::models::EncoderMediaSource;
-use crate::features::postproduction::exporter::models::EncoderSpectrum;
 use crate::features::postproduction::exporter::models::EncoderTimeline;
 use crate::features::postproduction::exporter::models::EncoderTrack;
 use crate::features::postproduction::exporter::models::EncoderTrackKind;
-use crate::features::postproduction::exporter::spectrum::default_spectrum;
-use crate::features::postproduction::exporter::spectrum_draw::is_hex_color;
 use crate::features::preproduction::scripting::files::is_safe_id;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
@@ -32,21 +28,12 @@ pub const SCALE_MIN: f64 = 5.0;
 pub const SCALE_MAX: f64 = 400.0;
 pub const OFFSET_LIMIT: f64 = 100.0;
 
-const POINT_MIN: f64 = 0.0;
-const POINT_MAX: f64 = 100.0;
-const BARS_MIN: u32 = 4;
-const BARS_MAX: u32 = 256;
-const BAR_HEIGHT_MAX: f64 = 4000.0;
-const FULL_PERCENT: f64 = 100.0;
-const FALLBACK_COLOR: &str = "#ffffff";
-
 pub fn track_kind_of(kind: EncoderMediaKind) -> EncoderTrackKind {
     match kind {
         EncoderMediaKind::Audio => EncoderTrackKind::Audio,
-        EncoderMediaKind::Video
-        | EncoderMediaKind::Image
-        | EncoderMediaKind::Title
-        | EncoderMediaKind::Spectrum => EncoderTrackKind::Video,
+        EncoderMediaKind::Video | EncoderMediaKind::Image | EncoderMediaKind::Title => {
+            EncoderTrackKind::Video
+        }
     }
 }
 
@@ -63,8 +50,6 @@ pub fn guess_media(id: &str) -> (EncoderMediaKind, EncoderMediaSource) {
         (EncoderMediaKind::Video, EncoderMediaSource::Library)
     } else if id.starts_with(TITLE_PREFIX) {
         (EncoderMediaKind::Title, EncoderMediaSource::Title)
-    } else if id.starts_with(EFFECT_PREFIX) {
-        (EncoderMediaKind::Spectrum, EncoderMediaSource::Effect)
     } else if id.starts_with(CANVAS_PREFIX) {
         (EncoderMediaKind::Image, EncoderMediaSource::Canvas)
     } else {
@@ -213,56 +198,6 @@ pub fn normalize_transform(clip: &mut EncoderClip) {
 
 fn is_valid_media_id(media_id: &str) -> bool {
     !media_id.is_empty() && media_id.len() <= MEDIA_ID_MAX
-}
-
-pub fn require_media_id(media_id: &str) -> AppResult<()> {
-    if is_valid_media_id(media_id) {
-        Ok(())
-    } else {
-        Err(AppError::invalid(format!(
-            "media id {media_id:?} is malformed"
-        )))
-    }
-}
-
-pub fn normalize_spectrum(clip: &mut EncoderClip) {
-    if let Some(spectrum) = clip.spectrum.as_mut() {
-        sanitize_spectrum(spectrum);
-    }
-}
-
-pub fn effective_spectrum(clip: &EncoderClip) -> EncoderSpectrum {
-    let mut spectrum = clip.spectrum.clone().unwrap_or_else(default_spectrum);
-    sanitize_spectrum(&mut spectrum);
-    spectrum
-}
-
-pub fn sanitize_spectrum(spectrum: &mut EncoderSpectrum) {
-    if !is_safe_id(&spectrum.track_id) {
-        spectrum.track_id.clear();
-    }
-    for point in [
-        &mut spectrum.start_x,
-        &mut spectrum.start_y,
-        &mut spectrum.end_x,
-        &mut spectrum.end_y,
-    ] {
-        *point = bounded(*point, POINT_MIN, POINT_MAX);
-    }
-    spectrum.bars = spectrum.bars.clamp(BARS_MIN, BARS_MAX);
-    spectrum.bar_height = bounded(spectrum.bar_height, 0.0, BAR_HEIGHT_MAX);
-    spectrum.bar_opacity = bounded(spectrum.bar_opacity, 0.0, FULL_PERCENT);
-    if !is_hex_color(&spectrum.bar_color) {
-        spectrum.bar_color = FALLBACK_COLOR.to_string();
-    }
-}
-
-fn bounded(value: f64, low: f64, high: f64) -> f64 {
-    if value.is_finite() {
-        value.clamp(low, high)
-    } else {
-        0.0_f64.clamp(low, high)
-    }
 }
 
 fn require_no_overlap(timeline: &EncoderTimeline) -> AppResult<()> {

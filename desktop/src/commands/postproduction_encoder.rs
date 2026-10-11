@@ -19,7 +19,6 @@ use crate::features::postproduction::exporter::models::EncoderTimeline;
 use crate::features::postproduction::exporter::models::EncoderUnit;
 use crate::features::postproduction::exporter::models::EncoderWaveform;
 use crate::features::postproduction::exporter::service::EncoderWorkspace;
-use crate::features::postproduction::exporter::spectrum::spectrum_pcm;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppError;
@@ -32,7 +31,6 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
-use tauri::ipc::Response;
 use tauri_plugin_opener::OpenerExt;
 
 fn encoder(service: &ProjectService, session: &WorkspaceSession) -> AppResult<EncoderWorkspace> {
@@ -206,19 +204,6 @@ pub async fn postproduction_encoder_waveform<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_spectrum_pcm<R: Runtime>(
-    app: AppHandle<R>,
-    project_id: i64,
-    media_id: String,
-) -> AppResult<Response> {
-    let bytes = run_blocking(app, move |service, session| {
-        spectrum_pcm(&encoder(service, session)?, project_id, &media_id)
-    })
-    .await?;
-    Ok(Response::new(bytes))
-}
-
-#[tauri::command]
 pub async fn postproduction_encoder_assemble<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -246,6 +231,18 @@ pub async fn postproduction_encoder_render<R: Runtime>(
 ) -> AppResult<EncoderRender> {
     run_blocking_with(app, task_failure, move |app| {
         start_render(app, project_id, settings)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn postproduction_encoder_premiere<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+    settings: EncoderExportSettings,
+) -> AppResult<EncoderRender> {
+    run_blocking(app, move |service, session| {
+        encoder(service, session)?.export_premiere(project_id, &settings)
     })
     .await
 }
@@ -285,10 +282,10 @@ command_set!(
     postproduction_encoder_media_import,
     postproduction_encoder_media_prepare,
     postproduction_encoder_waveform,
-    postproduction_encoder_spectrum_pcm,
     postproduction_encoder_assemble,
     postproduction_encoder_renders,
     postproduction_encoder_render,
+    postproduction_encoder_premiere,
     postproduction_encoder_render_cancel,
     postproduction_encoder_render_open,
 );

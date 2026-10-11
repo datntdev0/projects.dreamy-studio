@@ -259,6 +259,17 @@
     </button>
     <button
       type="button"
+      class="btn"
+      [disabled]="!s.fileName.trim()"
+      [title]="'encoder.export.premiere.hint' | t"
+      data-testid="encoder-export-premiere"
+      (click)="exportPremiere()"
+    >
+      <ds-icon name="layers" />
+      {{ 'encoder.export.premiere' | t }}
+    </button>
+    <button
+      type="button"
       class="btn btn-primary"
       [disabled]="!s.fileName.trim()"
       data-testid="encoder-export-submit"

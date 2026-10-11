@@ -12,14 +12,12 @@ pub mod exporter {
     pub mod models;
     pub mod narration;
     pub mod peaks;
+    pub mod premiere;
     pub mod progress;
     pub mod render;
     pub mod rules;
     pub mod runner;
     pub mod service;
-    pub mod spectrum;
-    pub mod spectrum_draw;
-    pub mod spectrum_export;
     pub mod timeline;
     pub mod urls;
     pub mod waveform;

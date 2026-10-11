@@ -91,6 +91,25 @@ function queuedRender(state: EncoderMockState, settings: EncoderExportSettings):
   };
 }
 
+function exportPremiere(state: EncoderMockState, args: Record<string, unknown>): EncoderRender {
+  const settings = args['settings'] as EncoderExportSettings;
+  const sequence = state.timeline?.sequence ?? { width: 1920, height: 1080, fps: 24 };
+  const render: EncoderRender = {
+    ...queuedRender(state, settings),
+    fileName: settings.fileName,
+    presetId: 'premiere-xml',
+    summary: `Premiere Pro XML · ${sequence.width}×${sequence.height} · ${sequence.fps}fps`,
+    status: 'done',
+    progress: 1,
+    etaSec: 0,
+    sizeBytes: 48_000,
+    path: `exports/${settings.fileName}.xml`,
+    videoEncoder: null,
+  };
+  state.history = [render, ...state.history];
+  return structuredClone(render);
+}
+
 function advance(state: EncoderMockState, now: number): void {
   const finished: EncoderRender[] = [];
   let clock = now;
@@ -217,10 +236,6 @@ function hasMediaId(id: string, media: EncoderMedia): boolean {
   return media.id === id;
 }
 
-function spectrumPcm(): ArrayBuffer {
-  return new ArrayBuffer(0);
-}
-
 function openRender(): void {
   return;
 }
@@ -301,10 +316,10 @@ export function encoderHandlers(variant: EncoderVariant = 'default'): IpcHandler
     library_image_pick: pickImages,
     postproduction_encoder_media_prepare: prepareMedia,
     postproduction_encoder_waveform: waveformMedia,
-    postproduction_encoder_spectrum_pcm: spectrumPcm,
     postproduction_encoder_render_open: openRender,
     postproduction_encoder_renders: listRenders.bind(null, state),
     postproduction_encoder_render: startRender.bind(null, state),
     postproduction_encoder_render_cancel: cancelRender.bind(null, state),
+    postproduction_encoder_premiere: exportPremiere.bind(null, state),
   };
 }

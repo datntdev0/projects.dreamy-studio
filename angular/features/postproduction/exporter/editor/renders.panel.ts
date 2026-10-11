@@ -5,7 +5,7 @@ import { CoreModule } from '@shared/core.module';
 import { formatBytes, formatStamp } from '@shared/utils/format';
 
 import { EncoderDialogsService } from '../encoder.dialogs.service';
-import { encoderBadge, presetById, statusKey, statusTone } from '../encoder.export';
+import { encoderBadge, renderIcon, statusKey, statusTone } from '../encoder.export';
 import { shortTime } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 
@@ -36,7 +36,7 @@ export class EncoderEditorRendersPanel {
   }
 
   iconOf(render: EncoderRender): string {
-    return presetById(render.presetId).icon;
+    return renderIcon(render.presetId);
   }
 
   isActive(render: EncoderRender): boolean {

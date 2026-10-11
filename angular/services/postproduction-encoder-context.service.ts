@@ -226,10 +226,6 @@ export class EncoderContextService {
     return pending;
   }
 
-  spectrumPcm(projectId: number, mediaId: string): Promise<ArrayBuffer> {
-    return this.store.spectrumPcm(projectId, mediaId);
-  }
-
   async openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {
     try {
       await this.store.renderOpen(projectId, renderId, reveal);
@@ -243,6 +239,15 @@ export class EncoderContextService {
       const render = await this.store.renderStart(projectId, settings);
       this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
       this.schedulePoll(projectId);
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+    }
+  }
+
+  async exportPremiere(projectId: number, settings: EncoderExportSettings): Promise<void> {
+    try {
+      const render = await this.store.premiereExport(projectId, settings);
+      this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
     } catch (cause) {
       this.failure.set(toProjectError(cause));
     }

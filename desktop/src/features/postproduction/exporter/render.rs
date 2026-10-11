@@ -16,8 +16,6 @@ use crate::features::postproduction::exporter::models::EncoderTransition;
 use crate::features::postproduction::exporter::models::EncoderVideoCodec;
 use crate::features::postproduction::exporter::rules::clamped_transform;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
-use crate::features::postproduction::exporter::spectrum_draw::Region;
-use crate::features::postproduction::exporter::spectrum_export::SpectrumRender;
 use crate::features::postproduction::exporter::timeline::Placement;
 use crate::features::postproduction::exporter::timeline::RenderRange;
 use crate::features::postproduction::exporter::timeline::audible_tracks;
@@ -33,7 +31,6 @@ pub const BURN_FILE: &str = "burn.srt";
 const SAMPLE_RATE: u32 = 48_000;
 const QSV_PIXEL_FORMAT: &str = "nv12";
 const ZOOM_DELTA: f64 = 0.15;
-const CANVAS_OVERSAMPLE: u32 = 2;
 const TITLE_FADE_MS: i64 = 400;
 const TITLE_FONT: &str = "C\\:/Windows/Fonts/arial.ttf";
 const FONTS_DIR: &str = "C\\:/Windows/Fonts";
@@ -62,7 +59,6 @@ pub struct RenderInput<'a> {
     pub range: RenderRange,
     pub burn_subtitles: bool,
     pub backend: EncoderBackend,
-    pub spectra: &'a HashMap<String, SpectrumRender>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -309,29 +305,7 @@ fn shot_source<'a>(
             place,
             layout: layout_of(clip, frame),
         })),
-        EncoderMediaKind::Spectrum => Ok(input
-            .spectra
-            .get(&clip.id)
-            .map(|render| spectrum_source(render, place))),
         EncoderMediaKind::Audio | EncoderMediaKind::Title => Ok(None),
-    }
-}
-
-fn spectrum_source(render: &SpectrumRender, place: Placement) -> Source<'_> {
-    Source {
-        kind: EncoderMediaKind::Video,
-        file: &render.file,
-        place: Placement { in_ms: 0, ..place },
-        layout: Some(region_layout(render.region)),
-    }
-}
-
-fn region_layout(region: Region) -> Layout {
-    Layout {
-        width: region.width,
-        height: region.height,
-        left: i64::from(region.left),
-        top: i64::from(region.top),
     }
 }
 
@@ -410,62 +384,59 @@ fn canvas_filter(fit: EncoderFit, width: u32, height: u32) -> String {
     }
 }
 
-fn box_filters(shot: &Shot<'_>, frame: Frame, factor: u32) -> Vec<String> {
+fn box_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
     let (width, height) = box_size(shot.layout.as_ref(), frame);
-    vec![canvas_filter(
-        shot.clip.fit,
-        width * factor,
-        height * factor,
-    )]
+    vec![canvas_filter(shot.clip.fit, width, height)]
 }
 
 fn visible_filter(shot: &Shot<'_>, frame: Frame) -> Option<String> {
     shot.layout.as_ref()?.crop_filter(frame)
 }
 
-fn motion_expressions(motion: EncoderMotion, frames: i64) -> (String, String, String) {
-    let zoomed = 1.0 + ZOOM_DELTA;
-    let centre_x = "iw/2-iw/zoom/2".to_string();
-    let centre_y = "ih/2-ih/zoom/2".to_string();
-    match motion {
-        EncoderMotion::ZoomIn | EncoderMotion::None => {
-            (format!("1+{ZOOM_DELTA}*on/{frames}"), centre_x, centre_y)
+fn motion_window(motion: EncoderMotion, frames: i64) -> (String, String, String) {
+    let zoom = match motion {
+        EncoderMotion::ZoomIn | EncoderMotion::None => format!("(1+{ZOOM_DELTA}*in/{frames})"),
+        EncoderMotion::ZoomOut => format!("(1+{ZOOM_DELTA}*(1-in/{frames}))"),
+        EncoderMotion::PanLeft | EncoderMotion::PanRight => format!("{:.4}", 1.0 + ZOOM_DELTA),
+    };
+    let left = match motion {
+        EncoderMotion::PanLeft => format!("(W-W/{zoom})*(1-in/{frames})"),
+        EncoderMotion::PanRight => format!("(W-W/{zoom})*in/{frames}"),
+        EncoderMotion::ZoomIn | EncoderMotion::ZoomOut | EncoderMotion::None => {
+            format!("(W-W/{zoom})/2")
         }
-        EncoderMotion::ZoomOut => (
-            format!("1+{ZOOM_DELTA}*(1-on/{frames})"),
-            centre_x,
-            centre_y,
-        ),
-        EncoderMotion::PanLeft => (
-            format!("{zoomed:.4}"),
-            format!("(iw-iw/zoom)*(1-on/{frames})"),
-            centre_y,
-        ),
-        EncoderMotion::PanRight => (
-            format!("{zoomed:.4}"),
-            format!("(iw-iw/zoom)*on/{frames}"),
-            centre_y,
-        ),
-    }
+    };
+    let top = format!("(H-H/{zoom})/2");
+    (zoom, left, top)
+}
+
+fn perspective_filter(motion: EncoderMotion, frames: i64) -> String {
+    let (zoom, left, top) = motion_window(motion, frames);
+    let right = format!("{left}+W/{zoom}");
+    let bottom = format!("{top}+H/{zoom}");
+    format!(
+        "perspective=x0='{left}':y0='{top}':x1='{right}':y1='{top}':\
+         x2='{left}':y2='{bottom}':x3='{right}':y3='{bottom}':interpolation=cubic:eval=frame"
+    )
+}
+
+fn still_filters(frames: i64, frame: Frame) -> Vec<String> {
+    vec![
+        format!("loop=loop={frames}:size=1:start=0"),
+        format!("setpts=N/({}*TB)", frame.fps),
+        format!("fps={}", frame.fps),
+    ]
 }
 
 fn image_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
-    let clip = shot.clip;
-    if clip.motion == EncoderMotion::None {
-        let mut filters = box_filters(shot, frame, 1);
+    let mut filters = box_filters(shot, frame);
+    if shot.clip.motion == EncoderMotion::None {
         filters.extend(visible_filter(shot, frame));
-        filters.push(format!("loop=loop={}:size=1:start=0", shot.frames));
-        filters.push(format!("setpts=N/({}*TB)", frame.fps));
-        filters.push(format!("fps={}", frame.fps));
+        filters.extend(still_filters(shot.frames, frame));
         return filters;
     }
-    let (width, height) = box_size(shot.layout.as_ref(), frame);
-    let (zoom, x, y) = motion_expressions(clip.motion, shot.frames);
-    let mut filters = box_filters(shot, frame, CANVAS_OVERSAMPLE);
-    filters.push(format!(
-        "zoompan=z='{zoom}':x='{x}':y='{y}':d={}:s={width}x{height}:fps={}",
-        shot.frames, frame.fps
-    ));
+    filters.extend(still_filters(shot.frames, frame));
+    filters.push(perspective_filter(shot.clip.motion, shot.frames));
     filters.extend(visible_filter(shot, frame));
     filters
 }
@@ -475,7 +446,7 @@ fn video_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
         "setpts=PTS-STARTPTS".to_string(),
         format!("fps={}", frame.fps),
     ];
-    filters.extend(box_filters(shot, frame, 1));
+    filters.extend(box_filters(shot, frame));
     filters.extend(visible_filter(shot, frame));
     filters.push("tpad=stop=-1:stop_mode=clone".to_string());
     filters

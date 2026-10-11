@@ -16,7 +16,6 @@ pub enum EncoderMediaKind {
     Image,
     Audio,
     Title,
-    Spectrum,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,7 +27,6 @@ pub enum EncoderMediaSource {
     Library,
     Import,
     Title,
-    Effect,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -161,62 +159,6 @@ pub enum EncoderFit {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderSpectrum {
-    pub track_id: String,
-    #[serde(default = "spectrum_defaults::start_x")]
-    pub start_x: f64,
-    #[serde(default = "spectrum_defaults::start_y")]
-    pub start_y: f64,
-    #[serde(default = "spectrum_defaults::end_x")]
-    pub end_x: f64,
-    #[serde(default = "spectrum_defaults::end_y")]
-    pub end_y: f64,
-    #[serde(default = "spectrum_defaults::bars")]
-    pub bars: u32,
-    #[serde(default = "spectrum_defaults::bar_height")]
-    pub bar_height: f64,
-    #[serde(default = "spectrum_defaults::bar_color")]
-    pub bar_color: String,
-    #[serde(default = "spectrum_defaults::bar_opacity")]
-    pub bar_opacity: f64,
-}
-
-pub mod spectrum_defaults {
-    pub fn start_x() -> f64 {
-        10.0
-    }
-
-    pub fn start_y() -> f64 {
-        80.0
-    }
-
-    pub fn end_x() -> f64 {
-        90.0
-    }
-
-    pub fn end_y() -> f64 {
-        80.0
-    }
-
-    pub fn bars() -> u32 {
-        64
-    }
-
-    pub fn bar_height() -> f64 {
-        240.0
-    }
-
-    pub fn bar_color() -> String {
-        "#ffffff".to_string()
-    }
-
-    pub fn bar_opacity() -> f64 {
-        100.0
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct EncoderClip {
     pub id: String,
     pub track_id: String,
@@ -238,8 +180,6 @@ pub struct EncoderClip {
     pub transition_ms: i64,
     #[serde(default)]
     pub text: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub spectrum: Option<EncoderSpectrum>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

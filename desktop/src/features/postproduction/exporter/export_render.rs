@@ -1,17 +1,18 @@
 use crate::features::postproduction::exporter::acceleration::resolve_backend;
 use crate::features::postproduction::exporter::acceleration::should_fall_back;
 use crate::features::postproduction::exporter::acceleration::used_encoder;
+use crate::features::postproduction::exporter::captions::media_cues;
 use crate::features::postproduction::exporter::captions::timeline_cues;
-use crate::features::postproduction::exporter::exports::container_stem_exists;
-use crate::features::postproduction::exporter::exports::export_stem;
+use crate::features::postproduction::exporter::exports::ExportOutput;
 use crate::features::postproduction::exporter::exports::is_audio_only;
 use crate::features::postproduction::exporter::exports::render_summary;
+use crate::features::postproduction::exporter::exports::reserve_export;
+use crate::features::postproduction::exporter::exports::write_export_sidecar;
 use crate::features::postproduction::exporter::files::EncoderFiles;
 use crate::features::postproduction::exporter::models::EncoderBackend;
 use crate::features::postproduction::exporter::models::EncoderExportSettings;
 use crate::features::postproduction::exporter::models::EncoderHardware;
 use crate::features::postproduction::exporter::models::EncoderRenderStatus;
-use crate::features::postproduction::exporter::models::RenderJobFile;
 use crate::features::postproduction::exporter::render::BURN_FILE;
 use crate::features::postproduction::exporter::render::RenderInput;
 use crate::features::postproduction::exporter::render::RenderPlan;
@@ -19,19 +20,13 @@ use crate::features::postproduction::exporter::render::build_render;
 use crate::features::postproduction::exporter::runner::RunError;
 use crate::features::postproduction::exporter::runner::run_ffmpeg;
 use crate::features::postproduction::exporter::service::EncoderWorkspace;
-use crate::features::postproduction::exporter::service::ResolvedMedia;
-use crate::features::postproduction::exporter::spectrum_export::SpectrumJob;
-use crate::features::postproduction::exporter::spectrum_export::SpectrumRender;
-use crate::features::postproduction::exporter::spectrum_export::prerender_spectra;
 use crate::features::postproduction::exporter::timeline::render_range;
 use crate::features::production::audiobook::subtitles::Cue;
-use crate::features::production::audiobook::subtitles::parse_srt;
 use crate::features::production::audiobook::subtitles::srt_text;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
 use crate::shared::files::remove_dir_if_exists;
 use crate::shared::files::remove_if_exists;
-use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
@@ -104,11 +99,6 @@ impl Failure {
 struct Finished {
     path: PathBuf,
     subtitles: Option<PathBuf>,
-}
-
-struct Output {
-    stem: String,
-    path: PathBuf,
 }
 
 struct Meter<'a> {
@@ -236,13 +226,6 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
     let backend = resolve_backend(settings, context.hardware)?;
     let output = reserve_output(&files, settings)?;
     let scratch = files.scratch_dir(context.render_id);
-    let spectra = match prerender(context, &job, &media, &scratch) {
-        Ok(spectra) => spectra,
-        Err(error) => {
-            let _ = remove_dir_if_exists(&scratch);
-            return Err(error);
-        }
-    };
     let input = RenderInput {
         settings,
         tracks,
@@ -251,7 +234,6 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         range,
         burn_subtitles: burn,
         backend,
-        spectra: &spectra,
     };
     let encoded = encode_with_fallback(
         context,
@@ -265,32 +247,11 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         let _ = remove_if_exists(&output.path);
         return Err(error);
     }
-    let subtitles = write_sidecar(&output, settings, &cues)?;
+    let subtitles = write_export_sidecar(&output, settings, &cues)?;
     Ok(Finished {
         path: output.path,
         subtitles,
     })
-}
-
-fn prerender(
-    context: &ExportContext<'_>,
-    job: &RenderJobFile,
-    media: &HashMap<String, ResolvedMedia>,
-    scratch: &Path,
-) -> Result<HashMap<String, SpectrumRender>, ExportError> {
-    let timeline = &job.timeline;
-    let spectra = prerender_spectra(&SpectrumJob {
-        settings: &job.settings,
-        sequence_height: timeline.sequence.height,
-        tracks: &timeline.tracks,
-        clips: &timeline.clips,
-        media,
-        range: render_range(&job.settings, &timeline.clips),
-        scratch,
-        cancel: context.cancel,
-        log: context.log,
-    })?;
-    Ok(spectra)
 }
 
 fn require_running(context: &ExportContext<'_>) -> Result<(), ExportError> {
@@ -301,48 +262,15 @@ fn require_running(context: &ExportContext<'_>) -> Result<(), ExportError> {
     }
 }
 
-fn media_cues(media: &HashMap<String, ResolvedMedia>) -> HashMap<String, Vec<Cue>> {
-    media
-        .iter()
-        .filter_map(|(id, item)| {
-            let text = fs::read_to_string(item.subtitles.as_ref()?).ok()?;
-            Some((id.clone(), parse_srt(&text)))
-        })
-        .collect()
-}
-
-fn reserve_output(files: &EncoderFiles, settings: &EncoderExportSettings) -> AppResult<Output> {
-    let exports = files.exports_dir();
-    fs::create_dir_all(&exports)?;
-    let wanted = export_stem(&settings.file_name)?;
-    let extension = settings.container.extension();
-    let stem = (1..)
-        .map(|attempt| numbered_stem(&wanted, attempt))
-        .find(|stem| !container_stem_exists(&exports, stem, extension))
-        .unwrap_or(wanted);
-    let path = exports.join(format!("{stem}.{extension}"));
-    Ok(Output { stem, path })
-}
-
-fn numbered_stem(stem: &str, attempt: u32) -> String {
-    if attempt <= 1 {
-        stem.to_string()
-    } else {
-        format!("{stem} ({attempt})")
-    }
-}
-
-fn write_sidecar(
-    output: &Output,
+fn reserve_output(
+    files: &EncoderFiles,
     settings: &EncoderExportSettings,
-    cues: &[Cue],
-) -> Result<Option<PathBuf>, ExportError> {
-    if !settings.sidecar_subtitles || cues.is_empty() {
-        return Ok(None);
-    }
-    let path = output.path.with_file_name(format!("{}.srt", output.stem));
-    fs::write(&path, srt_text(cues))?;
-    Ok(Some(path))
+) -> AppResult<ExportOutput> {
+    reserve_export(
+        &files.exports_dir(),
+        &settings.file_name,
+        settings.container.extension(),
+    )
 }
 
 fn write_scratch(

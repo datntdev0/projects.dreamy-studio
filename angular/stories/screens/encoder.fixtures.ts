@@ -312,14 +312,6 @@ const MEDIA_SEEDS: MediaSeed[] = [
     group: 'Danh đề cuối',
     seconds: 0,
   },
-  {
-    id: 'effect:spectrum',
-    kind: 'spectrum',
-    source: 'effect',
-    name: 'Audio Spectrum',
-    group: '',
-    seconds: 0,
-  },
 ];
 
 const TRACKS: EncoderTrack[] = [

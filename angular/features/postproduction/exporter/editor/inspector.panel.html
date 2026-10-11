@@ -89,7 +89,7 @@
   data-testid="encoder-inspector-visual"
 >
   <span class="eyebrow">{{ 'encoder.inspector.visual' | t }}</span>
-  @if (d.media.kind !== 'title' && !d.spectrum) {
+  @if (d.media.kind !== 'title') {
   <div class="field">
     <label for="encoder-inspector-motion">{{ 'encoder.inspector.motion' | t }}</label>
     <select
@@ -119,9 +119,7 @@
     <span class="font-mono">{{ d.clip.opacity }}%</span>
   </label>
 </fieldset>
-@if (d.spectrum) {
-<app-encoder-editor-spectrum [projectId]="projectId()" [clip]="d.clip" [locked]="d.locked" />
-} @if (d.transformable) {
+@if (d.transformable) {
 <fieldset
   class="ins-sec p-md border-b enc-ins-fields"
   [disabled]="d.locked"
@@ -241,19 +239,6 @@
     />
     <span class="font-mono">{{ d.clip.volume }}%</span>
   </label>
-  @if (d.spectrumSource) {
-  <button
-    type="button"
-    class="btn btn-sm"
-    [disabled]="!d.canSpectrum"
-    [attr.data-tip]="'encoder.spectrum.createHint' | t"
-    data-testid="encoder-inspector-create-spectrum"
-    (click)="createSpectrum(d.clip)"
-  >
-    <ds-icon name="spectrum" [size]="14" />
-    {{ 'encoder.spectrum.createFromClip' | t }}
-  </button>
-  }
 </fieldset>
 }
 <section class="ins-sec p-md flex gap-sm" data-testid="encoder-inspector-actions">

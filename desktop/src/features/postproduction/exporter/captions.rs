@@ -1,10 +1,13 @@
 use crate::features::postproduction::exporter::models::EncoderClip;
 use crate::features::postproduction::exporter::models::EncoderTrack;
+use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::postproduction::exporter::timeline::Placement;
 use crate::features::postproduction::exporter::timeline::RenderRange;
 use crate::features::postproduction::exporter::timeline::audible_tracks;
 use crate::features::production::audiobook::subtitles::Cue;
+use crate::features::production::audiobook::subtitles::parse_srt;
 use std::collections::HashMap;
+use std::fs;
 
 const MILLIS: f64 = 1000.0;
 
@@ -29,6 +32,16 @@ pub fn timeline_cues(
     }
     cues.sort_by(|left, right| left.start.total_cmp(&right.start));
     cues
+}
+
+pub fn media_cues(media: &HashMap<String, ResolvedMedia>) -> HashMap<String, Vec<Cue>> {
+    media
+        .iter()
+        .filter_map(|(id, item)| {
+            let text = fs::read_to_string(item.subtitles.as_ref()?).ok()?;
+            Some((id.clone(), parse_srt(&text)))
+        })
+        .collect()
 }
 
 fn clip_cues(source: &[Cue], place: &Placement) -> Vec<Cue> {

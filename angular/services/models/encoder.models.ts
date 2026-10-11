@@ -1,7 +1,7 @@
-export type EncoderMediaKind = 'video' | 'image' | 'audio' | 'title' | 'spectrum';
+export type EncoderMediaKind = 'video' | 'image' | 'audio' | 'title';
 
 export type EncoderMediaSource =
-  'storybook' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title' | 'effect';
+  'storybook' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title';
 
 export type EncoderTrackKind = 'video' | 'audio';
 
@@ -60,18 +60,6 @@ export interface EncoderTrack {
   hidden: boolean;
 }
 
-export interface EncoderSpectrum {
-  trackId: string;
-  startX: number;
-  startY: number;
-  endX: number;
-  endY: number;
-  bars: number;
-  barHeight: number;
-  barColor: string;
-  barOpacity: number;
-}
-
 export interface EncoderClip {
   id: string;
   trackId: string;
@@ -89,7 +77,6 @@ export interface EncoderClip {
   transition: EncoderTransition;
   transitionMs: number;
   text: string;
-  spectrum?: EncoderSpectrum | null;
 }
 
 export interface EncoderSequence {

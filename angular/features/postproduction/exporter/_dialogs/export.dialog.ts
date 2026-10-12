@@ -19,7 +19,7 @@ import { fieldChecked, fieldValue } from '@shared/utils/dom';
 import { formatBytes } from '@shared/utils/format';
 
 import { ExporterDialogsService } from '../exporter.dialogs.service';
-import { ExporterMonitorFrame, ExporterOption } from '../exporter.models';
+import { ExporterMonitorFrame } from '../exporter.models';
 import { monitorFrame, shortTime, timecode } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { AUDIO_BITRATES, AUDIO_CODECS, CONTAINERS, estimateBytes } from '../exporter.settings';
@@ -30,7 +30,8 @@ import { containerPatch, exportDefaults, extensionOf } from '../exporter.setting
 import { FRAME_RATES, hasVideo } from '../exporter.settings';
 import { isAudioContainer, rangeSettings } from '../exporter.settings';
 import { LOUDNESS_TARGETS } from '../exporter.settings';
-import { parseResolution, rangeDuration, RESOLUTIONS, settingsSummary } from '../exporter.settings';
+import { parseResolution, pickerOptionsOf, rangeDuration } from '../exporter.settings';
+import { RESOLUTIONS, settingsSummary } from '../exporter.settings';
 import { VIDEO_CODECS, withPreset } from '../exporter.settings';
 
 type ExportAction = (projectId: number, settings: ExportSettings) => Promise<void>;
@@ -45,14 +46,6 @@ function slug(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-}
-
-function pickerOptionOf(option: ExporterOption<string | number>): PickerOption {
-  return { value: String(option.value), label: option.label };
-}
-
-function pickerOptionsOf(options: ExporterOption<string | number>[]): PickerOption[] {
-  return options.map(pickerOptionOf);
 }
 
 function unitOptionOf(unit: string, value: number): PickerOption {

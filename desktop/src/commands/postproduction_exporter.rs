@@ -91,10 +91,21 @@ fn start_render<R: Runtime>(
 }
 
 fn list_renders<R: Runtime>(app: &AppHandle<R>, project_id: i64) -> AppResult<Vec<ExporterRender>> {
+    reconciled_exporter(app, project_id)?.list_renders(project_id)
+}
+
+fn cleanup_output<R: Runtime>(app: &AppHandle<R>, project_id: i64) -> AppResult<()> {
+    reconciled_exporter(app, project_id)?.cleanup_output(project_id)
+}
+
+fn reconciled_exporter<R: Runtime>(
+    app: &AppHandle<R>,
+    project_id: i64,
+) -> AppResult<ExporterWorkspace> {
     let workspace = exporter_of(app)?;
     let executor = app.state::<PipelineExecutor>();
     workspace.reconcile_renders(project_id, |id| executor.is_running(id))?;
-    workspace.list_renders(project_id)
+    Ok(workspace)
 }
 
 fn cancel_render<R: Runtime>(app: &AppHandle<R>, project_id: i64, render_id: i64) -> AppResult<()> {
@@ -273,6 +284,17 @@ pub async fn postproduction_exporter_render_open<R: Runtime>(
     open_output(&app, &path, reveal)
 }
 
+#[tauri::command]
+pub async fn postproduction_exporter_cleanup<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+) -> AppResult<()> {
+    run_blocking_with(app, task_failure, move |app| {
+        cleanup_output(app, project_id)
+    })
+    .await
+}
+
 command_set!(
     postproduction_exporter_get,
     postproduction_exporter_save,
@@ -288,4 +310,5 @@ command_set!(
     postproduction_exporter_premiere,
     postproduction_exporter_render_cancel,
     postproduction_exporter_render_open,
+    postproduction_exporter_cleanup,
 );

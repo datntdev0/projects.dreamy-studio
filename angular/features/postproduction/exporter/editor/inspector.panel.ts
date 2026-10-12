@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { ExporterClip, ExporterFit, ExporterMedia } from '@services/models/exporter.models';
 import { ExporterMotion } from '@services/models/exporter.models';
 import { ExporterTimeline, ExporterTransition } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
+import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { clipEnd, fitKey, FITS, kindKey, MEDIA_ICONS, mediaById } from '../exporter.rules';
@@ -12,7 +14,7 @@ import { MOTIONS, shortTime, SOURCE_ICONS, sourceKey, timecode } from '../export
 import { timelineDuration } from '../exporter.rules';
 import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
-import { FRAME_RATES, parseResolution, RESOLUTIONS } from '../exporter.settings';
+import { FRAME_RATES, parseResolution, pickerOptionsOf, RESOLUTIONS } from '../exporter.settings';
 import { clampField, ExporterTransformField, SCALE_DEFAULT } from '../exporter.transform';
 import { TRANSFORM_CONTROLS } from '../exporter.transform';
 
@@ -30,7 +32,7 @@ interface ClipDetail {
 
 interface SequenceDetail {
   resolution: string;
-  fps: number;
+  fps: string;
   duration: string;
   clips: number;
   tracks: number;
@@ -45,27 +47,25 @@ type ClipNumberField = 'opacity' | 'volume' | 'transitionMs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-inspector-panel',
   host: { 'data-testid': 'exporter-editor-inspector-panel', class: 'contents' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, CoreModule, Picker],
   templateUrl: './inspector.panel.html',
 })
 export class ExporterEditorInspectorPanel {
   private readonly exporter = inject(ExporterService);
+  private readonly language = inject(LanguageService);
 
   readonly projectId = input.required<number>();
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly detail = computed(this.buildDetail.bind(this));
   readonly sequence = computed(this.buildSequence.bind(this));
-  readonly motions = MOTIONS;
-  readonly fits = FITS;
+  readonly motionOptions = computed(this.buildMotionOptions.bind(this));
+  readonly fitOptions = computed(this.buildFitOptions.bind(this));
+  readonly transitionOptions = computed(this.buildTransitionOptions.bind(this));
   readonly transformControls = TRANSFORM_CONTROLS;
-  readonly transitions = TRANSITIONS;
-  readonly resolutions = RESOLUTIONS;
-  readonly frameRates = FRAME_RATES;
+  readonly resolutionOptions = pickerOptionsOf(RESOLUTIONS);
+  readonly frameRateOptions = pickerOptionsOf(FRAME_RATES);
   readonly mediaIcons = MEDIA_ICONS;
   readonly sourceIcons = SOURCE_ICONS;
-  readonly motionKey = motionKey;
-  readonly fitKey = fitKey;
-  readonly transitionKey = transitionKey;
   readonly kindKey = kindKey;
   readonly sourceKey = sourceKey;
 
@@ -82,8 +82,8 @@ export class ExporterEditorInspectorPanel {
     this.update(clip, { [field]: Number(fieldValue(event)) });
   }
 
-  setFit(clip: ExporterClip, event: Event): void {
-    this.update(clip, { fit: fieldValue(event) as ExporterFit });
+  setFit(clip: ExporterClip, value: string): void {
+    this.update(clip, { fit: value as ExporterFit });
   }
 
   setTransform(clip: ExporterClip, field: ExporterTransformField, event: Event): void {
@@ -94,24 +94,24 @@ export class ExporterEditorInspectorPanel {
     this.update(clip, { x: 0, y: 0, scale: SCALE_DEFAULT });
   }
 
-  setMotion(clip: ExporterClip, event: Event): void {
-    this.update(clip, { motion: fieldValue(event) as ExporterMotion });
+  setMotion(clip: ExporterClip, value: string): void {
+    this.update(clip, { motion: value as ExporterMotion });
   }
 
-  setTransition(clip: ExporterClip, event: Event): void {
-    this.update(clip, { transition: fieldValue(event) as ExporterTransition });
+  setTransition(clip: ExporterClip, value: string): void {
+    this.update(clip, { transition: value as ExporterTransition });
   }
 
   setText(clip: ExporterClip, event: Event): void {
     this.update(clip, { text: fieldValue(event) });
   }
 
-  setResolution(event: Event): void {
-    this.exporter.updateSequence(this.projectId(), parseResolution(fieldValue(event)));
+  setResolution(value: string): void {
+    this.exporter.updateSequence(this.projectId(), parseResolution(value));
   }
 
-  setFps(event: Event): void {
-    this.exporter.updateSequence(this.projectId(), { fps: Number(fieldValue(event)) });
+  setFps(value: string): void {
+    this.exporter.updateSequence(this.projectId(), { fps: Number(value) });
   }
 
   seekTo(ms: number): void {
@@ -128,6 +128,30 @@ export class ExporterEditorInspectorPanel {
 
   private update(clip: ExporterClip, patch: Partial<ExporterClip>): void {
     this.exporter.updateClip(this.projectId(), clip.id, patch);
+  }
+
+  private buildMotionOptions(): PickerOption[] {
+    return toPickerOptions(MOTIONS, this.motionLabel.bind(this));
+  }
+
+  private buildFitOptions(): PickerOption[] {
+    return toPickerOptions(FITS, this.fitLabel.bind(this));
+  }
+
+  private buildTransitionOptions(): PickerOption[] {
+    return toPickerOptions(TRANSITIONS, this.transitionLabel.bind(this));
+  }
+
+  private motionLabel(motion: ExporterMotion): string {
+    return this.language.translate(motionKey(motion));
+  }
+
+  private fitLabel(fit: ExporterFit): string {
+    return this.language.translate(fitKey(fit));
+  }
+
+  private transitionLabel(transition: ExporterTransition): string {
+    return this.language.translate(transitionKey(transition));
   }
 
   private buildTimeline(): ExporterTimeline | null {
@@ -164,7 +188,7 @@ export class ExporterEditorInspectorPanel {
     }
     return {
       resolution: `${timeline.sequence.width}x${timeline.sequence.height}`,
-      fps: timeline.sequence.fps,
+      fps: String(timeline.sequence.fps),
       duration: shortTime(timelineDuration(timeline)),
       clips: timeline.clips.length,
       tracks: timeline.tracks.length,

@@ -447,8 +447,8 @@ export function exporterRenders(variant: ExporterVariant): ExporterRender[] {
       durationMs: 38_000,
       createdAt: '2026-12-06T09:42:00Z',
       error: null,
-      path: 'D:\\Dreamy\\exports\\harrowmere-teaser-shorts.mp4',
-      subtitlePath: 'D:\\Dreamy\\exports\\harrowmere-teaser-shorts.srt',
+      path: 'D:\\Dreamy\\exporter\\output\\harrowmere-teaser-shorts.mp4',
+      subtitlePath: 'D:\\Dreamy\\exporter\\output\\harrowmere-teaser-shorts.srt',
       videoEncoder: 'h264_nvenc',
     },
     {

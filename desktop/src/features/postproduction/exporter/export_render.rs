@@ -284,7 +284,7 @@ fn require_running(context: &ExportContext<'_>) -> Result<(), ExportError> {
 
 fn reserve_output(files: &ExporterFiles, settings: &ExportSettings) -> AppResult<ExportOutput> {
     reserve_export(
-        &files.exports_dir(),
+        &files.output_dir(),
         &settings.file_name,
         settings.container.extension(),
     )

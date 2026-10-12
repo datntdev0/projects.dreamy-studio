@@ -1,3 +1,4 @@
+import { PickerOption } from '@components/picker';
 import { ExporterAudioCodec, ExporterContainer } from '@services/models/exporter.models';
 import { ExporterHardware } from '@services/models/exporter.models';
 import { ExportSettings } from '@services/models/exporter.models';
@@ -175,6 +176,14 @@ const STATUS_TONES: Record<ExporterRenderStatus, string> = {
   failed: 'badge-danger',
   cancelled: 'badge-warning',
 };
+
+function pickerOptionOf(option: ExporterOption<string | number>): PickerOption {
+  return { value: String(option.value), label: option.label };
+}
+
+export function pickerOptionsOf(options: ExporterOption<string | number>[]): PickerOption[] {
+  return options.map(pickerOptionOf);
+}
 
 export function statusTone(status: ExporterRenderStatus): string {
   return STATUS_TONES[status];

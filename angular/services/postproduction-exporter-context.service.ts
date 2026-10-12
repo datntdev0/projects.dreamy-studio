@@ -129,6 +129,10 @@ export class ExporterContextService {
     return this.renders()[projectId] ?? [];
   }
 
+  isRendering(projectId: number): boolean {
+    return this.rendersOf(projectId).some(isActive);
+  }
+
   unitsOf(projectId: number): ExporterUnit[] {
     return this.units()[projectId] ?? [];
   }
@@ -256,6 +260,13 @@ export class ExporterContextService {
   async cancel(projectId: number, renderId: number): Promise<void> {
     await this.store.renderCancel(projectId, renderId);
     await this.refreshRenders(projectId);
+  }
+
+  async cleanup(projectId: number): Promise<void> {
+    await this.store.outputCleanup(projectId);
+    if (this.isLoaded(projectId)) {
+      await this.refreshRenders(projectId);
+    }
   }
 
   reset(): void {
@@ -392,7 +403,7 @@ export class ExporterContextService {
   }
 
   private schedulePoll(projectId: number): void {
-    if (this.pollTimers.has(projectId) || !this.rendersOf(projectId).some(isActive)) {
+    if (this.pollTimers.has(projectId) || !this.isRendering(projectId)) {
       return;
     }
     this.pollTimers.set(projectId, setTimeout(this.poll.bind(this, projectId), POLL_MS));

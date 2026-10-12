@@ -47,8 +47,8 @@ export class ExporterEditorRendersPanel {
     void this.exporter.cancelRender(this.projectId(), render.id);
   }
 
-  isDone(render: ExporterRender): boolean {
-    return render.status === 'done';
+  hasOutput(render: ExporterRender): boolean {
+    return render.status === 'done' && render.path !== null;
   }
 
   open(render: ExporterRender, reveal: boolean): void {

@@ -326,11 +326,7 @@ impl ExporterWorkspace {
         let expanded = expand_reels(&timeline.clips, &self.resolve_media(project_id, &ids)?);
         let (clips, media) = (&expanded.clips, &expanded.media);
         let files = self.files(project_id)?;
-        let output = reserve_export(
-            &files.exports_dir(),
-            &settings.file_name,
-            PREMIERE_EXTENSION,
-        )?;
+        let output = reserve_export(&files.output_dir(), &settings.file_name, PREMIERE_EXTENSION)?;
         let xml = premiere_xml(&PremiereInput {
             name: &output.stem,
             sequence: &timeline.sequence,
@@ -428,6 +424,24 @@ impl ExporterWorkspace {
         })
     }
 
+    pub fn cleanup_output(&self, project_id: i64) -> AppResult<()> {
+        self.projects.with_project(project_id, |_, dir| {
+            let files = ExporterFiles::new(dir);
+            let mut file = files.read_renders()?;
+            if file.renders.iter().any(|render| render.status.is_active()) {
+                return Err(AppError::invalid(
+                    "stop the running renders before cleaning up the output",
+                ));
+            }
+            files.delete_output()?;
+            if file.renders.is_empty() {
+                return Ok(());
+            }
+            file.renders.iter_mut().for_each(forget_missing_output);
+            files.write_renders(&file)
+        })
+    }
+
     pub fn cancel_target(&self, project_id: i64, render_id: i64) -> AppResult<Option<i64>> {
         self.update_render(project_id, render_id, |render| {
             let waiting = render.status == ExporterRenderStatus::Queued;
@@ -501,6 +515,15 @@ const INTERRUPTED: &str = "interrupted";
 fn is_orphan(render: &ExporterRender, is_running: &impl Fn(i64) -> bool) -> bool {
     let detached = render.pipeline_id.is_some_and(|id| !is_running(id));
     render.status.is_active() && detached
+}
+
+fn forget_missing_output(render: &mut ExporterRender) {
+    render.path.take_if(is_missing);
+    render.subtitle_path.take_if(is_missing);
+}
+
+fn is_missing(path: &mut String) -> bool {
+    !Path::new(path).exists()
 }
 
 fn push_record(file: &mut RendersFile, mut record: ExporterRender) -> ExporterRender {

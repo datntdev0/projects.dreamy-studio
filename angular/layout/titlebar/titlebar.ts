@@ -75,9 +75,9 @@ export class Titlebar {
 
   readonly projectClearItems: ProjectClearItem[] = [
     {
-      id: 'clear-lookbook',
-      labelKey: 'main.menu.editMenu.clearLookbook',
-      clear: this.projectConfirm.clearLookbook.bind(this.projectConfirm),
+      id: 'delete-lookbook',
+      labelKey: 'main.menu.editMenu.deleteLookbook',
+      clear: this.projectConfirm.deleteLookbook.bind(this.projectConfirm),
     },
     {
       id: 'delete-scripting',
@@ -93,6 +93,11 @@ export class Titlebar {
       id: 'delete-storybook',
       labelKey: 'main.menu.editMenu.deleteStorybook',
       clear: this.projectConfirm.deleteStorybook.bind(this.projectConfirm),
+    },
+    {
+      id: 'cleanup-exporter',
+      labelKey: 'main.menu.editMenu.cleanupExporter',
+      clear: this.projectConfirm.cleanupExporter.bind(this.projectConfirm),
     },
   ];
   readonly layout = inject(LayoutService);

@@ -16,7 +16,7 @@ const SECOND = 1000;
 const WAVEFORM_RATE = 100;
 const WAVEFORM_LEVEL_MAX = 255;
 const FIRST_RENDER_ID = 100;
-const EXPORT_DIR = 'D:\\Dreamy\\exports';
+const EXPORT_DIR = 'D:\\Dreamy\\exporter\\output';
 const NARRATION_TRACK = 'a1';
 const SOFTWARE_ENCODERS: Record<string, string> = {
   h264: 'libx264',
@@ -103,7 +103,7 @@ function exportPremiere(state: ExporterMockState, args: Record<string, unknown>)
     progress: 1,
     etaSec: 0,
     sizeBytes: 48_000,
-    path: `exports/${settings.fileName}.xml`,
+    path: `exporter/output/${settings.fileName}.xml`,
     videoEncoder: null,
   };
   state.history = [render, ...state.history];

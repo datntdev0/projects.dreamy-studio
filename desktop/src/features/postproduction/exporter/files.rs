@@ -9,6 +9,7 @@ use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::models::error::AppResult;
+use crate::shared::files::remove_dir_if_exists;
 use std::fs;
 use std::io;
 use std::io::ErrorKind;
@@ -26,7 +27,7 @@ const PEAKS_DIR: &str = "peaks";
 const WAVEFORM_DIR: &str = "waveform";
 const RENDER_DIR: &str = "render";
 const JOBS_DIR: &str = "renders";
-const EXPORTS_DIR: &str = "exports";
+const OUTPUT_DIR: &str = "output";
 
 pub fn rename_legacy_dirs(workspace_dir: &Path) -> io::Result<()> {
     let projects = match fs::read_dir(workspace_dir.join(PROJECTS_DIR)) {
@@ -76,14 +77,12 @@ impl NarrationPaths {
 
 #[derive(Debug, Clone)]
 pub struct ExporterFiles {
-    project_dir: PathBuf,
     dir: PathBuf,
 }
 
 impl ExporterFiles {
     pub fn new(project_dir: &Path) -> Self {
         Self {
-            project_dir: project_dir.to_path_buf(),
             dir: project_dir.join(EXPORTER_DIR),
         }
     }
@@ -108,8 +107,13 @@ impl ExporterFiles {
         self.dir.join(MEDIA_DIR)
     }
 
-    pub fn exports_dir(&self) -> PathBuf {
-        self.project_dir.join(EXPORTS_DIR)
+    pub fn output_dir(&self) -> PathBuf {
+        self.dir.join(OUTPUT_DIR)
+    }
+
+    pub fn delete_output(&self) -> AppResult<()> {
+        remove_dir_if_exists(&self.output_dir())?;
+        Ok(())
     }
 
     pub fn scratch_dir(&self, render_id: i64) -> PathBuf {

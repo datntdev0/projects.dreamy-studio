@@ -4,6 +4,7 @@ import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
 import { PipelineContextService } from '@services/pipeline-context.service';
+import { ExporterContextService } from '@services/postproduction-exporter-context.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { StorybookContextService } from '@services/production-storybook-context.service';
@@ -41,6 +42,7 @@ export class ProjectConfirmService {
   private readonly scripting = inject(ScriptingContextService);
   private readonly audiobook = inject(AudiobookContextService);
   private readonly storybook = inject(StorybookContextService);
+  private readonly exporter = inject(ExporterContextService);
 
   deleteProjects(ids: number[]): Promise<boolean> {
     const rows = pickByIds(this.projects.projects(), ids);
@@ -75,12 +77,12 @@ export class ProjectConfirmService {
     });
   }
 
-  clearLookbook(projectId: number): Promise<boolean> {
+  deleteLookbook(projectId: number): Promise<boolean> {
     return this.askClear(projectId, {
-      title: 'project.clearLookbook.title',
-      message: 'project.clearLookbook.message',
-      warning: 'project.clearLookbook.warning',
-      done: 'project.clearLookbook.done',
+      title: 'project.deleteLookbook.title',
+      message: 'project.deleteLookbook.message',
+      warning: 'project.deleteLookbook.warning',
+      done: 'project.deleteLookbook.done',
       working: false,
       run: this.lookbook.clear.bind(this.lookbook, projectId),
     });
@@ -116,6 +118,17 @@ export class ProjectConfirmService {
       done: 'project.deleteStorybook.done',
       working: this.hasRunningPipeline(projectId),
       run: this.storybook.delete.bind(this.storybook, projectId),
+    });
+  }
+
+  cleanupExporter(projectId: number): Promise<boolean> {
+    return this.askClear(projectId, {
+      title: 'project.cleanupExporter.title',
+      message: 'project.cleanupExporter.message',
+      warning: 'project.cleanupExporter.warning',
+      done: 'project.cleanupExporter.done',
+      working: this.exporter.isRendering(projectId),
+      run: this.exporter.cleanup.bind(this.exporter, projectId),
     });
   }
 

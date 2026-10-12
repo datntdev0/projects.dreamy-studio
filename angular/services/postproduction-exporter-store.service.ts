@@ -85,6 +85,10 @@ export class ExporterStoreService {
     return this.ipc.invoke<void>('postproduction_exporter_render_cancel', { projectId, renderId });
   }
 
+  outputCleanup(projectId: number): Promise<void> {
+    return this.ipc.invoke<void>('postproduction_exporter_cleanup', { projectId });
+  }
+
   renderOpen(projectId: number, renderId: number, reveal: boolean): Promise<void> {
     return this.ipc.invoke<void>('postproduction_exporter_render_open', {
       projectId,

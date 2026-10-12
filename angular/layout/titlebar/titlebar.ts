@@ -43,7 +43,13 @@ interface ProjectClearItem {
   clear: ProjectClear;
 }
 
-const VIEW_PROJECT_MODULES: ProjectModuleId[] = ['scripting', 'audiobook'];
+const VIEW_PROJECT_MODULES: ProjectModuleId[] = [
+  'lookbook',
+  'scripting',
+  'audiobook',
+  'storybook',
+  'exporter',
+];
 
 const LANGUAGE_NAMES: Record<Language, string> = {
   vi: 'Tiếng Việt',

@@ -1,0 +1,23 @@
+<div class="exp-prop is-slider" [attr.data-testid]="name()">
+  <span class="exp-prop-label text-truncate">{{ label() }}</span>
+  <ds-slider
+    [label]="label()"
+    [min]="min()"
+    [max]="max()"
+    [step]="step()"
+    [origin]="origin()"
+    [value]="value()"
+    (valueChange)="valueChange.emit($event)"
+  />
+  <app-exporter-number-field
+    [name]="name() + '-number'"
+    [label]="label()"
+    [min]="min()"
+    [max]="max()"
+    [step]="step()"
+    [digits]="digits()"
+    [unit]="unit()"
+    [value]="value()"
+    (valueChange)="valueChange.emit($event)"
+  />
+</div>

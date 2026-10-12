@@ -135,16 +135,15 @@
           </div>
           @if (s.rateMode === 'crf') {
           <div class="field" data-testid="exporter-export-crf">
-            <label for="exporter-export-crf">{{ 'exporter.export.quality' | t }}</label>
+            <label>{{ 'exporter.export.quality' | t }}</label>
             <div class="exp-export-value">
-              <input
-                id="exporter-export-crf"
-                type="range"
-                min="12"
-                max="34"
-                step="1"
+              <ds-slider
+                data-testid="exporter-export-crf-slider"
+                [min]="12"
+                [max]="34"
                 [value]="s.crf"
-                (input)="setNumber('crf', $event)"
+                [label]="'exporter.export.quality' | t"
+                (valueChange)="setCrf($event)"
               />
               <span class="font-mono">CRF {{ s.crf }}</span>
             </div>

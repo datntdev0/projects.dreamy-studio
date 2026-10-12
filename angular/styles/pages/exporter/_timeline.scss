@@ -27,7 +27,6 @@
 }
 .exp-zoom {
   width: 112px;
-  accent-color: var(--primary);
 }
 .exp-tl-view {
   --exp-head: 216px;
@@ -141,6 +140,7 @@
   color: var(--info);
   font-size: 11px;
 }
+.exp-track-code.is-audio,
 .exp-track-head.is-audio .exp-track-code {
   background: var(--success-soft);
   color: var(--success);

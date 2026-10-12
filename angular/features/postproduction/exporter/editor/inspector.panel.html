@@ -1,102 +1,111 @@
 @if (detail(); as d) {
-<section class="ins-sec p-md border-b" data-testid="exporter-inspector-clip">
-  <div class="flex items-center gap-xs" data-testid="exporter-inspector-actions">
-    <span class="eyebrow flex-1 text-truncate">
-      {{ kindKey(d.media.kind) | t }} · {{ d.trackCode }}
+<section
+  class="exp-ins-head flex items-center gap-md border-b"
+  data-testid="exporter-inspector-clip"
+>
+  <span
+    class="exp-ins-thumb"
+    [class]="'k-' + d.media.kind"
+    [style.background-image]="d.thumb"
+    data-testid="exporter-inspector-thumb"
+  >
+    @if (!d.thumb) {
+    <ds-icon [name]="mediaIcons[d.media.kind]" />
+    }
+  </span>
+  <div class="exp-ins-id flex-1 min-w-0">
+    <span
+      class="exp-ins-name text-truncate"
+      [attr.title]="d.media.name"
+      data-testid="exporter-inspector-name"
+    >
+      {{ d.media.name }}
     </span>
+    <span class="exp-ins-meta">
+      <span class="exp-track-code font-mono" [class.is-audio]="d.media.kind === 'audio'">
+        {{ d.trackCode }}
+      </span>
+      <span class="text-truncate" data-testid="exporter-inspector-origin">{{ d.origin }}</span>
+      @if (d.locked) {
+      <span class="exp-ins-locked" data-testid="exporter-inspector-locked">
+        <ds-icon name="lock" [size]="12" />
+        {{ 'exporter.track.locked' | t }}
+      </span>
+      }
+    </span>
+  </div>
+  <div class="flex" data-testid="exporter-inspector-actions">
     <button
       type="button"
-      class="btn btn-sm"
+      class="btn btn-icon btn-sm btn-ghost"
       [disabled]="d.locked"
+      [attr.aria-label]="'exporter.timeline.split' | t"
+      [attr.data-tip]="'exporter.timeline.split' | t"
       data-testid="exporter-inspector-split"
       (click)="split()"
     >
       <ds-icon name="scissors" [size]="14" />
-      {{ 'exporter.timeline.split' | t }}
     </button>
     <button
       type="button"
-      class="btn btn-sm btn-ghost"
+      class="btn btn-icon btn-sm btn-ghost"
       [disabled]="d.locked"
+      [attr.aria-label]="'common.delete' | t"
+      [attr.data-tip]="'common.delete' | t"
       data-testid="exporter-inspector-delete"
       (click)="remove()"
     >
       <ds-icon name="trash" [size]="14" />
-      {{ 'common.delete' | t }}
     </button>
   </div>
-  <div class="ins-title flex items-center gap-sm">
-    <span class="exp-ins-icon" [class]="'k-' + d.media.kind">
-      <ds-icon [name]="mediaIcons[d.media.kind]" />
-    </span>
-    <span class="fs-md flex-1 min-w-0 text-truncate text-ink" data-testid="exporter-inspector-name">
-      {{ d.media.name }}
-    </span>
-    @if (d.locked) {
-    <span class="badge badge-warning">
-      <ds-icon name="lock" [size]="12" />
-      {{ 'exporter.track.locked' | t }}
-    </span>
-    }
-  </div>
-  <span class="text-caption text-muted">
-    <ds-icon [name]="sourceIcons[d.media.source]" [size]="12" />
-    {{ sourceKey(d.media.source) | t }} @if (d.media.group) { · {{ d.media.group }} }
-  </span>
 </section>
-<fieldset
-  class="ins-sec p-md border-b exp-ins-fields"
-  [disabled]="d.locked"
-  data-testid="exporter-inspector-timing"
->
-  <span class="eyebrow">{{ 'exporter.inspector.timing' | t }}</span>
-  <div class="exp-ins-grid">
-    <div class="field">
-      <label>{{ 'exporter.inspector.start' | t }}</label>
-      <button
-        type="button"
-        class="input exp-ins-tc font-mono"
-        data-testid="exporter-inspector-start"
-        (click)="seekTo(d.clip.startMs)"
-      >
-        {{ d.start }}
-      </button>
-    </div>
-    <div class="field">
-      <label>{{ 'exporter.inspector.end' | t }}</label>
-      <button
-        type="button"
-        class="input exp-ins-tc font-mono"
-        data-testid="exporter-inspector-end"
-        (click)="seekTo(d.clip.startMs + d.clip.durationMs)"
-      >
-        {{ d.end }}
-      </button>
-    </div>
+<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-timing">
+  <div class="exp-ins-sec-head">
+    <span class="eyebrow">{{ 'exporter.inspector.timing' | t }}</span>
   </div>
-  <div class="field">
-    <label for="exporter-inspector-duration">{{ 'exporter.inspector.duration' | t }}</label>
-    <input
-      id="exporter-inspector-duration"
-      class="input"
-      type="number"
-      min="0.2"
-      step="0.1"
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.start' | t }}</span>
+    <button
+      type="button"
+      class="exp-ins-tc font-mono"
+      data-testid="exporter-inspector-start"
+      (click)="seekTo(d.clip.startMs)"
+    >
+      {{ d.start }}
+    </button>
+  </div>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.end' | t }}</span>
+    <button
+      type="button"
+      class="exp-ins-tc font-mono"
+      data-testid="exporter-inspector-end"
+      (click)="seekTo(d.clip.startMs + d.clip.durationMs)"
+    >
+      {{ d.end }}
+    </button>
+  </div>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.duration' | t }}</span>
+    <app-exporter-number-field
+      name="exporter-inspector-duration"
+      unit="s"
+      [label]="'exporter.inspector.duration' | t"
+      [min]="minSeconds"
+      [step]="0.1"
+      [digits]="2"
       [value]="seconds(d.clip.durationMs)"
-      data-testid="exporter-inspector-duration"
-      (change)="setDuration(d.clip, $event)"
+      (valueChange)="setDuration(d.clip, $event)"
     />
   </div>
 </fieldset>
 @if (d.media.kind === 'title') {
-<fieldset
-  class="ins-sec p-md border-b exp-ins-fields"
-  [disabled]="d.locked"
-  data-testid="exporter-inspector-text"
->
-  <span class="eyebrow">{{ 'exporter.inspector.text' | t }}</span>
+<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-text">
+  <div class="exp-ins-sec-head">
+    <span class="eyebrow">{{ 'exporter.inspector.text' | t }}</span>
+  </div>
   <textarea
-    class="input exp-ins-textarea"
+    class="textarea"
     rows="3"
     [value]="d.clip.text"
     [attr.aria-label]="'exporter.inspector.text' | t"
@@ -105,15 +114,13 @@
   ></textarea>
 </fieldset>
 } @if (d.visual) {
-<fieldset
-  class="ins-sec p-md border-b exp-ins-fields"
-  [disabled]="d.locked"
-  data-testid="exporter-inspector-visual"
->
-  <span class="eyebrow">{{ 'exporter.inspector.visual' | t }}</span>
+<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-visual">
+  <div class="exp-ins-sec-head">
+    <span class="eyebrow">{{ 'exporter.inspector.visual' | t }}</span>
+  </div>
   @if (d.hasMotion) {
-  <div class="field">
-    <label>{{ 'exporter.inspector.motion' | t }}</label>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.motion' | t }}</span>
     <ds-picker
       class="is-block"
       data-testid="exporter-inspector-motion"
@@ -124,39 +131,34 @@
     />
   </div>
   }
-  <label class="exp-ins-range" data-testid="exporter-inspector-opacity">
-    <span>{{ 'exporter.inspector.opacity' | t }}</span>
-    <input
-      type="range"
-      min="0"
-      max="100"
-      step="1"
-      [value]="d.clip.opacity"
-      (input)="setNumber(d.clip, 'opacity', $event)"
-    />
-    <span class="font-mono">{{ d.clip.opacity }}%</span>
-  </label>
+  <app-exporter-slider-field
+    name="exporter-inspector-opacity"
+    unit="%"
+    [label]="'exporter.inspector.opacity' | t"
+    [min]="0"
+    [max]="100"
+    [value]="d.clip.opacity"
+    (valueChange)="setNumber(d.clip, 'opacity', $event)"
+  />
 </fieldset>
 @if (d.transformable) {
-<fieldset
-  class="ins-sec p-md border-b exp-ins-fields"
-  [disabled]="d.locked"
-  data-testid="exporter-inspector-transform"
->
-  <div class="flex items-center gap-xs" data-testid="exporter-inspector-transform-head">
+<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-transform">
+  <div class="exp-ins-sec-head">
     <span class="eyebrow flex-1">{{ 'exporter.inspector.transform' | t }}</span>
     <button
       type="button"
-      class="btn btn-sm btn-ghost"
+      class="btn btn-icon btn-sm btn-ghost"
+      [disabled]="!d.transformed"
+      [attr.aria-label]="'exporter.inspector.reset' | t"
+      [attr.data-tip]="'exporter.inspector.reset' | t"
       data-testid="exporter-inspector-reset"
       (click)="resetTransform(d.clip)"
     >
       <ds-icon name="refresh" [size]="14" />
-      {{ 'exporter.inspector.reset' | t }}
     </button>
   </div>
-  <div class="field">
-    <label>{{ 'exporter.inspector.fit' | t }}</label>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.fit' | t }}</span>
     <ds-picker
       class="is-block"
       data-testid="exporter-inspector-fit"
@@ -167,96 +169,71 @@
     />
   </div>
   @for (control of transformControls; track control.field) {
-  <div class="exp-ins-slider">
-    <label [for]="'exporter-inspector-' + control.field + '-number'">
-      {{ control.labelKey | t }}
-    </label>
-    <input
-      type="range"
-      [min]="control.min"
-      [max]="control.max"
-      [step]="control.step"
-      [value]="d.clip[control.field]"
-      [attr.aria-label]="control.labelKey | t"
-      [attr.data-testid]="'exporter-inspector-' + control.field"
-      (input)="setTransform(d.clip, control.field, $event)"
-    />
-    <input
-      class="input"
-      type="number"
-      [id]="'exporter-inspector-' + control.field + '-number'"
-      [min]="control.min"
-      [max]="control.max"
-      [step]="control.step"
-      [value]="d.clip[control.field]"
-      [attr.data-testid]="'exporter-inspector-' + control.field + '-number'"
-      (change)="setTransform(d.clip, control.field, $event)"
-    />
-  </div>
+  <app-exporter-slider-field
+    unit="%"
+    [name]="'exporter-inspector-' + control.field"
+    [label]="control.labelKey | t"
+    [min]="control.min"
+    [max]="control.max"
+    [step]="control.step"
+    [digits]="control.digits"
+    [origin]="control.origin"
+    [value]="d.clip[control.field]"
+    (valueChange)="setTransform(d.clip, control.field, $event)"
+  />
   }
 </fieldset>
 }
-<fieldset
-  class="ins-sec p-md border-b exp-ins-fields"
-  [disabled]="d.locked"
-  data-testid="exporter-inspector-transition"
->
-  <span class="eyebrow">{{ 'exporter.inspector.transition' | t }}</span>
-  <div class="exp-ins-grid">
-    <div class="field">
-      <label>{{ 'exporter.inspector.transitionIn' | t }}</label>
-      <ds-picker
-        class="is-block"
-        data-testid="exporter-inspector-transition-kind"
-        [label]="'exporter.inspector.transitionIn' | t"
-        [options]="transitionOptions()"
-        [value]="d.clip.transition"
-        (valueChange)="setTransition(d.clip, $event)"
-      />
-    </div>
-    <div class="field">
-      <label for="exporter-inspector-transition-ms">
-        {{ 'exporter.inspector.transitionMs' | t }}
-      </label>
-      <input
-        id="exporter-inspector-transition-ms"
-        class="input"
-        type="number"
-        min="0"
-        step="100"
-        [disabled]="d.clip.transition === 'cut'"
-        [value]="d.clip.transitionMs"
-        data-testid="exporter-inspector-transition-ms"
-        (change)="setNumber(d.clip, 'transitionMs', $event)"
-      />
-    </div>
+<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-transition">
+  <div class="exp-ins-sec-head">
+    <span class="eyebrow">{{ 'exporter.inspector.transition' | t }}</span>
+  </div>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.transitionIn' | t }}</span>
+    <ds-picker
+      class="is-block"
+      data-testid="exporter-inspector-transition-kind"
+      [label]="'exporter.inspector.transitionIn' | t"
+      [options]="transitionOptions()"
+      [value]="d.clip.transition"
+      (valueChange)="setTransition(d.clip, $event)"
+    />
+  </div>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.transitionMs' | t }}</span>
+    <app-exporter-number-field
+      name="exporter-inspector-transition-ms"
+      unit="ms"
+      [label]="'exporter.inspector.transitionMs' | t"
+      [step]="100"
+      [disabled]="d.clip.transition === 'cut'"
+      [value]="d.clip.transitionMs"
+      (valueChange)="setNumber(d.clip, 'transitionMs', $event)"
+    />
   </div>
 </fieldset>
 } @if (d.audible) {
-<fieldset
-  class="ins-sec p-md border-b exp-ins-fields"
-  [disabled]="d.locked"
-  data-testid="exporter-inspector-audio"
->
-  <span class="eyebrow">{{ 'exporter.inspector.audio' | t }}</span>
-  <label class="exp-ins-range" data-testid="exporter-inspector-volume">
-    <span>{{ 'exporter.inspector.volume' | t }}</span>
-    <input
-      type="range"
-      min="0"
-      max="150"
-      step="1"
-      [value]="d.clip.volume"
-      (input)="setNumber(d.clip, 'volume', $event)"
-    />
-    <span class="font-mono">{{ d.clip.volume }}%</span>
-  </label>
+<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-audio">
+  <div class="exp-ins-sec-head">
+    <span class="eyebrow">{{ 'exporter.inspector.audio' | t }}</span>
+  </div>
+  <app-exporter-slider-field
+    name="exporter-inspector-volume"
+    unit="%"
+    [label]="'exporter.inspector.volume' | t"
+    [min]="0"
+    [max]="150"
+    [value]="d.clip.volume"
+    (valueChange)="setNumber(d.clip, 'volume', $event)"
+  />
 </fieldset>
 } } @else if (sequence(); as s) {
-<section class="ins-sec p-md border-b" data-testid="exporter-inspector-sequence">
-  <span class="eyebrow">{{ 'exporter.inspector.sequence' | t }}</span>
-  <div class="field">
-    <label>{{ 'exporter.export.resolution' | t }}</label>
+<section class="exp-ins-sec" data-testid="exporter-inspector-sequence">
+  <div class="exp-ins-sec-head">
+    <span class="eyebrow">{{ 'exporter.inspector.sequence' | t }}</span>
+  </div>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.export.resolution' | t }}</span>
     <ds-picker
       class="is-block"
       data-testid="exporter-inspector-resolution"
@@ -267,8 +244,8 @@
       (valueChange)="setResolution($event)"
     />
   </div>
-  <div class="field">
-    <label>{{ 'exporter.export.fps' | t }}</label>
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.export.fps' | t }}</span>
     <ds-picker
       class="is-block"
       data-testid="exporter-inspector-fps"
@@ -280,8 +257,10 @@
     />
   </div>
 </section>
-<section class="ins-sec p-md border-b" data-testid="exporter-inspector-stats">
-  <span class="eyebrow">{{ 'exporter.inspector.overview' | t }}</span>
+<section class="exp-ins-sec" data-testid="exporter-inspector-stats">
+  <div class="exp-ins-sec-head">
+    <span class="eyebrow">{{ 'exporter.inspector.overview' | t }}</span>
+  </div>
   <dl class="exp-ins-stats">
     <dt>{{ 'exporter.inspector.duration' | t }}</dt>
     <dd class="font-mono">{{ s.duration }}</dd>
@@ -293,7 +272,7 @@
     <dd class="font-mono">{{ s.media }}</dd>
   </dl>
 </section>
-<p class="p-md text-caption text-muted" data-testid="exporter-inspector-hint">
+<p class="exp-ins-hint text-caption text-muted" data-testid="exporter-inspector-hint">
   {{ 'exporter.inspector.hint' | t }}
 </p>
 }

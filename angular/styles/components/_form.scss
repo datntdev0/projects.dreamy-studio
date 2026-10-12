@@ -1,5 +1,15 @@
 @use '../utilities/type';
 
+@mixin range-thumb {
+  box-sizing: border-box;
+  width: var(--range-thumb);
+  height: var(--range-thumb);
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--ink);
+  transition: box-shadow 0.12s ease;
+}
+
 ds-form {
   & {
     display: block;
@@ -123,8 +133,43 @@ input[type='checkbox'] {
   accent-color: var(--primary);
 }
 .range {
+  --range-thumb: 10px;
+  --range-from: calc(100% * var(--range-start, 0));
+  --range-to: calc(100% * var(--range-end, 0));
+  display: block;
   width: 100%;
-  accent-color: var(--primary);
+  height: var(--size-16);
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--canvas-mid) var(--range-from),
+      var(--primary) var(--range-from) var(--range-to),
+      var(--canvas-mid) var(--range-to)
+    )
+    center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  @include range-thumb;
+}
+.range::-moz-range-thumb {
+  @include range-thumb;
+}
+.range:hover::-webkit-slider-thumb,
+.range:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+.range:focus-visible {
+  outline: none;
+}
+.range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 ds-slider {
   display: block;

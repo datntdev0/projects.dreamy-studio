@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
+import { Slider } from '@components/slider';
 import { ExporterAcceleration, ExporterAudioCodec } from '@services/models/exporter.models';
 import { ExporterContainer, ExportSettings } from '@services/models/exporter.models';
 import { ExporterHardware } from '@services/models/exporter.models';
@@ -60,7 +61,7 @@ function unitOptionsOf(values: number[], unit: string): PickerOption[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-export-dialog',
   host: { 'data-testid': 'exporter-export-dialog' },
-  imports: [Icon, CoreModule, Picker],
+  imports: [Icon, CoreModule, Picker, Slider],
   templateUrl: './export.dialog.html',
 })
 export class ExportDialog {
@@ -134,7 +135,11 @@ export class ExportDialog {
     this.patch({ rateMode: value as ExporterRateMode });
   }
 
-  setNumber(field: 'crf' | 'bitrateKbps' | 'audioKbps' | 'loudness', input: Event | string): void {
+  setCrf(crf: number): void {
+    this.patch({ crf });
+  }
+
+  setNumber(field: 'bitrateKbps' | 'audioKbps' | 'loudness', input: Event | string): void {
     this.patch({ [field]: Number(typeof input === 'string' ? input : fieldValue(input)) });
   }
 

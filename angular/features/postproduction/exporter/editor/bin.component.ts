@@ -18,6 +18,7 @@ import {
 } from '../exporter.models';
 import { capturePointer, laneAt } from '../exporter.pointer';
 import { BIN_FILTERS, binGroups, isTimed, kindKey, MEDIA_ICONS } from '../exporter.rules';
+import { mediaBackground } from '../exporter.rules';
 import { isBinMedia, pxToMs, secondsText, SOURCE_ICONS, usageCount } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 
@@ -128,8 +129,7 @@ export class ExporterEditorBin {
   }
 
   thumbOf(media: ExporterMedia): string | null {
-    const source = media.thumb ?? (media.kind === 'image' ? media.url : null);
-    return source ? `url("${source}")` : null;
+    return mediaBackground(media);
   }
 
   private pointerMove(event: PointerEvent): void {

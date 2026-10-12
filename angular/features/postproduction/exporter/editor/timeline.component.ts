@@ -3,9 +3,9 @@ import { afterNextRender, DestroyRef, inject, signal } from '@angular/core';
 import { input, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Resizer } from '@components/resizer';
+import { Slider } from '@components/slider';
 import { ExporterTimeline, ExporterTrackKind } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
-import { fieldValue } from '@shared/utils/dom';
 
 import { canAddTrack } from '../exporter.edit';
 import {
@@ -38,7 +38,7 @@ const FIT_PADDING = 64;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-timeline',
   host: { 'data-testid': 'exporter-editor-timeline', class: 'exp-tl' },
-  imports: [Icon, Resizer, CoreModule, ExporterEditorTrack],
+  imports: [Icon, Resizer, Slider, CoreModule, ExporterEditorTrack],
   templateUrl: './timeline.component.html',
 })
 export class ExporterEditorTimeline {
@@ -66,6 +66,7 @@ export class ExporterEditorTimeline {
   readonly canUndo = computed(this.buildCanUndo.bind(this));
   readonly canRedo = computed(this.buildCanRedo.bind(this));
   readonly viewport = signal<ExporterViewport>({ left: 0, right: 0 });
+  readonly playheadHidden = computed(this.buildPlayheadHidden.bind(this));
   readonly extent = signal<ScrollExtent>({ width: 0, height: 0 });
   readonly zoomMax = ZOOM_SLIDER_MAX;
   readonly zoomPosition = computed(this.buildZoomPosition.bind(this));
@@ -135,8 +136,8 @@ export class ExporterEditorTimeline {
     this.exporter.zoomBy(this.projectId(), direction);
   }
 
-  setZoom(event: Event): void {
-    this.exporter.setZoom(this.projectId(), sliderToZoom(Number(fieldValue(event))));
+  setZoom(position: number): void {
+    this.exporter.setZoom(this.projectId(), sliderToZoom(position));
   }
 
   fit(): void {
@@ -282,6 +283,10 @@ export class ExporterEditorTimeline {
 
   private buildTicks(): ExporterRulerTick[] {
     return rulerTicks(this.width(), this.view().pxPerSec);
+  }
+
+  private buildPlayheadHidden(): boolean {
+    return this.playheadPx() < this.viewport().left;
   }
 
   private buildPlayheadPx(): number {

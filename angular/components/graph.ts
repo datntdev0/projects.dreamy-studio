@@ -11,6 +11,7 @@ import { pointer, select } from 'd3-selection';
 import { D3ZoomEvent, zoom, ZoomBehavior, zoomIdentity, ZoomTransform } from 'd3-zoom';
 
 import { Icon } from './icon';
+import { Slider } from './slider';
 
 export type GraphNode = { id: string; label: string; group?: string };
 
@@ -118,7 +119,7 @@ const COLOR_TOKEN = /^[a-z][a-z0-9-]*$/;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-graph',
-  imports: [Icon],
+  imports: [Icon, Slider],
   templateUrl: './graph.html',
 })
 export class Graph implements AfterViewInit, OnChanges {
@@ -293,8 +294,8 @@ export class Graph implements AfterViewInit, OnChanges {
     this.requestDraw();
   }
 
-  onForce(key: GraphForceKey, event: Event): void {
-    this.forces = { ...this.forces, [key]: Number(fieldValue(event)) };
+  onForce(key: GraphForceKey, value: number): void {
+    this.forces = { ...this.forces, [key]: value };
     this.configureForces();
     this.simulation?.alpha(FORCE_RESTART_ALPHA).restart();
   }

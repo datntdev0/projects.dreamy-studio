@@ -8,9 +8,11 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
-import { clipEnd, fitKey, FITS, kindKey, MEDIA_ICONS, mediaById } from '../exporter.rules';
+import { ExporterNumberField } from '../_components/number-field.component';
+import { ExporterSliderField } from '../_components/slider-field.component';
+import { clipEnd, fitKey, FITS, MEDIA_ICONS, mediaBackground, mediaById } from '../exporter.rules';
 import { isVisualMedia, MIN_CLIP_MS, motionKey } from '../exporter.rules';
-import { MOTIONS, shortTime, SOURCE_ICONS, sourceKey, timecode } from '../exporter.rules';
+import { MOTIONS, shortTime, sourceKey, timecode } from '../exporter.rules';
 import { timelineDuration } from '../exporter.rules';
 import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
@@ -29,6 +31,9 @@ interface ClipDetail {
   transformable: boolean;
   audible: boolean;
   locked: boolean;
+  thumb: string | null;
+  origin: string;
+  transformed: boolean;
 }
 
 interface SequenceDetail {
@@ -48,7 +53,7 @@ type ClipNumberField = 'opacity' | 'volume' | 'transitionMs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-inspector-panel',
   host: { 'data-testid': 'exporter-editor-inspector-panel', class: 'contents' },
-  imports: [Icon, CoreModule, Picker],
+  imports: [Icon, CoreModule, Picker, ExporterNumberField, ExporterSliderField],
   templateUrl: './inspector.panel.html',
 })
 export class ExporterEditorInspectorPanel {
@@ -66,29 +71,27 @@ export class ExporterEditorInspectorPanel {
   readonly resolutionOptions = pickerOptionsOf(RESOLUTIONS);
   readonly frameRateOptions = pickerOptionsOf(FRAME_RATES);
   readonly mediaIcons = MEDIA_ICONS;
-  readonly sourceIcons = SOURCE_ICONS;
-  readonly kindKey = kindKey;
-  readonly sourceKey = sourceKey;
+  readonly minSeconds = MIN_CLIP_MS / SECOND;
 
-  seconds(ms: number): string {
-    return (ms / SECOND).toFixed(2);
+  seconds(ms: number): number {
+    return ms / SECOND;
   }
 
-  setDuration(clip: ExporterClip, event: Event): void {
-    const ms = Math.max(MIN_CLIP_MS, Math.round(Number(fieldValue(event)) * SECOND));
+  setDuration(clip: ExporterClip, seconds: number): void {
+    const ms = Math.max(MIN_CLIP_MS, Math.round(seconds * SECOND));
     this.update(clip, { durationMs: ms });
   }
 
-  setNumber(clip: ExporterClip, field: ClipNumberField, event: Event): void {
-    this.update(clip, { [field]: Number(fieldValue(event)) });
+  setNumber(clip: ExporterClip, field: ClipNumberField, value: number): void {
+    this.update(clip, { [field]: value });
   }
 
   setFit(clip: ExporterClip, value: string): void {
     this.update(clip, { fit: value as ExporterFit });
   }
 
-  setTransform(clip: ExporterClip, field: ExporterTransformField, event: Event): void {
-    this.update(clip, { [field]: clampField(field, Number(fieldValue(event))) });
+  setTransform(clip: ExporterClip, field: ExporterTransformField, value: number): void {
+    this.update(clip, { [field]: clampField(field, value) });
   }
 
   resetTransform(clip: ExporterClip): void {
@@ -155,6 +158,11 @@ export class ExporterEditorInspectorPanel {
     return this.language.translate(transitionKey(transition));
   }
 
+  private originOf(media: ExporterMedia): string {
+    const source = this.language.translate(sourceKey(media.source));
+    return media.group && media.group !== source ? `${source} · ${media.group}` : source;
+  }
+
   private buildTimeline(): ExporterTimeline | null {
     return this.exporter.timelineOf(this.projectId());
   }
@@ -180,6 +188,9 @@ export class ExporterEditorInspectorPanel {
       transformable: isVisualMedia(media),
       audible: media.kind === 'audio' || (media.kind === 'video' && !media.frames),
       locked: track?.locked ?? false,
+      thumb: mediaBackground(media),
+      origin: this.originOf(media),
+      transformed: clip.x !== 0 || clip.y !== 0 || clip.scale !== SCALE_DEFAULT,
     };
   }
 

@@ -72,6 +72,10 @@ export interface ExporterUnit {
 }
 
 export interface ExporterAssembleRequest {
+  segments: ExporterAssembleSegment[];
+}
+
+export interface ExporterAssembleSegment {
   unitId: string;
   narrationMediaId: string | null;
 }

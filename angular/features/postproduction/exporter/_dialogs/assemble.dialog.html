@@ -1,5 +1,6 @@
 @if (projectId() !== null) {
 <ds-dialog
+  size="large"
   [title]="'exporter.assemble.title' | t"
   [eyebrow]="'exporter.export.eyebrow' | t"
   [closeLabel]="'common.close' | t"
@@ -16,63 +17,79 @@
       <ds-icon name="alert" />
       <span class="text-body-sm">{{ 'exporter.assemble.replace' | t }}</span>
     </div>
+    } @if (rows().length === 0) {
+    <p class="text-caption text-muted" data-testid="exporter-assemble-no-units">
+      {{ 'exporter.assemble.noUnits' | t }}
+    </p>
+    } @else {
+    <div class="exp-asm" data-testid="exporter-assemble-units">
+      <div class="exp-asm-row is-head" data-testid="exporter-assemble-head">
+        <label class="exp-asm-pick">
+          <input
+            type="checkbox"
+            [checked]="allSelected()"
+            [indeterminate]="!allSelected() && selectedRows().length > 0"
+            data-testid="exporter-assemble-all"
+            (change)="toggleAll()"
+          />
+          <span class="eyebrow">{{ 'exporter.assemble.chapter' | t }}</span>
+        </label>
+        <span class="eyebrow">{{ 'exporter.assemble.narration' | t }}</span>
+        <span class="eyebrow exp-asm-time">{{ 'exporter.inspector.duration' | t }}</span>
+      </div>
+      <div class="exp-asm-list" data-testid="exporter-assemble-list">
+        @for (row of rows(); track row.unit.id) {
+        <div
+          class="exp-asm-row"
+          [class.is-on]="row.selected"
+          data-testid="exporter-assemble-row"
+          [attr.data-unit-id]="row.unit.id"
+        >
+          <label class="exp-asm-pick">
+            <input
+              type="checkbox"
+              [checked]="row.selected"
+              data-testid="exporter-assemble-unit"
+              (change)="toggle(row.unit.id)"
+            />
+            <span class="exp-asm-name">
+              <span class="text-truncate" [attr.title]="row.unit.title">
+                {{ 'exporter.assemble.unitName' | t: { no: row.unit.no, title: row.unit.title } }}
+              </span>
+              @if (row.selected && row.durationMs === 0) {
+              <span class="text-caption text-danger" data-testid="exporter-assemble-empty">
+                {{ 'exporter.assemble.empty' | t }}
+              </span>
+              } @else {
+              <span class="text-caption text-muted" data-testid="exporter-assemble-frames">
+                {{ (row.unit.frames > 0 ? 'exporter.assemble.frames' : 'exporter.assemble.noFrames')
+                | t: { frames: row.unit.frames } }}
+              </span>
+              }
+            </span>
+          </label>
+          <ds-picker
+            class="is-block"
+            data-testid="exporter-assemble-narration"
+            [label]="'exporter.assemble.narration' | t"
+            [options]="narrationOptions()"
+            [value]="row.narrationId"
+            [disabled]="!row.selected"
+            (valueChange)="pickNarration(row.unit.id, $event)"
+          />
+          <span class="exp-asm-time font-mono" data-testid="exporter-assemble-duration">
+            {{ row.durationMs > 0 ? shortTime(row.durationMs) : ('common.emptyValue' | t) }}
+          </span>
+        </div>
+        }
+      </div>
+    </div>
     }
-    <div class="field">
-      <label for="exporter-assemble-unit">{{ 'exporter.assemble.chapter' | t }}</label>
-      <select
-        id="exporter-assemble-unit"
-        class="input"
-        [disabled]="units().length === 0"
-        data-testid="exporter-assemble-unit"
-        (change)="pickUnit($event)"
-      >
-        @for (option of units(); track option.id) {
-        <option [value]="option.id" [selected]="option.id === unit()?.id">
-          {{ 'exporter.assemble.unitOption' | t: { no: option.no, title: option.title, frames:
-          option.frames } }}
-        </option>
-        }
-      </select>
-      @if (units().length === 0) {
-      <span class="text-caption text-muted" data-testid="exporter-assemble-no-units">
-        {{ 'exporter.assemble.noUnits' | t }}
-      </span>
-      } @else if (unit()?.frames === 0) {
-      <span
-        class="text-caption"
-        [class.text-danger]="narrationId() === null"
-        [class.text-muted]="narrationId() !== null"
-        data-testid="exporter-assemble-no-frames"
-      >
-        {{ 'exporter.assemble.noFrames' | t }}
-      </span>
-      }
-    </div>
-    <div class="field">
-      <label for="exporter-assemble-narration">{{ 'exporter.assemble.narration' | t }}</label>
-      <select
-        id="exporter-assemble-narration"
-        class="input"
-        data-testid="exporter-assemble-narration"
-        (change)="pickNarration($event)"
-      >
-        <option value="" [selected]="narrationId() === null">
-          {{ 'exporter.assemble.noNarration' | t }}
-        </option>
-        @for (group of narrationGroups(); track group.label) {
-        <optgroup [label]="group.label">
-          @for (media of group.items; track media.id) {
-          <option [value]="media.id" [selected]="media.id === narrationId()">
-            {{ media.name }}
-          </option>
-          }
-        </optgroup>
-        }
-      </select>
-      <span class="text-caption text-muted">{{ 'exporter.assemble.narrationHint' | t }}</span>
-    </div>
   </div>
   <div dialogFoot class="flex items-center gap-sm w-full">
+    <span class="text-body-sm text-muted" data-testid="exporter-assemble-summary">
+      {{ 'exporter.assemble.summary' | t: { count: selectedRows().length, duration: total() } }}
+    </span>
     <span class="spacer"></span>
     <button type="button" class="btn" data-testid="exporter-assemble-cancel" (click)="close()">
       {{ 'common.cancel' | t }}

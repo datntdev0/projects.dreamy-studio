@@ -135,16 +135,13 @@
   >
     <ds-icon name="minus" [size]="14" />
   </button>
-  <input
+  <ds-slider
     class="exp-zoom"
-    type="range"
-    min="0"
-    [max]="zoomMax"
-    step="1"
-    [value]="zoomPosition()"
-    [attr.aria-label]="'exporter.timeline.zoom' | t"
     data-testid="exporter-zoom"
-    (input)="setZoom($event)"
+    [max]="zoomMax"
+    [value]="zoomPosition()"
+    [label]="'exporter.timeline.zoom' | t"
+    (valueChange)="setZoom($event)"
   />
   <button
     type="button"
@@ -215,6 +212,7 @@
       }
       <div
         class="exp-playhead"
+        [hidden]="playheadHidden()"
         [style.left]="'calc(var(--exp-head) + ' + playheadPx() + 'px)'"
         data-testid="exporter-playhead"
       ></div>

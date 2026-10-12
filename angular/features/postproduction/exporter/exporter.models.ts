@@ -4,7 +4,7 @@ import {
   ExporterMediaKind,
   ExporterMediaSource,
 } from '@services/models/exporter.models';
-import { ExporterTrack } from '@services/models/exporter.models';
+import { ExporterTrack, ExporterUnit } from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type ExporterTool = 'select' | 'razor';
@@ -106,6 +106,13 @@ export interface ExporterMonitorVideo {
   url: string;
   mediaMs: number;
   volume: number;
+}
+
+export interface ExporterAssembleRow {
+  unit: ExporterUnit;
+  narrationId: string;
+  selected: boolean;
+  durationMs: number;
 }
 
 export interface ExporterNarrationGroup {

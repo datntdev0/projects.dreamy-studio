@@ -1,5 +1,7 @@
+import { clipEnd } from '@features/postproduction/exporter/exporter.rules';
 import { demoLevels, SPECTRUM_BANDS } from '@features/postproduction/exporter/exporter.spectrum';
-import { ExporterAssembleRequest, ExporterClip } from '@services/models/exporter.models';
+import { ExporterAssembleRequest, ExporterAssembleSegment } from '@services/models/exporter.models';
+import { ExporterClip } from '@services/models/exporter.models';
 import { ExporterHardware, ExportSettings } from '@services/models/exporter.models';
 import { ExporterMedia, ExporterRender, ExporterTimeline } from '@services/models/exporter.models';
 import { ExporterSpectrumPayload } from '@services/models/exporter.models';
@@ -21,6 +23,7 @@ const SPECTRUM_RATE = 30;
 const FIRST_RENDER_ID = 100;
 const EXPORT_DIR = 'D:\\Dreamy\\exporter\\output';
 const NARRATION_TRACK = 'a1';
+const PICTURE_TRACK = 'v1';
 const SOFTWARE_ENCODERS: Record<string, string> = {
   h264: 'libx264',
   h265: 'libx265',
@@ -178,14 +181,47 @@ async function assemble(
   const request = args['request'] as ExporterAssembleRequest;
   await pause(ASSEMBLE_DELAY_MS);
   const timeline = exporterTimeline();
-  state.timeline = request.narrationMediaId
-    ? timeline
-    : { ...timeline, clips: timeline.clips.filter(isNotNarration) };
+  const clips: ExporterClip[] = [];
+  let startMs = 0;
+  for (const segment of request.segments) {
+    const parts = segmentClips(timeline, segment, startMs);
+    clips.push(...parts);
+    startMs = Math.max(startMs, ...parts.map(clipEnd));
+  }
+  state.timeline = { ...timeline, clips };
   return structuredClone(state.timeline);
 }
 
-function isNotNarration(clip: ExporterClip): boolean {
-  return clip.trackId !== NARRATION_TRACK;
+function segmentClips(
+  timeline: ExporterTimeline,
+  segment: ExporterAssembleSegment,
+  startMs: number,
+): ExporterClip[] {
+  const story = timeline.media.find(isStoryOf.bind(null, segment.unitId));
+  const narration = timeline.media.find(hasMediaId.bind(null, segment.narrationMediaId ?? ''));
+  const clips: ExporterClip[] = [];
+  if (story) {
+    clips.push(assembledClip(timeline, story, PICTURE_TRACK, startMs));
+  }
+  if (narration) {
+    clips.push(assembledClip(timeline, narration, NARRATION_TRACK, startMs));
+  }
+  return clips;
+}
+
+function assembledClip(
+  timeline: ExporterTimeline,
+  media: ExporterMedia,
+  trackId: string,
+  startMs: number,
+): ExporterClip {
+  const id = `${trackId}-${startMs}`;
+  const { durationMs } = media;
+  return { ...timeline.clips[0], id, trackId, mediaId: media.id, startMs, inMs: 0, durationMs };
+}
+
+function isStoryOf(unitId: string, media: ExporterMedia): boolean {
+  return media.source === 'storybook' && media.unitId === unitId;
 }
 
 function listUnits(): ExporterUnit[] {

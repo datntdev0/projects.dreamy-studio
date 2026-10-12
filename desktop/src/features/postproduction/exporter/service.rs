@@ -2,7 +2,8 @@ use crate::features::library::sounds;
 use crate::features::novel::files::write_atomic;
 use crate::features::postproduction::exporter::acceleration::resolve_backend;
 use crate::features::postproduction::exporter::acceleration::used_encoder;
-use crate::features::postproduction::exporter::assemble::AssembleInput;
+use crate::features::postproduction::exporter::assemble::AssembleSegment;
+use crate::features::postproduction::exporter::assemble::AssembleSource;
 use crate::features::postproduction::exporter::assemble::assemble_file;
 use crate::features::postproduction::exporter::captions::media_cues;
 use crate::features::postproduction::exporter::captions::timeline_cues;
@@ -10,6 +11,8 @@ use crate::features::postproduction::exporter::catalog::CatalogInput;
 use crate::features::postproduction::exporter::catalog::CatalogItem;
 use crate::features::postproduction::exporter::catalog::LIBRARY_SOUND_PREFIX;
 use crate::features::postproduction::exporter::catalog::NarrationSource;
+use crate::features::postproduction::exporter::catalog::STORYBOOK_PREFIX;
+use crate::features::postproduction::exporter::catalog::UnitInfo;
 use crate::features::postproduction::exporter::catalog::apply_prepared;
 use crate::features::postproduction::exporter::catalog::build_catalog;
 use crate::features::postproduction::exporter::catalog::import_item;
@@ -27,6 +30,7 @@ use crate::features::postproduction::exporter::mixdown::build_mixdown;
 use crate::features::postproduction::exporter::models::EXPORTER_SCHEMA;
 use crate::features::postproduction::exporter::models::ExportSettings;
 use crate::features::postproduction::exporter::models::ExporterAssembleRequest;
+use crate::features::postproduction::exporter::models::ExporterAssembleSegment;
 use crate::features::postproduction::exporter::models::ExporterClip;
 use crate::features::postproduction::exporter::models::ExporterFile;
 use crate::features::postproduction::exporter::models::ExporterHardware;
@@ -231,35 +235,18 @@ impl ExporterWorkspace {
         project_id: i64,
         request: &ExporterAssembleRequest,
     ) -> AppResult<ExporterTimeline> {
+        require_distinct_units(&request.segments)?;
         let input = self.input(project_id)?;
         let dir = input.current_dir();
         let units = project_units(&input.workspace_dir, &input.current, &dir)?;
-        let unit = units
-            .iter()
-            .find(|unit| unit.id == request.unit_id)
-            .ok_or_else(|| {
-                AppError::not_found(format!("unit {} does not exist", request.unit_id))
-            })?;
-        let reel = story_reels(&dir, std::slice::from_ref(unit))?.pop();
+        let mut catalog = build_catalog(&input)?;
         let files = ExporterFiles::new(&dir);
-        let narration = self.narration_for_assemble(&input, &files, request)?;
-        if reel.is_none() && narration.is_none() {
-            return Err(AppError::invalid(format!(
-                "unit {} has neither storybook images nor narration",
-                unit.id
-            )));
+        let mut segments = Vec::with_capacity(request.segments.len());
+        for segment in &request.segments {
+            let unit = find_unit(&units, &segment.unit_id)?;
+            segments.push(assemble_segment(&files, &mut catalog, unit, segment)?);
         }
-        let story = reel.map(|reel| (reel.media_id(), reel.total_ms));
-        let file = assemble_file(&AssembleInput {
-            unit_title: &unit.title,
-            story: story
-                .as_ref()
-                .map(|(id, duration)| (id.as_str(), *duration)),
-            narration: narration
-                .as_ref()
-                .map(|(id, duration)| (id.as_str(), *duration)),
-            updated_at: now_text(),
-        });
+        let file = assemble_file(&segments, now_text());
         self.persist(project_id, &input, file)
     }
 
@@ -494,25 +481,6 @@ impl ExporterWorkspace {
         path.ok_or_else(|| AppError::not_found(format!("render {render_id} has no output file")))
     }
 
-    fn narration_for_assemble(
-        &self,
-        input: &CatalogInput,
-        files: &ExporterFiles,
-        request: &ExporterAssembleRequest,
-    ) -> AppResult<Option<(String, i64)>> {
-        let Some(media_id) = request.narration_media_id.as_deref() else {
-            return Ok(None);
-        };
-        let mut item = find_item(build_catalog(input)?, media_id)?;
-        if item.narration.is_none() {
-            return Err(AppError::invalid(format!(
-                "media {media_id} is not a narration"
-            )));
-        }
-        let _ = ensure_narration(files, &mut item);
-        Ok(Some((item.media.id, item.media.duration_ms)))
-    }
-
     fn persist(
         &self,
         project_id: i64,
@@ -579,6 +547,87 @@ fn resolved_of(item: CatalogItem) -> ResolvedMedia {
         file: item.file,
         subtitles: item.subtitles,
         shots: item.shots,
+    }
+}
+
+fn require_distinct_units(segments: &[ExporterAssembleSegment]) -> AppResult<()> {
+    if segments.is_empty() {
+        return Err(AppError::invalid("select at least one unit to assemble"));
+    }
+    let mut seen = HashSet::new();
+    match segments
+        .iter()
+        .find(|segment| !seen.insert(segment.unit_id.as_str()))
+    {
+        Some(segment) => Err(AppError::invalid(format!(
+            "unit {} is selected more than once",
+            segment.unit_id
+        ))),
+        None => Ok(()),
+    }
+}
+
+fn find_unit<'a>(units: &'a [UnitInfo], unit_id: &str) -> AppResult<&'a UnitInfo> {
+    units
+        .iter()
+        .find(|unit| unit.id == unit_id)
+        .ok_or_else(|| AppError::not_found(format!("unit {unit_id} does not exist")))
+}
+
+fn assemble_segment(
+    files: &ExporterFiles,
+    catalog: &mut [CatalogItem],
+    unit: &UnitInfo,
+    segment: &ExporterAssembleSegment,
+) -> AppResult<AssembleSegment> {
+    let story = story_source(catalog, unit);
+    let narration = match segment.narration_media_id.as_deref() {
+        Some(media_id) => Some(narration_source(files, catalog, media_id)?),
+        None => None,
+    };
+    if story.is_none() && narration.is_none() {
+        return Err(AppError::invalid(format!(
+            "unit {} has neither storybook images nor narration",
+            unit.id
+        )));
+    }
+    Ok(AssembleSegment {
+        title: unit.title.clone(),
+        story,
+        narration,
+    })
+}
+
+fn story_source(catalog: &[CatalogItem], unit: &UnitInfo) -> Option<AssembleSource> {
+    let media_id = format!("{STORYBOOK_PREFIX}{}", unit.id);
+    catalog
+        .iter()
+        .find(|item| item.media.id == media_id)
+        .map(source_of)
+}
+
+fn narration_source(
+    files: &ExporterFiles,
+    catalog: &mut [CatalogItem],
+    media_id: &str,
+) -> AppResult<AssembleSource> {
+    let item = catalog
+        .iter_mut()
+        .find(|item| item.media.id == media_id)
+        .ok_or_else(|| AppError::not_found(format!("media {media_id} does not exist")))?;
+    if item.narration.is_none() {
+        return Err(AppError::invalid(format!(
+            "media {media_id} is not a narration"
+        )));
+    }
+    let _ = ensure_narration(files, item);
+    Ok(source_of(item))
+}
+
+fn source_of(item: &CatalogItem) -> AssembleSource {
+    AssembleSource {
+        media_id: item.media.id.clone(),
+        duration_ms: item.media.duration_ms,
     }
 }
 

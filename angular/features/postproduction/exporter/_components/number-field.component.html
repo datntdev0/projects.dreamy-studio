@@ -1,0 +1,17 @@
+<span class="exp-num" data-testid="exporter-number-field-box">
+  <input
+    class="exp-num-input font-mono"
+    type="number"
+    [attr.min]="min()"
+    [attr.max]="max()"
+    [attr.step]="step()"
+    [attr.aria-label]="label()"
+    [disabled]="disabled()"
+    [value]="format(value())"
+    [attr.data-testid]="name()"
+    (change)="commit($event)"
+  />
+  @if (unit()) {
+    <span class="exp-num-unit" aria-hidden="true">{{ unit() }}</span>
+  }
+</span>

@@ -6,6 +6,8 @@
   [attr.max]="max()"
   [attr.step]="step()"
   [value]="value"
+  [style.--range-start]="fillStart()"
+  [style.--range-end]="fillEnd()"
   [attr.aria-label]="label()"
   (input)="onInput($event)"
 />

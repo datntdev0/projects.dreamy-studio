@@ -1,14 +1,14 @@
-:is(.exp-media, .exp-clip, .exp-ins-icon).k-image,
-:is(.exp-media, .exp-clip, .exp-ins-icon).k-video {
+:is(.exp-media, .exp-clip, .exp-ins-thumb).k-image,
+:is(.exp-media, .exp-clip, .exp-ins-thumb).k-video {
   --kc: var(--info);
 }
-:is(.exp-media, .exp-clip, .exp-ins-icon).k-audio {
+:is(.exp-media, .exp-clip, .exp-ins-thumb).k-audio {
   --kc: var(--success);
 }
-:is(.exp-media, .exp-clip, .exp-ins-icon).k-title {
+:is(.exp-media, .exp-clip, .exp-ins-thumb).k-title {
   --kc: var(--secondary);
 }
-:is(.exp-media, .exp-clip, .exp-ins-icon).k-spectrum {
+:is(.exp-media, .exp-clip, .exp-ins-thumb).k-spectrum {
   --kc: var(--primary);
 }
 

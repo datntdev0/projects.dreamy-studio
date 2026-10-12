@@ -357,6 +357,11 @@ function boxOf(
   };
 }
 
+export function mediaBackground(media: ExporterMedia): string | null {
+  const source = media.thumb ?? (media.kind === 'image' ? media.url : null);
+  return source ? `url("${source}")` : null;
+}
+
 export function trackRows(timeline: ExporterTimeline, view: ExporterView): ExporterTrackRow[] {
   const codes = trackCodes(timeline.tracks);
   const rows: ExporterTrackRow[] = [];
@@ -643,7 +648,7 @@ function sectionFrom(group: ExporterNarrationGroup): ExporterBinSection {
   return { label: group.label, items: group.items };
 }
 
-export function groupByLabel(items: ExporterMedia[]): ExporterNarrationGroup[] {
+function groupByLabel(items: ExporterMedia[]): ExporterNarrationGroup[] {
   const groups = new Map<string, ExporterMedia[]>();
   for (const media of items) {
     groups.set(media.group, [...(groups.get(media.group) ?? []), media]);
@@ -727,6 +732,14 @@ export function audioMediaIds(timeline: ExporterTimeline): string[] {
 
 export function narrationOf(media: ExporterMedia[]): ExporterMedia[] {
   return media.filter(isNarration);
+}
+
+export function storybookOf(unit: ExporterUnit, media: ExporterMedia[]): ExporterMedia | null {
+  return media.filter(isOfUnit.bind(null, unit)).find(isStorybook) ?? null;
+}
+
+function isStorybook(media: ExporterMedia): boolean {
+  return media.source === 'storybook';
 }
 
 function isNarration(media: ExporterMedia): boolean {

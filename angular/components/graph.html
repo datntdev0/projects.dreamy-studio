@@ -71,41 +71,38 @@
       <div class="graph-section">
         <label class="graph-range">
           <span>{{ text.center }}</span>
-          <input
-            class="range"
-            type="range"
+          <ds-slider
             data-testid="graph-force-center"
-            min="0"
-            max="0.2"
-            step="0.01"
+            [min]="0"
+            [max]="0.2"
+            [step]="0.01"
             [value]="forceValue('center')"
-            (input)="onForce('center', $event)"
+            [label]="text.center"
+            (valueChange)="onForce('center', $event)"
           />
         </label>
         <label class="graph-range">
           <span>{{ text.repel }}</span>
-          <input
-            class="range"
-            type="range"
+          <ds-slider
             data-testid="graph-force-repel"
-            min="0"
-            max="400"
-            step="10"
+            [min]="0"
+            [max]="400"
+            [step]="10"
             [value]="forceValue('repel')"
-            (input)="onForce('repel', $event)"
+            [label]="text.repel"
+            (valueChange)="onForce('repel', $event)"
           />
         </label>
         <label class="graph-range">
           <span>{{ text.distance }}</span>
-          <input
-            class="range"
-            type="range"
+          <ds-slider
             data-testid="graph-force-distance"
-            min="10"
-            max="200"
-            step="5"
+            [min]="10"
+            [max]="200"
+            [step]="5"
             [value]="forceValue('distance')"
-            (input)="onForce('distance', $event)"
+            [label]="text.distance"
+            (valueChange)="onForce('distance', $event)"
           />
         </label>
         <button

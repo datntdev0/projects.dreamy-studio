@@ -21,6 +21,8 @@ export interface ExporterTransformControl {
   min: number;
   max: number;
   step: number;
+  digits: number;
+  origin: number;
 }
 
 export const TRANSFORM_CONTROLS: ExporterTransformControl[] = [
@@ -30,6 +32,8 @@ export const TRANSFORM_CONTROLS: ExporterTransformControl[] = [
     min: SCALE_MIN,
     max: SCALE_MAX,
     step: 1,
+    digits: 0,
+    origin: SCALE_DEFAULT,
   },
   {
     field: 'x',
@@ -37,6 +41,8 @@ export const TRANSFORM_CONTROLS: ExporterTransformControl[] = [
     min: -OFFSET_MAX,
     max: OFFSET_MAX,
     step: 0.5,
+    digits: 1,
+    origin: 0,
   },
   {
     field: 'y',
@@ -44,6 +50,8 @@ export const TRANSFORM_CONTROLS: ExporterTransformControl[] = [
     min: -OFFSET_MAX,
     max: OFFSET_MAX,
     step: 0.5,
+    digits: 1,
+    origin: 0,
   },
 ];
 

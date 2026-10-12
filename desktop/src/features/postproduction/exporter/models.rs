@@ -125,6 +125,12 @@ pub struct ExporterUnit {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExporterAssembleRequest {
+    pub segments: Vec<ExporterAssembleSegment>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExporterAssembleSegment {
     pub unit_id: String,
     #[serde(default)]
     pub narration_media_id: Option<String>,

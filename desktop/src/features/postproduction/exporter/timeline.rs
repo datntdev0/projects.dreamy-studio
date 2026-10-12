@@ -1,8 +1,8 @@
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderExportSettings;
-use crate::features::postproduction::exporter::models::EncoderRange;
-use crate::features::postproduction::exporter::models::EncoderTrack;
-use crate::features::postproduction::exporter::models::EncoderTrackKind;
+use crate::features::postproduction::exporter::models::ExportSettings;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterRange;
+use crate::features::postproduction::exporter::models::ExporterTrack;
+use crate::features::postproduction::exporter::models::ExporterTrackKind;
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,7 +23,7 @@ impl RenderRange {
         (self.end_ms - self.start_ms).max(0)
     }
 
-    pub fn place(&self, clip: &EncoderClip) -> Option<Placement> {
+    pub fn place(&self, clip: &ExporterClip) -> Option<Placement> {
         let from = clip.start_ms.max(self.start_ms);
         let to = (clip.start_ms + clip.duration_ms).min(self.end_ms);
         (to > from).then(|| Placement {
@@ -34,7 +34,7 @@ impl RenderRange {
     }
 }
 
-pub fn timeline_end_ms(clips: &[EncoderClip]) -> i64 {
+pub fn timeline_end_ms(clips: &[ExporterClip]) -> i64 {
     clips
         .iter()
         .map(|clip| clip.start_ms + clip.duration_ms)
@@ -42,31 +42,31 @@ pub fn timeline_end_ms(clips: &[EncoderClip]) -> i64 {
         .unwrap_or(0)
 }
 
-pub fn render_range(settings: &EncoderExportSettings, clips: &[EncoderClip]) -> RenderRange {
+pub fn render_range(settings: &ExportSettings, clips: &[ExporterClip]) -> RenderRange {
     match settings.range {
-        EncoderRange::All => RenderRange {
+        ExporterRange::All => RenderRange {
             start_ms: 0,
             end_ms: timeline_end_ms(clips),
         },
-        EncoderRange::Marks => RenderRange {
+        ExporterRange::Marks => RenderRange {
             start_ms: settings.range_in_ms,
             end_ms: settings.range_out_ms,
         },
     }
 }
 
-pub fn audible_tracks(tracks: &[EncoderTrack]) -> HashSet<&str> {
+pub fn audible_tracks(tracks: &[ExporterTrack]) -> HashSet<&str> {
     tracks
         .iter()
-        .filter(|track| track.kind == EncoderTrackKind::Audio && !track.muted)
+        .filter(|track| track.kind == ExporterTrackKind::Audio && !track.muted)
         .map(|track| track.id.as_str())
         .collect()
 }
 
-pub fn visible_tracks(tracks: &[EncoderTrack]) -> Vec<&EncoderTrack> {
+pub fn visible_tracks(tracks: &[ExporterTrack]) -> Vec<&ExporterTrack> {
     tracks
         .iter()
         .rev()
-        .filter(|track| track.kind == EncoderTrackKind::Video && !track.hidden)
+        .filter(|track| track.kind == ExporterTrackKind::Video && !track.hidden)
         .collect()
 }

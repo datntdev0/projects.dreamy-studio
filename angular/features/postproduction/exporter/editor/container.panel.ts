@@ -4,29 +4,29 @@ import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
 import { moduleLabelKey, templateKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
-import { EncoderTimeline } from '@services/models/encoder.models';
+import { ExporterTimeline } from '@services/models/exporter.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { isFieldTarget } from '@shared/utils/dom';
 
-import { EncoderDialogsService } from '../encoder.dialogs.service';
-import { shortTime, timelineDuration } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
-import { EncoderEditorBin } from './bin.component';
-import { EncoderEditorMonitor } from './monitor.component';
-import { EncoderEditorTimeline } from './timeline.component';
+import { ExporterDialogsService } from '../exporter.dialogs.service';
+import { shortTime, timelineDuration } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
+import { ExporterEditorBin } from './bin.component';
+import { ExporterEditorMonitor } from './monitor.component';
+import { ExporterEditorTimeline } from './timeline.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-panel',
-  host: { 'data-testid': 'encoder-editor-panel', class: 'contents' },
-  imports: [Icon, CoreModule, EncoderEditorBin, EncoderEditorMonitor, EncoderEditorTimeline],
+  selector: 'app-exporter-editor-panel',
+  host: { 'data-testid': 'exporter-editor-panel', class: 'contents' },
+  imports: [Icon, CoreModule, ExporterEditorBin, ExporterEditorMonitor, ExporterEditorTimeline],
   templateUrl: './container.panel.html',
 })
-export class EncoderEditorPanel {
-  private readonly encoder = inject(EncoderService);
-  private readonly dialogs = inject(EncoderDialogsService);
+export class ExporterEditorPanel {
+  private readonly exporter = inject(ExporterService);
+  private readonly dialogs = inject(ExporterDialogsService);
   private readonly projects = inject(ProjectContextService);
   private readonly tabs = inject(TabsService);
   private readonly projectLabels = inject(ProjectLabels);
@@ -37,9 +37,9 @@ export class EncoderEditorPanel {
   readonly loaded = computed(this.buildLoaded.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
   readonly activeRenders = computed(this.buildActiveRenders.bind(this));
-  readonly loading = this.encoder.loading;
-  readonly binWidth = this.encoder.binWidth;
-  readonly timelineHeight = this.encoder.timelineHeight;
+  readonly loading = this.exporter.loading;
+  readonly binWidth = this.exporter.binWidth;
+  readonly timelineHeight = this.exporter.timelineHeight;
   readonly templateKey = templateKey;
   readonly moduleLabel = moduleLabelKey('exporter');
 
@@ -56,21 +56,21 @@ export class EncoderEditorPanel {
   }
 
   openExport(): void {
-    this.encoder.pause(this.projectId());
+    this.exporter.pause(this.projectId());
     this.dialogs.openExport(this.projectId());
   }
 
   openAssemble(): void {
-    this.encoder.pause(this.projectId());
+    this.exporter.pause(this.projectId());
     this.dialogs.openAssemble(this.projectId());
   }
 
   createEmpty(): void {
-    void this.encoder.createEmpty(this.projectId());
+    void this.exporter.createEmpty(this.projectId());
   }
 
   showRenders(): void {
-    this.encoder.showRenders();
+    this.exporter.showRenders();
   }
 
   onKeyDown(event: KeyboardEvent): void {
@@ -87,10 +87,10 @@ export class EncoderEditorPanel {
 
   private shortcutFor(event: KeyboardEvent): (() => void) | null {
     const id = this.projectId();
-    const encoder = this.encoder;
-    const redo = encoder.redo.bind(encoder, id);
+    const exporter = this.exporter;
+    const redo = exporter.redo.bind(exporter, id);
     const shortcuts: Record<string, () => void> = {
-      z: event.shiftKey ? redo : encoder.undo.bind(encoder, id),
+      z: event.shiftKey ? redo : exporter.undo.bind(exporter, id),
       y: redo,
     };
     return shortcuts[event.key.toLowerCase()] ?? null;
@@ -98,25 +98,25 @@ export class EncoderEditorPanel {
 
   private commandFor(event: KeyboardEvent): (() => void) | null {
     const id = this.projectId();
-    const encoder = this.encoder;
+    const exporter = this.exporter;
     const commands: Record<string, () => void> = {
-      ' ': encoder.togglePlay.bind(encoder, id),
-      k: encoder.togglePlay.bind(encoder, id),
-      s: encoder.splitAtPlayhead.bind(encoder, id),
-      i: encoder.markIn.bind(encoder, id),
-      o: encoder.markOut.bind(encoder, id),
-      arrowleft: encoder.stepFrames.bind(encoder, id, event.shiftKey ? -10 : -1),
-      arrowright: encoder.stepFrames.bind(encoder, id, event.shiftKey ? 10 : 1),
-      home: encoder.seekEdge.bind(encoder, id, false),
-      end: encoder.seekEdge.bind(encoder, id, true),
-      delete: encoder.deleteSelected.bind(encoder, id, event.shiftKey),
-      backspace: encoder.deleteSelected.bind(encoder, id, event.shiftKey),
-      '=': encoder.zoomBy.bind(encoder, id, 1),
-      '+': encoder.zoomBy.bind(encoder, id, 1),
-      '-': encoder.zoomBy.bind(encoder, id, -1),
-      escape: encoder.select.bind(encoder, id, null),
-      v: encoder.patchView.bind(encoder, id, { tool: 'select' }),
-      c: encoder.patchView.bind(encoder, id, { tool: 'razor' }),
+      ' ': exporter.togglePlay.bind(exporter, id),
+      k: exporter.togglePlay.bind(exporter, id),
+      s: exporter.splitAtPlayhead.bind(exporter, id),
+      i: exporter.markIn.bind(exporter, id),
+      o: exporter.markOut.bind(exporter, id),
+      arrowleft: exporter.stepFrames.bind(exporter, id, event.shiftKey ? -10 : -1),
+      arrowright: exporter.stepFrames.bind(exporter, id, event.shiftKey ? 10 : 1),
+      home: exporter.seekEdge.bind(exporter, id, false),
+      end: exporter.seekEdge.bind(exporter, id, true),
+      delete: exporter.deleteSelected.bind(exporter, id, event.shiftKey),
+      backspace: exporter.deleteSelected.bind(exporter, id, event.shiftKey),
+      '=': exporter.zoomBy.bind(exporter, id, 1),
+      '+': exporter.zoomBy.bind(exporter, id, 1),
+      '-': exporter.zoomBy.bind(exporter, id, -1),
+      escape: exporter.select.bind(exporter, id, null),
+      v: exporter.patchView.bind(exporter, id, { tool: 'select' }),
+      c: exporter.patchView.bind(exporter, id, { tool: 'razor' }),
     };
     return commands[event.key.toLowerCase()] ?? null;
   }
@@ -125,12 +125,12 @@ export class EncoderEditorPanel {
     return this.projects.projectById(this.projectId());
   }
 
-  private buildTimeline(): EncoderTimeline | null {
-    return this.encoder.timelineOf(this.projectId());
+  private buildTimeline(): ExporterTimeline | null {
+    return this.exporter.timelineOf(this.projectId());
   }
 
   private buildLoaded(): boolean {
-    return this.encoder.isLoaded(this.projectId());
+    return this.exporter.isLoaded(this.projectId());
   }
 
   private buildDuration(): string {
@@ -140,7 +140,7 @@ export class EncoderEditorPanel {
 
   private buildActiveRenders(): number {
     let count = 0;
-    for (const render of this.encoder.rendersOf(this.projectId())) {
+    for (const render of this.exporter.rendersOf(this.projectId())) {
       count += render.status === 'running' || render.status === 'queued' ? 1 : 0;
     }
     return count;
@@ -153,6 +153,6 @@ export class EncoderEditorPanel {
 
   private load(projectId: number): void {
     void this.projects.ensureLoaded();
-    void this.encoder.ensureLoaded(projectId);
+    void this.exporter.ensureLoaded(projectId);
   }
 }

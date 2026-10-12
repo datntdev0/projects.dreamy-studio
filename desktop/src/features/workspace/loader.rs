@@ -1,5 +1,6 @@
 use crate::container::AppContainer;
 use crate::features::pipeline::repository::PipelineRepository;
+use crate::features::postproduction::exporter::files::rename_legacy_dirs;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::load::EnterOutcome;
 use crate::features::workspace::load::LoadError;
@@ -283,6 +284,7 @@ impl LoadRun<'_> {
         let migrated = Migrator::migrate(database.connection_mut(), &scripts, &self.cancel);
         self.session.set_interrupt(None);
         migrated?;
+        rename_legacy_dirs(Path::new(&self.target.path))?;
         PipelineRepository::new(database.connection())
             .cancel_orphans(&format_timestamp(Utc::now()))?;
         Ok(())

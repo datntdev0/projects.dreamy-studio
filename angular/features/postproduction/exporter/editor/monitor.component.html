@@ -1,7 +1,7 @@
-<header class="enc-pane-head" data-testid="encoder-monitor-head">
-  <span class="eyebrow">{{ 'encoder.monitor.program' | t }}</span>
+<header class="exp-pane-head" data-testid="exporter-monitor-head">
+  <span class="eyebrow">{{ 'exporter.monitor.program' | t }}</span>
   @if (frame(); as f) {
-    <span class="fs-sm text-truncate text-muted" data-testid="encoder-monitor-clip">
+    <span class="fs-sm text-truncate text-muted" data-testid="exporter-monitor-clip">
       {{ f.name }}
     </span>
   }
@@ -11,30 +11,30 @@
     class="btn btn-icon btn-sm btn-ghost"
     [class.is-active]="guides()"
     [attr.aria-pressed]="guides()"
-    [attr.aria-label]="'encoder.monitor.guides' | t"
-    [attr.data-tip]="'encoder.monitor.guides' | t"
-    data-testid="encoder-monitor-guides"
+    [attr.aria-label]="'exporter.monitor.guides' | t"
+    [attr.data-tip]="'exporter.monitor.guides' | t"
+    data-testid="exporter-monitor-guides"
     (click)="toggleGuides()"
   >
     <ds-icon name="grid" />
   </button>
 </header>
-<div class="enc-stage" data-testid="encoder-monitor-stage">
+<div class="exp-stage" data-testid="exporter-monitor-stage">
   <div
     #screen
-    class="enc-screen"
+    class="exp-screen"
     role="group"
     tabindex="0"
-    [style.--enc-ar]="ratio()"
-    [attr.aria-label]="'encoder.monitor.screen' | t"
-    data-testid="encoder-monitor-screen"
+    [style.--exp-ar]="ratio()"
+    [attr.aria-label]="'exporter.monitor.screen' | t"
+    data-testid="exporter-monitor-screen"
     (keydown)="nudge($event)"
   >
     @if (frame(); as f) {
-      <div class="enc-stack" data-testid="encoder-monitor-stack">
+      <div class="exp-stack" data-testid="exporter-monitor-stack">
         @for (layer of f.layers; track layer.clipId) {
           <div
-            class="enc-layer"
+            class="exp-layer"
             [style.left.%]="layer.bound.left"
             [style.top.%]="layer.bound.top"
             [style.width.%]="layer.bound.width"
@@ -42,12 +42,12 @@
             [style.opacity]="layer.opacity"
             [style.z-index]="layer.order"
             [attr.data-clip-id]="layer.clipId"
-            data-testid="encoder-monitor-layer"
+            data-testid="exporter-monitor-layer"
           >
             @if (layer.video; as source) {
               <video
                 #video
-                class="enc-layer-pic"
+                class="exp-layer-pic"
                 playsinline
                 preload="auto"
                 [src]="source.url"
@@ -55,31 +55,31 @@
                 [attr.data-clip-id]="layer.clipId"
                 [attr.data-fit]="layer.fit"
                 [style.transform]="layer.motion"
-                data-testid="encoder-monitor-video"
+                data-testid="exporter-monitor-video"
               ></video>
             } @else if (layer.source) {
               <img
-                class="enc-layer-pic"
+                class="exp-layer-pic"
                 alt=""
                 [src]="layer.source"
                 [attr.data-fit]="layer.fit"
                 [style.transform]="layer.motion"
-                data-testid="encoder-monitor-picture"
+                data-testid="exporter-monitor-picture"
               />
             }
           </div>
         }
         @if (blank()) {
-          <span class="enc-screen-blank font-mono" data-testid="encoder-monitor-blank">
-            {{ 'encoder.monitor.blank' | t }}
+          <span class="exp-screen-blank font-mono" data-testid="exporter-monitor-blank">
+            {{ 'exporter.monitor.blank' | t }}
           </span>
         }
         @if (f.title) {
           <div
-            class="enc-screen-title"
+            class="exp-screen-title"
             [style.opacity]="f.titleOpacity"
             [style.z-index]="f.titleOrder"
-            data-testid="encoder-monitor-title"
+            data-testid="exporter-monitor-title"
           >
             {{ f.title }}
           </div>
@@ -87,18 +87,18 @@
       </div>
     }
     @if (guides()) {
-      <div class="enc-guide is-action" aria-hidden="true"></div>
-      <div class="enc-guide is-title" aria-hidden="true"></div>
+      <div class="exp-guide is-action" aria-hidden="true"></div>
+      <div class="exp-guide is-title" aria-hidden="true"></div>
     }
     @if (box(); as b) {
       <div
-        class="enc-box"
+        class="exp-box"
         [class.is-locked]="b.locked"
         [style.left.%]="b.picture.left"
         [style.top.%]="b.picture.top"
         [style.width.%]="b.picture.width"
         [style.height.%]="b.picture.height"
-        data-testid="encoder-monitor-box"
+        data-testid="exporter-monitor-box"
         (pointerdown)="startTransform($event, 'move')"
         (pointermove)="moveTransform($event)"
         (pointerup)="endTransform()"
@@ -107,9 +107,9 @@
         @if (!b.locked) {
           @for (corner of corners; track corner) {
             <span
-              class="enc-box-handle"
+              class="exp-box-handle"
               [attr.data-corner]="corner"
-              data-testid="encoder-monitor-handle"
+              data-testid="exporter-monitor-handle"
               (pointerdown)="startTransform($event, 'resize')"
             ></span>
           }
@@ -119,34 +119,34 @@
   </div>
 </div>
 <div
-  class="enc-scrub"
+  class="exp-scrub"
   role="slider"
   tabindex="0"
-  [attr.aria-label]="'encoder.monitor.scrub' | t"
+  [attr.aria-label]="'exporter.monitor.scrub' | t"
   [attr.aria-valuenow]="view().playheadMs"
   [attr.aria-valuemin]="0"
   [attr.aria-valuemax]="duration()"
-  data-testid="encoder-monitor-scrub"
+  data-testid="exporter-monitor-scrub"
   (pointerdown)="scrubStart($event)"
   (pointermove)="scrubMove($event)"
   (pointerup)="scrubEnd()"
   (pointercancel)="scrubEnd()"
 >
   @if (marks(); as m) {
-    <span class="enc-scrub-marks" [style.left.%]="m.left" [style.width.%]="m.width"></span>
+    <span class="exp-scrub-marks" [style.left.%]="m.left" [style.width.%]="m.width"></span>
   }
-  <span class="enc-scrub-fill" [style.width.%]="progress()"></span>
-  <span class="enc-scrub-knob" [style.left.%]="progress()"></span>
+  <span class="exp-scrub-fill" [style.width.%]="progress()"></span>
+  <span class="exp-scrub-knob" [style.left.%]="progress()"></span>
 </div>
-<footer class="enc-transport" data-testid="encoder-transport">
-  <span class="enc-tc font-mono text-ink" data-testid="encoder-timecode">{{ current() }}</span>
-  <div class="enc-transport-btns">
+<footer class="exp-transport" data-testid="exporter-transport">
+  <span class="exp-tc font-mono text-ink" data-testid="exporter-timecode">{{ current() }}</span>
+  <div class="exp-transport-btns">
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [attr.aria-label]="'encoder.monitor.markIn' | t"
+      [attr.aria-label]="'exporter.monitor.markIn' | t"
       data-tip="I"
-      data-testid="encoder-mark-in"
+      data-testid="exporter-mark-in"
       (click)="markIn()"
     >
       <ds-icon name="mark-in" />
@@ -154,9 +154,9 @@
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [attr.aria-label]="'encoder.monitor.start' | t"
+      [attr.aria-label]="'exporter.monitor.start' | t"
       data-tip="Home"
-      data-testid="encoder-go-start"
+      data-testid="exporter-go-start"
       (click)="edge(false)"
     >
       <ds-icon name="skip-back" />
@@ -164,20 +164,20 @@
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [attr.aria-label]="'encoder.monitor.prevFrame' | t"
+      [attr.aria-label]="'exporter.monitor.prevFrame' | t"
       data-tip="←"
-      data-testid="encoder-prev-frame"
+      data-testid="exporter-prev-frame"
       (click)="step(-1)"
     >
       <ds-icon name="chev-l" />
     </button>
     <button
       type="button"
-      class="btn btn-icon enc-play"
+      class="btn btn-icon exp-play"
       [class.btn-primary]="!view().playing"
-      [attr.aria-label]="(view().playing ? 'encoder.monitor.pause' : 'encoder.monitor.play') | t"
+      [attr.aria-label]="(view().playing ? 'exporter.monitor.pause' : 'exporter.monitor.play') | t"
       data-tip="Space"
-      data-testid="encoder-play"
+      data-testid="exporter-play"
       (click)="togglePlay()"
     >
       <ds-icon [name]="view().playing ? 'pause' : 'play'" />
@@ -185,9 +185,9 @@
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [attr.aria-label]="'encoder.monitor.nextFrame' | t"
+      [attr.aria-label]="'exporter.monitor.nextFrame' | t"
       data-tip="→"
-      data-testid="encoder-next-frame"
+      data-testid="exporter-next-frame"
       (click)="step(1)"
     >
       <ds-icon name="chev-r" />
@@ -195,9 +195,9 @@
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [attr.aria-label]="'encoder.monitor.end' | t"
+      [attr.aria-label]="'exporter.monitor.end' | t"
       data-tip="End"
-      data-testid="encoder-go-end"
+      data-testid="exporter-go-end"
       (click)="edge(true)"
     >
       <ds-icon name="skip-fwd" />
@@ -205,9 +205,9 @@
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [attr.aria-label]="'encoder.monitor.markOut' | t"
+      [attr.aria-label]="'exporter.monitor.markOut' | t"
       data-tip="O"
-      data-testid="encoder-mark-out"
+      data-testid="exporter-mark-out"
       (click)="markOut()"
     >
       <ds-icon name="mark-out" />
@@ -216,14 +216,14 @@
       <button
         type="button"
         class="btn btn-icon btn-sm btn-ghost"
-        [attr.aria-label]="'encoder.monitor.clearMarks' | t"
-        [attr.data-tip]="'encoder.monitor.clearMarks' | t"
-        data-testid="encoder-clear-marks"
+        [attr.aria-label]="'exporter.monitor.clearMarks' | t"
+        [attr.data-tip]="'exporter.monitor.clearMarks' | t"
+        data-testid="exporter-clear-marks"
         (click)="clearMarks()"
       >
         <ds-icon name="x" [size]="14" />
       </button>
     }
   </div>
-  <span class="enc-tc font-mono text-muted" data-testid="encoder-total">{{ total() }}</span>
+  <span class="exp-tc font-mono text-muted" data-testid="exporter-total">{{ total() }}</span>
 </footer>

@@ -1,13 +1,13 @@
 use std::path::Path;
 
-pub const ENCODER_SCHEME: &str = "dreamy-encoder";
+pub const EXPORTER_SCHEME: &str = "dreamy-exporter";
 pub const SOUND_SCHEME: &str = "dreamy-sound";
 pub const VIDEO_SCHEME: &str = "dreamy-video";
 
 const UNRESERVED_MARKS: &[u8] = b"-_.!~*'()";
 
-pub fn encoder_url(path: &Path) -> String {
-    scheme_url(ENCODER_SCHEME, &path.to_string_lossy())
+pub fn exporter_url(path: &Path) -> String {
+    scheme_url(EXPORTER_SCHEME, &path.to_string_lossy())
 }
 
 pub fn scheme_url(scheme: &str, value: &str) -> String {

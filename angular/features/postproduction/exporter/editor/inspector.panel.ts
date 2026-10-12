@@ -1,24 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderClip, EncoderFit, EncoderMedia } from '@services/models/encoder.models';
-import { EncoderMotion } from '@services/models/encoder.models';
-import { EncoderTimeline, EncoderTransition } from '@services/models/encoder.models';
+import { ExporterClip, ExporterFit, ExporterMedia } from '@services/models/exporter.models';
+import { ExporterMotion } from '@services/models/exporter.models';
+import { ExporterTimeline, ExporterTransition } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
-import { FRAME_RATES, parseResolution, RESOLUTIONS } from '../encoder.export';
-import { clipEnd, fitKey, FITS, kindKey, MEDIA_ICONS, mediaById } from '../encoder.rules';
-import { MIN_CLIP_MS, motionKey } from '../encoder.rules';
-import { MOTIONS, shortTime, SOURCE_ICONS, sourceKey, timecode } from '../encoder.rules';
-import { timelineDuration } from '../encoder.rules';
-import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
-import { clampField, EncoderTransformField, SCALE_DEFAULT } from '../encoder.transform';
-import { TRANSFORM_CONTROLS } from '../encoder.transform';
+import { clipEnd, fitKey, FITS, kindKey, MEDIA_ICONS, mediaById } from '../exporter.rules';
+import { MIN_CLIP_MS, motionKey } from '../exporter.rules';
+import { MOTIONS, shortTime, SOURCE_ICONS, sourceKey, timecode } from '../exporter.rules';
+import { timelineDuration } from '../exporter.rules';
+import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
+import { FRAME_RATES, parseResolution, RESOLUTIONS } from '../exporter.settings';
+import { clampField, ExporterTransformField, SCALE_DEFAULT } from '../exporter.transform';
+import { TRANSFORM_CONTROLS } from '../exporter.transform';
 
 interface ClipDetail {
-  clip: EncoderClip;
-  media: EncoderMedia;
+  clip: ExporterClip;
+  media: ExporterMedia;
   trackCode: string;
   start: string;
   end: string;
@@ -43,13 +43,13 @@ type ClipNumberField = 'opacity' | 'volume' | 'transitionMs';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-inspector-panel',
-  host: { 'data-testid': 'encoder-editor-inspector-panel', class: 'contents' },
+  selector: 'app-exporter-editor-inspector-panel',
+  host: { 'data-testid': 'exporter-editor-inspector-panel', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './inspector.panel.html',
 })
-export class EncoderEditorInspectorPanel {
-  private readonly encoder = inject(EncoderService);
+export class ExporterEditorInspectorPanel {
+  private readonly exporter = inject(ExporterService);
 
   readonly projectId = input.required<number>();
   readonly timeline = computed(this.buildTimeline.bind(this));
@@ -73,70 +73,70 @@ export class EncoderEditorInspectorPanel {
     return (ms / SECOND).toFixed(2);
   }
 
-  setDuration(clip: EncoderClip, event: Event): void {
+  setDuration(clip: ExporterClip, event: Event): void {
     const ms = Math.max(MIN_CLIP_MS, Math.round(Number(fieldValue(event)) * SECOND));
     this.update(clip, { durationMs: ms });
   }
 
-  setNumber(clip: EncoderClip, field: ClipNumberField, event: Event): void {
+  setNumber(clip: ExporterClip, field: ClipNumberField, event: Event): void {
     this.update(clip, { [field]: Number(fieldValue(event)) });
   }
 
-  setFit(clip: EncoderClip, event: Event): void {
-    this.update(clip, { fit: fieldValue(event) as EncoderFit });
+  setFit(clip: ExporterClip, event: Event): void {
+    this.update(clip, { fit: fieldValue(event) as ExporterFit });
   }
 
-  setTransform(clip: EncoderClip, field: EncoderTransformField, event: Event): void {
+  setTransform(clip: ExporterClip, field: ExporterTransformField, event: Event): void {
     this.update(clip, { [field]: clampField(field, Number(fieldValue(event))) });
   }
 
-  resetTransform(clip: EncoderClip): void {
+  resetTransform(clip: ExporterClip): void {
     this.update(clip, { x: 0, y: 0, scale: SCALE_DEFAULT });
   }
 
-  setMotion(clip: EncoderClip, event: Event): void {
-    this.update(clip, { motion: fieldValue(event) as EncoderMotion });
+  setMotion(clip: ExporterClip, event: Event): void {
+    this.update(clip, { motion: fieldValue(event) as ExporterMotion });
   }
 
-  setTransition(clip: EncoderClip, event: Event): void {
-    this.update(clip, { transition: fieldValue(event) as EncoderTransition });
+  setTransition(clip: ExporterClip, event: Event): void {
+    this.update(clip, { transition: fieldValue(event) as ExporterTransition });
   }
 
-  setText(clip: EncoderClip, event: Event): void {
+  setText(clip: ExporterClip, event: Event): void {
     this.update(clip, { text: fieldValue(event) });
   }
 
   setResolution(event: Event): void {
-    this.encoder.updateSequence(this.projectId(), parseResolution(fieldValue(event)));
+    this.exporter.updateSequence(this.projectId(), parseResolution(fieldValue(event)));
   }
 
   setFps(event: Event): void {
-    this.encoder.updateSequence(this.projectId(), { fps: Number(fieldValue(event)) });
+    this.exporter.updateSequence(this.projectId(), { fps: Number(fieldValue(event)) });
   }
 
   seekTo(ms: number): void {
-    this.encoder.seek(this.projectId(), ms);
+    this.exporter.seek(this.projectId(), ms);
   }
 
   split(): void {
-    this.encoder.splitAtPlayhead(this.projectId());
+    this.exporter.splitAtPlayhead(this.projectId());
   }
 
   remove(): void {
-    this.encoder.deleteSelected(this.projectId(), false);
+    this.exporter.deleteSelected(this.projectId(), false);
   }
 
-  private update(clip: EncoderClip, patch: Partial<EncoderClip>): void {
-    this.encoder.updateClip(this.projectId(), clip.id, patch);
+  private update(clip: ExporterClip, patch: Partial<ExporterClip>): void {
+    this.exporter.updateClip(this.projectId(), clip.id, patch);
   }
 
-  private buildTimeline(): EncoderTimeline | null {
-    return this.encoder.timelineOf(this.projectId());
+  private buildTimeline(): ExporterTimeline | null {
+    return this.exporter.timelineOf(this.projectId());
   }
 
   private buildDetail(): ClipDetail | null {
     const timeline = this.timeline();
-    const clip = this.encoder.selectedClip(this.projectId());
+    const clip = this.exporter.selectedClip(this.projectId());
     const media = timeline && clip ? mediaById(timeline, clip.mediaId) : null;
     if (!timeline || !clip || !media) {
       return null;

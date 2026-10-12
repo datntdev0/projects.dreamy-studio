@@ -6,8 +6,8 @@ import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { audiobookHandlers } from './audiobook.mocks';
 import { CanvasVariant } from './canvas.fixtures';
 import { canvasHandlers } from './canvas.mocks';
-import { EncoderVariant } from './encoder.fixtures';
-import { encoderHandlers } from './encoder.mocks';
+import { ExporterVariant } from './exporter.fixtures';
+import { exporterHandlers } from './exporter.mocks';
 import { lookbookHandlers } from './lookbook.mocks';
 import { knowledgeScreenHandlers } from './novel-knowledge.mocks';
 import { PROJECT_FIXTURES, PROJECT_NOVELS, projectCoverFor } from './project-management.fixtures';
@@ -34,7 +34,7 @@ export interface ProjectScenario {
   /** Module backends to mock; audiobook implies scripting because it reads the script. */
   modules?: ProjectModuleMock[];
   canvasVariant?: CanvasVariant;
-  encoderVariant?: EncoderVariant;
+  exporterVariant?: ExporterVariant;
 }
 
 function findProject(projects: ProjectSummary[], id: number): ProjectSummary | undefined {
@@ -108,7 +108,7 @@ function moduleHandlers(
     ...scripted,
     ...(modules.includes('canvas') ? canvasHandlers(canvasVariant, fallback) : {}),
     ...(modules.includes('lookbook') ? lookbookHandlers(fallback) : {}),
-    ...(modules.includes('exporter') ? encoderHandlers(scenario.encoderVariant) : {}),
+    ...(modules.includes('exporter') ? exporterHandlers(scenario.exporterVariant) : {}),
   };
 }
 

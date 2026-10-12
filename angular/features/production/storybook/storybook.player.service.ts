@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { narrationMediaId } from '@services/models/storybook.models';
-import { EncoderStoreService } from '@services/postproduction-encoder-store.service';
+import { ExporterStoreService } from '@services/postproduction-exporter-store.service';
 
 import { StorybookPlayerState } from './storybook.models';
 import { idlePlayer, isPlayerOn } from './storybook.rules';
@@ -9,7 +9,7 @@ const MILLISECONDS = 1000;
 
 @Injectable({ providedIn: 'root' })
 export class StorybookPlayerService {
-  private readonly encoder = inject(EncoderStoreService);
+  private readonly exporter = inject(ExporterStoreService);
   private readonly onTime = this.syncTime.bind(this);
   private readonly onMeta = this.syncDuration.bind(this);
   private readonly onEnded = this.finish.bind(this);
@@ -31,7 +31,7 @@ export class StorybookPlayerService {
     }
     const token = this.restart(projectId, chapterId, fromMs);
     try {
-      const media = await this.encoder.mediaPrepare(
+      const media = await this.exporter.mediaPrepare(
         projectId,
         narrationMediaId(projectId, chapterId),
       );

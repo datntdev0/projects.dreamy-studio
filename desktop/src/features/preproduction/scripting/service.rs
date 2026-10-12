@@ -1,5 +1,5 @@
-use crate::features::postproduction::exporter::files::EncoderFiles;
-use crate::features::postproduction::exporter::progress::encoder_progress;
+use crate::features::postproduction::exporter::files::ExporterFiles;
+use crate::features::postproduction::exporter::progress::exporter_progress;
 use crate::features::preproduction::scripting::candidates::KB_KIND;
 use crate::features::preproduction::scripting::candidates::same_name;
 use crate::features::preproduction::scripting::chapters::derives_chapters;
@@ -121,7 +121,7 @@ impl ScriptingWorkspace {
                 let chapters = storybook_chapters(&root, project, dir, &lookbook)?;
                 states.push(storybook_progress(&chapters));
             }
-            states.push(encoder_progress(&EncoderFiles::new(dir))?);
+            states.push(exporter_progress(&ExporterFiles::new(dir))?);
             states.retain(|state| project.modules.contains(&state.id));
             Ok(states)
         })

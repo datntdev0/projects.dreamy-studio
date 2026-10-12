@@ -2,18 +2,18 @@ use crate::features::postproduction::exporter::acceleration::encoder_name;
 use crate::features::postproduction::exporter::acceleration::supports_hardware;
 use crate::features::postproduction::exporter::exports::effective_audio_codec;
 use crate::features::postproduction::exporter::exports::is_audio_only;
-use crate::features::postproduction::exporter::models::EncoderAudioCodec;
-use crate::features::postproduction::exporter::models::EncoderBackend;
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderContainer;
-use crate::features::postproduction::exporter::models::EncoderExportSettings;
-use crate::features::postproduction::exporter::models::EncoderFit;
-use crate::features::postproduction::exporter::models::EncoderMediaKind;
-use crate::features::postproduction::exporter::models::EncoderMotion;
-use crate::features::postproduction::exporter::models::EncoderRateMode;
-use crate::features::postproduction::exporter::models::EncoderTrack;
-use crate::features::postproduction::exporter::models::EncoderTransition;
-use crate::features::postproduction::exporter::models::EncoderVideoCodec;
+use crate::features::postproduction::exporter::models::ExportSettings;
+use crate::features::postproduction::exporter::models::ExporterAudioCodec;
+use crate::features::postproduction::exporter::models::ExporterBackend;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterContainer;
+use crate::features::postproduction::exporter::models::ExporterFit;
+use crate::features::postproduction::exporter::models::ExporterMediaKind;
+use crate::features::postproduction::exporter::models::ExporterMotion;
+use crate::features::postproduction::exporter::models::ExporterRateMode;
+use crate::features::postproduction::exporter::models::ExporterTrack;
+use crate::features::postproduction::exporter::models::ExporterTransition;
+use crate::features::postproduction::exporter::models::ExporterVideoCodec;
 use crate::features::postproduction::exporter::rules::clamped_transform;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::postproduction::exporter::timeline::Placement;
@@ -46,12 +46,12 @@ const MAX_QUANTIZER: u32 = 51;
 
 #[derive(Clone, Copy)]
 pub struct RenderInput<'a> {
-    pub settings: &'a EncoderExportSettings,
-    pub tracks: &'a [EncoderTrack],
-    pub clips: &'a [EncoderClip],
+    pub settings: &'a ExportSettings,
+    pub tracks: &'a [ExporterTrack],
+    pub clips: &'a [ExporterClip],
     pub media: &'a HashMap<String, ResolvedMedia>,
     pub range: RenderRange,
-    pub backend: EncoderBackend,
+    pub backend: ExporterBackend,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,8 +105,8 @@ struct Layout {
 }
 
 struct Shot<'a> {
-    clip: &'a EncoderClip,
-    kind: EncoderMediaKind,
+    clip: &'a ExporterClip,
+    kind: ExporterMediaKind,
     file: &'a Path,
     place: Placement,
     layout: Option<Layout>,
@@ -115,14 +115,14 @@ struct Shot<'a> {
 }
 
 struct Source<'a> {
-    kind: EncoderMediaKind,
+    kind: ExporterMediaKind,
     file: &'a Path,
     place: Placement,
     layout: Option<Layout>,
 }
 
 struct Title<'a> {
-    clip: &'a EncoderClip,
+    clip: &'a ExporterClip,
     media_id: &'a str,
     place: Placement,
 }
@@ -165,7 +165,7 @@ fn frame_at(ms: i64, fps: f64) -> i64 {
     (ms as f64 * fps / 1000.0).round() as i64
 }
 
-fn media_of<'a>(input: &RenderInput<'a>, clip: &EncoderClip) -> AppResult<&'a ResolvedMedia> {
+fn media_of<'a>(input: &RenderInput<'a>, clip: &ExporterClip) -> AppResult<&'a ResolvedMedia> {
     input
         .media
         .get(&clip.media_id)
@@ -208,7 +208,7 @@ fn collect_audio(graph: &mut Graph, input: &RenderInput<'_>) -> AppResult<Vec<St
             continue;
         }
         let media = media_of(input, clip)?;
-        if media.media.kind == EncoderMediaKind::Audio {
+        if media.media.kind == ExporterMediaKind::Audio {
             labels.push(push_audio_clip(graph, media_file(media)?, &place, volume));
         }
     }
@@ -251,7 +251,7 @@ fn track_shots<'a>(
     track_id: &str,
     frame: Frame,
 ) -> AppResult<Vec<Shot<'a>>> {
-    let mut placed: Vec<(&'a EncoderClip, Placement)> = input
+    let mut placed: Vec<(&'a ExporterClip, Placement)> = input
         .clips
         .iter()
         .filter(|clip| clip.track_id == track_id)
@@ -285,20 +285,20 @@ fn track_shots<'a>(
 
 fn shot_source<'a>(
     input: &RenderInput<'a>,
-    clip: &EncoderClip,
+    clip: &ExporterClip,
     place: Placement,
     frame: Frame,
 ) -> AppResult<Option<Source<'a>>> {
     let media = media_of(input, clip)?;
     let kind = media.media.kind;
     match kind {
-        EncoderMediaKind::Image | EncoderMediaKind::Video => Ok(Some(Source {
+        ExporterMediaKind::Image | ExporterMediaKind::Video => Ok(Some(Source {
             kind,
             file: media_file(media)?,
             place,
             layout: layout_of(clip, frame),
         })),
-        EncoderMediaKind::Audio | EncoderMediaKind::Title => Ok(None),
+        ExporterMediaKind::Audio | ExporterMediaKind::Title => Ok(None),
     }
 }
 
@@ -310,10 +310,10 @@ fn even_position(value: f64) -> i64 {
     (value / 2.0).round() as i64 * EVEN
 }
 
-fn layout_of(clip: &EncoderClip, frame: Frame) -> Option<Layout> {
+fn layout_of(clip: &ExporterClip, frame: Frame) -> Option<Layout> {
     let (x, y, scale) = clamped_transform(clip);
     let factor = scale / FULL_PERCENT;
-    let plain = clip.fit == EncoderFit::Cover
+    let plain = clip.fit == ExporterFit::Cover
         && x.abs() < OFFSET_EPSILON
         && y.abs() < OFFSET_EPSILON
         && (factor - 1.0).abs() < SCALE_EPSILON;
@@ -364,13 +364,13 @@ fn box_size(layout: Option<&Layout>, frame: Frame) -> (u32, u32) {
     })
 }
 
-fn canvas_filter(fit: EncoderFit, width: u32, height: u32) -> String {
+fn canvas_filter(fit: ExporterFit, width: u32, height: u32) -> String {
     match fit {
-        EncoderFit::Cover => format!(
+        ExporterFit::Cover => format!(
             "format=yuva420p,scale={width}:{height}:force_original_aspect_ratio=increase:\
              force_divisible_by=2,crop={width}:{height},setsar=1"
         ),
-        EncoderFit::Contain => format!(
+        ExporterFit::Contain => format!(
             "format=yuva420p,scale={width}:{height}:force_original_aspect_ratio=decrease:\
              force_divisible_by=2,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1"
         ),
@@ -386,16 +386,16 @@ fn visible_filter(shot: &Shot<'_>, frame: Frame) -> Option<String> {
     shot.layout.as_ref()?.crop_filter(frame)
 }
 
-fn motion_window(motion: EncoderMotion, frames: i64) -> (String, String, String) {
+fn motion_window(motion: ExporterMotion, frames: i64) -> (String, String, String) {
     let zoom = match motion {
-        EncoderMotion::ZoomIn | EncoderMotion::None => format!("(1+{ZOOM_DELTA}*in/{frames})"),
-        EncoderMotion::ZoomOut => format!("(1+{ZOOM_DELTA}*(1-in/{frames}))"),
-        EncoderMotion::PanLeft | EncoderMotion::PanRight => format!("{:.4}", 1.0 + ZOOM_DELTA),
+        ExporterMotion::ZoomIn | ExporterMotion::None => format!("(1+{ZOOM_DELTA}*in/{frames})"),
+        ExporterMotion::ZoomOut => format!("(1+{ZOOM_DELTA}*(1-in/{frames}))"),
+        ExporterMotion::PanLeft | ExporterMotion::PanRight => format!("{:.4}", 1.0 + ZOOM_DELTA),
     };
     let left = match motion {
-        EncoderMotion::PanLeft => format!("(W-W/{zoom})*(1-in/{frames})"),
-        EncoderMotion::PanRight => format!("(W-W/{zoom})*in/{frames}"),
-        EncoderMotion::ZoomIn | EncoderMotion::ZoomOut | EncoderMotion::None => {
+        ExporterMotion::PanLeft => format!("(W-W/{zoom})*(1-in/{frames})"),
+        ExporterMotion::PanRight => format!("(W-W/{zoom})*in/{frames}"),
+        ExporterMotion::ZoomIn | ExporterMotion::ZoomOut | ExporterMotion::None => {
             format!("(W-W/{zoom})/2")
         }
     };
@@ -403,7 +403,7 @@ fn motion_window(motion: EncoderMotion, frames: i64) -> (String, String, String)
     (zoom, left, top)
 }
 
-fn perspective_filter(motion: EncoderMotion, frames: i64) -> String {
+fn perspective_filter(motion: ExporterMotion, frames: i64) -> String {
     let (zoom, left, top) = motion_window(motion, frames);
     let right = format!("{left}+W/{zoom}");
     let bottom = format!("{top}+H/{zoom}");
@@ -423,7 +423,7 @@ fn still_filters(frames: i64, frame: Frame) -> Vec<String> {
 
 fn image_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
     let mut filters = box_filters(shot, frame);
-    if shot.clip.motion == EncoderMotion::None {
+    if shot.clip.motion == ExporterMotion::None {
         filters.extend(visible_filter(shot, frame));
         filters.extend(still_filters(shot.frames, frame));
         return filters;
@@ -449,7 +449,7 @@ fn finishing_filters(shot: &Shot<'_>) -> Vec<String> {
     let clip = shot.clip;
     let mut filters = vec!["format=yuva420p".to_string()];
     let transition_ms = clip.transition_ms.min(shot.place.duration_ms);
-    if clip.transition != EncoderTransition::Cut && transition_ms > 0 {
+    if clip.transition != ExporterTransition::Cut && transition_ms > 0 {
         filters.push(format!(
             "fade=t=in:st=0:d={}:alpha=1",
             seconds(transition_ms)
@@ -469,7 +469,7 @@ fn finishing_filters(shot: &Shot<'_>) -> Vec<String> {
 
 fn shot_input_args(shot: &Shot<'_>) -> Vec<OsString> {
     let mut args = Vec::new();
-    if shot.kind == EncoderMediaKind::Video {
+    if shot.kind == ExporterMediaKind::Video {
         if shot.place.in_ms > 0 {
             args.extend(os_args(&["-ss", &seconds(shot.place.in_ms)]));
         }
@@ -512,7 +512,7 @@ fn place_shot(
 
 fn add_shot(graph: &mut Graph, shot: &Shot<'_>, frame: Frame) -> String {
     let index = graph.input(shot_input_args(shot));
-    let mut filters = if shot.kind == EncoderMediaKind::Image {
+    let mut filters = if shot.kind == ExporterMediaKind::Image {
         image_filters(shot, frame)
     } else {
         video_filters(shot, frame)
@@ -579,12 +579,12 @@ fn wrap_text(text: &str, limit: usize) -> String {
     lines.join("\n")
 }
 
-fn title_clips<'a>(input: &RenderInput<'a>, track: &EncoderTrack) -> AppResult<Vec<Title<'a>>> {
+fn title_clips<'a>(input: &RenderInput<'a>, track: &ExporterTrack) -> AppResult<Vec<Title<'a>>> {
     let mut titles = Vec::new();
     for clip in input.clips.iter().filter(|clip| clip.track_id == track.id) {
         let media = media_of(input, clip)?;
         let place = input.range.place(clip);
-        if let (EncoderMediaKind::Title, Some(place), false) =
+        if let (ExporterMediaKind::Title, Some(place), false) =
             (media.media.kind, place, clip.text.trim().is_empty())
         {
             titles.push(Title {
@@ -597,8 +597,8 @@ fn title_clips<'a>(input: &RenderInput<'a>, track: &EncoderTrack) -> AppResult<V
     Ok(titles)
 }
 
-fn title_alpha(place: &Placement, transition: EncoderTransition) -> String {
-    if transition == EncoderTransition::Cut {
+fn title_alpha(place: &Placement, transition: ExporterTransition) -> String {
+    if transition == ExporterTransition::Cut {
         return "1".to_string();
     }
     let fade = TITLE_FADE_MS.min(place.duration_ms / 2).max(1);
@@ -647,7 +647,7 @@ fn title_filter(graph: &mut Graph, title: &Title<'_>, frame: Frame) -> String {
 fn layer_track(
     graph: &mut Graph,
     input: &RenderInput<'_>,
-    track: &EncoderTrack,
+    track: &ExporterTrack,
     frame: Frame,
     below: String,
 ) -> AppResult<String> {
@@ -704,16 +704,16 @@ fn vbr_args(kbps: u32, buffered: bool) -> Vec<String> {
     args
 }
 
-fn software_args(settings: &EncoderExportSettings) -> Vec<String> {
+fn software_args(settings: &ExportSettings) -> Vec<String> {
     let quality = match settings.rate_mode {
-        EncoderRateMode::Crf => strings(&["-crf", &settings.crf.to_string()]),
-        EncoderRateMode::Vbr => strings(&["-b:v", &format!("{}k", settings.bitrate_kbps)]),
+        ExporterRateMode::Crf => strings(&["-crf", &settings.crf.to_string()]),
+        ExporterRateMode::Vbr => strings(&["-b:v", &format!("{}k", settings.bitrate_kbps)]),
     };
     let codec = settings.video_codec;
-    let name = encoder_name(EncoderBackend::Cpu, codec).unwrap_or("libx264");
+    let name = encoder_name(ExporterBackend::Cpu, codec).unwrap_or("libx264");
     let mut args = strings(&["-c:v", name]);
     match codec {
-        EncoderVideoCodec::Prores => args.extend(strings(&[
+        ExporterVideoCodec::Prores => args.extend(strings(&[
             "-profile:v",
             "2",
             "-vendor",
@@ -721,9 +721,9 @@ fn software_args(settings: &EncoderExportSettings) -> Vec<String> {
             "-pix_fmt",
             "yuv422p10le",
         ])),
-        EncoderVideoCodec::Vp9 => {
+        ExporterVideoCodec::Vp9 => {
             args.extend(strings(&["-row-mt", "1", "-pix_fmt", "yuv420p"]));
-            if settings.rate_mode == EncoderRateMode::Crf {
+            if settings.rate_mode == ExporterRateMode::Crf {
                 args.extend(strings(&["-b:v", "0"]));
             }
             args.extend(quality);
@@ -740,31 +740,31 @@ fn hardware_quality(crf: u32, offset: u32) -> String {
     (crf + offset).min(MAX_QUANTIZER).to_string()
 }
 
-fn nvenc_rate_args(settings: &EncoderExportSettings) -> Vec<String> {
+fn nvenc_rate_args(settings: &ExportSettings) -> Vec<String> {
     let quality = hardware_quality(settings.crf, NVENC_QUALITY_OFFSET);
     match settings.rate_mode {
-        EncoderRateMode::Crf => strings(&["-cq", &quality, "-b:v", "0"]),
-        EncoderRateMode::Vbr => vbr_args(settings.bitrate_kbps, true),
+        ExporterRateMode::Crf => strings(&["-cq", &quality, "-b:v", "0"]),
+        ExporterRateMode::Vbr => vbr_args(settings.bitrate_kbps, true),
     }
 }
 
-fn qsv_rate_args(settings: &EncoderExportSettings) -> Vec<String> {
+fn qsv_rate_args(settings: &ExportSettings) -> Vec<String> {
     match settings.rate_mode {
-        EncoderRateMode::Crf => strings(&[
+        ExporterRateMode::Crf => strings(&[
             "-global_quality",
             &hardware_quality(settings.crf, QSV_QUALITY_OFFSET),
         ]),
-        EncoderRateMode::Vbr => vbr_args(settings.bitrate_kbps, false),
+        ExporterRateMode::Vbr => vbr_args(settings.bitrate_kbps, false),
     }
 }
 
-fn amf_rate_args(settings: &EncoderExportSettings) -> Vec<String> {
+fn amf_rate_args(settings: &ExportSettings) -> Vec<String> {
     let crf = hardware_quality(settings.crf, AMF_QUALITY_OFFSET);
     match settings.rate_mode {
-        EncoderRateMode::Crf => {
+        ExporterRateMode::Crf => {
             strings(&["-rc", "cqp", "-qp_i", &crf, "-qp_p", &crf, "-qp_b", &crf])
         }
-        EncoderRateMode::Vbr => {
+        ExporterRateMode::Vbr => {
             let mut args = strings(&["-rc", "vbr_peak"]);
             args.extend(vbr_args(settings.bitrate_kbps, false));
             args
@@ -772,16 +772,16 @@ fn amf_rate_args(settings: &EncoderExportSettings) -> Vec<String> {
     }
 }
 
-fn hardware_args(settings: &EncoderExportSettings, backend: EncoderBackend) -> Vec<String> {
+fn hardware_args(settings: &ExportSettings, backend: ExporterBackend) -> Vec<String> {
     let name = encoder_name(backend, settings.video_codec).unwrap_or("libx264");
     let mut args = strings(&["-c:v", name]);
     let (tuning, pixel_format, rate) = match backend {
-        EncoderBackend::Nvenc => (
+        ExporterBackend::Nvenc => (
             strings(&["-preset", "p5", "-tune", "hq", "-rc", "vbr"]),
             "yuv420p",
             nvenc_rate_args(settings),
         ),
-        EncoderBackend::Qsv => (
+        ExporterBackend::Qsv => (
             strings(&["-preset", "medium"]),
             QSV_PIXEL_FORMAT,
             qsv_rate_args(settings),
@@ -798,19 +798,19 @@ fn hardware_args(settings: &EncoderExportSettings, backend: EncoderBackend) -> V
     args
 }
 
-fn encoder_args(settings: &EncoderExportSettings, backend: EncoderBackend) -> Vec<String> {
-    if backend == EncoderBackend::Cpu || !supports_hardware(settings.video_codec) {
+fn encoder_args(settings: &ExportSettings, backend: ExporterBackend) -> Vec<String> {
+    if backend == ExporterBackend::Cpu || !supports_hardware(settings.video_codec) {
         software_args(settings)
     } else {
         hardware_args(settings, backend)
     }
 }
 
-fn feed_format(settings: &EncoderExportSettings, backend: EncoderBackend) -> Option<String> {
-    if backend == EncoderBackend::Cpu || !supports_hardware(settings.video_codec) {
+fn feed_format(settings: &ExportSettings, backend: ExporterBackend) -> Option<String> {
+    if backend == ExporterBackend::Cpu || !supports_hardware(settings.video_codec) {
         return None;
     }
-    let format = if backend == EncoderBackend::Qsv {
+    let format = if backend == ExporterBackend::Qsv {
         QSV_PIXEL_FORMAT
     } else {
         "yuv420p"
@@ -818,10 +818,10 @@ fn feed_format(settings: &EncoderExportSettings, backend: EncoderBackend) -> Opt
     Some(format!("format={format}"))
 }
 
-fn video_codec_args(settings: &EncoderExportSettings, backend: EncoderBackend) -> Vec<String> {
+fn video_codec_args(settings: &ExportSettings, backend: ExporterBackend) -> Vec<String> {
     let mut args = encoder_args(settings, backend);
-    if settings.video_codec == EncoderVideoCodec::H265
-        && settings.container == EncoderContainer::Mp4
+    if settings.video_codec == ExporterVideoCodec::H265
+        && settings.container == ExporterContainer::Mp4
     {
         args.extend(strings(&["-tag:v", "hvc1"]));
     }
@@ -830,23 +830,19 @@ fn video_codec_args(settings: &EncoderExportSettings, backend: EncoderBackend) -
     args
 }
 
-fn audio_codec_args(settings: &EncoderExportSettings) -> Vec<String> {
+fn audio_codec_args(settings: &ExportSettings) -> Vec<String> {
     let bitrate = format!("{}k", settings.audio_kbps.max(1));
     let mut args = match effective_audio_codec(settings) {
-        EncoderAudioCodec::Aac => strings(&["-c:a", "aac", "-b:a", &bitrate]),
-        EncoderAudioCodec::Opus => strings(&["-c:a", "libopus", "-b:a", &bitrate]),
-        EncoderAudioCodec::Mp3 => strings(&["-c:a", "libmp3lame", "-b:a", &bitrate]),
-        EncoderAudioCodec::Pcm => strings(&["-c:a", "pcm_s24le"]),
+        ExporterAudioCodec::Aac => strings(&["-c:a", "aac", "-b:a", &bitrate]),
+        ExporterAudioCodec::Opus => strings(&["-c:a", "libopus", "-b:a", &bitrate]),
+        ExporterAudioCodec::Mp3 => strings(&["-c:a", "libmp3lame", "-b:a", &bitrate]),
+        ExporterAudioCodec::Pcm => strings(&["-c:a", "pcm_s24le"]),
     };
     args.extend(strings(&["-ar", &SAMPLE_RATE.to_string(), "-ac", "2"]));
     args
 }
 
-fn output_args(
-    settings: &EncoderExportSettings,
-    backend: EncoderBackend,
-    video: bool,
-) -> Vec<String> {
+fn output_args(settings: &ExportSettings, backend: ExporterBackend, video: bool) -> Vec<String> {
     let mut args = Vec::new();
     if video {
         args.extend(strings(&["-map", "[vout]"]));
@@ -858,7 +854,7 @@ fn output_args(
     args.extend(audio_codec_args(settings));
     let fast_start = matches!(
         settings.container,
-        EncoderContainer::Mp4 | EncoderContainer::M4a
+        ExporterContainer::Mp4 | ExporterContainer::M4a
     );
     if fast_start {
         args.extend(strings(&["-movflags", "+faststart"]));

@@ -96,7 +96,7 @@ window.DREAMY_I18N = {
     'home.roadmap.item6.title': 'Cloud images',
     'home.roadmap.item6.text':
       'Generate illustrations with cloud services using your own API key. Cloud voices (ElevenLabs, Edge Read Aloud) are available since 0.1.0.',
-    'home.roadmap.item7.title': 'Video editor',
+    'home.roadmap.item7.title': 'Exporter',
     'home.roadmap.item7.text':
       'Combine the assets created in a project and export a finished video.',
     'home.roadmap.item8.title': 'Publish to channels',

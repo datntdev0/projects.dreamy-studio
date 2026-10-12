@@ -1,7 +1,7 @@
 pub mod analysis;
 pub mod audio;
 pub mod canvas;
-pub mod encoder;
+pub mod exporter;
 pub mod image;
 pub mod lookbook;
 pub mod review;

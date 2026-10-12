@@ -20,24 +20,24 @@ use crate::features::postproduction::exporter::exports::render_summary;
 use crate::features::postproduction::exporter::exports::require_valid_settings;
 use crate::features::postproduction::exporter::exports::reserve_export;
 use crate::features::postproduction::exporter::exports::write_export_sidecar;
-use crate::features::postproduction::exporter::files::EncoderFiles;
+use crate::features::postproduction::exporter::files::ExporterFiles;
 use crate::features::postproduction::exporter::imports::import_images;
 use crate::features::postproduction::exporter::mixdown::MixdownRequest;
 use crate::features::postproduction::exporter::mixdown::build_mixdown;
-use crate::features::postproduction::exporter::models::ENCODER_SCHEMA;
-use crate::features::postproduction::exporter::models::EncoderAssembleRequest;
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderExportSettings;
-use crate::features::postproduction::exporter::models::EncoderFile;
-use crate::features::postproduction::exporter::models::EncoderHardware;
-use crate::features::postproduction::exporter::models::EncoderMedia;
-use crate::features::postproduction::exporter::models::EncoderMediaKind;
-use crate::features::postproduction::exporter::models::EncoderMediaSource;
-use crate::features::postproduction::exporter::models::EncoderRender;
-use crate::features::postproduction::exporter::models::EncoderRenderStatus;
-use crate::features::postproduction::exporter::models::EncoderTimeline;
-use crate::features::postproduction::exporter::models::EncoderUnit;
-use crate::features::postproduction::exporter::models::EncoderWaveform;
+use crate::features::postproduction::exporter::models::EXPORTER_SCHEMA;
+use crate::features::postproduction::exporter::models::ExportSettings;
+use crate::features::postproduction::exporter::models::ExporterAssembleRequest;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterFile;
+use crate::features::postproduction::exporter::models::ExporterHardware;
+use crate::features::postproduction::exporter::models::ExporterMedia;
+use crate::features::postproduction::exporter::models::ExporterMediaKind;
+use crate::features::postproduction::exporter::models::ExporterMediaSource;
+use crate::features::postproduction::exporter::models::ExporterRender;
+use crate::features::postproduction::exporter::models::ExporterRenderStatus;
+use crate::features::postproduction::exporter::models::ExporterTimeline;
+use crate::features::postproduction::exporter::models::ExporterUnit;
+use crate::features::postproduction::exporter::models::ExporterWaveform;
 use crate::features::postproduction::exporter::models::RenderJobFile;
 use crate::features::postproduction::exporter::models::RendersFile;
 use crate::features::postproduction::exporter::peaks;
@@ -71,18 +71,18 @@ static MIXDOWN_GATE: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Clone)]
 pub struct ResolvedMedia {
-    pub media: EncoderMedia,
+    pub media: ExporterMedia,
     pub file: Option<PathBuf>,
     pub subtitles: Option<PathBuf>,
     pub shots: Vec<StoryShot>,
 }
 
 #[derive(Debug, Clone)]
-pub struct EncoderWorkspace {
+pub struct ExporterWorkspace {
     projects: ProjectWorkspace,
 }
 
-impl EncoderWorkspace {
+impl ExporterWorkspace {
     pub fn new(projects: ProjectWorkspace) -> Self {
         Self { projects }
     }
@@ -91,20 +91,20 @@ impl EncoderWorkspace {
         self.projects.dir()
     }
 
-    pub fn files(&self, project_id: i64) -> AppResult<EncoderFiles> {
+    pub fn files(&self, project_id: i64) -> AppResult<ExporterFiles> {
         self.projects
-            .with_project(project_id, |_, dir| Ok(EncoderFiles::new(dir)))
+            .with_project(project_id, |_, dir| Ok(ExporterFiles::new(dir)))
     }
 
-    pub fn get(&self, project_id: i64) -> AppResult<Option<EncoderTimeline>> {
+    pub fn get(&self, project_id: i64) -> AppResult<Option<ExporterTimeline>> {
         let input = self.input(project_id)?;
-        let Some(file) = EncoderFiles::new(&input.current_dir()).read_timeline()? else {
+        let Some(file) = ExporterFiles::new(&input.current_dir()).read_timeline()? else {
             return Ok(None);
         };
         Ok(Some(with_catalog(&input, file)?))
     }
 
-    pub fn save(&self, project_id: i64, mut timeline: EncoderTimeline) -> AppResult<()> {
+    pub fn save(&self, project_id: i64, mut timeline: ExporterTimeline) -> AppResult<()> {
         require_valid_timeline(&timeline)?;
         timeline.clips.iter_mut().for_each(normalize_transform);
         let updated_at = if timeline.updated_at.is_empty() {
@@ -112,19 +112,19 @@ impl EncoderWorkspace {
         } else {
             timeline.updated_at
         };
-        let file = EncoderFile {
-            schema: ENCODER_SCHEMA,
+        let file = ExporterFile {
+            schema: EXPORTER_SCHEMA,
             sequence: timeline.sequence,
             tracks: timeline.tracks,
             clips: timeline.clips,
             updated_at,
         };
         self.projects.with_project(project_id, |_, dir| {
-            EncoderFiles::new(dir).write_timeline(&file)
+            ExporterFiles::new(dir).write_timeline(&file)
         })
     }
 
-    pub fn units(&self, project_id: i64) -> AppResult<Vec<EncoderUnit>> {
+    pub fn units(&self, project_id: i64) -> AppResult<Vec<ExporterUnit>> {
         let input = self.input(project_id)?;
         let dir = input.current_dir();
         let mut units = project_units(&input.workspace_dir, &input.current, &dir)?;
@@ -132,7 +132,7 @@ impl EncoderWorkspace {
         let reels = story_reels(&dir, &units)?;
         Ok(units
             .into_iter()
-            .map(|unit| EncoderUnit {
+            .map(|unit| ExporterUnit {
                 frames: reels
                     .iter()
                     .find(|reel| reel.unit.id == unit.id)
@@ -144,7 +144,7 @@ impl EncoderWorkspace {
             .collect())
     }
 
-    pub fn media(&self, project_id: i64) -> AppResult<Vec<EncoderMedia>> {
+    pub fn media(&self, project_id: i64) -> AppResult<Vec<ExporterMedia>> {
         let input = self.input(project_id)?;
         Ok(build_catalog(&input)?
             .into_iter()
@@ -152,9 +152,9 @@ impl EncoderWorkspace {
             .collect())
     }
 
-    pub fn media_import(&self, project_id: i64, paths: &[String]) -> AppResult<Vec<EncoderMedia>> {
+    pub fn media_import(&self, project_id: i64, paths: &[String]) -> AppResult<Vec<ExporterMedia>> {
         let input = self.input(project_id)?;
-        let files = EncoderFiles::new(&input.current_dir());
+        let files = ExporterFiles::new(&input.current_dir());
         let copies = import_images(&files.media_dir(), paths)?;
         Ok(copies
             .iter()
@@ -163,21 +163,21 @@ impl EncoderWorkspace {
             .collect())
     }
 
-    pub fn media_prepare(&self, project_id: i64, media_id: &str) -> AppResult<EncoderMedia> {
+    pub fn media_prepare(&self, project_id: i64, media_id: &str) -> AppResult<ExporterMedia> {
         let input = self.input(project_id)?;
-        let files = EncoderFiles::new(&input.current_dir());
+        let files = ExporterFiles::new(&input.current_dir());
         let mut item = find_item(build_catalog(&input)?, media_id)?;
         ensure_narration(&files, &mut item)?;
         fill_peaks(&input, &files, &mut item);
         Ok(item.media)
     }
 
-    pub fn media_waveform(&self, project_id: i64, media_id: &str) -> AppResult<EncoderWaveform> {
+    pub fn media_waveform(&self, project_id: i64, media_id: &str) -> AppResult<ExporterWaveform> {
         let input = self.input(project_id)?;
-        let files = EncoderFiles::new(&input.current_dir());
+        let files = ExporterFiles::new(&input.current_dir());
         let mut item = find_item(build_catalog(&input)?, media_id)?;
         if !has_timed_audio(&item.media) {
-            return Ok(EncoderWaveform::empty(waveform::WAVEFORM_RATE));
+            return Ok(ExporterWaveform::empty(waveform::WAVEFORM_RATE));
         }
         ensure_narration(&files, &mut item)?;
         Ok(waveform::resolve(&files, item.file.as_deref()))
@@ -189,7 +189,7 @@ impl EncoderWorkspace {
         media_ids: &[String],
     ) -> AppResult<HashMap<String, ResolvedMedia>> {
         let input = self.input(project_id)?;
-        let files = EncoderFiles::new(&input.current_dir());
+        let files = ExporterFiles::new(&input.current_dir());
         let wanted: HashSet<&str> = media_ids.iter().map(String::as_str).collect();
         let mut resolved = HashMap::new();
         for mut item in build_catalog(&input)? {
@@ -204,8 +204,8 @@ impl EncoderWorkspace {
     pub fn assemble(
         &self,
         project_id: i64,
-        request: &EncoderAssembleRequest,
-    ) -> AppResult<EncoderTimeline> {
+        request: &ExporterAssembleRequest,
+    ) -> AppResult<ExporterTimeline> {
         let input = self.input(project_id)?;
         let dir = input.current_dir();
         let units = project_units(&input.workspace_dir, &input.current, &dir)?;
@@ -216,7 +216,7 @@ impl EncoderWorkspace {
                 AppError::not_found(format!("unit {} does not exist", request.unit_id))
             })?;
         let reel = story_reels(&dir, std::slice::from_ref(unit))?.pop();
-        let files = EncoderFiles::new(&dir);
+        let files = ExporterFiles::new(&dir);
         let narration = self.narration_for_assemble(&input, &files, request)?;
         if reel.is_none() && narration.is_none() {
             return Err(AppError::invalid(format!(
@@ -238,16 +238,16 @@ impl EncoderWorkspace {
         self.persist(project_id, &input, file)
     }
 
-    pub fn list_renders(&self, project_id: i64) -> AppResult<Vec<EncoderRender>> {
+    pub fn list_renders(&self, project_id: i64) -> AppResult<Vec<ExporterRender>> {
         let input = self.input(project_id)?;
-        let mut renders = EncoderFiles::new(&input.current_dir())
+        let mut renders = ExporterFiles::new(&input.current_dir())
             .read_renders()?
             .renders;
         renders.sort_by_key(|render| std::cmp::Reverse(render.id));
         Ok(renders)
     }
 
-    pub fn render(&self, project_id: i64, render_id: i64) -> AppResult<EncoderRender> {
+    pub fn render(&self, project_id: i64, render_id: i64) -> AppResult<ExporterRender> {
         self.list_renders(project_id)?
             .into_iter()
             .find(|render| render.id == render_id)
@@ -260,7 +260,7 @@ impl EncoderWorkspace {
         change: impl FnOnce(&mut RendersFile) -> T,
     ) -> AppResult<T> {
         self.projects.with_project(project_id, |_, dir| {
-            let files = EncoderFiles::new(dir);
+            let files = ExporterFiles::new(dir);
             let mut file = files.read_renders()?;
             let outcome = change(&mut file);
             files.write_renders(&file)?;
@@ -271,9 +271,9 @@ impl EncoderWorkspace {
     pub fn create_render(
         &self,
         project_id: i64,
-        settings: EncoderExportSettings,
-        hardware: &[EncoderHardware],
-    ) -> AppResult<EncoderRender> {
+        settings: ExportSettings,
+        hardware: &[ExporterHardware],
+    ) -> AppResult<ExporterRender> {
         require_valid_settings(&settings)?;
         let backend = resolve_backend(&settings, hardware)?;
         let stem = export_stem(&settings.file_name)?;
@@ -282,20 +282,20 @@ impl EncoderWorkspace {
         if duration_ms <= 0 {
             return Err(AppError::invalid("there is nothing to render"));
         }
-        let record = EncoderRender {
+        let record = ExporterRender {
             file_name: stem,
             preset_id: settings.preset_id.clone(),
             summary: render_summary(&settings, backend),
             video_encoder: used_encoder(&settings, backend),
-            status: EncoderRenderStatus::Queued,
+            status: ExporterRenderStatus::Queued,
             duration_ms,
             created_at: now_text(),
-            ..EncoderRender::default()
+            ..ExporterRender::default()
         };
         let created = self.update_renders(project_id, |file| push_record(file, record))?;
         let job = RenderJobFile { settings, timeline };
         let saved = self.projects.with_project(project_id, |_, dir| {
-            EncoderFiles::new(dir).write_render_job(created.id, &job)
+            ExporterFiles::new(dir).write_render_job(created.id, &job)
         });
         match saved {
             Ok(()) => Ok(created),
@@ -309,8 +309,8 @@ impl EncoderWorkspace {
     pub fn export_premiere(
         &self,
         project_id: i64,
-        settings: &EncoderExportSettings,
-    ) -> AppResult<EncoderRender> {
+        settings: &ExportSettings,
+    ) -> AppResult<ExporterRender> {
         let timeline = self.saved_timeline(project_id)?;
         let range = render_range(settings, &timeline.clips);
         if range.duration_ms() <= 0 {
@@ -342,32 +342,32 @@ impl EncoderWorkspace {
         write_atomic(&output.path, xml.as_bytes())?;
         let cues = timeline_cues(&timeline.tracks, clips, &media_cues(media), &range);
         let subtitles = write_export_sidecar(&output, settings, &cues)?;
-        let record = EncoderRender {
+        let record = ExporterRender {
             file_name: output.stem.clone(),
             preset_id: PREMIERE_PRESET.to_string(),
             summary: premiere_summary(&timeline.sequence),
-            status: EncoderRenderStatus::Done,
+            status: ExporterRenderStatus::Done,
             progress: 1.0,
             size_bytes: xml.len() as u64,
             duration_ms: range.duration_ms(),
             created_at: now_text(),
             path: Some(output.path.to_string_lossy().into_owned()),
             subtitle_path: subtitles.map(|path| path.to_string_lossy().into_owned()),
-            ..EncoderRender::default()
+            ..ExporterRender::default()
         };
         self.update_renders(project_id, |file| push_record(file, record))
     }
 
-    fn saved_timeline(&self, project_id: i64) -> AppResult<EncoderFile> {
+    fn saved_timeline(&self, project_id: i64) -> AppResult<ExporterFile> {
         let file = self
             .projects
-            .with_project(project_id, |_, dir| EncoderFiles::new(dir).read_timeline())?;
+            .with_project(project_id, |_, dir| ExporterFiles::new(dir).read_timeline())?;
         file.ok_or_else(|| AppError::invalid("the timeline is empty"))
     }
 
     pub fn render_job(&self, project_id: i64, render_id: i64) -> AppResult<RenderJobFile> {
         let job = self.projects.with_project(project_id, |_, dir| {
-            EncoderFiles::new(dir).read_render_job(render_id)
+            ExporterFiles::new(dir).read_render_job(render_id)
         })?;
         job.ok_or_else(|| AppError::not_found(format!("render {render_id} has no job file")))
     }
@@ -376,7 +376,7 @@ impl EncoderWorkspace {
         &self,
         project_id: i64,
         render_id: i64,
-        change: impl FnOnce(&mut EncoderRender) -> T,
+        change: impl FnOnce(&mut ExporterRender) -> T,
     ) -> AppResult<T> {
         let outcome = self.update_renders(project_id, |file| {
             file.renders
@@ -389,7 +389,7 @@ impl EncoderWorkspace {
 
     pub fn fail_render(&self, project_id: i64, render_id: i64, detail: &str) -> AppResult<()> {
         self.update_render(project_id, render_id, |render| {
-            render.status = EncoderRenderStatus::Failed;
+            render.status = ExporterRenderStatus::Failed;
             render.error = Some(detail.to_string());
         })
     }
@@ -399,7 +399,7 @@ impl EncoderWorkspace {
         project_id: i64,
         render_id: i64,
         pipeline_id: i64,
-    ) -> AppResult<EncoderRender> {
+    ) -> AppResult<ExporterRender> {
         self.update_render(project_id, render_id, |render| {
             render.pipeline_id = Some(pipeline_id);
             render.clone()
@@ -421,7 +421,7 @@ impl EncoderWorkspace {
         self.update_renders(project_id, |file| {
             for render in &mut file.renders {
                 if is_orphan(render, &is_running) {
-                    render.status = EncoderRenderStatus::Failed;
+                    render.status = ExporterRenderStatus::Failed;
                     render.error = Some(INTERRUPTED.to_string());
                 }
             }
@@ -430,9 +430,9 @@ impl EncoderWorkspace {
 
     pub fn cancel_target(&self, project_id: i64, render_id: i64) -> AppResult<Option<i64>> {
         self.update_render(project_id, render_id, |render| {
-            let waiting = render.status == EncoderRenderStatus::Queued;
+            let waiting = render.status == ExporterRenderStatus::Queued;
             if waiting {
-                render.status = EncoderRenderStatus::Cancelled;
+                render.status = ExporterRenderStatus::Cancelled;
             }
             render.pipeline_id
         })
@@ -452,8 +452,8 @@ impl EncoderWorkspace {
     fn narration_for_assemble(
         &self,
         input: &CatalogInput,
-        files: &EncoderFiles,
-        request: &EncoderAssembleRequest,
+        files: &ExporterFiles,
+        request: &ExporterAssembleRequest,
     ) -> AppResult<Option<(String, i64)>> {
         let Some(media_id) = request.narration_media_id.as_deref() else {
             return Ok(None);
@@ -472,12 +472,12 @@ impl EncoderWorkspace {
         &self,
         project_id: i64,
         input: &CatalogInput,
-        file: EncoderFile,
-    ) -> AppResult<EncoderTimeline> {
+        file: ExporterFile,
+    ) -> AppResult<ExporterTimeline> {
         let timeline = with_catalog(input, file.clone())?;
         require_valid_timeline(&timeline)?;
         self.projects.with_project(project_id, |_, dir| {
-            EncoderFiles::new(dir).write_timeline(&file)
+            ExporterFiles::new(dir).write_timeline(&file)
         })?;
         Ok(timeline)
     }
@@ -498,12 +498,12 @@ impl EncoderWorkspace {
 
 const INTERRUPTED: &str = "interrupted";
 
-fn is_orphan(render: &EncoderRender, is_running: &impl Fn(i64) -> bool) -> bool {
+fn is_orphan(render: &ExporterRender, is_running: &impl Fn(i64) -> bool) -> bool {
     let detached = render.pipeline_id.is_some_and(|id| !is_running(id));
     render.status.is_active() && detached
 }
 
-fn push_record(file: &mut RendersFile, mut record: EncoderRender) -> EncoderRender {
+fn push_record(file: &mut RendersFile, mut record: ExporterRender) -> ExporterRender {
     record.id = file
         .renders
         .iter()
@@ -535,13 +535,13 @@ fn find_item(items: Vec<CatalogItem>, media_id: &str) -> AppResult<CatalogItem> 
         .ok_or_else(|| AppError::not_found(format!("media {media_id} does not exist")))
 }
 
-fn with_catalog(input: &CatalogInput, file: EncoderFile) -> AppResult<EncoderTimeline> {
-    let mut media: Vec<EncoderMedia> = build_catalog(input)?
+fn with_catalog(input: &CatalogInput, file: ExporterFile) -> AppResult<ExporterTimeline> {
+    let mut media: Vec<ExporterMedia> = build_catalog(input)?
         .into_iter()
         .map(|item| item.media)
         .collect();
     attach_missing(&mut media, &file.clips);
-    Ok(EncoderTimeline {
+    Ok(ExporterTimeline {
         sequence: file.sequence,
         media,
         tracks: file.tracks,
@@ -550,7 +550,7 @@ fn with_catalog(input: &CatalogInput, file: EncoderFile) -> AppResult<EncoderTim
     })
 }
 
-fn attach_missing(media: &mut Vec<EncoderMedia>, clips: &[EncoderClip]) {
+fn attach_missing(media: &mut Vec<ExporterMedia>, clips: &[ExporterClip]) {
     let mut known: HashSet<String> = media.iter().map(|entry| entry.id.clone()).collect();
     for clip in clips {
         if known.insert(clip.media_id.clone()) {
@@ -559,7 +559,7 @@ fn attach_missing(media: &mut Vec<EncoderMedia>, clips: &[EncoderClip]) {
     }
 }
 
-fn ensure_narration(files: &EncoderFiles, item: &mut CatalogItem) -> AppResult<()> {
+fn ensure_narration(files: &ExporterFiles, item: &mut CatalogItem) -> AppResult<()> {
     let Some(narration) = item.narration.take() else {
         return Ok(());
     };
@@ -569,7 +569,7 @@ fn ensure_narration(files: &EncoderFiles, item: &mut CatalogItem) -> AppResult<(
     built
 }
 
-fn build_when_stale(files: &EncoderFiles, narration: &NarrationSource) -> AppResult<()> {
+fn build_when_stale(files: &ExporterFiles, narration: &NarrationSource) -> AppResult<()> {
     let _gate = MIXDOWN_GATE
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -587,22 +587,22 @@ fn build_when_stale(files: &EncoderFiles, narration: &NarrationSource) -> AppRes
     build_mixdown(files, &request).map(|_| ())
 }
 
-fn has_timed_audio(media: &EncoderMedia) -> bool {
+fn has_timed_audio(media: &ExporterMedia) -> bool {
     matches!(
         media.kind,
-        EncoderMediaKind::Audio | EncoderMediaKind::Video
+        ExporterMediaKind::Audio | ExporterMediaKind::Video
     )
 }
 
-fn fill_peaks(input: &CatalogInput, files: &EncoderFiles, item: &mut CatalogItem) {
+fn fill_peaks(input: &CatalogInput, files: &ExporterFiles, item: &mut CatalogItem) {
     if !has_timed_audio(&item.media) || item.media.peaks.is_some() {
         return;
     }
     item.media.peaks = library_peaks(input, &item.media).or_else(|| decoded_peaks(files, item));
 }
 
-fn library_peaks(input: &CatalogInput, media: &EncoderMedia) -> Option<Vec<f32>> {
-    if media.source != EncoderMediaSource::Library {
+fn library_peaks(input: &CatalogInput, media: &ExporterMedia) -> Option<Vec<f32>> {
+    if media.source != ExporterMediaSource::Library {
         return None;
     }
     let id: i64 = media.id.strip_prefix(LIBRARY_SOUND_PREFIX)?.parse().ok()?;
@@ -611,7 +611,7 @@ fn library_peaks(input: &CatalogInput, media: &EncoderMedia) -> Option<Vec<f32>>
     (!levels.is_empty()).then(|| peaks::from_levels(&levels))
 }
 
-fn decoded_peaks(files: &EncoderFiles, item: &CatalogItem) -> Option<Vec<f32>> {
+fn decoded_peaks(files: &ExporterFiles, item: &CatalogItem) -> Option<Vec<f32>> {
     let file = item.file.as_deref()?;
     let key = peaks::cache_key(file);
     if let Some(cached) = files.read_peaks(&key) {

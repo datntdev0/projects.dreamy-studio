@@ -1,28 +1,28 @@
 @if (settings(); as s) {
 <ds-dialog
-  [title]="'encoder.export.title' | t"
-  [eyebrow]="'encoder.export.eyebrow' | t"
+  [title]="'exporter.export.title' | t"
+  [eyebrow]="'exporter.export.eyebrow' | t"
   [closeLabel]="'common.close' | t"
   size="xl"
-  data-testid="encoder-export-modal"
+  data-testid="exporter-export-modal"
   (closed)="close()"
 >
-  <div class="enc-export" data-testid="encoder-export-body">
+  <div class="exp-export" data-testid="exporter-export-body">
     <div
-      class="enc-export-presets"
+      class="exp-export-presets"
       role="radiogroup"
-      [attr.aria-label]="'encoder.export.presets' | t"
+      [attr.aria-label]="'exporter.export.presets' | t"
     >
-      <span class="eyebrow">{{ 'encoder.export.presets' | t }}</span>
+      <span class="eyebrow">{{ 'exporter.export.presets' | t }}</span>
       @for (preset of presets; track preset.id) {
       <button
         type="button"
         role="radio"
-        class="enc-preset"
+        class="exp-preset"
         [class.is-on]="s.presetId === preset.id"
         [attr.aria-checked]="s.presetId === preset.id"
         [attr.data-preset]="preset.id"
-        data-testid="encoder-export-preset"
+        data-testid="exporter-export-preset"
         (click)="pickPreset(preset.id)"
       >
         <ds-icon [name]="preset.icon" />
@@ -33,64 +33,64 @@
       </button>
       }
     </div>
-    <div class="enc-export-form" data-testid="encoder-export-form">
+    <div class="exp-export-form" data-testid="exporter-export-form">
       <div class="field">
-        <label for="encoder-export-file">{{ 'encoder.export.fileName' | t }}</label>
-        <div class="enc-export-file">
+        <label for="exporter-export-file">{{ 'exporter.export.fileName' | t }}</label>
+        <div class="exp-export-file">
           <input
-            id="encoder-export-file"
+            id="exporter-export-file"
             class="input"
             [class.is-invalid]="!s.fileName.trim()"
             [value]="s.fileName"
-            data-testid="encoder-export-file"
+            data-testid="exporter-export-file"
             (input)="setFileName($event)"
           />
-          <span class="enc-export-ext font-mono text-muted">.{{ extensionOf(s) }}</span>
+          <span class="exp-export-ext font-mono text-muted">.{{ extensionOf(s) }}</span>
         </div>
       </div>
-      <div class="enc-export-grid">
+      <div class="exp-export-grid">
         <div class="field">
-          <label>{{ 'encoder.export.container' | t }}</label>
+          <label>{{ 'exporter.export.container' | t }}</label>
           <ds-picker
             class="is-block"
-            data-testid="encoder-export-container"
-            [label]="'encoder.export.container' | t"
+            data-testid="exporter-export-container"
+            [label]="'exporter.export.container' | t"
             [options]="containerOptions"
             [value]="s.container"
             (valueChange)="setContainer($event)"
           />
         </div>
-        <label class="check enc-export-sidecar">
+        <label class="check exp-export-sidecar">
           <input
             type="checkbox"
             [checked]="s.sidecarSubtitles"
-            data-testid="encoder-export-srt"
+            data-testid="exporter-export-srt"
             (change)="setSidecar($event)"
           />
-          <span>{{ 'encoder.export.sidecar' | t }}</span>
+          <span>{{ 'exporter.export.sidecar' | t }}</span>
         </label>
       </div>
       @if (!audioOnly()) {
-      <section class="enc-export-sec" data-testid="encoder-export-video">
-        <span class="eyebrow">{{ 'encoder.export.video' | t }}</span>
-        <div class="enc-export-grid">
+      <section class="exp-export-sec" data-testid="exporter-export-video">
+        <span class="eyebrow">{{ 'exporter.export.video' | t }}</span>
+        <div class="exp-export-grid">
           <div class="field">
-            <label>{{ 'encoder.export.codec' | t }}</label>
+            <label>{{ 'exporter.export.codec' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-codec"
-              [label]="'encoder.export.codec' | t"
+              data-testid="exporter-export-codec"
+              [label]="'exporter.export.codec' | t"
               [options]="videoCodecOptions"
               [value]="s.videoCodec"
               (valueChange)="setVideoCodec($event)"
             />
           </div>
           <div class="field">
-            <label>{{ 'encoder.export.resolution' | t }}</label>
+            <label>{{ 'exporter.export.resolution' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-resolution"
-              [label]="'encoder.export.resolution' | t"
+              data-testid="exporter-export-resolution"
+              [label]="'exporter.export.resolution' | t"
               [options]="resolutionOptions"
               [value]="resolutionOf(s)"
               [disabled]="!video()"
@@ -98,11 +98,11 @@
             />
           </div>
           <div class="field">
-            <label>{{ 'encoder.export.fps' | t }}</label>
+            <label>{{ 'exporter.export.fps' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-fps"
-              [label]="'encoder.export.fps' | t"
+              data-testid="exporter-export-fps"
+              [label]="'exporter.export.fps' | t"
               [options]="frameRateOptions"
               [value]="s.fps.toString()"
               [disabled]="!video()"
@@ -110,11 +110,11 @@
             />
           </div>
           <div class="field">
-            <label>{{ 'encoder.export.accel' | t }}</label>
+            <label>{{ 'exporter.export.accel' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-accel"
-              [label]="'encoder.export.accel' | t"
+              data-testid="exporter-export-accel"
+              [label]="'exporter.export.accel' | t"
               [options]="accelerationOptions()"
               [value]="s.acceleration"
               [disabled]="!accelerationEnabled()"
@@ -123,22 +123,22 @@
           </div>
           @if (video()) {
           <div class="field">
-            <label>{{ 'encoder.export.rate' | t }}</label>
+            <label>{{ 'exporter.export.rate' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-rate"
-              [label]="'encoder.export.rate' | t"
+              data-testid="exporter-export-rate"
+              [label]="'exporter.export.rate' | t"
               [options]="rateOptions()"
               [value]="s.rateMode"
               (valueChange)="setRateMode($event)"
             />
           </div>
           @if (s.rateMode === 'crf') {
-          <div class="field" data-testid="encoder-export-crf">
-            <label for="encoder-export-crf">{{ 'encoder.export.quality' | t }}</label>
-            <div class="enc-export-value">
+          <div class="field" data-testid="exporter-export-crf">
+            <label for="exporter-export-crf">{{ 'exporter.export.quality' | t }}</label>
+            <div class="exp-export-value">
               <input
-                id="encoder-export-crf"
+                id="exporter-export-crf"
                 type="range"
                 min="12"
                 max="34"
@@ -150,11 +150,11 @@
             </div>
           </div>
           } @else {
-          <div class="field" data-testid="encoder-export-bitrate">
-            <label for="encoder-export-bitrate">{{ 'encoder.export.bitrate' | t }}</label>
-            <div class="enc-export-value">
+          <div class="field" data-testid="exporter-export-bitrate">
+            <label for="exporter-export-bitrate">{{ 'exporter.export.bitrate' | t }}</label>
+            <div class="exp-export-value">
               <input
-                id="encoder-export-bitrate"
+                id="exporter-export-bitrate"
                 class="input"
                 type="number"
                 min="500"
@@ -169,15 +169,15 @@
         </div>
       </section>
       }
-      <section class="enc-export-sec" data-testid="encoder-export-audio">
-        <span class="eyebrow">{{ 'encoder.export.audio' | t }}</span>
-        <div class="enc-export-grid">
+      <section class="exp-export-sec" data-testid="exporter-export-audio">
+        <span class="eyebrow">{{ 'exporter.export.audio' | t }}</span>
+        <div class="exp-export-grid">
           <div class="field">
-            <label>{{ 'encoder.export.codec' | t }}</label>
+            <label>{{ 'exporter.export.codec' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-acodec"
-              [label]="'encoder.export.codec' | t"
+              data-testid="exporter-export-acodec"
+              [label]="'exporter.export.codec' | t"
               [options]="audioCodecOptions"
               [value]="s.audioCodec"
               [disabled]="audioOnly()"
@@ -185,11 +185,11 @@
             />
           </div>
           <div class="field">
-            <label>{{ 'encoder.export.bitrate' | t }}</label>
+            <label>{{ 'exporter.export.bitrate' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-abitrate"
-              [label]="'encoder.export.bitrate' | t"
+              data-testid="exporter-export-abitrate"
+              [label]="'exporter.export.bitrate' | t"
               [options]="audioBitrateOptions"
               [value]="s.audioKbps.toString()"
               [disabled]="s.audioCodec === 'pcm'"
@@ -197,11 +197,11 @@
             />
           </div>
           <div class="field">
-            <label>{{ 'encoder.export.loudness' | t }}</label>
+            <label>{{ 'exporter.export.loudness' | t }}</label>
             <ds-picker
               class="is-block"
-              data-testid="encoder-export-loudness"
-              [label]="'encoder.export.loudness' | t"
+              data-testid="exporter-export-loudness"
+              [label]="'exporter.export.loudness' | t"
               [options]="loudnessOptions"
               [value]="s.loudness.toString()"
               (valueChange)="setNumber('loudness', $event)"
@@ -209,74 +209,74 @@
           </div>
         </div>
       </section>
-      <section class="enc-export-sec" data-testid="encoder-export-range">
-        <span class="eyebrow">{{ 'encoder.export.range' | t }}</span>
-        <div class="enc-export-grid items-center">
+      <section class="exp-export-sec" data-testid="exporter-export-range">
+        <span class="eyebrow">{{ 'exporter.export.range' | t }}</span>
+        <div class="exp-export-grid items-center">
           <ds-picker
             class="is-block"
-            data-testid="encoder-export-range-mode"
-            [label]="'encoder.export.range' | t"
+            data-testid="exporter-export-range-mode"
+            [label]="'exporter.export.range' | t"
             [options]="rangeOptions()"
             [value]="s.range"
             (valueChange)="setRange($event)"
           />
-          <span class="font-mono fs-sm text-muted" data-testid="encoder-export-range-text">
+          <span class="font-mono fs-sm text-muted" data-testid="exporter-export-range-text">
             {{ rangeText() }}
           </span>
         </div>
       </section>
     </div>
-    <aside class="enc-export-summary" data-testid="encoder-export-summary">
+    <aside class="exp-export-summary" data-testid="exporter-export-summary">
       <div
-        class="enc-export-poster"
+        class="exp-export-poster"
         [style.aspect-ratio]="video() ? s.width + ' / ' + s.height : '16 / 9'"
       >
         @if (video() && poster()?.layers?.[0]?.source; as thumb) {
         <span
-          class="enc-export-poster-pic"
+          class="exp-export-poster-pic"
           [style.background-image]="'url(&quot;' + thumb + '&quot;)'"
         ></span>
         } @else {
         <ds-icon [name]="video() ? 'film' : 'music'" [size]="32" />
         }
       </div>
-      <dl class="enc-ins-stats">
-        <dt>{{ 'encoder.export.output' | t }}</dt>
+      <dl class="exp-ins-stats">
+        <dt>{{ 'exporter.export.output' | t }}</dt>
         <dd class="text-truncate">{{ s.fileName }}.{{ extensionOf(s) }}</dd>
-        <dt>{{ 'encoder.inspector.duration' | t }}</dt>
-        <dd class="font-mono" data-testid="encoder-export-duration">{{ durationText() }}</dd>
-        <dt>{{ 'encoder.export.estimate' | t }}</dt>
-        <dd class="font-mono" data-testid="encoder-export-estimate">~{{ estimate() }}</dd>
+        <dt>{{ 'exporter.inspector.duration' | t }}</dt>
+        <dd class="font-mono" data-testid="exporter-export-duration">{{ durationText() }}</dd>
+        <dt>{{ 'exporter.export.estimate' | t }}</dt>
+        <dd class="font-mono" data-testid="exporter-export-estimate">~{{ estimate() }}</dd>
       </dl>
-      <p class="text-code text-muted" data-testid="encoder-export-summary-text">{{ summary() }}</p>
+      <p class="text-code text-muted" data-testid="exporter-export-summary-text">{{ summary() }}</p>
     </aside>
   </div>
   <div dialogFoot class="flex items-center gap-sm w-full">
-    <span class="text-caption text-muted">{{ 'encoder.export.queueHint' | t }}</span>
+    <span class="text-caption text-muted">{{ 'exporter.export.queueHint' | t }}</span>
     <span class="spacer"></span>
-    <button type="button" class="btn" data-testid="encoder-export-cancel" (click)="close()">
+    <button type="button" class="btn" data-testid="exporter-export-cancel" (click)="close()">
       {{ 'common.cancel' | t }}
     </button>
     <button
       type="button"
       class="btn"
       [disabled]="!s.fileName.trim()"
-      [title]="'encoder.export.premiere.hint' | t"
-      data-testid="encoder-export-premiere"
+      [title]="'exporter.export.premiere.hint' | t"
+      data-testid="exporter-export-premiere"
       (click)="exportPremiere()"
     >
       <ds-icon name="layers" />
-      {{ 'encoder.export.premiere' | t }}
+      {{ 'exporter.export.premiere' | t }}
     </button>
     <button
       type="button"
       class="btn btn-primary"
       [disabled]="!s.fileName.trim()"
-      data-testid="encoder-export-submit"
+      data-testid="exporter-export-submit"
       (click)="submit()"
     >
       <ds-icon name="upload" />
-      {{ 'encoder.export.submit' | t }}
+      {{ 'exporter.export.submit' | t }}
     </button>
   </div>
 </ds-dialog>

@@ -7,13 +7,13 @@ use crate::features::library::sounds;
 use crate::features::library::sounds::SoundFiles;
 use crate::features::library::videos;
 use crate::features::library::videos::VideoFiles;
-use crate::features::postproduction::exporter::files::EncoderFiles;
+use crate::features::postproduction::exporter::files::ExporterFiles;
 use crate::features::postproduction::exporter::files::NarrationPaths;
 use crate::features::postproduction::exporter::mixdown::segment_stamps;
-use crate::features::postproduction::exporter::models::EncoderFrame;
-use crate::features::postproduction::exporter::models::EncoderMedia;
-use crate::features::postproduction::exporter::models::EncoderMediaKind;
-use crate::features::postproduction::exporter::models::EncoderMediaSource;
+use crate::features::postproduction::exporter::models::ExporterFrame;
+use crate::features::postproduction::exporter::models::ExporterMedia;
+use crate::features::postproduction::exporter::models::ExporterMediaKind;
+use crate::features::postproduction::exporter::models::ExporterMediaSource;
 use crate::features::postproduction::exporter::models::NarrationMeta;
 use crate::features::postproduction::exporter::narration::NarrationPlan;
 use crate::features::postproduction::exporter::narration::narration_plan;
@@ -23,7 +23,7 @@ use crate::features::postproduction::exporter::storyboard::StoryShot;
 use crate::features::postproduction::exporter::storyboard::story_reels;
 use crate::features::postproduction::exporter::urls::SOUND_SCHEME;
 use crate::features::postproduction::exporter::urls::VIDEO_SCHEME;
-use crate::features::postproduction::exporter::urls::encoder_url;
+use crate::features::postproduction::exporter::urls::exporter_url;
 use crate::features::postproduction::exporter::urls::scheme_url;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::chapters::project_chapters;
@@ -95,7 +95,7 @@ pub struct NarrationSource {
 
 #[derive(Debug, Clone)]
 pub struct CatalogItem {
-    pub media: EncoderMedia,
+    pub media: ExporterMedia,
     pub file: Option<PathBuf>,
     pub subtitles: Option<PathBuf>,
     pub narration: Option<NarrationSource>,
@@ -103,7 +103,7 @@ pub struct CatalogItem {
 }
 
 impl CatalogItem {
-    fn plain(media: EncoderMedia, file: Option<PathBuf>) -> Self {
+    fn plain(media: ExporterMedia, file: Option<PathBuf>) -> Self {
         Self {
             media,
             file,
@@ -166,19 +166,19 @@ pub fn project_units(
         .collect())
 }
 
-fn story_frame(shot: &StoryShot) -> EncoderFrame {
-    EncoderFrame {
+fn story_frame(shot: &StoryShot) -> ExporterFrame {
+    ExporterFrame {
         start_ms: shot.start_ms,
         end_ms: shot.end_ms,
-        url: encoder_url(&shot.path),
+        url: exporter_url(&shot.path),
     }
 }
 
 fn story_item(reel: StoryReel) -> CatalogItem {
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         reel.media_id(),
-        EncoderMediaKind::Video,
-        EncoderMediaSource::Storybook,
+        ExporterMediaKind::Video,
+        ExporterMediaSource::Storybook,
         reel.unit.id.clone(),
         chapter_name(reel.unit.no, &reel.unit.title),
     );
@@ -187,7 +187,7 @@ fn story_item(reel: StoryReel) -> CatalogItem {
     media.duration_ms = reel.total_ms;
     media.frames = Some(reel.shots.iter().map(story_frame).collect());
     if let Some(first) = reel.shots.first() {
-        media.thumb = Some(encoder_url(&first.path));
+        media.thumb = Some(exporter_url(&first.path));
         set_size(&mut media, image_size(&first.path));
     }
     let mut item = CatalogItem::plain(media, None);
@@ -223,17 +223,17 @@ fn canvas_item(node_id: &str, title: &str, path: PathBuf) -> Option<CatalogItem>
     } else {
         format!("{} · {node_id}", title.trim())
     };
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         format!("{CANVAS_PREFIX}{node_id}"),
-        EncoderMediaKind::Image,
-        EncoderMediaSource::Canvas,
+        ExporterMediaKind::Image,
+        ExporterMediaSource::Canvas,
         node_id.to_string(),
         name,
     );
     media.group = CANVAS_GROUP.to_string();
-    media.url = Some(encoder_url(&path));
+    media.url = Some(exporter_url(&path));
     if let Some(format) = VideoFormat::from_extension(&extension) {
-        media.kind = EncoderMediaKind::Video;
+        media.kind = ExporterMediaKind::Video;
         let info = videos::probe(&path, format).ok();
         media.duration_ms = info.as_ref().map_or(0, |info| info.duration_ms);
         set_size(&mut media, info.map(|info| (info.width, info.height)));
@@ -248,7 +248,7 @@ fn canvas_item(node_id: &str, title: &str, path: PathBuf) -> Option<CatalogItem>
 
 fn narration_items(input: &CatalogInput, units: &[UnitInfo]) -> AppResult<Vec<CatalogItem>> {
     let dir = input.current_dir();
-    let files = EncoderFiles::new(&dir);
+    let files = ExporterFiles::new(&dir);
     let audiobook = AudiobookFiles::new(&dir);
     let script = ScriptFiles::new(&dir);
     let mut items = Vec::new();
@@ -286,7 +286,7 @@ fn narration_items(input: &CatalogInput, units: &[UnitInfo]) -> AppResult<Vec<Ca
 }
 
 fn narration_item(
-    files: &EncoderFiles,
+    files: &ExporterFiles,
     info: &UnitInfo,
     narration: NarrationSource,
 ) -> CatalogItem {
@@ -294,10 +294,10 @@ fn narration_item(
         "{NARRATION_PREFIX}{}:{}",
         narration.project_id, narration.unit_id
     );
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         id,
-        EncoderMediaKind::Audio,
-        EncoderMediaSource::Audiobook,
+        ExporterMediaKind::Audio,
+        ExporterMediaSource::Audiobook,
         format!("{}:{}", narration.project_id, narration.unit_id),
         chapter_name(info.no, &info.title),
     );
@@ -319,19 +319,19 @@ fn chapter_name(no: i64, title: &str) -> String {
     }
 }
 
-pub fn prepared_meta(files: &EncoderFiles, narration: &NarrationSource) -> Option<NarrationMeta> {
+pub fn prepared_meta(files: &ExporterFiles, narration: &NarrationSource) -> Option<NarrationMeta> {
     let paths = &narration.paths;
     let meta = files.read_narration_meta(paths)?;
     let valid = meta.signature == narration.signature && paths.wav.is_file() && paths.srt.is_file();
     valid.then_some(meta)
 }
 
-pub fn apply_prepared(files: &EncoderFiles, item: &mut CatalogItem, narration: &NarrationSource) {
+pub fn apply_prepared(files: &ExporterFiles, item: &mut CatalogItem, narration: &NarrationSource) {
     let Some(meta) = prepared_meta(files, narration) else {
         return;
     };
     item.media.duration_ms = meta.duration_ms;
-    item.media.url = Some(encoder_url(&narration.paths.wav));
+    item.media.url = Some(exporter_url(&narration.paths.wav));
     item.media.peaks = Some(meta.peaks);
     item.file = Some(narration.paths.wav.clone());
     item.subtitles = Some(narration.paths.srt.clone());
@@ -354,10 +354,10 @@ fn library_items(workspace_dir: &Path) -> AppResult<Vec<CatalogItem>> {
 
 fn library_image_item(workspace_dir: &Path, image: &LibraryImage) -> Option<CatalogItem> {
     let format = ImageFormat::from_extension(&image.ext)?;
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         format!("{LIBRARY_IMAGE_PREFIX}{}", image.id),
-        EncoderMediaKind::Image,
-        EncoderMediaSource::Library,
+        ExporterMediaKind::Image,
+        ExporterMediaSource::Library,
         image.id.to_string(),
         image.name.clone(),
     );
@@ -366,8 +366,8 @@ fn library_image_item(workspace_dir: &Path, image: &LibraryImage) -> Option<Cata
     let files = ImageFiles::new(workspace_dir.to_path_buf());
     let original = files.original_path(image.id, format);
     let thumb = files.thumb_path(image.id, format);
-    media.url = Some(encoder_url(&original));
-    media.thumb = Some(encoder_url(if thumb.is_file() {
+    media.url = Some(exporter_url(&original));
+    media.thumb = Some(exporter_url(if thumb.is_file() {
         &thumb
     } else {
         &original
@@ -376,10 +376,10 @@ fn library_image_item(workspace_dir: &Path, image: &LibraryImage) -> Option<Cata
 }
 
 fn sound_item(workspace_dir: &Path, sound: &LibrarySound) -> CatalogItem {
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         format!("{LIBRARY_SOUND_PREFIX}{}", sound.id),
-        EncoderMediaKind::Audio,
-        EncoderMediaSource::Library,
+        ExporterMediaKind::Audio,
+        ExporterMediaSource::Library,
         sound.id.to_string(),
         sound.name.clone(),
     );
@@ -392,10 +392,10 @@ fn sound_item(workspace_dir: &Path, sound: &LibrarySound) -> CatalogItem {
 }
 
 fn video_item(workspace_dir: &Path, video: &LibraryVideo) -> CatalogItem {
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         format!("{LIBRARY_VIDEO_PREFIX}{}", video.id),
-        EncoderMediaKind::Video,
-        EncoderMediaSource::Library,
+        ExporterMediaKind::Video,
+        ExporterMediaSource::Library,
         video.id.to_string(),
         video.name.clone(),
     );
@@ -405,7 +405,7 @@ fn video_item(workspace_dir: &Path, video: &LibraryVideo) -> CatalogItem {
     media.url = Some(scheme_url(VIDEO_SCHEME, &video.id.to_string()));
     let files = VideoFiles::new(workspace_dir.to_path_buf());
     if video.has_poster {
-        media.thumb = Some(encoder_url(&files.poster_path(video.id)));
+        media.thumb = Some(exporter_url(&files.poster_path(video.id)));
     }
     let file =
         VideoFormat::from_extension(&video.ext).map(|format| files.original_path(video.id, format));
@@ -415,22 +415,22 @@ fn video_item(workspace_dir: &Path, video: &LibraryVideo) -> CatalogItem {
 pub fn import_item(path: &Path) -> Option<CatalogItem> {
     let name = path.file_name()?.to_str()?.to_string();
     ImageFormat::from_extension(path.extension()?.to_str()?)?;
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         format!("{IMPORT_PREFIX}{name}"),
-        EncoderMediaKind::Image,
-        EncoderMediaSource::Import,
+        ExporterMediaKind::Image,
+        ExporterMediaSource::Import,
         name.clone(),
         name,
     );
     media.group = IMPORT_GROUP.to_string();
-    let url = encoder_url(path);
+    let url = exporter_url(path);
     media.thumb = Some(url.clone());
     media.url = Some(url);
     set_size(&mut media, image_size(path));
     Some(CatalogItem::plain(media, Some(path.to_path_buf())))
 }
 
-fn import_items(files: &EncoderFiles) -> Vec<CatalogItem> {
+fn import_items(files: &ExporterFiles) -> Vec<CatalogItem> {
     let Ok(entries) = fs::read_dir(files.media_dir()) else {
         return Vec::new();
     };
@@ -451,7 +451,7 @@ pub fn image_size(path: &Path) -> Option<(u32, u32)> {
         .ok()
 }
 
-fn set_size(media: &mut EncoderMedia, size: Option<(u32, u32)>) {
+fn set_size(media: &mut ExporterMedia, size: Option<(u32, u32)>) {
     media.width = size.map(|(width, _)| width);
     media.height = size.map(|(_, height)| height);
 }
@@ -461,10 +461,10 @@ fn title_items() -> Vec<CatalogItem> {
         .iter()
         .map(|(id, name)| {
             let reference = id[TITLE_PREFIX.len()..].to_string();
-            let mut media = EncoderMedia::new(
+            let mut media = ExporterMedia::new(
                 (*id).to_string(),
-                EncoderMediaKind::Title,
-                EncoderMediaSource::Title,
+                ExporterMediaKind::Title,
+                ExporterMediaSource::Title,
                 reference,
                 (*name).to_string(),
             );
@@ -483,7 +483,7 @@ pub fn build_catalog(input: &CatalogInput) -> AppResult<Vec<CatalogItem>> {
         .collect();
     items.extend(canvas_items(&current_dir)?);
     items.extend(narration_items(input, &units)?);
-    items.extend(import_items(&EncoderFiles::new(&current_dir)));
+    items.extend(import_items(&ExporterFiles::new(&current_dir)));
     items.extend(library_items(&input.workspace_dir)?);
     items.extend(title_items());
     Ok(items)

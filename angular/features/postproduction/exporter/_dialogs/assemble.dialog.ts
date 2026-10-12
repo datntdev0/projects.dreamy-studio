@@ -1,29 +1,29 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { signal, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderMedia, EncoderUnit } from '@services/models/encoder.models';
+import { ExporterMedia, ExporterUnit } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
-import { EncoderDialogsService } from '../encoder.dialogs.service';
-import { EncoderNarrationGroup } from '../encoder.models';
-import { defaultNarration, groupByLabel, narrationOf } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
+import { ExporterDialogsService } from '../exporter.dialogs.service';
+import { ExporterNarrationGroup } from '../exporter.models';
+import { defaultNarration, groupByLabel, narrationOf } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
 
-function hasFrames(unit: EncoderUnit): boolean {
+function hasFrames(unit: ExporterUnit): boolean {
   return unit.frames > 0;
 }
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-assemble-dialog',
-  host: { 'data-testid': 'encoder-assemble-dialog' },
+  selector: 'app-exporter-assemble-dialog',
+  host: { 'data-testid': 'exporter-assemble-dialog' },
   imports: [Icon, CoreModule],
   templateUrl: './assemble.dialog.html',
 })
-export class EncoderAssembleDialog {
-  private readonly encoder = inject(EncoderService);
-  private readonly dialogs = inject(EncoderDialogsService);
+export class ExporterAssembleDialog {
+  private readonly exporter = inject(ExporterService);
+  private readonly dialogs = inject(ExporterDialogsService);
   private readonly unitChoice = signal<string | null>(null);
   private readonly narrationChoice = signal<string | null | undefined>(undefined);
 
@@ -35,7 +35,7 @@ export class EncoderAssembleDialog {
   readonly narrationGroups = computed(this.buildNarrationGroups.bind(this));
   readonly narrationId = computed(this.buildNarrationId.bind(this));
   readonly canSubmit = computed(this.buildCanSubmit.bind(this));
-  readonly loading = this.encoder.loading;
+  readonly loading = this.exporter.loading;
 
   constructor() {
     effect(this.syncOpen.bind(this));
@@ -60,7 +60,7 @@ export class EncoderAssembleDialog {
     if (projectId === null || !unit || !this.canSubmit()) {
       return;
     }
-    void this.encoder.assemble(projectId, {
+    void this.exporter.assemble(projectId, {
       unitId: unit.id,
       narrationMediaId: this.narrationId(),
     });
@@ -73,30 +73,30 @@ export class EncoderAssembleDialog {
 
   private buildReplaces(): boolean {
     const projectId = this.projectId();
-    return projectId !== null && this.encoder.timelineOf(projectId) !== null;
+    return projectId !== null && this.exporter.timelineOf(projectId) !== null;
   }
 
-  private buildUnits(): EncoderUnit[] {
+  private buildUnits(): ExporterUnit[] {
     const projectId = this.projectId();
-    return projectId === null ? [] : this.encoder.unitsOf(projectId);
+    return projectId === null ? [] : this.exporter.unitsOf(projectId);
   }
 
-  private buildUnit(): EncoderUnit | null {
+  private buildUnit(): ExporterUnit | null {
     const units = this.units();
     const chosen = units.find(this.isChosen.bind(this));
     return chosen ?? units.find(hasFrames) ?? units[0] ?? null;
   }
 
-  private isChosen(unit: EncoderUnit): boolean {
+  private isChosen(unit: ExporterUnit): boolean {
     return unit.id === this.unitChoice();
   }
 
-  private buildNarrations(): EncoderMedia[] {
+  private buildNarrations(): ExporterMedia[] {
     const projectId = this.projectId();
-    return projectId === null ? [] : narrationOf(this.encoder.catalogOf(projectId));
+    return projectId === null ? [] : narrationOf(this.exporter.catalogOf(projectId));
   }
 
-  private buildNarrationGroups(): EncoderNarrationGroup[] {
+  private buildNarrationGroups(): ExporterNarrationGroup[] {
     return groupByLabel(this.narrations());
   }
 
@@ -123,7 +123,7 @@ export class EncoderAssembleDialog {
     this.unitChoice.set(null);
     this.narrationChoice.set(undefined);
     if (projectId !== null) {
-      void this.encoder.loadAssembleOptions(projectId);
+      void this.exporter.loadAssembleOptions(projectId);
     }
   }
 }

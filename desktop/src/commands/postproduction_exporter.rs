@@ -5,20 +5,20 @@ use crate::commands::pipeline::start_limited_pipeline;
 use crate::commands::project::run_blocking;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
-use crate::features::pipeline::jobs::encoder::KIND_EXPORTER;
+use crate::features::pipeline::jobs::exporter::KIND_EXPORTER;
 use crate::features::pipeline::models::PipelineEvent;
 use crate::features::pipeline::models::PipelineTarget;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::postproduction::exporter::hardware::detect_hardware;
-use crate::features::postproduction::exporter::models::EncoderAssembleRequest;
-use crate::features::postproduction::exporter::models::EncoderExportSettings;
-use crate::features::postproduction::exporter::models::EncoderHardware;
-use crate::features::postproduction::exporter::models::EncoderMedia;
-use crate::features::postproduction::exporter::models::EncoderRender;
-use crate::features::postproduction::exporter::models::EncoderTimeline;
-use crate::features::postproduction::exporter::models::EncoderUnit;
-use crate::features::postproduction::exporter::models::EncoderWaveform;
-use crate::features::postproduction::exporter::service::EncoderWorkspace;
+use crate::features::postproduction::exporter::models::ExportSettings;
+use crate::features::postproduction::exporter::models::ExporterAssembleRequest;
+use crate::features::postproduction::exporter::models::ExporterHardware;
+use crate::features::postproduction::exporter::models::ExporterMedia;
+use crate::features::postproduction::exporter::models::ExporterRender;
+use crate::features::postproduction::exporter::models::ExporterTimeline;
+use crate::features::postproduction::exporter::models::ExporterUnit;
+use crate::features::postproduction::exporter::models::ExporterWaveform;
+use crate::features::postproduction::exporter::service::ExporterWorkspace;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppError;
@@ -33,8 +33,8 @@ use tauri::Manager;
 use tauri::Runtime;
 use tauri_plugin_opener::OpenerExt;
 
-fn encoder(service: &ProjectService, session: &WorkspaceSession) -> AppResult<EncoderWorkspace> {
-    Ok(EncoderWorkspace::new(service.open(session)?))
+fn exporter(service: &ProjectService, session: &WorkspaceSession) -> AppResult<ExporterWorkspace> {
+    Ok(ExporterWorkspace::new(service.open(session)?))
 }
 
 struct DetachedSink;
@@ -45,8 +45,8 @@ impl PipelineTarget for DetachedSink {
     }
 }
 
-fn encoder_of<R: Runtime>(app: &AppHandle<R>) -> AppResult<EncoderWorkspace> {
-    encoder(
+fn exporter_of<R: Runtime>(app: &AppHandle<R>) -> AppResult<ExporterWorkspace> {
+    exporter(
         &app.state::<ProjectService>(),
         &app.state::<WorkspaceSession>(),
     )
@@ -55,9 +55,9 @@ fn encoder_of<R: Runtime>(app: &AppHandle<R>) -> AppResult<EncoderWorkspace> {
 fn start_render<R: Runtime>(
     app: &AppHandle<R>,
     project_id: i64,
-    settings: EncoderExportSettings,
-) -> AppResult<EncoderRender> {
-    let workspace = encoder_of(app)?;
+    settings: ExportSettings,
+) -> AppResult<ExporterRender> {
+    let workspace = exporter_of(app)?;
     let render = workspace.create_render(project_id, settings, &detect_hardware())?;
     let request = JobRequest {
         kind: Some(KIND_EXPORTER.to_string()),
@@ -90,15 +90,15 @@ fn start_render<R: Runtime>(
     }
 }
 
-fn list_renders<R: Runtime>(app: &AppHandle<R>, project_id: i64) -> AppResult<Vec<EncoderRender>> {
-    let workspace = encoder_of(app)?;
+fn list_renders<R: Runtime>(app: &AppHandle<R>, project_id: i64) -> AppResult<Vec<ExporterRender>> {
+    let workspace = exporter_of(app)?;
     let executor = app.state::<PipelineExecutor>();
     workspace.reconcile_renders(project_id, |id| executor.is_running(id))?;
     workspace.list_renders(project_id)
 }
 
 fn cancel_render<R: Runtime>(app: &AppHandle<R>, project_id: i64, render_id: i64) -> AppResult<()> {
-    let pipeline_id = encoder_of(app)?.cancel_target(project_id, render_id)?;
+    let pipeline_id = exporter_of(app)?.cancel_target(project_id, render_id)?;
     if let Some(id) = pipeline_id {
         app.state::<PipelineExecutor>().cancel_pipeline(id);
     }
@@ -116,119 +116,119 @@ fn open_output<R: Runtime>(app: &AppHandle<R>, path: &Path, reveal: bool) -> App
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_get<R: Runtime>(
+pub async fn postproduction_exporter_get<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-) -> AppResult<Option<EncoderTimeline>> {
+) -> AppResult<Option<ExporterTimeline>> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.get(project_id)
+        exporter(service, session)?.get(project_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_save<R: Runtime>(
+pub async fn postproduction_exporter_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-    timeline: EncoderTimeline,
+    timeline: ExporterTimeline,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.save(project_id, timeline)
+        exporter(service, session)?.save(project_id, timeline)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_units<R: Runtime>(
+pub async fn postproduction_exporter_units<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-) -> AppResult<Vec<EncoderUnit>> {
+) -> AppResult<Vec<ExporterUnit>> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.units(project_id)
+        exporter(service, session)?.units(project_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_hardware<R: Runtime>(
+pub async fn postproduction_exporter_hardware<R: Runtime>(
     app: AppHandle<R>,
-) -> AppResult<Vec<EncoderHardware>> {
+) -> AppResult<Vec<ExporterHardware>> {
     run_blocking_with(app, task_failure, |_| Ok(detect_hardware())).await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_media<R: Runtime>(
+pub async fn postproduction_exporter_media<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-) -> AppResult<Vec<EncoderMedia>> {
+) -> AppResult<Vec<ExporterMedia>> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.media(project_id)
+        exporter(service, session)?.media(project_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_media_import<R: Runtime>(
+pub async fn postproduction_exporter_media_import<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     paths: Vec<String>,
-) -> AppResult<Vec<EncoderMedia>> {
+) -> AppResult<Vec<ExporterMedia>> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.media_import(project_id, &paths)
+        exporter(service, session)?.media_import(project_id, &paths)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_media_prepare<R: Runtime>(
+pub async fn postproduction_exporter_media_prepare<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     media_id: String,
-) -> AppResult<EncoderMedia> {
+) -> AppResult<ExporterMedia> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.media_prepare(project_id, &media_id)
+        exporter(service, session)?.media_prepare(project_id, &media_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_waveform<R: Runtime>(
+pub async fn postproduction_exporter_waveform<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     media_id: String,
-) -> AppResult<EncoderWaveform> {
+) -> AppResult<ExporterWaveform> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.media_waveform(project_id, &media_id)
+        exporter(service, session)?.media_waveform(project_id, &media_id)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_assemble<R: Runtime>(
+pub async fn postproduction_exporter_assemble<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-    request: EncoderAssembleRequest,
-) -> AppResult<EncoderTimeline> {
+    request: ExporterAssembleRequest,
+) -> AppResult<ExporterTimeline> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.assemble(project_id, &request)
+        exporter(service, session)?.assemble(project_id, &request)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_renders<R: Runtime>(
+pub async fn postproduction_exporter_renders<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-) -> AppResult<Vec<EncoderRender>> {
+) -> AppResult<Vec<ExporterRender>> {
     run_blocking_with(app, task_failure, move |app| list_renders(app, project_id)).await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_render<R: Runtime>(
+pub async fn postproduction_exporter_render<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-    settings: EncoderExportSettings,
-) -> AppResult<EncoderRender> {
+    settings: ExportSettings,
+) -> AppResult<ExporterRender> {
     run_blocking_with(app, task_failure, move |app| {
         start_render(app, project_id, settings)
     })
@@ -236,19 +236,19 @@ pub async fn postproduction_encoder_render<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_premiere<R: Runtime>(
+pub async fn postproduction_exporter_premiere<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-    settings: EncoderExportSettings,
-) -> AppResult<EncoderRender> {
+    settings: ExportSettings,
+) -> AppResult<ExporterRender> {
     run_blocking(app, move |service, session| {
-        encoder(service, session)?.export_premiere(project_id, &settings)
+        exporter(service, session)?.export_premiere(project_id, &settings)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_render_cancel<R: Runtime>(
+pub async fn postproduction_exporter_render_cancel<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     render_id: i64,
@@ -260,32 +260,32 @@ pub async fn postproduction_encoder_render_cancel<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_render_open<R: Runtime>(
+pub async fn postproduction_exporter_render_open<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     render_id: i64,
     reveal: bool,
 ) -> AppResult<()> {
     let path = run_blocking(app.clone(), move |service, session| {
-        encoder(service, session)?.render_output(project_id, render_id)
+        exporter(service, session)?.render_output(project_id, render_id)
     })
     .await?;
     open_output(&app, &path, reveal)
 }
 
 command_set!(
-    postproduction_encoder_get,
-    postproduction_encoder_save,
-    postproduction_encoder_units,
-    postproduction_encoder_hardware,
-    postproduction_encoder_media,
-    postproduction_encoder_media_import,
-    postproduction_encoder_media_prepare,
-    postproduction_encoder_waveform,
-    postproduction_encoder_assemble,
-    postproduction_encoder_renders,
-    postproduction_encoder_render,
-    postproduction_encoder_premiere,
-    postproduction_encoder_render_cancel,
-    postproduction_encoder_render_open,
+    postproduction_exporter_get,
+    postproduction_exporter_save,
+    postproduction_exporter_units,
+    postproduction_exporter_hardware,
+    postproduction_exporter_media,
+    postproduction_exporter_media_import,
+    postproduction_exporter_media_prepare,
+    postproduction_exporter_waveform,
+    postproduction_exporter_assemble,
+    postproduction_exporter_renders,
+    postproduction_exporter_render,
+    postproduction_exporter_premiere,
+    postproduction_exporter_render_cancel,
+    postproduction_exporter_render_open,
 );

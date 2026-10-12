@@ -1,20 +1,20 @@
-export type EncoderMediaKind = 'video' | 'image' | 'audio' | 'title';
+export type ExporterMediaKind = 'video' | 'image' | 'audio' | 'title';
 
-export type EncoderMediaSource =
+export type ExporterMediaSource =
   'storybook' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title';
 
-export type EncoderTrackKind = 'video' | 'audio';
+export type ExporterTrackKind = 'video' | 'audio';
 
-export type EncoderTransition = 'cut' | 'fade' | 'dissolve' | 'wipe';
+export type ExporterTransition = 'cut' | 'fade' | 'dissolve' | 'wipe';
 
-export type EncoderFit = 'cover' | 'contain';
+export type ExporterFit = 'cover' | 'contain';
 
-export type EncoderMotion = 'none' | 'zoom-in' | 'zoom-out' | 'pan-left' | 'pan-right';
+export type ExporterMotion = 'none' | 'zoom-in' | 'zoom-out' | 'pan-left' | 'pan-right';
 
-export interface EncoderMedia {
+export interface ExporterMedia {
   id: string;
-  kind: EncoderMediaKind;
-  source: EncoderMediaSource;
+  kind: ExporterMediaKind;
+  source: ExporterMediaSource;
   ref: string;
   name: string;
   group: string;
@@ -25,11 +25,11 @@ export interface EncoderMedia {
   thumb: string | null;
   url: string | null;
   peaks: number[] | null;
-  frames: EncoderFrame[] | null;
+  frames: ExporterFrame[] | null;
   missing: boolean;
 }
 
-export interface EncoderFrame {
+export interface ExporterFrame {
   startMs: number;
   endMs: number;
   url: string;
@@ -41,33 +41,33 @@ export interface EncoderFrame {
  * `peaks` holds one absolute-maximum level per bucket as an integer from 0 to 255, scaled so the
  * loudest bucket of the file is 255. An empty array means the media has no audio.
  */
-export interface EncoderWaveform {
+export interface ExporterWaveform {
   rate: number;
   peaks: number[];
 }
 
-export interface EncoderUnit {
+export interface ExporterUnit {
   id: string;
   no: number;
   title: string;
   frames: number;
 }
 
-export interface EncoderAssembleRequest {
+export interface ExporterAssembleRequest {
   unitId: string;
   narrationMediaId: string | null;
 }
 
-export interface EncoderTrack {
+export interface ExporterTrack {
   id: string;
-  kind: EncoderTrackKind;
+  kind: ExporterTrackKind;
   name: string;
   muted: boolean;
   locked: boolean;
   hidden: boolean;
 }
 
-export interface EncoderClip {
+export interface ExporterClip {
   id: string;
   trackId: string;
   mediaId: string;
@@ -79,76 +79,76 @@ export interface EncoderClip {
   scale: number;
   x: number;
   y: number;
-  fit: EncoderFit;
-  motion: EncoderMotion;
-  transition: EncoderTransition;
+  fit: ExporterFit;
+  motion: ExporterMotion;
+  transition: ExporterTransition;
   transitionMs: number;
   text: string;
 }
 
-export interface EncoderSequence {
+export interface ExporterSequence {
   width: number;
   height: number;
   fps: number;
   sampleRate: number;
 }
 
-export interface EncoderTimeline {
-  sequence: EncoderSequence;
-  media: EncoderMedia[];
-  tracks: EncoderTrack[];
-  clips: EncoderClip[];
+export interface ExporterTimeline {
+  sequence: ExporterSequence;
+  media: ExporterMedia[];
+  tracks: ExporterTrack[];
+  clips: ExporterClip[];
   updatedAt: string;
 }
 
-export type EncoderContainer = 'mp4' | 'mov' | 'webm' | 'wav' | 'm4a' | 'mp3';
+export type ExporterContainer = 'mp4' | 'mov' | 'webm' | 'wav' | 'm4a' | 'mp3';
 
-export type EncoderVideoCodec = 'h264' | 'h265' | 'prores' | 'vp9' | 'none';
+export type ExporterVideoCodec = 'h264' | 'h265' | 'prores' | 'vp9' | 'none';
 
-export type EncoderAudioCodec = 'aac' | 'opus' | 'pcm' | 'mp3';
+export type ExporterAudioCodec = 'aac' | 'opus' | 'pcm' | 'mp3';
 
-export type EncoderRateMode = 'crf' | 'vbr';
+export type ExporterRateMode = 'crf' | 'vbr';
 
-export type EncoderRange = 'all' | 'marks';
+export type ExporterRange = 'all' | 'marks';
 
-export type EncoderAcceleration = 'auto' | 'cpu' | 'nvenc' | 'qsv' | 'amf';
+export type ExporterAcceleration = 'auto' | 'cpu' | 'nvenc' | 'qsv' | 'amf';
 
-export interface EncoderHardware {
-  id: Exclude<EncoderAcceleration, 'auto'>;
+export interface ExporterHardware {
+  id: Exclude<ExporterAcceleration, 'auto'>;
   label: string;
-  codecs: EncoderVideoCodec[];
+  codecs: ExporterVideoCodec[];
   available: boolean;
 }
 
-export interface EncoderExportSettings {
+export interface ExportSettings {
   presetId: string;
   fileName: string;
-  container: EncoderContainer;
-  videoCodec: EncoderVideoCodec;
+  container: ExporterContainer;
+  videoCodec: ExporterVideoCodec;
   width: number;
   height: number;
   fps: number;
-  rateMode: EncoderRateMode;
+  rateMode: ExporterRateMode;
   crf: number;
   bitrateKbps: number;
-  audioCodec: EncoderAudioCodec;
+  audioCodec: ExporterAudioCodec;
   audioKbps: number;
   loudness: number;
-  range: EncoderRange;
+  range: ExporterRange;
   rangeInMs: number;
   rangeOutMs: number;
   sidecarSubtitles: boolean;
-  acceleration: EncoderAcceleration;
+  acceleration: ExporterAcceleration;
 }
 
-export type EncoderRenderStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+export type ExporterRenderStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 
-export interface EncoderRender {
+export interface ExporterRender {
   id: number;
   fileName: string;
   presetId: string;
   summary: string;
-  status: EncoderRenderStatus;
+  status: ExporterRenderStatus;
   progress: number;
   etaSec: number;
   sizeBytes: number;

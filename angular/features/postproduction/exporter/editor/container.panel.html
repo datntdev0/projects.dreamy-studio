@@ -1,43 +1,43 @@
-<div class="nv enc" tabindex="-1" data-testid="encoder-root" (keydown)="onKeyDown($event)">
-  <div class="nv-bar" data-testid="encoder-bar">
-    <div class="nv-bar-l" data-testid="encoder-bar-left">
+<div class="nv enc" tabindex="-1" data-testid="exporter-root" (keydown)="onKeyDown($event)">
+  <div class="nv-bar" data-testid="exporter-bar">
+    <div class="nv-bar-l" data-testid="exporter-bar-left">
       <button
         type="button"
         class="btn btn-icon btn-sm"
         [attr.aria-label]="'project.module.back' | t: { name: project()?.name ?? '' }"
         [attr.data-tip]="'project.module.back' | t: { name: project()?.name ?? '' }"
-        data-testid="encoder-back-btn"
+        data-testid="exporter-back-btn"
         (click)="back()"
       >
         <ds-icon name="arrow-left" />
       </button>
-      <span class="nv-ttl" data-testid="encoder-title">
+      <span class="nv-ttl" data-testid="exporter-title">
         <ds-icon name="film" />
         <span class="text-ink">{{ moduleLabel | t }}</span>
         @if (project(); as p) {
-        <span class="badge badge-primary" data-testid="encoder-template-badge">
+        <span class="badge badge-primary" data-testid="exporter-template-badge">
           {{ templateKey(p.template) | t }}
         </span>
         }
       </span>
       @if (timeline(); as tl) {
-      <span class="enc-seq fs-sm font-mono text-muted" data-testid="encoder-sequence">
+      <span class="exp-seq fs-sm font-mono text-muted" data-testid="exporter-sequence">
         {{ tl.sequence.width }}×{{ tl.sequence.height }} · {{ tl.sequence.fps }}fps · {{ duration()
         }}
       </span>
       }
     </div>
-    <div class="nv-bar-r" data-testid="encoder-bar-right">
+    <div class="nv-bar-r" data-testid="exporter-bar-right">
       @if (timeline()) {
       <button
         type="button"
         class="btn btn-sm btn-ghost"
-        data-testid="encoder-renders-btn"
+        data-testid="exporter-renders-btn"
         (click)="showRenders()"
       >
         <ds-icon name="list" />
-        {{ 'encoder.bar.renders' | t }} @if (activeRenders() > 0) {
-        <span class="badge badge-running" data-testid="encoder-renders-count">
+        {{ 'exporter.bar.renders' | t }} @if (activeRenders() > 0) {
+        <span class="badge badge-running" data-testid="exporter-renders-count">
           {{ activeRenders() }}
         </span>
         }
@@ -46,67 +46,67 @@
         type="button"
         class="btn btn-sm btn-ghost"
         [disabled]="loading()"
-        data-testid="encoder-bar-assemble-btn"
+        data-testid="exporter-bar-assemble-btn"
         (click)="openAssemble()"
       >
         <ds-icon name="spark" />
-        {{ 'encoder.bar.assemble' | t }}
+        {{ 'exporter.bar.assemble' | t }}
       </button>
       <button
         type="button"
         class="btn btn-sm btn-primary"
-        data-testid="encoder-export-btn"
+        data-testid="exporter-export-btn"
         (click)="openExport()"
       >
         <ds-icon name="upload" />
-        {{ 'encoder.bar.export' | t }}
+        {{ 'exporter.bar.export' | t }}
       </button>
       }
     </div>
   </div>
   @if (!loaded()) {
   <div class="nv-body">
-    <div class="empty" data-testid="encoder-loading">
+    <div class="empty" data-testid="exporter-loading">
       <div class="empty-inner">
-        <p class="text-body-sm text-muted">{{ 'encoder.loading' | t }}</p>
+        <p class="text-body-sm text-muted">{{ 'exporter.loading' | t }}</p>
       </div>
     </div>
   </div>
   } @else if (timeline()) {
-  <div class="enc-body" [style.--enc-tl-h.px]="timelineHeight()" data-testid="encoder-body">
-    <div class="enc-top" [style.--enc-bin-w.px]="binWidth()">
-      <app-encoder-editor-bin [projectId]="projectId()" />
-      <app-encoder-editor-monitor [projectId]="projectId()" />
+  <div class="exp-body" [style.--exp-tl-h.px]="timelineHeight()" data-testid="exporter-body">
+    <div class="exp-top" [style.--exp-bin-w.px]="binWidth()">
+      <app-exporter-editor-bin [projectId]="projectId()" />
+      <app-exporter-editor-monitor [projectId]="projectId()" />
     </div>
-    <app-encoder-editor-timeline [projectId]="projectId()" />
+    <app-exporter-editor-timeline [projectId]="projectId()" />
   </div>
   } @else {
   <div class="nv-body">
-    <div class="empty" data-testid="encoder-empty">
+    <div class="empty" data-testid="exporter-empty">
       <div class="empty-inner">
         <ds-icon name="film" [size]="40" />
-        <h4 class="display-xs">{{ 'encoder.empty.title' | t }}</h4>
-        <p class="text-body-sm text-muted">{{ 'encoder.empty.description' | t }}</p>
+        <h4 class="display-xs">{{ 'exporter.empty.title' | t }}</h4>
+        <p class="text-body-sm text-muted">{{ 'exporter.empty.description' | t }}</p>
         <div class="empty-act">
           <button
             type="button"
             class="btn btn-primary"
             [disabled]="loading()"
-            data-testid="encoder-assemble-btn"
+            data-testid="exporter-assemble-btn"
             (click)="openAssemble()"
           >
             <ds-icon name="spark" />
-            {{ 'encoder.empty.assemble' | t }}
+            {{ 'exporter.empty.assemble' | t }}
           </button>
           <button
             type="button"
             class="btn"
             [disabled]="loading()"
-            data-testid="encoder-empty-create-btn"
+            data-testid="exporter-empty-create-btn"
             (click)="createEmpty()"
           >
             <ds-icon name="plus" />
-            {{ 'encoder.empty.create' | t }}
+            {{ 'exporter.empty.create' | t }}
           </button>
         </div>
       </div>

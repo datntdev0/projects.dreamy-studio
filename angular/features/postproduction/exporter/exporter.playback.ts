@@ -1,9 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import { EncoderClip, EncoderMedia, EncoderTimeline } from '@services/models/encoder.models';
-import { EncoderContextService } from '@services/postproduction-encoder-context.service';
+import { ExporterClip, ExporterMedia, ExporterTimeline } from '@services/models/exporter.models';
+import { ExporterContextService } from '@services/postproduction-exporter-context.service';
 
-import { EncoderMonitorVideo } from './encoder.models';
-import { audibleClipsAt, mediaById } from './encoder.rules';
+import { ExporterMonitorVideo } from './exporter.models';
+import { audibleClipsAt, mediaById } from './exporter.rules';
 
 const DRIFT_SEC = 0.15;
 
@@ -22,11 +22,11 @@ function ignorePlayError(): void {
   return;
 }
 
-function volumeOf(clip: EncoderClip): number {
+function volumeOf(clip: ExporterClip): number {
   return Math.min(1, Math.max(0, clip.volume / FULL_VOLUME));
 }
 
-function offsetSec(clip: EncoderClip, playheadMs: number): number {
+function offsetSec(clip: ExporterClip, playheadMs: number): number {
   return (clip.inMs + playheadMs - clip.startMs) / SECOND;
 }
 
@@ -58,13 +58,13 @@ function discard(voice: Voice): void {
 }
 
 @Injectable({ providedIn: 'root' })
-export class EncoderPlayback {
-  private readonly context = inject(EncoderContextService);
+export class ExporterPlayback {
+  private readonly context = inject(ExporterContextService);
   private readonly voices = new Map<string, Voice>();
 
   syncAudio(
     projectId: number,
-    timeline: EncoderTimeline,
+    timeline: ExporterTimeline,
     playheadMs: number,
     playing: boolean,
   ): void {
@@ -78,7 +78,7 @@ export class EncoderPlayback {
     this.release(projectId, live);
   }
 
-  syncVideo(video: HTMLVideoElement, source: EncoderMonitorVideo, playing: boolean): void {
+  syncVideo(video: HTMLVideoElement, source: ExporterMonitorVideo, playing: boolean): void {
     const targetSec = source.mediaMs / SECOND;
     video.volume = source.volume;
     video.muted = source.volume <= 0;
@@ -95,8 +95,8 @@ export class EncoderPlayback {
 
   private drive(
     projectId: number,
-    clip: EncoderClip,
-    media: EncoderMedia,
+    clip: ExporterClip,
+    media: ExporterMedia,
     playheadMs: number,
   ): boolean {
     if (!media.url) {
@@ -109,7 +109,7 @@ export class EncoderPlayback {
     return true;
   }
 
-  private voiceFor(projectId: number, clip: EncoderClip, url: string): Voice {
+  private voiceFor(projectId: number, clip: ExporterClip, url: string): Voice {
     const key = this.keyOf(projectId, clip);
     const existing = this.voices.get(key);
     if (existing?.url === url) {
@@ -134,7 +134,7 @@ export class EncoderPlayback {
     }
   }
 
-  private keyOf(projectId: number, clip: EncoderClip): string {
+  private keyOf(projectId: number, clip: ExporterClip): string {
     return `${projectId}:${clip.id}`;
   }
 }

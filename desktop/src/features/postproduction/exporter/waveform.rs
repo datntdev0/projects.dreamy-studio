@@ -1,5 +1,5 @@
-use crate::features::postproduction::exporter::files::EncoderFiles;
-use crate::features::postproduction::exporter::models::EncoderWaveform;
+use crate::features::postproduction::exporter::files::ExporterFiles;
+use crate::features::postproduction::exporter::models::ExporterWaveform;
 use crate::features::postproduction::exporter::peaks::cache_key;
 use crate::features::postproduction::exporter::peaks::decode_pcm;
 use crate::features::postproduction::exporter::peaks::pcm_magnitude;
@@ -23,9 +23,9 @@ pub fn from_pcm(bytes: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-pub fn resolve(files: &EncoderFiles, file: Option<&Path>) -> EncoderWaveform {
+pub fn resolve(files: &ExporterFiles, file: Option<&Path>) -> ExporterWaveform {
     let Some(file) = file else {
-        return EncoderWaveform::empty(WAVEFORM_RATE);
+        return ExporterWaveform::empty(WAVEFORM_RATE);
     };
     let key = cache_key(file);
     if let Some(cached) = files
@@ -35,9 +35,9 @@ pub fn resolve(files: &EncoderFiles, file: Option<&Path>) -> EncoderWaveform {
         return cached;
     }
     let Ok(bytes) = decode_pcm(file, DECODE_RATE) else {
-        return EncoderWaveform::empty(WAVEFORM_RATE);
+        return ExporterWaveform::empty(WAVEFORM_RATE);
     };
-    let waveform = EncoderWaveform {
+    let waveform = ExporterWaveform {
         rate: WAVEFORM_RATE,
         peaks: from_pcm(&bytes),
     };

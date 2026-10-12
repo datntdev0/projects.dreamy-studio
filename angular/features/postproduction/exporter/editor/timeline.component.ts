@@ -3,18 +3,23 @@ import { afterNextRender, DestroyRef, inject, signal } from '@angular/core';
 import { input, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Resizer } from '@components/resizer';
-import { EncoderTimeline, EncoderTrackKind } from '@services/models/encoder.models';
+import { ExporterTimeline, ExporterTrackKind } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
-import { canAddTrack } from '../encoder.edit';
-import { EncoderRulerTick, EncoderTool, EncoderTrackRow, EncoderView } from '../encoder.models';
-import { EncoderViewport } from '../encoder.models';
-import { canvasWidth, msToPx, pxToMs, rulerTicks, timecode } from '../encoder.rules';
-import { timelineDuration } from '../encoder.rules';
-import { sliderToZoom, trackRows, ZOOM_SLIDER_MAX, zoomToSlider } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
-import { EncoderEditorTrack } from './track.component';
+import { canAddTrack } from '../exporter.edit';
+import {
+  ExporterRulerTick,
+  ExporterTool,
+  ExporterTrackRow,
+  ExporterView,
+} from '../exporter.models';
+import { ExporterViewport } from '../exporter.models';
+import { canvasWidth, msToPx, pxToMs, rulerTicks, timecode } from '../exporter.rules';
+import { timelineDuration } from '../exporter.rules';
+import { sliderToZoom, trackRows, ZOOM_SLIDER_MAX, zoomToSlider } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
+import { ExporterEditorTrack } from './track.component';
 
 interface MarkRange {
   left: number;
@@ -31,13 +36,13 @@ const FIT_PADDING = 64;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-timeline',
-  host: { 'data-testid': 'encoder-editor-timeline', class: 'enc-tl' },
-  imports: [Icon, Resizer, CoreModule, EncoderEditorTrack],
+  selector: 'app-exporter-editor-timeline',
+  host: { 'data-testid': 'exporter-editor-timeline', class: 'exp-tl' },
+  imports: [Icon, Resizer, CoreModule, ExporterEditorTrack],
   templateUrl: './timeline.component.html',
 })
-export class EncoderEditorTimeline {
-  private readonly encoder = inject(EncoderService);
+export class ExporterEditorTimeline {
+  private readonly exporter = inject(ExporterService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
@@ -45,8 +50,8 @@ export class EncoderEditorTimeline {
   private readonly vbar = viewChild<ElementRef<HTMLElement>>('vbar');
 
   readonly projectId = input.required<number>();
-  readonly height = this.encoder.timelineHeight;
-  readonly limits = this.encoder.timelineLimits;
+  readonly height = this.exporter.timelineHeight;
+  readonly limits = this.exporter.timelineLimits;
   readonly view = computed(this.buildView.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
@@ -60,7 +65,7 @@ export class EncoderEditorTimeline {
   readonly canAddAudio = computed(this.buildCanAddAudio.bind(this));
   readonly canUndo = computed(this.buildCanUndo.bind(this));
   readonly canRedo = computed(this.buildCanRedo.bind(this));
-  readonly viewport = signal<EncoderViewport>({ left: 0, right: 0 });
+  readonly viewport = signal<ExporterViewport>({ left: 0, right: 0 });
   readonly extent = signal<ScrollExtent>({ width: 0, height: 0 });
   readonly zoomMax = ZOOM_SLIDER_MAX;
   readonly zoomPosition = computed(this.buildZoomPosition.bind(this));
@@ -99,39 +104,39 @@ export class EncoderEditorTimeline {
   }
 
   undo(): void {
-    this.encoder.undo(this.projectId());
+    this.exporter.undo(this.projectId());
   }
 
   redo(): void {
-    this.encoder.redo(this.projectId());
+    this.exporter.redo(this.projectId());
   }
 
-  setTool(tool: EncoderTool): void {
-    this.encoder.patchView(this.projectId(), { tool });
+  setTool(tool: ExporterTool): void {
+    this.exporter.patchView(this.projectId(), { tool });
   }
 
   toggleSnapping(): void {
-    this.encoder.patchView(this.projectId(), { snapping: !this.view().snapping });
+    this.exporter.patchView(this.projectId(), { snapping: !this.view().snapping });
   }
 
   split(): void {
-    this.encoder.splitAtPlayhead(this.projectId());
+    this.exporter.splitAtPlayhead(this.projectId());
   }
 
   remove(ripple: boolean): void {
-    this.encoder.deleteSelected(this.projectId(), ripple);
+    this.exporter.deleteSelected(this.projectId(), ripple);
   }
 
-  addTrack(kind: EncoderTrackKind): void {
-    this.encoder.addTrack(this.projectId(), kind);
+  addTrack(kind: ExporterTrackKind): void {
+    this.exporter.addTrack(this.projectId(), kind);
   }
 
   zoom(direction: 1 | -1): void {
-    this.encoder.zoomBy(this.projectId(), direction);
+    this.exporter.zoomBy(this.projectId(), direction);
   }
 
   setZoom(event: Event): void {
-    this.encoder.setZoom(this.projectId(), sliderToZoom(Number(fieldValue(event))));
+    this.exporter.setZoom(this.projectId(), sliderToZoom(Number(fieldValue(event))));
   }
 
   fit(): void {
@@ -142,7 +147,7 @@ export class EncoderEditorTimeline {
     }
     const seconds = Math.max(1, timelineDuration(timeline) / 1000);
     const lanes = element.clientWidth - this.headWidth(element) - FIT_PADDING;
-    this.encoder.setZoom(this.projectId(), lanes / seconds);
+    this.exporter.setZoom(this.projectId(), lanes / seconds);
     element.scrollLeft = 0;
   }
 
@@ -150,7 +155,7 @@ export class EncoderEditorTimeline {
     const ruler = event.currentTarget as HTMLElement;
     ruler.setPointerCapture(event.pointerId);
     this.seeking = true;
-    this.encoder.pause(this.projectId());
+    this.exporter.pause(this.projectId());
     this.seekTo(ruler, event.clientX);
   }
 
@@ -173,7 +178,7 @@ export class EncoderEditorTimeline {
 
   private seekTo(ruler: HTMLElement, clientX: number): void {
     const rect = ruler.getBoundingClientRect();
-    this.encoder.seek(this.projectId(), pxToMs(clientX - rect.left, this.view().pxPerSec));
+    this.exporter.seek(this.projectId(), pxToMs(clientX - rect.left, this.view().pxPerSec));
   }
 
   private observeViewport(): void {
@@ -193,7 +198,7 @@ export class EncoderEditorTimeline {
 
   private publishExtent(element: HTMLElement): void {
     const width = Math.max(0, element.scrollWidth - this.headWidth(element));
-    const height = Math.max(0, element.scrollHeight - this.cssLength(element, '--enc-ruler'));
+    const height = Math.max(0, element.scrollHeight - this.cssLength(element, '--exp-ruler'));
     const current = this.extent();
     if (current.width !== width || current.height !== height) {
       this.extent.set({ width, height });
@@ -223,7 +228,7 @@ export class EncoderEditorTimeline {
   }
 
   private headWidth(element: HTMLElement): number {
-    return this.cssLength(element, '--enc-head');
+    return this.cssLength(element, '--exp-head');
   }
 
   private cssLength(element: HTMLElement, property: string): number {
@@ -233,7 +238,7 @@ export class EncoderEditorTimeline {
 
   private prepareWaveforms(): void {
     const timeline = this.timeline();
-    untracked(this.encoder.prepareWaveforms.bind(this.encoder, this.projectId(), timeline));
+    untracked(this.exporter.prepareWaveforms.bind(this.exporter, this.projectId(), timeline));
   }
 
   private followPlayhead(): void {
@@ -253,19 +258,19 @@ export class EncoderEditorTimeline {
     }
   }
 
-  private buildView(): EncoderView {
-    return this.encoder.viewOf(this.projectId());
+  private buildView(): ExporterView {
+    return this.exporter.viewOf(this.projectId());
   }
 
   private buildZoomPosition(): number {
     return zoomToSlider(this.view().pxPerSec);
   }
 
-  private buildTimeline(): EncoderTimeline | null {
-    return this.encoder.timelineOf(this.projectId());
+  private buildTimeline(): ExporterTimeline | null {
+    return this.exporter.timelineOf(this.projectId());
   }
 
-  private buildRows(): EncoderTrackRow[] {
+  private buildRows(): ExporterTrackRow[] {
     const timeline = this.timeline();
     return timeline ? trackRows(timeline, this.view()) : [];
   }
@@ -275,7 +280,7 @@ export class EncoderEditorTimeline {
     return canvasWidth(timeline ? timelineDuration(timeline) : 0, this.view().pxPerSec);
   }
 
-  private buildTicks(): EncoderRulerTick[] {
+  private buildTicks(): ExporterRulerTick[] {
     return rulerTicks(this.width(), this.view().pxPerSec);
   }
 
@@ -310,11 +315,11 @@ export class EncoderEditorTimeline {
   }
 
   private buildCanUndo(): boolean {
-    return this.encoder.canUndo(this.projectId());
+    return this.exporter.canUndo(this.projectId());
   }
 
   private buildCanRedo(): boolean {
-    return this.encoder.canRedo(this.projectId());
+    return this.exporter.canRedo(this.projectId());
   }
 
   private buildHasSelection(): boolean {

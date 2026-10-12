@@ -1,44 +1,57 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { LayoutService } from '@layout/layout.service';
-import { EncoderAssembleRequest, EncoderClip, EncoderMedia } from '@services/models/encoder.models';
-import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
-import { EncoderSequence } from '@services/models/encoder.models';
-import { EncoderWaveform } from '@services/models/encoder.models';
-import { EncoderTimeline, EncoderTrack, EncoderTrackKind } from '@services/models/encoder.models';
-import { EncoderUnit } from '@services/models/encoder.models';
-import { EncoderContextService } from '@services/postproduction-encoder-context.service';
+import {
+  ExporterAssembleRequest,
+  ExporterClip,
+  ExporterMedia,
+} from '@services/models/exporter.models';
+import { ExporterRender, ExportSettings } from '@services/models/exporter.models';
+import { ExporterSequence } from '@services/models/exporter.models';
+import { ExporterWaveform } from '@services/models/exporter.models';
+import {
+  ExporterTimeline,
+  ExporterTrack,
+  ExporterTrackKind,
+} from '@services/models/exporter.models';
+import { ExporterUnit } from '@services/models/exporter.models';
+import { ExporterContextService } from '@services/postproduction-exporter-context.service';
 import { LanguageService } from '@shared/language/language.service';
 
-import { EncoderConfirmService } from './encoder.confirm.service';
-import { addTrack, dragClip, dropSlot, emptyTimeline } from './encoder.edit';
-import { firstTrackFor } from './encoder.edit';
-import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './encoder.edit';
-import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './encoder.edit';
-import { snapPoints, snapTo, splitClip, trackClipCount } from './encoder.edit';
-import { EncoderHistory, hasContentChange } from './encoder.history';
-import { EncoderClipDrag, EncoderDropSlot, EncoderMediaDrag, EncoderView } from './encoder.models';
-import { EncoderPlayback } from './encoder.playback';
-import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './encoder.rules';
-import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './encoder.rules';
-import { audioMediaIds, unpreparedAudioIds } from './encoder.rules';
-import { BIN_WIDTH_LIMITS, TIMELINE_HEIGHT_LIMITS } from './encoder.rules';
+import { ExporterConfirmService } from './exporter.confirm.service';
+import { addTrack, dragClip, dropSlot, emptyTimeline } from './exporter.edit';
+import { firstTrackFor } from './exporter.edit';
+import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './exporter.edit';
+import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './exporter.edit';
+import { snapPoints, snapTo, splitClip, trackClipCount } from './exporter.edit';
+import { ExporterHistory, hasContentChange } from './exporter.history';
+import {
+  ExporterClipDrag,
+  ExporterDropSlot,
+  ExporterMediaDrag,
+  ExporterView,
+} from './exporter.models';
+import { ExporterPlayback } from './exporter.playback';
+import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './exporter.rules';
+import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './exporter.rules';
+import { audioMediaIds, unpreparedAudioIds } from './exporter.rules';
+import { BIN_WIDTH_LIMITS, TIMELINE_HEIGHT_LIMITS } from './exporter.rules';
 
 const PLAY_TICK_MS = 40;
 
 @Injectable({ providedIn: 'root' })
-export class EncoderService {
-  private readonly context = inject(EncoderContextService);
+export class ExporterService {
+  private readonly context = inject(ExporterContextService);
   private readonly layout = inject(LayoutService);
-  private readonly history = inject(EncoderHistory);
-  private readonly playback = inject(EncoderPlayback);
-  private readonly confirm = inject(EncoderConfirmService);
+  private readonly history = inject(ExporterHistory);
+  private readonly playback = inject(ExporterPlayback);
+  private readonly confirm = inject(ExporterConfirmService);
   private readonly language = inject(LanguageService);
-  private readonly views = signal<Record<number, EncoderView>>({});
+  private readonly views = signal<Record<number, ExporterView>>({});
   private readonly players = new Map<number, ReturnType<typeof setInterval>>();
   private readonly clocks = new Map<number, number>();
-  private readonly gestures = new Map<number, EncoderTimeline>();
+  private readonly gestures = new Map<number, ExporterTimeline>();
 
-  readonly mediaDrag = signal<EncoderMediaDrag | null>(null);
+  readonly mediaDrag = signal<ExporterMediaDrag | null>(null);
   readonly binWidth = signal(BIN_WIDTH_LIMITS.initial);
   readonly timelineHeight = signal(TIMELINE_HEIGHT_LIMITS.initial);
   readonly binLimits = BIN_WIDTH_LIMITS;
@@ -59,11 +72,11 @@ export class EncoderService {
     return this.context.loadHardware();
   }
 
-  unitsOf(projectId: number): EncoderUnit[] {
+  unitsOf(projectId: number): ExporterUnit[] {
     return this.context.unitsOf(projectId);
   }
 
-  catalogOf(projectId: number): EncoderMedia[] {
+  catalogOf(projectId: number): ExporterMedia[] {
     return this.context.catalogOf(projectId);
   }
 
@@ -75,11 +88,11 @@ export class EncoderService {
     return this.context.refreshMedia(projectId);
   }
 
-  importImages(projectId: number): Promise<EncoderMedia[]> {
+  importImages(projectId: number): Promise<ExporterMedia[]> {
     return this.context.importImages(projectId);
   }
 
-  prepareWaveforms(projectId: number, timeline: EncoderTimeline | null): void {
+  prepareWaveforms(projectId: number, timeline: ExporterTimeline | null): void {
     for (const mediaId of timeline ? unpreparedAudioIds(timeline) : []) {
       void this.context.prepare(projectId, mediaId);
     }
@@ -88,7 +101,7 @@ export class EncoderService {
     }
   }
 
-  waveformOf(projectId: number, mediaId: string): EncoderWaveform | null {
+  waveformOf(projectId: number, mediaId: string): ExporterWaveform | null {
     return this.context.waveformOf(projectId, mediaId);
   }
 
@@ -99,7 +112,7 @@ export class EncoderService {
     }
   }
 
-  async assemble(projectId: number, request: EncoderAssembleRequest): Promise<void> {
+  async assemble(projectId: number, request: ExporterAssembleRequest): Promise<void> {
     this.pause(projectId);
     if (await this.context.assemble(projectId, request)) {
       this.history.clear(projectId);
@@ -113,8 +126,8 @@ export class EncoderService {
   }
 
   async createEmpty(projectId: number): Promise<void> {
-    const videoName = this.language.translate('encoder.track.defaultVideo', { n: 1 });
-    const audioName = this.language.translate('encoder.track.defaultAudio', { n: 1 });
+    const videoName = this.language.translate('exporter.track.defaultVideo', { n: 1 });
+    const audioName = this.language.translate('exporter.track.defaultAudio', { n: 1 });
     const media = this.context.catalogOf(projectId);
     await this.context.create(projectId, emptyTimeline(media, videoName, audioName));
     this.history.clear(projectId);
@@ -144,23 +157,23 @@ export class EncoderService {
     }
   }
 
-  timelineOf(projectId: number): EncoderTimeline | null {
+  timelineOf(projectId: number): ExporterTimeline | null {
     return this.context.timelineOf(projectId);
   }
 
-  rendersOf(projectId: number): EncoderRender[] {
+  rendersOf(projectId: number): ExporterRender[] {
     return this.context.rendersOf(projectId);
   }
 
-  viewOf(projectId: number): EncoderView {
+  viewOf(projectId: number): ExporterView {
     return this.views()[projectId] ?? defaultView();
   }
 
-  patchView(projectId: number, patch: Partial<EncoderView>): void {
+  patchView(projectId: number, patch: Partial<ExporterView>): void {
     this.views.set({ ...this.views(), [projectId]: { ...this.viewOf(projectId), ...patch } });
   }
 
-  selectedClip(projectId: number): EncoderClip | null {
+  selectedClip(projectId: number): ExporterClip | null {
     const timeline = this.timelineOf(projectId);
     return timeline ? clipById(timeline, this.viewOf(projectId).selectedClipId) : null;
   }
@@ -280,8 +293,8 @@ export class EncoderService {
   beginDrag(
     projectId: number,
     clipId: string,
-    edge: EncoderClipDrag['edge'],
-  ): EncoderClipDrag | null {
+    edge: ExporterClipDrag['edge'],
+  ): ExporterClipDrag | null {
     const timeline = this.timelineOf(projectId);
     const clip = timeline ? clipById(timeline, clipId) : null;
     if (!timeline || !clip || isLockedClip(timeline, clip)) {
@@ -303,7 +316,7 @@ export class EncoderService {
 
   applyDrag(
     projectId: number,
-    drag: EncoderClipDrag,
+    drag: ExporterClipDrag,
     deltaMs: number,
     targetTrackId: string | null,
   ): void {
@@ -335,12 +348,12 @@ export class EncoderService {
     mediaId: string,
     trackId: string,
     ms: number,
-  ): EncoderDropSlot | null {
+  ): ExporterDropSlot | null {
     const timeline = this.timelineOf(projectId);
     return timeline ? dropSlot(timeline, mediaId, trackId, ms) : null;
   }
 
-  moveMediaDrag(drag: Omit<EncoderMediaDrag, 'slot'>, ms: number): void {
+  moveMediaDrag(drag: Omit<ExporterMediaDrag, 'slot'>, ms: number): void {
     const slot = drag.trackId
       ? this.dropSlotOf(drag.projectId, drag.media.id, drag.trackId, ms)
       : null;
@@ -368,24 +381,24 @@ export class EncoderService {
     }
   }
 
-  updateClip(projectId: number, clipId: string, patch: Partial<EncoderClip>): void {
+  updateClip(projectId: number, clipId: string, patch: Partial<ExporterClip>): void {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
       this.commit(projectId, patchClip(timeline, clipId, patch));
     }
   }
 
-  updateTrack(projectId: number, trackId: string, patch: Partial<EncoderTrack>): void {
+  updateTrack(projectId: number, trackId: string, patch: Partial<ExporterTrack>): void {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
       this.commit(projectId, patchTrack(timeline, trackId, patch));
     }
   }
 
-  addTrack(projectId: number, kind: EncoderTrackKind): void {
+  addTrack(projectId: number, kind: ExporterTrackKind): void {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
-      const key = kind === 'video' ? 'encoder.track.defaultVideo' : 'encoder.track.defaultAudio';
+      const key = kind === 'video' ? 'exporter.track.defaultVideo' : 'exporter.track.defaultAudio';
       const name = this.language.translate(key, { n: nextTrackNumber(timeline, kind) });
       this.commit(projectId, addTrack(timeline, kind, name));
     }
@@ -422,19 +435,19 @@ export class EncoderService {
     }
   }
 
-  updateSequence(projectId: number, patch: Partial<EncoderSequence>): void {
+  updateSequence(projectId: number, patch: Partial<ExporterSequence>): void {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
       this.commit(projectId, patchSequence(timeline, patch));
     }
   }
 
-  async render(projectId: number, settings: EncoderExportSettings): Promise<void> {
+  async render(projectId: number, settings: ExportSettings): Promise<void> {
     this.layout.showBottomTab('output');
     await this.context.render(projectId, settings);
   }
 
-  async exportPremiere(projectId: number, settings: EncoderExportSettings): Promise<void> {
+  async exportPremiere(projectId: number, settings: ExportSettings): Promise<void> {
     this.layout.showBottomTab('output');
     await this.context.exportPremiere(projectId, settings);
   }
@@ -451,7 +464,7 @@ export class EncoderService {
     this.layout.showBottomTab('output');
   }
 
-  private commit(projectId: number, timeline: EncoderTimeline): void {
+  private commit(projectId: number, timeline: ExporterTimeline): void {
     const current = this.timelineOf(projectId);
     if (current && !this.gestures.has(projectId) && hasContentChange(current, timeline)) {
       this.history.record(projectId, current);
@@ -459,7 +472,7 @@ export class EncoderService {
     this.context.commit(projectId, timeline);
   }
 
-  private restore(projectId: number, target: EncoderTimeline, current: EncoderTimeline): void {
+  private restore(projectId: number, target: ExporterTimeline, current: ExporterTimeline): void {
     this.context.commit(projectId, { ...target, media: current.media });
     this.dropSelectionIfGone(projectId);
   }

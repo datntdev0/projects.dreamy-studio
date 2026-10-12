@@ -5,13 +5,13 @@ use crate::features::postproduction::exporter::catalog::LIBRARY_SOUND_PREFIX;
 use crate::features::postproduction::exporter::catalog::LIBRARY_VIDEO_PREFIX;
 use crate::features::postproduction::exporter::catalog::NARRATION_PREFIX;
 use crate::features::postproduction::exporter::catalog::TITLE_PREFIX;
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderMedia;
-use crate::features::postproduction::exporter::models::EncoderMediaKind;
-use crate::features::postproduction::exporter::models::EncoderMediaSource;
-use crate::features::postproduction::exporter::models::EncoderTimeline;
-use crate::features::postproduction::exporter::models::EncoderTrack;
-use crate::features::postproduction::exporter::models::EncoderTrackKind;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterMedia;
+use crate::features::postproduction::exporter::models::ExporterMediaKind;
+use crate::features::postproduction::exporter::models::ExporterMediaSource;
+use crate::features::postproduction::exporter::models::ExporterTimeline;
+use crate::features::postproduction::exporter::models::ExporterTrack;
+use crate::features::postproduction::exporter::models::ExporterTrackKind;
 use crate::features::preproduction::scripting::files::is_safe_id;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
@@ -28,39 +28,39 @@ pub const SCALE_MIN: f64 = 5.0;
 pub const SCALE_MAX: f64 = 400.0;
 pub const OFFSET_LIMIT: f64 = 100.0;
 
-pub fn track_kind_of(kind: EncoderMediaKind) -> EncoderTrackKind {
+pub fn track_kind_of(kind: ExporterMediaKind) -> ExporterTrackKind {
     match kind {
-        EncoderMediaKind::Audio => EncoderTrackKind::Audio,
-        EncoderMediaKind::Video | EncoderMediaKind::Image | EncoderMediaKind::Title => {
-            EncoderTrackKind::Video
+        ExporterMediaKind::Audio => ExporterTrackKind::Audio,
+        ExporterMediaKind::Video | ExporterMediaKind::Image | ExporterMediaKind::Title => {
+            ExporterTrackKind::Video
         }
     }
 }
 
-pub fn guess_media(id: &str) -> (EncoderMediaKind, EncoderMediaSource) {
+pub fn guess_media(id: &str) -> (ExporterMediaKind, ExporterMediaSource) {
     if id.starts_with(NARRATION_PREFIX) {
-        (EncoderMediaKind::Audio, EncoderMediaSource::Audiobook)
+        (ExporterMediaKind::Audio, ExporterMediaSource::Audiobook)
     } else if id.starts_with(LIBRARY_SOUND_PREFIX) {
-        (EncoderMediaKind::Audio, EncoderMediaSource::Library)
+        (ExporterMediaKind::Audio, ExporterMediaSource::Library)
     } else if id.starts_with(LIBRARY_IMAGE_PREFIX) {
-        (EncoderMediaKind::Image, EncoderMediaSource::Library)
+        (ExporterMediaKind::Image, ExporterMediaSource::Library)
     } else if id.starts_with(IMPORT_PREFIX) {
-        (EncoderMediaKind::Image, EncoderMediaSource::Import)
+        (ExporterMediaKind::Image, ExporterMediaSource::Import)
     } else if id.starts_with(LIBRARY_VIDEO_PREFIX) {
-        (EncoderMediaKind::Video, EncoderMediaSource::Library)
+        (ExporterMediaKind::Video, ExporterMediaSource::Library)
     } else if id.starts_with(TITLE_PREFIX) {
-        (EncoderMediaKind::Title, EncoderMediaSource::Title)
+        (ExporterMediaKind::Title, ExporterMediaSource::Title)
     } else if id.starts_with(CANVAS_PREFIX) {
-        (EncoderMediaKind::Image, EncoderMediaSource::Canvas)
+        (ExporterMediaKind::Image, ExporterMediaSource::Canvas)
     } else {
-        (EncoderMediaKind::Video, EncoderMediaSource::Storybook)
+        (ExporterMediaKind::Video, ExporterMediaSource::Storybook)
     }
 }
 
-pub fn missing_media(id: &str) -> EncoderMedia {
+pub fn missing_media(id: &str) -> ExporterMedia {
     let (kind, source) = guess_media(id);
     let reference = id.split_once(':').map_or(id, |(_, rest)| rest);
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         id.to_string(),
         kind,
         source,
@@ -71,7 +71,7 @@ pub fn missing_media(id: &str) -> EncoderMedia {
     media
 }
 
-fn known_kind(timeline: &EncoderTimeline, media_id: &str) -> Option<EncoderMediaKind> {
+fn known_kind(timeline: &ExporterTimeline, media_id: &str) -> Option<ExporterMediaKind> {
     let declared = timeline
         .media
         .iter()
@@ -83,7 +83,7 @@ fn known_kind(timeline: &EncoderTimeline, media_id: &str) -> Option<EncoderMedia
     })
 }
 
-fn require_track_count(tracks: &[EncoderTrack], kind: EncoderTrackKind) -> AppResult<()> {
+fn require_track_count(tracks: &[ExporterTrack], kind: ExporterTrackKind) -> AppResult<()> {
     let count = tracks.iter().filter(|track| track.kind == kind).count();
     if count > TRACKS_PER_KIND_MAX {
         return Err(AppError::invalid(format!(
@@ -93,7 +93,7 @@ fn require_track_count(tracks: &[EncoderTrack], kind: EncoderTrackKind) -> AppRe
     Ok(())
 }
 
-fn require_valid_tracks(tracks: &[EncoderTrack]) -> AppResult<()> {
+fn require_valid_tracks(tracks: &[ExporterTrack]) -> AppResult<()> {
     let mut seen = HashSet::new();
     for track in tracks {
         if !is_safe_id(&track.id) {
@@ -115,14 +115,14 @@ fn require_valid_tracks(tracks: &[EncoderTrack]) -> AppResult<()> {
             )));
         }
     }
-    require_track_count(tracks, EncoderTrackKind::Video)?;
-    require_track_count(tracks, EncoderTrackKind::Audio)
+    require_track_count(tracks, ExporterTrackKind::Video)?;
+    require_track_count(tracks, ExporterTrackKind::Audio)
 }
 
 fn require_valid_clip(
-    timeline: &EncoderTimeline,
-    kinds: &HashMap<&str, EncoderTrackKind>,
-    clip: &EncoderClip,
+    timeline: &ExporterTimeline,
+    kinds: &HashMap<&str, ExporterTrackKind>,
+    clip: &ExporterClip,
 ) -> AppResult<()> {
     if !is_safe_id(&clip.id) {
         return Err(AppError::invalid(format!(
@@ -160,7 +160,7 @@ fn require_valid_clip(
     Ok(())
 }
 
-fn require_valid_numbers(clip: &EncoderClip) -> AppResult<()> {
+fn require_valid_numbers(clip: &ExporterClip) -> AppResult<()> {
     let times = [
         clip.start_ms,
         clip.in_ms,
@@ -184,7 +184,7 @@ fn require_valid_numbers(clip: &EncoderClip) -> AppResult<()> {
     }
 }
 
-pub fn clamped_transform(clip: &EncoderClip) -> (f64, f64, f64) {
+pub fn clamped_transform(clip: &ExporterClip) -> (f64, f64, f64) {
     (
         clip.x.clamp(-OFFSET_LIMIT, OFFSET_LIMIT),
         clip.y.clamp(-OFFSET_LIMIT, OFFSET_LIMIT),
@@ -192,7 +192,7 @@ pub fn clamped_transform(clip: &EncoderClip) -> (f64, f64, f64) {
     )
 }
 
-pub fn normalize_transform(clip: &mut EncoderClip) {
+pub fn normalize_transform(clip: &mut ExporterClip) {
     (clip.x, clip.y, clip.scale) = clamped_transform(clip);
 }
 
@@ -200,8 +200,8 @@ fn is_valid_media_id(media_id: &str) -> bool {
     !media_id.is_empty() && media_id.len() <= MEDIA_ID_MAX
 }
 
-fn require_no_overlap(timeline: &EncoderTimeline) -> AppResult<()> {
-    let mut ordered: Vec<&EncoderClip> = timeline.clips.iter().collect();
+fn require_no_overlap(timeline: &ExporterTimeline) -> AppResult<()> {
+    let mut ordered: Vec<&ExporterClip> = timeline.clips.iter().collect();
     ordered.sort_by(|left, right| {
         left.track_id
             .cmp(&right.track_id)
@@ -220,7 +220,7 @@ fn require_no_overlap(timeline: &EncoderTimeline) -> AppResult<()> {
     Ok(())
 }
 
-pub fn require_valid_timeline(timeline: &EncoderTimeline) -> AppResult<()> {
+pub fn require_valid_timeline(timeline: &ExporterTimeline) -> AppResult<()> {
     let sequence = &timeline.sequence;
     let valid_sequence = sequence.width > 0
         && sequence.height > 0
@@ -231,7 +231,7 @@ pub fn require_valid_timeline(timeline: &EncoderTimeline) -> AppResult<()> {
         return Err(AppError::invalid("sequence settings are invalid"));
     }
     require_valid_tracks(&timeline.tracks)?;
-    let kinds: HashMap<&str, EncoderTrackKind> = timeline
+    let kinds: HashMap<&str, ExporterTrackKind> = timeline
         .tracks
         .iter()
         .map(|track| (track.id.as_str(), track.kind))

@@ -3,18 +3,18 @@ import { DestroyRef, effect } from '@angular/core';
 import { ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { viewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderTimeline } from '@services/models/encoder.models';
+import { ExporterTimeline } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 
-import { EncoderCorner, EncoderMonitorBox, EncoderMonitorFrame } from '../encoder.models';
-import { EncoderMonitorLayer, EncoderPoint, EncoderStageSize } from '../encoder.models';
-import { EncoderTransformDrag, EncoderTransformMode, EncoderView } from '../encoder.models';
-import { EncoderPlayback } from '../encoder.playback';
-import { monitorBox, monitorFrame, timecode } from '../encoder.rules';
-import { timelineDuration } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
-import { movedTransform, NUDGE_STEP, NUDGE_STEP_COARSE } from '../encoder.transform';
-import { nudgedTransform, resizedTransform } from '../encoder.transform';
+import { ExporterCorner, ExporterMonitorBox, ExporterMonitorFrame } from '../exporter.models';
+import { ExporterMonitorLayer, ExporterPoint, ExporterStageSize } from '../exporter.models';
+import { ExporterTransformDrag, ExporterTransformMode, ExporterView } from '../exporter.models';
+import { ExporterPlayback } from '../exporter.playback';
+import { monitorBox, monitorFrame, timecode } from '../exporter.rules';
+import { timelineDuration } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
+import { movedTransform, NUDGE_STEP, NUDGE_STEP_COARSE } from '../exporter.transform';
+import { nudgedTransform, resizedTransform } from '../exporter.transform';
 
 interface ScrubRange {
   left: number;
@@ -36,14 +36,14 @@ function hasClipId(clipId: string | undefined, layer: { clipId: string }): boole
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-monitor',
-  host: { 'data-testid': 'encoder-editor-monitor', class: 'enc-monitor' },
+  selector: 'app-exporter-editor-monitor',
+  host: { 'data-testid': 'exporter-editor-monitor', class: 'exp-monitor' },
   imports: [Icon, CoreModule],
   templateUrl: './monitor.component.html',
 })
-export class EncoderEditorMonitor {
-  private readonly encoder = inject(EncoderService);
-  private readonly playback = inject(EncoderPlayback);
+export class ExporterEditorMonitor {
+  private readonly exporter = inject(ExporterService);
+  private readonly playback = inject(ExporterPlayback);
   private readonly videoElements = viewChildren<ElementRef<HTMLVideoElement>>('video');
   private readonly screen = viewChild<ElementRef<HTMLElement>>('screen');
 
@@ -60,9 +60,9 @@ export class EncoderEditorMonitor {
   readonly box = computed(this.buildBox.bind(this));
   readonly blank = computed(this.buildBlank.bind(this));
   readonly guides = signal(false);
-  readonly corners: EncoderCorner[] = ['nw', 'ne', 'sw', 'se'];
+  readonly corners: ExporterCorner[] = ['nw', 'ne', 'sw', 'se'];
   private scrubbing = false;
-  private drag: EncoderTransformDrag | null = null;
+  private drag: ExporterTransformDrag | null = null;
 
   constructor() {
     effect(this.syncVideo.bind(this));
@@ -70,27 +70,27 @@ export class EncoderEditorMonitor {
   }
 
   togglePlay(): void {
-    this.encoder.togglePlay(this.projectId());
+    this.exporter.togglePlay(this.projectId());
   }
 
   step(frames: number): void {
-    this.encoder.stepFrames(this.projectId(), frames);
+    this.exporter.stepFrames(this.projectId(), frames);
   }
 
   edge(toEnd: boolean): void {
-    this.encoder.seekEdge(this.projectId(), toEnd);
+    this.exporter.seekEdge(this.projectId(), toEnd);
   }
 
   markIn(): void {
-    this.encoder.markIn(this.projectId());
+    this.exporter.markIn(this.projectId());
   }
 
   markOut(): void {
-    this.encoder.markOut(this.projectId());
+    this.exporter.markOut(this.projectId());
   }
 
   clearMarks(): void {
-    this.encoder.clearMarks(this.projectId());
+    this.exporter.clearMarks(this.projectId());
   }
 
   toggleGuides(): void {
@@ -101,7 +101,7 @@ export class EncoderEditorMonitor {
     const bar = event.currentTarget as HTMLElement;
     bar.setPointerCapture(event.pointerId);
     this.scrubbing = true;
-    this.encoder.pause(this.projectId());
+    this.exporter.pause(this.projectId());
     this.scrubTo(bar, event.clientX);
   }
 
@@ -115,15 +115,15 @@ export class EncoderEditorMonitor {
     this.scrubbing = false;
   }
 
-  startTransform(event: PointerEvent, mode: EncoderTransformMode): void {
+  startTransform(event: PointerEvent, mode: ExporterTransformMode): void {
     const box = this.box();
-    const clip = this.encoder.selectedClip(this.projectId());
+    const clip = this.exporter.selectedClip(this.projectId());
     if (!box || box.locked || !clip || event.button !== 0) {
       return;
     }
     event.stopPropagation();
     event.preventDefault();
-    if (!this.encoder.beginDrag(this.projectId(), clip.id, 'move')) {
+    if (!this.exporter.beginDrag(this.projectId(), clip.id, 'move')) {
       return;
     }
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -142,20 +142,20 @@ export class EncoderEditorMonitor {
       drag.mode === 'move'
         ? movedTransform(drag, pointer, stage, snap)
         : resizedTransform(drag, pointer, stage, snap);
-    this.encoder.updateClip(this.projectId(), drag.origin.id, patch);
+    this.exporter.updateClip(this.projectId(), drag.origin.id, patch);
   }
 
   endTransform(): void {
     if (this.drag) {
       this.drag = null;
-      this.encoder.endDrag(this.projectId());
+      this.exporter.endDrag(this.projectId());
     }
   }
 
   nudge(event: KeyboardEvent): void {
     const delta: [number, number] | undefined = ARROWS[event.key];
     const box = this.box();
-    const clip = this.encoder.selectedClip(this.projectId());
+    const clip = this.exporter.selectedClip(this.projectId());
     if (!delta || !box || box.locked || !clip) {
       return;
     }
@@ -163,21 +163,21 @@ export class EncoderEditorMonitor {
     event.stopPropagation();
     const step = event.shiftKey ? NUDGE_STEP_COARSE : NUDGE_STEP;
     const patch = nudgedTransform(clip, delta[0] * step, delta[1] * step);
-    this.encoder.updateClip(this.projectId(), clip.id, patch);
+    this.exporter.updateClip(this.projectId(), clip.id, patch);
   }
 
-  private pointerOf(event: PointerEvent): EncoderPoint {
+  private pointerOf(event: PointerEvent): ExporterPoint {
     const rect = this.screen()?.nativeElement.getBoundingClientRect();
     return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
   }
 
-  private stageSize(): EncoderStageSize {
+  private stageSize(): ExporterStageSize {
     const rect = this.screen()?.nativeElement.getBoundingClientRect();
     return { width: rect?.width ?? 1, height: rect?.height ?? 1 };
   }
 
   private release(): void {
-    this.encoder.pause(this.projectId());
+    this.exporter.pause(this.projectId());
   }
 
   private syncVideo(): void {
@@ -189,7 +189,7 @@ export class EncoderEditorMonitor {
 
   private syncLayers(
     elements: readonly ElementRef<HTMLVideoElement>[],
-    layers: EncoderMonitorLayer[],
+    layers: ExporterMonitorLayer[],
     playing: boolean,
   ): void {
     for (const reference of elements) {
@@ -204,30 +204,30 @@ export class EncoderEditorMonitor {
   private scrubTo(bar: HTMLElement, clientX: number): void {
     const rect = bar.getBoundingClientRect();
     const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    this.encoder.seek(this.projectId(), ratio * this.duration());
+    this.exporter.seek(this.projectId(), ratio * this.duration());
   }
 
-  private buildView(): EncoderView {
-    return this.encoder.viewOf(this.projectId());
+  private buildView(): ExporterView {
+    return this.exporter.viewOf(this.projectId());
   }
 
-  private buildTimeline(): EncoderTimeline | null {
-    return this.encoder.timelineOf(this.projectId());
+  private buildTimeline(): ExporterTimeline | null {
+    return this.exporter.timelineOf(this.projectId());
   }
 
-  private buildFrame(): EncoderMonitorFrame | null {
+  private buildFrame(): ExporterMonitorFrame | null {
     const timeline = this.timeline();
     return timeline ? monitorFrame(timeline, this.view().playheadMs) : null;
   }
 
-  private buildBox(): EncoderMonitorBox | null {
+  private buildBox(): ExporterMonitorBox | null {
     const timeline = this.timeline();
     if (!timeline) {
       return null;
     }
     return monitorBox(
       timeline,
-      this.encoder.selectedClip(this.projectId()),
+      this.exporter.selectedClip(this.projectId()),
       this.view().playheadMs,
     );
   }

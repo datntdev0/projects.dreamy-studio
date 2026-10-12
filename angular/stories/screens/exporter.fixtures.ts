@@ -1,14 +1,18 @@
-import { EncoderClip, EncoderFrame, EncoderMedia } from '@services/models/encoder.models';
-import { EncoderMediaKind } from '@services/models/encoder.models';
-import { EncoderMediaSource, EncoderRender, EncoderUnit } from '@services/models/encoder.models';
-import { EncoderHardware, EncoderTimeline } from '@services/models/encoder.models';
-import { EncoderTrack } from '@services/models/encoder.models';
+import { ExporterClip, ExporterFrame, ExporterMedia } from '@services/models/exporter.models';
+import { ExporterMediaKind } from '@services/models/exporter.models';
+import {
+  ExporterMediaSource,
+  ExporterRender,
+  ExporterUnit,
+} from '@services/models/exporter.models';
+import { ExporterHardware, ExporterTimeline } from '@services/models/exporter.models';
+import { ExporterTrack } from '@services/models/exporter.models';
 
-import { hifiArt } from './encoder.art';
+import { hifiArt } from './exporter.art';
 
-export const ENCODER_PROJECT = 3;
+export const EXPORTER_PROJECT = 3;
 
-export type EncoderVariant = 'default' | 'empty' | 'rendering' | 'overlay' | 'manyTracks';
+export type ExporterVariant = 'default' | 'empty' | 'rendering' | 'overlay' | 'manyTracks';
 
 const PEAK_COUNT = 240;
 const SECOND = 1000;
@@ -33,8 +37,8 @@ function badgeArt(fill: string, label: string): string {
 
 interface MediaSeed {
   id: string;
-  kind: EncoderMediaKind;
-  source: EncoderMediaSource;
+  kind: ExporterMediaKind;
+  source: ExporterMediaSource;
   name: string;
   group: string;
   seconds: number;
@@ -47,7 +51,7 @@ interface MediaSeed {
 
 type ShotSeed = [string[], boolean, number, number];
 
-type ClipSeed = [string, string, string, number, number, Partial<EncoderClip>?];
+type ClipSeed = [string, string, string, number, number, Partial<ExporterClip>?];
 
 function peaksOf(seed: number, energy: number): number[] {
   const peaks: number[] = [];
@@ -59,8 +63,8 @@ function peaksOf(seed: number, energy: number): number[] {
   return peaks;
 }
 
-function framesOf(shots: ShotSeed[]): EncoderFrame[] {
-  const frames: EncoderFrame[] = [];
+function framesOf(shots: ShotSeed[]): ExporterFrame[] {
+  const frames: ExporterFrame[] = [];
   let cursor = 0;
   for (const [colors, night, variant, seconds] of shots) {
     const endMs = cursor + seconds * SECOND;
@@ -70,7 +74,7 @@ function framesOf(shots: ShotSeed[]): EncoderFrame[] {
   return frames;
 }
 
-function mediaOf(seed: MediaSeed, index: number): EncoderMedia {
+function mediaOf(seed: MediaSeed, index: number): ExporterMedia {
   if (seed.shots) {
     return reelOf(seed, index);
   }
@@ -94,7 +98,7 @@ function mediaOf(seed: MediaSeed, index: number): EncoderMedia {
   };
 }
 
-function reelOf(seed: MediaSeed, index: number): EncoderMedia {
+function reelOf(seed: MediaSeed, index: number): ExporterMedia {
   const frames = framesOf(seed.shots ?? []);
   const plain = mediaOf({ ...seed, shots: undefined }, index);
   const durationMs = frames.length > 0 ? frames[frames.length - 1].endMs : 0;
@@ -283,7 +287,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
   },
 ];
 
-const TRACKS: EncoderTrack[] = [
+const TRACKS: ExporterTrack[] = [
   { id: 'v2', kind: 'video', name: 'Titles', muted: false, locked: false, hidden: false },
   { id: 'v1', kind: 'video', name: 'Picture', muted: false, locked: false, hidden: false },
   { id: 'a1', kind: 'audio', name: 'Narration', muted: false, locked: false, hidden: false },
@@ -318,7 +322,7 @@ const CLIP_SEEDS: ClipSeed[] = [
   ['c21', 'a3', 's3', 44, 4, { volume: 80 }],
 ];
 
-function clipOf([id, trackId, mediaId, start, seconds, patch]: ClipSeed): EncoderClip {
+function clipOf([id, trackId, mediaId, start, seconds, patch]: ClipSeed): ExporterClip {
   return {
     id,
     trackId,
@@ -349,7 +353,7 @@ const OVERLAY_SEED: ClipSeed = [
   { x: 35, y: -35, scale: 25, fit: 'contain' },
 ];
 
-const MANY_TRACKS: EncoderTrack[] = [
+const MANY_TRACKS: ExporterTrack[] = [
   { id: 'v3', kind: 'video', name: 'Titles', muted: false, locked: false, hidden: false },
   { id: 'v2', kind: 'video', name: 'Overlay', muted: false, locked: false, hidden: false },
   { id: 'v1', kind: 'video', name: 'Picture', muted: false, locked: false, hidden: false },
@@ -363,30 +367,30 @@ const AMBIENCE_SEED: ClipSeed = ['c23', 'a4', 's2', 10, 6, { volume: 40 }];
 
 const TITLE_MEDIA = ['t1', 't2'];
 
-function onTitleTrack(clip: EncoderClip): EncoderClip {
+function onTitleTrack(clip: ExporterClip): ExporterClip {
   return TITLE_MEDIA.includes(clip.mediaId) ? { ...clip, trackId: 'v3' } : clip;
 }
 
-function seedsOf(variant: EncoderVariant): ClipSeed[] {
+function seedsOf(variant: ExporterVariant): ClipSeed[] {
   if (variant === 'overlay') {
     return [...CLIP_SEEDS, OVERLAY_SEED];
   }
   return variant === 'manyTracks' ? [...CLIP_SEEDS, OVERLAY_SEED, AMBIENCE_SEED] : CLIP_SEEDS;
 }
 
-export function encoderTimeline(variant: EncoderVariant = 'default'): EncoderTimeline {
+export function exporterTimeline(variant: ExporterVariant = 'default'): ExporterTimeline {
   const many = variant === 'manyTracks';
   const clips = seedsOf(variant).map(clipOf);
   return {
     sequence: { width: 1920, height: 1080, fps: 24, sampleRate: 48000 },
-    media: encoderMedia(),
+    media: exporterMedia(),
     tracks: structuredClone(many ? MANY_TRACKS : TRACKS),
     clips: many ? clips.map(onTitleTrack) : clips,
     updatedAt: STAMP,
   };
 }
 
-export function encoderUnits(): EncoderUnit[] {
+export function exporterUnits(): ExporterUnit[] {
   return [
     { id: 'u1', no: 1, title: 'Chợ đêm Harrowmere', frames: 5 },
     { id: 'u2', no: 2, title: 'Tháp đồng hồ', frames: 4 },
@@ -394,7 +398,7 @@ export function encoderUnits(): EncoderUnit[] {
   ];
 }
 
-export function encoderHardware(): EncoderHardware[] {
+export function exporterHardware(): ExporterHardware[] {
   return [
     {
       id: 'cpu',
@@ -408,11 +412,11 @@ export function encoderHardware(): EncoderHardware[] {
   ];
 }
 
-export function encoderMedia(): EncoderMedia[] {
+export function exporterMedia(): ExporterMedia[] {
   return MEDIA_SEEDS.map(mediaOf);
 }
 
-export function encoderImported(path: string): EncoderMedia {
+export function exporterImported(path: string): ExporterMedia {
   const fileName = path.split(/[\\/]/).pop() ?? IMPORT_FILE;
   return mediaOf(
     {
@@ -429,8 +433,8 @@ export function encoderImported(path: string): EncoderMedia {
   );
 }
 
-export function encoderRenders(variant: EncoderVariant): EncoderRender[] {
-  const history: EncoderRender[] = [
+export function exporterRenders(variant: ExporterVariant): ExporterRender[] {
+  const history: ExporterRender[] = [
     {
       id: 2,
       fileName: 'harrowmere-teaser-shorts.mp4',

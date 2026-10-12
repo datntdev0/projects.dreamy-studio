@@ -1,18 +1,22 @@
 use crate::features::novel::files::write_atomic;
-use crate::features::postproduction::exporter::models::EncoderFile;
-use crate::features::postproduction::exporter::models::EncoderWaveform;
+use crate::features::postproduction::exporter::models::ExporterFile;
+use crate::features::postproduction::exporter::models::ExporterWaveform;
 use crate::features::postproduction::exporter::models::NarrationMeta;
 use crate::features::postproduction::exporter::models::RenderJobFile;
 use crate::features::postproduction::exporter::models::RendersFile;
 use crate::features::preproduction::scripting::files::require_safe_id;
+use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::models::error::AppResult;
 use std::fs;
+use std::io;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::path::PathBuf;
 
-const ENCODER_DIR: &str = "encoder";
+const EXPORTER_DIR: &str = "exporter";
+const LEGACY_DIR: &str = "encoder";
 const TIMELINE_FILE: &str = "timeline.json";
 const RENDERS_FILE: &str = "renders.json";
 const CACHE_DIR: &str = "cache";
@@ -23,6 +27,35 @@ const WAVEFORM_DIR: &str = "waveform";
 const RENDER_DIR: &str = "render";
 const JOBS_DIR: &str = "renders";
 const EXPORTS_DIR: &str = "exports";
+
+pub fn rename_legacy_dirs(workspace_dir: &Path) -> io::Result<()> {
+    let projects = match fs::read_dir(workspace_dir.join(PROJECTS_DIR)) {
+        Ok(projects) => projects,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    for project in projects {
+        rename_legacy_dir(&project?.path())?;
+    }
+    Ok(())
+}
+
+fn rename_legacy_dir(project_dir: &Path) -> io::Result<()> {
+    let legacy = project_dir.join(LEGACY_DIR);
+    let target = project_dir.join(EXPORTER_DIR);
+    if !legacy.is_dir() || target.exists() {
+        return Ok(());
+    }
+    fs::rename(&legacy, &target).map_err(|error| {
+        io::Error::new(
+            error.kind(),
+            format!(
+                "cannot rename {} to {EXPORTER_DIR}, close any program using it: {error}",
+                legacy.display()
+            ),
+        )
+    })
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NarrationPaths {
@@ -42,24 +75,24 @@ impl NarrationPaths {
 }
 
 #[derive(Debug, Clone)]
-pub struct EncoderFiles {
+pub struct ExporterFiles {
     project_dir: PathBuf,
     dir: PathBuf,
 }
 
-impl EncoderFiles {
+impl ExporterFiles {
     pub fn new(project_dir: &Path) -> Self {
         Self {
             project_dir: project_dir.to_path_buf(),
-            dir: project_dir.join(ENCODER_DIR),
+            dir: project_dir.join(EXPORTER_DIR),
         }
     }
 
-    pub fn read_timeline(&self) -> AppResult<Option<EncoderFile>> {
+    pub fn read_timeline(&self) -> AppResult<Option<ExporterFile>> {
         read_json(&self.dir.join(TIMELINE_FILE))
     }
 
-    pub fn write_timeline(&self, file: &EncoderFile) -> AppResult<()> {
+    pub fn write_timeline(&self, file: &ExporterFile) -> AppResult<()> {
         write_json(&self.dir.join(TIMELINE_FILE), file)
     }
 
@@ -144,11 +177,11 @@ impl EncoderFiles {
         write_json(&self.peaks_path(key), &peaks)
     }
 
-    pub fn read_waveform(&self, key: &str) -> Option<EncoderWaveform> {
+    pub fn read_waveform(&self, key: &str) -> Option<ExporterWaveform> {
         read_json(&self.waveform_path(key)).ok().flatten()
     }
 
-    pub fn write_waveform(&self, key: &str, waveform: &EncoderWaveform) -> AppResult<()> {
+    pub fn write_waveform(&self, key: &str, waveform: &ExporterWaveform) -> AppResult<()> {
         write_json(&self.waveform_path(key), waveform)
     }
 

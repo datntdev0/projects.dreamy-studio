@@ -1,12 +1,12 @@
-import { EncoderAssembleRequest, EncoderClip } from '@services/models/encoder.models';
-import { EncoderExportSettings, EncoderHardware } from '@services/models/encoder.models';
-import { EncoderMedia, EncoderRender, EncoderTimeline } from '@services/models/encoder.models';
-import { EncoderUnit, EncoderWaveform } from '@services/models/encoder.models';
+import { ExporterAssembleRequest, ExporterClip } from '@services/models/exporter.models';
+import { ExporterHardware, ExportSettings } from '@services/models/exporter.models';
+import { ExporterMedia, ExporterRender, ExporterTimeline } from '@services/models/exporter.models';
+import { ExporterUnit, ExporterWaveform } from '@services/models/exporter.models';
 
-import { encoderHardware, encoderImported, encoderMedia } from './encoder.fixtures';
-import { encoderRenders } from './encoder.fixtures';
-import { encoderTimeline } from './encoder.fixtures';
-import { encoderUnits, EncoderVariant } from './encoder.fixtures';
+import { exporterHardware, exporterImported, exporterMedia } from './exporter.fixtures';
+import { exporterRenders } from './exporter.fixtures';
+import { exporterTimeline } from './exporter.fixtures';
+import { exporterUnits, ExporterVariant } from './exporter.fixtures';
 import { IpcHandlers } from './screen.mocks';
 
 const RENDER_MS = 14000;
@@ -27,13 +27,13 @@ const SOFTWARE_ENCODERS: Record<string, string> = {
 const HARDWARE_ENCODERS: Record<string, string> = { h264: 'h264_nvenc', h265: 'hevc_nvenc' };
 
 interface ActiveRender {
-  render: EncoderRender;
+  render: ExporterRender;
   startedAt: number | null;
 }
 
-interface EncoderMockState {
-  timeline: EncoderTimeline | null;
-  history: EncoderRender[];
+interface ExporterMockState {
+  timeline: ExporterTimeline | null;
+  history: ExporterRender[];
   active: ActiveRender[];
   nextId: number;
 }
@@ -46,7 +46,7 @@ function resolveLater(ms: number, resolve: () => void): void {
   setTimeout(resolve, ms);
 }
 
-function timelineEnd(timeline: EncoderTimeline | null): number {
+function timelineEnd(timeline: ExporterTimeline | null): number {
   let end = 0;
   for (const clip of timeline?.clips ?? []) {
     end = Math.max(end, clip.startMs + clip.durationMs);
@@ -54,7 +54,7 @@ function timelineEnd(timeline: EncoderTimeline | null): number {
   return end;
 }
 
-function summaryOf(settings: EncoderExportSettings): string {
+function summaryOf(settings: ExportSettings): string {
   const audio = `${settings.audioCodec.toUpperCase()} ${settings.audioKbps}k`;
   if (settings.videoCodec === 'none') {
     return audio;
@@ -62,13 +62,13 @@ function summaryOf(settings: EncoderExportSettings): string {
   return `${settings.videoCodec.toUpperCase()} · ${settings.width}×${settings.height} · ${settings.fps}fps · ${audio}`;
 }
 
-function videoEncoderOf(settings: EncoderExportSettings): string | null {
+function videoEncoderOf(settings: ExportSettings): string | null {
   const software = SOFTWARE_ENCODERS[settings.videoCodec] ?? null;
   const hardware = HARDWARE_ENCODERS[settings.videoCodec] ?? software;
   return settings.acceleration === 'cpu' ? software : hardware;
 }
 
-function queuedRender(state: EncoderMockState, settings: EncoderExportSettings): EncoderRender {
+function queuedRender(state: ExporterMockState, settings: ExportSettings): ExporterRender {
   const durationMs =
     settings.range === 'marks'
       ? settings.rangeOutMs - settings.rangeInMs
@@ -91,10 +91,10 @@ function queuedRender(state: EncoderMockState, settings: EncoderExportSettings):
   };
 }
 
-function exportPremiere(state: EncoderMockState, args: Record<string, unknown>): EncoderRender {
-  const settings = args['settings'] as EncoderExportSettings;
+function exportPremiere(state: ExporterMockState, args: Record<string, unknown>): ExporterRender {
+  const settings = args['settings'] as ExportSettings;
   const sequence = state.timeline?.sequence ?? { width: 1920, height: 1080, fps: 24 };
-  const render: EncoderRender = {
+  const render: ExporterRender = {
     ...queuedRender(state, settings),
     fileName: settings.fileName,
     presetId: 'premiere-xml',
@@ -110,8 +110,8 @@ function exportPremiere(state: EncoderMockState, args: Record<string, unknown>):
   return structuredClone(render);
 }
 
-function advance(state: EncoderMockState, now: number): void {
-  const finished: EncoderRender[] = [];
+function advance(state: ExporterMockState, now: number): void {
+  const finished: ExporterRender[] = [];
   let clock = now;
   for (const entry of state.active) {
     entry.startedAt ??= clock;
@@ -134,24 +134,24 @@ function advance(state: EncoderMockState, now: number): void {
   state.history = [...finished.reverse(), ...state.history];
 }
 
-function listRenders(state: EncoderMockState): EncoderRender[] {
+function listRenders(state: ExporterMockState): ExporterRender[] {
   advance(state, Date.now());
   const active = state.active.map(renderOf).reverse();
   return structuredClone([...active, ...state.history]);
 }
 
-function renderOf(entry: ActiveRender): EncoderRender {
+function renderOf(entry: ActiveRender): ExporterRender {
   return entry.render;
 }
 
-function startRender(state: EncoderMockState, args: Record<string, unknown>): EncoderRender {
-  const render = queuedRender(state, args['settings'] as EncoderExportSettings);
+function startRender(state: ExporterMockState, args: Record<string, unknown>): ExporterRender {
+  const render = queuedRender(state, args['settings'] as ExportSettings);
   state.active.push({ render, startedAt: null });
   advance(state, Date.now());
   return structuredClone(render);
 }
 
-function cancelRender(state: EncoderMockState, args: Record<string, unknown>): void {
+function cancelRender(state: ExporterMockState, args: Record<string, unknown>): void {
   const id = Number(args['renderId']);
   const index = state.active.findIndex(hasRenderId.bind(null, id));
   if (index < 0) {
@@ -169,46 +169,46 @@ function hasRenderId(id: number, entry: ActiveRender): boolean {
 }
 
 async function assemble(
-  state: EncoderMockState,
+  state: ExporterMockState,
   args: Record<string, unknown>,
-): Promise<EncoderTimeline> {
-  const request = args['request'] as EncoderAssembleRequest;
+): Promise<ExporterTimeline> {
+  const request = args['request'] as ExporterAssembleRequest;
   await pause(ASSEMBLE_DELAY_MS);
-  const timeline = encoderTimeline();
+  const timeline = exporterTimeline();
   state.timeline = request.narrationMediaId
     ? timeline
     : { ...timeline, clips: timeline.clips.filter(isNotNarration) };
   return structuredClone(state.timeline);
 }
 
-function isNotNarration(clip: EncoderClip): boolean {
+function isNotNarration(clip: ExporterClip): boolean {
   return clip.trackId !== NARRATION_TRACK;
 }
 
-function listUnits(): EncoderUnit[] {
-  return encoderUnits();
+function listUnits(): ExporterUnit[] {
+  return exporterUnits();
 }
 
-function listHardware(): EncoderHardware[] {
-  return encoderHardware();
+function listHardware(): ExporterHardware[] {
+  return exporterHardware();
 }
 
-function listMedia(): EncoderMedia[] {
-  return encoderMedia();
+function listMedia(): ExporterMedia[] {
+  return exporterMedia();
 }
 
-function importMedia(args: Record<string, unknown>): EncoderMedia[] {
+function importMedia(args: Record<string, unknown>): ExporterMedia[] {
   const paths = args['paths'] as string[];
-  return paths.map(encoderImported);
+  return paths.map(exporterImported);
 }
 
 function pickImages(): string[] {
   return ['D:\\Dreamy\\badges\\harbor-badge.png'];
 }
 
-function prepareMedia(args: Record<string, unknown>): EncoderMedia {
+function prepareMedia(args: Record<string, unknown>): ExporterMedia {
   const mediaId = String(args['mediaId']);
-  return structuredClone(encoderMedia().find(hasMediaId.bind(null, mediaId)) as EncoderMedia);
+  return structuredClone(exporterMedia().find(hasMediaId.bind(null, mediaId)) as ExporterMedia);
 }
 
 function waveformLevel(envelope: number, index: number): number {
@@ -216,7 +216,7 @@ function waveformLevel(envelope: number, index: number): number {
   return Math.round(Math.min(1, envelope * (0.45 + 0.55 * texture)) * WAVEFORM_LEVEL_MAX);
 }
 
-function waveformPeaks(media: EncoderMedia): number[] {
+function waveformPeaks(media: ExporterMedia): number[] {
   const envelope = media.peaks ?? [];
   const count = envelope.length === 0 ? 0 : Math.ceil((media.durationMs / SECOND) * WAVEFORM_RATE);
   const peaks: number[] = [];
@@ -226,13 +226,13 @@ function waveformPeaks(media: EncoderMedia): number[] {
   return peaks;
 }
 
-function waveformMedia(args: Record<string, unknown>): EncoderWaveform {
+function waveformMedia(args: Record<string, unknown>): ExporterWaveform {
   const mediaId = String(args['mediaId']);
-  const media = encoderMedia().find(hasMediaId.bind(null, mediaId));
+  const media = exporterMedia().find(hasMediaId.bind(null, mediaId));
   return { rate: WAVEFORM_RATE, peaks: media ? waveformPeaks(media) : [] };
 }
 
-function hasMediaId(id: string, media: EncoderMedia): boolean {
+function hasMediaId(id: string, media: ExporterMedia): boolean {
   return media.id === id;
 }
 
@@ -240,18 +240,18 @@ function openRender(): void {
   return;
 }
 
-function saveTimeline(state: EncoderMockState, args: Record<string, unknown>): void {
-  state.timeline = structuredClone(args['timeline'] as EncoderTimeline);
+function saveTimeline(state: ExporterMockState, args: Record<string, unknown>): void {
+  state.timeline = structuredClone(args['timeline'] as ExporterTimeline);
 }
 
-function getTimeline(state: EncoderMockState): EncoderTimeline | null {
+function getTimeline(state: ExporterMockState): ExporterTimeline | null {
   return state.timeline ? structuredClone(state.timeline) : null;
 }
 
-function initialState(variant: EncoderVariant): EncoderMockState {
-  const state: EncoderMockState = {
-    timeline: variant === 'empty' ? null : encoderTimeline(variant),
-    history: encoderRenders(variant),
+function initialState(variant: ExporterVariant): ExporterMockState {
+  const state: ExporterMockState = {
+    timeline: variant === 'empty' ? null : exporterTimeline(variant),
+    history: exporterRenders(variant),
     active: [],
     nextId: FIRST_RENDER_ID,
   };
@@ -261,7 +261,7 @@ function initialState(variant: EncoderVariant): EncoderMockState {
   return state;
 }
 
-function seedRendering(state: EncoderMockState): void {
+function seedRendering(state: ExporterMockState): void {
   const base = {
     range: 'all',
     rangeInMs: 0,
@@ -294,32 +294,32 @@ function seedRendering(state: EncoderMockState): void {
     audioKbps: 1536,
   };
   state.active.push({
-    render: queuedRender(state, youtube as EncoderExportSettings),
+    render: queuedRender(state, youtube as ExportSettings),
     startedAt: Date.now() - RENDER_MS * 0.38,
   });
   state.active.push({
-    render: queuedRender(state, audio as EncoderExportSettings),
+    render: queuedRender(state, audio as ExportSettings),
     startedAt: null,
   });
 }
 
-export function encoderHandlers(variant: EncoderVariant = 'default'): IpcHandlers {
+export function exporterHandlers(variant: ExporterVariant = 'default'): IpcHandlers {
   const state = initialState(variant);
   return {
-    postproduction_encoder_get: getTimeline.bind(null, state),
-    postproduction_encoder_save: saveTimeline.bind(null, state),
-    postproduction_encoder_assemble: assemble.bind(null, state),
-    postproduction_encoder_units: listUnits,
-    postproduction_encoder_hardware: listHardware,
-    postproduction_encoder_media: listMedia,
-    postproduction_encoder_media_import: importMedia,
+    postproduction_exporter_get: getTimeline.bind(null, state),
+    postproduction_exporter_save: saveTimeline.bind(null, state),
+    postproduction_exporter_assemble: assemble.bind(null, state),
+    postproduction_exporter_units: listUnits,
+    postproduction_exporter_hardware: listHardware,
+    postproduction_exporter_media: listMedia,
+    postproduction_exporter_media_import: importMedia,
     library_image_pick: pickImages,
-    postproduction_encoder_media_prepare: prepareMedia,
-    postproduction_encoder_waveform: waveformMedia,
-    postproduction_encoder_render_open: openRender,
-    postproduction_encoder_renders: listRenders.bind(null, state),
-    postproduction_encoder_render: startRender.bind(null, state),
-    postproduction_encoder_render_cancel: cancelRender.bind(null, state),
-    postproduction_encoder_premiere: exportPremiere.bind(null, state),
+    postproduction_exporter_media_prepare: prepareMedia,
+    postproduction_exporter_waveform: waveformMedia,
+    postproduction_exporter_render_open: openRender,
+    postproduction_exporter_renders: listRenders.bind(null, state),
+    postproduction_exporter_render: startRender.bind(null, state),
+    postproduction_exporter_render_cancel: cancelRender.bind(null, state),
+    postproduction_exporter_premiere: exportPremiere.bind(null, state),
   };
 }

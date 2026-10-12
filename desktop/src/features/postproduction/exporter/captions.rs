@@ -1,5 +1,5 @@
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderTrack;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterTrack;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::postproduction::exporter::timeline::Placement;
 use crate::features::postproduction::exporter::timeline::RenderRange;
@@ -12,8 +12,8 @@ use std::fs;
 const MILLIS: f64 = 1000.0;
 
 pub fn timeline_cues(
-    tracks: &[EncoderTrack],
-    clips: &[EncoderClip],
+    tracks: &[ExporterTrack],
+    clips: &[ExporterClip],
     cues_by_media: &HashMap<String, Vec<Cue>>,
     range: &RenderRange,
 ) -> Vec<Cue> {

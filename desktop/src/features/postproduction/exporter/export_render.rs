@@ -7,17 +7,17 @@ use crate::features::postproduction::exporter::exports::ExportOutput;
 use crate::features::postproduction::exporter::exports::render_summary;
 use crate::features::postproduction::exporter::exports::reserve_export;
 use crate::features::postproduction::exporter::exports::write_export_sidecar;
-use crate::features::postproduction::exporter::files::EncoderFiles;
-use crate::features::postproduction::exporter::models::EncoderBackend;
-use crate::features::postproduction::exporter::models::EncoderExportSettings;
-use crate::features::postproduction::exporter::models::EncoderHardware;
-use crate::features::postproduction::exporter::models::EncoderRenderStatus;
+use crate::features::postproduction::exporter::files::ExporterFiles;
+use crate::features::postproduction::exporter::models::ExportSettings;
+use crate::features::postproduction::exporter::models::ExporterBackend;
+use crate::features::postproduction::exporter::models::ExporterHardware;
+use crate::features::postproduction::exporter::models::ExporterRenderStatus;
 use crate::features::postproduction::exporter::render::RenderInput;
 use crate::features::postproduction::exporter::render::RenderPlan;
 use crate::features::postproduction::exporter::render::build_render;
 use crate::features::postproduction::exporter::runner::RunError;
 use crate::features::postproduction::exporter::runner::run_ffmpeg;
-use crate::features::postproduction::exporter::service::EncoderWorkspace;
+use crate::features::postproduction::exporter::service::ExporterWorkspace;
 use crate::features::postproduction::exporter::storyboard::expand_reels;
 use crate::features::postproduction::exporter::timeline::render_range;
 use crate::models::error::AppError;
@@ -89,8 +89,8 @@ impl From<std::io::Error> for ExportError {
 }
 
 pub struct ExportContext<'a> {
-    pub workspace: &'a EncoderWorkspace,
-    pub hardware: &'a [EncoderHardware],
+    pub workspace: &'a ExporterWorkspace,
+    pub hardware: &'a [ExporterHardware],
     pub project_id: i64,
     pub render_id: i64,
     pub cancel: &'a AtomicBool,
@@ -178,7 +178,7 @@ pub fn export_render(context: &ExportContext<'_>) -> Result<String, ExportError>
             .update_render(context.project_id, context.render_id, |render| {
                 match &outcome {
                     Ok(finished) => {
-                        render.status = EncoderRenderStatus::Done;
+                        render.status = ExporterRenderStatus::Done;
                         render.progress = 1.0;
                         render.size_bytes =
                             fs::metadata(&finished.path).map_or(0, |meta| meta.len());
@@ -189,9 +189,9 @@ pub fn export_render(context: &ExportContext<'_>) -> Result<String, ExportError>
                             .map(|path| path.to_string_lossy().into_owned());
                         render.error = None;
                     }
-                    Err(ExportError::Cancelled) => render.status = EncoderRenderStatus::Cancelled,
+                    Err(ExportError::Cancelled) => render.status = ExporterRenderStatus::Cancelled,
                     Err(ExportError::Failed(detail)) => {
-                        render.status = EncoderRenderStatus::Failed;
+                        render.status = ExporterRenderStatus::Failed;
                         render.error = Some(detail.clone());
                     }
                 }
@@ -213,9 +213,9 @@ fn begin(context: &ExportContext<'_>) -> Result<(), ExportError> {
         context
             .workspace
             .update_render(context.project_id, context.render_id, |render| {
-                let queued = render.status == EncoderRenderStatus::Queued;
+                let queued = render.status == ExporterRenderStatus::Queued;
                 if queued {
-                    render.status = EncoderRenderStatus::Running;
+                    render.status = ExporterRenderStatus::Running;
                     render.progress = 0.0;
                 }
                 queued
@@ -282,10 +282,7 @@ fn require_running(context: &ExportContext<'_>) -> Result<(), ExportError> {
     }
 }
 
-fn reserve_output(
-    files: &EncoderFiles,
-    settings: &EncoderExportSettings,
-) -> AppResult<ExportOutput> {
+fn reserve_output(files: &ExporterFiles, settings: &ExportSettings) -> AppResult<ExportOutput> {
     reserve_export(
         &files.exports_dir(),
         &settings.file_name,
@@ -346,7 +343,7 @@ fn encode_with_fallback(
     (context.log)("retrying on the CPU with a fresh scratch folder");
     let _ = remove_if_exists(output);
     let software = RenderInput {
-        backend: EncoderBackend::Cpu,
+        backend: ExporterBackend::Cpu,
         ..*input
     };
     record_encoder(context, &software)?;

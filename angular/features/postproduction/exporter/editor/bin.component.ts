@@ -2,42 +2,46 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from
 import { input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Resizer } from '@components/resizer';
-import { EncoderMedia, EncoderMediaSource, EncoderTimeline } from '@services/models/encoder.models';
+import {
+  ExporterMedia,
+  ExporterMediaSource,
+  ExporterTimeline,
+} from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import {
-  EncoderBinFilter,
-  EncoderBinGroup,
-  EncoderMediaDrag,
-  EncoderView,
-} from '../encoder.models';
-import { capturePointer, laneAt } from '../encoder.pointer';
-import { BIN_FILTERS, binGroups, isTimed, kindKey, MEDIA_ICONS } from '../encoder.rules';
-import { isBinMedia, pxToMs, secondsText, SOURCE_ICONS, usageCount } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
+  ExporterBinFilter,
+  ExporterBinGroup,
+  ExporterMediaDrag,
+  ExporterView,
+} from '../exporter.models';
+import { capturePointer, laneAt } from '../exporter.pointer';
+import { BIN_FILTERS, binGroups, isTimed, kindKey, MEDIA_ICONS } from '../exporter.rules';
+import { isBinMedia, pxToMs, secondsText, SOURCE_ICONS, usageCount } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
 
 interface MediaPress {
-  media: EncoderMedia;
+  media: ExporterMedia;
   startX: number;
   startY: number;
 }
 
 const DRAG_THRESHOLD = 4;
 
-function isOtherSource(source: EncoderMediaSource, candidate: EncoderMediaSource): boolean {
+function isOtherSource(source: ExporterMediaSource, candidate: ExporterMediaSource): boolean {
   return candidate !== source;
 }
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-bin',
-  host: { 'data-testid': 'encoder-editor-bin', class: 'enc-bin' },
+  selector: 'app-exporter-editor-bin',
+  host: { 'data-testid': 'exporter-editor-bin', class: 'exp-bin' },
   imports: [Icon, Resizer, CoreModule],
   templateUrl: './bin.component.html',
 })
-export class EncoderEditorBin {
-  private readonly encoder = inject(EncoderService);
+export class ExporterEditorBin {
+  private readonly exporter = inject(ExporterService);
   private readonly moveListener = this.pointerMove.bind(this);
   private readonly upListener = this.pointerUp.bind(this);
   private readonly cancelListener = this.cancelDrag.bind(this);
@@ -45,8 +49,8 @@ export class EncoderEditorBin {
   private press: MediaPress | null = null;
 
   readonly projectId = input.required<number>();
-  readonly width = this.encoder.binWidth;
-  readonly limits = this.encoder.binLimits;
+  readonly width = this.exporter.binWidth;
+  readonly limits = this.exporter.binLimits;
   readonly view = computed(this.buildView.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));
@@ -63,30 +67,30 @@ export class EncoderEditorBin {
     inject(DestroyRef).onDestroy(this.cancelDrag.bind(this));
   }
 
-  setFilter(filter: EncoderBinFilter): void {
-    this.encoder.patchView(this.projectId(), { binFilter: filter });
+  setFilter(filter: ExporterBinFilter): void {
+    this.exporter.patchView(this.projectId(), { binFilter: filter });
   }
 
-  toggleGroup(group: EncoderBinGroup): void {
+  toggleGroup(group: ExporterBinGroup): void {
     const collapsed = this.view().binCollapsed;
     const next = group.collapsed
       ? collapsed.filter(isOtherSource.bind(null, group.source))
       : [...collapsed, group.source];
-    this.encoder.patchView(this.projectId(), { binCollapsed: next });
+    this.exporter.patchView(this.projectId(), { binCollapsed: next });
   }
 
   setQuery(event: Event): void {
-    this.encoder.patchView(this.projectId(), { binQuery: fieldValue(event) });
+    this.exporter.patchView(this.projectId(), { binQuery: fieldValue(event) });
   }
 
-  append(media: EncoderMedia): void {
-    this.encoder.append(this.projectId(), media.id);
+  append(media: ExporterMedia): void {
+    this.exporter.append(this.projectId(), media.id);
   }
 
   async refresh(): Promise<void> {
     this.refreshing.set(true);
     try {
-      await this.encoder.refreshMedia(this.projectId());
+      await this.exporter.refreshMedia(this.projectId());
     } finally {
       this.refreshing.set(false);
     }
@@ -95,13 +99,13 @@ export class EncoderEditorBin {
   async importImage(): Promise<void> {
     this.importing.set(true);
     try {
-      await this.encoder.importImages(this.projectId());
+      await this.exporter.importImages(this.projectId());
     } finally {
       this.importing.set(false);
     }
   }
 
-  pressMedia(media: EncoderMedia, event: PointerEvent): void {
+  pressMedia(media: ExporterMedia, event: PointerEvent): void {
     if (event.button !== 0 || media.missing) {
       return;
     }
@@ -110,20 +114,20 @@ export class EncoderEditorBin {
     this.listen();
   }
 
-  isDragging(media: EncoderMedia): boolean {
+  isDragging(media: ExporterMedia): boolean {
     return this.ghost()?.media.id === media.id;
   }
 
-  durationOf(media: EncoderMedia): string {
+  durationOf(media: ExporterMedia): string {
     return isTimed(media.kind) ? secondsText(media.durationMs) : '';
   }
 
-  usesOf(media: EncoderMedia): number {
+  usesOf(media: ExporterMedia): number {
     const timeline = this.timeline();
     return timeline ? usageCount(timeline, media.id) : 0;
   }
 
-  thumbOf(media: EncoderMedia): string | null {
+  thumbOf(media: ExporterMedia): string | null {
     const source = media.thumb ?? (media.kind === 'image' ? media.url : null);
     return source ? `url("${source}")` : null;
   }
@@ -141,20 +145,20 @@ export class EncoderEditorBin {
       clientY: event.clientY,
       trackId: hit?.trackId ?? null,
     };
-    this.encoder.moveMediaDrag(drag, pxToMs(hit?.offsetX ?? 0, this.view().pxPerSec));
+    this.exporter.moveMediaDrag(drag, pxToMs(hit?.offsetX ?? 0, this.view().pxPerSec));
   }
 
   private pointerUp(): void {
     this.unlisten();
     if (this.ghost()) {
-      this.encoder.endMediaDrag();
+      this.exporter.endMediaDrag();
     }
   }
 
   private cancelDrag(): void {
     this.unlisten();
     if (this.ghost()) {
-      this.encoder.cancelMediaDrag();
+      this.exporter.cancelMediaDrag();
     }
   }
 
@@ -185,20 +189,20 @@ export class EncoderEditorBin {
     window.removeEventListener('keydown', this.keyListener, true);
   }
 
-  private buildGhost(): EncoderMediaDrag | null {
-    const drag = this.encoder.mediaDrag();
+  private buildGhost(): ExporterMediaDrag | null {
+    const drag = this.exporter.mediaDrag();
     return drag?.projectId === this.projectId() ? drag : null;
   }
 
-  private buildView(): EncoderView {
-    return this.encoder.viewOf(this.projectId());
+  private buildView(): ExporterView {
+    return this.exporter.viewOf(this.projectId());
   }
 
-  private buildTimeline(): EncoderTimeline | null {
-    return this.encoder.timelineOf(this.projectId());
+  private buildTimeline(): ExporterTimeline | null {
+    return this.exporter.timelineOf(this.projectId());
   }
 
-  private buildGroups(): EncoderBinGroup[] {
+  private buildGroups(): ExporterBinGroup[] {
     const timeline = this.timeline();
     return timeline ? binGroups(timeline, this.view()) : [];
   }

@@ -1,26 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderRender } from '@services/models/encoder.models';
+import { ExporterRender } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 import { formatBytes, formatStamp } from '@shared/utils/format';
 
-import { EncoderDialogsService } from '../encoder.dialogs.service';
-import { encoderBadge, renderIcon, statusKey, statusTone } from '../encoder.export';
-import { shortTime } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
+import { ExporterDialogsService } from '../exporter.dialogs.service';
+import { shortTime } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
+import { encoderBadge, renderIcon, statusKey, statusTone } from '../exporter.settings';
 
 const PERCENT = 100;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-renders-panel',
-  host: { 'data-testid': 'encoder-editor-renders-panel' },
+  selector: 'app-exporter-editor-renders-panel',
+  host: { 'data-testid': 'exporter-editor-renders-panel' },
   imports: [Icon, CoreModule],
   templateUrl: './renders.panel.html',
 })
-export class EncoderEditorRendersPanel {
-  private readonly encoder = inject(EncoderService);
-  private readonly dialogs = inject(EncoderDialogsService);
+export class ExporterEditorRendersPanel {
+  private readonly exporter = inject(ExporterService);
+  private readonly dialogs = inject(ExporterDialogsService);
 
   readonly projectId = input.required<number>();
   readonly renders = computed(this.buildRenders.bind(this));
@@ -31,35 +31,35 @@ export class EncoderEditorRendersPanel {
   readonly formatStamp = formatStamp;
   readonly shortTime = shortTime;
 
-  percent(render: EncoderRender): number {
+  percent(render: ExporterRender): number {
     return Math.round(render.progress * PERCENT);
   }
 
-  iconOf(render: EncoderRender): string {
+  iconOf(render: ExporterRender): string {
     return renderIcon(render.presetId);
   }
 
-  isActive(render: EncoderRender): boolean {
+  isActive(render: ExporterRender): boolean {
     return render.status === 'running' || render.status === 'queued';
   }
 
-  cancel(render: EncoderRender): void {
-    void this.encoder.cancelRender(this.projectId(), render.id);
+  cancel(render: ExporterRender): void {
+    void this.exporter.cancelRender(this.projectId(), render.id);
   }
 
-  isDone(render: EncoderRender): boolean {
+  isDone(render: ExporterRender): boolean {
     return render.status === 'done';
   }
 
-  open(render: EncoderRender, reveal: boolean): void {
-    void this.encoder.openRender(this.projectId(), render.id, reveal);
+  open(render: ExporterRender, reveal: boolean): void {
+    void this.exporter.openRender(this.projectId(), render.id, reveal);
   }
 
   openExport(): void {
     this.dialogs.openExport(this.projectId());
   }
 
-  private buildRenders(): EncoderRender[] {
-    return this.encoder.rendersOf(this.projectId());
+  private buildRenders(): ExporterRender[] {
+    return this.exporter.rendersOf(this.projectId());
   }
 }

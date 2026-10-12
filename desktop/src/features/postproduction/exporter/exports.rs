@@ -1,11 +1,11 @@
 use crate::features::postproduction::exporter::acceleration::backend_family;
-use crate::features::postproduction::exporter::models::EncoderAudioCodec;
-use crate::features::postproduction::exporter::models::EncoderBackend;
-use crate::features::postproduction::exporter::models::EncoderContainer;
-use crate::features::postproduction::exporter::models::EncoderExportSettings;
-use crate::features::postproduction::exporter::models::EncoderRange;
-use crate::features::postproduction::exporter::models::EncoderRateMode;
-use crate::features::postproduction::exporter::models::EncoderVideoCodec;
+use crate::features::postproduction::exporter::models::ExportSettings;
+use crate::features::postproduction::exporter::models::ExporterAudioCodec;
+use crate::features::postproduction::exporter::models::ExporterBackend;
+use crate::features::postproduction::exporter::models::ExporterContainer;
+use crate::features::postproduction::exporter::models::ExporterRange;
+use crate::features::postproduction::exporter::models::ExporterRateMode;
+use crate::features::postproduction::exporter::models::ExporterVideoCodec;
 use crate::features::production::audiobook::subtitles::Cue;
 use crate::features::production::audiobook::subtitles::srt_text;
 use crate::models::error::AppError;
@@ -39,7 +39,7 @@ impl ExportOutput {
     }
 }
 
-impl EncoderContainer {
+impl ExporterContainer {
     pub fn extension(self) -> &'static str {
         match self {
             Self::Mp4 => "mp4",
@@ -52,32 +52,32 @@ impl EncoderContainer {
     }
 }
 
-pub fn is_audio_only(settings: &EncoderExportSettings) -> bool {
-    settings.video_codec == EncoderVideoCodec::None
+pub fn is_audio_only(settings: &ExportSettings) -> bool {
+    settings.video_codec == ExporterVideoCodec::None
         || matches!(
             settings.container,
-            EncoderContainer::Wav | EncoderContainer::M4a | EncoderContainer::Mp3
+            ExporterContainer::Wav | ExporterContainer::M4a | ExporterContainer::Mp3
         )
 }
 
-pub fn effective_audio_codec(settings: &EncoderExportSettings) -> EncoderAudioCodec {
+pub fn effective_audio_codec(settings: &ExportSettings) -> ExporterAudioCodec {
     let requested = settings.audio_codec;
     match settings.container {
-        EncoderContainer::Wav => EncoderAudioCodec::Pcm,
-        EncoderContainer::M4a => EncoderAudioCodec::Aac,
-        EncoderContainer::Mp3 => EncoderAudioCodec::Mp3,
-        EncoderContainer::Webm => EncoderAudioCodec::Opus,
-        EncoderContainer::Mp4 if requested == EncoderAudioCodec::Pcm => EncoderAudioCodec::Aac,
-        EncoderContainer::Mov
-            if !matches!(requested, EncoderAudioCodec::Pcm | EncoderAudioCodec::Aac) =>
+        ExporterContainer::Wav => ExporterAudioCodec::Pcm,
+        ExporterContainer::M4a => ExporterAudioCodec::Aac,
+        ExporterContainer::Mp3 => ExporterAudioCodec::Mp3,
+        ExporterContainer::Webm => ExporterAudioCodec::Opus,
+        ExporterContainer::Mp4 if requested == ExporterAudioCodec::Pcm => ExporterAudioCodec::Aac,
+        ExporterContainer::Mov
+            if !matches!(requested, ExporterAudioCodec::Pcm | ExporterAudioCodec::Aac) =>
         {
-            EncoderAudioCodec::Aac
+            ExporterAudioCodec::Aac
         }
         _ => requested,
     }
 }
 
-pub fn render_summary(settings: &EncoderExportSettings, backend: EncoderBackend) -> String {
+pub fn render_summary(settings: &ExportSettings, backend: ExporterBackend) -> String {
     let audio = audio_label(settings);
     if is_audio_only(settings) {
         return audio;
@@ -91,13 +91,13 @@ pub fn render_summary(settings: &EncoderExportSettings, backend: EncoderBackend)
     )
 }
 
-fn video_label(codec: EncoderVideoCodec, backend: EncoderBackend) -> String {
+fn video_label(codec: ExporterVideoCodec, backend: ExporterBackend) -> String {
     let name = match codec {
-        EncoderVideoCodec::H264 => "H.264",
-        EncoderVideoCodec::H265 => "H.265",
-        EncoderVideoCodec::Prores => "ProRes 422",
-        EncoderVideoCodec::Vp9 => "VP9",
-        EncoderVideoCodec::None => "",
+        ExporterVideoCodec::H264 => "H.264",
+        ExporterVideoCodec::H265 => "H.265",
+        ExporterVideoCodec::Prores => "ProRes 422",
+        ExporterVideoCodec::Vp9 => "VP9",
+        ExporterVideoCodec::None => "",
     };
     match backend_family(backend) {
         Some(family) => format!("{name} ({family})"),
@@ -105,13 +105,13 @@ fn video_label(codec: EncoderVideoCodec, backend: EncoderBackend) -> String {
     }
 }
 
-fn audio_label(settings: &EncoderExportSettings) -> String {
+fn audio_label(settings: &ExportSettings) -> String {
     let kbps = settings.audio_kbps;
     match effective_audio_codec(settings) {
-        EncoderAudioCodec::Aac => format!("AAC {kbps}k"),
-        EncoderAudioCodec::Opus => format!("Opus {kbps}k"),
-        EncoderAudioCodec::Mp3 => format!("MP3 {kbps}k"),
-        EncoderAudioCodec::Pcm => "PCM 24-bit".to_string(),
+        ExporterAudioCodec::Aac => format!("AAC {kbps}k"),
+        ExporterAudioCodec::Opus => format!("Opus {kbps}k"),
+        ExporterAudioCodec::Mp3 => format!("MP3 {kbps}k"),
+        ExporterAudioCodec::Pcm => "PCM 24-bit".to_string(),
     }
 }
 
@@ -142,7 +142,7 @@ fn numbered_stem(stem: &str, attempt: u32) -> String {
 
 pub fn write_export_sidecar(
     output: &ExportOutput,
-    settings: &EncoderExportSettings,
+    settings: &ExportSettings,
     cues: &[Cue],
 ) -> AppResult<Option<PathBuf>> {
     if !settings.sidecar_subtitles || cues.is_empty() {
@@ -176,7 +176,7 @@ pub fn export_stem(file_name: &str) -> AppResult<String> {
     Ok(stem)
 }
 
-fn require_dimensions(settings: &EncoderExportSettings) -> AppResult<()> {
+fn require_dimensions(settings: &ExportSettings) -> AppResult<()> {
     let sides = [settings.width, settings.height];
     let sides_valid = sides
         .iter()
@@ -190,17 +190,17 @@ fn require_dimensions(settings: &EncoderExportSettings) -> AppResult<()> {
     Ok(())
 }
 
-fn require_codec_fits_container(settings: &EncoderExportSettings) -> AppResult<()> {
+fn require_codec_fits_container(settings: &ExportSettings) -> AppResult<()> {
     let fits = match settings.container {
-        EncoderContainer::Mp4 => matches!(
+        ExporterContainer::Mp4 => matches!(
             settings.video_codec,
-            EncoderVideoCodec::H264 | EncoderVideoCodec::H265
+            ExporterVideoCodec::H264 | ExporterVideoCodec::H265
         ),
-        EncoderContainer::Mov => matches!(
+        ExporterContainer::Mov => matches!(
             settings.video_codec,
-            EncoderVideoCodec::H264 | EncoderVideoCodec::H265 | EncoderVideoCodec::Prores
+            ExporterVideoCodec::H264 | ExporterVideoCodec::H265 | ExporterVideoCodec::Prores
         ),
-        EncoderContainer::Webm => settings.video_codec == EncoderVideoCodec::Vp9,
+        ExporterContainer::Webm => settings.video_codec == ExporterVideoCodec::Vp9,
         _ => true,
     };
     if fits {
@@ -210,12 +210,12 @@ fn require_codec_fits_container(settings: &EncoderExportSettings) -> AppResult<(
     }
 }
 
-fn require_rates(settings: &EncoderExportSettings) -> AppResult<()> {
+fn require_rates(settings: &ExportSettings) -> AppResult<()> {
     if settings.crf > MAX_CRF {
         return Err(AppError::invalid("quality (crf) is invalid"));
     }
     let too_high = settings.bitrate_kbps.max(settings.audio_kbps) > MAX_KBPS;
-    let missing = settings.rate_mode == EncoderRateMode::Vbr
+    let missing = settings.rate_mode == ExporterRateMode::Vbr
         && !is_audio_only(settings)
         && settings.bitrate_kbps == 0;
     if too_high || missing {
@@ -228,7 +228,7 @@ fn require_rates(settings: &EncoderExportSettings) -> AppResult<()> {
     Ok(())
 }
 
-pub fn require_valid_settings(settings: &EncoderExportSettings) -> AppResult<()> {
+pub fn require_valid_settings(settings: &ExportSettings) -> AppResult<()> {
     export_stem(&settings.file_name)?;
     require_rates(settings)?;
     if !is_audio_only(settings) {
@@ -236,7 +236,7 @@ pub fn require_valid_settings(settings: &EncoderExportSettings) -> AppResult<()>
         require_codec_fits_container(settings)?;
     }
     let marks_valid = settings.range_in_ms >= 0 && settings.range_out_ms > settings.range_in_ms;
-    if settings.range == EncoderRange::Marks && !marks_valid {
+    if settings.range == ExporterRange::Marks && !marks_valid {
         return Err(AppError::invalid("render range is invalid"));
     }
     Ok(())

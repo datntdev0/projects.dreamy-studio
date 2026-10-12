@@ -1,17 +1,17 @@
 use serde::Deserialize;
 use serde::Serialize;
 
-pub const ENCODER_SCHEMA: u32 = 1;
+pub const EXPORTER_SCHEMA: u32 = 1;
 pub const RENDERS_SCHEMA: u32 = 1;
-pub const ENCODER_MODULE: &str = "exporter";
+pub const EXPORTER_MODULE: &str = "exporter";
 
 fn schema_default() -> u32 {
-    ENCODER_SCHEMA
+    EXPORTER_SCHEMA
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderMediaKind {
+pub enum ExporterMediaKind {
     Video,
     Image,
     Audio,
@@ -20,7 +20,7 @@ pub enum EncoderMediaKind {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderMediaSource {
+pub enum ExporterMediaSource {
     Storybook,
     Canvas,
     Audiobook,
@@ -31,10 +31,10 @@ pub enum EncoderMediaSource {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderMedia {
+pub struct ExporterMedia {
     pub id: String,
-    pub kind: EncoderMediaKind,
-    pub source: EncoderMediaSource,
+    pub kind: ExporterMediaKind,
+    pub source: ExporterMediaSource,
     #[serde(rename = "ref")]
     pub reference: String,
     pub name: String,
@@ -47,13 +47,13 @@ pub struct EncoderMedia {
     pub url: Option<String>,
     pub peaks: Option<Vec<f32>>,
     #[serde(default)]
-    pub frames: Option<Vec<EncoderFrame>>,
+    pub frames: Option<Vec<ExporterFrame>>,
     pub missing: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderFrame {
+pub struct ExporterFrame {
     pub start_ms: i64,
     pub end_ms: i64,
     pub url: String,
@@ -61,12 +61,12 @@ pub struct EncoderFrame {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderWaveform {
+pub struct ExporterWaveform {
     pub rate: u32,
     pub peaks: Vec<u8>,
 }
 
-impl EncoderWaveform {
+impl ExporterWaveform {
     pub fn empty(rate: u32) -> Self {
         Self {
             rate,
@@ -75,11 +75,11 @@ impl EncoderWaveform {
     }
 }
 
-impl EncoderMedia {
+impl ExporterMedia {
     pub fn new(
         id: String,
-        kind: EncoderMediaKind,
-        source: EncoderMediaSource,
+        kind: ExporterMediaKind,
+        source: ExporterMediaSource,
         reference: String,
         name: String,
     ) -> Self {
@@ -105,7 +105,7 @@ impl EncoderMedia {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderUnit {
+pub struct ExporterUnit {
     pub id: String,
     pub no: i64,
     pub title: String,
@@ -114,7 +114,7 @@ pub struct EncoderUnit {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderAssembleRequest {
+pub struct ExporterAssembleRequest {
     pub unit_id: String,
     #[serde(default)]
     pub narration_media_id: Option<String>,
@@ -122,16 +122,16 @@ pub struct EncoderAssembleRequest {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderTrackKind {
+pub enum ExporterTrackKind {
     Video,
     Audio,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderTrack {
+pub struct ExporterTrack {
     pub id: String,
-    pub kind: EncoderTrackKind,
+    pub kind: ExporterTrackKind,
     pub name: String,
     #[serde(default)]
     pub muted: bool,
@@ -143,7 +143,7 @@ pub struct EncoderTrack {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderTransition {
+pub enum ExporterTransition {
     Cut,
     Fade,
     Dissolve,
@@ -152,7 +152,7 @@ pub enum EncoderTransition {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum EncoderMotion {
+pub enum ExporterMotion {
     None,
     ZoomIn,
     ZoomOut,
@@ -162,7 +162,7 @@ pub enum EncoderMotion {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderFit {
+pub enum ExporterFit {
     #[default]
     Cover,
     Contain,
@@ -170,7 +170,7 @@ pub enum EncoderFit {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderClip {
+pub struct ExporterClip {
     pub id: String,
     pub track_id: String,
     pub media_id: String,
@@ -185,9 +185,9 @@ pub struct EncoderClip {
     #[serde(default)]
     pub y: f64,
     #[serde(default)]
-    pub fit: EncoderFit,
-    pub motion: EncoderMotion,
-    pub transition: EncoderTransition,
+    pub fit: ExporterFit,
+    pub motion: ExporterMotion,
+    pub transition: ExporterTransition,
     pub transition_ms: i64,
     #[serde(default)]
     pub text: String,
@@ -195,14 +195,14 @@ pub struct EncoderClip {
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderSequence {
+pub struct ExporterSequence {
     pub width: u32,
     pub height: u32,
     pub fps: f64,
     pub sample_rate: u32,
 }
 
-impl Default for EncoderSequence {
+impl Default for ExporterSequence {
     fn default() -> Self {
         Self {
             width: 1920,
@@ -215,31 +215,31 @@ impl Default for EncoderSequence {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderTimeline {
-    pub sequence: EncoderSequence,
+pub struct ExporterTimeline {
+    pub sequence: ExporterSequence,
     #[serde(default)]
-    pub media: Vec<EncoderMedia>,
-    pub tracks: Vec<EncoderTrack>,
-    pub clips: Vec<EncoderClip>,
+    pub media: Vec<ExporterMedia>,
+    pub tracks: Vec<ExporterTrack>,
+    pub clips: Vec<ExporterClip>,
     #[serde(default)]
     pub updated_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderFile {
+pub struct ExporterFile {
     #[serde(default = "schema_default")]
     pub schema: u32,
-    pub sequence: EncoderSequence,
-    pub tracks: Vec<EncoderTrack>,
-    pub clips: Vec<EncoderClip>,
+    pub sequence: ExporterSequence,
+    pub tracks: Vec<ExporterTrack>,
+    pub clips: Vec<ExporterClip>,
     #[serde(default)]
     pub updated_at: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderContainer {
+pub enum ExporterContainer {
     Mp4,
     Mov,
     Webm,
@@ -250,7 +250,7 @@ pub enum EncoderContainer {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderVideoCodec {
+pub enum ExporterVideoCodec {
     H264,
     H265,
     Prores,
@@ -260,7 +260,7 @@ pub enum EncoderVideoCodec {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderAudioCodec {
+pub enum ExporterAudioCodec {
     Aac,
     Opus,
     Pcm,
@@ -269,21 +269,21 @@ pub enum EncoderAudioCodec {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderRateMode {
+pub enum ExporterRateMode {
     Crf,
     Vbr,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderRange {
+pub enum ExporterRange {
     All,
     Marks,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderBackend {
+pub enum ExporterBackend {
     Cpu,
     Nvenc,
     Qsv,
@@ -292,7 +292,7 @@ pub enum EncoderBackend {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderAcceleration {
+pub enum ExporterAcceleration {
     #[default]
     Auto,
     Cpu,
@@ -301,54 +301,54 @@ pub enum EncoderAcceleration {
     Amf,
 }
 
-impl EncoderAcceleration {
-    pub fn backend(self) -> Option<EncoderBackend> {
+impl ExporterAcceleration {
+    pub fn backend(self) -> Option<ExporterBackend> {
         match self {
             Self::Auto => None,
-            Self::Cpu => Some(EncoderBackend::Cpu),
-            Self::Nvenc => Some(EncoderBackend::Nvenc),
-            Self::Qsv => Some(EncoderBackend::Qsv),
-            Self::Amf => Some(EncoderBackend::Amf),
+            Self::Cpu => Some(ExporterBackend::Cpu),
+            Self::Nvenc => Some(ExporterBackend::Nvenc),
+            Self::Qsv => Some(ExporterBackend::Qsv),
+            Self::Amf => Some(ExporterBackend::Amf),
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderHardware {
-    pub id: EncoderBackend,
+pub struct ExporterHardware {
+    pub id: ExporterBackend,
     pub label: String,
-    pub codecs: Vec<EncoderVideoCodec>,
+    pub codecs: Vec<ExporterVideoCodec>,
     pub available: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct EncoderExportSettings {
+pub struct ExportSettings {
     pub preset_id: String,
     pub file_name: String,
-    pub container: EncoderContainer,
-    pub video_codec: EncoderVideoCodec,
+    pub container: ExporterContainer,
+    pub video_codec: ExporterVideoCodec,
     pub width: u32,
     pub height: u32,
     pub fps: f64,
-    pub rate_mode: EncoderRateMode,
+    pub rate_mode: ExporterRateMode,
     pub crf: u32,
     pub bitrate_kbps: u32,
-    pub audio_codec: EncoderAudioCodec,
+    pub audio_codec: ExporterAudioCodec,
     pub audio_kbps: u32,
     pub loudness: f64,
-    pub range: EncoderRange,
+    pub range: ExporterRange,
     pub range_in_ms: i64,
     pub range_out_ms: i64,
     pub sidecar_subtitles: bool,
     #[serde(default)]
-    pub acceleration: EncoderAcceleration,
+    pub acceleration: ExporterAcceleration,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum EncoderRenderStatus {
+pub enum ExporterRenderStatus {
     #[default]
     Queued,
     Running,
@@ -357,7 +357,7 @@ pub enum EncoderRenderStatus {
     Cancelled,
 }
 
-impl EncoderRenderStatus {
+impl ExporterRenderStatus {
     pub fn is_active(self) -> bool {
         matches!(self, Self::Queued | Self::Running)
     }
@@ -365,12 +365,12 @@ impl EncoderRenderStatus {
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct EncoderRender {
+pub struct ExporterRender {
     pub id: i64,
     pub file_name: String,
     pub preset_id: String,
     pub summary: String,
-    pub status: EncoderRenderStatus,
+    pub status: ExporterRenderStatus,
     pub progress: f64,
     pub eta_sec: i64,
     pub size_bytes: u64,
@@ -387,8 +387,8 @@ pub struct EncoderRender {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderJobFile {
-    pub settings: EncoderExportSettings,
-    pub timeline: EncoderFile,
+    pub settings: ExportSettings,
+    pub timeline: ExporterFile,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -397,7 +397,7 @@ pub struct RendersFile {
     #[serde(default = "schema_default")]
     pub schema: u32,
     #[serde(default)]
-    pub renders: Vec<EncoderRender>,
+    pub renders: Vec<ExporterRender>,
 }
 
 impl Default for RendersFile {

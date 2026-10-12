@@ -2,19 +2,19 @@ import { afterRenderEffect, ChangeDetectionStrategy, Component, computed } from 
 import { DestroyRef, ElementRef, HostListener, inject, input, signal } from '@angular/core';
 import { viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderWaveform } from '@services/models/encoder.models';
+import { ExporterWaveform } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 
-import { EncoderClipBox, EncoderClipDrag, EncoderClipEdge } from '../encoder.models';
-import { EncoderTrackRow, EncoderView, EncoderViewport } from '../encoder.models';
-import { EncoderSpan } from '../encoder.models';
-import { capturePointer, laneAt } from '../encoder.pointer';
-import { MEDIA_ICONS, msToPx, pxToMs, secondsText, TRACK_NAME_MAX } from '../encoder.rules';
-import { EncoderService } from '../encoder.service';
-import { EncoderEditorWave } from './wave.component';
+import { ExporterClipBox, ExporterClipDrag, ExporterClipEdge } from '../exporter.models';
+import { ExporterTrackRow, ExporterView, ExporterViewport } from '../exporter.models';
+import { ExporterSpan } from '../exporter.models';
+import { capturePointer, laneAt } from '../exporter.pointer';
+import { MEDIA_ICONS, msToPx, pxToMs, secondsText, TRACK_NAME_MAX } from '../exporter.rules';
+import { ExporterService } from '../exporter.service';
+import { ExporterEditorWave } from './wave.component';
 
 interface ActiveDrag {
-  drag: EncoderClipDrag;
+  drag: ExporterClipDrag;
   startX: number;
 }
 
@@ -43,13 +43,13 @@ function menuPosition(anchor: HTMLElement): MenuPosition {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-track',
-  host: { 'data-testid': 'encoder-editor-track', class: 'enc-tl-row' },
-  imports: [Icon, CoreModule, EncoderEditorWave],
+  selector: 'app-exporter-editor-track',
+  host: { 'data-testid': 'exporter-editor-track', class: 'exp-tl-row' },
+  imports: [Icon, CoreModule, ExporterEditorWave],
   templateUrl: './track.component.html',
 })
-export class EncoderEditorTrack {
-  private readonly encoder = inject(EncoderService);
+export class ExporterEditorTrack {
+  private readonly exporter = inject(ExporterService);
   private readonly menuBox = viewChild<ElementRef<HTMLElement>>('menuBox');
   private readonly menuButton = viewChild<ElementRef<HTMLElement>>('menuButton');
   private readonly renameBox = viewChild<ElementRef<HTMLInputElement>>('renameBox');
@@ -57,8 +57,8 @@ export class EncoderEditorTrack {
   private readonly upListener = this.clipUp.bind(this);
 
   readonly projectId = input.required<number>();
-  readonly row = input.required<EncoderTrackRow>();
-  readonly viewport = input.required<EncoderViewport>();
+  readonly row = input.required<ExporterTrackRow>();
+  readonly viewport = input.required<ExporterViewport>();
   readonly view = computed(this.buildView.bind(this));
   readonly waveforms = computed(this.buildWaveforms.bind(this));
   readonly dropTarget = computed(this.buildDropTarget.bind(this));
@@ -104,7 +104,7 @@ export class EncoderEditorTrack {
     }
     this.renaming.set(false);
     const name = (event.target as HTMLInputElement).value;
-    this.encoder.renameTrack(this.projectId(), this.row().track.id, name);
+    this.exporter.renameTrack(this.projectId(), this.row().track.id, name);
   }
 
   cancelRename(): void {
@@ -113,26 +113,26 @@ export class EncoderEditorTrack {
 
   move(direction: -1 | 1): void {
     this.menu.set(null);
-    this.encoder.moveTrack(this.projectId(), this.row().track.id, direction);
+    this.exporter.moveTrack(this.projectId(), this.row().track.id, direction);
   }
 
   remove(): void {
     this.menu.set(null);
-    void this.encoder.removeTrack(this.projectId(), this.row().track.id);
+    void this.exporter.removeTrack(this.projectId(), this.row().track.id);
   }
 
   toggle(flag: 'muted' | 'locked' | 'hidden'): void {
     const track = this.row().track;
-    this.encoder.updateTrack(this.projectId(), track.id, { [flag]: !track[flag] });
+    this.exporter.updateTrack(this.projectId(), track.id, { [flag]: !track[flag] });
   }
 
   laneDown(event: PointerEvent): void {
     if (event.target === event.currentTarget) {
-      this.encoder.select(this.projectId(), null);
+      this.exporter.select(this.projectId(), null);
     }
   }
 
-  clipDown(box: EncoderClipBox, edge: EncoderClipEdge, event: PointerEvent): void {
+  clipDown(box: ExporterClipBox, edge: ExporterClipEdge, event: PointerEvent): void {
     event.stopPropagation();
     if (event.button !== 0) {
       return;
@@ -141,7 +141,7 @@ export class EncoderEditorTrack {
       this.razor(box, event);
       return;
     }
-    const drag = this.encoder.beginDrag(this.projectId(), box.clip.id, edge);
+    const drag = this.exporter.beginDrag(this.projectId(), box.clip.id, edge);
     if (drag) {
       capturePointer(event.currentTarget as HTMLElement, event.pointerId);
       this.active = { drag, startX: event.clientX };
@@ -156,7 +156,7 @@ export class EncoderEditorTrack {
     const delta = pxToMs(event.clientX - this.active.startX, this.view().pxPerSec);
     const moving = this.active.drag.edge === 'move';
     const target = moving ? (laneAt(event.clientX, event.clientY)?.trackId ?? null) : null;
-    this.encoder.applyDrag(this.projectId(), this.active.drag, delta, target);
+    this.exporter.applyDrag(this.projectId(), this.active.drag, delta, target);
   }
 
   private clipUp(): void {
@@ -165,7 +165,7 @@ export class EncoderEditorTrack {
     window.removeEventListener('pointercancel', this.upListener);
     if (this.active) {
       this.active = null;
-      this.encoder.endDrag(this.projectId());
+      this.exporter.endDrag(this.projectId());
     }
   }
 
@@ -187,19 +187,19 @@ export class EncoderEditorTrack {
     input?.select();
   }
 
-  private razor(box: EncoderClipBox, event: PointerEvent): void {
-    const lane = (event.currentTarget as HTMLElement).closest('.enc-lane') as HTMLElement;
+  private razor(box: ExporterClipBox, event: PointerEvent): void {
+    const lane = (event.currentTarget as HTMLElement).closest('.exp-lane') as HTMLElement;
     const x = event.clientX - lane.getBoundingClientRect().left;
-    this.encoder.splitAt(this.projectId(), box.clip.id, pxToMs(x, this.view().pxPerSec));
+    this.exporter.splitAt(this.projectId(), box.clip.id, pxToMs(x, this.view().pxPerSec));
   }
 
   private buildDropTarget(): boolean {
-    const drag = this.encoder.mediaDrag();
+    const drag = this.exporter.mediaDrag();
     return drag?.projectId === this.projectId() && drag.trackId === this.row().track.id;
   }
 
-  private buildDropBox(): EncoderSpan | null {
-    const slot = this.dropTarget() ? this.encoder.mediaDrag()?.slot : null;
+  private buildDropBox(): ExporterSpan | null {
+    const slot = this.dropTarget() ? this.exporter.mediaDrag()?.slot : null;
     if (!slot) {
       return null;
     }
@@ -207,14 +207,14 @@ export class EncoderEditorTrack {
     return { offset: msToPx(slot.startMs, pxPerSec), width: msToPx(slot.durationMs, pxPerSec) };
   }
 
-  private buildView(): EncoderView {
-    return this.encoder.viewOf(this.projectId());
+  private buildView(): ExporterView {
+    return this.exporter.viewOf(this.projectId());
   }
 
-  private buildWaveforms(): Record<string, EncoderWaveform> {
-    const waveforms: Record<string, EncoderWaveform> = {};
+  private buildWaveforms(): Record<string, ExporterWaveform> {
+    const waveforms: Record<string, ExporterWaveform> = {};
     for (const box of this.row().boxes) {
-      const waveform = this.encoder.waveformOf(this.projectId(), box.media.id);
+      const waveform = this.exporter.waveformOf(this.projectId(), box.media.id);
       if (waveform && waveform.peaks.length > 0) {
         waveforms[box.media.id] = waveform;
       }

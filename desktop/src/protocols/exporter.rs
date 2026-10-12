@@ -27,7 +27,7 @@ const SERVED_DIRS: [&str; 2] = ["projects", "library"];
 const MAX_CHUNK: u64 = 8 * 1024 * 1024;
 const M4A_MIME: &str = "audio/mp4";
 
-pub fn respond_encoder<R: Runtime>(
+pub fn respond_exporter<R: Runtime>(
     app: &AppHandle<R>,
     request: Request<Vec<u8>>,
 ) -> Response<Vec<u8>> {
@@ -76,7 +76,7 @@ fn status(code: StatusCode) -> Response<Vec<u8>> {
         .status(code)
         .header("Access-Control-Allow-Origin", "*")
         .body(Vec::new())
-        .expect("encoder response is valid")
+        .expect("exporter response is valid")
 }
 
 fn requested_file<R: Runtime>(app: &AppHandle<R>, uri_path: &str) -> Option<PathBuf> {

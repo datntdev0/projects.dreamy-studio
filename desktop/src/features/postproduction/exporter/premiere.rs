@@ -1,11 +1,11 @@
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderFit;
-use crate::features::postproduction::exporter::models::EncoderMediaKind;
-use crate::features::postproduction::exporter::models::EncoderMotion;
-use crate::features::postproduction::exporter::models::EncoderSequence;
-use crate::features::postproduction::exporter::models::EncoderTrack;
-use crate::features::postproduction::exporter::models::EncoderTrackKind;
-use crate::features::postproduction::exporter::models::EncoderTransition;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterFit;
+use crate::features::postproduction::exporter::models::ExporterMediaKind;
+use crate::features::postproduction::exporter::models::ExporterMotion;
+use crate::features::postproduction::exporter::models::ExporterSequence;
+use crate::features::postproduction::exporter::models::ExporterTrack;
+use crate::features::postproduction::exporter::models::ExporterTrackKind;
+use crate::features::postproduction::exporter::models::ExporterTransition;
 use crate::features::postproduction::exporter::rules::clamped_transform;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::postproduction::exporter::timeline::Placement;
@@ -30,9 +30,9 @@ const INDENT: &str = "  ";
 
 pub struct PremiereInput<'a> {
     pub name: &'a str,
-    pub sequence: &'a EncoderSequence,
-    pub tracks: &'a [EncoderTrack],
-    pub clips: &'a [EncoderClip],
+    pub sequence: &'a ExporterSequence,
+    pub tracks: &'a [ExporterTrack],
+    pub clips: &'a [ExporterClip],
     pub media: &'a HashMap<String, ResolvedMedia>,
     pub range: RenderRange,
 }
@@ -45,7 +45,7 @@ struct Rate {
 }
 
 struct Item<'a> {
-    clip: &'a EncoderClip,
+    clip: &'a ExporterClip,
     media: &'a ResolvedMedia,
     file: &'a Path,
     place: Placement,
@@ -58,7 +58,7 @@ impl Item<'_> {
         self.end - self.start
     }
 
-    fn kind(&self) -> EncoderMediaKind {
+    fn kind(&self) -> ExporterMediaKind {
         self.media.media.kind
     }
 }
@@ -141,7 +141,7 @@ pub fn premiere_xml(input: &PremiereInput<'_>) -> String {
     writer.xml.text
 }
 
-pub fn premiere_summary(sequence: &EncoderSequence) -> String {
+pub fn premiere_summary(sequence: &ExporterSequence) -> String {
     format!(
         "Premiere Pro XML · {}×{} · {}fps",
         sequence.width, sequence.height, sequence.fps
@@ -179,24 +179,24 @@ fn number(value: f64) -> String {
     text.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-fn accepts(track: EncoderTrackKind, kind: EncoderMediaKind) -> bool {
+fn accepts(track: ExporterTrackKind, kind: ExporterMediaKind) -> bool {
     match track {
-        EncoderTrackKind::Video => {
-            matches!(kind, EncoderMediaKind::Video | EncoderMediaKind::Image)
+        ExporterTrackKind::Video => {
+            matches!(kind, ExporterMediaKind::Video | ExporterMediaKind::Image)
         }
-        EncoderTrackKind::Audio => kind == EncoderMediaKind::Audio,
+        ExporterTrackKind::Audio => kind == ExporterMediaKind::Audio,
     }
 }
 
-fn is_marker_kind(kind: EncoderMediaKind) -> bool {
-    kind == EncoderMediaKind::Title
+fn is_marker_kind(kind: ExporterMediaKind) -> bool {
+    kind == ExporterMediaKind::Title
 }
 
-fn fit_ratio(fit: EncoderFit, frame: (f64, f64), media: (f64, f64)) -> f64 {
+fn fit_ratio(fit: ExporterFit, frame: (f64, f64), media: (f64, f64)) -> f64 {
     let (horizontal, vertical) = (frame.0 / media.0, frame.1 / media.1);
     match fit {
-        EncoderFit::Cover => horizontal.max(vertical),
-        EncoderFit::Contain => horizontal.min(vertical),
+        ExporterFit::Cover => horizontal.max(vertical),
+        ExporterFit::Contain => horizontal.min(vertical),
     }
 }
 
@@ -210,8 +210,8 @@ fn is_plain(x: f64, y: f64, factor: f64) -> bool {
     x.abs() < OFFSET_EPSILON && y.abs() < OFFSET_EPSILON && (factor - 1.0).abs() < SCALE_EPSILON
 }
 
-fn crop_of(fit: EncoderFit, scaled: (f64, f64), frame_box: (f64, f64)) -> Option<Crop> {
-    if fit != EncoderFit::Cover {
+fn crop_of(fit: ExporterFit, scaled: (f64, f64), frame_box: (f64, f64)) -> Option<Crop> {
+    if fit != ExporterFit::Cover {
         return None;
     }
     let horizontal = ((scaled.0 - frame_box.0) / 2.0).max(0.0) / scaled.0 * FULL_PERCENT;
@@ -222,7 +222,7 @@ fn crop_of(fit: EncoderFit, scaled: (f64, f64), frame_box: (f64, f64)) -> Option
     })
 }
 
-fn picture_of(item: &Item<'_>, sequence: &EncoderSequence) -> Picture {
+fn picture_of(item: &Item<'_>, sequence: &ExporterSequence) -> Picture {
     let (x, y, scale) = clamped_transform(item.clip);
     let box_factor = scale / FULL_PERCENT;
     let frame = (f64::from(sequence.width), f64::from(sequence.height));
@@ -252,15 +252,15 @@ fn picture_of(item: &Item<'_>, sequence: &EncoderSequence) -> Picture {
     }
 }
 
-fn zoom_keys(picture: &Picture, motion: EncoderMotion, frames: i64) -> Option<Keyframes<f64>> {
+fn zoom_keys(picture: &Picture, motion: ExporterMotion, frames: i64) -> Option<Keyframes<f64>> {
     let zoomed = picture.scale * (1.0 + ZOOM_DELTA);
     match motion {
-        EncoderMotion::ZoomIn => Some(Keyframes {
+        ExporterMotion::ZoomIn => Some(Keyframes {
             from: picture.scale,
             to: zoomed,
             at: frames,
         }),
-        EncoderMotion::ZoomOut => Some(Keyframes {
+        ExporterMotion::ZoomOut => Some(Keyframes {
             from: zoomed,
             to: picture.scale,
             at: frames,
@@ -269,16 +269,16 @@ fn zoom_keys(picture: &Picture, motion: EncoderMotion, frames: i64) -> Option<Ke
     }
 }
 
-fn pan_keys(picture: &Picture, motion: EncoderMotion, frames: i64) -> Option<Keyframes<f64>> {
+fn pan_keys(picture: &Picture, motion: ExporterMotion, frames: i64) -> Option<Keyframes<f64>> {
     let shift = ZOOM_DELTA / 2.0 * picture.box_factor;
     let (left, right) = (picture.horiz - shift, picture.horiz + shift);
     match motion {
-        EncoderMotion::PanLeft => Some(Keyframes {
+        ExporterMotion::PanLeft => Some(Keyframes {
             from: left,
             to: right,
             at: frames,
         }),
-        EncoderMotion::PanRight => Some(Keyframes {
+        ExporterMotion::PanRight => Some(Keyframes {
             from: right,
             to: left,
             at: frames,
@@ -287,9 +287,9 @@ fn pan_keys(picture: &Picture, motion: EncoderMotion, frames: i64) -> Option<Key
     }
 }
 
-fn fade_keys(clip: &EncoderClip, item_frames: i64, rate: Rate) -> Option<Keyframes<f64>> {
+fn fade_keys(clip: &ExporterClip, item_frames: i64, rate: Rate) -> Option<Keyframes<f64>> {
     let frames = frame_at(clip.transition_ms, rate).min(item_frames);
-    (clip.transition != EncoderTransition::Cut && frames > 0).then_some(Keyframes {
+    (clip.transition != ExporterTransition::Cut && frames > 0).then_some(Keyframes {
         from: 0.0,
         to: clip.opacity.clamp(0.0, FULL_PERCENT),
         at: frames,
@@ -302,7 +302,7 @@ fn item_media_frames(item: &Item<'_>, rate: Rate, source_in: i64) -> i64 {
 }
 
 fn source_in(item: &Item<'_>, rate: Rate) -> i64 {
-    if item.kind() == EncoderMediaKind::Image {
+    if item.kind() == ExporterMediaKind::Image {
         0
     } else {
         frame_at(item.place.in_ms, rate)
@@ -374,12 +374,12 @@ impl<'a> Writer<'a> {
         self.xml.open("format");
         self.write_picture_format(sequence.width, sequence.height);
         self.xml.close("format");
-        let tracks: Vec<&EncoderTrack> = self
+        let tracks: Vec<&ExporterTrack> = self
             .input
             .tracks
             .iter()
             .rev()
-            .filter(|track| track.kind == EncoderTrackKind::Video)
+            .filter(|track| track.kind == ExporterTrackKind::Video)
             .collect();
         for track in tracks {
             self.write_track(track, !track.hidden);
@@ -393,11 +393,11 @@ impl<'a> Writer<'a> {
         self.xml.open("format");
         self.write_sound_format();
         self.xml.close("format");
-        let tracks: Vec<&EncoderTrack> = self
+        let tracks: Vec<&ExporterTrack> = self
             .input
             .tracks
             .iter()
-            .filter(|track| track.kind == EncoderTrackKind::Audio)
+            .filter(|track| track.kind == ExporterTrackKind::Audio)
             .collect();
         for track in tracks {
             self.write_track(track, !track.muted);
@@ -405,7 +405,7 @@ impl<'a> Writer<'a> {
         self.xml.close("audio");
     }
 
-    fn write_track(&mut self, track: &EncoderTrack, enabled: bool) {
+    fn write_track(&mut self, track: &ExporterTrack, enabled: bool) {
         self.xml.open("track");
         self.xml.leaf("enabled", flag(enabled));
         self.xml.leaf("locked", flag(track.locked));
@@ -415,9 +415,9 @@ impl<'a> Writer<'a> {
         self.xml.close("track");
     }
 
-    fn track_items(&self, track: &EncoderTrack) -> Vec<Item<'a>> {
+    fn track_items(&self, track: &ExporterTrack) -> Vec<Item<'a>> {
         let input = self.input;
-        let mut placed: Vec<(&'a EncoderClip, Placement)> = input
+        let mut placed: Vec<(&'a ExporterClip, Placement)> = input
             .clips
             .iter()
             .filter(|clip| clip.track_id == track.id)
@@ -438,8 +438,8 @@ impl<'a> Writer<'a> {
 
     fn item_of(
         &self,
-        track: &EncoderTrack,
-        clip: &'a EncoderClip,
+        track: &ExporterTrack,
+        clip: &'a ExporterClip,
         place: Placement,
         cursor: i64,
     ) -> Option<Item<'a>> {
@@ -484,7 +484,7 @@ impl<'a> Writer<'a> {
         self.xml.leaf("in", source_in);
         self.xml.leaf("out", source_in + item.frames());
         self.write_file(item, media_frames);
-        if item.kind() == EncoderMediaKind::Audio {
+        if item.kind() == ExporterMediaKind::Audio {
             self.write_audio_filters(item);
         } else {
             self.write_video_filters(item, source_in);
@@ -506,7 +506,7 @@ impl<'a> Writer<'a> {
         self.write_rate();
         self.xml.leaf("duration", media_frames);
         self.xml.open("media");
-        if item.kind() == EncoderMediaKind::Audio {
+        if item.kind() == ExporterMediaKind::Audio {
             self.write_file_audio();
         } else {
             self.write_file_video(item);
@@ -533,10 +533,10 @@ impl<'a> Writer<'a> {
 
     fn write_video_filters(&mut self, item: &Item<'_>, source_in: i64) {
         let picture = picture_of(item, self.input.sequence);
-        let motion = if item.kind() == EncoderMediaKind::Image {
+        let motion = if item.kind() == ExporterMediaKind::Image {
             item.clip.motion
         } else {
-            EncoderMotion::None
+            ExporterMotion::None
         };
         self.write_basic_motion(&picture, motion, item.frames(), source_in);
         if let Some(crop) = &picture.crop {
@@ -628,7 +628,7 @@ impl<'a> Writer<'a> {
     fn write_basic_motion(
         &mut self,
         picture: &Picture,
-        motion: EncoderMotion,
+        motion: ExporterMotion,
         frames: i64,
         offset: i64,
     ) {
@@ -690,7 +690,7 @@ impl<'a> Writer<'a> {
 
     fn write_markers(&mut self) {
         let input = self.input;
-        let mut markers: Vec<(&EncoderClip, &ResolvedMedia, Placement)> = input
+        let mut markers: Vec<(&ExporterClip, &ResolvedMedia, Placement)> = input
             .clips
             .iter()
             .filter_map(|clip| {
@@ -705,7 +705,7 @@ impl<'a> Writer<'a> {
         }
     }
 
-    fn write_marker(&mut self, clip: &EncoderClip, media: &ResolvedMedia, place: Placement) {
+    fn write_marker(&mut self, clip: &ExporterClip, media: &ResolvedMedia, place: Placement) {
         self.xml.open("marker");
         self.xml.leaf("name", &media.media.name);
         self.xml.leaf("comment", clip.text.trim());

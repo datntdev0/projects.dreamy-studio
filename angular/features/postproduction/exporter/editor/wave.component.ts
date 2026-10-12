@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
 import { input, viewChild } from '@angular/core';
-import { EncoderWaveform } from '@services/models/encoder.models';
+import { ExporterWaveform } from '@services/models/exporter.models';
 
-import { EncoderClipBox, EncoderSpan, EncoderViewport } from '../encoder.models';
-import { pxToMs, visibleSpan, waveColumns, waveGain } from '../encoder.rules';
+import { ExporterClipBox, ExporterSpan, ExporterViewport } from '../exporter.models';
+import { pxToMs, visibleSpan, waveColumns, waveGain } from '../exporter.rules';
 
 const WAVE_ALPHA = 0.75;
 const MUTED_ALPHA = 0.3;
@@ -29,7 +29,7 @@ interface WavePaint {
   alpha: number;
 }
 
-function renderSurface(canvas: HTMLCanvasElement, span: EncoderSpan, paint: WavePaint): void {
+function renderSurface(canvas: HTMLCanvasElement, span: ExporterSpan, paint: WavePaint): void {
   const ratio = globalThis.devicePixelRatio || 1;
   const height = canvas.clientHeight;
   canvas.width = Math.round(span.width * ratio);
@@ -46,21 +46,21 @@ function renderSurface(canvas: HTMLCanvasElement, span: EncoderSpan, paint: Wave
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-encoder-editor-wave',
+  selector: 'app-exporter-editor-wave',
   host: {
-    'data-testid': 'encoder-editor-wave',
-    class: 'enc-wave',
+    'data-testid': 'exporter-editor-wave',
+    class: 'exp-wave',
     '[style.left.px]': 'span().offset',
     '[style.width.px]': 'span().width',
   },
   templateUrl: './wave.component.html',
 })
-export class EncoderEditorWave {
+export class ExporterEditorWave {
   private readonly surface = viewChild<ElementRef<HTMLCanvasElement>>('surface');
 
-  readonly box = input.required<EncoderClipBox>();
-  readonly waveform = input.required<EncoderWaveform>();
-  readonly viewport = input.required<EncoderViewport>();
+  readonly box = input.required<ExporterClipBox>();
+  readonly waveform = input.required<ExporterWaveform>();
+  readonly viewport = input.required<ExporterViewport>();
   readonly pxPerSec = input.required<number>();
   readonly muted = input(false);
   readonly span = computed(this.buildSpan.bind(this));
@@ -80,7 +80,7 @@ export class EncoderEditorWave {
     }
   }
 
-  private levelsFor(span: EncoderSpan): number[] {
+  private levelsFor(span: ExporterSpan): number[] {
     const inMs = this.box().clip.inMs;
     const pxPerSec = this.pxPerSec();
     const { rate, peaks } = this.waveform();
@@ -89,7 +89,7 @@ export class EncoderEditorWave {
     return waveColumns(peaks, rate, fromMs, toMs, span.width);
   }
 
-  private buildSpan(): EncoderSpan {
+  private buildSpan(): ExporterSpan {
     const box = this.box();
     return visibleSpan(box.left, box.width, this.viewport());
   }

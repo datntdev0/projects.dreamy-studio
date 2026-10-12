@@ -1,6 +1,6 @@
 use crate::features::library::sounds;
 use crate::features::library::sounds::DecodedSound;
-use crate::features::postproduction::exporter::files::EncoderFiles;
+use crate::features::postproduction::exporter::files::ExporterFiles;
 use crate::features::postproduction::exporter::files::NarrationPaths;
 use crate::features::postproduction::exporter::models::NarrationMeta;
 use crate::features::postproduction::exporter::narration::FileStamp;
@@ -240,7 +240,7 @@ fn convert_wav(buffer: &MixBuffer, paths: &NarrationPaths) -> AppResult<()> {
 }
 
 pub fn build_mixdown(
-    files: &EncoderFiles,
+    files: &ExporterFiles,
     request: &MixdownRequest<'_>,
 ) -> AppResult<NarrationMeta> {
     let buffer = assemble_buffer(request)?;

@@ -1,21 +1,21 @@
 import { inject, Injectable, signal } from '@angular/core';
 
 import { LibraryStoreService } from './library-store.service';
-import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
-import { EncoderHardware, EncoderMedia, EncoderRender } from './models/encoder.models';
-import { EncoderTimeline, EncoderUnit, EncoderWaveform } from './models/encoder.models';
+import { ExporterAssembleRequest, ExportSettings } from './models/exporter.models';
+import { ExporterHardware, ExporterMedia, ExporterRender } from './models/exporter.models';
+import { ExporterTimeline, ExporterUnit, ExporterWaveform } from './models/exporter.models';
 import { ProjectError, toProjectError } from './models/project.models';
-import { EncoderStoreService } from './postproduction-encoder-store.service';
+import { ExporterStoreService } from './postproduction-exporter-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
 const SAVE_DELAY_MS = 400;
 const POLL_MS = 500;
 
-function isActive(render: EncoderRender): boolean {
+function isActive(render: ExporterRender): boolean {
   return render.status === 'queued' || render.status === 'running';
 }
 
-function carryPrepared(prior: Map<string, EncoderMedia>, media: EncoderMedia): EncoderMedia {
+function carryPrepared(prior: Map<string, ExporterMedia>, media: ExporterMedia): ExporterMedia {
   const before = prior.get(media.id);
   if (!before || before.durationMs !== media.durationMs) {
     return media;
@@ -23,20 +23,20 @@ function carryPrepared(prior: Map<string, EncoderMedia>, media: EncoderMedia): E
   return { ...media, url: media.url ?? before.url, peaks: media.peaks ?? before.peaks };
 }
 
-function indexById(items: EncoderMedia[]): Map<string, EncoderMedia> {
+function indexById(items: ExporterMedia[]): Map<string, ExporterMedia> {
   return new Map(items.map(entryOf));
 }
 
-function entryOf(media: EncoderMedia): [string, EncoderMedia] {
+function entryOf(media: ExporterMedia): [string, ExporterMedia] {
   return [media.id, media];
 }
 
-function mergeCatalog(current: EncoderMedia[], incoming: EncoderMedia[]): EncoderMedia[] {
+function mergeCatalog(current: ExporterMedia[], incoming: ExporterMedia[]): ExporterMedia[] {
   const prior = indexById(current);
   return incoming.map(carryPrepared.bind(null, prior));
 }
 
-function staleIds(current: EncoderMedia[], incoming: EncoderMedia[]): string[] {
+function staleIds(current: ExporterMedia[], incoming: ExporterMedia[]): string[] {
   const prior = indexById(current);
   const stale: string[] = [];
   for (const media of incoming) {
@@ -48,13 +48,13 @@ function staleIds(current: EncoderMedia[], incoming: EncoderMedia[]): string[] {
   return stale;
 }
 
-function idOf(media: EncoderMedia): string {
+function idOf(media: ExporterMedia): string {
   return media.id;
 }
 
-function mergeImported(current: EncoderMedia[], imported: EncoderMedia[]): EncoderMedia[] {
+function mergeImported(current: ExporterMedia[], imported: ExporterMedia[]): ExporterMedia[] {
   const incoming = new Set(imported.map(idOf));
-  const kept: EncoderMedia[] = [];
+  const kept: ExporterMedia[] = [];
   for (const media of current) {
     if (!incoming.has(media.id)) {
       kept.push(media);
@@ -63,11 +63,11 @@ function mergeImported(current: EncoderMedia[], imported: EncoderMedia[]): Encod
   return [...kept, ...imported];
 }
 
-function replaceMedia(items: EncoderMedia[], next: EncoderMedia): EncoderMedia[] {
+function replaceMedia(items: ExporterMedia[], next: ExporterMedia): ExporterMedia[] {
   return items.map(swapMedia.bind(null, next));
 }
 
-function swapMedia(next: EncoderMedia, media: EncoderMedia): EncoderMedia {
+function swapMedia(next: ExporterMedia, media: ExporterMedia): ExporterMedia {
   return media.id === next.id ? next : media;
 }
 
@@ -76,30 +76,30 @@ function waveformKey(projectId: number, mediaId: string): string {
 }
 
 function withoutKey(
-  waveforms: Record<string, EncoderWaveform>,
+  waveforms: Record<string, ExporterWaveform>,
   key: string,
-): Record<string, EncoderWaveform> {
+): Record<string, ExporterWaveform> {
   const rest = { ...waveforms };
   delete rest[key];
   return rest;
 }
 
-function withoutMedia(timeline: EncoderTimeline): EncoderTimeline {
+function withoutMedia(timeline: ExporterTimeline): ExporterTimeline {
   return { ...timeline, media: [] };
 }
 
 @Injectable({ providedIn: 'root' })
-export class EncoderContextService {
-  private readonly store = inject(EncoderStoreService);
+export class ExporterContextService {
+  private readonly store = inject(ExporterStoreService);
   private readonly library = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceContextService);
-  private readonly timelines = signal<Record<number, EncoderTimeline | null>>({});
-  private readonly renders = signal<Record<number, EncoderRender[]>>({});
-  private readonly units = signal<Record<number, EncoderUnit[]>>({});
-  private readonly catalogs = signal<Record<number, EncoderMedia[]>>({});
-  private readonly waveforms = signal<Record<string, EncoderWaveform>>({});
+  private readonly timelines = signal<Record<number, ExporterTimeline | null>>({});
+  private readonly renders = signal<Record<number, ExporterRender[]>>({});
+  private readonly units = signal<Record<number, ExporterUnit[]>>({});
+  private readonly catalogs = signal<Record<number, ExporterMedia[]>>({});
+  private readonly waveforms = signal<Record<string, ExporterWaveform>>({});
   private readonly loadedIds = signal<Record<number, true>>({});
-  private readonly hardwareList = signal<EncoderHardware[]>([]);
+  private readonly hardwareList = signal<ExporterHardware[]>([]);
   private readonly busy = signal(false);
   private readonly failure = signal<ProjectError | null>(null);
   private readonly saveTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -121,23 +121,23 @@ export class EncoderContextService {
     return this.loadedIds()[projectId] === true;
   }
 
-  timelineOf(projectId: number): EncoderTimeline | null {
+  timelineOf(projectId: number): ExporterTimeline | null {
     return this.timelines()[projectId] ?? null;
   }
 
-  rendersOf(projectId: number): EncoderRender[] {
+  rendersOf(projectId: number): ExporterRender[] {
     return this.renders()[projectId] ?? [];
   }
 
-  unitsOf(projectId: number): EncoderUnit[] {
+  unitsOf(projectId: number): ExporterUnit[] {
     return this.units()[projectId] ?? [];
   }
 
-  catalogOf(projectId: number): EncoderMedia[] {
+  catalogOf(projectId: number): ExporterMedia[] {
     return this.catalogs()[projectId] ?? [];
   }
 
-  waveformOf(projectId: number, mediaId: string): EncoderWaveform | null {
+  waveformOf(projectId: number, mediaId: string): ExporterWaveform | null {
     return this.waveforms()[waveformKey(projectId, mediaId)] ?? null;
   }
 
@@ -147,13 +147,13 @@ export class EncoderContextService {
     }
   }
 
-  commit(projectId: number, timeline: EncoderTimeline): void {
+  commit(projectId: number, timeline: ExporterTimeline): void {
     this.storeTimeline(projectId, timeline);
     clearTimeout(this.saveTimers.get(projectId));
     this.saveTimers.set(projectId, setTimeout(this.persist.bind(this, projectId), SAVE_DELAY_MS));
   }
 
-  async create(projectId: number, timeline: EncoderTimeline): Promise<void> {
+  async create(projectId: number, timeline: ExporterTimeline): Promise<void> {
     this.storeTimeline(projectId, timeline);
     clearTimeout(this.saveTimers.get(projectId));
     await this.persist(projectId);
@@ -172,7 +172,7 @@ export class EncoderContextService {
     }
   }
 
-  async assemble(projectId: number, request: EncoderAssembleRequest): Promise<boolean> {
+  async assemble(projectId: number, request: ExporterAssembleRequest): Promise<boolean> {
     this.busy.set(true);
     try {
       this.storeTimeline(projectId, await this.store.timelineAssemble(projectId, request));
@@ -196,7 +196,7 @@ export class EncoderContextService {
     }
   }
 
-  async importImages(projectId: number): Promise<EncoderMedia[]> {
+  async importImages(projectId: number): Promise<ExporterMedia[]> {
     try {
       const paths = await this.library.pick('image');
       if (paths.length === 0) {
@@ -234,7 +234,7 @@ export class EncoderContextService {
     }
   }
 
-  async render(projectId: number, settings: EncoderExportSettings): Promise<void> {
+  async render(projectId: number, settings: ExportSettings): Promise<void> {
     try {
       const render = await this.store.renderStart(projectId, settings);
       this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
@@ -244,7 +244,7 @@ export class EncoderContextService {
     }
   }
 
-  async exportPremiere(projectId: number, settings: EncoderExportSettings): Promise<void> {
+  async exportPremiere(projectId: number, settings: ExportSettings): Promise<void> {
     try {
       const render = await this.store.premiereExport(projectId, settings);
       this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
@@ -348,14 +348,14 @@ export class EncoderContextService {
     }
   }
 
-  private patchMedia(projectId: number, media: EncoderMedia): void {
+  private patchMedia(projectId: number, media: ExporterMedia): void {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
       this.storeTimeline(projectId, { ...timeline, media: replaceMedia(timeline.media, media) });
     }
   }
 
-  private addImported(projectId: number, imported: EncoderMedia[]): void {
+  private addImported(projectId: number, imported: ExporterMedia[]): void {
     const catalog = mergeImported(this.catalogOf(projectId), imported);
     this.catalogs.set({ ...this.catalogs(), [projectId]: catalog });
     const timeline = this.timelineOf(projectId);
@@ -365,7 +365,7 @@ export class EncoderContextService {
     }
   }
 
-  private mergeIntoTimeline(projectId: number, catalog: EncoderMedia[]): void {
+  private mergeIntoTimeline(projectId: number, catalog: ExporterMedia[]): void {
     const timeline = this.timelineOf(projectId);
     if (!timeline) {
       return;
@@ -412,11 +412,11 @@ export class EncoderContextService {
     }
   }
 
-  private storeTimeline(projectId: number, timeline: EncoderTimeline | null): void {
+  private storeTimeline(projectId: number, timeline: ExporterTimeline | null): void {
     this.timelines.set({ ...this.timelines(), [projectId]: timeline });
   }
 
-  private storeRenders(projectId: number, renders: EncoderRender[]): void {
+  private storeRenders(projectId: number, renders: ExporterRender[]): void {
     this.renders.set({ ...this.renders(), [projectId]: renders });
   }
 }

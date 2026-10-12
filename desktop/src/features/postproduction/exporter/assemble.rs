@@ -1,12 +1,12 @@
-use crate::features::postproduction::exporter::models::ENCODER_SCHEMA;
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderFile;
-use crate::features::postproduction::exporter::models::EncoderFit;
-use crate::features::postproduction::exporter::models::EncoderMotion;
-use crate::features::postproduction::exporter::models::EncoderSequence;
-use crate::features::postproduction::exporter::models::EncoderTrack;
-use crate::features::postproduction::exporter::models::EncoderTrackKind;
-use crate::features::postproduction::exporter::models::EncoderTransition;
+use crate::features::postproduction::exporter::models::EXPORTER_SCHEMA;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterFile;
+use crate::features::postproduction::exporter::models::ExporterFit;
+use crate::features::postproduction::exporter::models::ExporterMotion;
+use crate::features::postproduction::exporter::models::ExporterSequence;
+use crate::features::postproduction::exporter::models::ExporterTrack;
+use crate::features::postproduction::exporter::models::ExporterTrackKind;
+use crate::features::postproduction::exporter::models::ExporterTransition;
 
 pub const PICTURE_TRACK: &str = "v1";
 pub const TITLE_TRACK: &str = "v2";
@@ -32,8 +32,8 @@ pub fn clip(
     media_id: &str,
     start_ms: i64,
     duration_ms: i64,
-) -> EncoderClip {
-    EncoderClip {
+) -> ExporterClip {
+    ExporterClip {
         id: format!("c{number}"),
         track_id: track_id.to_string(),
         media_id: media_id.to_string(),
@@ -45,24 +45,24 @@ pub fn clip(
         scale: FULL_LEVEL,
         x: 0.0,
         y: 0.0,
-        fit: EncoderFit::Cover,
-        motion: EncoderMotion::None,
-        transition: EncoderTransition::Cut,
+        fit: ExporterFit::Cover,
+        motion: ExporterMotion::None,
+        transition: ExporterTransition::Cut,
         transition_ms: DISSOLVE_MS,
         text: String::new(),
     }
 }
 
-fn picture_clip(number: usize, media_id: &str, duration_ms: i64) -> EncoderClip {
+fn picture_clip(number: usize, media_id: &str, duration_ms: i64) -> ExporterClip {
     let mut picture = clip(number, PICTURE_TRACK, media_id, 0, duration_ms);
-    picture.motion = EncoderMotion::ZoomIn;
-    picture.transition = EncoderTransition::Fade;
+    picture.motion = ExporterMotion::ZoomIn;
+    picture.transition = ExporterTransition::Fade;
     picture.transition_ms = OPENING_FADE_MS;
     picture
 }
 
-pub fn track(id: &str, kind: EncoderTrackKind, name: &str) -> EncoderTrack {
-    EncoderTrack {
+pub fn track(id: &str, kind: ExporterTrackKind, name: &str) -> ExporterTrack {
+    ExporterTrack {
         id: id.to_string(),
         kind,
         name: name.to_string(),
@@ -72,24 +72,24 @@ pub fn track(id: &str, kind: EncoderTrackKind, name: &str) -> EncoderTrack {
     }
 }
 
-pub fn assembled_tracks(has_frames: bool, has_narration: bool) -> Vec<EncoderTrack> {
+pub fn assembled_tracks(has_frames: bool, has_narration: bool) -> Vec<ExporterTrack> {
     let mut tracks = Vec::new();
     if has_frames {
-        tracks.push(track(TITLE_TRACK, EncoderTrackKind::Video, "Video 2"));
-        tracks.push(track(PICTURE_TRACK, EncoderTrackKind::Video, "Video 1"));
+        tracks.push(track(TITLE_TRACK, ExporterTrackKind::Video, "Video 2"));
+        tracks.push(track(PICTURE_TRACK, ExporterTrackKind::Video, "Video 1"));
     }
     if has_narration {
-        tracks.push(track(NARRATION_TRACK, EncoderTrackKind::Audio, "Audio 1"));
+        tracks.push(track(NARRATION_TRACK, ExporterTrackKind::Audio, "Audio 1"));
     }
     tracks
 }
 
-pub fn assemble_file(input: &AssembleInput<'_>) -> EncoderFile {
+pub fn assemble_file(input: &AssembleInput<'_>) -> ExporterFile {
     let mut clips = Vec::with_capacity(3);
     if let Some((media_id, duration)) = input.story {
         clips.push(picture_clip(clips.len() + 1, media_id, duration));
         let mut title = clip(clips.len() + 1, TITLE_TRACK, MAIN_TITLE_MEDIA, 0, TITLE_MS);
-        title.transition = EncoderTransition::Fade;
+        title.transition = ExporterTransition::Fade;
         title.transition_ms = TITLE_FADE_MS;
         title.text = input.unit_title.to_string();
         clips.push(title);
@@ -99,9 +99,9 @@ pub fn assemble_file(input: &AssembleInput<'_>) -> EncoderFile {
         voice.volume = FULL_LEVEL;
         clips.push(voice);
     }
-    EncoderFile {
-        schema: ENCODER_SCHEMA,
-        sequence: EncoderSequence::default(),
+    ExporterFile {
+        schema: EXPORTER_SCHEMA,
+        sequence: ExporterSequence::default(),
         tracks: assembled_tracks(input.story.is_some(), input.narration.is_some()),
         clips,
         updated_at: input.updated_at.clone(),

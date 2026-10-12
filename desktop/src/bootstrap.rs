@@ -34,14 +34,14 @@ use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
-use crate::features::pipeline::jobs::encoder::EncoderJobFactory;
+use crate::features::pipeline::jobs::exporter::ExporterJobFactory;
 use crate::features::pipeline::jobs::lookbook::description::DescriptionJobFactory;
 use crate::features::pipeline::jobs::lookbook::visual::VisualJobFactory;
 use crate::features::pipeline::jobs::script::ScriptJobFactory;
 use crate::features::pipeline::jobs::storybook::beats::BeatsJobFactory;
 use crate::features::pipeline::jobs::storybook::frames::FramesJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
-use crate::features::postproduction::exporter::urls::ENCODER_SCHEME;
+use crate::features::postproduction::exporter::urls::EXPORTER_SCHEME;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
 use crate::features::production::storybook::render::StorybookGenerator;
 use crate::features::project::service::ProjectService;
@@ -86,7 +86,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         builder,
         commands::preproduction_lookbook::LOOKBOOK_MEDIA_SCHEME,
     );
-    let builder = register_encoder(builder);
+    let builder = register_exporter(builder);
     builder.invoke_handler(commands::router(vec![
         commands::app::commands(),
         commands::setup::commands(),
@@ -104,7 +104,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::production_audiobook::commands(),
         commands::production_canvas::commands(),
         commands::production_storybook::commands(),
-        commands::postproduction_encoder::commands(),
+        commands::postproduction_exporter::commands(),
         commands::library::commands(),
     ]))
 }
@@ -118,13 +118,13 @@ fn register_stream<R: Runtime>(builder: Builder<R>, scheme: &str, kind: StreamKi
     })
 }
 
-fn register_encoder<R: Runtime>(builder: Builder<R>) -> Builder<R> {
+fn register_exporter<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder.register_asynchronous_uri_scheme_protocol(
-        ENCODER_SCHEME,
+        EXPORTER_SCHEME,
         |context, request, responder| {
             let app = context.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
-                responder.respond(protocols::encoder::respond_encoder(&app, request));
+                responder.respond(protocols::exporter::respond_exporter(&app, request));
             });
         },
     )
@@ -303,7 +303,7 @@ fn manage_pipeline<R: Runtime>(
                 library.clone(),
                 std::sync::Arc::new(AppSynthesizer::new(app.handle().clone())),
             )))
-            .register(Arc::new(EncoderJobFactory::new(projects.clone())))
+            .register(Arc::new(ExporterJobFactory::new(projects.clone())))
             .register(Arc::new(ScriptJobFactory::new(Arc::new(AppScriptHost(
                 app.handle().clone(),
             )))))

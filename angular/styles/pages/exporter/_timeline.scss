@@ -1,4 +1,4 @@
-.enc-tl {
+.exp-tl {
   position: relative;
   min-height: 0;
   overflow: hidden;
@@ -6,7 +6,7 @@
   flex-direction: column;
   background: var(--canvas-card);
 }
-.enc-tl-bar {
+.exp-tl-bar {
   flex: none;
   display: flex;
   align-items: center;
@@ -16,85 +16,85 @@
   border-bottom: 1px solid var(--hairline);
   white-space: nowrap;
 }
-.enc-tl-bar .seg > button {
+.exp-tl-bar .seg > button {
   display: inline-flex;
   align-items: center;
 }
-.enc-tl-tc {
+.exp-tl-tc {
   padding: 0 var(--sp-sm);
   color: var(--ink);
   font-size: var(--fs-md);
 }
-.enc-zoom {
+.exp-zoom {
   width: 112px;
   accent-color: var(--primary);
 }
-.enc-tl-view {
-  --enc-head: 216px;
-  --enc-ruler: 26px;
-  --enc-bar: 10px;
+.exp-tl-view {
+  --exp-head: 216px;
+  --exp-ruler: 26px;
+  --exp-bar: 10px;
   position: relative;
   flex: 1;
   min-height: 0;
   background: var(--canvas-card);
 }
-.enc-tl-scroll {
+.exp-tl-scroll {
   position: absolute;
-  inset: 0 var(--enc-bar) var(--enc-bar) 0;
+  inset: 0 var(--exp-bar) var(--exp-bar) 0;
   overflow: auto;
   background: var(--canvas);
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
-.enc-tl-scroll::-webkit-scrollbar {
+.exp-tl-scroll::-webkit-scrollbar {
   display: none;
 }
-.enc-tl-hbar,
-.enc-tl-vbar {
+.exp-tl-hbar,
+.exp-tl-vbar {
   position: absolute;
   overscroll-behavior: contain;
 }
-.enc-tl-hbar {
-  left: var(--enc-head);
-  right: var(--enc-bar);
+.exp-tl-hbar {
+  left: var(--exp-head);
+  right: var(--exp-bar);
   bottom: 0;
-  height: var(--enc-bar);
+  height: var(--exp-bar);
   overflow-x: auto;
   overflow-y: hidden;
 }
-.enc-tl-vbar {
-  top: var(--enc-ruler);
+.exp-tl-vbar {
+  top: var(--exp-ruler);
   right: 0;
-  bottom: var(--enc-bar);
-  width: var(--enc-bar);
+  bottom: var(--exp-bar);
+  width: var(--exp-bar);
   overflow-x: hidden;
   overflow-y: auto;
 }
-.enc-tl-hbar-fill {
+.exp-tl-hbar-fill {
   height: 1px;
 }
-.enc-tl-vbar-fill {
+.exp-tl-vbar-fill {
   width: 1px;
 }
-.enc-tl-canvas {
+.exp-tl-canvas {
   position: relative;
-  width: calc(var(--enc-head) + var(--enc-lanes));
+  width: calc(var(--exp-head) + var(--exp-lanes));
   min-height: 100%;
 }
-.enc-tl-row {
+.exp-tl-row {
   display: flex;
   height: 52px;
   border-bottom: 1px solid var(--hairline);
 }
-.enc-tl-row.is-ruler {
+.exp-tl-row.is-ruler {
   position: sticky;
   top: 0;
   z-index: 3;
-  height: var(--enc-ruler);
+  height: var(--exp-ruler);
   background: var(--canvas-card);
 }
-.enc-tl-corner,
-.enc-track-head {
+.exp-tl-corner,
+.exp-track-head {
   position: sticky;
   left: 0;
   z-index: 2;
@@ -102,38 +102,38 @@
   display: flex;
   align-items: center;
   gap: var(--sp-xs);
-  width: var(--enc-head);
+  width: var(--exp-head);
   padding: 0 var(--sp-sm);
   border-right: 1px solid var(--hairline);
   background: var(--canvas-card);
 }
-.enc-track-head.is-menu {
+.exp-track-head.is-menu {
   z-index: 5;
 }
-.enc-track-rename {
+.exp-track-rename {
   flex: 1;
   min-width: 0;
   height: var(--ctl-h-sm);
   padding: 0 var(--sp-xs);
   font-size: var(--fs-sm);
 }
-.enc-track-menu {
+.exp-track-menu {
   min-width: 176px;
 }
-.enc-track-menu .menu-row {
+.exp-track-menu .menu-row {
   width: 100%;
   border: 0;
   background: none;
   text-align: left;
 }
-.enc-track-menu .menu-row:hover:not(:disabled) {
+.exp-track-menu .menu-row:hover:not(:disabled) {
   background: var(--canvas-soft);
 }
-.enc-track-menu .menu-row.is-danger,
-.enc-track-menu .menu-row.is-danger .ic {
+.exp-track-menu .menu-row.is-danger,
+.exp-track-menu .menu-row.is-danger .ic {
   color: var(--danger);
 }
-.enc-track-code {
+.exp-track-code {
   flex: none;
   padding: 1px var(--sp-xs);
   border-radius: var(--r-xs);
@@ -141,16 +141,16 @@
   color: var(--info);
   font-size: 11px;
 }
-.enc-track-head.is-audio .enc-track-code {
+.exp-track-head.is-audio .exp-track-code {
   background: var(--success-soft);
   color: var(--success);
 }
-.enc-track-name {
+.exp-track-name {
   min-width: 0;
   font-size: var(--fs-sm);
   color: var(--body);
 }
-.enc-track-btn {
+.exp-track-btn {
   display: grid;
   place-items: center;
   flex: none;
@@ -163,23 +163,23 @@
   color: var(--mute);
   cursor: pointer;
 }
-.enc-track-btn:hover {
+.exp-track-btn:hover {
   background: var(--canvas-soft);
   color: var(--ink);
 }
-.enc-track-btn.is-off,
-.enc-track-btn.is-on {
+.exp-track-btn.is-off,
+.exp-track-btn.is-on {
   color: var(--warning);
 }
 
-.enc-ruler {
+.exp-ruler {
   position: relative;
   flex: 1;
   cursor: pointer;
   touch-action: none;
   user-select: none;
 }
-.enc-tick {
+.exp-tick {
   position: absolute;
   bottom: 0;
   width: 1px;
@@ -187,17 +187,17 @@
   background: var(--hairline-strong);
   pointer-events: none;
 }
-.enc-tick.is-major {
+.exp-tick.is-major {
   height: 11px;
 }
-.enc-tick-label {
+.exp-tick-label {
   position: absolute;
   top: -11px;
   left: 4px;
   color: var(--mute);
   font-size: 10px;
 }
-.enc-ruler-marks {
+.exp-ruler-marks {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -208,29 +208,29 @@
   pointer-events: none;
 }
 
-.enc-lane {
+.exp-lane {
   position: relative;
   flex: 1;
 }
-.enc-lane.is-audio {
+.exp-lane.is-audio {
   background: color-mix(in srgb, var(--success) 3%, transparent);
 }
-.enc-lane.is-locked {
+.exp-lane.is-locked {
   background: repeating-linear-gradient(
     -45deg,
     transparent 0 6px,
     color-mix(in srgb, var(--mute) 10%, transparent) 6px 7px
   );
 }
-.enc-lane.is-drop {
+.exp-lane.is-drop {
   background: var(--primary-soft);
   box-shadow: inset 0 0 0 1px var(--primary);
 }
-.enc-lane.is-reject {
+.exp-lane.is-reject {
   background: color-mix(in srgb, var(--danger) 8%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 60%, transparent);
 }
-.enc-drop-slot {
+.exp-drop-slot {
   position: absolute;
   top: 4px;
   bottom: 4px;
@@ -240,10 +240,10 @@
   background: color-mix(in srgb, var(--primary) 18%, transparent);
   pointer-events: none;
 }
-.enc-lane.is-off .enc-clip {
+.exp-lane.is-off .exp-clip {
   opacity: 0.45;
 }
-.enc-clip {
+.exp-clip {
   position: absolute;
   top: 4px;
   bottom: 4px;
@@ -256,51 +256,51 @@
   touch-action: none;
   user-select: none;
 }
-.enc-clip.is-missing {
+.exp-clip.is-missing {
   border-style: dashed;
   border-color: var(--warning);
   background: var(--warning-soft);
 }
-.enc-clip:active {
+.exp-clip:active {
   cursor: grabbing;
 }
-.enc-clip.is-selected {
+.exp-clip.is-selected {
   z-index: 1;
   border-color: var(--ink);
   box-shadow: 0 0 0 1px var(--ink);
 }
-.enc-lane.is-locked .enc-clip {
+.exp-lane.is-locked .exp-clip {
   cursor: not-allowed;
 }
-.enc-tl-scroll.is-razor .enc-clip {
+.exp-tl-scroll.is-razor .exp-clip {
   cursor: crosshair;
 }
-.enc-clip-strip {
+.exp-clip-strip {
   position: absolute;
   inset: 0;
   background-repeat: repeat-x;
   background-size: auto 100%;
   opacity: 0.6;
 }
-.enc-clip-wave {
+.exp-clip-wave {
   position: absolute;
   inset: 14px 0 2px;
   width: 100%;
   height: calc(100% - 16px);
   fill: color-mix(in srgb, var(--kc) 75%, transparent);
 }
-.enc-wave {
+.exp-wave {
   position: absolute;
   top: 14px;
   bottom: 2px;
   pointer-events: none;
 }
-.enc-wave-surface {
+.exp-wave-surface {
   display: block;
   width: 100%;
   height: 100%;
 }
-.enc-clip-fade {
+.exp-clip-fade {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -309,7 +309,7 @@
   clip-path: polygon(0 0, 100% 0, 0 100%);
   pointer-events: none;
 }
-.enc-clip-label {
+.exp-clip-label {
   position: relative;
   display: flex;
   align-items: center;
@@ -321,7 +321,7 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
-.enc-clip-handle {
+.exp-clip-handle {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -329,19 +329,19 @@
   width: 6px;
   cursor: ew-resize;
 }
-.enc-clip-handle:hover {
+.exp-clip-handle:hover {
   background: color-mix(in srgb, var(--ink) 30%, transparent);
 }
-.enc-clip-handle.is-start {
+.exp-clip-handle.is-start {
   left: 0;
 }
-.enc-clip-handle.is-end {
+.exp-clip-handle.is-end {
   right: 0;
 }
-.enc-tl-scroll.is-razor .enc-clip-handle {
+.exp-tl-scroll.is-razor .exp-clip-handle {
   display: none;
 }
-.enc-playhead {
+.exp-playhead {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -350,7 +350,7 @@
   background: var(--danger);
   pointer-events: none;
 }
-.enc-playhead::before {
+.exp-playhead::before {
   content: '';
   position: absolute;
   top: 0;

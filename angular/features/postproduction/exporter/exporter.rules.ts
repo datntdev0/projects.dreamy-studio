@@ -1,17 +1,26 @@
-import { EncoderClip, EncoderFrame, EncoderMedia } from '@services/models/encoder.models';
-import { EncoderMediaKind } from '@services/models/encoder.models';
-import { EncoderFit, EncoderMediaSource, EncoderMotion } from '@services/models/encoder.models';
-import { EncoderTimeline, EncoderUnit } from '@services/models/encoder.models';
-import { EncoderTrack, EncoderTrackKind, EncoderTransition } from '@services/models/encoder.models';
+import { ExporterClip, ExporterFrame, ExporterMedia } from '@services/models/exporter.models';
+import { ExporterMediaKind } from '@services/models/exporter.models';
+import { ExporterFit, ExporterMediaSource, ExporterMotion } from '@services/models/exporter.models';
+import { ExporterTimeline, ExporterUnit } from '@services/models/exporter.models';
+import {
+  ExporterTrack,
+  ExporterTrackKind,
+  ExporterTransition,
+} from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { EncoderBinFilter, EncoderBinGroup, EncoderBinSection } from './encoder.models';
-import { EncoderClipBox, EncoderMonitorBox, EncoderMonitorFrame } from './encoder.models';
-import { EncoderMonitorLayer, EncoderMonitorVideo } from './encoder.models';
-import { EncoderNarrationGroup } from './encoder.models';
-import { EncoderRulerTick, EncoderSpan, EncoderStoryShot, EncoderTrackRow } from './encoder.models';
-import { EncoderView, EncoderViewport } from './encoder.models';
-import { boundRect, pictureRect } from './encoder.transform';
+import { ExporterBinFilter, ExporterBinGroup, ExporterBinSection } from './exporter.models';
+import { ExporterClipBox, ExporterMonitorBox, ExporterMonitorFrame } from './exporter.models';
+import { ExporterMonitorLayer, ExporterMonitorVideo } from './exporter.models';
+import { ExporterNarrationGroup } from './exporter.models';
+import {
+  ExporterRulerTick,
+  ExporterSpan,
+  ExporterStoryShot,
+  ExporterTrackRow,
+} from './exporter.models';
+import { ExporterView, ExporterViewport } from './exporter.models';
+import { boundRect, pictureRect } from './exporter.transform';
 
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 160;
@@ -42,7 +51,7 @@ const WAVE_BLEED_PX = 64;
 const MOTION_GAIN = 0.12;
 const PAN_GAIN = 6;
 
-export const BIN_SOURCES: EncoderMediaSource[] = [
+export const BIN_SOURCES: ExporterMediaSource[] = [
   'storybook',
   'canvas',
   'audiobook',
@@ -50,22 +59,22 @@ export const BIN_SOURCES: EncoderMediaSource[] = [
   'import',
 ];
 
-export const BIN_FILTERS: EncoderBinFilter[] = ['all', 'image', 'video', 'audio'];
+export const BIN_FILTERS: ExporterBinFilter[] = ['all', 'image', 'video', 'audio'];
 
-export const MOTIONS: EncoderMotion[] = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
+export const MOTIONS: ExporterMotion[] = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
 
-export const FITS: EncoderFit[] = ['cover', 'contain'];
+export const FITS: ExporterFit[] = ['cover', 'contain'];
 
-export const TRANSITIONS: EncoderTransition[] = ['cut', 'fade', 'dissolve', 'wipe'];
+export const TRANSITIONS: ExporterTransition[] = ['cut', 'fade', 'dissolve', 'wipe'];
 
-export const MEDIA_ICONS: Record<EncoderMediaKind, string> = {
+export const MEDIA_ICONS: Record<ExporterMediaKind, string> = {
   video: 'film',
   image: 'image',
   audio: 'music',
   title: 'page',
 };
 
-export const SOURCE_ICONS: Record<EncoderMediaSource, string> = {
+export const SOURCE_ICONS: Record<ExporterMediaSource, string> = {
   storybook: 'image',
   canvas: 'nodes',
   audiobook: 'mic',
@@ -74,7 +83,7 @@ export const SOURCE_ICONS: Record<EncoderMediaSource, string> = {
   title: 'page',
 };
 
-export function defaultView(): EncoderView {
+export function defaultView(): ExporterView {
   return {
     selectedClipId: null,
     playheadMs: 0,
@@ -134,11 +143,11 @@ export function sliderToZoom(position: number): number {
   return ZOOM_MIN * Math.pow(ZOOM_MAX / ZOOM_MIN, position / ZOOM_SLIDER_MAX);
 }
 
-export function clipEnd(clip: EncoderClip): number {
+export function clipEnd(clip: ExporterClip): number {
   return clip.startMs + clip.durationMs;
 }
 
-export function timelineDuration(timeline: EncoderTimeline): number {
+export function timelineDuration(timeline: ExporterTimeline): number {
   let end = 0;
   for (const clip of timeline.clips) {
     end = Math.max(end, clipEnd(clip));
@@ -150,7 +159,7 @@ export function canvasWidth(durationMs: number, pxPerSec: number): number {
   return msToPx(durationMs + TAIL_SECONDS * SECOND, pxPerSec);
 }
 
-export function mediaById(timeline: EncoderTimeline, id: string): EncoderMedia | null {
+export function mediaById(timeline: ExporterTimeline, id: string): ExporterMedia | null {
   for (const media of timeline.media) {
     if (media.id === id) {
       return media;
@@ -159,7 +168,7 @@ export function mediaById(timeline: EncoderTimeline, id: string): EncoderMedia |
   return null;
 }
 
-export function clipById(timeline: EncoderTimeline, id: string | null): EncoderClip | null {
+export function clipById(timeline: ExporterTimeline, id: string | null): ExporterClip | null {
   for (const clip of timeline.clips) {
     if (clip.id === id) {
       return clip;
@@ -168,7 +177,7 @@ export function clipById(timeline: EncoderTimeline, id: string | null): EncoderC
   return null;
 }
 
-export function trackById(timeline: EncoderTimeline, id: string): EncoderTrack | null {
+export function trackById(timeline: ExporterTimeline, id: string): ExporterTrack | null {
   for (const track of timeline.tracks) {
     if (track.id === id) {
       return track;
@@ -177,11 +186,11 @@ export function trackById(timeline: EncoderTimeline, id: string): EncoderTrack |
   return null;
 }
 
-export function trackKindOf(kind: EncoderMediaKind): EncoderTrackKind {
+export function trackKindOf(kind: ExporterMediaKind): ExporterTrackKind {
   return kind === 'audio' ? 'audio' : 'video';
 }
 
-export function isTimed(kind: EncoderMediaKind): boolean {
+export function isTimed(kind: ExporterMediaKind): boolean {
   return kind === 'video' || kind === 'audio';
 }
 
@@ -194,10 +203,10 @@ function tickStep(pxPerSec: number): number {
   return TICK_STEPS[TICK_STEPS.length - 1];
 }
 
-export function rulerTicks(widthPx: number, pxPerSec: number): EncoderRulerTick[] {
+export function rulerTicks(widthPx: number, pxPerSec: number): ExporterRulerTick[] {
   const step = tickStep(pxPerSec);
   const minor = (step * pxPerSec) / TICK_DIVISIONS;
-  const ticks: EncoderRulerTick[] = [];
+  const ticks: ExporterRulerTick[] = [];
   for (let index = 0; index * minor <= widthPx; index++) {
     const major = index % TICK_DIVISIONS === 0;
     const label = major ? shortTime((index / TICK_DIVISIONS) * step * SECOND) : null;
@@ -206,7 +215,7 @@ export function rulerTicks(widthPx: number, pxPerSec: number): EncoderRulerTick[
   return ticks;
 }
 
-export function trackCodes(tracks: EncoderTrack[]): string[] {
+export function trackCodes(tracks: ExporterTrack[]): string[] {
   const videoCount = tracks.filter(isVideoTrack).length;
   let video = videoCount;
   let audio = 0;
@@ -217,12 +226,12 @@ export function trackCodes(tracks: EncoderTrack[]): string[] {
   return codes;
 }
 
-function isVideoTrack(track: EncoderTrack): boolean {
+function isVideoTrack(track: ExporterTrack): boolean {
   return track.kind === 'video';
 }
 
 export function neighborTrackIndex(
-  tracks: EncoderTrack[],
+  tracks: ExporterTrack[],
   trackId: string,
   direction: -1 | 1,
 ): number {
@@ -231,7 +240,7 @@ export function neighborTrackIndex(
   return index >= 0 && neighbor?.kind === tracks[index].kind ? index + direction : -1;
 }
 
-function hasTrackId(trackId: string, track: EncoderTrack): boolean {
+function hasTrackId(trackId: string, track: ExporterTrack): boolean {
   return track.id === trackId;
 }
 
@@ -262,7 +271,7 @@ export function waveGain(volume: number): number {
   return Math.max(0, volume) / FULL_VOLUME;
 }
 
-export function visibleSpan(left: number, width: number, viewport: EncoderViewport): EncoderSpan {
+export function visibleSpan(left: number, width: number, viewport: ExporterViewport): ExporterSpan {
   const start = Math.max(left, viewport.left - WAVE_BLEED_PX);
   const end = Math.min(left + width, viewport.right + WAVE_BLEED_PX);
   const offset = Math.floor(start - left);
@@ -299,11 +308,11 @@ export function waveColumns(
   return levels;
 }
 
-function waveRange(clip: EncoderClip, media: EncoderMedia): [number, number] {
+function waveRange(clip: ExporterClip, media: ExporterMedia): [number, number] {
   return [clip.inMs / media.durationMs, (clip.inMs + clip.durationMs) / media.durationMs];
 }
 
-function waveOf(clip: EncoderClip, media: EncoderMedia): string | null {
+function waveOf(clip: ExporterClip, media: ExporterMedia): string | null {
   if (!media.peaks || media.peaks.length === 0) {
     return null;
   }
@@ -311,20 +320,20 @@ function waveOf(clip: EncoderClip, media: EncoderMedia): string | null {
   return waveformPath(media.peaks, from, to);
 }
 
-function waveBoxOf(clip: EncoderClip, media: EncoderMedia): string {
+function waveBoxOf(clip: ExporterClip, media: ExporterMedia): string {
   const [from, to] = waveRange(clip, media);
   return media.peaks ? waveViewBox(media.peaks, from, to) : '0 0 1 100';
 }
 
-function boxLabel(clip: EncoderClip, media: EncoderMedia): string {
+function boxLabel(clip: ExporterClip, media: ExporterMedia): string {
   return media.kind === 'title' && clip.text ? clip.text : media.name;
 }
 
 function boxOf(
-  timeline: EncoderTimeline,
-  view: EncoderView,
-  clip: EncoderClip,
-): EncoderClipBox | null {
+  timeline: ExporterTimeline,
+  view: ExporterView,
+  clip: ExporterClip,
+): ExporterClipBox | null {
   const media = mediaById(timeline, clip.mediaId);
   if (!media) {
     return null;
@@ -344,22 +353,22 @@ function boxOf(
   };
 }
 
-export function trackRows(timeline: EncoderTimeline, view: EncoderView): EncoderTrackRow[] {
+export function trackRows(timeline: ExporterTimeline, view: ExporterView): ExporterTrackRow[] {
   const codes = trackCodes(timeline.tracks);
-  const rows: EncoderTrackRow[] = [];
+  const rows: ExporterTrackRow[] = [];
   timeline.tracks.forEach(pushRow.bind(null, rows, codes, timeline, view));
   return rows;
 }
 
 function pushRow(
-  rows: EncoderTrackRow[],
+  rows: ExporterTrackRow[],
   codes: string[],
-  timeline: EncoderTimeline,
-  view: EncoderView,
-  track: EncoderTrack,
+  timeline: ExporterTimeline,
+  view: ExporterView,
+  track: ExporterTrack,
   index: number,
 ): void {
-  const boxes: EncoderClipBox[] = [];
+  const boxes: ExporterClipBox[] = [];
   for (const clip of timeline.clips) {
     const box = clip.trackId === track.id ? boxOf(timeline, view, clip) : null;
     if (box) {
@@ -375,22 +384,22 @@ function pushRow(
   });
 }
 
-function covers(clip: EncoderClip, ms: number): boolean {
+function covers(clip: ExporterClip, ms: number): boolean {
   return clip.startMs <= ms && ms < clipEnd(clip);
 }
 
-export function clipsAt(timeline: EncoderTimeline, ms: number): EncoderClip[] {
+export function clipsAt(timeline: ExporterTimeline, ms: number): ExporterClip[] {
   return timeline.clips.filter(isCovering.bind(null, ms));
 }
 
-function isCovering(ms: number, clip: EncoderClip): boolean {
+function isCovering(ms: number, clip: ExporterClip): boolean {
   return covers(clip, ms);
 }
 
-function motionTransform(clip: EncoderClip, progress: number): string {
+function motionTransform(clip: ExporterClip, progress: number): string {
   const gain = progress * MOTION_GAIN;
   const pan = progress * PAN_GAIN;
-  const moves: Record<EncoderMotion, string> = {
+  const moves: Record<ExporterMotion, string> = {
     none: 'none',
     'zoom-in': `scale(${1 + gain})`,
     'zoom-out': `scale(${1 + MOTION_GAIN - gain})`,
@@ -400,22 +409,22 @@ function motionTransform(clip: EncoderClip, progress: number): string {
   return moves[clip.motion];
 }
 
-function fadeOf(clip: EncoderClip, ms: number): number {
+function fadeOf(clip: ExporterClip, ms: number): number {
   if (clip.transition === 'cut' || clip.transitionMs <= 0) {
     return 1;
   }
   return Math.min(1, (ms - clip.startMs) / clip.transitionMs);
 }
 
-function isVisualMedia(media: EncoderMedia | null): media is EncoderMedia {
+function isVisualMedia(media: ExporterMedia | null): media is ExporterMedia {
   return media !== null && (media.kind === 'image' || media.kind === 'video');
 }
 
-function isVisibleVideo(track: EncoderTrack): boolean {
+function isVisibleVideo(track: ExporterTrack): boolean {
   return track.kind === 'video' && !track.hidden;
 }
 
-function visibleVideoTracks(timeline: EncoderTimeline): EncoderTrack[] {
+function visibleVideoTracks(timeline: ExporterTimeline): ExporterTrack[] {
   return [...timeline.tracks].reverse().filter(isVisibleVideo);
 }
 
@@ -423,7 +432,11 @@ function stackOrder(position: number): number {
   return (position + 1) * 2;
 }
 
-function titleOn(timeline: EncoderTimeline, ms: number, track: EncoderTrack): EncoderClip | null {
+function titleOn(
+  timeline: ExporterTimeline,
+  ms: number,
+  track: ExporterTrack,
+): ExporterClip | null {
   for (const clip of timeline.clips) {
     const media =
       clip.trackId === track.id && covers(clip, ms) ? mediaById(timeline, clip.mediaId) : null;
@@ -435,9 +448,9 @@ function titleOn(timeline: EncoderTimeline, ms: number, track: EncoderTrack): En
 }
 
 function titleAt(
-  timeline: EncoderTimeline,
+  timeline: ExporterTimeline,
   ms: number,
-): { clip: EncoderClip; order: number } | null {
+): { clip: ExporterClip; order: number } | null {
   const tracks = visibleVideoTracks(timeline);
   for (let position = tracks.length - 1; position >= 0; position--) {
     const clip = titleOn(timeline, ms, tracks[position]);
@@ -448,11 +461,15 @@ function titleAt(
   return null;
 }
 
-function pictureSource(media: EncoderMedia): string | null {
+function pictureSource(media: ExporterMedia): string | null {
   return media.kind === 'image' ? (media.url ?? media.thumb) : media.thumb;
 }
 
-function videoOf(media: EncoderMedia, clip: EncoderClip, ms: number): EncoderMonitorVideo | null {
+function videoOf(
+  media: ExporterMedia,
+  clip: ExporterClip,
+  ms: number,
+): ExporterMonitorVideo | null {
   if (media.kind !== 'video' || !media.url) {
     return null;
   }
@@ -463,27 +480,27 @@ function videoOf(media: EncoderMedia, clip: EncoderClip, ms: number): EncoderMon
   };
 }
 
-export function frameRatio(timeline: EncoderTimeline): number {
+export function frameRatio(timeline: ExporterTimeline): number {
   return timeline.sequence.width / timeline.sequence.height;
 }
 
-function containsMs(ms: number, frame: EncoderFrame): boolean {
+function containsMs(ms: number, frame: ExporterFrame): boolean {
   return frame.startMs <= ms && ms < frame.endMs;
 }
 
-function endsAfter(ms: number, frame: EncoderFrame): boolean {
+function endsAfter(ms: number, frame: ExporterFrame): boolean {
   return frame.endMs > ms;
 }
 
-function innerTransition(transition: EncoderTransition): EncoderTransition {
+function innerTransition(transition: ExporterTransition): ExporterTransition {
   return transition === 'cut' ? 'cut' : 'dissolve';
 }
 
 export function storyShotAt(
-  clip: EncoderClip,
-  frames: EncoderFrame[],
+  clip: ExporterClip,
+  frames: ExporterFrame[],
   ms: number,
-): EncoderStoryShot | null {
+): ExporterStoryShot | null {
   const index = frames.findIndex(containsMs.bind(null, clip.inMs + ms - clip.startMs));
   if (index < 0) {
     return null;
@@ -492,7 +509,7 @@ export function storyShotAt(
   const from = Math.max(frame.startMs, clip.inMs);
   const to = Math.min(frame.endMs, clip.inMs + clip.durationMs);
   const opening = index === frames.findIndex(endsAfter.bind(null, clip.inMs));
-  const timing: EncoderClip = {
+  const timing: ExporterClip = {
     ...clip,
     startMs: clip.startMs + from - clip.inMs,
     inMs: 0,
@@ -506,12 +523,12 @@ export function storyShotAt(
 }
 
 function layerOf(
-  timeline: EncoderTimeline,
+  timeline: ExporterTimeline,
   ms: number,
-  clip: EncoderClip,
-  media: EncoderMedia,
+  clip: ExporterClip,
+  media: ExporterMedia,
   order: number,
-): EncoderMonitorLayer | null {
+): ExporterMonitorLayer | null {
   const shot = media.frames ? storyShotAt(clip, media.frames, ms) : null;
   if (media.frames && !shot) {
     return null;
@@ -533,8 +550,8 @@ function layerOf(
   };
 }
 
-function layersAt(timeline: EncoderTimeline, ms: number): EncoderMonitorLayer[] {
-  const layers: EncoderMonitorLayer[] = [];
+function layersAt(timeline: ExporterTimeline, ms: number): ExporterMonitorLayer[] {
+  const layers: ExporterMonitorLayer[] = [];
   const tracks = visibleVideoTracks(timeline);
   for (let position = 0; position < tracks.length; position++) {
     for (const clip of timeline.clips) {
@@ -552,11 +569,11 @@ function layersAt(timeline: EncoderTimeline, ms: number): EncoderMonitorLayer[] 
   return layers;
 }
 
-function mediaOf(timeline: EncoderTimeline, clip: EncoderClip): EncoderMedia | null {
+function mediaOf(timeline: ExporterTimeline, clip: ExporterClip): ExporterMedia | null {
   return mediaById(timeline, clip.mediaId);
 }
 
-export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMonitorFrame {
+export function monitorFrame(timeline: ExporterTimeline, ms: number): ExporterMonitorFrame {
   const layers = layersAt(timeline, ms);
   const title = titleAt(timeline, ms);
   return {
@@ -569,10 +586,10 @@ export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMoni
 }
 
 export function monitorBox(
-  timeline: EncoderTimeline,
-  clip: EncoderClip | null,
+  timeline: ExporterTimeline,
+  clip: ExporterClip | null,
   ms: number,
-): EncoderMonitorBox | null {
+): ExporterMonitorBox | null {
   const media = clip ? mediaOf(timeline, clip) : null;
   if (!clip || !isVisualMedia(media) || media.missing || !covers(clip, ms)) {
     return null;
@@ -584,7 +601,7 @@ export function monitorBox(
   };
 }
 
-function matchesBin(filter: EncoderBinFilter, needle: string, media: EncoderMedia): boolean {
+function matchesBin(filter: ExporterBinFilter, needle: string, media: ExporterMedia): boolean {
   if (!isBinMedia(media)) {
     return false;
   }
@@ -592,10 +609,10 @@ function matchesBin(filter: EncoderBinFilter, needle: string, media: EncoderMedi
   return kindOk && (!needle || media.name.toLocaleLowerCase().includes(needle));
 }
 
-export function binGroups(timeline: EncoderTimeline, view: EncoderView): EncoderBinGroup[] {
+export function binGroups(timeline: ExporterTimeline, view: ExporterView): ExporterBinGroup[] {
   const needle = view.binQuery.trim().toLocaleLowerCase();
   const items = timeline.media.filter(matchesBin.bind(null, view.binFilter, needle));
-  const groups: EncoderBinGroup[] = [];
+  const groups: ExporterBinGroup[] = [];
   for (const source of BIN_SOURCES) {
     const inSource = items.filter(isFromSource.bind(null, source));
     if (inSource.length > 0) {
@@ -607,58 +624,58 @@ export function binGroups(timeline: EncoderTimeline, view: EncoderView): Encoder
   return groups;
 }
 
-export function isBinMedia(media: EncoderMedia): boolean {
+export function isBinMedia(media: ExporterMedia): boolean {
   return media.kind !== 'title' && BIN_SOURCES.includes(media.source);
 }
 
-function sectionsOf(source: EncoderMediaSource, items: EncoderMedia[]): EncoderBinSection[] {
+function sectionsOf(source: ExporterMediaSource, items: ExporterMedia[]): ExporterBinSection[] {
   if (source !== 'audiobook') {
     return [{ label: null, items }];
   }
   return groupByLabel(items).map(sectionFrom);
 }
 
-function sectionFrom(group: EncoderNarrationGroup): EncoderBinSection {
+function sectionFrom(group: ExporterNarrationGroup): ExporterBinSection {
   return { label: group.label, items: group.items };
 }
 
-export function groupByLabel(items: EncoderMedia[]): EncoderNarrationGroup[] {
-  const groups = new Map<string, EncoderMedia[]>();
+export function groupByLabel(items: ExporterMedia[]): ExporterNarrationGroup[] {
+  const groups = new Map<string, ExporterMedia[]>();
   for (const media of items) {
     groups.set(media.group, [...(groups.get(media.group) ?? []), media]);
   }
   return [...groups].map(narrationGroupOf);
 }
 
-function narrationGroupOf([label, items]: [string, EncoderMedia[]]): EncoderNarrationGroup {
+function narrationGroupOf([label, items]: [string, ExporterMedia[]]): ExporterNarrationGroup {
   return { label, items };
 }
 
-function isFromSource(source: EncoderMediaSource, media: EncoderMedia): boolean {
+function isFromSource(source: ExporterMediaSource, media: ExporterMedia): boolean {
   return media.source === source;
 }
 
-export function sourceKey(source: EncoderMediaSource): LanguageKey {
-  return `encoder.source.${source}` as LanguageKey;
+export function sourceKey(source: ExporterMediaSource): LanguageKey {
+  return `exporter.source.${source}` as LanguageKey;
 }
 
-export function kindKey(kind: EncoderBinFilter): LanguageKey {
-  return `encoder.kind.${kind}` as LanguageKey;
+export function kindKey(kind: ExporterBinFilter): LanguageKey {
+  return `exporter.kind.${kind}` as LanguageKey;
 }
 
-export function motionKey(motion: EncoderMotion): LanguageKey {
-  return `encoder.motion.${motion}` as LanguageKey;
+export function motionKey(motion: ExporterMotion): LanguageKey {
+  return `exporter.motion.${motion}` as LanguageKey;
 }
 
-export function fitKey(fit: EncoderFit): LanguageKey {
-  return `encoder.fit.${fit}` as LanguageKey;
+export function fitKey(fit: ExporterFit): LanguageKey {
+  return `exporter.fit.${fit}` as LanguageKey;
 }
 
-export function transitionKey(transition: EncoderTransition): LanguageKey {
-  return `encoder.transition.${transition}` as LanguageKey;
+export function transitionKey(transition: ExporterTransition): LanguageKey {
+  return `exporter.transition.${transition}` as LanguageKey;
 }
 
-export function usageCount(timeline: EncoderTimeline, mediaId: string): number {
+export function usageCount(timeline: ExporterTimeline, mediaId: string): number {
   let count = 0;
   for (const clip of timeline.clips) {
     count += clip.mediaId === mediaId ? 1 : 0;
@@ -666,11 +683,11 @@ export function usageCount(timeline: EncoderTimeline, mediaId: string): number {
   return count;
 }
 
-export function audibleClipsAt(timeline: EncoderTimeline, ms: number): EncoderClip[] {
+export function audibleClipsAt(timeline: ExporterTimeline, ms: number): ExporterClip[] {
   return timeline.clips.filter(isAudibleAt.bind(null, timeline, ms));
 }
 
-function isAudibleAt(timeline: EncoderTimeline, ms: number, clip: EncoderClip): boolean {
+function isAudibleAt(timeline: ExporterTimeline, ms: number, clip: ExporterClip): boolean {
   const track = trackById(timeline, clip.trackId);
   const media = mediaById(timeline, clip.mediaId);
   return (
@@ -682,7 +699,7 @@ function isAudibleAt(timeline: EncoderTimeline, ms: number, clip: EncoderClip): 
   );
 }
 
-export function unpreparedAudioIds(timeline: EncoderTimeline): string[] {
+export function unpreparedAudioIds(timeline: ExporterTimeline): string[] {
   const ids = new Set<string>();
   for (const clip of timeline.clips) {
     const media = mediaById(timeline, clip.mediaId);
@@ -693,7 +710,7 @@ export function unpreparedAudioIds(timeline: EncoderTimeline): string[] {
   return [...ids];
 }
 
-export function audioMediaIds(timeline: EncoderTimeline): string[] {
+export function audioMediaIds(timeline: ExporterTimeline): string[] {
   const ids = new Set<string>();
   for (const clip of timeline.clips) {
     const media = mediaById(timeline, clip.mediaId);
@@ -704,11 +721,11 @@ export function audioMediaIds(timeline: EncoderTimeline): string[] {
   return [...ids];
 }
 
-export function narrationOf(media: EncoderMedia[]): EncoderMedia[] {
+export function narrationOf(media: ExporterMedia[]): ExporterMedia[] {
   return media.filter(isNarration);
 }
 
-function isNarration(media: EncoderMedia): boolean {
+function isNarration(media: ExporterMedia): boolean {
   return media.kind === 'audio' && media.source === 'audiobook' && !media.missing;
 }
 
@@ -717,16 +734,16 @@ function numberIn(text: string): number | null {
   return found ? Number(found[0]) : null;
 }
 
-export function defaultNarration(unit: EncoderUnit, narration: EncoderMedia[]): string | null {
+export function defaultNarration(unit: ExporterUnit, narration: ExporterMedia[]): string | null {
   const byUnit = narration.find(isOfUnit.bind(null, unit));
   const byNumber = narration.find(isNumbered.bind(null, unit));
   return (byUnit ?? byNumber)?.id ?? null;
 }
 
-function isOfUnit(unit: EncoderUnit, media: EncoderMedia): boolean {
+function isOfUnit(unit: ExporterUnit, media: ExporterMedia): boolean {
   return media.unitId === unit.id;
 }
 
-function isNumbered(unit: EncoderUnit, media: EncoderMedia): boolean {
+function isNumbered(unit: ExporterUnit, media: ExporterMedia): boolean {
   return numberIn(media.name) === unit.no;
 }

@@ -1,0 +1,188 @@
+import { ExporterClip, ExporterMedia, ExportSettings } from '@services/models/exporter.models';
+import {
+  ExporterFit,
+  ExporterMediaKind,
+  ExporterMediaSource,
+} from '@services/models/exporter.models';
+import { ExporterTrack } from '@services/models/exporter.models';
+import { LanguageKey } from '@shared/language/language.models';
+
+export type ExporterTool = 'select' | 'razor';
+
+export type ExporterBinFilter = 'all' | ExporterMediaKind;
+
+export type ExporterClipEdge = 'move' | 'start' | 'end';
+
+export interface ExporterView {
+  selectedClipId: string | null;
+  playheadMs: number;
+  pxPerSec: number;
+  playing: boolean;
+  snapping: boolean;
+  tool: ExporterTool;
+  binFilter: ExporterBinFilter;
+  binQuery: string;
+  binCollapsed: ExporterMediaSource[];
+  markInMs: number | null;
+  markOutMs: number | null;
+}
+
+export interface ExporterViewport {
+  left: number;
+  right: number;
+}
+
+export interface ExporterSpan {
+  offset: number;
+  width: number;
+}
+
+export interface ExporterClipBox {
+  clip: ExporterClip;
+  media: ExporterMedia;
+  left: number;
+  width: number;
+  selected: boolean;
+  thumb: string | null;
+  wave: string | null;
+  waveBox: string;
+  fadeWidth: number;
+  label: string;
+}
+
+export interface ExporterTrackRow {
+  track: ExporterTrack;
+  code: string;
+  boxes: ExporterClipBox[];
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+}
+
+export interface ExporterRulerTick {
+  left: number;
+  label: string | null;
+}
+
+export interface ExporterBinSection {
+  label: string | null;
+  items: ExporterMedia[];
+}
+
+export interface ExporterBinGroup {
+  source: ExporterMediaSource;
+  labelKey: LanguageKey;
+  items: ExporterMedia[];
+  sections: ExporterBinSection[];
+  collapsed: boolean;
+}
+
+export interface ExporterMonitorVideo {
+  url: string;
+  mediaMs: number;
+  volume: number;
+}
+
+export interface ExporterNarrationGroup {
+  label: string;
+  items: ExporterMedia[];
+}
+
+export interface ExporterRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface ExporterPoint {
+  x: number;
+  y: number;
+}
+
+export interface ExporterStageSize {
+  width: number;
+  height: number;
+}
+
+export type ExporterCorner = 'nw' | 'ne' | 'sw' | 'se';
+
+export type ExporterTransformMode = 'move' | 'resize';
+
+export interface ExporterTransformDrag {
+  mode: ExporterTransformMode;
+  origin: ExporterClip;
+  picture: ExporterRect;
+  start: ExporterPoint;
+}
+
+export interface ExporterTransformPatch {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface ExporterMonitorLayer {
+  clipId: string;
+  order: number;
+  name: string;
+  kind: ExporterMediaKind;
+  fit: ExporterFit;
+  source: string | null;
+  video: ExporterMonitorVideo | null;
+  bound: ExporterRect;
+  picture: ExporterRect;
+  motion: string;
+  opacity: number;
+}
+
+export interface ExporterStoryShot {
+  timing: ExporterClip;
+  url: string;
+}
+
+export interface ExporterMonitorFrame {
+  layers: ExporterMonitorLayer[];
+  name: string;
+  title: string | null;
+  titleOpacity: number;
+  titleOrder: number;
+}
+
+export interface ExporterMonitorBox {
+  clipId: string;
+  picture: ExporterRect;
+  locked: boolean;
+}
+
+export interface ExporterDropSlot {
+  startMs: number;
+  durationMs: number;
+}
+
+export interface ExporterMediaDrag {
+  projectId: number;
+  media: ExporterMedia;
+  clientX: number;
+  clientY: number;
+  trackId: string | null;
+  slot: ExporterDropSlot | null;
+}
+
+export interface ExporterClipDrag {
+  clipId: string;
+  edge: ExporterClipEdge;
+  origin: ExporterClip;
+}
+
+export interface ExporterPreset {
+  id: string;
+  icon: string;
+  labelKey: LanguageKey;
+  hintKey: LanguageKey;
+  settings: Partial<ExportSettings>;
+}
+
+export interface ExporterOption<T extends string | number> {
+  value: T;
+  label: string;
+}

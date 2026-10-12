@@ -1,8 +1,8 @@
-import { EncoderClip, EncoderMedia } from '@services/models/encoder.models';
+import { ExporterClip, ExporterMedia } from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { EncoderPoint, EncoderRect, EncoderStageSize } from './encoder.models';
-import { EncoderTransformDrag, EncoderTransformPatch } from './encoder.models';
+import { ExporterPoint, ExporterRect, ExporterStageSize } from './exporter.models';
+import { ExporterTransformDrag, ExporterTransformPatch } from './exporter.models';
 
 export const SCALE_MIN = 5;
 export const SCALE_MAX = 400;
@@ -13,34 +13,34 @@ export const NUDGE_STEP = 0.5;
 export const NUDGE_STEP_COARSE = 5;
 export const SNAP_SCREEN_PX = 6;
 
-export type EncoderTransformField = 'x' | 'y' | 'scale';
+export type ExporterTransformField = 'x' | 'y' | 'scale';
 
-export interface EncoderTransformControl {
-  field: EncoderTransformField;
+export interface ExporterTransformControl {
+  field: ExporterTransformField;
   labelKey: LanguageKey;
   min: number;
   max: number;
   step: number;
 }
 
-export const TRANSFORM_CONTROLS: EncoderTransformControl[] = [
+export const TRANSFORM_CONTROLS: ExporterTransformControl[] = [
   {
     field: 'scale',
-    labelKey: 'encoder.inspector.scale',
+    labelKey: 'exporter.inspector.scale',
     min: SCALE_MIN,
     max: SCALE_MAX,
     step: 1,
   },
   {
     field: 'x',
-    labelKey: 'encoder.inspector.positionX',
+    labelKey: 'exporter.inspector.positionX',
     min: -OFFSET_MAX,
     max: OFFSET_MAX,
     step: 0.5,
   },
   {
     field: 'y',
-    labelKey: 'encoder.inspector.positionY',
+    labelKey: 'exporter.inspector.positionY',
     min: -OFFSET_MAX,
     max: OFFSET_MAX,
     step: 0.5,
@@ -65,29 +65,29 @@ export function clampScale(value: number): number {
   return rounded(Math.min(SCALE_MAX, Math.max(SCALE_MIN, value)));
 }
 
-export function clampField(field: EncoderTransformField, value: number): number {
+export function clampField(field: ExporterTransformField, value: number): number {
   const safe = Number.isFinite(value) ? value : field === 'scale' ? SCALE_DEFAULT : 0;
   return field === 'scale' ? clampScale(safe) : clampOffset(safe);
 }
 
-export function isDefaultTransform(clip: EncoderClip): boolean {
+export function isDefaultTransform(clip: ExporterClip): boolean {
   return clip.x === 0 && clip.y === 0 && clip.scale === SCALE_DEFAULT && clip.fit === 'cover';
 }
 
-function rectAround(x: number, y: number, width: number, height: number): EncoderRect {
+function rectAround(x: number, y: number, width: number, height: number): ExporterRect {
   return { left: CENTER + x - width / 2, top: CENTER + y - height / 2, width, height };
 }
 
-export function boundRect(clip: EncoderClip): EncoderRect {
+export function boundRect(clip: ExporterClip): ExporterRect {
   const size = clampScale(clip.scale);
   return rectAround(clip.x, clip.y, size, size);
 }
 
 export function pictureRect(
-  clip: EncoderClip,
-  media: EncoderMedia | null,
+  clip: ExporterClip,
+  media: ExporterMedia | null,
   ratio: number,
-): EncoderRect {
+): ExporterRect {
   const bound = boundRect(clip);
   if (clip.fit === 'cover' || !media?.width || !media.height) {
     return bound;
@@ -119,11 +119,11 @@ function toPercent(pixels: number, extent: number): number {
 }
 
 export function movedTransform(
-  drag: EncoderTransformDrag,
-  pointer: EncoderPoint,
-  stage: EncoderStageSize,
+  drag: ExporterTransformDrag,
+  pointer: ExporterPoint,
+  stage: ExporterStageSize,
   snap: boolean,
-): EncoderTransformPatch {
+): ExporterTransformPatch {
   const { origin, picture, start } = drag;
   const x = origin.x + toPercent(pointer.x - start.x, stage.width);
   const y = origin.y + toPercent(pointer.y - start.y, stage.height);
@@ -136,7 +136,7 @@ export function movedTransform(
   return { x: clampOffset(x + shiftX), y: clampOffset(y + shiftY), scale: origin.scale };
 }
 
-function distance(from: EncoderPoint, to: EncoderPoint): number {
+function distance(from: ExporterPoint, to: ExporterPoint): number {
   return Math.hypot(from.x - to.x, from.y - to.y);
 }
 
@@ -154,9 +154,9 @@ function edgeHalf(center: number, half: number, threshold: number): number {
 }
 
 function snappedFactor(
-  drag: EncoderTransformDrag,
+  drag: ExporterTransformDrag,
   factor: number,
-  stage: EncoderStageSize,
+  stage: ExporterStageSize,
 ): number {
   const { origin, picture } = drag;
   const halfWidth = (picture.width / 2) * factor;
@@ -173,11 +173,11 @@ function snappedFactor(
 }
 
 export function resizedTransform(
-  drag: EncoderTransformDrag,
-  pointer: EncoderPoint,
-  stage: EncoderStageSize,
+  drag: ExporterTransformDrag,
+  pointer: ExporterPoint,
+  stage: ExporterStageSize,
   snap: boolean,
-): EncoderTransformPatch {
+): ExporterTransformPatch {
   const { origin, start } = drag;
   const center = {
     x: ((CENTER + origin.x) / PERCENT) * stage.width,
@@ -189,6 +189,10 @@ export function resizedTransform(
   return { x: origin.x, y: origin.y, scale: clampScale(origin.scale * factor) };
 }
 
-export function nudgedTransform(clip: EncoderClip, dx: number, dy: number): EncoderTransformPatch {
+export function nudgedTransform(
+  clip: ExporterClip,
+  dx: number,
+  dy: number,
+): ExporterTransformPatch {
   return { x: clampOffset(clip.x + dx), y: clampOffset(clip.y + dy), scale: clip.scale };
 }

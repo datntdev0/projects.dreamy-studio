@@ -2,11 +2,11 @@ use crate::features::postproduction::exporter::assemble::DISSOLVE_MS;
 use crate::features::postproduction::exporter::catalog::STORYBOOK_PREFIX;
 use crate::features::postproduction::exporter::catalog::UnitInfo;
 use crate::features::postproduction::exporter::catalog::image_size;
-use crate::features::postproduction::exporter::models::EncoderClip;
-use crate::features::postproduction::exporter::models::EncoderMedia;
-use crate::features::postproduction::exporter::models::EncoderMediaKind;
-use crate::features::postproduction::exporter::models::EncoderMediaSource;
-use crate::features::postproduction::exporter::models::EncoderTransition;
+use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterMedia;
+use crate::features::postproduction::exporter::models::ExporterMediaKind;
+use crate::features::postproduction::exporter::models::ExporterMediaSource;
+use crate::features::postproduction::exporter::models::ExporterTransition;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
@@ -40,7 +40,7 @@ impl StoryReel {
 }
 
 pub struct ExpandedTimeline {
-    pub clips: Vec<EncoderClip>,
+    pub clips: Vec<ExporterClip>,
     pub media: HashMap<String, ResolvedMedia>,
 }
 
@@ -74,15 +74,15 @@ pub fn story_reels(dir: &Path, units: &[UnitInfo]) -> AppResult<Vec<StoryReel>> 
     Ok(reels)
 }
 
-fn inner_transition(transition: EncoderTransition) -> EncoderTransition {
-    if transition == EncoderTransition::Cut {
-        EncoderTransition::Cut
+fn inner_transition(transition: ExporterTransition) -> ExporterTransition {
+    if transition == ExporterTransition::Cut {
+        ExporterTransition::Cut
     } else {
-        EncoderTransition::Dissolve
+        ExporterTransition::Dissolve
     }
 }
 
-fn shot_clip(clip: &EncoderClip, shot: &StoryShot, opening: bool) -> Option<EncoderClip> {
+fn shot_clip(clip: &ExporterClip, shot: &StoryShot, opening: bool) -> Option<ExporterClip> {
     let from = shot.start_ms.max(clip.in_ms);
     let to = shot.end_ms.min(clip.in_ms + clip.duration_ms);
     if to <= from {
@@ -106,10 +106,10 @@ fn shot_media_id(reel_id: &str, shot: &StoryShot) -> String {
 }
 
 fn shot_media(reel: &ResolvedMedia, shot: &StoryShot) -> ResolvedMedia {
-    let mut media = EncoderMedia::new(
+    let mut media = ExporterMedia::new(
         shot_media_id(&reel.media.id, shot),
-        EncoderMediaKind::Image,
-        EncoderMediaSource::Storybook,
+        ExporterMediaKind::Image,
+        ExporterMediaSource::Storybook,
         reel.media.reference.clone(),
         format!("{} · Beat {}", reel.media.name, shot.beat_no),
     );
@@ -124,7 +124,7 @@ fn shot_media(reel: &ResolvedMedia, shot: &StoryShot) -> ResolvedMedia {
     }
 }
 
-fn push_shots(expanded: &mut ExpandedTimeline, clip: &EncoderClip, reel: &ResolvedMedia) {
+fn push_shots(expanded: &mut ExpandedTimeline, clip: &ExporterClip, reel: &ResolvedMedia) {
     let mut opening = true;
     for shot in &reel.shots {
         let Some(part) = shot_clip(clip, shot, opening) else {
@@ -140,7 +140,7 @@ fn push_shots(expanded: &mut ExpandedTimeline, clip: &EncoderClip, reel: &Resolv
 }
 
 pub fn expand_reels(
-    clips: &[EncoderClip],
+    clips: &[ExporterClip],
     media: &HashMap<String, ResolvedMedia>,
 ) -> ExpandedTimeline {
     let mut expanded = ExpandedTimeline {

@@ -1,22 +1,22 @@
-use crate::features::postproduction::exporter::files::EncoderFiles;
-use crate::features::postproduction::exporter::models::ENCODER_MODULE;
-use crate::features::postproduction::exporter::models::EncoderRenderStatus;
+use crate::features::postproduction::exporter::files::ExporterFiles;
+use crate::features::postproduction::exporter::models::EXPORTER_MODULE;
+use crate::features::postproduction::exporter::models::ExporterRenderStatus;
 use crate::features::project::models::ProjectModuleState;
 use crate::models::error::AppResult;
 
-pub fn encoder_progress(files: &EncoderFiles) -> AppResult<ProjectModuleState> {
+pub fn exporter_progress(files: &ExporterFiles) -> AppResult<ProjectModuleState> {
     if files.read_timeline()?.is_none() {
-        return Ok(ProjectModuleState::idle(ENCODER_MODULE, 1));
+        return Ok(ProjectModuleState::idle(EXPORTER_MODULE, 1));
     }
     let exports = files
         .read_renders()?
         .renders
         .iter()
-        .filter(|render| render.status == EncoderRenderStatus::Done)
+        .filter(|render| render.status == ExporterRenderStatus::Done)
         .count();
     let done = usize::from(exports > 0);
     Ok(ProjectModuleState {
-        id: ENCODER_MODULE.to_string(),
+        id: EXPORTER_MODULE.to_string(),
         state: if done == 1 { "done" } else { "doing" }.to_string(),
         done,
         total: 1,

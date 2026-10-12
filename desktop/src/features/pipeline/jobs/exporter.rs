@@ -16,7 +16,7 @@ use crate::features::postproduction::exporter::export_render::ExportError;
 use crate::features::postproduction::exporter::export_render::ExportStage;
 use crate::features::postproduction::exporter::export_render::export_render;
 use crate::features::postproduction::exporter::hardware::detect_hardware;
-use crate::features::postproduction::exporter::service::EncoderWorkspace;
+use crate::features::postproduction::exporter::service::ExporterWorkspace;
 use crate::features::project::models::ProjectError;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
@@ -27,17 +27,17 @@ use std::sync::atomic::AtomicBool;
 pub const KIND_EXPORTER: &str = "exporter";
 const RENDER_KEY: &str = "renderId";
 
-pub struct EncoderJob {
-    workspace: EncoderWorkspace,
+pub struct ExporterJob {
+    workspace: ExporterWorkspace,
     dir: PathBuf,
     project_id: i64,
     render_id: i64,
     file_name: String,
 }
 
-impl EncoderJob {
+impl ExporterJob {
     pub fn new(
-        workspace: EncoderWorkspace,
+        workspace: ExporterWorkspace,
         project_id: i64,
         render_id: i64,
         file_name: String,
@@ -53,7 +53,7 @@ impl EncoderJob {
     }
 }
 
-impl PipelineJob for EncoderJob {
+impl PipelineJob for ExporterJob {
     fn kind(&self) -> &'static str {
         KIND_EXPORTER
     }
@@ -131,17 +131,17 @@ fn outcome_of(error: ExportError) -> TaskOutcome {
     }
 }
 
-pub struct EncoderJobFactory {
+pub struct ExporterJobFactory {
     projects: ProjectService,
 }
 
-impl EncoderJobFactory {
+impl ExporterJobFactory {
     pub fn new(projects: ProjectService) -> Self {
         Self { projects }
     }
 }
 
-impl JobFactory for EncoderJobFactory {
+impl JobFactory for ExporterJobFactory {
     fn kind(&self) -> &'static str {
         KIND_EXPORTER
     }
@@ -158,12 +158,12 @@ impl JobFactory for EncoderJobFactory {
         projects
             .with_project(project_id, |_, _| Ok::<_, ProjectError>(()))
             .map_err(pipeline_error)?;
-        let workspace = EncoderWorkspace::new(projects);
+        let workspace = ExporterWorkspace::new(projects);
         let file_name = workspace
             .render(project_id, render_id)
             .map_err(pipeline_error)?
             .file_name;
-        Ok(Box::new(EncoderJob::new(
+        Ok(Box::new(ExporterJob::new(
             workspace, project_id, render_id, file_name,
         )))
     }

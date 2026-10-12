@@ -1,22 +1,22 @@
 import { Injectable, signal } from '@angular/core';
 
-export interface EncoderDialogRequestExport {
+export interface ExporterDialogRequestExport {
   kind: 'export';
   projectId: number;
 }
 
-export interface EncoderDialogRequestAssemble {
+export interface ExporterDialogRequestAssemble {
   kind: 'assemble';
   projectId: number;
 }
 
-export type EncoderDialogRequest = EncoderDialogRequestExport | EncoderDialogRequestAssemble;
+export type ExporterDialogRequest = ExporterDialogRequestExport | ExporterDialogRequestAssemble;
 
-export type EncoderDialogKind = EncoderDialogRequest['kind'];
+export type ExporterDialogKind = ExporterDialogRequest['kind'];
 
 @Injectable({ providedIn: 'root' })
-export class EncoderDialogsService {
-  readonly request = signal<EncoderDialogRequest | null>(null);
+export class ExporterDialogsService {
+  readonly request = signal<ExporterDialogRequest | null>(null);
 
   openExport(projectId: number): void {
     this.request.set({ kind: 'export', projectId });
@@ -30,7 +30,7 @@ export class EncoderDialogsService {
     this.request.set(null);
   }
 
-  projectIdOf(kind: EncoderDialogKind): number | null {
+  projectIdOf(kind: ExporterDialogKind): number | null {
     const request = this.request();
     return request?.kind === kind ? request.projectId : null;
   }

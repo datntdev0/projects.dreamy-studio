@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { EncoderEditorPanel } from '@features/postproduction/exporter/editor/container.panel';
+import { ExporterEditorPanel } from '@features/postproduction/exporter/editor/container.panel';
 import { LookbookBoardPanel } from '@features/preproduction/lookbook/board/container.panel';
 import { ScriptingEditorPanel } from '@features/preproduction/scripting/editor/container.panel';
 import { AudiobookProductionPanel } from '@features/production/audiobook/production/container.panel';
@@ -22,7 +22,7 @@ import { ProjectModulePlaceholder } from './placeholder.component';
     AudiobookProductionPanel,
     Canvas,
     StorybookBookPanel,
-    EncoderEditorPanel,
+    ExporterEditorPanel,
   ],
   templateUrl: './container.panel.html',
   host: { 'data-testid': 'project-module-panel', class: 'contents' },

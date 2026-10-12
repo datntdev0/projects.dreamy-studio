@@ -10,6 +10,7 @@ import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
 import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
 import { ExporterAssembleDialog } from '@features/postproduction/exporter/_dialogs/assemble.dialog';
 import { ExportDialog } from '@features/postproduction/exporter/_dialogs/export.dialog';
+import { ExporterSpectrumDialog } from '@features/postproduction/exporter/_dialogs/spectrum.dialog';
 import { LookbookDescribeDialog } from '@features/preproduction/lookbook/_dialogs/describe.dialog';
 import { LookbookImportDialog } from '@features/preproduction/lookbook/_dialogs/import.dialog';
 import { LookbookLibraryDialog } from '@features/preproduction/lookbook/_dialogs/library.dialog';
@@ -62,6 +63,7 @@ const APP_TITLE = 'Dreamy Studio';
     CanvasPreviewDialog,
     ExportDialog,
     ExporterAssembleDialog,
+    ExporterSpectrumDialog,
     LibrarySoundPreviewDialog,
     LibraryVideoPreviewDialog,
     LibraryPromptPreviewDialog,

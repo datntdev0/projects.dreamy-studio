@@ -1,0 +1,8 @@
+@if (spectrum(); as s) {
+  <app-exporter-spectrum-canvas
+    [shape]="s.shape"
+    [color]="s.color"
+    [accent]="s.accent"
+    [levels]="levels()"
+  />
+}

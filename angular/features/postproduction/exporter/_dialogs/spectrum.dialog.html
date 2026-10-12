@@ -1,0 +1,107 @@
+@if (projectId() !== null) {
+<ds-dialog
+  size="large"
+  [title]="'exporter.spectrum.title' | t"
+  [eyebrow]="'main.menu.editMenu.visualEffects' | t"
+  [closeLabel]="'common.close' | t"
+  data-testid="exporter-spectrum-modal"
+  (closed)="close()"
+>
+  <div class="grid gap-lg" data-testid="exporter-spectrum-body">
+    <p class="text-body-sm text-muted">{{ 'exporter.spectrum.description' | t }}</p>
+    <div class="grid gap-xs" data-testid="exporter-spectrum-shapes-section">
+      <span class="eyebrow">{{ 'exporter.spectrum.shape' | t }}</span>
+      <div
+        class="opts opts-3 exp-spectrum-shapes"
+        role="radiogroup"
+        [attr.aria-label]="'exporter.spectrum.shape' | t"
+        data-testid="exporter-spectrum-shapes"
+      >
+        @for (option of shapes; track option) {
+        <ds-mode-option
+          groupName="exporter-spectrum-shape"
+          [mode]="option"
+          [active]="shape() === option"
+          [titleKey]="shapeKey(option)"
+          [testid]="'exporter-spectrum-shape-' + option"
+          (picked)="pickShape(option)"
+        >
+          <span class="text-caption text-muted">{{ shapeHintKey(option) | t }}</span>
+          <span class="exp-spectrum-demo">
+            <app-exporter-spectrum-canvas
+              [shape]="option"
+              [color]="palette().color"
+              [accent]="palette().accent"
+              [levels]="levels()"
+              [density]="0.2"
+            />
+          </span>
+        </ds-mode-option>
+        }
+      </div>
+    </div>
+    <div class="grid gap-xs" data-testid="exporter-spectrum-palettes-section">
+      <span class="eyebrow">{{ 'exporter.spectrum.palette' | t }}</span>
+      <div
+        class="flex gap-sm"
+        role="group"
+        [attr.aria-label]="'exporter.spectrum.palette' | t"
+        data-testid="exporter-spectrum-palettes"
+      >
+        @for (option of palettes; track option.id) {
+        <button
+          type="button"
+          class="exp-spectrum-swatch"
+          [class.is-on]="palette().id === option.id"
+          [style.background-image]="gradientOf(option)"
+          [attr.aria-label]="paletteKey(option) | t"
+          [attr.aria-pressed]="palette().id === option.id"
+          [attr.title]="paletteKey(option) | t"
+          [attr.data-testid]="'exporter-spectrum-palette-' + option.id"
+          (click)="pickPalette(option)"
+        ></button>
+        }
+      </div>
+    </div>
+    <div class="field">
+      <label>{{ 'exporter.spectrum.source' | t }}</label>
+      <ds-picker
+        class="is-block"
+        data-testid="exporter-spectrum-source"
+        [label]="'exporter.spectrum.source' | t"
+        [options]="sources()"
+        [value]="sourceId() ?? ''"
+        [disabled]="sources().length === 0"
+        (valueChange)="pickSource($event)"
+      />
+      @if (full()) {
+      <span class="text-caption text-danger" data-testid="exporter-spectrum-full">
+        {{ 'exporter.spectrum.full' | t }}
+      </span>
+      } @else if (sources().length === 0 && !loading()) {
+      <span class="text-caption text-danger" data-testid="exporter-spectrum-no-source">
+        {{ 'exporter.spectrum.noSource' | t }}
+      </span>
+      } @else {
+      <span class="text-caption text-muted">{{ 'exporter.spectrum.sourceHint' | t }}</span>
+      }
+    </div>
+  </div>
+  <div dialogFoot class="flex items-center gap-sm w-full">
+    <span class="spacer"></span>
+    <button type="button" class="btn" data-testid="exporter-spectrum-cancel" (click)="close()">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="!canSubmit()"
+      data-testid="exporter-spectrum-submit"
+      (click)="submit()"
+    >
+      <ds-icon name="plus" />
+      {{ 'exporter.spectrum.submit' | t }}
+    </button>
+  </div>
+</ds-dialog>
+}

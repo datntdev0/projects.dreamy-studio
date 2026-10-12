@@ -1,6 +1,8 @@
+import { demoLevels, SPECTRUM_BANDS } from '@features/postproduction/exporter/exporter.spectrum';
 import { ExporterAssembleRequest, ExporterClip } from '@services/models/exporter.models';
 import { ExporterHardware, ExportSettings } from '@services/models/exporter.models';
 import { ExporterMedia, ExporterRender, ExporterTimeline } from '@services/models/exporter.models';
+import { ExporterSpectrumPayload } from '@services/models/exporter.models';
 import { ExporterUnit, ExporterWaveform } from '@services/models/exporter.models';
 
 import { exporterHardware, exporterImported, exporterMedia } from './exporter.fixtures';
@@ -15,6 +17,7 @@ const BYTES_PER_SECOND = 1_450_000;
 const SECOND = 1000;
 const WAVEFORM_RATE = 100;
 const WAVEFORM_LEVEL_MAX = 255;
+const SPECTRUM_RATE = 30;
 const FIRST_RENDER_ID = 100;
 const EXPORT_DIR = 'D:\\Dreamy\\exporter\\output';
 const NARRATION_TRACK = 'a1';
@@ -232,6 +235,22 @@ function waveformMedia(args: Record<string, unknown>): ExporterWaveform {
   return { rate: WAVEFORM_RATE, peaks: media ? waveformPeaks(media) : [] };
 }
 
+function spectrumByte(level: number): string {
+  return String.fromCharCode(Math.round(level * WAVEFORM_LEVEL_MAX));
+}
+
+function spectrumMedia(args: Record<string, unknown>): ExporterSpectrumPayload {
+  const media = exporterMedia().find(hasMediaId.bind(null, String(args['mediaId'])));
+  const count = Math.ceil(((media?.durationMs ?? 0) / SECOND) * SPECTRUM_RATE);
+  let binary = '';
+  for (let frame = 0; frame < count; frame++) {
+    binary += demoLevels(frame / SPECTRUM_RATE)
+      .map(spectrumByte)
+      .join('');
+  }
+  return { rate: SPECTRUM_RATE, bands: SPECTRUM_BANDS, levels: btoa(binary) };
+}
+
 function hasMediaId(id: string, media: ExporterMedia): boolean {
   return media.id === id;
 }
@@ -316,6 +335,7 @@ export function exporterHandlers(variant: ExporterVariant = 'default'): IpcHandl
     library_image_pick: pickImages,
     postproduction_exporter_media_prepare: prepareMedia,
     postproduction_exporter_waveform: waveformMedia,
+    postproduction_exporter_spectrum: spectrumMedia,
     postproduction_exporter_render_open: openRender,
     postproduction_exporter_renders: listRenders.bind(null, state),
     postproduction_exporter_render: startRender.bind(null, state),

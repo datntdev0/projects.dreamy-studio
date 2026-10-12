@@ -189,10 +189,10 @@ fn accepts(track: ExporterTrackKind, kind: ExporterMediaKind) -> bool {
 }
 
 fn is_marker_kind(kind: ExporterMediaKind) -> bool {
-    kind == ExporterMediaKind::Title
+    matches!(kind, ExporterMediaKind::Title | ExporterMediaKind::Spectrum)
 }
 
-fn fit_ratio(fit: ExporterFit, frame: (f64, f64), media: (f64, f64)) -> f64 {
+pub fn fit_ratio(fit: ExporterFit, frame: (f64, f64), media: (f64, f64)) -> f64 {
     let (horizontal, vertical) = (frame.0 / media.0, frame.1 / media.1);
     match fit {
         ExporterFit::Cover => horizontal.max(vertical),

@@ -107,6 +107,16 @@ export const AssembleDialog: Story = {
   },
 };
 
+export const SpectrumDialog: Story = {
+  ...exporterScreen(),
+  play: async ({ canvasElement }) => {
+    await openTimeline(canvasElement);
+    await click(canvasElement, '[data-testid="titlebar-menu-edit"]');
+    await click(canvasElement, '[data-testid="titlebar-edit-audio-spectrum"]');
+    await waitFor(canvasElement, '[data-testid="exporter-spectrum-modal"]');
+  },
+};
+
 export const Rendering: Story = {
   ...exporterScreen('rendering'),
   play: async ({ canvasElement }) => {

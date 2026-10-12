@@ -107,7 +107,7 @@ function trimmedStart(
   return {
     ...origin,
     startMs: start,
-    inMs: origin.inMs + shift,
+    inMs: Math.max(0, origin.inMs + shift),
     durationMs: origin.durationMs - shift,
   };
 }
@@ -357,7 +357,7 @@ function trackPrefix(kind: ExporterTrackKind): string {
   return kind === 'video' ? 'v' : 'a';
 }
 
-function newTrackId(timeline: ExporterTimeline, kind: ExporterTrackKind): string {
+export function newTrackId(timeline: ExporterTimeline, kind: ExporterTrackKind): string {
   return `${trackPrefix(kind)}${nextTrackNumber(timeline, kind)}`;
 }
 

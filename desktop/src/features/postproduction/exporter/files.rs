@@ -9,6 +9,7 @@ use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::models::error::AppResult;
+use crate::shared::files::read_if_exists;
 use crate::shared::files::remove_dir_if_exists;
 use std::fs;
 use std::io;
@@ -25,6 +26,8 @@ const MEDIA_DIR: &str = "media";
 const NARRATION_DIR: &str = "narration";
 const PEAKS_DIR: &str = "peaks";
 const WAVEFORM_DIR: &str = "waveform";
+const SPECTRUM_DIR: &str = "spectrum";
+const SPECTRUM_VERSION: &str = "v1";
 const RENDER_DIR: &str = "render";
 const JOBS_DIR: &str = "renders";
 const OUTPUT_DIR: &str = "output";
@@ -187,6 +190,26 @@ impl ExporterFiles {
 
     pub fn write_waveform(&self, key: &str, waveform: &ExporterWaveform) -> AppResult<()> {
         write_json(&self.waveform_path(key), waveform)
+    }
+
+    pub fn read_spectrum(&self, key: &str) -> Option<Vec<u8>> {
+        read_if_exists(&self.spectrum_path(key)).ok().flatten()
+    }
+
+    pub fn write_spectrum(&self, key: &str, levels: &[u8]) -> AppResult<()> {
+        let path = self.spectrum_path(key);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        write_atomic(&path, levels)?;
+        Ok(())
+    }
+
+    fn spectrum_path(&self, key: &str) -> PathBuf {
+        self.dir
+            .join(CACHE_DIR)
+            .join(SPECTRUM_DIR)
+            .join(format!("{key}-{SPECTRUM_VERSION}.bin"))
     }
 
     fn waveform_path(&self, key: &str) -> PathBuf {

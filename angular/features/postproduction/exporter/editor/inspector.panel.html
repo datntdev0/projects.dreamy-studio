@@ -111,7 +111,7 @@
   data-testid="exporter-inspector-visual"
 >
   <span class="eyebrow">{{ 'exporter.inspector.visual' | t }}</span>
-  @if (d.media.kind !== 'title') {
+  @if (d.hasMotion) {
   <div class="field">
     <label>{{ 'exporter.inspector.motion' | t }}</label>
     <ds-picker

@@ -8,6 +8,9 @@
 :is(.exp-media, .exp-clip, .exp-ins-icon).k-title {
   --kc: var(--secondary);
 }
+:is(.exp-media, .exp-clip, .exp-ins-icon).k-spectrum {
+  --kc: var(--primary);
+}
 
 .enc {
   outline: none;
@@ -288,6 +291,42 @@
 }
 .exp-layer-pic[data-fit='contain'] {
   object-fit: contain;
+}
+.exp-spectrum-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+[data-fit='cover'] .exp-spectrum-canvas {
+  object-fit: cover;
+}
+.exp-spectrum-shapes .opt {
+  height: 100%;
+  align-items: stretch;
+}
+.exp-spectrum-shapes .opt-b {
+  grid-template-rows: auto 1fr auto;
+}
+.exp-spectrum-demo {
+  display: block;
+  height: 96px;
+  margin-top: var(--sp-xs);
+  padding: var(--sp-sm);
+  border-radius: var(--r-sm);
+  background: #0b0e14;
+}
+.exp-spectrum-swatch {
+  width: 44px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.exp-spectrum-swatch.is-on {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .exp-box {
   position: absolute;

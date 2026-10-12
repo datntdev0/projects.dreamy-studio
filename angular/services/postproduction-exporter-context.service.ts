@@ -1,8 +1,10 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { decodeBytes } from '@shared/utils/spectrum';
 
 import { LibraryStoreService } from './library-store.service';
 import { ExporterAssembleRequest, ExportSettings } from './models/exporter.models';
 import { ExporterHardware, ExporterMedia, ExporterRender } from './models/exporter.models';
+import { ExporterSpectrum, ExporterSpectrumPayload } from './models/exporter.models';
 import { ExporterTimeline, ExporterUnit, ExporterWaveform } from './models/exporter.models';
 import { ProjectError, toProjectError } from './models/project.models';
 import { ExporterStoreService } from './postproduction-exporter-store.service';
@@ -10,6 +12,7 @@ import { watchWorkspacePath, WorkspaceContextService } from './workspace-context
 
 const SAVE_DELAY_MS = 400;
 const POLL_MS = 500;
+const EMPTY_SPECTRUM: ExporterSpectrum = { rate: 1, bands: 1, levels: new Uint8Array() };
 
 function isActive(render: ExporterRender): boolean {
   return render.status === 'queued' || render.status === 'running';
@@ -71,15 +74,16 @@ function swapMedia(next: ExporterMedia, media: ExporterMedia): ExporterMedia {
   return media.id === next.id ? next : media;
 }
 
-function waveformKey(projectId: number, mediaId: string): string {
+function decodeSpectrum(payload: ExporterSpectrumPayload): ExporterSpectrum {
+  return { ...payload, levels: decodeBytes(payload.levels) };
+}
+
+function mediaKey(projectId: number, mediaId: string): string {
   return `${projectId}:${mediaId}`;
 }
 
-function withoutKey(
-  waveforms: Record<string, ExporterWaveform>,
-  key: string,
-): Record<string, ExporterWaveform> {
-  const rest = { ...waveforms };
+function withoutKey<T>(entries: Record<string, T>, key: string): Record<string, T> {
+  const rest = { ...entries };
   delete rest[key];
   return rest;
 }
@@ -98,6 +102,7 @@ export class ExporterContextService {
   private readonly units = signal<Record<number, ExporterUnit[]>>({});
   private readonly catalogs = signal<Record<number, ExporterMedia[]>>({});
   private readonly waveforms = signal<Record<string, ExporterWaveform>>({});
+  private readonly spectra = signal<Record<string, ExporterSpectrum>>({});
   private readonly loadedIds = signal<Record<number, true>>({});
   private readonly hardwareList = signal<ExporterHardware[]>([]);
   private readonly busy = signal(false);
@@ -106,6 +111,7 @@ export class ExporterContextService {
   private readonly pollTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly preparing = new Map<string, Promise<void>>();
   private readonly waveformLoads = new Map<string, Promise<void>>();
+  private readonly spectrumLoads = new Map<string, Promise<void>>();
   private hardwareLoad: Promise<void> | null = null;
   private fetchQueue: Promise<void> = Promise.resolve();
 
@@ -142,7 +148,11 @@ export class ExporterContextService {
   }
 
   waveformOf(projectId: number, mediaId: string): ExporterWaveform | null {
-    return this.waveforms()[waveformKey(projectId, mediaId)] ?? null;
+    return this.waveforms()[mediaKey(projectId, mediaId)] ?? null;
+  }
+
+  spectrumOf(projectId: number, mediaId: string): ExporterSpectrum | null {
+    return this.spectra()[mediaKey(projectId, mediaId)] ?? null;
   }
 
   async ensureLoaded(projectId: number): Promise<void> {
@@ -222,8 +232,16 @@ export class ExporterContextService {
     return pending;
   }
 
+  loadSpectrum(projectId: number, mediaId: string): Promise<void> {
+    const key = mediaKey(projectId, mediaId);
+    const pending =
+      this.spectrumLoads.get(key) ?? this.enqueue(this.runSpectrum.bind(this, projectId, mediaId));
+    this.spectrumLoads.set(key, pending);
+    return pending;
+  }
+
   loadWaveform(projectId: number, mediaId: string): Promise<void> {
-    const key = waveformKey(projectId, mediaId);
+    const key = mediaKey(projectId, mediaId);
     const pending =
       this.waveformLoads.get(key) ?? this.enqueue(this.runWaveform.bind(this, projectId, mediaId));
     this.waveformLoads.set(key, pending);
@@ -276,11 +294,13 @@ export class ExporterContextService {
     this.pollTimers.clear();
     this.preparing.clear();
     this.waveformLoads.clear();
+    this.spectrumLoads.clear();
     this.fetchQueue = Promise.resolve();
     this.timelines.set({});
     this.units.set({});
     this.catalogs.set({});
     this.waveforms.set({});
+    this.spectra.set({});
     this.renders.set({});
     this.loadedIds.set({});
     this.busy.set(false);
@@ -338,8 +358,19 @@ export class ExporterContextService {
     return run;
   }
 
+  private async runSpectrum(projectId: number, mediaId: string): Promise<void> {
+    const key = mediaKey(projectId, mediaId);
+    try {
+      const spectrum = decodeSpectrum(await this.store.spectrum(projectId, mediaId));
+      this.spectra.set({ ...this.spectra(), [key]: spectrum });
+    } catch (cause) {
+      this.spectra.set({ ...this.spectra(), [key]: EMPTY_SPECTRUM });
+      this.failure.set(toProjectError(cause));
+    }
+  }
+
   private async runWaveform(projectId: number, mediaId: string): Promise<void> {
-    const key = waveformKey(projectId, mediaId);
+    const key = mediaKey(projectId, mediaId);
     try {
       this.waveforms.set({
         ...this.waveforms(),
@@ -383,15 +414,17 @@ export class ExporterContextService {
     }
     for (const id of staleIds(timeline.media, catalog)) {
       this.preparing.delete(`${projectId}:${id}`);
-      this.forgetWaveform(projectId, id);
+      this.forgetAnalysis(projectId, id);
     }
     this.storeTimeline(projectId, { ...timeline, media: mergeCatalog(timeline.media, catalog) });
   }
 
-  private forgetWaveform(projectId: number, mediaId: string): void {
-    const key = waveformKey(projectId, mediaId);
+  private forgetAnalysis(projectId: number, mediaId: string): void {
+    const key = mediaKey(projectId, mediaId);
     this.waveformLoads.delete(key);
     this.waveforms.set(withoutKey(this.waveforms(), key));
+    this.spectrumLoads.delete(key);
+    this.spectra.set(withoutKey(this.spectra(), key));
   }
 
   private forgetPrepared(projectId: number): void {

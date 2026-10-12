@@ -57,6 +57,13 @@
                 [style.transform]="layer.motion"
                 data-testid="exporter-monitor-video"
               ></video>
+            } @else if (layer.kind === 'spectrum') {
+              <app-exporter-editor-spectrum
+                [projectId]="projectId()"
+                [clipId]="layer.clipId"
+                [attr.data-fit]="layer.fit"
+                data-testid="exporter-monitor-spectrum"
+              />
             } @else if (layer.source) {
               <img
                 class="exp-layer-pic"

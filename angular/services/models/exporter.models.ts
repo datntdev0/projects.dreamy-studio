@@ -1,7 +1,7 @@
-export type ExporterMediaKind = 'video' | 'image' | 'audio' | 'title';
+export type ExporterMediaKind = 'video' | 'image' | 'audio' | 'title' | 'spectrum';
 
 export type ExporterMediaSource =
-  'storybook' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title';
+  'storybook' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title' | 'effect';
 
 export type ExporterTrackKind = 'video' | 'audio';
 
@@ -46,6 +46,24 @@ export interface ExporterWaveform {
   peaks: number[];
 }
 
+export interface ExporterSpectrumPayload {
+  rate: number;
+  bands: number;
+  levels: string;
+}
+
+export interface ExporterSpectrum {
+  rate: number;
+  bands: number;
+  levels: Uint8Array;
+}
+
+export interface ExporterSpectrumStyle {
+  trackId: string;
+  color: string;
+  accent: string;
+}
+
 export interface ExporterUnit {
   id: string;
   no: number;
@@ -84,6 +102,7 @@ export interface ExporterClip {
   transition: ExporterTransition;
   transitionMs: number;
   text: string;
+  spectrum?: ExporterSpectrumStyle;
 }
 
 export interface ExporterSequence {

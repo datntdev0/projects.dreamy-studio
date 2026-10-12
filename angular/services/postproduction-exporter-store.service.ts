@@ -9,7 +9,7 @@ import {
   ExporterTimeline,
   ExporterUnit,
 } from './models/exporter.models';
-import { ExporterWaveform } from './models/exporter.models';
+import { ExporterSpectrumPayload, ExporterWaveform } from './models/exporter.models';
 
 @Injectable({ providedIn: 'root' })
 export class ExporterStoreService {
@@ -54,6 +54,13 @@ export class ExporterStoreService {
 
   waveform(projectId: number, mediaId: string): Promise<ExporterWaveform> {
     return this.ipc.invoke<ExporterWaveform>('postproduction_exporter_waveform', {
+      projectId,
+      mediaId,
+    });
+  }
+
+  spectrum(projectId: number, mediaId: string): Promise<ExporterSpectrumPayload> {
+    return this.ipc.invoke<ExporterSpectrumPayload>('postproduction_exporter_spectrum', {
       projectId,
       mediaId,
     });

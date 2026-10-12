@@ -1,4 +1,5 @@
 use crate::features::postproduction::exporter::catalog::CANVAS_PREFIX;
+use crate::features::postproduction::exporter::catalog::EFFECT_PREFIX;
 use crate::features::postproduction::exporter::catalog::IMPORT_PREFIX;
 use crate::features::postproduction::exporter::catalog::LIBRARY_IMAGE_PREFIX;
 use crate::features::postproduction::exporter::catalog::LIBRARY_SOUND_PREFIX;
@@ -9,6 +10,7 @@ use crate::features::postproduction::exporter::models::ExporterClip;
 use crate::features::postproduction::exporter::models::ExporterMedia;
 use crate::features::postproduction::exporter::models::ExporterMediaKind;
 use crate::features::postproduction::exporter::models::ExporterMediaSource;
+use crate::features::postproduction::exporter::models::ExporterSpectrumStyle;
 use crate::features::postproduction::exporter::models::ExporterTimeline;
 use crate::features::postproduction::exporter::models::ExporterTrack;
 use crate::features::postproduction::exporter::models::ExporterTrackKind;
@@ -21,6 +23,7 @@ use std::collections::HashSet;
 const MEDIA_ID_MAX: usize = 160;
 const TEXT_MAX: usize = 2000;
 const TRACK_NAME_MAX: usize = 80;
+const COLOR_DIGITS: usize = 6;
 
 pub const TRACKS_PER_KIND_MAX: usize = 32;
 
@@ -31,9 +34,10 @@ pub const OFFSET_LIMIT: f64 = 100.0;
 pub fn track_kind_of(kind: ExporterMediaKind) -> ExporterTrackKind {
     match kind {
         ExporterMediaKind::Audio => ExporterTrackKind::Audio,
-        ExporterMediaKind::Video | ExporterMediaKind::Image | ExporterMediaKind::Title => {
-            ExporterTrackKind::Video
-        }
+        ExporterMediaKind::Video
+        | ExporterMediaKind::Image
+        | ExporterMediaKind::Title
+        | ExporterMediaKind::Spectrum => ExporterTrackKind::Video,
     }
 }
 
@@ -50,6 +54,8 @@ pub fn guess_media(id: &str) -> (ExporterMediaKind, ExporterMediaSource) {
         (ExporterMediaKind::Video, ExporterMediaSource::Library)
     } else if id.starts_with(TITLE_PREFIX) {
         (ExporterMediaKind::Title, ExporterMediaSource::Title)
+    } else if id.starts_with(EFFECT_PREFIX) {
+        (ExporterMediaKind::Spectrum, ExporterMediaSource::Effect)
     } else if id.starts_with(CANVAS_PREFIX) {
         (ExporterMediaKind::Image, ExporterMediaSource::Canvas)
     } else {
@@ -149,15 +155,45 @@ fn require_valid_clip(
             clip.id
         )));
     }
-    let mismatch =
-        known_kind(timeline, &clip.media_id).is_some_and(|kind| track_kind_of(kind) != *track_kind);
-    if mismatch {
+    let kind = known_kind(timeline, &clip.media_id);
+    require_valid_spectrum(clip, kind)?;
+    if kind.is_some_and(|kind| track_kind_of(kind) != *track_kind) {
         return Err(AppError::invalid(format!(
             "clip {} media does not fit track {}",
             clip.id, clip.track_id
         )));
     }
     Ok(())
+}
+
+fn require_valid_spectrum(clip: &ExporterClip, kind: Option<ExporterMediaKind>) -> AppResult<()> {
+    let valid = match &clip.spectrum {
+        Some(style) => is_valid_style(style),
+        None => kind != Some(ExporterMediaKind::Spectrum),
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(AppError::invalid(format!(
+            "clip {} has a missing or malformed spectrum style",
+            clip.id
+        )))
+    }
+}
+
+fn is_valid_style(style: &ExporterSpectrumStyle) -> bool {
+    is_safe_id(&style.track_id)
+        && parse_color(&style.color).is_some()
+        && parse_color(&style.accent).is_some()
+}
+
+pub fn parse_color(text: &str) -> Option<[u8; 3]> {
+    let digits = text.strip_prefix('#')?;
+    let valid =
+        digits.len() == COLOR_DIGITS && digits.bytes().all(|digit| digit.is_ascii_hexdigit());
+    let value = u32::from_str_radix(digits, 16).ok().filter(|_| valid)?;
+    let [_, red, green, blue] = value.to_be_bytes();
+    Some([red, green, blue])
 }
 
 fn require_valid_numbers(clip: &ExporterClip) -> AppResult<()> {

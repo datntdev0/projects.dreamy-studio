@@ -13,6 +13,32 @@ export type ExporterBinFilter = 'all' | ExporterMediaKind;
 
 export type ExporterClipEdge = 'move' | 'start' | 'end';
 
+export type ExporterSpectrumShape = 'bars' | 'mirror' | 'dots' | 'wave' | 'ring' | 'blob';
+
+export interface ExporterSpectrumPalette {
+  id: string;
+  color: string;
+  accent: string;
+}
+
+export interface ExporterSpectrumRequest {
+  shape: ExporterSpectrumShape;
+  palette: ExporterSpectrumPalette;
+  trackId: string;
+}
+
+export interface ExporterSpectrumCue {
+  mediaId: string;
+  mediaMs: number;
+}
+
+export interface ExporterMonitorSpectrum {
+  shape: ExporterSpectrumShape;
+  color: string;
+  accent: string;
+  cue: ExporterSpectrumCue | null;
+}
+
 export interface ExporterView {
   selectedClipId: string | null;
   playheadMs: number;

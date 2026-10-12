@@ -50,6 +50,7 @@ pub fn clip(
         transition: ExporterTransition::Cut,
         transition_ms: DISSOLVE_MS,
         text: String::new(),
+        spectrum: None,
     }
 }
 

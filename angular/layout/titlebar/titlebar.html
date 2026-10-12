@@ -305,6 +305,40 @@
               }
             </div>
           </div>
+          <div class="divider" role="separator"></div>
+          <div
+            class="menu-row has-sub"
+            role="menuitem"
+            aria-haspopup="menu"
+            tabindex="0"
+            data-testid="titlebar-edit-visual-effects"
+            (click)="$event.stopPropagation()"
+            (keydown.enter)="$event.stopPropagation()"
+          >
+            <ds-icon name="film" />
+            <span>{{ "main.menu.editMenu.visualEffects" | t }}</span>
+            <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
+            <div
+              class="menu menu-sub absolute ml-xxs"
+              role="menu"
+              data-testid="titlebar-edit-visual-effects-menu"
+            >
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                aria-haspopup="dialog"
+                [disabled]="exporterBlockedKey() !== null"
+                [class.is-disabled]="exporterBlockedKey() !== null"
+                [attr.title]="exporterBlockedKey() ? (exporterBlockedKey()! | t) : null"
+                data-testid="titlebar-edit-audio-spectrum"
+                (click)="openAudioSpectrum()"
+              >
+                <ds-icon name="activity" />
+                <span>{{ "main.menu.editMenu.audioSpectrum" | t }}</span>
+              </button>
+            </div>
+          </div>
         </div>
         }
       </span>

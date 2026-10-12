@@ -15,6 +15,7 @@ import { timelineDuration } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { movedTransform, NUDGE_STEP, NUDGE_STEP_COARSE } from '../exporter.transform';
 import { nudgedTransform, resizedTransform } from '../exporter.transform';
+import { ExporterEditorSpectrum } from './spectrum.component';
 
 interface ScrubRange {
   left: number;
@@ -38,7 +39,7 @@ function hasClipId(clipId: string | undefined, layer: { clipId: string }): boole
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-monitor',
   host: { 'data-testid': 'exporter-editor-monitor', class: 'exp-monitor' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, CoreModule, ExporterEditorSpectrum],
   templateUrl: './monitor.component.html',
 })
 export class ExporterEditorMonitor {
@@ -66,6 +67,7 @@ export class ExporterEditorMonitor {
 
   constructor() {
     effect(this.syncVideo.bind(this));
+    effect(this.prepareSpectra.bind(this));
     inject(DestroyRef).onDestroy(this.release.bind(this));
   }
 
@@ -174,6 +176,11 @@ export class ExporterEditorMonitor {
   private stageSize(): ExporterStageSize {
     const rect = this.screen()?.nativeElement.getBoundingClientRect();
     return { width: rect?.width ?? 1, height: rect?.height ?? 1 };
+  }
+
+  private prepareSpectra(): void {
+    const timeline = this.timeline();
+    untracked(this.exporter.prepareSpectra.bind(this.exporter, this.projectId(), timeline));
   }
 
   private release(): void {

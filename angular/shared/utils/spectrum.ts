@@ -10,6 +10,13 @@ export function clampUnit(value: number, minimum = 0, maximum = 1): number {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
+export function decodeBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const values = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) values[index] = binary.charCodeAt(index);
+  return values;
+}
+
 export function interpolateBytes(values: Uint8Array, position: number): number {
   const lower = Math.floor(position);
   const upper = Math.min(values.length - 1, lower + 1);

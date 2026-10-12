@@ -2,12 +2,6 @@ import { clampUnit, interpolateBytes } from '@shared/utils/spectrum';
 
 export const PEAK_RATE = 12;
 
-export function decodePeaks(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const values = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) values[index] = binary.charCodeAt(index);
-  return values;
-}
 export function peakAt(peaks: Uint8Array | null, seconds: number): number {
   if (!peaks?.length) return 0;
   return interpolateBytes(peaks, clampUnit(seconds * PEAK_RATE - 0.5, 0, peaks.length - 1));

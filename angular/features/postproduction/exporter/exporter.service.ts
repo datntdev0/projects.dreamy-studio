@@ -7,7 +7,7 @@ import {
 } from '@services/models/exporter.models';
 import { ExporterRender, ExportSettings } from '@services/models/exporter.models';
 import { ExporterSequence } from '@services/models/exporter.models';
-import { ExporterWaveform } from '@services/models/exporter.models';
+import { ExporterSpectrum, ExporterWaveform } from '@services/models/exporter.models';
 import {
   ExporterTimeline,
   ExporterTrack,
@@ -30,11 +30,13 @@ import {
   ExporterMediaDrag,
   ExporterView,
 } from './exporter.models';
+import { ExporterSpectrumRequest } from './exporter.models';
 import { ExporterPlayback } from './exporter.playback';
 import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './exporter.rules';
 import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './exporter.rules';
 import { audioMediaIds, unpreparedAudioIds } from './exporter.rules';
 import { BIN_WIDTH_LIMITS, TIMELINE_HEIGHT_LIMITS } from './exporter.rules';
+import { insertSpectrum, spectrumMediaIds } from './exporter.spectrum';
 
 const PLAY_TICK_MS = 40;
 
@@ -99,6 +101,16 @@ export class ExporterService {
     for (const mediaId of timeline ? audioMediaIds(timeline) : []) {
       void this.context.loadWaveform(projectId, mediaId);
     }
+  }
+
+  prepareSpectra(projectId: number, timeline: ExporterTimeline | null): void {
+    for (const mediaId of timeline ? spectrumMediaIds(timeline) : []) {
+      void this.context.loadSpectrum(projectId, mediaId);
+    }
+  }
+
+  spectrumOf(projectId: number, mediaId: string): ExporterSpectrum | null {
+    return this.context.spectrumOf(projectId, mediaId);
   }
 
   waveformOf(projectId: number, mediaId: string): ExporterWaveform | null {
@@ -378,6 +390,21 @@ export class ExporterService {
     const track = timeline && media ? firstTrackFor(timeline, media) : null;
     if (track) {
       this.drop(projectId, mediaId, track.id, this.viewOf(projectId).playheadMs);
+    }
+  }
+
+  addSpectrum(projectId: number, request: ExporterSpectrumRequest): void {
+    const timeline = this.timelineOf(projectId);
+    if (!timeline) {
+      return;
+    }
+    const name = this.language.translate('exporter.track.spectrum');
+    const result = insertSpectrum(timeline, request, name);
+    const clip = clipById(result.timeline, result.clipId);
+    if (clip) {
+      this.commit(projectId, result.timeline);
+      this.select(projectId, clip.id);
+      this.seek(projectId, Math.max(clip.startMs, this.viewOf(projectId).playheadMs));
     }
   }
 

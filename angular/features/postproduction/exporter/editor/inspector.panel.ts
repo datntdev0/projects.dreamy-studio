@@ -9,7 +9,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { clipEnd, fitKey, FITS, kindKey, MEDIA_ICONS, mediaById } from '../exporter.rules';
-import { MIN_CLIP_MS, motionKey } from '../exporter.rules';
+import { isVisualMedia, MIN_CLIP_MS, motionKey } from '../exporter.rules';
 import { MOTIONS, shortTime, SOURCE_ICONS, sourceKey, timecode } from '../exporter.rules';
 import { timelineDuration } from '../exporter.rules';
 import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../exporter.rules';
@@ -25,6 +25,7 @@ interface ClipDetail {
   start: string;
   end: string;
   visual: boolean;
+  hasMotion: boolean;
   transformable: boolean;
   audible: boolean;
   locked: boolean;
@@ -175,7 +176,8 @@ export class ExporterEditorInspectorPanel {
       start: timecode(clip.startMs, fps),
       end: timecode(clipEnd(clip), fps),
       visual: media.kind !== 'audio',
-      transformable: media.kind === 'image' || media.kind === 'video',
+      hasMotion: media.kind === 'image' || media.kind === 'video',
+      transformable: isVisualMedia(media),
       audible: media.kind === 'audio' || (media.kind === 'video' && !media.frames),
       locked: track?.locked ?? false,
     };

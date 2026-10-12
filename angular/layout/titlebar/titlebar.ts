@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { NovelConfirmService } from '@features/novel/novel.confirm.service';
+import { ExporterDialogsService } from '@features/postproduction/exporter/exporter.dialogs.service';
 import { LookbookDialogsService } from '@features/preproduction/lookbook/lookbook.dialogs.service';
 import { ScriptingDialogsService } from '@features/preproduction/scripting/scripting.dialogs.service';
 import { AudiobookDialogsService } from '@features/production/audiobook/audiobook.dialogs.service';
@@ -72,6 +73,7 @@ export class Titlebar {
   private readonly lookbookDialogs = inject(LookbookDialogsService);
   private readonly audiobookDialogs = inject(AudiobookDialogsService);
   private readonly storybookDialogs = inject(StorybookDialogsService);
+  private readonly exporterDialogs = inject(ExporterDialogsService);
 
   readonly projectClearItems: ProjectClearItem[] = [
     {
@@ -109,6 +111,7 @@ export class Titlebar {
   readonly lookbookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'lookbook'));
   readonly audiobookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'audiobook'));
   readonly storybookBlockedKey = computed(this.moduleBlockedKey.bind(this, 'storybook'));
+  readonly exporterBlockedKey = computed(this.moduleBlockedKey.bind(this, 'exporter'));
   readonly languageName = computed(this.currentLanguageName.bind(this));
   readonly themeIcon = computed(this.currentThemeIcon.bind(this));
 
@@ -219,6 +222,14 @@ export class Titlebar {
     if (project && this.audiobookBlockedKey() === null) {
       this.closeMenus();
       void this.audiobookDialogs.openGenerate(project.id);
+    }
+  }
+
+  openAudioSpectrum(): void {
+    const project = this.activeProject();
+    if (project && this.exporterBlockedKey() === null) {
+      this.closeMenus();
+      this.exporterDialogs.openSpectrum(project.id);
     }
   }
 

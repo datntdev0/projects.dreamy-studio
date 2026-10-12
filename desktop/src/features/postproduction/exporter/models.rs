@@ -16,6 +16,7 @@ pub enum ExporterMediaKind {
     Image,
     Audio,
     Title,
+    Spectrum,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +28,7 @@ pub enum ExporterMediaSource {
     Library,
     Import,
     Title,
+    Effect,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -73,6 +75,14 @@ impl ExporterWaveform {
             peaks: Vec::new(),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExporterSpectrum {
+    pub rate: u32,
+    pub bands: usize,
+    pub levels: String,
 }
 
 impl ExporterMedia {
@@ -168,6 +178,14 @@ pub enum ExporterFit {
     Contain,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExporterSpectrumStyle {
+    pub track_id: String,
+    pub color: String,
+    pub accent: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExporterClip {
@@ -191,6 +209,8 @@ pub struct ExporterClip {
     pub transition_ms: i64,
     #[serde(default)]
     pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spectrum: Option<ExporterSpectrumStyle>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

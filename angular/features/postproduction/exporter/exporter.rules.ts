@@ -67,11 +67,14 @@ export const FITS: ExporterFit[] = ['cover', 'contain'];
 
 export const TRANSITIONS: ExporterTransition[] = ['cut', 'fade', 'dissolve', 'wipe'];
 
+const VISUAL_KINDS: ExporterMediaKind[] = ['image', 'video', 'spectrum'];
+
 export const MEDIA_ICONS: Record<ExporterMediaKind, string> = {
   video: 'film',
   image: 'image',
   audio: 'music',
   title: 'page',
+  spectrum: 'activity',
 };
 
 export const SOURCE_ICONS: Record<ExporterMediaSource, string> = {
@@ -81,6 +84,7 @@ export const SOURCE_ICONS: Record<ExporterMediaSource, string> = {
   library: 'library',
   import: 'upload',
   title: 'page',
+  effect: 'spark',
 };
 
 export function defaultView(): ExporterView {
@@ -416,8 +420,8 @@ function fadeOf(clip: ExporterClip, ms: number): number {
   return Math.min(1, (ms - clip.startMs) / clip.transitionMs);
 }
 
-function isVisualMedia(media: ExporterMedia | null): media is ExporterMedia {
-  return media !== null && (media.kind === 'image' || media.kind === 'video');
+export function isVisualMedia(media: ExporterMedia | null): media is ExporterMedia {
+  return media !== null && VISUAL_KINDS.includes(media.kind);
 }
 
 function isVisibleVideo(track: ExporterTrack): boolean {

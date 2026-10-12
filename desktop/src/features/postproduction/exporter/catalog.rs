@@ -18,6 +18,7 @@ use crate::features::postproduction::exporter::models::NarrationMeta;
 use crate::features::postproduction::exporter::narration::NarrationPlan;
 use crate::features::postproduction::exporter::narration::narration_plan;
 use crate::features::postproduction::exporter::narration::plan_signature;
+use crate::features::postproduction::exporter::spectrum_shape::SpectrumShape;
 use crate::features::postproduction::exporter::storyboard::StoryReel;
 use crate::features::postproduction::exporter::storyboard::StoryShot;
 use crate::features::postproduction::exporter::storyboard::story_reels;
@@ -58,8 +59,11 @@ pub const LIBRARY_SOUND_PREFIX: &str = "lib:sound:";
 pub const LIBRARY_VIDEO_PREFIX: &str = "lib:video:";
 pub const IMPORT_PREFIX: &str = "imp:";
 pub const TITLE_PREFIX: &str = "title:";
+pub const EFFECT_PREFIX: &str = "fx:";
+pub const SPECTRUM_PREFIX: &str = "fx:spectrum:";
 
 const TITLE_GROUP: &str = "Titles";
+const EFFECT_GROUP: &str = "Audio spectrum";
 const IMAGE_GROUP: &str = "Library images";
 const IMPORT_GROUP: &str = "Imported images";
 const SOUND_GROUP: &str = "Library sounds";
@@ -474,6 +478,20 @@ fn title_items() -> Vec<CatalogItem> {
         .collect()
 }
 
+fn spectrum_item(shape: SpectrumShape) -> CatalogItem {
+    let mut media = ExporterMedia::new(
+        format!("{SPECTRUM_PREFIX}{}", shape.id()),
+        ExporterMediaKind::Spectrum,
+        ExporterMediaSource::Effect,
+        shape.id().to_string(),
+        format!("Audio spectrum · {}", shape.label()),
+    );
+    media.group = EFFECT_GROUP.to_string();
+    let (width, height) = shape.size();
+    set_size(&mut media, Some((width as u32, height as u32)));
+    CatalogItem::plain(media, None)
+}
+
 pub fn build_catalog(input: &CatalogInput) -> AppResult<Vec<CatalogItem>> {
     let current_dir = input.current_dir();
     let units = project_units(&input.workspace_dir, &input.current, &current_dir)?;
@@ -486,5 +504,6 @@ pub fn build_catalog(input: &CatalogInput) -> AppResult<Vec<CatalogItem>> {
     items.extend(import_items(&ExporterFiles::new(&current_dir)));
     items.extend(library_items(&input.workspace_dir)?);
     items.extend(title_items());
+    items.extend(SpectrumShape::ALL.into_iter().map(spectrum_item));
     Ok(items)
 }

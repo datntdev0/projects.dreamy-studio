@@ -3,11 +3,15 @@ use crate::shared::process::WaitError;
 use crate::shared::process::hide_window;
 use crate::shared::process::join_text;
 use crate::shared::process::spawn_reader;
+use crate::shared::process::terminate;
 use crate::shared::process::wait_cancellable;
 use std::ffi::OsString;
+use std::io;
 use std::io::BufRead;
 use std::io::BufReader;
 use std::path::Path;
+use std::process::Child;
+use std::process::ChildStdin;
 use std::process::ChildStdout;
 use std::process::Command;
 use std::process::ExitStatus;
@@ -75,18 +79,7 @@ pub fn run_ffmpeg(
     cancel: &AtomicBool,
     on_position: &mut dyn FnMut(i64),
 ) -> Result<(), RunError> {
-    let sidecar = ffmpeg::sidecar_path().map_err(RunError::Failed)?;
-    let mut command = Command::new(sidecar);
-    command
-        .args(args)
-        .current_dir(cwd)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    hide_window(&mut command);
-    let mut child = command
-        .spawn()
-        .map_err(|error| RunError::Failed(error.to_string()))?;
+    let mut child = spawn_ffmpeg(args, cwd, Stdio::null(), Stdio::piped())?;
     let position = Arc::new(AtomicI64::new(0));
     let watcher = watch_progress(child.stdout.take(), position.clone());
     let errors = spawn_reader(child.stderr.take());
@@ -95,6 +88,61 @@ pub fn run_ffmpeg(
     });
     let _ = watcher.join();
     settle(status, &join_text(errors))
+}
+
+pub fn feed_ffmpeg(
+    args: &[OsString],
+    cwd: &Path,
+    cancel: &AtomicBool,
+    frames: i64,
+    write_frame: &mut dyn FnMut(i64, &mut ChildStdin) -> io::Result<()>,
+) -> Result<(), RunError> {
+    let mut child = spawn_ffmpeg(args, cwd, Stdio::piped(), Stdio::null())?;
+    let errors = spawn_reader(child.stderr.take());
+    let fed = feed_frames(child.stdin.take(), cancel, frames, write_frame);
+    if cancel.load(Ordering::SeqCst) {
+        terminate(&mut child);
+        return Err(RunError::Cancelled);
+    }
+    let status = wait_cancellable(&mut child, RENDER_TIMEOUT, cancel, &mut || {});
+    settle(status, &join_text(errors))?;
+    fed.map_err(|error| RunError::Failed(error.to_string()))
+}
+
+fn feed_frames(
+    stdin: Option<ChildStdin>,
+    cancel: &AtomicBool,
+    frames: i64,
+    write_frame: &mut dyn FnMut(i64, &mut ChildStdin) -> io::Result<()>,
+) -> io::Result<()> {
+    let mut stdin = stdin.ok_or(io::ErrorKind::BrokenPipe)?;
+    for index in 0..frames {
+        if cancel.load(Ordering::SeqCst) {
+            break;
+        }
+        write_frame(index, &mut stdin)?;
+    }
+    Ok(())
+}
+
+fn spawn_ffmpeg(
+    args: &[OsString],
+    cwd: &Path,
+    stdin: Stdio,
+    stdout: Stdio,
+) -> Result<Child, RunError> {
+    let sidecar = ffmpeg::sidecar_path().map_err(RunError::Failed)?;
+    let mut command = Command::new(sidecar);
+    command
+        .args(args)
+        .current_dir(cwd)
+        .stdin(stdin)
+        .stdout(stdout)
+        .stderr(Stdio::piped());
+    hide_window(&mut command);
+    command
+        .spawn()
+        .map_err(|error| RunError::Failed(error.to_string()))
 }
 
 pub fn settle(status: Result<ExitStatus, WaitError>, stderr: &str) -> Result<(), RunError> {

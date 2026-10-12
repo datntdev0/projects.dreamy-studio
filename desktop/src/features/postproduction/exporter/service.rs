@@ -35,6 +35,7 @@ use crate::features::postproduction::exporter::models::ExporterMediaKind;
 use crate::features::postproduction::exporter::models::ExporterMediaSource;
 use crate::features::postproduction::exporter::models::ExporterRender;
 use crate::features::postproduction::exporter::models::ExporterRenderStatus;
+use crate::features::postproduction::exporter::models::ExporterSpectrum;
 use crate::features::postproduction::exporter::models::ExporterTimeline;
 use crate::features::postproduction::exporter::models::ExporterUnit;
 use crate::features::postproduction::exporter::models::ExporterWaveform;
@@ -49,6 +50,10 @@ use crate::features::postproduction::exporter::premiere::premiere_xml;
 use crate::features::postproduction::exporter::rules::missing_media;
 use crate::features::postproduction::exporter::rules::normalize_transform;
 use crate::features::postproduction::exporter::rules::require_valid_timeline;
+use crate::features::postproduction::exporter::spectrum;
+use crate::features::postproduction::exporter::spectrum::SPECTRUM_BANDS;
+use crate::features::postproduction::exporter::spectrum::SPECTRUM_RATE;
+use crate::features::postproduction::exporter::spectrum::SpectrumLevels;
 use crate::features::postproduction::exporter::storyboard::StoryShot;
 use crate::features::postproduction::exporter::storyboard::expand_reels;
 use crate::features::postproduction::exporter::storyboard::story_reels;
@@ -59,7 +64,11 @@ use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::infra::storage::database::Database;
 use crate::models::error::AppError;
+use crate::models::error::AppErrorCode;
 use crate::models::error::AppResult;
+use crate::shared::files::remove_dir_if_exists;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use chrono::Utc;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -181,6 +190,22 @@ impl ExporterWorkspace {
         }
         ensure_narration(&files, &mut item)?;
         Ok(waveform::resolve(&files, item.file.as_deref()))
+    }
+
+    pub fn media_spectrum(&self, project_id: i64, media_id: &str) -> AppResult<ExporterSpectrum> {
+        let input = self.input(project_id)?;
+        let files = ExporterFiles::new(&input.current_dir());
+        let mut item = find_item(build_catalog(&input)?, media_id)?;
+        if item.media.kind != ExporterMediaKind::Audio {
+            return Ok(spectrum_of(&SpectrumLevels::default()));
+        }
+        ensure_narration(&files, &mut item)?;
+        let levels = match item.file.as_deref() {
+            Some(file) => spectrum::resolve(&files, file)
+                .map_err(|detail| AppError::new(AppErrorCode::BackendFailed, detail))?,
+            None => SpectrumLevels::default(),
+        };
+        Ok(spectrum_of(&levels))
     }
 
     pub fn resolve_media(
@@ -407,12 +432,18 @@ impl ExporterWorkspace {
         project_id: i64,
         is_running: impl Fn(i64) -> bool,
     ) -> AppResult<()> {
-        let needs_update = self
+        let files = self.files(project_id)?;
+        let orphans: Vec<i64> = self
             .list_renders(project_id)?
             .iter()
-            .any(|render| is_orphan(render, &is_running));
-        if !needs_update {
+            .filter(|render| is_orphan(render, &is_running))
+            .map(|render| render.id)
+            .collect();
+        if orphans.is_empty() {
             return Ok(());
+        }
+        for render_id in orphans {
+            let _ = remove_dir_if_exists(&files.scratch_dir(render_id));
         }
         self.update_renders(project_id, |file| {
             for render in &mut file.renders {
@@ -608,6 +639,14 @@ fn build_when_stale(files: &ExporterFiles, narration: &NarrationSource) -> AppRe
         paths: &narration.paths,
     };
     build_mixdown(files, &request).map(|_| ())
+}
+
+fn spectrum_of(levels: &SpectrumLevels) -> ExporterSpectrum {
+    ExporterSpectrum {
+        rate: SPECTRUM_RATE,
+        bands: SPECTRUM_BANDS,
+        levels: STANDARD.encode(levels.bytes()),
+    }
 }
 
 fn has_timed_audio(media: &ExporterMedia) -> bool {

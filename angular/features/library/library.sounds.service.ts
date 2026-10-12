@@ -6,9 +6,9 @@ import { AssetCheck, AssetPatch, AssetUploadInput } from '@services/models/libra
 import { LibrarySound } from '@services/models/library.models';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { noop } from '@shared/utils/noop';
+import { decodeBytes } from '@shared/utils/spectrum';
 
 import { LibraryService } from './library.service';
-import { decodePeaks } from './library.sounds.audio';
 import { LibrarySoundPlayer } from './library.sounds.player';
 import { filterSounds } from './library.sounds.rules';
 
@@ -95,7 +95,7 @@ export class LibrarySoundService {
   }
 
   private async fetchPeaks(id: number): Promise<Uint8Array> {
-    return decodePeaks(await this.store.soundPeaks(id));
+    return decodeBytes(await this.store.soundPeaks(id));
   }
 
   private resetView(): void {

@@ -1,3 +1,5 @@
+import { ExporterSpectrumShape } from '@features/postproduction/exporter/exporter.models';
+import { SPECTRUM_SHAPES, spectrumSize } from '@features/postproduction/exporter/exporter.spectrum';
 import { ExporterClip, ExporterFrame, ExporterMedia } from '@services/models/exporter.models';
 import { ExporterMediaKind } from '@services/models/exporter.models';
 import {
@@ -33,6 +35,19 @@ function badgeArt(fill: string, label: string): string {
     `<text x="128" y="152" font-size="72" font-family="serif" text-anchor="middle" fill="#fff">` +
     `${label}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function spectrumSeed(shape: ExporterSpectrumShape): MediaSeed {
+  const { width, height } = spectrumSize(shape);
+  return {
+    id: `fx:spectrum:${shape}`,
+    kind: 'spectrum',
+    source: 'effect',
+    name: `Audio spectrum · ${shape}`,
+    group: 'Audio spectrum',
+    seconds: 0,
+    size: [width, height],
+  };
 }
 
 interface MediaSeed {
@@ -285,6 +300,7 @@ const MEDIA_SEEDS: MediaSeed[] = [
     group: 'Danh đề cuối',
     seconds: 0,
   },
+  ...SPECTRUM_SHAPES.map(spectrumSeed),
 ];
 
 const TRACKS: ExporterTrack[] = [

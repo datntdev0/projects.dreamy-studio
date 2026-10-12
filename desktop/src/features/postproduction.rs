@@ -18,6 +18,9 @@ pub mod exporter {
     pub mod rules;
     pub mod runner;
     pub mod service;
+    pub mod spectrum;
+    pub mod spectrum_render;
+    pub mod spectrum_shape;
     pub mod storyboard;
     pub mod timeline;
     pub mod urls;

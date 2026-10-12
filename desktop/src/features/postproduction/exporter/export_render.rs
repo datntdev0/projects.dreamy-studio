@@ -12,12 +12,15 @@ use crate::features::postproduction::exporter::models::ExportSettings;
 use crate::features::postproduction::exporter::models::ExporterBackend;
 use crate::features::postproduction::exporter::models::ExporterHardware;
 use crate::features::postproduction::exporter::models::ExporterRenderStatus;
+use crate::features::postproduction::exporter::models::RenderJobFile;
 use crate::features::postproduction::exporter::render::RenderInput;
 use crate::features::postproduction::exporter::render::RenderPlan;
 use crate::features::postproduction::exporter::render::build_render;
 use crate::features::postproduction::exporter::runner::RunError;
 use crate::features::postproduction::exporter::runner::run_ffmpeg;
 use crate::features::postproduction::exporter::service::ExporterWorkspace;
+use crate::features::postproduction::exporter::spectrum_render::SpectrumRequest;
+use crate::features::postproduction::exporter::spectrum_render::render_spectrums;
 use crate::features::postproduction::exporter::storyboard::expand_reels;
 use crate::features::postproduction::exporter::timeline::render_range;
 use crate::models::error::AppError;
@@ -232,6 +235,18 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         .workspace
         .render_job(context.project_id, context.render_id)?;
     let files = context.workspace.files(context.project_id)?;
+    let scratch = files.scratch_dir(context.render_id);
+    let finished = render_job(context, &job, &files, &scratch);
+    let _ = remove_dir_if_exists(&scratch);
+    finished
+}
+
+fn render_job(
+    context: &ExportContext<'_>,
+    job: &RenderJobFile,
+    files: &ExporterFiles,
+    scratch: &Path,
+) -> Result<Finished, ExportError> {
     let settings = &job.settings;
     let clips = &job.timeline.clips;
     let tracks = &job.timeline.tracks;
@@ -242,16 +257,27 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         clips,
         &context.workspace.resolve_media(context.project_id, &ids)?,
     );
-    let (clips, media) = (&expanded.clips, &expanded.media);
     require_running(context)?;
+    let backend = resolve_backend(settings, context.hardware)?;
+    let expanded = render_spectrums(
+        &SpectrumRequest {
+            files,
+            scratch,
+            settings,
+            tracks,
+            range,
+            cancel: context.cancel,
+            log: context.log,
+        },
+        expanded,
+    )?;
+    let (clips, media) = (&expanded.clips, &expanded.media);
     let cues = if settings.sidecar_subtitles {
         timeline_cues(tracks, clips, &media_cues(media), &range)
     } else {
         Vec::new()
     };
-    let backend = resolve_backend(settings, context.hardware)?;
-    let output = reserve_output(&files, settings)?;
-    let scratch = files.scratch_dir(context.render_id);
+    let output = reserve_output(files, settings)?;
     let input = RenderInput {
         settings,
         tracks,
@@ -260,9 +286,7 @@ fn run_export(context: &ExportContext<'_>) -> Result<Finished, ExportError> {
         range,
         backend,
     };
-    let encoded = encode_with_fallback(context, &input, &scratch, &output.path);
-    let _ = remove_dir_if_exists(&scratch);
-    if let Err(error) = encoded {
+    if let Err(error) = encode_with_fallback(context, &input, scratch, &output.path) {
         let _ = remove_if_exists(&output.path);
         return Err(error);
     }

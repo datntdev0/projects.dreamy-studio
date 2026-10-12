@@ -90,10 +90,20 @@ impl RenderPlan {
 }
 
 #[derive(Clone, Copy)]
-struct Frame {
-    width: u32,
-    height: u32,
-    fps: f64,
+pub struct Frame {
+    pub width: u32,
+    pub height: u32,
+    pub fps: f64,
+}
+
+impl Frame {
+    pub fn of(settings: &ExportSettings) -> Self {
+        Self {
+            width: settings.width,
+            height: settings.height,
+            fps: settings.fps,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -161,7 +171,7 @@ fn seconds(ms: i64) -> String {
     format!("{:.3}", ms as f64 / 1000.0)
 }
 
-fn frame_at(ms: i64, fps: f64) -> i64 {
+pub fn frame_at(ms: i64, fps: f64) -> i64 {
     (ms as f64 * fps / 1000.0).round() as i64
 }
 
@@ -298,11 +308,13 @@ fn shot_source<'a>(
             place,
             layout: layout_of(clip, frame),
         })),
-        ExporterMediaKind::Audio | ExporterMediaKind::Title => Ok(None),
+        ExporterMediaKind::Audio | ExporterMediaKind::Title | ExporterMediaKind::Spectrum => {
+            Ok(None)
+        }
     }
 }
 
-fn even_size(value: f64) -> u32 {
+pub fn even_size(value: f64) -> u32 {
     ((value / 2.0).round() as u32 * 2).max(2)
 }
 
@@ -871,11 +883,7 @@ pub fn build_render(input: &RenderInput<'_>) -> AppResult<RenderPlan> {
         ));
     }
     let video = !is_audio_only(settings);
-    let frame = Frame {
-        width: settings.width,
-        height: settings.height,
-        fps: settings.fps,
-    };
+    let frame = Frame::of(settings);
     let mut graph = Graph::default();
     add_audio(&mut graph, input, !video)?;
     if video {

@@ -9,6 +9,7 @@ use crate::infra::startup::gpu::HardwareProfile;
 use crate::infra::startup::gpu::hardware;
 use crate::shared::config::AppConfig;
 
+const MANIFEST_OVERRIDE_VAR: &str = "DREAMY_SETUP_MANIFEST";
 const MANIFEST_TEXT: &str = include_str!("../../../setup.manifest.json");
 const DOWNLOADS_DIR: &str = ".downloads";
 
@@ -217,10 +218,24 @@ fn resolve_embedded() -> SetupManifest {
 }
 
 fn embedded() -> SetupManifest {
-    match SetupManifest::parse(MANIFEST_TEXT) {
+    match SetupManifest::parse(&manifest_text()) {
         Ok(manifest) => manifest,
-        Err(error) => panic!("embedded setup.manifest.json is invalid: {error}"),
+        Err(error) => panic!("setup manifest is invalid: {error}"),
     }
+}
+
+#[cfg(debug_assertions)]
+fn manifest_text() -> String {
+    match std::env::var_os(MANIFEST_OVERRIDE_VAR) {
+        Some(path) => std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("cannot read {MANIFEST_OVERRIDE_VAR}: {error}")),
+        None => MANIFEST_TEXT.to_string(),
+    }
+}
+
+#[cfg(not(debug_assertions))]
+fn manifest_text() -> String {
+    MANIFEST_TEXT.to_string()
 }
 
 pub fn executable_of(config: &AppConfig, id: &str) -> Option<PathBuf> {
@@ -230,3 +245,7 @@ pub fn executable_of(config: &AppConfig, id: &str) -> Option<PathBuf> {
 pub fn installed_executable(config: &AppConfig, id: &str) -> Option<PathBuf> {
     executable_of(config, id).filter(|path| path.is_file())
 }
+
+#[cfg(test)]
+#[path = "../../../test/infra/startup/manifest.test.rs"]
+mod tests;

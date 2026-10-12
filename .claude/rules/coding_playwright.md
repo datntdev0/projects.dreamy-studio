@@ -11,3 +11,7 @@ paths: ["playwright/**/*.{ts}"]
   - Do not wrap named imports across multiple lines.
   - Split an over-long import into multiple single-line declarations from the same module path.
   - Do not use `// prettier-ignore` for imports.
+- RULE-V-005: Structure tests as follows:
+  - `test.describe` is one app launch; its scenarios share the same app session and run serially.
+  - `test()` is one test scenario, description shouldn't over 50 characters.
+  - `test.step` is one step of a scenario.

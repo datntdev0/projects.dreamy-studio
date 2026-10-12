@@ -10,6 +10,10 @@ mod models;
 mod protocols;
 mod shared;
 
+#[cfg(test)]
+#[path = "../test/support/mod.rs"]
+mod testing;
+
 fn main() {
     shared::env::export_directories();
     bootstrap::run();

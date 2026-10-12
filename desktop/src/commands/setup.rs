@@ -110,3 +110,7 @@ command_set!(
     setup_package_import,
     startup_run,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/setup.test.rs"]
+mod tests;

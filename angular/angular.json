@@ -84,14 +84,16 @@
               "features/**/*.spec.ts",
               "pages/**/*.spec.ts",
               "components/**/*.spec.ts",
-              "layout/**/*.spec.ts"
+              "layout/**/*.spec.ts",
+              "services/**/*.spec.ts"
             ],
             "coverageInclude": [
               "shared/**/*.ts",
               "features/**/*.ts",
               "pages/**/*.ts",
               "components/**/*.ts",
-              "layout/**/*.ts"
+              "layout/**/*.ts",
+              "services/**/*.ts"
             ],
             "coverageExclude": ["**/*.spec.ts", "**/*.d.ts"],
             "coverageReporters": ["lcov"]

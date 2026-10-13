@@ -31,6 +31,8 @@ use tauri::webview::InvokeRequest;
 use crate::bootstrap::configure;
 use crate::commands::novel::novel_package_inspect;
 use crate::commands::pipeline::pipeline_start;
+use crate::commands::settings::agent_install;
+use crate::commands::settings::agent_install_cancel;
 use crate::commands::setup::setup_pause;
 use crate::commands::setup::setup_run;
 use crate::commands::setup::startup_run;
@@ -39,10 +41,16 @@ use crate::features::pipeline::models::PipelineEvent;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::translator::Translator;
 use crate::features::settings::check::NoAgentCheck;
+use crate::features::settings::install::CliInstaller;
+use crate::features::settings::install::InstallProgress;
+use crate::features::settings::repository::SETTINGS_FILE;
+use crate::features::settings::repository::SettingsRepository;
+use crate::features::settings::service::SettingsService;
 use crate::infra::backend::BackendError;
 use crate::infra::backend::BackendHost;
 use crate::infra::backend::BackendReady;
 use crate::infra::logging::Logger;
+use crate::infra::secret_store::SecretStore;
 use crate::infra::startup::launch::StartupService;
 use crate::infra::startup::manifest::ManifestItem;
 use crate::infra::startup::manifest::SetupManifest;
@@ -192,6 +200,13 @@ impl CommandHost {
         get_ipc_response(&self.caller, request).map(|body| body.deserialize::<Value>().unwrap())
     }
 
+    pub fn manage_agents(&self, items: Vec<ManifestItem>) {
+        let config = config_in(self.directory.path());
+        let logger = Logger::new(self.directory.path().join("logs"));
+        self.app
+            .manage(CliInstaller::new(config, SetupManifest { items }, logger));
+    }
+
     pub fn manage_novel_services(&self) {
         manage_novel_services(self.app.handle());
     }
@@ -220,8 +235,30 @@ impl CommandHost {
         );
     }
 
+    pub fn manage_settings(&self) {
+        let path = self.directory.path().join(SETTINGS_FILE);
+        let repository = SettingsRepository::new(path, SecretStore::default());
+        self.app.manage(SettingsService::new(repository));
+    }
+
     pub fn root(&self) -> &Path {
         self.directory.path()
+    }
+
+    pub fn run_agent_install(&self, id: &str) -> CommandRun {
+        self.run_agent_install_with(id, |_, _| {})
+    }
+
+    pub fn run_agent_install_with(
+        &self,
+        id: &str,
+        hook: impl Fn(&AppHandle<MockRuntime>, &Value) + Send + Sync + 'static,
+    ) -> CommandRun {
+        let app = self.handle();
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let channel: Channel<InstallProgress> = recording_channel(&app, &events, Arc::new(hook));
+        let result = block_on(agent_install(app, id.to_string(), channel));
+        finish(events, result)
     }
 
     pub fn run_pipeline(&self, request: Value) -> CommandRun {
@@ -264,6 +301,10 @@ impl CommandHost {
         let result = block_on(startup_run(app, channel));
         finish(events, result)
     }
+}
+
+pub fn cancel_agent_install_on(app: AppHandle<MockRuntime>, id: &str) {
+    block_on(agent_install_cancel(app, id.to_string()));
 }
 
 pub fn pause_setup_on(app: AppHandle<MockRuntime>) {

@@ -21,8 +21,20 @@ export class SettingsDialog {
     return this.root.getByTestId('dialog-close');
   }
 
+  get claudeVersion(): Locator {
+    return this.page.getByTestId('settings-agents-claude-version');
+  }
+
   get featuresTab(): Locator {
     return this.page.getByTestId('tab-features');
+  }
+
+  get generalNav(): Locator {
+    return this.page.getByTestId('settings-nav-general');
+  }
+
+  get interfaceTab(): Locator {
+    return this.page.getByTestId('settings-general-tabs').getByTestId('tab-interface');
   }
 
   get railItem(): Locator {
@@ -33,6 +45,10 @@ export class SettingsDialog {
     return this.page.getByTestId('settings-dialog-panel');
   }
 
+  get themeApplied(): Locator {
+    return this.page.locator('html');
+  }
+
   featureProvider(feature: AgentFeature): Locator {
     return this.featurePicker(feature).getByTestId('picker-trigger');
   }
@@ -41,6 +57,10 @@ export class SettingsDialog {
     return this.featurePicker(feature)
       .getByTestId('picker-option')
       .and(this.page.locator(`[data-value="${value}"]`));
+  }
+
+  themeOption(label: string): Locator {
+    return this.page.getByTestId('settings-general-theme').getByRole('button', { name: label });
   }
 
   private featurePicker(feature: AgentFeature): Locator {

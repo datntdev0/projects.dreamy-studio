@@ -265,3 +265,7 @@ command_set!(
     skill_versions_get,
     skill_versions_save,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/settings.test.rs"]
+mod tests;

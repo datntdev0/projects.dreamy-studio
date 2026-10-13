@@ -9,6 +9,7 @@ use crate::infra::startup::gpu::HardwareProfile;
 use crate::infra::startup::gpu::hardware;
 use crate::shared::config::AppConfig;
 
+#[cfg(debug_assertions)]
 const MANIFEST_OVERRIDE_VAR: &str = "DREAMY_SETUP_MANIFEST";
 const MANIFEST_TEXT: &str = include_str!("../../../setup.manifest.json");
 const DOWNLOADS_DIR: &str = ".downloads";

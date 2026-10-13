@@ -16,6 +16,7 @@ import { LibraryImageThumb } from '../_components/image-thumb.component';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { listenForLibraryDrops } from '../library.drag-drop';
+import { GRID_LEVEL_MAX, gridLevel, gridSizeAt } from '../library.grid';
 import { ImageViewMode } from '../library.images.models';
 import { dimensionsText } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
@@ -33,6 +34,7 @@ export class LibraryImagesPanel implements OnInit, OnDestroy {
   private readonly ipc = inject(DesktopIpcService);
   readonly images = inject(LibraryImageService);
   readonly library = inject(LibraryService);
+  readonly gridLevelMax = GRID_LEVEL_MAX;
   private readonly languageService = inject(LanguageService);
   readonly dialogs = inject(LibraryDialogsService);
   private readonly confirms = inject(LibraryConfirmService);
@@ -53,8 +55,12 @@ export class LibraryImagesPanel implements OnInit, OnDestroy {
     this.images.query.set(fieldValue(event));
   }
 
-  onGridSize(value: number): void {
-    this.images.setGridSize(value);
+  gridLevel(): number {
+    return gridLevel(this.images.gridSize());
+  }
+
+  onGridLevel(level: number): void {
+    this.images.setGridSize(gridSizeAt(level));
   }
 
   setRatio(value: string): void {

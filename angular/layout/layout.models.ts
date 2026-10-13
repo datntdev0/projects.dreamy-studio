@@ -23,7 +23,6 @@ export type EditorTabKind =
   | 'videos'
   | 'prompts'
   | 'voices'
-  | 'pronunciations'
   | 'collections'
   | 'collection'
   | 'pipelines';
@@ -66,7 +65,6 @@ export const SOUNDS_TAB_ID = 'sounds';
 export const VIDEOS_TAB_ID = 'videos';
 export const PROMPTS_TAB_ID = 'prompts';
 export const VOICES_TAB_ID = 'voices';
-export const PRONUNCIATIONS_TAB_ID = 'pronunciations';
 
 export const COLLECTIONS_TAB_ID = 'collections';
 
@@ -175,20 +173,6 @@ export const VOICES_TAB: EditorTab = {
   kind: 'voices',
   icon: 'voice',
   labelKey: 'common.voices',
-  title: '',
-  novelId: null,
-  projectId: null,
-  collectionId: null,
-  moduleId: null,
-  rail: 'library',
-  closable: true,
-};
-
-export const PRONUNCIATIONS_TAB: EditorTab = {
-  id: PRONUNCIATIONS_TAB_ID,
-  kind: 'pronunciations',
-  icon: 'lang',
-  labelKey: 'library.kind.pronunciation',
   title: '',
   novelId: null,
   projectId: null,
@@ -316,7 +300,7 @@ export const COLLECTIONS_TAB: EditorTab = {
   id: COLLECTIONS_TAB_ID,
   kind: 'collections',
   icon: 'tag',
-  labelKey: 'common.collectionsTags',
+  labelKey: 'common.tags',
   title: '',
   novelId: null,
   projectId: null,

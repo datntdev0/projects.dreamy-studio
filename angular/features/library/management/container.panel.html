@@ -3,113 +3,25 @@
     <div class="nv-bar-l">
       <span class="nv-ttl">
         <ds-icon name="tag" />
-        <span class="text-ink">{{ 'common.collectionsTags' | t }}</span>
+        <span class="text-ink">{{ 'common.tags' | t }}</span>
       </span>
       <span class="text-body-sm text-muted">
         {{ 'library.summary' | t : { collections: library.collections().length, tags:
         library.tags().length, unfiled: unfiled(), } }}
       </span>
     </div>
-    <span class="spacer"></span>
-    <div class="nv-bar-r">
-      <button
-        type="button"
-        class="btn btn-sm btn-primary"
-        data-testid="library-collections-create"
-        (click)="create()"
-      >
-        <ds-icon name="plus" />
-        {{ 'library.collection' | t }}
-      </button>
-    </div>
   </div>
   <div class="nv-body lb-ct grid gap-0" data-testid="library-collections-body">
-    <section
-      class="lb-ct-pane flex flex-col min-w-0 min-h-0"
-      data-testid="library-collections-pane"
-    >
-      <header class="lb-ct-h flex flex-none items-center gap-md py-xs px-md bg-canvas border-b">
-        <span class="eyebrow">{{ 'library.collections' | t }}</span>
-        <span class="text-body-sm text-truncate text-muted">
-          {{ 'library.collectionsRule' | t }}
-        </span>
-      </header>
-      <div class="nv-scroll">
-        @if (library.collections().length) {
-        <table class="table">
-          <thead>
-            <tr>
-              <th>{{ 'library.collection' | t }}</th>
-              <th>{{ 'library.resources' | t }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (collection of library.collections(); track collection.id) {
-            <tr
-              tabindex="0"
-              [class.is-selected]="selected('col', collection.id)"
-              [attr.data-testid]="'library-collection-row-' + collection.id"
-              (click)="selectCollection(collection.id)"
-              (keydown.enter)="selectCollection(collection.id)"
-            >
-              <td>
-                <div class="nm-title">
-                  <ds-icon name="folder" />
-                  <div>
-                    <div class="text-ink">{{ collection.name }}</div>
-                    <div class="lb-desc text-body-sm text-truncate text-muted">
-                      {{ collection.description || ('library.noDescription' | t) }}
-                    </div>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <span class="inline-flex gap-md">
-                  @for (kind of kinds; track kind.id) {
-                  <span
-                    class="lb-cnt inline-flex items-center gap-xs text-code lh-none text-body"
-                    [class.is-zero]="collection.counts[kind.id] === 0"
-                  >
-                    <ds-icon [name]="kind.icon" [size]="14" />
-                    <b class="fw-medium">{{ collection.counts[kind.id] }}</b>
-                  </span>
-                  }
-                </span>
-              </td>
-            </tr>
-            }
-          </tbody>
-        </table>
-        } @else {
-        <div class="empty">
-          <div class="empty-inner">
-            <div class="illus"></div>
-            <h4 class="display-xs">{{ 'library.explorer.empty' | t }}</h4>
-            <p class="text-body-sm text-muted">{{ 'library.collectionsEmpty.description' | t }}</p>
-            <button
-              type="button"
-              class="btn btn-primary"
-              data-testid="library-collections-empty-create"
-              (click)="create()"
-            >
-              <ds-icon name="plus" />
-              {{ 'library.create.title' | t }}
-            </button>
-          </div>
-        </div>
-        }
-      </div>
-    </section>
     <section class="lb-ct-pane flex flex-col min-w-0 min-h-0" data-testid="library-tags-pane">
       <header class="lb-ct-h flex flex-none items-center gap-md py-xs px-md bg-canvas border-b">
         <span class="eyebrow">{{ 'common.tags' | t }}</span>
         <label class="search">
-          <span class="sr-only">{{ 'library.tagSearch' | t }}</span>
+          <span class="sr-only">{{ 'common.search' | t }}</span>
           <input
             class="input"
             type="search"
             [value]="library.taxonomyQuery()"
-            [attr.placeholder]="'library.tagSearchPlaceholder' | t"
+            [attr.placeholder]="'common.searchPlaceholder' | t"
             data-testid="library-tag-search"
             (input)="setQuery($event)"
           />

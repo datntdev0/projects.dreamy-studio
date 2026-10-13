@@ -158,12 +158,12 @@
       </div>
     </div>
     <label class="search" data-testid="library-pronunciation-panel-voices-search-label">
-      <span class="sr-only">{{ 'library.pronunciation.voices.search' | t }}</span>
+      <span class="sr-only">{{ 'common.search' | t }}</span>
       <input
         class="input"
         type="search"
         [value]="voiceQuery()"
-        [attr.placeholder]="'library.pronunciation.voices.search' | t"
+        [attr.placeholder]="'common.searchPlaceholder' | t"
         data-testid="library-pronunciation-panel-voices-search"
         (input)="onVoiceQuery($event)"
       />

@@ -17,6 +17,7 @@ import { LibraryVideoThumb } from '../_components/video-thumb.component';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { listenForLibraryDrops } from '../library.drag-drop';
+import { GRID_LEVEL_MAX, gridLevel, gridSizeAt } from '../library.grid';
 import { ASSET_RATIOS } from '../library.rules';
 import { LibraryService } from '../library.service';
 import { videoMeta } from '../library.videos.rules';
@@ -45,6 +46,7 @@ export class LibraryVideosPanel implements OnInit, OnDestroy {
   private readonly ipc = inject(DesktopIpcService);
   readonly videos = inject(LibraryVideoService);
   readonly library = inject(LibraryService);
+  readonly gridLevelMax = GRID_LEVEL_MAX;
   private readonly languageService = inject(LanguageService);
   readonly dialogs = inject(LibraryDialogsService);
   private readonly confirms = inject(LibraryConfirmService);
@@ -63,8 +65,11 @@ export class LibraryVideosPanel implements OnInit, OnDestroy {
   onQuery(event: Event): void {
     this.videos.query.set(fieldValue(event));
   }
-  onGridSize(value: number): void {
-    this.videos.setGridSize(value);
+  gridLevel(): number {
+    return gridLevel(this.videos.gridSize());
+  }
+  onGridLevel(level: number): void {
+    this.videos.setGridSize(gridSizeAt(level));
   }
   setRatio(value: string): void {
     this.videos.setGridRatio(value);

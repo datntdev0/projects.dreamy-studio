@@ -21,6 +21,13 @@ export function scopeOptions(translate: LibraryTranslate): SegmentOption[] {
   ];
 }
 
+export function voiceScopeOptions(translate: LibraryTranslate): SegmentOption[] {
+  return [
+    { value: 'voices', label: translate('library.pronunciation.scope.voice') },
+    { value: 'global', label: translate('library.pronunciation.scope.all') },
+  ];
+}
+
 export function isPronunciationScope(value: string): value is PronunciationScope {
   return SCOPES.includes(value as PronunciationScope);
 }
@@ -48,6 +55,26 @@ export function entryById(entries: PronunciationEntry[], id: number): Pronunciat
   return entries.find((entry) => entry.id === id) ?? null;
 }
 
+export function appliesToVoice(entry: PronunciationEntry, voiceId: number): boolean {
+  return entry.scope === 'global' || entry.voiceIds.includes(voiceId);
+}
+
+export function otherVoiceCount(entry: PronunciationEntry, voiceId: number): number {
+  return entry.scope === 'voices' ? entry.voiceIds.filter((id) => id !== voiceId).length : 0;
+}
+
+function byVoiceThenTerm(first: PronunciationEntry, second: PronunciationEntry): number {
+  if (first.scope !== second.scope) return first.scope === 'voices' ? -1 : 1;
+  return first.term.localeCompare(second.term);
+}
+
+export function entriesForVoice(
+  entries: PronunciationEntry[],
+  voiceId: number,
+): PronunciationEntry[] {
+  return entries.filter((entry) => appliesToVoice(entry, voiceId)).sort(byVoiceThenTerm);
+}
+
 export function scopesOverlap(first: PronunciationEntry, second: PronunciationEntry): boolean {
   if (first.scope === 'global' || second.scope === 'global') {
     return first.scope === second.scope;
@@ -71,6 +98,23 @@ export function draftConflicts(entries: PronunciationEntry[], draft: Pronunciati
     enabled: true,
     scope: 'global',
     voiceIds: [],
+  };
+  return hasConflict(entries, candidate);
+}
+
+export function voiceDraftConflicts(
+  entries: PronunciationEntry[],
+  draft: PronunciationDraft,
+  voiceId: number,
+): boolean {
+  const candidate: PronunciationEntry = {
+    ...draft,
+    id: 0,
+    createdAt: '',
+    updatedAt: '',
+    enabled: true,
+    scope: 'voices',
+    voiceIds: [voiceId],
   };
   return hasConflict(entries, candidate);
 }

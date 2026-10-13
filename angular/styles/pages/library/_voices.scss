@@ -183,3 +183,174 @@ app-library-voices-panel .nm-title {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+app-library-voices-pronunciations {
+  display: grid;
+  gap: var(--sp-sm);
+  min-width: 0;
+}
+
+.pv-count {
+  min-width: var(--size-22);
+  padding: 0 var(--sp-xs);
+  border-radius: var(--r-full);
+  background: var(--canvas-mid);
+  color: var(--body);
+  text-align: center;
+}
+
+.pv-form {
+  padding: var(--sp-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--canvas-soft);
+}
+
+.pv-empty {
+  padding: var(--sp-lg) var(--sp-md);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--r-md);
+  color: var(--mute);
+  text-align: center;
+}
+
+.pv-list {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  list-style: none;
+}
+
+.pv-item + .pv-item {
+  border-top: 1px solid var(--hairline);
+}
+
+.pv-item.is-open {
+  background: var(--canvas-soft);
+}
+
+.pv-row {
+  padding: var(--sp-xs) var(--sp-sm);
+}
+
+.pv-main {
+  flex: 1;
+  padding: var(--sp-xs) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pv-main .ic {
+  flex: none;
+  color: var(--mute);
+}
+
+.pv-main:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+.pv-term {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pv-item.is-off .pv-term,
+.pv-item.is-off .pv-spoken {
+  color: var(--mute);
+  text-decoration: line-through;
+  text-decoration-color: var(--hairline-strong);
+}
+
+.pv-scope {
+  flex: none;
+  gap: var(--sp-xs);
+}
+
+.pv-switch {
+  flex: none;
+  align-items: center;
+}
+
+.pv-switch input {
+  margin: 0;
+}
+
+.pv-edit {
+  padding: var(--sp-xs) var(--sp-md) var(--sp-md);
+}
+
+.pv-conflict {
+  border: 1px solid var(--warning);
+}
+
+.pv-conflict .ic {
+  color: var(--warning);
+}
+
+.pn-term {
+  font-weight: 600;
+}
+
+.pn-scope {
+  gap: var(--sp-xs);
+}
+
+app-library-pronunciations-panel .is-disabled .pn-term {
+  color: var(--mute);
+}
+
+.pn-conflict {
+  border: 1px solid var(--warning);
+}
+
+.pn-conflict .ic {
+  color: var(--warning);
+}
+
+app-library-pronunciations-inspector-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pn-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pn-content > .ins-sec {
+  flex: none;
+}
+
+.pn-content > .pn-scope-sec {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  min-height: 0;
+}
+
+.pn-voices {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pn-voice {
+  padding: var(--sp-xs) var(--sp-sm);
+  border-radius: var(--r-sm);
+}
+
+.pn-voice:hover {
+  background: var(--canvas-soft);
+}

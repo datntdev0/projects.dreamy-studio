@@ -1,0 +1,296 @@
+<header
+  class="pv-head flex items-center justify-between gap-sm"
+  data-testid="library-voices-pronunciations-head"
+>
+  <div class="flex items-center gap-sm min-w-0" data-testid="library-voices-pronunciations-heading">
+    <span class="eyebrow" data-testid="library-voices-pronunciations-title">
+      {{ 'library.pronunciation.panel.title' | t }}
+    </span>
+    <span class="pv-count text-caps" data-testid="library-voices-pronunciations-count">
+      {{ entries().length }}
+    </span>
+  </div>
+  <button
+    type="button"
+    class="btn btn-sm"
+    [disabled]="adding()"
+    data-testid="library-voices-pronunciations-add"
+    (click)="startAdd()"
+  >
+    <ds-icon name="plus" data-testid="library-voices-pronunciations-add-icon" />
+    {{ 'common.new' | t }}
+  </button>
+</header>
+<p class="text-body-sm text-muted m-0" data-testid="library-voices-pronunciations-hint">
+  {{ 'library.pronunciation.panel.hint' | t }}
+</p>
+@if (adding()) {
+  <div class="pv-form grid gap-sm" data-testid="library-voices-pronunciations-form">
+    <div class="field" data-testid="library-voices-pronunciations-form-term-field">
+      <label
+        for="library-voices-pronunciations-form-term"
+        data-testid="library-voices-pronunciations-form-term-label"
+      >
+        {{ 'library.pronunciation.field.term' | t }}
+        <span aria-hidden="true">*</span>
+      </label>
+      <input
+        id="library-voices-pronunciations-form-term"
+        class="input"
+        maxlength="120"
+        autocomplete="off"
+        [value]="draft().term"
+        [attr.placeholder]="'library.pronunciation.placeholder.term' | t"
+        data-testid="library-voices-pronunciations-form-term"
+        (input)="onDraftTerm($event)"
+        (keydown)="onDraftKeydown($event)"
+      />
+      @if (duplicate()) {
+        <span
+          class="text-body-sm text-danger"
+          role="alert"
+          data-testid="library-voices-pronunciations-form-duplicate"
+        >
+          {{ 'library.pronunciation.duplicateVoice' | t }}
+        </span>
+      }
+    </div>
+    <div class="field" data-testid="library-voices-pronunciations-form-pronunciation-field">
+      <label
+        for="library-voices-pronunciations-form-pronunciation"
+        data-testid="library-voices-pronunciations-form-pronunciation-label"
+      >
+        {{ 'library.pronunciation.field.pronunciation' | t }}
+        <span aria-hidden="true">*</span>
+      </label>
+      <input
+        id="library-voices-pronunciations-form-pronunciation"
+        class="input"
+        maxlength="240"
+        autocomplete="off"
+        [value]="draft().pronunciation"
+        [attr.placeholder]="'library.pronunciation.placeholder.pronunciation' | t"
+        data-testid="library-voices-pronunciations-form-pronunciation"
+        (input)="onDraftPronunciation($event)"
+        (keydown)="onDraftKeydown($event)"
+      />
+    </div>
+    <div
+      class="flex items-center justify-end gap-xs"
+      data-testid="library-voices-pronunciations-form-actions"
+    >
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-testid="library-voices-pronunciations-form-cancel"
+        (click)="cancelAdd()"
+      >
+        {{ 'common.cancel' | t }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="!canSubmit() || busy()"
+        data-testid="library-voices-pronunciations-form-submit"
+        (click)="submit()"
+      >
+        {{ 'common.add' | t }}
+      </button>
+    </div>
+  </div>
+}
+@if (entries().length === 0 && !adding()) {
+  <div
+    class="pv-empty grid justify-items-center gap-sm"
+    data-testid="library-voices-pronunciations-empty"
+  >
+    <ds-icon name="lang" [size]="20" data-testid="library-voices-pronunciations-empty-icon" />
+    <p class="text-body-sm text-muted m-0" data-testid="library-voices-pronunciations-empty-text">
+      {{ 'library.pronunciation.empty' | t }}
+    </p>
+  </div>
+} @else if (entries().length > 0) {
+  <ul class="pv-list m-0 p-0" data-testid="library-voices-pronunciations-list">
+    @for (entry of entries(); track entry.id) {
+      <li
+        class="pv-item"
+        [class.is-open]="isExpanded(entry)"
+        [class.is-off]="!entry.enabled"
+        data-testid="library-voices-pronunciations-item"
+      >
+        <div
+          class="pv-row flex items-center gap-sm"
+          data-testid="library-voices-pronunciations-row"
+        >
+          <button
+            type="button"
+            class="pv-main flex items-center gap-sm min-w-0"
+            [attr.aria-expanded]="isExpanded(entry)"
+            [attr.aria-label]="'library.pronunciation.details' | t"
+            data-testid="library-voices-pronunciations-toggle"
+            (click)="toggleExpanded(entry)"
+          >
+            <ds-icon
+              [name]="isExpanded(entry) ? 'chev-d' : 'chev-r'"
+              [size]="14"
+              data-testid="library-voices-pronunciations-toggle-icon"
+            />
+            <span class="pv-text min-w-0" data-testid="library-voices-pronunciations-text">
+              <span
+                class="pv-term block text-truncate"
+                data-testid="library-voices-pronunciations-term"
+              >
+                {{ entry.term }}
+              </span>
+              <span
+                class="pv-spoken block text-body-sm text-muted text-truncate"
+                data-testid="library-voices-pronunciations-spoken"
+              >
+                {{ entry.pronunciation }}
+              </span>
+            </span>
+          </button>
+          @if (entry.scope === 'global') {
+            <span
+              class="badge badge-info pv-scope"
+              data-testid="library-voices-pronunciations-scope"
+            >
+              <ds-icon
+                name="globe"
+                [size]="12"
+                data-testid="library-voices-pronunciations-scope-icon"
+              />
+              {{ 'library.pronunciation.scope.global' | t }}
+            </span>
+          }
+          <label
+            class="pv-switch check"
+            [attr.title]="'library.pronunciation.enabled' | t"
+            data-testid="library-voices-pronunciations-enabled-label"
+          >
+            <input
+              type="checkbox"
+              [checked]="entry.enabled"
+              [attr.aria-label]="'library.pronunciation.enabled' | t"
+              data-testid="library-voices-pronunciations-enabled"
+              (change)="onEnabled(entry, $event)"
+            />
+          </label>
+        </div>
+        @if (isExpanded(entry)) {
+          <div class="pv-edit grid gap-sm" data-testid="library-voices-pronunciations-edit">
+            <div class="field" data-testid="library-voices-pronunciations-term-field">
+              <label
+                [attr.for]="'library-voices-pronunciations-term-' + entry.id"
+                data-testid="library-voices-pronunciations-term-label"
+              >
+                {{ 'library.pronunciation.field.term' | t }}
+              </label>
+              <input
+                class="input"
+                maxlength="120"
+                autocomplete="off"
+                [id]="'library-voices-pronunciations-term-' + entry.id"
+                [value]="entry.term"
+                data-testid="library-voices-pronunciations-term-input"
+                (blur)="termBlur(entry, $event)"
+                (keydown)="textKeydown($event)"
+              />
+            </div>
+            <div class="field" data-testid="library-voices-pronunciations-pronunciation-field">
+              <label
+                [attr.for]="'library-voices-pronunciations-pronunciation-' + entry.id"
+                data-testid="library-voices-pronunciations-pronunciation-label"
+              >
+                {{ 'library.pronunciation.field.pronunciation' | t }}
+              </label>
+              <input
+                class="input"
+                maxlength="240"
+                autocomplete="off"
+                [id]="'library-voices-pronunciations-pronunciation-' + entry.id"
+                [value]="entry.pronunciation"
+                data-testid="library-voices-pronunciations-pronunciation-input"
+                (blur)="pronunciationBlur(entry, $event)"
+                (keydown)="textKeydown($event)"
+              />
+            </div>
+            <div class="field" data-testid="library-voices-pronunciations-note-field">
+              <label
+                [attr.for]="'library-voices-pronunciations-note-' + entry.id"
+                data-testid="library-voices-pronunciations-note-label"
+              >
+                {{ 'library.pronunciation.field.note' | t }}
+              </label>
+              <textarea
+                class="textarea"
+                rows="2"
+                maxlength="500"
+                [id]="'library-voices-pronunciations-note-' + entry.id"
+                [value]="entry.note"
+                [attr.placeholder]="'library.pronunciation.placeholder.note' | t"
+                data-testid="library-voices-pronunciations-note"
+                (change)="onNote(entry, $event)"
+              ></textarea>
+            </div>
+            <label class="check" data-testid="library-voices-pronunciations-case-label">
+              <input
+                type="checkbox"
+                [checked]="entry.caseSensitive"
+                data-testid="library-voices-pronunciations-case"
+                (change)="onCaseSensitive(entry, $event)"
+              />
+              <span>{{ 'library.pronunciation.field.caseSensitive' | t }}</span>
+            </label>
+            <div class="field" data-testid="library-voices-pronunciations-scope-field">
+              <span class="text-body" data-testid="library-voices-pronunciations-scope-label">
+                {{ 'library.pronunciation.panel.scope' | t }}
+              </span>
+              <ds-segments
+                [label]="'library.pronunciation.panel.scope' | t"
+                [options]="scopes"
+                [value]="entry.scope"
+                data-testid="library-voices-pronunciations-scope-kind"
+                (valueChange)="onScope(entry, $event)"
+              />
+              <span class="field-hint" data-testid="library-voices-pronunciations-scope-hint">
+                {{
+                  (entry.scope === 'global'
+                    ? 'library.pronunciation.scope.globalHint'
+                    : 'library.pronunciation.scope.voiceHint'
+                  ) | t
+                }}
+              </span>
+              @if (sharedCount(entry) > 0) {
+                <span class="field-hint" data-testid="library-voices-pronunciations-shared">
+                  {{ 'library.pronunciation.scope.shared' | t: { count: sharedCount(entry) } }}
+                </span>
+              }
+            </div>
+            @if (isConflicting(entry)) {
+              <div
+                class="st-note pv-conflict flex items-start gap-sm py-sm px-md bg-soft rounded-md text-caption text-body"
+                role="alert"
+                data-testid="library-voices-pronunciations-conflict"
+              >
+                <ds-icon name="alert" data-testid="library-voices-pronunciations-conflict-icon" />
+                <span>{{ 'library.pronunciation.conflict' | t }}</span>
+              </div>
+            }
+            <div class="flex justify-end" data-testid="library-voices-pronunciations-actions">
+              <button
+                type="button"
+                class="btn btn-sm text-danger"
+                data-testid="library-voices-pronunciations-delete"
+                (click)="remove(entry)"
+              >
+                <ds-icon name="trash" data-testid="library-voices-pronunciations-delete-icon" />
+                {{ 'common.delete' | t }}
+              </button>
+            </div>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

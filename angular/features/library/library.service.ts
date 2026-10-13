@@ -130,10 +130,6 @@ export class LibraryService {
     this.rawSelection.set(selection);
   }
 
-  selectCollection(id: number): void {
-    this.select({ kind: 'col', id });
-  }
-
   selectTag(tag: string): void {
     this.select({ kind: 'tag', id: tag });
   }

@@ -9,13 +9,13 @@
       </span>
       <label class="search" data-testid="library-collection-assets-search-label">
         <span class="sr-only" data-testid="library-collection-assets-search-label-text">
-          {{ 'library.image.search' | t }}
+          {{ 'common.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="assets.query()"
-          [attr.placeholder]="'library.image.searchPlaceholder' | t"
+          [attr.placeholder]="'common.searchPlaceholder' | t"
           data-testid="library-collection-assets-search"
           (input)="onQuery($event)"
         />

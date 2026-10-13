@@ -5,6 +5,7 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { CollectionFilter } from './library.models';
 import { VoiceRecording } from './library.voices.recorder';
 
+export type VoicesMode = 'voices' | 'pronunciations';
 export type VoicePresetFilter = 'all' | VoiceGender;
 export type VoiceReferenceMode = 'library' | 'upload' | 'record';
 

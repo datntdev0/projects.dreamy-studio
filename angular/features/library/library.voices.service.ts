@@ -13,7 +13,7 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fileNameOf, libraryErrorKey } from './library.rules';
 import { LibraryService } from './library.service';
 import { VoiceEngine } from './library.voices.models';
-import { VoiceReferenceFile } from './library.voices.models';
+import { VoiceReferenceFile, VoicesMode } from './library.voices.models';
 import { LibraryVoicePlayer } from './library.voices.player';
 import { buildVoiceEngines, engineName, engineReady, filterVoices } from './library.voices.rules';
 import { voiceById } from './library.voices.rules';
@@ -52,6 +52,7 @@ export class LibraryVoiceService {
   readonly playingId = signal<number | null>(null);
   readonly preparingId = signal<number | null>(null);
   readonly query = signal('');
+  readonly mode = signal<VoicesMode>('voices');
   readonly engines = computed(this.buildEngines.bind(this));
   readonly selected = computed(this.findSelected.bind(this));
   readonly visible = computed(this.buildVisible.bind(this));
@@ -166,6 +167,7 @@ export class LibraryVoiceService {
     this.stopPreview();
     this.selectedId.set(null);
     this.query.set('');
+    this.mode.set('voices');
   }
 
   private buildEngines(): VoiceEngine[] {

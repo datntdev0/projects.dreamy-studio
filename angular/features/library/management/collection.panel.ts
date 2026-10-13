@@ -8,10 +8,8 @@ import { LanguageKey } from '@shared/language/language.models';
 import { formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryConfirmService } from '../library.confirm.service';
-import { LIBRARY_KINDS, libraryErrorKey, sumCounts } from '../library.rules';
+import { collectionNameIssue, LIBRARY_KINDS, libraryErrorKey, sumCounts } from '../library.rules';
 import { LibraryService } from '../library.service';
-
-const COLLECTION_NAME_MAX = 80;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,7 +20,6 @@ const COLLECTION_NAME_MAX = 80;
 })
 export class LibraryManagementCollectionPanel {
   readonly collectionId = input.required<number>();
-  readonly showOpen = input(false);
   readonly library = inject(LibraryService);
   readonly kinds = LIBRARY_KINDS;
   readonly nameError = signal<LanguageKey | null>(null);
@@ -78,9 +75,6 @@ export class LibraryManagementCollectionPanel {
     }
   }
 
-  open(item: LibraryCollection): void {
-    this.tabs.openCollection(item.id, item.name);
-  }
   remove(item: LibraryCollection): void {
     this.confirms.deleteCollection(item.id);
   }
@@ -90,15 +84,7 @@ export class LibraryManagementCollectionPanel {
   }
 
   private nameRejection(item: LibraryCollection, name: string): LanguageKey | null {
-    if (!name) {
-      return 'library.error.nameRequired';
-    }
-    if ([...name].length > COLLECTION_NAME_MAX) {
-      return 'library.error.invalidInput';
-    }
-    return this.library.isDuplicateCollection(name, item.id)
-      ? 'library.error.collectionExists'
-      : null;
+    return collectionNameIssue(name, this.library.isDuplicateCollection(name, item.id));
   }
 
   private async save(

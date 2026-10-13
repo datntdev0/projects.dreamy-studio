@@ -3,6 +3,7 @@ import { Icon } from '@components/icon';
 import { Home } from '@features/home/components/home.component';
 import { LibraryCollectionPanel } from '@features/library/collection/container.panel';
 import { LibraryImagesPanel } from '@features/library/images/container.panel';
+import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { LibraryManagementPanel } from '@features/library/management/container.panel';
 import { LibraryPromptsPanel } from '@features/library/prompts/container.panel';
 import { LibraryPronunciationsPanel } from '@features/library/pronunciations/container.panel';
@@ -60,6 +61,7 @@ export class Editor {
 
   readonly layout = inject(LayoutService);
   readonly tabs = inject(TabsService);
+  readonly voices = inject(LibraryVoiceService);
   readonly workspace = inject(WorkspaceContextService).current;
   readonly crumbSection = computed(this.sectionOf.bind(this));
   readonly crumbCurrent = computed(this.currentOf.bind(this));
@@ -105,9 +107,6 @@ export class Editor {
     if (tab.kind === 'projects' || tab.kind === 'project') {
       return this.languageService.translate('main.rail.projects');
     }
-    if (tab.kind === 'collections') {
-      return this.languageService.translate('library.explorer.organize');
-    }
     if (tab.kind === 'collection') {
       return this.languageService.translate('library.collections');
     }
@@ -117,7 +116,7 @@ export class Editor {
       tab.kind === 'videos' ||
       tab.kind === 'prompts' ||
       tab.kind === 'voices' ||
-      tab.kind === 'pronunciations'
+      tab.kind === 'collections'
     ) {
       return this.languageService.translate('common.library');
     }

@@ -9,6 +9,7 @@ import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
 import { LibraryVoiceAvatar } from '../_components/voice-avatar.component';
 import { LibraryVoiceNotice } from '../_components/voice-notice.component';
+import { LibraryVoicesMode } from '../_components/voices-mode.component';
 import { LibraryVoiceDialog } from '../_dialogs/voice.dialog';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
@@ -29,6 +30,7 @@ import { LibraryVoicesPlay } from './play.component';
     LibraryVoiceAvatar,
     LibraryVoicesEngine,
     LibraryVoiceNotice,
+    LibraryVoicesMode,
     LibraryVoicesPlay,
     LibraryVoiceDialog,
   ],

@@ -1,19 +1,11 @@
 @if (image(); as image) {
 <section data-testid="library-image-panel-content">
   <section class="ins-sec gap-md p-md border-b" data-testid="library-image-panel-summary">
-    <div class="flex" data-testid="library-image-panel-type">
-      <span class="type-tag" data-testid="library-image-panel-type-tag">
-        <ds-icon name="image" [size]="14" data-testid="library-image-panel-type-icon" />
-        {{ "common.images" | t }}
-      </span>
-    </div>
     <div class="field" data-testid="library-image-panel-name-field">
-      <label for="library-image-panel-name" data-testid="library-image-panel-name-label">
-        {{ "common.name" | t }}
-      </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-image-panel-name-row">
         <input
           id="library-image-panel-name"
+          [attr.aria-label]="'common.name' | t"
           class="input"
           maxlength="255"
           [value]="image.name"

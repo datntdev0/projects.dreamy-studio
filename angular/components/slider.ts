@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, Input, input, output } from '@angular/core';
+import { AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef } from '@angular/core';
+import { Input, input, output, viewChild } from '@angular/core';
 import { fieldValue } from '@shared/utils/dom';
 
 @Component({
@@ -6,7 +7,7 @@ import { fieldValue } from '@shared/utils/dom';
   selector: 'ds-slider',
   templateUrl: './slider.html',
 })
-export class Slider {
+export class Slider implements AfterViewChecked {
   readonly label = input('Value');
   readonly min = input(0);
   readonly max = input(100);
@@ -14,6 +15,13 @@ export class Slider {
   readonly step = input(1);
   @Input() value = 0;
   readonly valueChange = output<number>();
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
+
+  ngAfterViewChecked(): void {
+    const field = this.field().nativeElement;
+    const next = String(this.value);
+    if (field.value !== next) field.value = next;
+  }
 
   fillEnd(): number {
     return Math.max(this.ratio(this.value), this.ratio(this.origin() ?? this.min()));

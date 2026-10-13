@@ -15,11 +15,18 @@ import { voiceLanguageText, voiceSourceDetail, voiceSourceNameKey } from '../lib
 import { LibraryVoiceService } from '../library.voices.service';
 import { LibraryVoicesEngine } from './engine.component';
 import { LibraryVoicesFields } from './fields.component';
+import { LibraryVoicesPronunciations } from './pronunciations.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-voices-inspector-panel',
-  imports: [Icon, CoreModule, LibraryVoicesFields, LibraryVoicesEngine],
+  imports: [
+    Icon,
+    CoreModule,
+    LibraryVoicesFields,
+    LibraryVoicesEngine,
+    LibraryVoicesPronunciations,
+  ],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'library-voices-inspector-panel' },
 })

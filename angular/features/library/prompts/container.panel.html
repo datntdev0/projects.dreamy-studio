@@ -3,13 +3,13 @@
     <div class="nv-bar-l" data-testid="library-prompts-toolbar-left">
       <label class="search" data-testid="library-prompts-search-label">
         <span class="sr-only" data-testid="library-prompts-search-label-text">
-          {{ 'library.image.search' | t }}
+          {{ 'common.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="prompts.query()"
-          [attr.placeholder]="'library.prompt.searchPlaceholder' | t"
+          [attr.placeholder]="'common.searchPlaceholder' | t"
           data-testid="library-prompts-search"
           (input)="onQuery($event)"
         />
@@ -69,7 +69,7 @@
         (click)="openWrite()"
       >
         <ds-icon name="pen" data-testid="library-prompts-write-icon" />
-        {{ 'library.prompt.write' | t }}
+        {{ 'common.new' | t }}
       </button>
     </div>
   </div>
@@ -90,7 +90,7 @@
               data-testid="library-prompts-empty-write"
               (click)="openWrite()"
             >
-              {{ 'library.prompt.write' | t }}
+              {{ 'common.new' | t }}
             </button>
           </div>
         </div>
@@ -117,6 +117,7 @@
         [rows]="prompts.visible()"
         trackKey="id"
         variant="fill"
+        minWidth="650px"
         rowTestId="library-prompts-table-row"
         [rowClass]="tableRowClass"
         data-testid="library-prompts-table"

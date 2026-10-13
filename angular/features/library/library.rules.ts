@@ -81,6 +81,12 @@ function isSameCollectionName(
 ): boolean {
   return collection.id !== exceptId && collection.name.toLocaleLowerCase() === needle;
 }
+export const COLLECTION_NAME_MAX = 80;
+export function collectionNameIssue(name: string, duplicate: boolean): LanguageKey | null {
+  if (!name) return 'library.error.nameRequired';
+  if ([...name].length > COLLECTION_NAME_MAX) return 'library.error.invalidInput';
+  return duplicate ? 'library.error.collectionExists' : null;
+}
 export function hasCollectionName(
   collections: LibraryCollection[],
   name: string,

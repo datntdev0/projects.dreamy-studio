@@ -10,8 +10,9 @@ import { ToastService } from '@shared/toast/toast.service';
 
 import { PronunciationDraft, PronunciationEntry } from './library.pronunciations.models';
 import { PronunciationPatch } from './library.pronunciations.models';
-import { draftConflicts, entryById, filterEntries } from './library.pronunciations.rules';
-import { isDraftComplete, toggledIds } from './library.pronunciations.rules';
+import { draftConflicts, entriesForVoice } from './library.pronunciations.rules';
+import { entryById, filterEntries, isDraftComplete } from './library.pronunciations.rules';
+import { toggledIds, voiceDraftConflicts } from './library.pronunciations.rules';
 import { libraryErrorKey } from './library.rules';
 import { LibraryVoiceService } from './library.voices.service';
 
@@ -59,25 +60,43 @@ export class LibraryPronunciationService {
     this.createOpen.set(false);
   }
 
+  forVoice(voiceId: number): PronunciationEntry[] {
+    return entriesForVoice(this.items(), voiceId);
+  }
+
   isDuplicate(draft: PronunciationDraft): boolean {
     return draftConflicts(this.items(), draft);
+  }
+
+  isVoiceDuplicate(draft: PronunciationDraft, voiceId: number): boolean {
+    return voiceDraftConflicts(this.items(), draft, voiceId);
   }
 
   canCreate(draft: PronunciationDraft): boolean {
     return isDraftComplete(draft) && !this.isDuplicate(draft);
   }
 
+  canCreateForVoice(draft: PronunciationDraft, voiceId: number): boolean {
+    return isDraftComplete(draft) && !this.isVoiceDuplicate(draft, voiceId);
+  }
+
   async create(draft: PronunciationDraft): Promise<boolean> {
     if (!this.canCreate(draft)) return false;
     try {
-      const entry = await this.store.pronunciationCreate({
-        term: draft.term,
-        pronunciation: draft.pronunciation,
-        note: draft.note,
-        caseSensitive: draft.caseSensitive,
-      });
+      const entry = await this.createEntry(draft);
       this.cache.prepend(entry);
       this.selectedId.set(entry.id);
+      return true;
+    } catch (error) {
+      this.notifyFailure(error);
+      return false;
+    }
+  }
+
+  async createForVoice(voiceId: number, draft: PronunciationDraft): Promise<boolean> {
+    if (!this.canCreateForVoice(draft, voiceId)) return false;
+    try {
+      this.cache.prepend(await this.createScoped(voiceId, draft));
       return true;
     } catch (error) {
       this.notifyFailure(error);
@@ -124,6 +143,31 @@ export class LibraryPronunciationService {
       confirmIcon: 'trash',
       onConfirm: this.remove.bind(this, id),
     });
+  }
+
+  private createEntry(draft: PronunciationDraft): Promise<PronunciationEntry> {
+    return this.store.pronunciationCreate({
+      term: draft.term.trim(),
+      pronunciation: draft.pronunciation.trim(),
+      note: draft.note,
+      caseSensitive: draft.caseSensitive,
+    });
+  }
+
+  private async createScoped(
+    voiceId: number,
+    draft: PronunciationDraft,
+  ): Promise<PronunciationEntry> {
+    const created = await this.createEntry(draft);
+    try {
+      return await this.store.pronunciationUpdate(created.id, {
+        scope: 'voices',
+        voiceIds: [voiceId],
+      });
+    } catch (error) {
+      await this.store.pronunciationDelete(created.id).catch(() => undefined);
+      throw error;
+    }
   }
 
   private notifyFailure(error: unknown): void {

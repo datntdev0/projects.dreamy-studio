@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
+import { inject, signal, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { collectionTabId } from '@layout/layout.models';
@@ -8,29 +10,64 @@ import { LibraryKind, LibraryTag } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryCollectionService } from '../library.collection.service';
-import { LibraryPronunciationService } from '../library.pronunciations.service';
-import { sumCounts, tagsForKind } from '../library.rules';
+import { collectionNameIssue, libraryErrorKey, sumCounts, tagsForKind } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-management-explorer',
-  imports: [Icon, Picker, CoreModule],
+  imports: [Icon, Picker, CoreModule, NgTemplateOutlet],
   templateUrl: './explorer.component.html',
   host: { 'data-testid': 'library-management-explorer', class: 'contents' },
 })
 export class LibraryManagementExplorer {
   readonly library = inject(LibraryService);
   readonly tabs = inject(TabsService);
-  readonly pronunciations = inject(LibraryPronunciationService);
   private readonly collectionAssets = inject(LibraryCollectionService);
   private readonly languageService = inject(LanguageService);
   readonly open = signal(true);
   readonly filtersOpen = signal(true);
+  readonly creating = signal(false);
+  readonly renamingId = signal<number | null>(null);
+  readonly draftName = signal('');
+  readonly nameError = signal<LanguageKey | null>(null);
+  private readonly editor = viewChild<ElementRef<HTMLInputElement>>('editor');
+  private saving = false;
   readonly collectionFilterOptions = computed(this.buildCollectionFilterOptions.bind(this));
   readonly collectionFilterValue = computed(this.buildCollectionFilterValue.bind(this));
+  constructor() {
+    effect(this.focusEditor.bind(this));
+  }
+  startCreate(): void {
+    this.open.set(true);
+    this.beginEdit('', null);
+    this.creating.set(true);
+  }
+  startRename(collection: LibraryCollection): void {
+    this.beginEdit(collection.name, collection.id);
+  }
+  onDraftInput(event: Event): void {
+    this.draftName.set(fieldValue(event));
+    this.nameError.set(null);
+  }
+  onEditKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void this.commitEdit(false);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancelEdit();
+    }
+  }
+  onEditBlur(): void {
+    void this.commitEdit(true);
+  }
+  openTags(): void {
+    this.tabs.openCollections();
+  }
   toggle(): void {
     this.open.set(!this.open());
   }
@@ -54,12 +91,6 @@ export class LibraryManagementExplorer {
   }
   isVoicesActive(): boolean {
     return this.tabs.isActive('voices');
-  }
-  isPronunciationsActive(): boolean {
-    return this.tabs.isActive('pronunciations');
-  }
-  openPronunciations(): void {
-    this.tabs.openPronunciations();
   }
   activeKind(): LibraryKind | null {
     const active = this.tabs.activeId();
@@ -109,7 +140,6 @@ export class LibraryManagementExplorer {
     this.tabs.openVoices();
   }
   openCollection(id: number, name: string): void {
-    this.library.selectCollection(id);
     this.tabs.openCollection(id, name);
   }
   setCollectionFilter(value: string): void {
@@ -119,6 +149,65 @@ export class LibraryManagementExplorer {
   }
   count(counts: KindCounts): number {
     return sumCounts(counts);
+  }
+  private beginEdit(name: string, renamingId: number | null): void {
+    this.creating.set(false);
+    this.renamingId.set(renamingId);
+    this.draftName.set(name);
+    this.nameError.set(null);
+  }
+  private cancelEdit(): void {
+    this.creating.set(false);
+    this.renamingId.set(null);
+    this.nameError.set(null);
+  }
+  private focusEditor(): void {
+    const field = this.editor()?.nativeElement;
+    if (!field) return;
+    field.focus();
+    field.select();
+  }
+  private async commitEdit(fromBlur: boolean): Promise<void> {
+    const id = this.renamingId();
+    if (this.saving || (!this.creating() && id === null)) return;
+    const name = this.draftName().trim();
+    const original = id === null ? '' : (this.library.collectionById(id)?.name ?? '');
+    if (!name || name === original) {
+      this.cancelEdit();
+      return;
+    }
+    const issue = collectionNameIssue(
+      name,
+      this.library.isDuplicateCollection(name, id ?? undefined),
+    );
+    if (issue) {
+      this.rejectEdit(issue, fromBlur);
+      return;
+    }
+    await this.saveEdit(id, name, fromBlur);
+  }
+  private async saveEdit(id: number | null, name: string, fromBlur: boolean): Promise<void> {
+    this.saving = true;
+    try {
+      await this.persistEdit(id, name);
+      this.cancelEdit();
+    } catch (error) {
+      this.rejectEdit(libraryErrorKey(error) as LanguageKey, fromBlur);
+    } finally {
+      this.saving = false;
+    }
+  }
+  private async persistEdit(id: number | null, name: string): Promise<void> {
+    if (id === null) {
+      await this.library.createCollection({ name, description: '' });
+      return;
+    }
+    const updated = await this.library.updateCollection(id, { name });
+    this.tabs.renameCollection(id, updated.name);
+  }
+  private rejectEdit(issue: LanguageKey, fromBlur: boolean): void {
+    if (fromBlur) this.cancelEdit();
+    else this.nameError.set(issue);
   }
   private buildCollectionFilterOptions(): PickerOption[] {
     const summary = this.library.summary();

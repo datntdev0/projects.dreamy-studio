@@ -1,19 +1,11 @@
 @if (voice(); as item) {
 <section data-testid="library-voice-panel-content">
   <section class="ins-sec gap-md p-md border-b" data-testid="library-voice-panel-summary">
-    <div class="flex" data-testid="library-voice-panel-type">
-      <span class="type-tag" data-testid="library-voice-panel-type-tag">
-        <ds-icon name="voice" [size]="14" data-testid="library-voice-panel-type-icon" />
-        {{ 'library.kind.voice' | t }}
-      </span>
-    </div>
     <div class="field" data-testid="library-voice-panel-name-field">
-      <label for="library-voice-panel-name" data-testid="library-voice-panel-name-label">
-        {{ 'common.name' | t }}
-      </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-voice-panel-name-row">
         <input
           id="library-voice-panel-name"
+          [attr.aria-label]="'common.name' | t"
           class="input"
           maxlength="255"
           [value]="item.name"
@@ -75,6 +67,9 @@
         (change)="sampleChange(item, $event)"
       ></textarea>
     </div>
+  </section>
+  <section class="ins-sec p-md border-b" data-testid="library-voice-panel-pronunciations">
+    <app-library-voices-pronunciations [voice]="item" />
   </section>
   <section class="ins-sec ins-form p-md border-b" data-testid="library-voice-panel-fields">
     <app-library-voices-fields

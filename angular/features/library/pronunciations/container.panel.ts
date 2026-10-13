@@ -5,6 +5,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
+import { LibraryVoicesMode } from '../_components/voices-mode.component';
 import { LibraryPronunciationDialog } from '../_dialogs/pronunciation.dialog';
 import { PronunciationEntry } from '../library.pronunciations.models';
 import { voiceNames } from '../library.pronunciations.rules';
@@ -13,7 +14,14 @@ import { LibraryPronunciationService } from '../library.pronunciations.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-pronunciations-panel',
-  imports: [Datatable, DatatableCell, Icon, CoreModule, LibraryPronunciationDialog],
+  imports: [
+    Datatable,
+    DatatableCell,
+    Icon,
+    CoreModule,
+    LibraryPronunciationDialog,
+    LibraryVoicesMode,
+  ],
   templateUrl: './container.panel.html',
   host: { 'data-testid': 'library-pronunciations-panel', class: 'contents' },
 })
@@ -33,8 +41,12 @@ export class LibraryPronunciationsPanel implements OnInit {
 
   get tableColumns(): DatatableColumn[] {
     return [
-      { key: 'term', label: this.translate('library.pronunciation.field.term'), width: '30%' },
-      { key: 'pronunciation', label: this.translate('library.pronunciation.field.pronunciation') },
+      { key: 'term', label: this.translate('library.pronunciation.field.term'), width: '20%' },
+      {
+        key: 'pronunciation',
+        label: this.translate('library.pronunciation.field.pronunciation'),
+        width: '20%',
+      },
       { key: 'note', label: this.translate('library.pronunciation.field.note'), ellipsis: true },
       { key: 'scope', label: this.translate('library.pronunciation.column.scope'), width: '190px' },
       {

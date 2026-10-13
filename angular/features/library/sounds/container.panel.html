@@ -3,13 +3,13 @@
     <div class="nv-bar-l" data-testid="library-sounds-toolbar-left">
       <label class="search" data-testid="library-sounds-search-label">
         <span class="sr-only" data-testid="library-sounds-search-label-text">
-          {{ 'library.image.search' | t }}
+          {{ 'common.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="sounds.query()"
-          [attr.placeholder]="'library.image.searchPlaceholder' | t"
+          [attr.placeholder]="'common.searchPlaceholder' | t"
           data-testid="library-sounds-search"
           (input)="onQuery($event)"
         />
@@ -95,7 +95,7 @@
         data-testid="library-sounds-upload"
         (click)="openUpload()"
       >
-        <ds-icon name="plus" data-testid="library-sounds-upload-icon" />
+        <ds-icon name="upload" data-testid="library-sounds-upload-icon" />
         {{ 'library.image.upload' | t }}
       </button>
     </div>
@@ -192,6 +192,7 @@
         [rows]="sounds.visible()"
         trackKey="id"
         variant="fill"
+        minWidth="650px"
         rowTestId="library-sounds-table-row"
         [rowClass]="tableRowClass"
         data-testid="library-sounds-table"

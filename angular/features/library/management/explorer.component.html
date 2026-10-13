@@ -2,6 +2,26 @@
   <div class="px-xs pb-sm min-w-0" role="tree" data-testid="library-explorer-assets-tree">
     <div
       class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
+      [class.is-selected]="isPromptsActive()"
+      role="treeitem"
+      tabindex="0"
+      data-testid="library-explorer-prompts"
+      (click)="openPrompts()"
+      (keydown.enter)="openPrompts()"
+    >
+      <ds-icon name="prompt" data-testid="library-explorer-prompts-icon" />
+      <span
+        class="tree-label flex-1 overflow-hidden min-w-0"
+        data-testid="library-explorer-prompts-label"
+      >
+        {{ 'common.prompts' | t }}
+      </span>
+      <span class="nx-n text-caps fs-xs" data-testid="library-explorer-prompts-count">
+        {{ assetCount('prompt') }}
+      </span>
+    </div>
+    <div
+      class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
       [class.is-selected]="isImagesActive()"
       role="treeitem"
       tabindex="0"
@@ -62,26 +82,6 @@
     </div>
     <div
       class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
-      [class.is-selected]="isPromptsActive()"
-      role="treeitem"
-      tabindex="0"
-      data-testid="library-explorer-prompts"
-      (click)="openPrompts()"
-      (keydown.enter)="openPrompts()"
-    >
-      <ds-icon name="prompt" data-testid="library-explorer-prompts-icon" />
-      <span
-        class="tree-label flex-1 overflow-hidden min-w-0"
-        data-testid="library-explorer-prompts-label"
-      >
-        {{ 'common.prompts' | t }}
-      </span>
-      <span class="nx-n text-caps fs-xs" data-testid="library-explorer-prompts-count">
-        {{ assetCount('prompt') }}
-      </span>
-    </div>
-    <div
-      class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
       [class.is-selected]="isVoicesActive()"
       role="treeitem"
       tabindex="0"
@@ -100,26 +100,6 @@
         {{ assetCount('voice') }}
       </span>
     </div>
-    <div
-      class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
-      [class.is-selected]="isPronunciationsActive()"
-      role="treeitem"
-      tabindex="0"
-      data-testid="library-explorer-pronunciations"
-      (click)="openPronunciations()"
-      (keydown.enter)="openPronunciations()"
-    >
-      <ds-icon name="lang" data-testid="library-explorer-pronunciations-icon" />
-      <span
-        class="tree-label flex-1 overflow-hidden min-w-0"
-        data-testid="library-explorer-pronunciations-label"
-      >
-        {{ 'library.kind.pronunciation' | t }}
-      </span>
-      <span class="nx-n text-caps fs-xs" data-testid="library-explorer-pronunciations-count">
-        {{ pronunciations.total() }}
-      </span>
-    </div>
   </div>
 </section>
 <section class="ex-sec" data-testid="library-explorer-organize">
@@ -135,57 +115,105 @@
       [size]="14"
       data-testid="library-explorer-section-icon"
     />
-    <span data-testid="library-explorer-section-label">{{ 'library.explorer.organize' | t }}</span>
+    <span class="flex-1" data-testid="library-explorer-section-label">
+      {{ 'library.explorer.organize' | t }}
+    </span>
+    <button
+      type="button"
+      class="ex-act"
+      [attr.aria-label]="'library.explorer.newCollection' | t"
+      [attr.title]="'library.explorer.newCollection' | t"
+      data-testid="library-explorer-collection-create"
+      (click)="startCreate(); $event.stopPropagation()"
+      (keydown.enter)="$event.stopPropagation()"
+    >
+      <ds-icon name="plus" [size]="14" data-testid="library-explorer-collection-create-icon" />
+    </button>
   </header>
   @if (open()) {
     <div class="px-xs pb-sm min-w-0" role="tree" data-testid="library-explorer-tree">
-      <div
-        class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
-        [class.is-selected]="tabs.isActive('collections')"
-        role="treeitem"
-        tabindex="0"
-        data-testid="library-explorer-taxonomy"
-        (click)="openCollections()"
-        (keydown.enter)="openCollections()"
-      >
-        <ds-icon name="tag" data-testid="library-explorer-taxonomy-icon" />
-        <span
-          class="tree-label flex-1 overflow-hidden min-w-0"
-          data-testid="library-explorer-taxonomy-label"
-        >
-          {{ 'common.collectionsTags' | t }}
-        </span>
-      </div>
-      <div class="nx-sep" data-testid="library-explorer-separator"></div>
+      @if (creating()) {
+        <ng-container [ngTemplateOutlet]="editRow" />
+      }
       @for (collection of library.collections(); track collection.id) {
-        <div
-          class="tree-row nx-child lb-xcol flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
-          [class.is-selected]="isActive(collection.id)"
-          role="treeitem"
-          tabindex="0"
-          [attr.data-testid]="'library-explorer-collection-' + collection.id"
-          (click)="openCollection(collection.id, collection.name)"
-          (keydown.enter)="openCollection(collection.id, collection.name)"
-        >
-          <ds-icon name="folder" data-testid="library-explorer-collection-icon" />
-          <span
-            class="tree-label flex-1 overflow-hidden min-w-0"
-            data-testid="library-explorer-collection-name"
+        @if (renamingId() === collection.id) {
+          <ng-container [ngTemplateOutlet]="editRow" />
+        } @else {
+          <div
+            class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
+            [class.is-selected]="isActive(collection.id)"
+            role="treeitem"
+            tabindex="0"
+            [attr.data-testid]="'library-explorer-collection-' + collection.id"
+            (click)="openCollection(collection.id, collection.name)"
+            (dblclick)="startRename(collection)"
+            (keydown.enter)="openCollection(collection.id, collection.name)"
+            (keydown.f2)="startRename(collection)"
           >
-            {{ collection.name }}
-          </span>
-          <span class="nx-n text-caps fs-xs" data-testid="library-explorer-collection-count">
-            {{ count(collection.counts) }}
-          </span>
-        </div>
+            <ds-icon name="folder" data-testid="library-explorer-collection-icon" />
+            <span
+              class="tree-label flex-1 overflow-hidden min-w-0"
+              data-testid="library-explorer-collection-name"
+            >
+              {{ collection.name }}
+            </span>
+            <button
+              type="button"
+              class="ex-act"
+              [attr.aria-label]="'library.explorer.renameCollection' | t"
+              [attr.title]="'library.explorer.renameCollection' | t"
+              data-testid="library-explorer-collection-rename"
+              (click)="startRename(collection); $event.stopPropagation()"
+              (keydown.enter)="$event.stopPropagation()"
+            >
+              <ds-icon
+                name="pen"
+                [size]="14"
+                data-testid="library-explorer-collection-rename-icon"
+              />
+            </button>
+            <span class="nx-n text-caps fs-xs" data-testid="library-explorer-collection-count">
+              {{ count(collection.counts) }}
+            </span>
+          </div>
+        }
       } @empty {
-        <div class="nx-empty" data-testid="library-explorer-empty">
-          {{ 'library.explorer.empty' | t }}
-        </div>
+        @if (!creating()) {
+          <div class="nx-empty" data-testid="library-explorer-empty">
+            {{ 'library.explorer.empty' | t }}
+          </div>
+        }
       }
     </div>
   }
 </section>
+<ng-template #editRow>
+  <div
+    class="tree-row ex-edit flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm"
+    data-testid="library-explorer-collection-edit"
+  >
+    <ds-icon name="folder" data-testid="library-explorer-collection-edit-icon" />
+    <input
+      #editor
+      class="ex-input flex-1 min-w-0"
+      maxlength="80"
+      autocomplete="off"
+      [value]="draftName()"
+      [class.is-invalid]="!!nameError()"
+      [attr.aria-label]="'library.create.name' | t"
+      [attr.placeholder]="'library.create.name' | t"
+      data-testid="library-explorer-collection-input"
+      (input)="onDraftInput($event)"
+      (keydown)="onEditKeydown($event)"
+      (blur)="onEditBlur()"
+    />
+  </div>
+  @if (nameError(); as error) {
+    <div class="ex-err" role="alert" data-testid="library-explorer-collection-error">
+      {{ error | t }}
+    </div>
+  }
+</ng-template>
 <section class="ex-sec" data-testid="library-explorer-filters">
   <header
     class="ex-sec-head flex items-center gap-xs py-0 px-sm h-24 cursor-pointer text-caps-sm text-muted"
@@ -218,8 +246,21 @@
           (valueChange)="setCollectionFilter($event)"
         />
       </div>
-      <div class="nf-label" data-testid="library-explorer-filter-tags-label">
-        {{ 'common.tags' | t }}
+      <div
+        class="nf-label flex items-center justify-between"
+        data-testid="library-explorer-filter-tags-label"
+      >
+        <span>{{ 'common.tags' | t }}</span>
+        <button
+          type="button"
+          class="ex-act is-shown"
+          [attr.aria-label]="'library.explorer.manageTags' | t"
+          [attr.title]="'library.explorer.manageTags' | t"
+          data-testid="library-explorer-filter-tags-manage"
+          (click)="openTags()"
+        >
+          <ds-icon name="tag" [size]="14" data-testid="library-explorer-filter-tags-manage-icon" />
+        </button>
       </div>
       <div class="nf-pills" data-testid="library-explorer-filter-tags">
         @for (tag of filterTags(); track tag.tag) {

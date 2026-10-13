@@ -14,8 +14,9 @@ import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rule
 import { VoiceDraft, VoiceFilters, VoiceReferenceMode } from './library.voices.models';
 import { VoiceReferenceSources, VoiceTranslate } from './library.voices.models';
 import { VoiceEngine, VoiceEngineGroup } from './library.voices.models';
-import { VoicePreset, VoicePresetFilter } from './library.voices.models';
+import { VoicePreset, VoicePresetFilter, VoicesMode } from './library.voices.models';
 
+const VOICES_MODES: VoicesMode[] = ['voices', 'pronunciations'];
 const CLOUD_ENGINE_SOURCES = new Map<string, VoiceSource[]>([
   ['edge-read-aloud', ['preset']],
   ['elevenlabs', ['preset']],
@@ -457,3 +458,14 @@ export const VOICE_SOURCES: VoiceSource[] = ['preset', 'clone'];
 export const VOICE_REFERENCE_MODES: VoiceReferenceMode[] = ['library', 'upload', 'record'];
 
 export const VOICE_ENGINE_KINDS: VoiceEngineKind[] = ['local', 'cloud'];
+
+export function voicesModeOptions(translate: VoiceTranslate): SegmentOption[] {
+  return [
+    { value: 'voices', label: translate('library.voices.mode.voices') },
+    { value: 'pronunciations', label: translate('library.kind.pronunciation') },
+  ];
+}
+
+export function isVoicesMode(value: string): value is VoicesMode {
+  return VOICES_MODES.includes(value as VoicesMode);
+}

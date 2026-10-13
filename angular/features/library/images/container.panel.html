@@ -3,13 +3,13 @@
     <div class="nv-bar-l" data-testid="library-images-toolbar-left">
       <label class="search" data-testid="library-images-search-label">
         <span class="sr-only" data-testid="library-images-search-label-text">
-          {{ 'library.image.search' | t }}
+          {{ 'common.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="images.query()"
-          [attr.placeholder]="'library.image.searchPlaceholder' | t"
+          [attr.placeholder]="'common.searchPlaceholder' | t"
           data-testid="library-images-search"
           (input)="onQuery($event)"
         />
@@ -69,13 +69,13 @@
       >
         <ds-icon name="image" [size]="14" data-testid="library-images-grid-size-icon" />
         <ds-slider
-          [min]="110"
-          [max]="360"
-          [step]="10"
-          [value]="images.gridSize()"
+          [min]="0"
+          [max]="gridLevelMax"
+          [step]="1"
+          [value]="gridLevel()"
           [label]="'library.image.previewSize' | t"
           data-testid="library-images-grid-size-input"
-          (valueChange)="onGridSize($event)"
+          (valueChange)="onGridLevel($event)"
         />
       </span>
       <div class="seg" role="group" data-testid="library-images-ratio">
@@ -232,6 +232,7 @@
         [rows]="images.visible()"
         trackKey="id"
         variant="fill"
+        minWidth="650px"
         rowTestId="library-images-table-row"
         [rowClass]="tableRowClass"
         data-testid="library-images-table"

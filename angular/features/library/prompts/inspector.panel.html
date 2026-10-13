@@ -1,19 +1,11 @@
 @if (prompt(); as item) {
 <section data-testid="library-prompt-panel-content">
   <section class="ins-sec gap-md p-md border-b" data-testid="library-prompt-panel-summary">
-    <div class="flex" data-testid="library-prompt-panel-type">
-      <span class="type-tag" data-testid="library-prompt-panel-type-tag">
-        <ds-icon name="prompt" [size]="14" data-testid="library-prompt-panel-type-icon" />
-        {{ "common.prompts" | t }}
-      </span>
-    </div>
     <div class="field" data-testid="library-prompt-panel-name-field">
-      <label for="library-prompt-panel-name" data-testid="library-prompt-panel-name-label">
-        {{ "common.name" | t }}
-      </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-prompt-panel-name-row">
         <input
           id="library-prompt-panel-name"
+          [attr.aria-label]="'common.name' | t"
           class="input"
           maxlength="255"
           [value]="item.name"

@@ -1,19 +1,11 @@
 @if (video(); as item) {
 <section data-testid="library-video-panel-content">
   <section class="ins-sec gap-md p-md border-b" data-testid="library-video-panel-summary">
-    <div class="flex" data-testid="library-video-panel-type">
-      <span class="type-tag" data-testid="library-video-panel-type-tag">
-        <ds-icon name="film" [size]="14" data-testid="library-video-panel-type-icon" />
-        {{ "library.kind.video" | t }}
-      </span>
-    </div>
     <div class="field" data-testid="library-video-panel-name-field">
-      <label for="library-video-panel-name" data-testid="library-video-panel-name-label">
-        {{ "common.name" | t }}
-      </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-video-panel-name-row">
         <input
           id="library-video-panel-name"
+          [attr.aria-label]="'common.name' | t"
           class="input"
           maxlength="255"
           [value]="item.name"

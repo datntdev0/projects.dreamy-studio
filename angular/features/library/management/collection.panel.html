@@ -1,19 +1,33 @@
 @if (collection(); as item) {
 <section data-testid="library-collection-panel-content">
   <section class="ins-sec ins-form p-md border-b">
-    <span class="eyebrow">{{ "library.collection" | t }}</span>
     <div class="field">
-      <label for="library-panel-name">{{ "common.name" | t }}</label>
-      <input
-        id="library-panel-name"
-        class="input"
-        maxlength="80"
-        [value]="item.name"
-        [class.is-invalid]="!!nameError()"
-        data-testid="library-collection-panel-name"
-        (input)="clearErrors()"
-        (change)="editName($event)"
-      />
+      <div
+        class="lb-name-row flex items-center gap-xs"
+        data-testid="library-collection-panel-name-row"
+      >
+        <input
+          id="library-panel-name"
+          [attr.aria-label]="'common.name' | t"
+          class="input"
+          maxlength="80"
+          [value]="item.name"
+          [class.is-invalid]="!!nameError()"
+          data-testid="library-collection-panel-name"
+          (input)="clearErrors()"
+          (change)="editName($event)"
+        />
+        <button
+          type="button"
+          class="btn btn-icon lb-ins-del flex-none text-danger"
+          [attr.aria-label]="'library.delete.title' | t"
+          [attr.title]="'library.delete.title' | t"
+          data-testid="library-collection-panel-delete"
+          (click)="remove(item)"
+        >
+          <ds-icon name="trash" data-testid="library-collection-panel-delete-icon" />
+        </button>
+      </div>
       @if (nameError(); as error) {
       <p class="field-err" data-testid="library-collection-panel-error">{{ error | t }}</p>
       }
@@ -50,31 +64,6 @@
       <dt>{{ "library.created" | t }}</dt>
       <dd><span class="text-caps">{{ created(item) }}</span></dd>
     </dl>
-  </section>
-  <section class="ins-sec ins-actions flex flex-wrap gap-sm p-md border-b">
-    @if (showOpen()) {
-    <button
-      type="button"
-      class="btn btn-primary"
-      data-testid="library-collection-panel-open"
-      (click)="open(item)"
-    >
-      <ds-icon name="folder-open" />
-      {{ "common.open" | t }}
-    </button>
-    }
-    <button
-      type="button"
-      class="btn btn-danger"
-      data-testid="library-collection-panel-delete"
-      (click)="remove(item)"
-    >
-      <ds-icon name="trash" />
-      {{ "library.delete.title" | t }}
-    </button>
-  </section>
-  <section class="ins-sec p-md border-b">
-    <span class="field-hint">{{ "library.delete.hint" | t }}</span>
   </section>
 </section>
 } @else {

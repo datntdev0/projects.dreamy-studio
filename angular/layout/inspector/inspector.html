@@ -129,9 +129,7 @@
     </div>
     } @case ("collections") {
     <div data-testid="inspector-collections-host">
-      @if (library.taxonomySelection(); as selection) { @if (selection.kind === "col") {
-      <app-library-management-collection-panel [collectionId]="+selection.id" [showOpen]="true" />
-      } @else {
+      @if (library.taxonomySelection(); as selection) { @if (selection.kind === "tag") {
       <app-library-management-tag-panel [tag]="'' + selection.id" />
       } } @else {
       <app-library-management-inspector-panel />
@@ -151,14 +149,7 @@
       } @else {
       <app-library-prompts-inspector-panel [promptId]="selected.id" />
       } } @else {
-      <div
-        class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
-        data-testid="inspector-collection-empty"
-      >
-        <p class="text-body-sm text-muted" data-testid="inspector-collection-empty-text">
-          {{ "library.prompt.panel.empty" | t }}
-        </p>
-      </div>
+      <app-library-management-collection-panel [collectionId]="collectionId" />
       } }
     </div>
     } @case ("images") {
@@ -216,7 +207,9 @@
     </div>
     } @case ("voices") {
     <div data-testid="inspector-voices-host">
-      @if (voices.selected()) {
+      @if (voices.mode() === "pronunciations") {
+      <app-library-pronunciations-inspector-panel />
+      } @else if (voices.selected()) {
       <app-library-voices-inspector-panel />
       } @else {
       <div
@@ -228,10 +221,6 @@
         </p>
       </div>
       }
-    </div>
-    } @case ("pronunciations") {
-    <div class="flex flex-col h-full" data-testid="inspector-pronunciations-host">
-      <app-library-pronunciations-inspector-panel />
     </div>
     } @default {
     <div

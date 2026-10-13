@@ -3,13 +3,13 @@
     <div class="nv-bar-l" data-testid="library-videos-toolbar-left">
       <label class="search" data-testid="library-videos-search-label">
         <span class="sr-only" data-testid="library-videos-search-label-text">
-          {{ 'library.image.search' | t }}
+          {{ 'common.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="videos.query()"
-          [attr.placeholder]="'library.image.searchPlaceholder' | t"
+          [attr.placeholder]="'common.searchPlaceholder' | t"
           data-testid="library-videos-search"
           (input)="onQuery($event)"
         />
@@ -65,13 +65,13 @@
       >
         <ds-icon name="image" [size]="14" data-testid="library-videos-grid-size-icon" />
         <ds-slider
-          [min]="110"
-          [max]="360"
-          [step]="10"
-          [value]="videos.gridSize()"
+          [min]="0"
+          [max]="gridLevelMax"
+          [step]="1"
+          [value]="gridLevel()"
           [label]="'library.image.previewSize' | t"
           data-testid="library-videos-grid-size-input"
-          (valueChange)="onGridSize($event)"
+          (valueChange)="onGridLevel($event)"
         />
       </span>
       <div class="seg" role="group" data-testid="library-videos-ratio">
@@ -228,6 +228,7 @@
         [rows]="videos.visible()"
         trackKey="id"
         variant="fill"
+        minWidth="700px"
         rowTestId="library-videos-table-row"
         [rowClass]="tableRowClass"
         data-testid="library-videos-table"

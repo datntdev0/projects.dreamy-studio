@@ -1,15 +1,16 @@
 <div class="nv lb lb-body relative" data-testid="library-pronunciations">
   <div class="nv-bar" data-testid="library-pronunciations-toolbar">
     <div class="nv-bar-l" data-testid="library-pronunciations-toolbar-left">
+      <app-library-voices-mode />
       <label class="search" data-testid="library-pronunciations-search-label">
         <span class="sr-only" data-testid="library-pronunciations-search-label-text">
-          {{ 'library.pronunciation.search' | t }}
+          {{ 'common.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="pronunciations.query()"
-          [attr.placeholder]="'library.pronunciation.search' | t"
+          [attr.placeholder]="'common.searchPlaceholder' | t"
           data-testid="library-pronunciations-search"
           (input)="onQuery($event)"
         />
@@ -24,7 +25,7 @@
         (click)="openCreate()"
       >
         <ds-icon name="plus" data-testid="library-pronunciations-create-icon" />
-        {{ 'library.pronunciation.new' | t }}
+        {{ 'common.new' | t }}
       </button>
     </div>
   </div>
@@ -53,7 +54,7 @@
               (click)="openCreate()"
             >
               <ds-icon name="plus" data-testid="library-pronunciations-empty-create-icon" />
-              {{ 'library.pronunciation.new' | t }}
+              {{ 'common.new' | t }}
             </button>
           </div>
         </div>
@@ -87,7 +88,7 @@
         [rows]="pronunciations.visible()"
         trackKey="id"
         variant="fill"
-        minWidth="760px"
+        minWidth="960px"
         rowTestId="library-pronunciations-table-row"
         [rowClass]="tableRowClass"
         data-testid="library-pronunciations-table"

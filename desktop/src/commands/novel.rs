@@ -384,3 +384,7 @@ command_set!(
     novel_package_save_pick,
     novel_package_export,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/novel.test.rs"]
+mod tests;

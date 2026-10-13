@@ -1,17 +1,33 @@
-import { test, type TestInfo } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import { basename } from 'node:path';
 
+import { expect, test, type TestInfo } from '@playwright/test';
+
+import { ConfirmDialog } from '../pages/confirm.ts';
 import { HomePage } from '../pages/home.ts';
+import { NovelImportDialog } from '../pages/import.ts';
+import { NovelPage } from '../pages/novel.ts';
+import { NovelsPage } from '../pages/novels.ts';
+import { NovelSearchPanel } from '../pages/search.ts';
 import { SetupPage } from '../pages/setup.ts';
 import { SplashPage } from '../pages/splash.ts';
 import { SwitchDialog } from '../pages/switch.ts';
 import { TitlebarPage } from '../pages/titlebar.ts';
 import { AppSession } from './app.ts';
 import { type FakeDownloads, startFakeDownloads } from './downloads.ts';
-import { FolderPicker } from './picker.ts';
+import { novelPackagePath, writeNovelPackage } from './package.ts';
+import { FolderPicker, PackagePicker } from './picker.ts';
 import { createSandbox, type Sandbox } from './sandbox.ts';
 
+const STARTUP_TIMEOUT_MS = 90_000;
+
 export interface Ui {
+  readonly confirm: ConfirmDialog;
   readonly home: HomePage;
+  readonly novel: NovelPage;
+  readonly novelImport: NovelImportDialog;
+  readonly novels: NovelsPage;
+  readonly novelSearch: NovelSearchPanel;
   readonly setup: SetupPage;
   readonly splash: SplashPage;
   readonly switchDialog: SwitchDialog;
@@ -33,6 +49,10 @@ export class AppScope {
   downloads!: FakeDownloads;
   sandbox!: Sandbox;
 
+  get packagePicker(): PackagePicker {
+    return new PackagePicker(this.app.page);
+  }
+
   get picker(): FolderPicker {
     return new FolderPicker(this.app.page);
   }
@@ -40,7 +60,12 @@ export class AppScope {
   get ui(): Ui {
     const page = this.app.page;
     return {
+      confirm: new ConfirmDialog(page),
       home: new HomePage(page),
+      novel: new NovelPage(page),
+      novelImport: new NovelImportDialog(page),
+      novels: new NovelsPage(page),
+      novelSearch: new NovelSearchPanel(page),
       setup: new SetupPage(page),
       splash: new SplashPage(page),
       switchDialog: new SwitchDialog(page),
@@ -64,6 +89,17 @@ export class AppScope {
     await this.sandbox.dispose();
   }
 
+  async enterWorkspace(name: string): Promise<void> {
+    const folder = this.sandbox.workspace(name);
+    await this.launch();
+    this.downloads.release();
+    await expect(this.ui.splash.firstRun).toBeVisible({ timeout: STARTUP_TIMEOUT_MS });
+    await mkdir(folder, { recursive: true });
+    await this.picker.answer(folder);
+    await this.ui.splash.openWorkspace.click();
+    await expect(this.ui.home.workspaceName).toHaveText(basename(folder));
+  }
+
   launch(): Promise<void> {
     return this.app.start({ DREAMY_SETUP_MANIFEST: this.downloads.manifestFile });
   }
@@ -72,5 +108,9 @@ export class AppScope {
     this.sandbox = await createSandbox();
     this.downloads = await startFakeDownloads(this.sandbox.root);
     this.app = new AppSession(this.sandbox);
+  }
+
+  writeNovelPackage(): Promise<string> {
+    return writeNovelPackage(novelPackagePath(this.sandbox.root));
   }
 }

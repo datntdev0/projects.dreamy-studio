@@ -87,7 +87,7 @@ mod setup_run {
     use super::*;
 
     #[test]
-    fn installs_every_item_and_streams_the_events_the_frontend_reads() {
+    fn installs_every_item_and_streams_events() {
         let server = archives_server();
         let items = items_for(&server);
         let host = CommandHost::new(items.clone());
@@ -140,7 +140,7 @@ mod setup_run {
     }
 
     #[test]
-    fn pauses_when_the_frontend_asks_and_finishes_on_the_next_run() {
+    fn pauses_on_request_and_finishes_on_next_run() {
         let server = archives_server();
         let items = items_for(&server);
         let host = CommandHost::new(items.clone());
@@ -213,7 +213,7 @@ mod setup_run {
     }
 
     #[test]
-    fn falls_back_to_the_next_url_when_the_first_one_fails() {
+    fn falls_back_to_next_url_when_first_fails() {
         let server = archives_server();
         let mut items = items_for(&server)[..1].to_vec();
         items[0].urls.insert(0, server.url("/missing.bin"));
@@ -314,7 +314,7 @@ mod setup_package_import {
     use super::*;
 
     #[test]
-    fn stages_an_offline_package_so_the_setup_installs_without_the_network() {
+    fn stages_offline_package_for_networkless_setup() {
         let items = vec![
             raw_item("python", "runtime", "http://127.0.0.1:9/python.bin", PYTHON),
             raw_item("ffmpeg", "toolbox", "http://127.0.0.1:9/ffmpeg.bin", FFMPEG),
@@ -391,7 +391,7 @@ mod startup_run {
     }
 
     #[test]
-    fn reports_a_backend_that_does_not_start_and_recovers_on_retry() {
+    fn reports_backend_failure_and_recovers_on_retry() {
         let host = CommandHost::new(Vec::new());
         host.backend
             .fail_next(BackendError::Timeout("no health answer".to_string()));
@@ -423,7 +423,7 @@ mod startup_run {
     }
 
     #[test]
-    fn stops_before_the_backend_when_the_database_is_corrupt() {
+    fn stops_before_backend_when_database_corrupt() {
         let host = CommandHost::new(Vec::new());
         fs::write(host.database(), b"this is not a sqlite database").unwrap();
 

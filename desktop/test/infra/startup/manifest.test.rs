@@ -15,7 +15,7 @@ fn every_embedded_item_can_be_downloaded_and_verified() {
 }
 
 #[test]
-fn startup_manifest_keeps_the_runtime_and_drops_on_demand_items() {
+fn startup_keeps_runtime_and_drops_on_demand() {
     let startup = embedded().startup();
     let ids: Vec<&str> = startup.items.iter().map(|item| item.id.as_str()).collect();
 

@@ -25,6 +25,21 @@ export async function flush(fixture: ComponentFixture<unknown>): Promise<void> {
   fixture.detectChanges();
 }
 
+export async function pick(
+  fixture: ComponentFixture<unknown>,
+  pickerTestId: string,
+  value: string,
+): Promise<void> {
+  const option = find(fixture, pickerTestId)?.querySelector<HTMLElement>(
+    `[data-testid="picker-option"][data-value="${value}"]`,
+  );
+  if (!option) {
+    throw new Error(`no option ${value} in ${pickerTestId}`);
+  }
+  option.click();
+  await flush(fixture);
+}
+
 export async function press(fixture: ComponentFixture<unknown>, testId: string): Promise<void> {
   const host = find(fixture, testId);
   if (!host) {
@@ -41,4 +56,18 @@ export function states(fixture: ComponentFixture<unknown>, testId: string): (str
 
 export function text(fixture: ComponentFixture<unknown>, testId: string): string {
   return (find(fixture, testId)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+export async function type(
+  fixture: ComponentFixture<unknown>,
+  testId: string,
+  value: string,
+): Promise<void> {
+  const field = find(fixture, testId) as HTMLInputElement | null;
+  if (!field) {
+    throw new Error(`nothing to type into for ${testId}`);
+  }
+  field.value = value;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  await flush(fixture);
 }

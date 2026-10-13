@@ -1,6 +1,7 @@
 use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
@@ -25,6 +26,7 @@ use tauri::test::noop_assets;
 use tauri::webview::InvokeRequest;
 
 use crate::bootstrap::configure;
+use crate::commands::novel::novel_package_inspect;
 use crate::commands::setup::setup_pause;
 use crate::commands::setup::setup_run;
 use crate::commands::setup::startup_run;
@@ -40,6 +42,8 @@ use crate::infra::startup::setup::SetupDeps;
 use crate::infra::startup::setup::SetupService;
 use crate::testing::files::TempDir;
 use crate::testing::files::config_in;
+use crate::testing::workspace::enter_workspace;
+use crate::testing::workspace::manage_novel_services;
 
 const CALLER_LABEL: &str = "caller";
 const DATABASE_FILE: &str = "application.dreamydb";
@@ -127,12 +131,25 @@ impl CommandHost {
         }
     }
 
-    pub fn database(&self) -> std::path::PathBuf {
+    pub fn database(&self) -> PathBuf {
         self.directory.path().join(DATABASE_FILE)
+    }
+
+    pub fn enter_workspace(&self) -> PathBuf {
+        enter_workspace(self.app.handle(), self.directory.path(), &self.database())
     }
 
     pub fn handle(&self) -> AppHandle<MockRuntime> {
         self.app.handle().clone()
+    }
+
+    pub fn inspect_package(&self, path: &Path) -> CommandRun {
+        let app = self.handle();
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let channel = recording_channel(&app, &events, Arc::new(|_, _| {}));
+        let path = path.to_string_lossy().into_owned();
+        let result = block_on(novel_package_inspect(path, channel));
+        finish(events, result)
     }
 
     pub fn invoke(&self, command: &str, payload: Value) -> Result<Value, Value> {
@@ -146,6 +163,10 @@ impl CommandHost {
             invoke_key: INVOKE_KEY.to_string(),
         };
         get_ipc_response(&self.caller, request).map(|body| body.deserialize::<Value>().unwrap())
+    }
+
+    pub fn manage_novel_services(&self) {
+        manage_novel_services(self.app.handle());
     }
 
     pub fn root(&self) -> &Path {

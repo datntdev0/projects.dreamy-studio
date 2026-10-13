@@ -23,13 +23,11 @@
   <span class="spacer"></span>
   <div class="nv-bar-r" data-testid="audiobook-bar-right">
     @if (ctx().summary; as summary) {
-      <span class="text-caps text-muted" data-testid="audiobook-listen-meta">
-        @if (ctx().canPlay) {
+      @if (ctx().canPlay) {
+        <span class="text-caps text-muted" data-testid="audiobook-listen-meta">
           {{ labels.listenMeta(summary) }}
-        } @else {
-          {{ 'audiobook.editor.listen.empty' | t }}
-        }
-      </span>
+        </span>
+      }
       <button
         type="button"
         class="btn btn-sm btn-primary"

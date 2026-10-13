@@ -8,7 +8,6 @@ import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { StorybookContext } from '../storybook.models';
-import { missingBeats } from '../storybook.rules';
 import { StorybookService } from '../storybook.service';
 
 @Component({
@@ -28,7 +27,6 @@ export class StorybookBookToolbar {
   readonly project = computed(this.findProject.bind(this));
   readonly templateKey = templateKey;
   readonly moduleLabel = moduleLabelKey('storybook');
-  readonly missing = computed(this.buildMissing.bind(this));
 
   back(): void {
     const project = this.project();
@@ -40,19 +38,6 @@ export class StorybookBookToolbar {
 
   reload(): void {
     this.storybook.reload(this.ctx().projectId);
-  }
-
-  renderMissing(): void {
-    this.storybook.renderMissing(this.ctx());
-  }
-
-  openPipelines(): void {
-    this.tabs.openPipelines();
-  }
-
-  private buildMissing(): number {
-    const chapter = this.ctx().chapter;
-    return chapter ? missingBeats(chapter).length : 0;
   }
 
   private findProject(): ProjectSummary | undefined {

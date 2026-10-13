@@ -88,14 +88,8 @@ export interface StorybookStage {
   percent: number;
 }
 
-export interface StorybookBatch {
-  done: number;
-  total: number;
-}
-
 export interface StorybookGeneration {
   busy: number[];
-  batch: StorybookBatch | null;
 }
 
 export interface StorybookContext {

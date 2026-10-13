@@ -487,10 +487,6 @@ export class ExporterService {
     return this.context.openRender(projectId, renderId, reveal);
   }
 
-  showRenders(): void {
-    this.layout.showBottomTab('output');
-  }
-
   private commit(projectId: number, timeline: ExporterTimeline): void {
     const current = this.timelineOf(projectId);
     if (current && !this.gestures.has(projectId) && hasContentChange(current, timeline)) {

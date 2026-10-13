@@ -36,7 +36,6 @@ export class ExporterEditorPanel {
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly loaded = computed(this.buildLoaded.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
-  readonly activeRenders = computed(this.buildActiveRenders.bind(this));
   readonly loading = this.exporter.loading;
   readonly binWidth = this.exporter.binWidth;
   readonly timelineHeight = this.exporter.timelineHeight;
@@ -67,10 +66,6 @@ export class ExporterEditorPanel {
 
   createEmpty(): void {
     void this.exporter.createEmpty(this.projectId());
-  }
-
-  showRenders(): void {
-    this.exporter.showRenders();
   }
 
   onKeyDown(event: KeyboardEvent): void {
@@ -136,14 +131,6 @@ export class ExporterEditorPanel {
   private buildDuration(): string {
     const timeline = this.timeline();
     return timeline ? shortTime(timelineDuration(timeline)) : '0:00';
-  }
-
-  private buildActiveRenders(): number {
-    let count = 0;
-    for (const render of this.exporter.rendersOf(this.projectId())) {
-      count += render.status === 'running' || render.status === 'queued' ? 1 : 0;
-    }
-    return count;
   }
 
   private ensureData(): void {

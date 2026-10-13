@@ -29,29 +29,6 @@
   <div class="nv-bar-r" data-testid="stb-bar-right">
     <button
       type="button"
-      class="btn btn-sm"
-      [disabled]="missing() === 0 || ctx().generation.batch !== null"
-      data-testid="stb-render-missing-btn"
-      (click)="renderMissing()"
-    >
-      <ds-icon name="image" />
-      @if (ctx().generation.batch; as batch) {
-        {{ 'storybook.pic.batch' | t: { done: batch.done + 1, total: batch.total } }}
-      } @else {
-        {{ 'storybook.pic.drawMissing' | t: { n: missing() } }}
-      }
-    </button>
-    <button
-      type="button"
-      class="btn btn-sm"
-      data-testid="stb-pipelines-btn"
-      (click)="openPipelines()"
-    >
-      <ds-icon name="activity" />
-      {{ 'storybook.openPipelines' | t }}
-    </button>
-    <button
-      type="button"
       class="btn btn-icon btn-sm"
       [disabled]="ctx().loading"
       [attr.aria-label]="'storybook.bar.reload' | t"

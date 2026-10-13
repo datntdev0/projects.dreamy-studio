@@ -32,19 +32,6 @@
       <button
         type="button"
         class="btn btn-sm btn-ghost"
-        data-testid="exporter-renders-btn"
-        (click)="showRenders()"
-      >
-        <ds-icon name="list" />
-        {{ 'exporter.bar.renders' | t }} @if (activeRenders() > 0) {
-        <span class="badge badge-running" data-testid="exporter-renders-count">
-          {{ activeRenders() }}
-        </span>
-        }
-      </button>
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost"
         [disabled]="loading()"
         data-testid="exporter-bar-assemble-btn"
         (click)="openAssemble()"

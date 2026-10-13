@@ -8,8 +8,8 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { StorybookBatch, StorybookGeneration } from './storybook.models';
-import { beatKey, missingBeats } from './storybook.rules';
+import { StorybookGeneration } from './storybook.models';
+import { beatKey } from './storybook.rules';
 
 const DEFAULT_ENGINE: StorybookImageEngine = 'codex';
 
@@ -20,17 +20,13 @@ export class StorybookGenerationService {
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
   private readonly working = signal<Record<string, true>>({});
-  private readonly batches = signal<Record<number, StorybookBatch>>({});
 
   generationOf(projectId: number, chapterId: string | null): StorybookGeneration {
     const prefix = `${projectId}:${chapterId ?? ''}:`;
     const busy = Object.keys(this.working())
       .filter((key) => key.startsWith(prefix))
       .map((key) => Number(key.slice(prefix.length)));
-    return {
-      busy,
-      batch: this.batches()[projectId] ?? null,
-    };
+    return { busy };
   }
 
   async render(projectId: number, chapterId: string, beat: StorybookBeat): Promise<boolean> {
@@ -55,21 +51,6 @@ export class StorybookGenerationService {
     await this.run(projectId, chapterId, beat.no, 'storybook.toast.clearFailed', request);
   }
 
-  async renderMissing(projectId: number, chapter: StorybookChapter): Promise<void> {
-    const queue = missingBeats(chapter);
-    if (queue.length === 0 || this.batches()[projectId]) {
-      return;
-    }
-    this.setBatch(projectId, { done: 0, total: queue.length });
-    for (const [done, beat] of queue.entries()) {
-      this.setBatch(projectId, { done, total: queue.length });
-      if (!(await this.render(projectId, chapter.id, beat))) {
-        break;
-      }
-    }
-    this.setBatch(projectId, null);
-  }
-
   private async run(
     projectId: number,
     chapterId: string,
@@ -88,12 +69,6 @@ export class StorybookGenerationService {
     } finally {
       this.working.update(({ [key]: _done, ...rest }) => rest);
     }
-  }
-
-  private setBatch(projectId: number, batch: StorybookBatch | null): void {
-    this.batches.update(({ [projectId]: _previous, ...rest }) =>
-      batch ? { ...rest, [projectId]: batch } : rest,
-    );
   }
 
   private fail(key: LanguageKey, cause: unknown): void {

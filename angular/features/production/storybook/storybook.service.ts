@@ -151,12 +151,6 @@ export class StorybookService {
     }
   }
 
-  renderMissing(ctx: StorybookContext): void {
-    if (ctx.chapter) {
-      void this.generation.renderMissing(ctx.projectId, ctx.chapter);
-    }
-  }
-
   importImage(ctx: StorybookContext, beat: StorybookBeat): void {
     const chapter = ctx.chapter;
     if (chapter) {

@@ -40,9 +40,12 @@ const LOCAL_HEADER_SIZE = 30;
 const CENTRAL_HEADER_SIZE = 46;
 const END_OF_ARCHIVE_SIZE = 22;
 
-export async function writeNovelPackage(file: string): Promise<string> {
+export async function writeNovelPackage(
+  file: string,
+  paragraphs: readonly string[] = [NOVEL_PACKAGE.original.chapterContent],
+): Promise<string> {
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, zipOf(novelEntries()));
+  await writeFile(file, zipOf(novelEntries(paragraphs)));
   return file;
 }
 
@@ -94,7 +97,7 @@ function localRecord(entry: ZipEntry): Buffer {
   return Buffer.concat([record, name, entry.data]);
 }
 
-function novelEntries(): ZipEntry[] {
+function novelEntries(paragraphs: readonly string[]): ZipEntry[] {
   const { original } = NOVEL_PACKAGE;
   const manifest = {
     chapters: [{ file: 'chapters/001.txt', title: original.chapterTitle }],
@@ -105,21 +108,23 @@ function novelEntries(): ZipEntry[] {
   };
   return [
     { data: Buffer.from(JSON.stringify(manifest)), name: 'manifest.json' },
-    { data: Buffer.from(original.chapterContent), name: 'chapters/001.txt' },
-    translationEntry('en', NOVEL_PACKAGE.english),
-    translationEntry('vi', NOVEL_PACKAGE.vietnamese),
+    { data: Buffer.from(paragraphs.join('\n')), name: 'chapters/001.txt' },
+    translationEntry('en', NOVEL_PACKAGE.english, paragraphs),
+    translationEntry('vi', NOVEL_PACKAGE.vietnamese, paragraphs),
   ];
 }
 
-function translationEntry(dir: string, chapter: TranslatedChapter): ZipEntry {
+function translationEntry(
+  dir: string,
+  chapter: TranslatedChapter,
+  originals: readonly string[],
+): ZipEntry {
   const translation = {
-    paragraphs: [
-      {
-        note: '',
-        originalHashcheck: hashOf(NOVEL_PACKAGE.original.chapterContent),
-        text: chapter.chapterContent,
-      },
-    ],
+    paragraphs: originals.map((original) => ({
+      note: '',
+      originalHashcheck: hashOf(original),
+      text: chapter.chapterContent,
+    })),
     title: chapter.chapterTitle,
   };
   return { data: Buffer.from(JSON.stringify(translation)), name: `translation/${dir}/001.json` };

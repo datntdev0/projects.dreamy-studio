@@ -80,3 +80,7 @@ command_set!(
     novel_knowledge_stale_accept,
     novel_knowledge_clear,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/novel_knowledge.test.rs"]
+mod tests;

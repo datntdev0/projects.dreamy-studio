@@ -6,6 +6,15 @@ export function all(fixture: ComponentFixture<unknown>, testId: string): HTMLEle
   return Array.from(root.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`));
 }
 
+export async function commit(fixture: ComponentFixture<unknown>, testId: string): Promise<void> {
+  const field = find(fixture, testId);
+  if (!field) {
+    throw new Error(`nothing to commit for ${testId}`);
+  }
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+  await flush(fixture);
+}
+
 export function eventually(
   fixture: ComponentFixture<unknown>,
   assertion: () => void,
@@ -23,6 +32,15 @@ export function find(fixture: ComponentFixture<unknown>, testId: string): HTMLEl
 export async function flush(fixture: ComponentFixture<unknown>): Promise<void> {
   await fixture.whenStable();
   fixture.detectChanges();
+}
+
+export function isDisabled(
+  fixture: ComponentFixture<unknown>,
+  testId: string,
+): boolean | undefined {
+  const host = find(fixture, testId);
+  const target = host?.matches('button') ? host : host?.querySelector('button');
+  return (target as HTMLButtonElement | null | undefined)?.disabled;
 }
 
 export async function pick(

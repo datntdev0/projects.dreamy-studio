@@ -236,3 +236,7 @@ command_set!(
     pipeline_log_list,
     pipeline_history_clear,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/pipeline.test.rs"]
+mod tests;

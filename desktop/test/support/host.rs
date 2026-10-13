@@ -1,3 +1,4 @@
+use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
@@ -7,6 +8,8 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
+use std::time::Instant;
 use tauri::App;
 use tauri::AppHandle;
 use tauri::Manager;
@@ -27,9 +30,14 @@ use tauri::webview::InvokeRequest;
 
 use crate::bootstrap::configure;
 use crate::commands::novel::novel_package_inspect;
+use crate::commands::pipeline::pipeline_start;
 use crate::commands::setup::setup_pause;
 use crate::commands::setup::setup_run;
 use crate::commands::setup::startup_run;
+use crate::features::pipeline::analyzer::Analyzer;
+use crate::features::pipeline::models::PipelineEvent;
+use crate::features::pipeline::models::TaskRequest;
+use crate::features::pipeline::translator::Translator;
 use crate::features::settings::check::NoAgentCheck;
 use crate::infra::backend::BackendError;
 use crate::infra::backend::BackendHost;
@@ -40,19 +48,38 @@ use crate::infra::startup::manifest::ManifestItem;
 use crate::infra::startup::manifest::SetupManifest;
 use crate::infra::startup::setup::SetupDeps;
 use crate::infra::startup::setup::SetupService;
+use crate::testing::analyzer::Script as AnalysisScript;
+use crate::testing::analyzer::ScriptedAnalyzer;
 use crate::testing::files::TempDir;
 use crate::testing::files::config_in;
+use crate::testing::translator::Script as TranslationScript;
+use crate::testing::translator::ScriptedTranslator;
 use crate::testing::workspace::enter_workspace;
 use crate::testing::workspace::manage_novel_services;
+use crate::testing::workspace::manage_pipeline;
 
 const CALLER_LABEL: &str = "caller";
 const DATABASE_FILE: &str = "application.dreamydb";
+const FINISH_TIMEOUT: Duration = Duration::from_secs(30);
+const FINISH_POLL: Duration = Duration::from_millis(10);
 
 pub type EventHook = Arc<dyn Fn(&AppHandle<MockRuntime>, &Value) + Send + Sync>;
 
 pub struct CommandRun {
     pub events: Vec<Value>,
     pub result: Result<Value, Value>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct PipelineRequest {
+    kind: Option<String>,
+    novel_id: Option<i64>,
+    project_id: Option<i64>,
+    target: Option<String>,
+    lang: Option<String>,
+    params: Option<Value>,
+    tasks: Vec<TaskRequest>,
 }
 
 pub struct StubBackend {
@@ -169,8 +196,54 @@ impl CommandHost {
         manage_novel_services(self.app.handle());
     }
 
+    pub fn manage_analysis(&self, analyzer: Arc<dyn Analyzer>) {
+        self.manage_pipeline_with(
+            ScriptedTranslator::new(TranslationScript::Prefixing),
+            analyzer,
+        );
+    }
+
+    pub fn manage_pipeline(&self, translator: Arc<dyn Translator>) {
+        self.manage_pipeline_with(translator, ScriptedAnalyzer::new(AnalysisScript::Empty));
+    }
+
+    pub fn manage_pipeline_with(
+        &self,
+        translator: Arc<dyn Translator>,
+        analyzer: Arc<dyn Analyzer>,
+    ) {
+        manage_pipeline(
+            self.app.handle(),
+            self.directory.path(),
+            translator,
+            analyzer,
+        );
+    }
+
     pub fn root(&self) -> &Path {
         self.directory.path()
+    }
+
+    pub fn run_pipeline(&self, request: Value) -> CommandRun {
+        let app = self.handle();
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let channel: Channel<PipelineEvent> = recording_channel(&app, &events, Arc::new(|_, _| {}));
+        let request: PipelineRequest = serde_json::from_value(request).unwrap();
+        let result = block_on(pipeline_start(
+            app,
+            request.kind,
+            request.novel_id,
+            request.project_id,
+            request.target,
+            request.lang,
+            request.params,
+            request.tasks,
+            channel,
+        ));
+        if result.is_ok() {
+            await_finished(&events);
+        }
+        finish(events, result)
     }
 
     pub fn run_setup(&self) -> CommandRun {
@@ -204,6 +277,14 @@ pub fn run_setup_on(app: AppHandle<MockRuntime>, hook: EventHook) -> CommandRun 
     finish(events, result)
 }
 
+fn await_finished(events: &Mutex<Vec<Value>>) {
+    let deadline = Instant::now() + FINISH_TIMEOUT;
+    while !events.lock().unwrap().iter().any(is_finished) {
+        assert!(Instant::now() < deadline, "pipeline did not finish in time");
+        std::thread::sleep(FINISH_POLL);
+    }
+}
+
 fn finish<T: Serialize, E: Serialize>(
     events: Arc<Mutex<Vec<Value>>>,
     result: Result<T, E>,
@@ -214,6 +295,10 @@ fn finish<T: Serialize, E: Serialize>(
             .map(|value| serde_json::to_value(value).unwrap())
             .map_err(|error| serde_json::to_value(error).unwrap()),
     }
+}
+
+fn is_finished(event: &Value) -> bool {
+    event["type"] == "finished"
 }
 
 fn recording_channel<T>(

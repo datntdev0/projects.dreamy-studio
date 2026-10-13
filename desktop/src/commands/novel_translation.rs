@@ -212,3 +212,7 @@ command_set!(
     novel_translation_note_save,
     novel_translation_chapter_write,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/novel_translation.test.rs"]
+mod tests;

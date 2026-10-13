@@ -4,15 +4,17 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
-import { manifestFile } from './paths.ts';
+import { claudeShimFile, manifestFile } from './paths.ts';
 
 interface FakeArchive {
   readonly body: Buffer;
+  readonly entry?: string;
   readonly file: string;
 }
 
 interface ManifestItem {
   id: string;
+  entry: string;
   file: string;
   urls: string[];
   sha256: string;
@@ -30,12 +32,14 @@ interface Manifest {
 }
 
 const ARCHIVE_BYTES = 256 * 1024;
-const FAKE_ITEM_IDS = ['python', 'ffmpeg'];
+const CLAUDE_ENTRY = 'claude.cmd';
+const CLAUDE_ITEM_ID = 'claude';
+const FAKE_ITEM_IDS = ['python', 'ffmpeg', CLAUDE_ITEM_ID];
 
 export async function startFakeDownloads(directory: string): Promise<FakeDownloads> {
   const archives = new Map<string, FakeArchive>();
   for (const id of FAKE_ITEM_IDS) {
-    archives.set(`/${id}.bin`, { file: `${id}.bin`, body: randomBytes(ARCHIVE_BYTES) });
+    archives.set(`/${id}.bin`, fakeArchive(id));
   }
   const downloads = new FakeDownloads(archives, join(directory, 'setup.manifest.json'));
   await downloads.listen();
@@ -49,6 +53,19 @@ async function buildManifest(archives: Map<string, FakeArchive>, port: number): 
     Object.assign(item, pointTo(archiveOf(archives, item.id), port));
   }
   return JSON.stringify(manifest, null, 2);
+}
+
+function claudeCommand(): Buffer {
+  const lines = ['@echo off', `"${process.execPath}" "${claudeShimFile}" %*`];
+  return Buffer.from(`${lines.join('\r\n')}\r\n`);
+}
+
+function fakeArchive(id: string): FakeArchive {
+  const file = `${id}.bin`;
+  if (id === CLAUDE_ITEM_ID) {
+    return { file, body: claudeCommand(), entry: CLAUDE_ENTRY };
+  }
+  return { file, body: randomBytes(ARCHIVE_BYTES) };
 }
 
 function archiveOf(archives: Map<string, FakeArchive>, id: string): FakeArchive {
@@ -65,6 +82,7 @@ function isFakeItem(item: ManifestItem): boolean {
 
 function pointTo(archive: FakeArchive, port: number): Partial<ManifestItem> {
   return {
+    ...(archive.entry === undefined ? {} : { entry: archive.entry }),
     file: archive.file,
     urls: [`http://127.0.0.1:${port}/${archive.file}`],
     sha256: createHash('sha256').update(archive.body).digest('hex'),

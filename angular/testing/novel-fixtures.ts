@@ -1,9 +1,12 @@
-import { TestBed } from '@angular/core/testing';
+import { Type } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChapterRow, NovelSummary, PackageSummary } from '@services/models/novel.models';
 import { ParagraphRow, WireTranslation } from '@services/models/novel.models';
 import { CurrentWorkspace } from '@services/models/workspace.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
+import { expect } from 'vitest';
 
+import { eventually, find, flush } from './dom';
 import { FakeIpc } from './fake-ipc';
 
 export const CHAPTER_CONTENT = '这是第一章的内容';
@@ -95,6 +98,20 @@ export const NO_TRANSLATION: WireTranslation = {
 
 export async function enterWorkspace(): Promise<void> {
   await TestBed.inject(WorkspaceContextService).restore();
+}
+
+export async function mountNovelPanel<T>(
+  panel: Type<T>,
+  readyTestId: string,
+  prepare?: () => void,
+): Promise<ComponentFixture<T>> {
+  await enterWorkspace();
+  prepare?.();
+  const fixture = TestBed.createComponent(panel);
+  fixture.componentRef.setInput('novelId', NOVEL_ID);
+  await flush(fixture);
+  await eventually(fixture, () => expect(find(fixture, readyTestId)).not.toBeNull());
+  return fixture;
 }
 
 export function replyNovelWorkspace(

@@ -7,6 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 export const playwrightRoot = resolve(here, '..');
 export const repoRoot = resolve(playwrightRoot, '..');
+export const claudeShimFile = join(here, 'claude-shim.ts');
 export const manifestFile = join(repoRoot, 'desktop', 'setup.manifest.json');
 export const defaultExecutable = join(
   repoRoot,

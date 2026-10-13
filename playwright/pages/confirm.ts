@@ -7,6 +7,10 @@ export class ConfirmDialog {
     return this.page.getByTestId('dialog-host-accept');
   }
 
+  get acknowledge(): Locator {
+    return this.page.getByTestId('dialog-host-acknowledge');
+  }
+
   get root(): Locator {
     return this.page.getByTestId('dialog-host-panel');
   }

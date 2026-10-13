@@ -162,3 +162,7 @@ command_set!(
     project_modules,
     project_image_count,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/project.test.rs"]
+mod tests;

@@ -13,6 +13,8 @@ import { NovelKnowledgePage } from '../pages/knowledge.ts';
 import { LibraryPage } from '../pages/library.ts';
 import { NovelPage } from '../pages/novel.ts';
 import { NovelsPage } from '../pages/novels.ts';
+import { ProjectCreateDialog } from '../pages/project-create.ts';
+import { ProjectsPage } from '../pages/projects.ts';
 import { LibraryPromptsPage } from '../pages/prompts.ts';
 import { NovelSearchPanel } from '../pages/search.ts';
 import { type AgentFeature, SettingsDialog } from '../pages/settings.ts';
@@ -49,6 +51,8 @@ export interface Ui {
   readonly novelSearch: NovelSearchPanel;
   readonly novelTranslate: NovelTranslateDialog;
   readonly novelTranslation: NovelTranslationPage;
+  readonly projectCreate: ProjectCreateDialog;
+  readonly projects: ProjectsPage;
   readonly settings: SettingsDialog;
   readonly setup: SetupPage;
   readonly splash: SplashPage;
@@ -101,6 +105,8 @@ export class AppScope {
       novelSearch: new NovelSearchPanel(page),
       novelTranslate: new NovelTranslateDialog(page),
       novelTranslation: new NovelTranslationPage(page),
+      projectCreate: new ProjectCreateDialog(page),
+      projects: new ProjectsPage(page),
       settings: new SettingsDialog(page),
       setup: new SetupPage(page),
       splash: new SplashPage(page),

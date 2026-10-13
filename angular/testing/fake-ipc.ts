@@ -15,6 +15,10 @@ interface IpcCall {
   args: Record<string, unknown> | undefined;
 }
 
+function noopUnlisten(): void {
+  return;
+}
+
 export function provideFakeIpc(ipc: FakeIpc): {
   provide: typeof DesktopIpcService;
   useValue: FakeIpc;
@@ -76,6 +80,10 @@ export class FakeIpc {
   async onDragDrop(handler: DragListener): Promise<DesktopUnlisten> {
     this.dragListeners.push(handler);
     return this.removeDragListener.bind(this, handler);
+  }
+
+  async onEvent(): Promise<DesktopUnlisten> {
+    return noopUnlisten;
   }
 
   reply(command: string, value: unknown): this {

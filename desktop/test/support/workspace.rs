@@ -17,6 +17,7 @@ use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::pipeline::translator::Translator;
+use crate::features::project::service::ProjectService;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::settings::service::SettingsService;
 use crate::features::workspace::load::LoadEvent;
@@ -57,6 +58,7 @@ pub fn manage_novel_services(app: &AppHandle<MockRuntime>) {
     app.manage(WorkspaceSession::new());
     app.manage(LibraryService::new());
     app.manage(NovelService::new());
+    app.manage(ProjectService::new());
     app.manage(KnowledgeService::new());
     app.manage(TranslationService::new());
 }

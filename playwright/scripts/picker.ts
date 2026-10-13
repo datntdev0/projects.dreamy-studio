@@ -2,23 +2,24 @@ import type { Page } from '@playwright/test';
 
 interface PickAnswer {
   command: string;
-  value: string;
+  value: unknown;
 }
 
 interface PickerWindow {
-  __pickAnswers?: Record<string, string[]>;
+  __pickAnswers?: Record<string, unknown[]>;
 }
 
 const FOLDER_COMMAND = 'folder_pick';
+const IMAGE_COMMAND = 'library_image_pick';
 const PACKAGE_COMMAND = 'novel_package_pick';
-const PICK_COMMANDS = [FOLDER_COMMAND, PACKAGE_COMMAND];
+const PICK_COMMANDS = [FOLDER_COMMAND, IMAGE_COMMAND, PACKAGE_COMMAND];
 
 function installPicks(commands: string[]): void {
   const scope = window as unknown as PickerWindow;
   if (scope.__pickAnswers) {
     return;
   }
-  const answers = Object.fromEntries(commands.map((command) => [command, [] as string[]]));
+  const answers = Object.fromEntries(commands.map((command) => [command, [] as unknown[]]));
   scope.__pickAnswers = answers;
   const original = window.fetch.bind(window);
   window.fetch = (input, init) => {
@@ -41,13 +42,13 @@ function pushAnswer(answer: PickAnswer): void {
   }
 }
 
-class NativePicker {
+class NativePicker<T = string> {
   constructor(
     private readonly page: Page,
     private readonly command: string,
   ) {}
 
-  async answer(value: string): Promise<void> {
+  async answer(value: T): Promise<void> {
     await this.page.evaluate(installPicks, PICK_COMMANDS);
     await this.page.evaluate(pushAnswer, { command: this.command, value });
   }
@@ -56,6 +57,12 @@ class NativePicker {
 export class FolderPicker extends NativePicker {
   constructor(page: Page) {
     super(page, FOLDER_COMMAND);
+  }
+}
+
+export class ImagePicker extends NativePicker<string[]> {
+  constructor(page: Page) {
+    super(page, IMAGE_COMMAND);
   }
 }
 

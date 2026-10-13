@@ -7,6 +7,7 @@ use tauri::AppHandle;
 use tauri::Manager;
 use tauri::test::MockRuntime;
 
+use crate::features::library::service::LibraryService;
 use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::service::NovelService;
 use crate::features::novel::translation::service::TranslationService;
@@ -54,6 +55,7 @@ pub fn manage_novel_services(app: &AppHandle<MockRuntime>) {
         return;
     }
     app.manage(WorkspaceSession::new());
+    app.manage(LibraryService::new());
     app.manage(NovelService::new());
     app.manage(KnowledgeService::new());
     app.manage(TranslationService::new());

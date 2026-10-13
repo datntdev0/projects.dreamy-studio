@@ -7,10 +7,13 @@ import { NovelAnalyzeDialog } from '../pages/analyze.ts';
 import { ConfirmDialog } from '../pages/confirm.ts';
 import { NovelEditorDialog } from '../pages/editor.ts';
 import { HomePage } from '../pages/home.ts';
+import { LibraryImagesPage } from '../pages/images.ts';
 import { NovelImportDialog } from '../pages/import.ts';
 import { NovelKnowledgePage } from '../pages/knowledge.ts';
+import { LibraryPage } from '../pages/library.ts';
 import { NovelPage } from '../pages/novel.ts';
 import { NovelsPage } from '../pages/novels.ts';
+import { LibraryPromptsPage } from '../pages/prompts.ts';
 import { NovelSearchPanel } from '../pages/search.ts';
 import { type AgentFeature, SettingsDialog } from '../pages/settings.ts';
 import { SetupPage } from '../pages/setup.ts';
@@ -19,10 +22,12 @@ import { SwitchDialog } from '../pages/switch.ts';
 import { TitlebarPage } from '../pages/titlebar.ts';
 import { NovelTranslateDialog } from '../pages/translate.ts';
 import { NovelTranslationPage } from '../pages/translation.ts';
+import { LibraryUploadDialog } from '../pages/upload.ts';
 import { AppSession } from './app.ts';
 import { type FakeDownloads, startFakeDownloads } from './downloads.ts';
+import { libraryImagePath, writeLibraryImage } from './image.ts';
 import { NOVEL_PACKAGE, novelPackagePath, writeNovelPackage } from './package.ts';
-import { FolderPicker, PackagePicker } from './picker.ts';
+import { FolderPicker, ImagePicker, PackagePicker } from './picker.ts';
 import { createSandbox, type Sandbox } from './sandbox.ts';
 
 const AGENT_ACCOUNT = 'mock.agent@example.com';
@@ -31,6 +36,10 @@ const STARTUP_TIMEOUT_MS = 90_000;
 export interface Ui {
   readonly confirm: ConfirmDialog;
   readonly home: HomePage;
+  readonly library: LibraryPage;
+  readonly libraryImages: LibraryImagesPage;
+  readonly libraryPrompts: LibraryPromptsPage;
+  readonly libraryUpload: LibraryUploadDialog;
   readonly novel: NovelPage;
   readonly novelAnalyze: NovelAnalyzeDialog;
   readonly novelEditor: NovelEditorDialog;
@@ -62,6 +71,10 @@ export class AppScope {
   downloads!: FakeDownloads;
   sandbox!: Sandbox;
 
+  get imagePicker(): ImagePicker {
+    return new ImagePicker(this.app.page);
+  }
+
   get packagePicker(): PackagePicker {
     return new PackagePicker(this.app.page);
   }
@@ -75,6 +88,10 @@ export class AppScope {
     return {
       confirm: new ConfirmDialog(page),
       home: new HomePage(page),
+      library: new LibraryPage(page),
+      libraryImages: new LibraryImagesPage(page),
+      libraryPrompts: new LibraryPromptsPage(page),
+      libraryUpload: new LibraryUploadDialog(page),
       novel: new NovelPage(page),
       novelAnalyze: new NovelAnalyzeDialog(page),
       novelEditor: new NovelEditorDialog(page),
@@ -189,6 +206,10 @@ export class AppScope {
 
       await expect(this.ui.settings.root).toBeHidden();
     });
+  }
+
+  writeLibraryImage(): Promise<string> {
+    return writeLibraryImage(libraryImagePath(this.sandbox.root));
   }
 
   writeNovelPackage(paragraphs?: readonly string[]): Promise<string> {

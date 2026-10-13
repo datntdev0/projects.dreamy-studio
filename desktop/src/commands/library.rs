@@ -556,3 +556,7 @@ command_set!(
     library_pronunciation_update,
     library_pronunciation_delete,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/library.test.rs"]
+mod tests;

@@ -4,6 +4,7 @@ import { basename } from 'node:path';
 import { expect, test, type TestInfo } from '@playwright/test';
 
 import { NovelAnalyzeDialog } from '../pages/analyze.ts';
+import { AudiobookPage } from '../pages/audiobook.ts';
 import { ConfirmDialog } from '../pages/confirm.ts';
 import { NovelEditorDialog } from '../pages/editor.ts';
 import { HomePage } from '../pages/home.ts';
@@ -37,6 +38,7 @@ const AGENT_ACCOUNT = 'mock.agent@example.com';
 const STARTUP_TIMEOUT_MS = 90_000;
 
 export interface Ui {
+  readonly audiobook: AudiobookPage;
   readonly confirm: ConfirmDialog;
   readonly home: HomePage;
   readonly library: LibraryPage;
@@ -92,6 +94,7 @@ export class AppScope {
   get ui(): Ui {
     const page = this.app.page;
     return {
+      audiobook: new AudiobookPage(page),
       confirm: new ConfirmDialog(page),
       home: new HomePage(page),
       library: new LibraryPage(page),

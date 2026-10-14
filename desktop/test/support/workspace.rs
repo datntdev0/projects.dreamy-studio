@@ -7,6 +7,7 @@ use tauri::AppHandle;
 use tauri::Manager;
 use tauri::test::MockRuntime;
 
+use crate::features::backend::service::Synthesizer;
 use crate::features::library::service::LibraryService;
 use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::service::NovelService;
@@ -15,6 +16,7 @@ use crate::features::pipeline::analyzer::Analyzer;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
+use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::pipeline::translator::Translator;
 use crate::features::project::service::ProjectService;
@@ -49,6 +51,24 @@ pub fn enter_workspace(app: &AppHandle<MockRuntime>, root: &Path, database: &Pat
         .unwrap();
     loader.enter(&session).unwrap();
     folder
+}
+
+pub fn manage_audio_pipeline(
+    app: &AppHandle<MockRuntime>,
+    root: &Path,
+    synthesizer: Arc<dyn Synthesizer>,
+) {
+    manage_novel_services(app);
+    let projects = app.state::<ProjectService>().inner().clone();
+    let library = app.state::<LibraryService>().inner().clone();
+    let settings = SettingsRepository::new(root.join(SETTINGS_FILE), SecretStore::default());
+    app.manage(PipelineExecutor::new());
+    app.manage(JobRegistry::new().register(Arc::new(AudioJobFactory::new(
+        projects,
+        library,
+        synthesizer,
+    ))));
+    app.manage(SettingsService::new(settings));
 }
 
 pub fn manage_novel_services(app: &AppHandle<MockRuntime>) {

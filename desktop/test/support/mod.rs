@@ -1,4 +1,5 @@
 pub mod analyzer;
+pub mod audiobook;
 pub mod files;
 pub mod host;
 pub mod library;

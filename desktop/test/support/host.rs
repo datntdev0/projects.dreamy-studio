@@ -36,6 +36,7 @@ use crate::commands::settings::agent_install_cancel;
 use crate::commands::setup::setup_pause;
 use crate::commands::setup::setup_run;
 use crate::commands::setup::startup_run;
+use crate::features::backend::service::Synthesizer;
 use crate::features::pipeline::analyzer::Analyzer;
 use crate::features::pipeline::models::PipelineEvent;
 use crate::features::pipeline::models::TaskRequest;
@@ -63,6 +64,7 @@ use crate::testing::files::config_in;
 use crate::testing::translator::Script as TranslationScript;
 use crate::testing::translator::ScriptedTranslator;
 use crate::testing::workspace::enter_workspace;
+use crate::testing::workspace::manage_audio_pipeline;
 use crate::testing::workspace::manage_novel_services;
 use crate::testing::workspace::manage_pipeline;
 
@@ -205,6 +207,10 @@ impl CommandHost {
         let logger = Logger::new(self.directory.path().join("logs"));
         self.app
             .manage(CliInstaller::new(config, SetupManifest { items }, logger));
+    }
+
+    pub fn manage_audio(&self, synthesizer: Arc<dyn Synthesizer>) {
+        manage_audio_pipeline(self.app.handle(), self.directory.path(), synthesizer);
     }
 
     pub fn manage_novel_services(&self) {

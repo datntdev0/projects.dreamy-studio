@@ -212,3 +212,7 @@ command_set!(
     production_audiobook_segment_audio,
     production_audiobook_voice_preview,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/production_audiobook.test.rs"]
+mod tests;

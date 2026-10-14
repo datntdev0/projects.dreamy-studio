@@ -141,3 +141,7 @@ fn length_issue(entry: &LookbookEntry, part: &str, text: &str) -> Option<Pipelin
         target_of(&entry.id),
     ))
 }
+
+#[cfg(test)]
+#[path = "../../../../../test/features/pipeline/jobs/lookbook/verify.test.rs"]
+mod tests;

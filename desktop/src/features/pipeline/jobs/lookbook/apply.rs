@@ -367,3 +367,7 @@ fn new_entry(proposal: Proposal, kb_ids: &HashSet<&str>, chapters: Vec<String>) 
         chapters,
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../../test/features/pipeline/jobs/lookbook/apply.test.rs"]
+mod tests;

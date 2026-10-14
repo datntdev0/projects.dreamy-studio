@@ -221,3 +221,7 @@ command_set!(
     lookbook_pick,
     lookbook_import,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/preproduction_lookbook.test.rs"]
+mod tests;

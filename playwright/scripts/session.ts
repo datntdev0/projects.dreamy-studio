@@ -12,6 +12,7 @@ import { LibraryImagesPage } from '../pages/images.ts';
 import { NovelImportDialog } from '../pages/import.ts';
 import { NovelKnowledgePage } from '../pages/knowledge.ts';
 import { LibraryPage } from '../pages/library.ts';
+import { LookbookPage } from '../pages/lookbook.ts';
 import { NovelPage } from '../pages/novel.ts';
 import { NovelsPage } from '../pages/novels.ts';
 import { ProjectCreateDialog } from '../pages/project-create.ts';
@@ -45,6 +46,7 @@ export interface Ui {
   readonly libraryImages: LibraryImagesPage;
   readonly libraryPrompts: LibraryPromptsPage;
   readonly libraryUpload: LibraryUploadDialog;
+  readonly lookbook: LookbookPage;
   readonly novel: NovelPage;
   readonly novelAnalyze: NovelAnalyzeDialog;
   readonly novelEditor: NovelEditorDialog;
@@ -101,6 +103,7 @@ export class AppScope {
       libraryImages: new LibraryImagesPage(page),
       libraryPrompts: new LibraryPromptsPage(page),
       libraryUpload: new LibraryUploadDialog(page),
+      lookbook: new LookbookPage(page),
       novel: new NovelPage(page),
       novelAnalyze: new NovelAnalyzeDialog(page),
       novelEditor: new NovelEditorDialog(page),

@@ -1,2 +1,0 @@
-ALTER TABLE ws_pipeline_tasks ADD COLUMN checks TEXT NOT NULL DEFAULT '[]';
-ALTER TABLE ws_pipeline_tasks ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;

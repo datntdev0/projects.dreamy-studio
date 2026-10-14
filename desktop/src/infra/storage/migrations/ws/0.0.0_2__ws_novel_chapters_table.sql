@@ -4,8 +4,6 @@ CREATE TABLE ws_novel_chapters (
     seq INTEGER NOT NULL,
     title TEXT NOT NULL,
     word_count INTEGER NOT NULL,
-    translation_status TEXT NOT NULL DEFAULT 'none',
-    analysis_status TEXT NOT NULL DEFAULT 'none',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     UNIQUE (novel_id, seq)

@@ -130,3 +130,7 @@ fn includes(toolsets: &[&Toolset], handler: &str) -> bool {
         .iter()
         .any(|toolset| toolset.tools.contains(&handler))
 }
+
+#[cfg(test)]
+#[path = "../../test/mcp/tools.test.rs"]
+mod tests;

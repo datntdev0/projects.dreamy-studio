@@ -130,3 +130,7 @@ fn resources_read(params: &Value, caller: &dyn McpCaller) -> Result<Value, (i64,
 fn failure(id: Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }
+
+#[cfg(test)]
+#[path = "../../test/mcp/protocol.test.rs"]
+mod tests;

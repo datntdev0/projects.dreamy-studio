@@ -31,3 +31,7 @@ fn resource_json(toolset: &Toolset) -> Value {
         "mimeType": MARKDOWN,
     })
 }
+
+#[cfg(test)]
+#[path = "../../test/mcp/resources.test.rs"]
+mod tests;

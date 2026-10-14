@@ -40,3 +40,7 @@ impl McpGrants {
         self.inner.lock().unwrap_or_else(|error| error.into_inner())
     }
 }
+
+#[cfg(test)]
+#[path = "../../test/mcp/grants.test.rs"]
+mod tests;

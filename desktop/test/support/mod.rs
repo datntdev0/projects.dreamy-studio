@@ -1,9 +1,11 @@
 pub mod analyzer;
+pub mod assistant;
 pub mod audiobook;
 pub mod files;
 pub mod host;
 pub mod library;
 pub mod lookbook;
+pub mod mcp;
 pub mod novels;
 pub mod projects;
 pub mod scripting;

@@ -332,7 +332,7 @@ fn await_finished(events: &Mutex<Vec<Value>>) {
     }
 }
 
-fn finish<T: Serialize, E: Serialize>(
+pub fn finish<T: Serialize, E: Serialize>(
     events: Arc<Mutex<Vec<Value>>>,
     result: Result<T, E>,
 ) -> CommandRun {
@@ -348,7 +348,7 @@ fn is_finished(event: &Value) -> bool {
     event["type"] == "finished"
 }
 
-fn recording_channel<T>(
+pub fn recording_channel<T>(
     app: &AppHandle<MockRuntime>,
     events: &Arc<Mutex<Vec<Value>>>,
     hook: EventHook,

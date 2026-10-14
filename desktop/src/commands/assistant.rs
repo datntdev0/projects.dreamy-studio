@@ -269,3 +269,7 @@ command_set!(
     assistant_session_delete,
     assistant_quota_get,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/assistant.test.rs"]
+mod tests;

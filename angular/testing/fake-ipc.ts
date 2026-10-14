@@ -72,6 +72,10 @@ export class FakeIpc {
     return this.calls.filter((call) => call.command === command).at(-1)?.args;
   }
 
+  mediaUrl(scheme: string, path: string): string {
+    return `${scheme}://${path}`;
+  }
+
   on(command: string, handler: IpcHandler): this {
     this.handlers.set(command, handler);
     return this;

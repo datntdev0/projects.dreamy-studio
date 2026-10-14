@@ -169,3 +169,7 @@ command_set!(
     production_storybook_import,
     production_storybook_clear,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/production_storybook.test.rs"]
+mod tests;

@@ -23,6 +23,7 @@ import { NovelSearchPanel } from '../pages/search.ts';
 import { type AgentFeature, SettingsDialog } from '../pages/settings.ts';
 import { SetupPage } from '../pages/setup.ts';
 import { SplashPage } from '../pages/splash.ts';
+import { StorybookPage } from '../pages/storybook.ts';
 import { SwitchDialog } from '../pages/switch.ts';
 import { TitlebarPage } from '../pages/titlebar.ts';
 import { NovelTranslateDialog } from '../pages/translate.ts';
@@ -62,6 +63,7 @@ export interface Ui {
   readonly settings: SettingsDialog;
   readonly setup: SetupPage;
   readonly splash: SplashPage;
+  readonly storybook: StorybookPage;
   readonly switchDialog: SwitchDialog;
   readonly titlebar: TitlebarPage;
 }
@@ -119,6 +121,7 @@ export class AppScope {
       settings: new SettingsDialog(page),
       setup: new SetupPage(page),
       splash: new SplashPage(page),
+      storybook: new StorybookPage(page),
       switchDialog: new SwitchDialog(page),
       titlebar: new TitlebarPage(page),
     };

@@ -271,3 +271,7 @@ Picture prompt: {}",
         beat.prompt
     )
 }
+
+#[cfg(test)]
+#[path = "../../../../../../test/features/pipeline/jobs/storybook/beats/verify.test.rs"]
+mod tests;

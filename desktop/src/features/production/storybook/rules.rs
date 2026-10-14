@@ -123,3 +123,7 @@ fn variant_image(variant: &LookbookVariant) -> Option<String> {
         .is_file()
         .then(|| version.path.clone())
 }
+
+#[cfg(test)]
+#[path = "../../../../test/features/production/storybook/rules.test.rs"]
+mod tests;

@@ -7,5 +7,6 @@ pub mod lookbook;
 pub mod novels;
 pub mod projects;
 pub mod scripting;
+pub mod storybook;
 pub mod translator;
 pub mod workspace;

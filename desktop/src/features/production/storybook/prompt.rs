@@ -43,3 +43,7 @@ pub fn beat_references(book: &LookbookBook, beat: &Beat) -> Vec<String> {
     }
     references
 }
+
+#[cfg(test)]
+#[path = "../../../../test/features/production/storybook/prompt.test.rs"]
+mod tests;

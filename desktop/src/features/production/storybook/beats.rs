@@ -144,3 +144,7 @@ fn keep_images(beats: &mut [Beat], previous: &[Beat]) {
             .and_then(|old| old.image.clone());
     }
 }
+
+#[cfg(test)]
+#[path = "../../../../test/features/production/storybook/beats.test.rs"]
+mod tests;

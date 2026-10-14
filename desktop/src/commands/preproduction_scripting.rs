@@ -169,3 +169,7 @@ command_set!(
     preproduction_scripting_cast_remove,
     preproduction_scripting_cast_import,
 );
+
+#[cfg(test)]
+#[path = "../../test/commands/preproduction_scripting.test.rs"]
+mod tests;

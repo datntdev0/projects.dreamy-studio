@@ -1,5 +1,5 @@
 import { ComponentFixture } from '@angular/core/testing';
-import { NovelSummary } from '@services/models/novel.models';
+import { ChapterRow, NovelSummary } from '@services/models/novel.models';
 import { ProjectCatalog, ProjectInput, ProjectModuleState } from '@services/models/project.models';
 import { ProjectPatch, ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
@@ -62,6 +62,7 @@ export interface ProjectWorld extends TestWorld {
 }
 
 export interface ProjectWorldOptions {
+  chapters?: ChapterRow[];
   novels?: NovelSummary[];
   projects?: ProjectSummary[];
 }
@@ -226,7 +227,11 @@ export class FakeProjects {
 }
 
 export function createProjectWorld(options: ProjectWorldOptions = {}): ProjectWorld {
-  const ipc = replyNovelWorkspace(new FakeIpc(), options.novels ?? [NOVEL], [CHAPTER])
+  const ipc = replyNovelWorkspace(
+    new FakeIpc(),
+    options.novels ?? [NOVEL],
+    options.chapters ?? [CHAPTER],
+  )
     .reply('prompt_defaults_get', [])
     .reply('prompt_templates_get', null)
     .reply('prompt_styles_get', {

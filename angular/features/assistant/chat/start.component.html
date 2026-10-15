@@ -14,6 +14,18 @@
       <ds-icon name="spark" />
       {{ 'assistant.start.title' | t }}
     </span>
+    <span class="spacer"></span>
+    <ds-button
+      variant="ghost"
+      size="small"
+      [iconOnly]="true"
+      [label]="'assistant.history.open' | t"
+      [attr.title]="'assistant.history.open' | t"
+      data-testid="assistant-start-history"
+      (pressed)="assistant.showSessions()"
+    >
+      <ds-icon name="clock" />
+    </ds-button>
   </header>
   <div class="asst-body grid content-start flex-1" data-testid="assistant-start-body">
     <div class="asst-hero flex items-center gap-sm min-w-0" data-testid="assistant-start-hero">

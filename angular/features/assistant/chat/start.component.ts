@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, viewChild } from '@angular/core';
+import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { AssistantSessionSummary } from '@services/models/assistant.models';
 import { CoreModule } from '@shared/core.module';
@@ -11,7 +12,7 @@ import { AssistantChatScopePicker } from './scope-picker.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-assistant-chat-start',
-  imports: [Icon, CoreModule, AssistantChatComposer, AssistantChatScopePicker],
+  imports: [Button, Icon, CoreModule, AssistantChatComposer, AssistantChatScopePicker],
   templateUrl: './start.component.html',
   host: { 'data-testid': 'assistant-chat-start', class: 'contents' },
 })

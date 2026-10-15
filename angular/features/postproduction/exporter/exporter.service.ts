@@ -1,5 +1,4 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { LayoutService } from '@layout/layout.service';
 import {
   ExporterAssembleRequest,
   ExporterClip,
@@ -43,7 +42,6 @@ const PLAY_TICK_MS = 40;
 @Injectable({ providedIn: 'root' })
 export class ExporterService {
   private readonly context = inject(ExporterContextService);
-  private readonly layout = inject(LayoutService);
   private readonly history = inject(ExporterHistory);
   private readonly playback = inject(ExporterPlayback);
   private readonly confirm = inject(ExporterConfirmService);
@@ -476,9 +474,8 @@ export class ExporterService {
     }
   }
 
-  async render(projectId: number, settings: ExportSettings): Promise<void> {
-    this.layout.showBottomTab('output');
-    await this.context.render(projectId, settings);
+  render(projectId: number, settings: ExportSettings): Promise<void> {
+    return this.context.render(projectId, settings);
   }
 
   cancelRender(projectId: number, renderId: number): Promise<void> {

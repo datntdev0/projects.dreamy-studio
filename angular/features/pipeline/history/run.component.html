@@ -177,17 +177,31 @@
                   </span>
                 </span>
                 <span class="text-caps text-muted text-nowrap">{{ stamp(task.finishedAt) }}</span>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-ghost btn-icon"
-                  [disabled]="!openable()"
-                  [attr.aria-label]="'pipeline.run.openResult' | t"
-                  [attr.data-tip]="'pipeline.run.openResult' | t"
-                  data-testid="pipeline-history-run-deliverable-open"
-                  (click)="open(task)"
-                >
-                  <ds-icon name="external" />
-                </button>
+                <span class="flex items-center gap-xs">
+                  @if (revealable()) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost btn-icon"
+                      [attr.aria-label]="'pipeline.run.revealResult' | t"
+                      [attr.data-tip]="'pipeline.run.revealResult' | t"
+                      data-testid="pipeline-history-run-deliverable-reveal"
+                      (click)="reveal(task)"
+                    >
+                      <ds-icon name="folder-open" />
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost btn-icon"
+                    [disabled]="!openable()"
+                    [attr.aria-label]="'pipeline.run.openResult' | t"
+                    [attr.data-tip]="'pipeline.run.openResult' | t"
+                    data-testid="pipeline-history-run-deliverable-open"
+                    (click)="open(task)"
+                  >
+                    <ds-icon name="external" />
+                  </button>
+                </span>
               </div>
             } @empty {
               <p class="m-0 p-md text-body-sm text-muted">

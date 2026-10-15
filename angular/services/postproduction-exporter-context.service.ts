@@ -6,7 +6,9 @@ import { ExporterAssembleRequest, ExportSettings } from './models/exporter.model
 import { ExporterHardware, ExporterMedia, ExporterRender } from './models/exporter.models';
 import { ExporterSpectrum, ExporterSpectrumPayload } from './models/exporter.models';
 import { ExporterTimeline, ExporterUnit, ExporterWaveform } from './models/exporter.models';
+import { PipelineEvent, PipelineSnapshot, trackPipeline } from './models/pipeline.models';
 import { ProjectError, toProjectError } from './models/project.models';
+import { PipelineContextService } from './pipeline-context.service';
 import { ExporterStoreService } from './postproduction-exporter-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
@@ -99,6 +101,7 @@ export class ExporterContextService {
   private readonly workspace = inject(WorkspaceContextService);
   private readonly timelines = signal<Record<number, ExporterTimeline | null>>({});
   private readonly renders = signal<Record<number, ExporterRender[]>>({});
+  private readonly pipelines = signal<PipelineSnapshot[]>([]);
   private readonly units = signal<Record<number, ExporterUnit[]>>({});
   private readonly catalogs = signal<Record<number, ExporterMedia[]>>({});
   private readonly waveforms = signal<Record<string, ExporterWaveform>>({});
@@ -120,6 +123,7 @@ export class ExporterContextService {
   readonly error = this.failure.asReadonly();
 
   constructor() {
+    inject(PipelineContextService).register(this.pipelines.asReadonly());
     watchWorkspacePath(this.workspace.current, this.reset.bind(this));
   }
 
@@ -258,7 +262,11 @@ export class ExporterContextService {
 
   async render(projectId: number, settings: ExportSettings): Promise<void> {
     try {
-      const render = await this.store.renderStart(projectId, settings);
+      const render = await this.store.renderStart(
+        projectId,
+        settings,
+        this.handlePipelineEvent.bind(this, projectId),
+      );
       this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
       this.schedulePoll(projectId);
     } catch (cause) {
@@ -293,6 +301,7 @@ export class ExporterContextService {
     this.waveforms.set({});
     this.spectra.set({});
     this.renders.set({});
+    this.pipelines.set([]);
     this.loadedIds.set({});
     this.busy.set(false);
     this.failure.set(null);
@@ -437,6 +446,13 @@ export class ExporterContextService {
     this.pollTimers.delete(projectId);
     await this.refreshRenders(projectId);
     this.schedulePoll(projectId);
+  }
+
+  private handlePipelineEvent(projectId: number, event: PipelineEvent): void {
+    this.pipelines.set(trackPipeline(this.pipelines(), event));
+    if (event.type === 'finished') {
+      void this.refreshRenders(projectId);
+    }
   }
 
   private async refreshRenders(projectId: number): Promise<void> {

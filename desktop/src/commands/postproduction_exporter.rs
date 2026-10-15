@@ -32,18 +32,11 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
+use tauri::ipc::Channel;
 use tauri_plugin_opener::OpenerExt;
 
 fn exporter(service: &ProjectService, session: &WorkspaceSession) -> AppResult<ExporterWorkspace> {
     Ok(ExporterWorkspace::new(service.open(session)?))
-}
-
-struct DetachedSink;
-
-impl PipelineTarget for DetachedSink {
-    fn deliver(&self, _event: PipelineEvent) -> Result<(), String> {
-        Ok(())
-    }
 }
 
 fn exporter_of<R: Runtime>(app: &AppHandle<R>) -> AppResult<ExporterWorkspace> {
@@ -57,6 +50,7 @@ fn start_render<R: Runtime>(
     app: &AppHandle<R>,
     project_id: i64,
     settings: ExportSettings,
+    sink: Arc<dyn PipelineTarget>,
 ) -> AppResult<ExporterRender> {
     let workspace = exporter_of(app)?;
     let render = workspace.create_render(project_id, settings, &detect_hardware())?;
@@ -80,7 +74,7 @@ fn start_render<R: Runtime>(
         &app.state::<WorkspaceSession>(),
         request,
         tasks,
-        Arc::new(DetachedSink),
+        sink,
     );
     match started {
         Ok(snapshot) => workspace.attach_pipeline(project_id, render.id, snapshot.id),
@@ -252,9 +246,10 @@ pub async fn postproduction_exporter_render<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     settings: ExportSettings,
+    on_event: Channel<PipelineEvent>,
 ) -> AppResult<ExporterRender> {
     run_blocking_with(app, task_failure, move |app| {
-        start_render(app, project_id, settings)
+        start_render(app, project_id, settings, Arc::new(on_event))
     })
     .await
 }

@@ -155,62 +155,6 @@
   text-align: end;
 }
 
-.exp-renders {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.exp-render {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--sp-md);
-  padding: var(--sp-sm) var(--sp-md);
-  border-bottom: 1px solid var(--hairline);
-}
-.exp-render-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-md);
-  background: var(--canvas-soft);
-  color: var(--body);
-}
-.exp-render[data-status='running'] .exp-render-icon {
-  background: var(--secondary-soft);
-  color: var(--secondary-text);
-}
-.exp-render[data-status='done'] .exp-render-icon {
-  background: var(--success-soft);
-  color: var(--success);
-}
-.exp-render-main {
-  display: grid;
-  gap: var(--sp-xxs);
-  min-width: 0;
-}
-.exp-render-line,
-.exp-render-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  min-width: 0;
-}
-.exp-render-progress .progress {
-  max-width: 360px;
-}
-.exp-render-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-xs);
-}
-.exp-render-meta {
-  display: grid;
-  justify-items: end;
-  gap: var(--sp-xxs);
-}
-
 .exp-export {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) 210px;

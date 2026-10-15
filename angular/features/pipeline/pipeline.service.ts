@@ -13,6 +13,7 @@ import { clampLimit, DEFAULT_MAX_TASKS, MAX_TASKS_LIMIT } from '@services/models
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
+import { ExporterContextService } from '@services/postproduction-exporter-context.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { ProjectContextService } from '@services/project-context.service';
@@ -40,6 +41,7 @@ export class PipelineService {
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingContextService);
   private readonly audiobook = inject(AudiobookContextService);
+  private readonly exporter = inject(ExporterContextService);
   private readonly layout = inject(LayoutService);
   private readonly tabs = inject(TabsService);
   private readonly store = inject(PipelineStoreService);
@@ -228,12 +230,22 @@ export class PipelineService {
     if (projectId === null || moduleId === undefined) {
       return;
     }
+    if (pipeline.kind === EXPORTER_KIND) {
+      void this.exporter.openRender(projectId, Number(chapterId), false);
+      return;
+    }
     this.tabs.openModule(projectId, this.projectName(projectId), moduleId);
     if (moduleId === 'scripting') {
       this.scripting.selectUnit(projectId, chapterId);
     }
     if (moduleId === 'audiobook') {
       this.audiobook.patchView(projectId, { unit: chapterId });
+    }
+  }
+
+  revealResult(pipeline: PipelineSnapshot, chapterId: string): void {
+    if (pipeline.projectId !== null && pipeline.kind === EXPORTER_KIND) {
+      void this.exporter.openRender(pipeline.projectId, Number(chapterId), true);
     }
   }
 

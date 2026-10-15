@@ -10,6 +10,7 @@ import {
   ExporterUnit,
 } from './models/exporter.models';
 import { ExporterSpectrumPayload, ExporterWaveform } from './models/exporter.models';
+import { PipelineEvent } from './models/pipeline.models';
 
 @Injectable({ providedIn: 'root' })
 export class ExporterStoreService {
@@ -74,10 +75,15 @@ export class ExporterStoreService {
     return this.ipc.invoke<ExporterRender[]>('postproduction_exporter_renders', { projectId });
   }
 
-  renderStart(projectId: number, settings: ExportSettings): Promise<ExporterRender> {
+  renderStart(
+    projectId: number,
+    settings: ExportSettings,
+    onEvent: (event: PipelineEvent) => void,
+  ): Promise<ExporterRender> {
     return this.ipc.invoke<ExporterRender>('postproduction_exporter_render', {
       projectId,
       settings,
+      onEvent: this.ipc.channel<PipelineEvent>(onEvent),
     });
   }
 

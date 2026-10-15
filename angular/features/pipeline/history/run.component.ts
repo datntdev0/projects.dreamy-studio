@@ -9,7 +9,7 @@ import { formatStamp, rangeText } from '@shared/utils/format';
 import { PipelineOutcome, PipelineTally } from '../pipeline.models';
 import { chapterIdsOf, compareFinishedNewestFirst, elapsedMs, etaMs } from '../pipeline.rules';
 import { formatDuration, hasResultView, isActive, isCompleted, kindIcon } from '../pipeline.rules';
-import { outcomeOf } from '../pipeline.rules';
+import { EXPORTER_KIND, outcomeOf } from '../pipeline.rules';
 import { percentOf, phaseKeyOf, retryTasksOf, runningTasks } from '../pipeline.rules';
 import { stepSubtaskTally } from '../pipeline.rules';
 import { subtaskTallyOf, tallyOf } from '../pipeline.rules';
@@ -35,6 +35,7 @@ export class PipelineHistoryRun {
   readonly active = computed(this.buildActive.bind(this));
   readonly deliverables = computed(this.buildDeliverables.bind(this));
   readonly openable = computed(this.buildOpenable.bind(this));
+  readonly revealable = computed(this.buildRevealable.bind(this));
   readonly rerunnable = computed(this.buildRerunnable.bind(this));
   readonly tally = computed(this.buildTally.bind(this));
   readonly subtaskTally = computed(this.buildSubtaskTally.bind(this));
@@ -109,6 +110,10 @@ export class PipelineHistoryRun {
     this.pipelines.openResult(this.pipeline(), task.chapterId);
   }
 
+  reveal(task: PipelineTask): void {
+    this.pipelines.revealResult(this.pipeline(), task.chapterId);
+  }
+
   rerunUnfinished(): void {
     void this.pipelines.rerun(this.pipeline(), this.rerunnable());
   }
@@ -175,5 +180,9 @@ export class PipelineHistoryRun {
 
   private buildOpenable(): boolean {
     return hasResultView(this.pipeline());
+  }
+
+  private buildRevealable(): boolean {
+    return this.openable() && this.pipeline().kind === EXPORTER_KIND;
   }
 }

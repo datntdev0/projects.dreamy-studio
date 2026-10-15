@@ -168,10 +168,6 @@ export class ExportDialog {
     this.dispatch(this.exporter.render.bind(this.exporter));
   }
 
-  exportPremiere(): void {
-    this.dispatch(this.exporter.exportPremiere.bind(this.exporter));
-  }
-
   private dispatch(action: ExportAction): void {
     const projectId = this.projectId();
     const settings = this.settings();

@@ -81,13 +81,6 @@ export class ExporterStoreService {
     });
   }
 
-  premiereExport(projectId: number, settings: ExportSettings): Promise<ExporterRender> {
-    return this.ipc.invoke<ExporterRender>('postproduction_exporter_premiere', {
-      projectId,
-      settings,
-    });
-  }
-
   renderCancel(projectId: number, renderId: number): Promise<void> {
     return this.ipc.invoke<void>('postproduction_exporter_render_cancel', { projectId, renderId });
   }

@@ -12,7 +12,6 @@ pub mod exporter {
     pub mod models;
     pub mod narration;
     pub mod peaks;
-    pub mod premiere;
     pub mod progress;
     pub mod render;
     pub mod repeat;

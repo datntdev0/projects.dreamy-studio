@@ -2583,8 +2583,6 @@
   "exporter.export.output": "Output",
   "exporter.export.estimate": "Estimated size",
   "exporter.export.queueHint": "Renders run in the background — follow them in the render queue.",
-  "exporter.export.premiere": "Export to Premiere Pro",
-  "exporter.export.premiere.hint": "Write an .xml file (Final Cut Pro XML) that opens the timeline in Premiere Pro via File › Import — keeps tracks, clips, in/out points, position, opacity and volume; titles become markers.",
   "exporter.export.submit": "Add to render queue",
   "exporter.preset.youtube": "YouTube 1080p",
   "exporter.preset.youtube.hint": "H.264 · high quality · -14 LUFS",

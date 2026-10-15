@@ -481,11 +481,6 @@ export class ExporterService {
     await this.context.render(projectId, settings);
   }
 
-  async exportPremiere(projectId: number, settings: ExportSettings): Promise<void> {
-    this.layout.showBottomTab('output');
-    await this.context.exportPremiere(projectId, settings);
-  }
-
   cancelRender(projectId: number, renderId: number): Promise<void> {
     return this.context.cancel(projectId, renderId);
   }

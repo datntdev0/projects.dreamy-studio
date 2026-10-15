@@ -3,12 +3,12 @@ use crate::features::postproduction::exporter::exports::is_audio_only;
 use crate::features::postproduction::exporter::files::ExporterFiles;
 use crate::features::postproduction::exporter::models::ExportSettings;
 use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterFit;
 use crate::features::postproduction::exporter::models::ExporterMedia;
 use crate::features::postproduction::exporter::models::ExporterMediaKind;
 use crate::features::postproduction::exporter::models::ExporterMediaSource;
 use crate::features::postproduction::exporter::models::ExporterSpectrumStyle;
 use crate::features::postproduction::exporter::models::ExporterTrack;
-use crate::features::postproduction::exporter::premiere::fit_ratio;
 use crate::features::postproduction::exporter::render::Frame;
 use crate::features::postproduction::exporter::render::even_size;
 use crate::features::postproduction::exporter::render::frame_at;
@@ -285,6 +285,14 @@ fn canvas_size(clip: &ExporterClip, shape: SpectrumShape, frame: Frame) -> (u32,
     let limit = (frame_width / natural.0).min(frame_height / natural.1);
     let ratio = ratio.min(limit);
     (even_size(natural.0 * ratio), even_size(natural.1 * ratio))
+}
+
+fn fit_ratio(fit: ExporterFit, frame: (f64, f64), media: (f64, f64)) -> f64 {
+    let (horizontal, vertical) = (frame.0 / media.0, frame.1 / media.1);
+    match fit {
+        ExporterFit::Cover => horizontal.max(vertical),
+        ExporterFit::Contain => horizontal.min(vertical),
+    }
 }
 
 fn io_failure(error: io::Error) -> RunError {

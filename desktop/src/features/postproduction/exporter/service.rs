@@ -1,12 +1,9 @@
 use crate::features::library::sounds;
-use crate::features::novel::files::write_atomic;
 use crate::features::postproduction::exporter::acceleration::resolve_backend;
 use crate::features::postproduction::exporter::acceleration::used_encoder;
 use crate::features::postproduction::exporter::assemble::AssembleSegment;
 use crate::features::postproduction::exporter::assemble::AssembleSource;
 use crate::features::postproduction::exporter::assemble::assemble_file;
-use crate::features::postproduction::exporter::captions::media_cues;
-use crate::features::postproduction::exporter::captions::timeline_cues;
 use crate::features::postproduction::exporter::catalog::CatalogInput;
 use crate::features::postproduction::exporter::catalog::CatalogItem;
 use crate::features::postproduction::exporter::catalog::LIBRARY_SOUND_PREFIX;
@@ -21,8 +18,6 @@ use crate::features::postproduction::exporter::catalog::project_units;
 use crate::features::postproduction::exporter::exports::export_stem;
 use crate::features::postproduction::exporter::exports::render_summary;
 use crate::features::postproduction::exporter::exports::require_valid_settings;
-use crate::features::postproduction::exporter::exports::reserve_export;
-use crate::features::postproduction::exporter::exports::write_export_sidecar;
 use crate::features::postproduction::exporter::files::ExporterFiles;
 use crate::features::postproduction::exporter::imports::import_images;
 use crate::features::postproduction::exporter::mixdown::MixdownRequest;
@@ -46,11 +41,6 @@ use crate::features::postproduction::exporter::models::ExporterWaveform;
 use crate::features::postproduction::exporter::models::RenderJobFile;
 use crate::features::postproduction::exporter::models::RendersFile;
 use crate::features::postproduction::exporter::peaks;
-use crate::features::postproduction::exporter::premiere::PREMIERE_EXTENSION;
-use crate::features::postproduction::exporter::premiere::PREMIERE_PRESET;
-use crate::features::postproduction::exporter::premiere::PremiereInput;
-use crate::features::postproduction::exporter::premiere::premiere_summary;
-use crate::features::postproduction::exporter::premiere::premiere_xml;
 use crate::features::postproduction::exporter::rules::missing_media;
 use crate::features::postproduction::exporter::rules::normalize_transform;
 use crate::features::postproduction::exporter::rules::require_valid_timeline;
@@ -59,7 +49,6 @@ use crate::features::postproduction::exporter::spectrum::SPECTRUM_BANDS;
 use crate::features::postproduction::exporter::spectrum::SPECTRUM_RATE;
 use crate::features::postproduction::exporter::spectrum::SpectrumLevels;
 use crate::features::postproduction::exporter::storyboard::StoryShot;
-use crate::features::postproduction::exporter::storyboard::expand_reels;
 use crate::features::postproduction::exporter::storyboard::story_reels;
 use crate::features::postproduction::exporter::timeline::render_range;
 use crate::features::postproduction::exporter::waveform;
@@ -316,54 +305,6 @@ impl ExporterWorkspace {
                 Err(error)
             }
         }
-    }
-
-    pub fn export_premiere(
-        &self,
-        project_id: i64,
-        settings: &ExportSettings,
-    ) -> AppResult<ExporterRender> {
-        let timeline = self.saved_timeline(project_id)?;
-        let range = render_range(settings, &timeline.clips);
-        if range.duration_ms() <= 0 {
-            return Err(AppError::invalid("there is nothing to export"));
-        }
-        let ids: Vec<String> = timeline
-            .clips
-            .iter()
-            .map(|clip| clip.media_id.clone())
-            .collect::<HashSet<String>>()
-            .into_iter()
-            .collect();
-        let expanded = expand_reels(&timeline.clips, &self.resolve_media(project_id, &ids)?);
-        let (clips, media) = (&expanded.clips, &expanded.media);
-        let files = self.files(project_id)?;
-        let output = reserve_export(&files.output_dir(), &settings.file_name, PREMIERE_EXTENSION)?;
-        let xml = premiere_xml(&PremiereInput {
-            name: &output.stem,
-            sequence: &timeline.sequence,
-            tracks: &timeline.tracks,
-            clips,
-            media,
-            range,
-        });
-        write_atomic(&output.path, xml.as_bytes())?;
-        let cues = timeline_cues(&timeline.tracks, clips, &media_cues(media), &range);
-        let subtitles = write_export_sidecar(&output, settings, &cues)?;
-        let record = ExporterRender {
-            file_name: output.stem.clone(),
-            preset_id: PREMIERE_PRESET.to_string(),
-            summary: premiere_summary(&timeline.sequence),
-            status: ExporterRenderStatus::Done,
-            progress: 1.0,
-            size_bytes: xml.len() as u64,
-            duration_ms: range.duration_ms(),
-            created_at: now_text(),
-            path: Some(output.path.to_string_lossy().into_owned()),
-            subtitle_path: subtitles.map(|path| path.to_string_lossy().into_owned()),
-            ..ExporterRender::default()
-        };
-        self.update_renders(project_id, |file| push_record(file, record))
     }
 
     fn saved_timeline(&self, project_id: i64) -> AppResult<ExporterFile> {

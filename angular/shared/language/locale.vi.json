@@ -2583,8 +2583,6 @@
   "exporter.export.output": "Tệp xuất",
   "exporter.export.estimate": "Dung lượng ước tính",
   "exporter.export.queueHint": "Render chạy nền — theo dõi tiến độ trong hàng đợi render.",
-  "exporter.export.premiere": "Xuất sang Premiere Pro",
-  "exporter.export.premiere.hint": "Tạo tệp .xml (Final Cut Pro XML) để mở timeline trong Premiere Pro qua File › Import — giữ track, clip, in/out, vị trí, opacity, âm lượng; tiêu đề thành marker.",
   "exporter.export.submit": "Thêm vào hàng đợi",
   "exporter.preset.youtube": "YouTube 1080p",
   "exporter.preset.youtube.hint": "H.264 · chất lượng cao · -14 LUFS",

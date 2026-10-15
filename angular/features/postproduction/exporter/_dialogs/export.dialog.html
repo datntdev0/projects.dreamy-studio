@@ -258,17 +258,6 @@
     </button>
     <button
       type="button"
-      class="btn"
-      [disabled]="!s.fileName.trim()"
-      [title]="'exporter.export.premiere.hint' | t"
-      data-testid="exporter-export-premiere"
-      (click)="exportPremiere()"
-    >
-      <ds-icon name="layers" />
-      {{ 'exporter.export.premiere' | t }}
-    </button>
-    <button
-      type="button"
       class="btn btn-primary"
       [disabled]="!s.fileName.trim()"
       data-testid="exporter-export-submit"

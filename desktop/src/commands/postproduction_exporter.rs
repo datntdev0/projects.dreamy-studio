@@ -260,18 +260,6 @@ pub async fn postproduction_exporter_render<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn postproduction_exporter_premiere<R: Runtime>(
-    app: AppHandle<R>,
-    project_id: i64,
-    settings: ExportSettings,
-) -> AppResult<ExporterRender> {
-    run_blocking(app, move |service, session| {
-        exporter(service, session)?.export_premiere(project_id, &settings)
-    })
-    .await
-}
-
-#[tauri::command]
 pub async fn postproduction_exporter_render_cancel<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -321,7 +309,6 @@ command_set!(
     postproduction_exporter_assemble,
     postproduction_exporter_renders,
     postproduction_exporter_render,
-    postproduction_exporter_premiere,
     postproduction_exporter_render_cancel,
     postproduction_exporter_render_open,
     postproduction_exporter_cleanup,

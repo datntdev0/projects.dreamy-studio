@@ -29,9 +29,6 @@ const PCM_SAMPLE_RATE = 48000;
 const PCM_CHANNELS = 2;
 const PCM_BITS = 24;
 const PCM_KBPS = (PCM_SAMPLE_RATE * PCM_CHANNELS * PCM_BITS) / KILO;
-const PREMIERE_ICON = 'layers';
-
-export const PREMIERE_PRESET_ID = 'premiere-xml';
 
 const CONTAINER_AUDIO: Partial<Record<ExporterContainer, Partial<ExportSettings>>> = {
   wav: { audioCodec: 'pcm', audioKbps: PCM_KBPS },
@@ -203,7 +200,7 @@ export function presetById(id: string): ExporterPreset {
 }
 
 export function renderIcon(presetId: string): string {
-  return presetId === PREMIERE_PRESET_ID ? PREMIERE_ICON : presetById(presetId).icon;
+  return presetById(presetId).icon;
 }
 
 export function rangeSettings(

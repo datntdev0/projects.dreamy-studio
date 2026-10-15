@@ -97,25 +97,6 @@ function queuedRender(state: ExporterMockState, settings: ExportSettings): Expor
   };
 }
 
-function exportPremiere(state: ExporterMockState, args: Record<string, unknown>): ExporterRender {
-  const settings = args['settings'] as ExportSettings;
-  const sequence = state.timeline?.sequence ?? { width: 1920, height: 1080, fps: 24 };
-  const render: ExporterRender = {
-    ...queuedRender(state, settings),
-    fileName: settings.fileName,
-    presetId: 'premiere-xml',
-    summary: `Premiere Pro XML · ${sequence.width}×${sequence.height} · ${sequence.fps}fps`,
-    status: 'done',
-    progress: 1,
-    etaSec: 0,
-    sizeBytes: 48_000,
-    path: `exporter/output/${settings.fileName}.xml`,
-    videoEncoder: null,
-  };
-  state.history = [render, ...state.history];
-  return structuredClone(render);
-}
-
 function advance(state: ExporterMockState, now: number): void {
   const finished: ExporterRender[] = [];
   let clock = now;
@@ -376,6 +357,5 @@ export function exporterHandlers(variant: ExporterVariant = 'default'): IpcHandl
     postproduction_exporter_renders: listRenders.bind(null, state),
     postproduction_exporter_render: startRender.bind(null, state),
     postproduction_exporter_render_cancel: cancelRender.bind(null, state),
-    postproduction_exporter_premiere: exportPremiere.bind(null, state),
   };
 }

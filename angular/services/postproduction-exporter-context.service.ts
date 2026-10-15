@@ -266,15 +266,6 @@ export class ExporterContextService {
     }
   }
 
-  async exportPremiere(projectId: number, settings: ExportSettings): Promise<void> {
-    try {
-      const render = await this.store.premiereExport(projectId, settings);
-      this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
-    } catch (cause) {
-      this.failure.set(toProjectError(cause));
-    }
-  }
-
   async cancel(projectId: number, renderId: number): Promise<void> {
     await this.store.renderCancel(projectId, renderId);
     await this.refreshRenders(projectId);

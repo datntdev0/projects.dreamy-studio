@@ -4,6 +4,7 @@ use crate::features::postproduction::exporter::acceleration::used_encoder;
 use crate::features::postproduction::exporter::assemble::AssembleSegment;
 use crate::features::postproduction::exporter::assemble::AssembleSource;
 use crate::features::postproduction::exporter::assemble::assemble_file;
+use crate::features::postproduction::exporter::audio_stream::fill_audio_flag;
 use crate::features::postproduction::exporter::catalog::CatalogInput;
 use crate::features::postproduction::exporter::catalog::CatalogItem;
 use crate::features::postproduction::exporter::catalog::LIBRARY_SOUND_PREFIX;
@@ -148,9 +149,10 @@ impl ExporterWorkspace {
 
     pub fn media(&self, project_id: i64) -> AppResult<Vec<ExporterMedia>> {
         let input = self.input(project_id)?;
+        let files = ExporterFiles::new(&input.current_dir());
         Ok(build_catalog(&input)?
             .into_iter()
-            .map(|item| item.media)
+            .map(|item| media_with_audio(&files, item))
             .collect())
     }
 
@@ -170,6 +172,7 @@ impl ExporterWorkspace {
         let files = ExporterFiles::new(&input.current_dir());
         let mut item = find_item(build_catalog(&input)?, media_id)?;
         ensure_narration(&files, &mut item)?;
+        fill_audio_flag(&files, &mut item);
         fill_peaks(&input, &files, &mut item);
         Ok(item.media)
     }
@@ -213,6 +216,7 @@ impl ExporterWorkspace {
         for mut item in build_catalog(&input)? {
             if wanted.contains(item.media.id.as_str()) {
                 ensure_narration(&files, &mut item)?;
+                fill_audio_flag(&files, &mut item);
                 resolved.insert(item.media.id.clone(), resolved_of(item));
             }
         }
@@ -579,10 +583,16 @@ fn find_item(items: Vec<CatalogItem>, media_id: &str) -> AppResult<CatalogItem> 
         .ok_or_else(|| AppError::not_found(format!("media {media_id} does not exist")))
 }
 
+fn media_with_audio(files: &ExporterFiles, mut item: CatalogItem) -> ExporterMedia {
+    fill_audio_flag(files, &mut item);
+    item.media
+}
+
 fn with_catalog(input: &CatalogInput, file: ExporterFile) -> AppResult<ExporterTimeline> {
+    let files = ExporterFiles::new(&input.current_dir());
     let mut media: Vec<ExporterMedia> = build_catalog(input)?
         .into_iter()
-        .map(|item| item.media)
+        .map(|item| media_with_audio(&files, item))
         .collect();
     attach_missing(&mut media, &file.clips);
     Ok(ExporterTimeline {

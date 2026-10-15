@@ -34,13 +34,12 @@ pub const OFFSET_LIMIT: f64 = 100.0;
 pub const SPEED_MIN: f64 = 0.25;
 pub const SPEED_MAX: f64 = 4.0;
 
-pub fn track_kind_of(kind: ExporterMediaKind) -> ExporterTrackKind {
-    match kind {
-        ExporterMediaKind::Audio => ExporterTrackKind::Audio,
-        ExporterMediaKind::Video
-        | ExporterMediaKind::Image
-        | ExporterMediaKind::Title
-        | ExporterMediaKind::Spectrum => ExporterTrackKind::Video,
+pub fn accepts_track(kind: ExporterMediaKind, track: ExporterTrackKind) -> bool {
+    match track {
+        ExporterTrackKind::Audio => {
+            matches!(kind, ExporterMediaKind::Audio | ExporterMediaKind::Video)
+        }
+        ExporterTrackKind::Video => kind != ExporterMediaKind::Audio,
     }
 }
 
@@ -160,7 +159,7 @@ fn require_valid_clip(
     }
     let kind = known_kind(timeline, &clip.media_id);
     require_valid_spectrum(clip, kind)?;
-    if kind.is_some_and(|kind| track_kind_of(kind) != *track_kind) {
+    if kind.is_some_and(|kind| !accepts_track(kind, *track_kind)) {
         return Err(AppError::invalid(format!(
             "clip {} media does not fit track {}",
             clip.id, clip.track_id

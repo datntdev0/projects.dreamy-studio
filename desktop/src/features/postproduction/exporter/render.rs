@@ -29,6 +29,7 @@ use std::ffi::OsString;
 use std::path::Path;
 
 const SAMPLE_RATE: u32 = 48_000;
+const MIN_TEMPO: f64 = 0.5;
 const QSV_PIXEL_FORMAT: &str = "nv12";
 const ZOOM_DELTA: f64 = 0.15;
 const TITLE_FADE_MS: i64 = 400;
@@ -194,6 +195,53 @@ fn media_file(media: &ResolvedMedia) -> AppResult<&Path> {
     })
 }
 
+struct VideoVoice<'a> {
+    file: &'a Path,
+    place: Placement,
+    looping: bool,
+}
+
+fn tempo_filters(speed: f64) -> Vec<String> {
+    if (speed - NORMAL_SPEED).abs() < SPEED_EPSILON {
+        return Vec::new();
+    }
+    if speed < MIN_TEMPO {
+        return vec![
+            format!("atempo={MIN_TEMPO}"),
+            format!("atempo={:.4}", speed / MIN_TEMPO),
+        ];
+    }
+    vec![format!("atempo={speed:.4}")]
+}
+
+fn push_video_voice(graph: &mut Graph, voice: &VideoVoice<'_>, volume: f64) -> String {
+    let place = &voice.place;
+    let mut args = Vec::new();
+    if voice.looping {
+        args.extend(os_args(&["-stream_loop", "-1"]));
+    }
+    if place.in_ms > 0 {
+        args.extend(os_args(&["-ss", &seconds(place.in_ms)]));
+    }
+    args.extend(os_args(&["-t", &seconds(place.source_ms())]));
+    args.push(OsString::from("-i"));
+    args.push(voice.file.as_os_str().to_os_string());
+    let index = graph.input(args);
+    let label = graph.label("a");
+    let mut filters = vec!["asetpts=PTS-STARTPTS".to_string()];
+    filters.extend(tempo_filters(place.speed));
+    filters.push(format!("atrim=duration={}", seconds(place.duration_ms)));
+    filters.push(format!(
+        "aformat=sample_rates={SAMPLE_RATE}:channel_layouts=stereo"
+    ));
+    filters.push(format!("volume={volume:.3}"));
+    if place.start_ms > 0 {
+        filters.push(format!("adelay={0}|{0}", place.start_ms));
+    }
+    graph.line(format!("[{index}:a]{}[{label}]", filters.join(",")));
+    label
+}
+
 fn push_audio_clip(graph: &mut Graph, file: &Path, place: &Placement, volume: f64) -> String {
     let index = graph.input(vec![OsString::from("-i"), file.as_os_str().to_os_string()]);
     let label = graph.label("a");
@@ -223,8 +271,19 @@ fn collect_audio(graph: &mut Graph, input: &RenderInput<'_>) -> AppResult<Vec<St
             continue;
         }
         let media = media_of(input, clip)?;
-        if media.media.kind == ExporterMediaKind::Audio {
-            labels.push(push_audio_clip(graph, media_file(media)?, &place, volume));
+        match media.media.kind {
+            ExporterMediaKind::Audio => {
+                labels.push(push_audio_clip(graph, media_file(media)?, &place, volume));
+            }
+            ExporterMediaKind::Video if media.media.has_audio => {
+                let voice = VideoVoice {
+                    file: media_file(media)?,
+                    place: loop_place(clip, media, place),
+                    looping: loops_natively(clip, media),
+                };
+                labels.push(push_video_voice(graph, &voice, volume));
+            }
+            _ => {}
         }
     }
     Ok(labels)

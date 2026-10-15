@@ -27,6 +27,7 @@ export interface ExporterMedia {
   peaks: number[] | null;
   frames: ExporterFrame[] | null;
   missing: boolean;
+  hasAudio: boolean;
 }
 
 export interface ExporterFrame {

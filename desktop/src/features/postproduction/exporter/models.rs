@@ -56,6 +56,8 @@ pub struct ExporterMedia {
     #[serde(default)]
     pub frames: Option<Vec<ExporterFrame>>,
     pub missing: bool,
+    #[serde(default)]
+    pub has_audio: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,6 +116,7 @@ impl ExporterMedia {
             peaks: None,
             frames: None,
             missing: false,
+            has_audio: false,
         }
     }
 }

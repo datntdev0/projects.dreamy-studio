@@ -25,6 +25,7 @@ const CACHE_DIR: &str = "cache";
 const MEDIA_DIR: &str = "media";
 const NARRATION_DIR: &str = "narration";
 const PEAKS_DIR: &str = "peaks";
+const AUDIO_DIR: &str = "audio";
 const WAVEFORM_DIR: &str = "waveform";
 const SPECTRUM_DIR: &str = "spectrum";
 const SPECTRUM_VERSION: &str = "v1";
@@ -176,6 +177,14 @@ impl ExporterFiles {
         Ok(())
     }
 
+    pub fn read_audio_flag(&self, key: &str) -> Option<bool> {
+        read_json(&self.audio_flag_path(key)).ok().flatten()
+    }
+
+    pub fn write_audio_flag(&self, key: &str, has_audio: bool) -> AppResult<()> {
+        write_json(&self.audio_flag_path(key), &has_audio)
+    }
+
     pub fn read_peaks(&self, key: &str) -> Option<Vec<f32>> {
         read_json(&self.peaks_path(key)).ok().flatten()
     }
@@ -216,6 +225,13 @@ impl ExporterFiles {
         self.dir
             .join(CACHE_DIR)
             .join(WAVEFORM_DIR)
+            .join(format!("{key}.json"))
+    }
+
+    fn audio_flag_path(&self, key: &str) -> PathBuf {
+        self.dir
+            .join(CACHE_DIR)
+            .join(AUDIO_DIR)
             .join(format!("{key}.json"))
     }
 

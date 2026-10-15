@@ -1,6 +1,7 @@
 pub mod exporter {
     pub mod acceleration;
     pub mod assemble;
+    pub mod audio_stream;
     pub mod captions;
     pub mod catalog;
     pub mod export_render;

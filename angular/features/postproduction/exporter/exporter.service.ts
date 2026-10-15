@@ -17,7 +17,7 @@ import { ExporterContextService } from '@services/postproduction-exporter-contex
 import { LanguageService } from '@shared/language/language.service';
 
 import { ExporterConfirmService } from './exporter.confirm.service';
-import { addTrack, dragClip, dropSlot, emptyTimeline } from './exporter.edit';
+import { addLinkedAudio, addTrack, dragClip, dropSlot, emptyTimeline } from './exporter.edit';
 import { firstTrackFor } from './exporter.edit';
 import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './exporter.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './exporter.edit';
@@ -348,7 +348,10 @@ export class ExporterService {
     }
     const result = insertMedia(timeline, mediaId, trackId, ms);
     if (result.clipId) {
-      this.commit(projectId, result.timeline);
+      const name = this.language.translate('exporter.track.defaultAudio', {
+        n: nextTrackNumber(result.timeline, 'audio'),
+      });
+      this.commit(projectId, addLinkedAudio(result.timeline, result.clipId, name));
       this.select(projectId, result.clipId);
     }
   }

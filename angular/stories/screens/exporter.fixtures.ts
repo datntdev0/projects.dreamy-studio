@@ -108,6 +108,7 @@ function mediaOf(seed: MediaSeed, index: number): ExporterMedia {
     thumb: art ? hifiArt(art[0], art[1], art[2]) : (seed.image ?? null),
     url: seed.image ?? null,
     missing: false,
+    hasAudio: false,
     peaks: seed.kind === 'audio' ? peaksOf(index, seed.source === 'audiobook' ? 0.8 : 1) : null,
     frames: null,
   };

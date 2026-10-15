@@ -55,6 +55,17 @@ pub fn capture(args: &[OsString]) -> Result<Vec<u8>, String> {
     ))
 }
 
+pub fn stream_report(path: &Path) -> Result<String, String> {
+    let mut command = Command::new(sidecar_path()?);
+    command
+        .args(["-hide_banner", "-nostdin", "-i"])
+        .arg(path)
+        .stdin(Stdio::null());
+    hide_window(&mut command);
+    let output = command.output().map_err(|error| error.to_string())?;
+    Ok(String::from_utf8_lossy(&output.stderr).into_owned())
+}
+
 pub fn stream(args: &[OsString], consume: &mut dyn FnMut(&[u8])) -> Result<(), String> {
     let mut command = Command::new(sidecar_path()?);
     command

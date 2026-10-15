@@ -154,6 +154,7 @@ export class FakeNarration {
       peaks: null,
       frames: null,
       missing: false,
+      hasAudio: false,
     };
   }
 }

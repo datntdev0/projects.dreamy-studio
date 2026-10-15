@@ -3,7 +3,7 @@ import { ExporterClip, ExporterMedia, ExporterTimeline } from '@services/models/
 import { ExporterContextService } from '@services/postproduction-exporter-context.service';
 
 import { ExporterMonitorVideo } from './exporter.models';
-import { audibleClipsAt, mediaById } from './exporter.rules';
+import { audibleClipsAt, mediaById, mediaMsAt } from './exporter.rules';
 
 const DRIFT_SEC = 0.15;
 
@@ -24,10 +24,6 @@ function ignorePlayError(): void {
 
 function volumeOf(clip: ExporterClip): number {
   return Math.min(1, Math.max(0, clip.volume / FULL_VOLUME));
-}
-
-function offsetSec(clip: ExporterClip, playheadMs: number): number {
-  return (clip.inMs + playheadMs - clip.startMs) / SECOND;
 }
 
 function isDrifting(element: HTMLMediaElement, targetSec: number): boolean {
@@ -106,7 +102,8 @@ export class ExporterPlayback {
     }
     const voice = this.voiceFor(projectId, clip, media.url);
     voice.audio.volume = volumeOf(clip);
-    alignPlaying(voice.audio, offsetSec(clip, playheadMs));
+    voice.audio.playbackRate = clip.speed;
+    alignPlaying(voice.audio, mediaMsAt(clip, media, playheadMs) / SECOND);
     return true;
   }
 

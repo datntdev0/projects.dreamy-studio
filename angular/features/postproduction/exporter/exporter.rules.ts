@@ -199,6 +199,14 @@ export function trackKindOf(kind: ExporterMediaKind): ExporterTrackKind {
   return kind === 'audio' ? 'audio' : 'video';
 }
 
+export function carriesAudio(media: ExporterMedia): boolean {
+  return media.kind === 'audio' || (isRetimable(media) && media.hasAudio);
+}
+
+export function fitsTrack(track: ExporterTrack, media: ExporterMedia): boolean {
+  return track.kind === 'audio' ? carriesAudio(media) : media.kind !== 'audio';
+}
+
 export function isTimed(kind: ExporterMediaKind): boolean {
   return kind === 'video' || kind === 'audio';
 }
@@ -751,16 +759,23 @@ function isAudibleAt(timeline: ExporterTimeline, ms: number, clip: ExporterClip)
     covers(clip, ms) &&
     track?.kind === 'audio' &&
     !track.muted &&
-    media?.kind === 'audio' &&
-    !media.missing
+    !!media &&
+    !media.missing &&
+    carriesAudio(media)
   );
+}
+
+function soundMedia(timeline: ExporterTimeline, clip: ExporterClip): ExporterMedia | null {
+  const track = trackById(timeline, clip.trackId);
+  const media = mediaById(timeline, clip.mediaId);
+  return track?.kind === 'audio' && media && !media.missing && carriesAudio(media) ? media : null;
 }
 
 export function unpreparedAudioIds(timeline: ExporterTimeline): string[] {
   const ids = new Set<string>();
   for (const clip of timeline.clips) {
-    const media = mediaById(timeline, clip.mediaId);
-    if (media?.kind === 'audio' && !media.missing && !media.peaks) {
+    const media = soundMedia(timeline, clip);
+    if (media && !media.peaks) {
       ids.add(media.id);
     }
   }
@@ -770,8 +785,8 @@ export function unpreparedAudioIds(timeline: ExporterTimeline): string[] {
 export function audioMediaIds(timeline: ExporterTimeline): string[] {
   const ids = new Set<string>();
   for (const clip of timeline.clips) {
-    const media = mediaById(timeline, clip.mediaId);
-    if (media?.kind === 'audio' && !media.missing) {
+    const media = soundMedia(timeline, clip);
+    if (media) {
       ids.add(media.id);
     }
   }

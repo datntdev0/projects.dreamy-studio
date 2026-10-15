@@ -6,7 +6,8 @@ import {
 } from '@services/models/exporter.models';
 
 import { ExporterClipDrag, ExporterClipEdge, ExporterDropSlot } from './exporter.models';
-import { clampSpeed, clipById, clipEnd, isRetimable, isTimed } from './exporter.rules';
+import { carriesAudio, clampSpeed, clipById, clipEnd, fitsTrack } from './exporter.rules';
+import { isRetimable, isTimed } from './exporter.rules';
 import { mediaById, mediaMsAt, MIN_CLIP_MS, sourceSpanMs, STILL_MS } from './exporter.rules';
 import { SPEED_MAX, SPEED_MIN, SPEED_NORMAL } from './exporter.rules';
 import { TITLE_MS, TRACK_NAME_MAX, TRACKS_PER_KIND_MAX } from './exporter.rules';
@@ -17,6 +18,8 @@ interface Gap {
   from: number;
   to: number;
 }
+
+const SOUND_VOLUME = 100;
 
 function stamped(timeline: ExporterTimeline, clips: ExporterClip[]): ExporterTimeline {
   return { ...timeline, clips, updatedAt: new Date().toISOString() };
@@ -218,7 +221,8 @@ function movedAcross(
   gap: Gap,
 ): ExporterClip {
   const target = hoveredId === origin.trackId ? null : trackById(timeline, hoveredId);
-  if (!target || target.locked || target.kind !== trackKindOf(media.kind)) {
+  const source = trackById(timeline, origin.trackId);
+  if (!target || target.locked || target.kind !== source?.kind || !fitsTrack(target, media)) {
     return movedClip(origin, gap, start);
   }
   const startMs = Math.round(Math.max(0, start));
@@ -328,7 +332,7 @@ function pictureDefaults(
 }
 
 export function canPlace(track: ExporterTrack, media: ExporterMedia): boolean {
-  return !track.locked && !media.missing && track.kind === trackKindOf(media.kind);
+  return !track.locked && !media.missing && fitsTrack(track, media);
 }
 
 export function dropSlot(
@@ -376,6 +380,44 @@ export function insertMedia(
     text: media.kind === 'title' ? media.name : '',
   };
   return { timeline: stamped(timeline, [...timeline.clips, clip]), clipId: clip.id };
+}
+
+function audioHostFor(timeline: ExporterTimeline, clip: ExporterClip): string | null {
+  for (const track of timeline.tracks) {
+    const placed = siblings(timeline, track.id, '');
+    const free = freeStart(placed, clip.startMs, clip.durationMs) === clip.startMs;
+    if (track.kind === 'audio' && !track.locked && free) {
+      return track.id;
+    }
+  }
+  return null;
+}
+
+export function addLinkedAudio(
+  timeline: ExporterTimeline,
+  clipId: string,
+  trackName: string,
+): ExporterTimeline {
+  const clip = clipById(timeline, clipId);
+  const media = clip ? mediaById(timeline, clip.mediaId) : null;
+  const track = clip ? trackById(timeline, clip.trackId) : null;
+  if (!clip || !media || track?.kind !== 'video' || !carriesAudio(media)) {
+    return timeline;
+  }
+  const hostId = audioHostFor(timeline, clip);
+  const base = hostId ? timeline : addTrack(timeline, 'audio', trackName);
+  const trackId = hostId ?? newTrackId(timeline, 'audio');
+  if (!trackById(base, trackId)) {
+    return timeline;
+  }
+  const audio: ExporterClip = {
+    ...clip,
+    id: nextClipId(base),
+    trackId,
+    volume: SOUND_VOLUME,
+    transition: 'cut',
+  };
+  return stamped(base, [...base.clips, audio]);
 }
 
 export function firstTrackFor(

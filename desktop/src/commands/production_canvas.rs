@@ -1,3 +1,4 @@
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::project::run_blocking;
 use crate::features::production::canvas::models::CanvasGraph;
 use crate::features::production::canvas::service::CanvasWorkspace;
@@ -5,7 +6,6 @@ use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppResult;
 use serde_json::Value;
-use tauri::AppHandle;
 use tauri::Runtime;
 
 pub const CANVAS_MEDIA_SCHEME: &str = "dreamy-canvas";
@@ -41,7 +41,10 @@ pub fn canvas_result(
 }
 
 #[tauri::command]
-pub async fn canvas_get<R: Runtime>(app: AppHandle<R>, project_id: i64) -> AppResult<CanvasGraph> {
+pub async fn canvas_get<R: Runtime>(
+    app: WorkspaceScope<R>,
+    project_id: i64,
+) -> AppResult<CanvasGraph> {
     run_blocking(app, move |service, session| {
         get_canvas(service, session, project_id)
     })
@@ -50,7 +53,7 @@ pub async fn canvas_get<R: Runtime>(app: AppHandle<R>, project_id: i64) -> AppRe
 
 #[tauri::command]
 pub async fn canvas_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     graph: CanvasGraph,
 ) -> AppResult<()> {
@@ -62,7 +65,7 @@ pub async fn canvas_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn canvas_node_result<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     node_id: String,
 ) -> AppResult<Option<Value>> {

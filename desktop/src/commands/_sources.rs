@@ -1,3 +1,4 @@
+use crate::commands::_scope::WorkspaceScope;
 use crate::container::AppContainer;
 use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::service::NovelService;
@@ -5,21 +6,18 @@ use crate::features::novel::translation::service::TranslationService;
 use crate::features::project::service::ProjectService;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::settings::repository::SettingsRepository;
-use crate::features::workspace::session::WorkspaceSession;
 use crate::mcp::provider::SourceServices;
 use crate::mcp::provider::build_sources;
 use crate::mcp::sources::Sources;
 use crate::models::error::AppResult;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 
-pub fn app_projects<R: Runtime>(app: &AppHandle<R>) -> AppResult<ProjectWorkspace> {
-    let session = app.state::<WorkspaceSession>();
-    Ok(app.state::<ProjectService>().open(&session)?)
+pub fn app_projects<R: Runtime>(app: &WorkspaceScope<R>) -> AppResult<ProjectWorkspace> {
+    Ok(app.state::<ProjectService>().open(app.session())?)
 }
 
-pub fn app_sources<R: Runtime>(app: &AppHandle<R>) -> Result<Sources, String> {
+pub fn app_sources<R: Runtime>(app: &WorkspaceScope<R>) -> Result<Sources, String> {
     let novels = app.state::<NovelService>();
     let knowledge = app.state::<KnowledgeService>();
     let translation = app.state::<TranslationService>();
@@ -30,9 +28,9 @@ pub fn app_sources<R: Runtime>(app: &AppHandle<R>) -> Result<Sources, String> {
         translation: &translation,
         projects: &projects,
     };
-    build_sources(&services, &app.state::<WorkspaceSession>())
+    build_sources(&services, app.session())
 }
 
-pub fn app_settings<R: Runtime>(app: &AppHandle<R>) -> SettingsRepository {
+pub fn app_settings<R: Runtime>(app: &WorkspaceScope<R>) -> SettingsRepository {
     app.state::<AppContainer>().settings_repository()
 }

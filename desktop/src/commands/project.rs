@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::project::catalog::project_catalog;
 use crate::features::project::models::ProjectCatalog;
@@ -12,11 +13,10 @@ use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::Error;
 use crate::models::error::ErrorCode;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 
-pub(crate) async fn run_blocking<R, T, C, F>(app: AppHandle<R>, job: F) -> Result<T, Error<C>>
+pub(crate) async fn run_blocking<R, T, C, F>(app: WorkspaceScope<R>, job: F) -> Result<T, Error<C>>
 where
     R: Runtime,
     T: Send + 'static,
@@ -25,8 +25,7 @@ where
 {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<ProjectService>();
-        let session = app.state::<WorkspaceSession>();
-        job(&service, &session)
+        job(&service, app.session())
     })
     .await
 }
@@ -37,13 +36,15 @@ pub fn project_catalog_get() -> ProjectCatalog {
 }
 
 #[tauri::command]
-pub async fn project_list<R: Runtime>(app: AppHandle<R>) -> ProjectResult<Vec<ProjectSummary>> {
+pub async fn project_list<R: Runtime>(
+    app: WorkspaceScope<R>,
+) -> ProjectResult<Vec<ProjectSummary>> {
     run_blocking(app, |service, session| service.open(session)?.list()).await
 }
 
 #[tauri::command]
 pub async fn project_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     input: ProjectInput,
 ) -> ProjectResult<ProjectSummary> {
     run_blocking(app, move |service, session| {
@@ -54,7 +55,7 @@ pub async fn project_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn project_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: ProjectPatch,
 ) -> ProjectResult<ProjectSummary> {
@@ -66,7 +67,7 @@ pub async fn project_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn project_archive<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     ids: Vec<i64>,
     archived: bool,
 ) -> ProjectResult<()> {
@@ -77,7 +78,10 @@ pub async fn project_archive<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn project_delete<R: Runtime>(app: AppHandle<R>, ids: Vec<i64>) -> ProjectResult<usize> {
+pub async fn project_delete<R: Runtime>(
+    app: WorkspaceScope<R>,
+    ids: Vec<i64>,
+) -> ProjectResult<usize> {
     run_blocking(app, move |service, session| {
         service.open(session)?.delete(&ids)
     })
@@ -85,7 +89,10 @@ pub async fn project_delete<R: Runtime>(app: AppHandle<R>, ids: Vec<i64>) -> Pro
 }
 
 #[tauri::command]
-pub async fn project_open<R: Runtime>(app: AppHandle<R>, id: i64) -> ProjectResult<ProjectSummary> {
+pub async fn project_open<R: Runtime>(
+    app: WorkspaceScope<R>,
+    id: i64,
+) -> ProjectResult<ProjectSummary> {
     run_blocking(app, move |service, session| {
         service.open(session)?.open_project(id)
     })
@@ -94,7 +101,7 @@ pub async fn project_open<R: Runtime>(app: AppHandle<R>, id: i64) -> ProjectResu
 
 #[tauri::command]
 pub async fn project_cover_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> ProjectResult<Option<String>> {
     run_blocking(app, move |service, session| {
@@ -105,7 +112,7 @@ pub async fn project_cover_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn project_cover_set<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     data_url: String,
 ) -> ProjectResult<ProjectSummary> {
@@ -117,7 +124,7 @@ pub async fn project_cover_set<R: Runtime>(
 
 #[tauri::command]
 pub async fn project_cover_clear<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> ProjectResult<ProjectSummary> {
     run_blocking(app, move |service, session| {
@@ -128,7 +135,7 @@ pub async fn project_cover_clear<R: Runtime>(
 
 #[tauri::command]
 pub async fn project_modules<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> ProjectResult<Vec<ProjectModuleState>> {
     run_blocking(app, move |service, session| {
@@ -139,7 +146,7 @@ pub async fn project_modules<R: Runtime>(
 
 #[tauri::command]
 pub async fn project_image_count<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> ProjectResult<u64> {
     run_blocking(app, move |service, session| {

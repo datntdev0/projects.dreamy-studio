@@ -27,11 +27,13 @@ use crate::features::settings::models::PipelineSettings;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::infra::storage::database::Database;
+use crate::shared::path::NormalizedPath;
 use chrono::Local;
 use chrono::Utc;
 use std::collections::HashSet;
 use std::collections::VecDeque;
 use std::panic::AssertUnwindSafe;
+use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Condvar;
@@ -125,6 +127,7 @@ enum RunState {
 
 struct ActiveRun {
     token: u64,
+    workspace: String,
     pipeline_id: Option<i64>,
     state: RunState,
     cancel: Arc<AtomicBool>,
@@ -231,7 +234,7 @@ impl PipelineExecutor {
         let job: Arc<dyn PipelineJob> = Arc::from(job);
         let cancel = Arc::new(AtomicBool::new(false));
         let token = self.inner.next_token.fetch_add(1, Ordering::SeqCst);
-        let state = claim(&self.inner, token, cancel.clone());
+        let state = claim(&self.inner, token, workspace_key(job.dir()), cancel.clone());
         let result = self.start_claimed(job, tasks, sink, cancel, token, state);
         if result.is_err() {
             release_active(&self.inner, token);
@@ -239,27 +242,41 @@ impl PipelineExecutor {
         result
     }
 
-    pub fn is_running(&self, pipeline_id: i64) -> bool {
+    pub fn is_running(&self, workspace: &Path, pipeline_id: i64) -> bool {
+        let key = workspace_key(workspace);
         lock(&self.inner.active)
             .iter()
-            .any(|run| run.pipeline_id == Some(pipeline_id))
+            .any(|run| run.workspace == key && run.pipeline_id == Some(pipeline_id))
+    }
+
+    pub fn has_runs(&self, workspace: &Path) -> bool {
+        let key = workspace_key(workspace);
+        lock(&self.inner.active)
+            .iter()
+            .any(|run| run.workspace == key)
     }
 
     pub fn cancel(&self) -> bool {
-        self.cancel_runs(None)
+        self.cancel_runs(|_| true)
     }
 
-    pub fn cancel_pipeline(&self, pipeline_id: i64) -> bool {
-        self.cancel_runs(Some(pipeline_id))
+    pub fn cancel_pipeline(&self, workspace: &Path, pipeline_id: i64) -> bool {
+        let key = workspace_key(workspace);
+        self.cancel_runs(|run| run.workspace == key && run.pipeline_id == Some(pipeline_id))
     }
 
-    fn cancel_runs(&self, pipeline_id: Option<i64>) -> bool {
+    pub fn cancel_workspace(&self, workspace: &Path) -> bool {
+        let key = workspace_key(workspace);
+        self.cancel_runs(|run| run.workspace == key)
+    }
+
+    fn cancel_runs(&self, matches: impl Fn(&ActiveRun) -> bool) -> bool {
         let mut found = false;
         let mut waiting = Vec::new();
         {
             let mut active = lock(&self.inner.active);
             for run in active.iter() {
-                if pipeline_id.is_none() || run.pipeline_id == pipeline_id {
+                if matches(run) {
                     run.cancel.store(true, Ordering::SeqCst);
                     found = true;
                 }
@@ -362,7 +379,7 @@ impl PipelineExecutor {
     }
 }
 
-fn claim(inner: &Inner, token: u64, cancel: Arc<AtomicBool>) -> RunState {
+fn claim(inner: &Inner, token: u64, workspace: String, cancel: Arc<AtomicBool>) -> RunState {
     let mut active = lock(&inner.active);
     let max_pipelines = lock(&inner.limits).max_pipelines;
     let running = active
@@ -377,12 +394,17 @@ fn claim(inner: &Inner, token: u64, cancel: Arc<AtomicBool>) -> RunState {
     };
     active.push(ActiveRun {
         token,
+        workspace,
         pipeline_id: None,
         state,
         cancel,
         context: None,
     });
     state
+}
+
+fn workspace_key(dir: &Path) -> String {
+    NormalizedPath::new(&dir.to_string_lossy()).key
 }
 
 fn attach_context(inner: &Inner, token: u64, context: Arc<CoordinatorContext>) {

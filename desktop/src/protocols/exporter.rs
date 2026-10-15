@@ -1,5 +1,5 @@
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::project::service::ProjectService;
-use crate::features::workspace::session::WorkspaceSession;
 use crate::models::media::image::ImageFormat;
 use crate::models::media::sound::SoundFormat;
 use crate::models::media::stream::StreamChunk;
@@ -14,7 +14,6 @@ use crate::shared::files::read_range;
 use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::http::Method;
@@ -28,7 +27,7 @@ const MAX_CHUNK: u64 = 8 * 1024 * 1024;
 const M4A_MIME: &str = "audio/mp4";
 
 pub fn respond_exporter<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     request: Request<Vec<u8>>,
 ) -> Response<Vec<u8>> {
     if request.method() == Method::OPTIONS {
@@ -79,11 +78,10 @@ fn status(code: StatusCode) -> Response<Vec<u8>> {
         .expect("exporter response is valid")
 }
 
-fn requested_file<R: Runtime>(app: &AppHandle<R>, uri_path: &str) -> Option<PathBuf> {
+fn requested_file<R: Runtime>(app: &WorkspaceScope<R>, uri_path: &str) -> Option<PathBuf> {
     let path = media_path(uri_path)?;
     let service = app.state::<ProjectService>();
-    let session = app.state::<WorkspaceSession>();
-    let workspace = service.open(&session).ok()?;
+    let workspace = service.open(app.session()).ok()?;
     served_file(workspace.dir(), &path)
 }
 

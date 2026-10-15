@@ -95,6 +95,7 @@ impl WorkspaceLoader {
             cancel,
             target,
             mode,
+            has_live_runs: request.has_live_runs,
             finished: 0,
         };
         run.start();
@@ -141,6 +142,7 @@ struct LoadRun<'a> {
     cancel: Arc<AtomicBool>,
     target: NormalizedPath,
     mode: LoadMode,
+    has_live_runs: bool,
     finished: u8,
 }
 
@@ -285,8 +287,10 @@ impl LoadRun<'_> {
         self.session.set_interrupt(None);
         migrated?;
         rename_legacy_dirs(Path::new(&self.target.path))?;
-        PipelineRepository::new(database.connection())
-            .cancel_orphans(&format_timestamp(Utc::now()))?;
+        if !self.has_live_runs {
+            PipelineRepository::new(database.connection())
+                .cancel_orphans(&format_timestamp(Utc::now()))?;
+        }
         Ok(())
     }
 }

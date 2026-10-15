@@ -15,7 +15,7 @@ use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::service::NovelService;
 use crate::features::novel::translation::service::TranslationService;
 use crate::features::project::service::ProjectService;
-use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
 use crate::mcp::contract::CallSink;
 use crate::mcp::contract::McpScope;
 use crate::mcp::contract::McpScopeKind;
@@ -31,6 +31,7 @@ use crate::mcp::sources::linked_novel;
 use crate::mcp::tools;
 use crate::mcp::tools::ToolContext;
 use crate::mcp::tools::ToolOutput;
+use crate::testing::host::CALLER_LABEL;
 use crate::testing::host::CommandHost;
 
 const BODY_SEPARATOR: &str = "\r\n\r\n";
@@ -223,7 +224,7 @@ pub fn sources_of(host: &CommandHost) -> Sources {
     let knowledge = handle.state::<KnowledgeService>();
     let translation = handle.state::<TranslationService>();
     let projects = handle.state::<ProjectService>();
-    let session = handle.state::<WorkspaceSession>();
+    let session = handle.state::<WorkspaceSessions>().of(CALLER_LABEL);
     let services = SourceServices {
         novels: &novels,
         knowledge: &knowledge,

@@ -6,6 +6,7 @@ use crate::features::assistant::catalog::SCRIPTING_SKILL;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::agent::ClientError;
 use crate::features::pipeline::agent::Turn;
+use crate::features::pipeline::job::HostOpener;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
@@ -466,12 +467,12 @@ impl PipelineJob for ScriptJob {
 }
 
 pub struct ScriptJobFactory {
-    host: Arc<dyn ScriptHost>,
+    open_host: HostOpener<dyn ScriptHost>,
 }
 
 impl ScriptJobFactory {
-    pub fn new(host: Arc<dyn ScriptHost>) -> Self {
-        Self { host }
+    pub fn new(open_host: HostOpener<dyn ScriptHost>) -> Self {
+        Self { open_host }
     }
 }
 
@@ -482,13 +483,13 @@ impl JobFactory for ScriptJobFactory {
 
     fn create(
         &self,
-        _session: &WorkspaceSession,
+        session: &WorkspaceSession,
         owner: JobOwner,
         params: &serde_json::Value,
     ) -> PipelineResult<Box<dyn PipelineJob>> {
         let project_id = owner.require_project()?;
-        let projects = self
-            .host
+        let host = (self.open_host)(session);
+        let projects = host
             .projects()
             .map_err(|error| PipelineError::invalid(error.detail))?;
         let dir = projects.dir().to_path_buf();
@@ -499,9 +500,9 @@ impl JobFactory for ScriptJobFactory {
             ..settings
         };
         Ok(Box::new(ScriptJob {
-            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_LABEL),
-            verifier: AgentClient::new(self.host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
-            host: self.host.clone(),
+            writer: AgentClient::new(host.settings(), WRITER_FEATURE, WRITER_LABEL),
+            verifier: AgentClient::new(host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
+            host,
             dir,
             project_id,
             settings,

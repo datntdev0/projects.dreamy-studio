@@ -13,7 +13,8 @@ use crate::features::library::pronunciations::PronunciationRule;
 use crate::features::library::pronunciations::Spoken;
 use crate::features::library::pronunciations::apply;
 use crate::features::library::service::LibraryService;
-use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
+use crate::testing::host::CALLER_LABEL;
 use crate::testing::host::CommandHost;
 
 const WAV_SAMPLE_RATE: u32 = 8000;
@@ -100,7 +101,7 @@ pub fn prompt_input(name: &str, text: &str, tags: &[&str]) -> Value {
 
 pub fn pronunciation_rules(host: &CommandHost, voice_id: i64) -> Vec<PronunciationRule> {
     let app = host.handle();
-    let session = app.state::<WorkspaceSession>();
+    let session = app.state::<WorkspaceSessions>().of(CALLER_LABEL);
     app.state::<LibraryService>()
         .open(&session)
         .unwrap()

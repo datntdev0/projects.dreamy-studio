@@ -1,5 +1,6 @@
 use crate::features::assistant::catalog::LOOKBOOK_SKILL;
 use crate::features::pipeline::agent::AgentClient;
+use crate::features::pipeline::job::HostOpener;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
@@ -401,12 +402,12 @@ impl PipelineJob for DescriptionJob {
 }
 
 pub struct DescriptionJobFactory {
-    host: Arc<dyn LookbookHost>,
+    open_host: HostOpener<dyn LookbookHost>,
 }
 
 impl DescriptionJobFactory {
-    pub fn new(host: Arc<dyn LookbookHost>) -> Self {
-        Self { host }
+    pub fn new(open_host: HostOpener<dyn LookbookHost>) -> Self {
+        Self { open_host }
     }
 }
 
@@ -417,13 +418,13 @@ impl JobFactory for DescriptionJobFactory {
 
     fn create(
         &self,
-        _session: &WorkspaceSession,
+        session: &WorkspaceSession,
         owner: JobOwner,
         params: &serde_json::Value,
     ) -> PipelineResult<Box<dyn PipelineJob>> {
         let project_id = owner.require_project()?;
-        let projects = self
-            .host
+        let host = (self.open_host)(session);
+        let projects = host
             .projects()
             .map_err(|error| PipelineError::invalid(error.detail))?;
         let dir = projects.dir().to_path_buf();
@@ -433,9 +434,9 @@ impl JobFactory for DescriptionJobFactory {
         settings.kinds.dedup();
         settings.max_attempts = settings.max_attempts.min(MAX_ATTEMPTS);
         Ok(Box::new(DescriptionJob {
-            writer: AgentClient::new(self.host.settings(), WRITER_FEATURE, WRITER_LABEL),
-            verifier: AgentClient::new(self.host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
-            host: self.host.clone(),
+            writer: AgentClient::new(host.settings(), WRITER_FEATURE, WRITER_LABEL),
+            verifier: AgentClient::new(host.settings(), VERIFIER_FEATURE, VERIFIER_FEATURE),
+            host,
             dir,
             project_id,
             settings,

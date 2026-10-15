@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::project::run_blocking;
 use crate::features::backend::models::SynthesisRequest;
 use crate::features::backend::models::SynthesizedAudio;
@@ -85,7 +86,7 @@ pub fn preview_voice(
     workspace.preview(project_id, voice_id, speed, text, &voice)
 }
 
-async fn run_voiced<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> AppResult<T>
+async fn run_voiced<R: Runtime, T, F>(app: WorkspaceScope<R>, job: F) -> AppResult<T>
 where
     T: Send + 'static,
     F: FnOnce(&ProjectService, &WorkspaceSession, VoiceContext<'_>) -> AppResult<T>
@@ -94,20 +95,19 @@ where
 {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<ProjectService>();
-        let session = app.state::<WorkspaceSession>();
         let library = app.state::<LibraryService>();
         let context = VoiceContext {
             library: &library,
-            synthesizer: Arc::new(AppSynthesizer::new(app.clone())),
+            synthesizer: Arc::new(AppSynthesizer::new(app.app_handle().clone())),
         };
-        job(&service, &session, context)
+        job(&service, app.session(), context)
     })
     .await
 }
 
 #[tauri::command]
 pub async fn production_audiobook_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Option<Audiobook>> {
     run_blocking(app, move |service, session| {
@@ -118,7 +118,7 @@ pub async fn production_audiobook_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_audiobook_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {
@@ -129,7 +129,7 @@ pub async fn production_audiobook_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_audiobook_unit_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     unit_id: String,
 ) -> AppResult<UnitAudio> {
@@ -141,7 +141,7 @@ pub async fn production_audiobook_unit_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_audiobook_config_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     config: AudiobookConfig,
 ) -> AppResult<()> {
@@ -153,7 +153,7 @@ pub async fn production_audiobook_config_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_audiobook_segment_generate<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     unit_id: String,
     block_id: String,
@@ -174,7 +174,7 @@ pub async fn production_audiobook_segment_generate<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_audiobook_segment_audio<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     unit_id: String,
     block_id: String,
@@ -188,7 +188,7 @@ pub async fn production_audiobook_segment_audio<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_audiobook_voice_preview<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     voice_id: i64,
     speed: f64,

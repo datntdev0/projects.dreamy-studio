@@ -1,31 +1,30 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::novel::knowledge::models::KnowledgeEdit;
 use crate::features::novel::knowledge::models::KnowledgeEditResult;
 use crate::features::novel::knowledge::models::KnowledgeResult;
 use crate::features::novel::knowledge::models::WireKnowledge;
 use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::workspace::session::WorkspaceSession;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 
-async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> KnowledgeResult<T>
+async fn run_blocking<R: Runtime, T, F>(app: WorkspaceScope<R>, job: F) -> KnowledgeResult<T>
 where
     T: Send + 'static,
     F: FnOnce(&KnowledgeService, &WorkspaceSession) -> KnowledgeResult<T> + Send + 'static,
 {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<KnowledgeService>();
-        let session = app.state::<WorkspaceSession>();
-        job(&service, &session)
+        job(&service, app.session())
     })
     .await
 }
 
 #[tauri::command]
 pub async fn novel_knowledge_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     lang: String,
 ) -> KnowledgeResult<WireKnowledge> {
@@ -37,7 +36,7 @@ pub async fn novel_knowledge_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_knowledge_edit<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     lang: String,
     edits: Vec<KnowledgeEdit>,
@@ -50,7 +49,7 @@ pub async fn novel_knowledge_edit<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_knowledge_clear<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
 ) -> KnowledgeResult<()> {
     run_blocking(app, move |service, session| {
@@ -61,7 +60,7 @@ pub async fn novel_knowledge_clear<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_knowledge_stale_accept<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     lang: String,
     chapters: Vec<i64>,

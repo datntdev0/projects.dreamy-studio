@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::workspace::picked_path;
 use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
@@ -86,27 +87,26 @@ fn pick_package<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     picked_path(picked)
 }
 
-async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> NovelResult<T>
+async fn run_blocking<R: Runtime, T, F>(app: WorkspaceScope<R>, job: F) -> NovelResult<T>
 where
     T: Send + 'static,
     F: FnOnce(&NovelService, &WorkspaceSession) -> NovelResult<T> + Send + 'static,
 {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<NovelService>();
-        let session = app.state::<WorkspaceSession>();
-        job(&service, &session)
+        job(&service, app.session())
     })
     .await
 }
 
 #[tauri::command]
-pub async fn novel_list<R: Runtime>(app: AppHandle<R>) -> NovelResult<Vec<NovelSummary>> {
+pub async fn novel_list<R: Runtime>(app: WorkspaceScope<R>) -> NovelResult<Vec<NovelSummary>> {
     run_blocking(app, |service, session| service.open(session)?.list()).await
 }
 
 #[tauri::command]
 pub async fn novel_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     input: NovelInput,
 ) -> NovelResult<NovelSummary> {
     run_blocking(app, move |service, session| {
@@ -117,7 +117,7 @@ pub async fn novel_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: NovelPatch,
 ) -> NovelResult<NovelSummary> {
@@ -128,7 +128,7 @@ pub async fn novel_update<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn novel_delete<R: Runtime>(app: AppHandle<R>, ids: Vec<i64>) -> NovelResult<usize> {
+pub async fn novel_delete<R: Runtime>(app: WorkspaceScope<R>, ids: Vec<i64>) -> NovelResult<usize> {
     run_blocking(app, move |service, session| {
         service.open(session)?.delete(&ids)
     })
@@ -137,7 +137,7 @@ pub async fn novel_delete<R: Runtime>(app: AppHandle<R>, ids: Vec<i64>) -> Novel
 
 #[tauri::command]
 pub async fn novel_cover_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> NovelResult<Option<String>> {
     run_blocking(app, move |service, session| {
@@ -148,7 +148,7 @@ pub async fn novel_cover_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_cover_set<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     data_url: String,
 ) -> NovelResult<NovelSummary> {
@@ -160,7 +160,7 @@ pub async fn novel_cover_set<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_cover_clear<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> NovelResult<NovelSummary> {
     run_blocking(app, move |service, session| {
@@ -171,7 +171,7 @@ pub async fn novel_cover_clear<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_chapters<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
 ) -> NovelResult<Vec<ChapterRow>> {
     run_blocking(app, move |service, session| {
@@ -182,7 +182,7 @@ pub async fn novel_chapters<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_chapter_read<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     chapter_id: String,
 ) -> NovelResult<Vec<ParagraphRow>> {
@@ -194,7 +194,7 @@ pub async fn novel_chapter_read<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_search<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     query: String,
 ) -> NovelResult<Vec<ChapterMatch>> {
@@ -206,7 +206,7 @@ pub async fn novel_search<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_paragraph_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     chapter_id: String,
     n: usize,
@@ -222,7 +222,7 @@ pub async fn novel_paragraph_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_chapter_write<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     chapter_id: String,
     text: String,
@@ -237,7 +237,7 @@ pub async fn novel_chapter_write<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_chapter_add<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     title: String,
     after_seq: Option<i64>,
@@ -252,7 +252,7 @@ pub async fn novel_chapter_add<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_chapter_rename<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     chapter_id: String,
     title: String,
@@ -267,7 +267,7 @@ pub async fn novel_chapter_rename<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_chapter_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     chapter_id: String,
 ) -> NovelResult<Vec<ChapterRow>> {
@@ -279,7 +279,7 @@ pub async fn novel_chapter_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_chapter_move<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     chapter_id: String,
     to_seq: i64,
@@ -294,7 +294,7 @@ pub async fn novel_chapter_move<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_paragraph_add<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     chapter_id: String,
     text: String,
@@ -308,7 +308,7 @@ pub async fn novel_paragraph_add<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn novel_package_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
+pub async fn novel_package_pick<R: Runtime>(app: WorkspaceScope<R>) -> Option<String> {
     spawn_blocking(move || pick_package(&app))
         .await
         .unwrap_or_default()
@@ -326,7 +326,7 @@ pub async fn novel_package_inspect(
 
 #[tauri::command]
 pub async fn novel_package_import<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     path: String,
     meta: NovelInput,
 ) -> NovelResult<NovelSummary> {
@@ -340,7 +340,7 @@ pub async fn novel_package_import<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_package_save_pick<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     file_name: String,
 ) -> Option<String> {
     spawn_blocking(move || pick_export_path(&app, file_name))
@@ -350,7 +350,7 @@ pub async fn novel_package_save_pick<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_package_export<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     path: String,
 ) -> NovelResult<ExportSummary> {

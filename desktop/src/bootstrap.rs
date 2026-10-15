@@ -1,9 +1,16 @@
+use crate::commands::_scope::WorkspaceScope;
+use crate::features::pipeline::job::HostOpener;
+use crate::features::pipeline::jobs::lookbook::LookbookHost;
+use crate::features::pipeline::jobs::script::ScriptHost;
+use crate::features::pipeline::jobs::storybook::StorybookHost;
 use tauri::App;
 use tauri::AppHandle;
 use tauri::Builder;
 use tauri::Manager;
 use tauri::RunEvent;
 use tauri::Runtime;
+use tauri::Window;
+use tauri::WindowEvent;
 use tauri::http::Request;
 use tauri::http::Response;
 
@@ -51,7 +58,7 @@ use crate::features::settings::service::SettingsService;
 use crate::features::workspace::loader::WorkspaceLoader;
 use crate::features::workspace::repository::WorkspaceRepository;
 use crate::features::workspace::service::WorkspaceService;
-use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
 use crate::infra::startup::launch::StartupService;
 use crate::infra::startup::manifest::manifest;
 use crate::infra::startup::setup::SetupDeps;
@@ -74,7 +81,8 @@ pub fn run() {
 pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     let builder = builder
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        .on_window_event(handle_window_event);
     let builder = register_stream(builder, "dreamy-sound", StreamKind::Sound);
     let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
     let builder = register_media(builder, commands::production_canvas::CANVAS_MEDIA_SCHEME);
@@ -111,7 +119,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 
 fn register_stream<R: Runtime>(builder: Builder<R>, scheme: &str, kind: StreamKind) -> Builder<R> {
     builder.register_asynchronous_uri_scheme_protocol(scheme, move |context, request, responder| {
-        let app = context.app_handle().clone();
+        let app = WorkspaceScope::of_window(context.app_handle(), context.webview_label());
         tauri::async_runtime::spawn_blocking(move || {
             serve_stream(&app, request, kind, |response| responder.respond(response));
         });
@@ -122,7 +130,7 @@ fn register_exporter<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder.register_asynchronous_uri_scheme_protocol(
         EXPORTER_SCHEME,
         |context, request, responder| {
-            let app = context.app_handle().clone();
+            let app = WorkspaceScope::of_window(context.app_handle(), context.webview_label());
             tauri::async_runtime::spawn_blocking(move || {
                 responder.respond(protocols::exporter::respond_exporter(&app, request));
             });
@@ -132,7 +140,7 @@ fn register_exporter<R: Runtime>(builder: Builder<R>) -> Builder<R> {
 
 fn register_media<R: Runtime>(builder: Builder<R>, scheme: &str) -> Builder<R> {
     builder.register_asynchronous_uri_scheme_protocol(scheme, |context, request, responder| {
-        let app = context.app_handle().clone();
+        let app = WorkspaceScope::of_window(context.app_handle(), context.webview_label());
         tauri::async_runtime::spawn_blocking(move || {
             responder.respond(protocols::media::respond_media(&app, request));
         });
@@ -140,12 +148,18 @@ fn register_media<R: Runtime>(builder: Builder<R>, scheme: &str) -> Builder<R> {
 }
 
 pub fn serve_stream<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     request: Request<Vec<u8>>,
     kind: StreamKind,
     send: impl FnOnce(Response<Vec<u8>>),
 ) {
     send(protocols::stream::respond(app, request, kind));
+}
+
+fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
+    if let WindowEvent::Destroyed = event {
+        commands::workspace::close_window(window.app_handle(), window.label());
+    }
 }
 
 fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
@@ -198,7 +212,7 @@ fn manage_workspace<R: Runtime>(app: &App<R>, container: &AppContainer) {
             .with_status(container.agent_status.clone())
             .with_portable(container.config.portable),
     );
-    app.manage(WorkspaceSession::new());
+    app.manage(WorkspaceSessions::new());
     app.manage(service);
     app.manage(loader);
     app.manage(NovelService::new());
@@ -304,21 +318,19 @@ fn manage_pipeline<R: Runtime>(
                 std::sync::Arc::new(AppSynthesizer::new(app.handle().clone())),
             )))
             .register(Arc::new(ExporterJobFactory::new(projects.clone())))
-            .register(Arc::new(ScriptJobFactory::new(Arc::new(AppScriptHost(
-                app.handle().clone(),
-            )))))
-            .register(Arc::new(DescriptionJobFactory::new(Arc::new(
-                AppLookbookHost(app.handle().clone()),
+            .register(Arc::new(ScriptJobFactory::new(script_hosts(app.handle()))))
+            .register(Arc::new(DescriptionJobFactory::new(lookbook_hosts(
+                app.handle(),
             ))))
-            .register(Arc::new(VisualJobFactory::new(Arc::new(AppLookbookHost(
-                app.handle().clone(),
-            )))))
-            .register(Arc::new(BeatsJobFactory::new(Arc::new(AppStorybookHost(
-                app.handle().clone(),
-            )))))
-            .register(Arc::new(FramesJobFactory::new(Arc::new(AppStorybookHost(
-                app.handle().clone(),
-            )))))
+            .register(Arc::new(VisualJobFactory::new(lookbook_hosts(
+                app.handle(),
+            ))))
+            .register(Arc::new(BeatsJobFactory::new(storybook_hosts(
+                app.handle(),
+            ))))
+            .register(Arc::new(FramesJobFactory::new(storybook_hosts(
+                app.handle(),
+            ))))
             .register(Arc::new(CanvasJobFactory::new(
                 projects.clone(),
                 library.clone(),
@@ -333,6 +345,21 @@ fn manage_pipeline<R: Runtime>(
         projects.clone(),
         CodexImageGenerator::new(container.settings_repository()),
     ));
+}
+
+fn lookbook_hosts<R: Runtime>(app: &AppHandle<R>) -> HostOpener<dyn LookbookHost> {
+    let app = app.clone();
+    Arc::new(move |session| Arc::new(AppLookbookHost(WorkspaceScope::pinned(&app, session))))
+}
+
+fn script_hosts<R: Runtime>(app: &AppHandle<R>) -> HostOpener<dyn ScriptHost> {
+    let app = app.clone();
+    Arc::new(move |session| Arc::new(AppScriptHost(WorkspaceScope::pinned(&app, session))))
+}
+
+fn storybook_hosts<R: Runtime>(app: &AppHandle<R>) -> HostOpener<dyn StorybookHost> {
+    let app = app.clone();
+    Arc::new(move |session| Arc::new(AppStorybookHost(WorkspaceScope::pinned(&app, session))))
 }
 
 fn log_startup<R: Runtime>(app: &App<R>, container: &AppContainer) {

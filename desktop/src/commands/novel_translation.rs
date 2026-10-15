@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::novel::translation::models::DictInput;
 use crate::features::novel::translation::models::DictPatch;
 use crate::features::novel::translation::models::TranslationResult;
@@ -10,26 +11,24 @@ use crate::features::novel::translation::service::NovelTranslation;
 use crate::features::novel::translation::service::TranslationService;
 use crate::features::novel::translation::warnings::TranslationWarning;
 use crate::features::workspace::session::WorkspaceSession;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 
-async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> TranslationResult<T>
+async fn run_blocking<R: Runtime, T, F>(app: WorkspaceScope<R>, job: F) -> TranslationResult<T>
 where
     T: Send + 'static,
     F: FnOnce(&TranslationService, &WorkspaceSession) -> TranslationResult<T> + Send + 'static,
 {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<TranslationService>();
-        let session = app.state::<WorkspaceSession>();
-        job(&service, &session)
+        job(&service, app.session())
     })
     .await
 }
 
 #[tauri::command]
 pub async fn novel_translation_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
 ) -> TranslationResult<NovelTranslation> {
@@ -41,7 +40,7 @@ pub async fn novel_translation_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_warnings<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
 ) -> TranslationResult<Vec<TranslationWarning>> {
@@ -53,7 +52,7 @@ pub async fn novel_translation_warnings<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_guidelines_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
     text: String,
@@ -68,7 +67,7 @@ pub async fn novel_translation_guidelines_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_dict_add<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
     input: DictInput,
@@ -81,7 +80,7 @@ pub async fn novel_translation_dict_add<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_dict_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     id: i64,
     patch: DictPatch,
@@ -94,7 +93,7 @@ pub async fn novel_translation_dict_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_dict_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     id: i64,
 ) -> TranslationResult<()> {
@@ -106,7 +105,7 @@ pub async fn novel_translation_dict_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_clear<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
 ) -> TranslationResult<()> {
     run_blocking(app, move |service, session| {
@@ -117,7 +116,7 @@ pub async fn novel_translation_clear<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_passage_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
     chapter_id: String,
@@ -134,7 +133,7 @@ pub async fn novel_translation_passage_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_passage_dismiss<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
     chapter_id: String,
@@ -150,7 +149,7 @@ pub async fn novel_translation_passage_dismiss<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_entry_dismiss<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
     chapter_id: String,
@@ -167,7 +166,7 @@ pub async fn novel_translation_entry_dismiss<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_note_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
     chapter_id: String,
@@ -184,7 +183,7 @@ pub async fn novel_translation_note_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn novel_translation_chapter_write<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: i64,
     target: String,
     chapter_id: String,

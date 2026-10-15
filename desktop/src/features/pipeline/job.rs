@@ -51,6 +51,8 @@ pub trait JobFactory: Send + Sync {
     ) -> PipelineResult<Box<dyn PipelineJob>>;
 }
 
+pub type HostOpener<H> = Arc<dyn Fn(&WorkspaceSession) -> Arc<H> + Send + Sync>;
+
 #[derive(Default)]
 pub struct JobRegistry {
     factories: HashMap<&'static str, Arc<dyn JobFactory>>,

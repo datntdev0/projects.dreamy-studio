@@ -1,3 +1,4 @@
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::project::run_blocking;
 use crate::commands::workspace::MAIN_WINDOW_LABEL;
 use crate::features::project::service::ProjectService;
@@ -174,15 +175,10 @@ pub async fn window_background_set<R: Runtime>(app: AppHandle<R>, theme: Theme) 
 
 #[tauri::command]
 pub async fn settings_folder_open<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     target: FolderTarget,
 ) -> Result<(), String> {
-    folder_path(
-        &app.state::<SettingsService>(),
-        &app.state::<WorkspaceSession>(),
-        target,
-    )
-    .and_then(|path| {
+    folder_path(&app.state::<SettingsService>(), app.session(), target).and_then(|path| {
         app.opener()
             .open_path(path.to_string_lossy().into_owned(), None::<&str>)
             .map_err(|error| error.to_string())
@@ -204,13 +200,15 @@ pub fn prompt_styles_get() -> PromptBuiltinStyles {
 }
 
 #[tauri::command]
-pub async fn prompt_templates_get<R: Runtime>(app: AppHandle<R>) -> AppResult<PromptTemplatesFile> {
+pub async fn prompt_templates_get<R: Runtime>(
+    app: WorkspaceScope<R>,
+) -> AppResult<PromptTemplatesFile> {
     run_blocking(app, |service, session| prompts(service, session)?.get()).await
 }
 
 #[tauri::command]
 pub async fn prompt_templates_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     file: PromptTemplatesFile,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {

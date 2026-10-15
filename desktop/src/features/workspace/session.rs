@@ -46,8 +46,11 @@ pub struct WorkspaceSession {
 }
 
 impl WorkspaceSession {
-    pub fn new() -> Self {
-        Self::default()
+    pub fn pinned(&self) -> Self {
+        Self {
+            current: Mutex::new(self.current()),
+            ..Self::default()
+        }
     }
 
     pub fn current(&self) -> Option<CurrentWorkspace> {
@@ -182,7 +185,7 @@ impl WorkspaceSession {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     match mutex.lock() {
         Ok(guard) => guard,
         Err(poisoned) => poisoned.into_inner(),

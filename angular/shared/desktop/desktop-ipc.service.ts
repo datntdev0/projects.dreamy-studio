@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { Channel, convertFileSrc, invoke as tauriInvoke } from '@tauri-apps/api/core';
-import { Event as TauriEvent, listen } from '@tauri-apps/api/event';
+import { Event as TauriEvent } from '@tauri-apps/api/event';
 import { DragDropEvent, getCurrentWebview } from '@tauri-apps/api/webview';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
 import { noop } from '../utils/noop';
 import { DesktopIpcError } from './desktop-ipc-error';
@@ -41,7 +42,9 @@ export class DesktopIpcService {
     handler: (payload: TPayload) => void,
   ): Promise<DesktopUnlisten> {
     try {
-      return await listen<TPayload>(name, (event) => handler(event.payload));
+      return await getCurrentWebviewWindow().listen<TPayload>(name, (event) =>
+        handler(event.payload),
+      );
     } catch {
       return noop;
     }

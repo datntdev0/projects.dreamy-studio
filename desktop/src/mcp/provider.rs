@@ -3,6 +3,7 @@ use crate::features::novel::service::NovelService;
 use crate::features::novel::translation::service::TranslationService;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
 use crate::mcp::contract::SourceProvider;
 use crate::mcp::grants::Grant;
 use crate::mcp::sources::ProjectDetails;
@@ -28,26 +29,19 @@ impl<R: Runtime> SourceProvider for AppSourceProvider<R> {
         let knowledge = self.0.state::<KnowledgeService>();
         let translation = self.0.state::<TranslationService>();
         let projects = self.0.state::<ProjectService>();
-        let session = self.0.state::<WorkspaceSession>();
+        let session = self
+            .0
+            .state::<WorkspaceSessions>()
+            .find(&grant.workspace)
+            .ok_or(WORKSPACE_CLOSED)?;
         let services = SourceServices {
             novels: &novels,
             knowledge: &knowledge,
             translation: &translation,
             projects: &projects,
         };
-        open_sources(&services, &session, grant)
+        build_sources(&services, &session)
     }
-}
-
-pub fn open_sources(
-    services: &SourceServices,
-    session: &WorkspaceSession,
-    grant: &Grant,
-) -> Result<Sources, String> {
-    if !session.is_current(&grant.workspace) {
-        return Err(WORKSPACE_CLOSED.to_string());
-    }
-    build_sources(services, session)
 }
 
 pub fn build_sources(

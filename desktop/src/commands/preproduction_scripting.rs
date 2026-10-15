@@ -1,4 +1,5 @@
 use crate::commands::_changed::emit_project_changed;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::_sources::app_projects;
 use crate::commands::_sources::app_settings;
 use crate::commands::_sources::app_sources;
@@ -15,12 +16,11 @@ use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::mcp::sources::Sources;
 use crate::models::error::AppResult;
-use tauri::AppHandle;
 use tauri::Runtime;
 
 const SCRIPTING_CHANGED_EVENT: &str = "scripting-changed";
 
-pub struct AppScriptHost<R: Runtime>(pub AppHandle<R>);
+pub struct AppScriptHost<R: Runtime>(pub WorkspaceScope<R>);
 
 impl<R: Runtime> ScriptHost for AppScriptHost<R> {
     fn projects(&self) -> AppResult<ProjectWorkspace> {
@@ -49,7 +49,7 @@ fn scripting(
 
 #[tauri::command]
 pub async fn preproduction_scripting_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Option<Script>> {
     run_blocking(app, move |service, session| {
@@ -60,7 +60,7 @@ pub async fn preproduction_scripting_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {
@@ -71,7 +71,7 @@ pub async fn preproduction_scripting_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     script: Script,
 ) -> AppResult<Script> {
@@ -83,7 +83,7 @@ pub async fn preproduction_scripting_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     script: Script,
 ) -> AppResult<()> {
@@ -95,7 +95,7 @@ pub async fn preproduction_scripting_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_unit_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     unit: ScriptUnit,
 ) -> AppResult<ScriptUnit> {
@@ -107,7 +107,7 @@ pub async fn preproduction_scripting_unit_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_cast_add<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     name: String,
 ) -> AppResult<Vec<CastMember>> {
@@ -119,7 +119,7 @@ pub async fn preproduction_scripting_cast_add<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_cast_rename<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     id: String,
     name: String,
@@ -132,7 +132,7 @@ pub async fn preproduction_scripting_cast_rename<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_cast_remove<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     id: String,
 ) -> AppResult<Vec<CastMember>> {
@@ -144,7 +144,7 @@ pub async fn preproduction_scripting_cast_remove<R: Runtime>(
 
 #[tauri::command]
 pub async fn preproduction_scripting_cast_import<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     candidates: Vec<CastCandidate>,
 ) -> AppResult<Vec<CastMember>> {
@@ -154,7 +154,7 @@ pub async fn preproduction_scripting_cast_import<R: Runtime>(
     .await
 }
 
-pub fn emit_scripting_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
+pub fn emit_scripting_changed<R: Runtime>(app: &WorkspaceScope<R>, project_id: i64) {
     emit_project_changed(app, SCRIPTING_CHANGED_EVENT, project_id);
 }
 

@@ -1,22 +1,20 @@
 use crate::models::error::BaseErrorCode;
 use crate::models::error::Error;
 use crate::models::error::ErrorCode;
-use tauri::AppHandle;
-use tauri::Runtime;
 use tauri::async_runtime::spawn_blocking;
 
-pub async fn run_blocking_with<R, T, E, F>(
-    app: AppHandle<R>,
+pub async fn run_blocking_with<C, T, E, F>(
+    context: C,
     failure: fn(tauri::Error) -> E,
     job: F,
 ) -> Result<T, E>
 where
-    R: Runtime,
+    C: Send + 'static,
     T: Send + 'static,
     E: Send + 'static,
-    F: FnOnce(&AppHandle<R>) -> Result<T, E> + Send + 'static,
+    F: FnOnce(&C) -> Result<T, E> + Send + 'static,
 {
-    match spawn_blocking(move || job(&app)).await {
+    match spawn_blocking(move || job(&context)).await {
         Ok(result) => result,
         Err(error) => Err(failure(error)),
     }

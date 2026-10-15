@@ -1,4 +1,5 @@
 use crate::commands::_blocking::run_blocking_with;
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::assistant::models::AssistantError;
 use crate::features::assistant::models::AssistantEvent;
 use crate::features::assistant::models::AssistantEventSink;
@@ -18,7 +19,6 @@ use crate::features::workspace::session::WorkspaceSession;
 use crate::mcp::provider::SourceServices;
 use crate::mcp::provider::build_sources;
 use std::sync::Arc;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::ipc::Channel;
@@ -102,7 +102,7 @@ fn task_failure(error: tauri::Error) -> AssistantError {
     AssistantError::storage(error.to_string())
 }
 
-async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> AssistantResult<T>
+async fn run_blocking<R: Runtime, T, F>(app: WorkspaceScope<R>, job: F) -> AssistantResult<T>
 where
     T: Send + 'static,
     F: FnOnce(&AssistantService, &NovelService, &WorkspaceSession) -> AssistantResult<T>
@@ -112,14 +112,13 @@ where
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<AssistantService>();
         let novels = app.state::<NovelService>();
-        let session = app.state::<WorkspaceSession>();
-        job(&service, &novels, &session)
+        job(&service, &novels, app.session())
     })
     .await
 }
 
 fn send_with_sources<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     service: &AssistantService,
     novels: &NovelService,
     session: &WorkspaceSession,
@@ -139,14 +138,14 @@ fn send_with_sources<R: Runtime>(
 
 #[tauri::command]
 pub async fn assistant_session_list<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
 ) -> AssistantResult<Vec<AssistantSessionSummary>> {
     run_blocking(app, |service, _, session| service.open(session)?.list()).await
 }
 
 #[tauri::command]
 pub async fn assistant_session_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: String,
 ) -> AssistantResult<AssistantSession> {
     run_blocking(app, move |service, _, session| {
@@ -157,7 +156,7 @@ pub async fn assistant_session_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn assistant_session_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     scope: AssistantScope,
 ) -> AssistantResult<AssistantSession> {
     run_blocking(app.clone(), move |service, novels, session| {
@@ -168,7 +167,7 @@ pub async fn assistant_session_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn assistant_message_send<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     session_id: String,
     text: String,
     on_event: Channel<AssistantEvent>,
@@ -193,7 +192,7 @@ pub async fn assistant_message_send<R: Runtime>(
 
 #[tauri::command]
 pub async fn assistant_action_accept<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     session_id: String,
     action_id: String,
 ) -> AssistantResult<AssistantSession> {
@@ -214,7 +213,7 @@ pub async fn assistant_action_accept<R: Runtime>(
 
 #[tauri::command]
 pub async fn assistant_action_reject<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     session_id: String,
     action_id: String,
     note: String,
@@ -243,7 +242,7 @@ pub async fn assistant_action_reject<R: Runtime>(
 
 #[tauri::command]
 pub async fn assistant_session_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: String,
 ) -> AssistantResult<()> {
     run_blocking(app, move |service, _, session| {
@@ -254,7 +253,7 @@ pub async fn assistant_session_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn assistant_quota_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
 ) -> AssistantResult<Option<QuotaSnapshot>> {
     run_blocking(app, |service, _, _| Ok(service.quota())).await
 }

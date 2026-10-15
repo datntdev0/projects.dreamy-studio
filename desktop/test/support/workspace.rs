@@ -27,12 +27,13 @@ use crate::features::workspace::load::LoadRequest;
 use crate::features::workspace::loader::WorkspaceLoader;
 use crate::features::workspace::repository::WorkspaceRepository;
 use crate::features::workspace::service::WorkspaceService;
-use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
 use crate::infra::logging::Logger;
 use crate::infra::secret_store::SecretStore;
 use crate::infra::storage::database::Database;
 use crate::infra::storage::migrator::Migrator;
 use crate::infra::storage::migrator::app_scripts;
+use crate::testing::host::CALLER_LABEL;
 
 const SETTINGS_FILE: &str = "settings.json";
 const WORKSPACE_FOLDER: &str = "workspace";
@@ -42,7 +43,7 @@ pub fn enter_workspace(app: &AppHandle<MockRuntime>, root: &Path, database: &Pat
     prepare_application_database(database);
     let service = WorkspaceService::new(WorkspaceRepository::new(database.to_path_buf()));
     let loader = WorkspaceLoader::new(Logger::new(root.join("logs")), service);
-    let session = app.state::<WorkspaceSession>();
+    let session = app.state::<WorkspaceSessions>().of(CALLER_LABEL);
     let folder = root.join(WORKSPACE_FOLDER);
     fs::create_dir_all(&folder).unwrap();
     let request = LoadRequest::new(folder.to_string_lossy(), None);
@@ -72,10 +73,10 @@ pub fn manage_audio_pipeline(
 }
 
 pub fn manage_novel_services(app: &AppHandle<MockRuntime>) {
-    if app.try_state::<WorkspaceSession>().is_some() {
+    if app.try_state::<WorkspaceSessions>().is_some() {
         return;
     }
-    app.manage(WorkspaceSession::new());
+    app.manage(WorkspaceSessions::new());
     app.manage(LibraryService::new());
     app.manage(NovelService::new());
     app.manage(ProjectService::new());

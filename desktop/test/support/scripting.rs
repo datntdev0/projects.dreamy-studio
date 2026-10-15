@@ -8,7 +8,8 @@ use tauri::Manager;
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::project::service::ProjectService;
-use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
+use crate::testing::host::CALLER_LABEL;
 use crate::testing::host::CommandHost;
 use crate::testing::novels::chapter_id_at;
 use crate::testing::novels::chapters_of;
@@ -131,7 +132,7 @@ pub fn scripting_dir(folder: &Path, project_id: i64) -> PathBuf {
 pub fn scripting_of(host: &CommandHost) -> ScriptingWorkspace {
     let handle = host.handle();
     let service = handle.state::<ProjectService>();
-    let session = handle.state::<WorkspaceSession>();
+    let session = handle.state::<WorkspaceSessions>().of(CALLER_LABEL);
     ScriptingWorkspace::new(service.open(&session).unwrap())
 }
 

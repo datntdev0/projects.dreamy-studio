@@ -1,8 +1,7 @@
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::library::service::LibraryService;
-use crate::features::workspace::session::WorkspaceSession;
 use crate::models::media::stream::StreamChunk;
 use crate::models::media::stream::StreamKind;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::http::Request;
@@ -37,7 +36,7 @@ pub fn parse_range(header: &str, total: u64) -> Option<(u64, u64)> {
 }
 
 pub fn respond<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     request: Request<Vec<u8>>,
     kind: StreamKind,
 ) -> Response<Vec<u8>> {
@@ -53,8 +52,7 @@ pub fn respond<R: Runtime>(
         return not_found();
     };
     let service = app.state::<LibraryService>();
-    let session = app.state::<WorkspaceSession>();
-    let Ok(workspace) = service.open(&session) else {
+    let Ok(workspace) = service.open(app.session()) else {
         return not_found();
     };
     let Ok(first) = workspace.stream(kind, id, None) else {

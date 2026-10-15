@@ -14,6 +14,7 @@ use tauri::Manager;
 use tauri::async_runtime::block_on;
 use tauri::test::MockRuntime;
 
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::assistant::assistant_action_reject;
 use crate::commands::assistant::assistant_message_send;
 use crate::features::assistant::models::AssistantEvent;
@@ -31,6 +32,7 @@ use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::mcp::contract::ActionProposal;
 use crate::mcp::contract::ToolEffect;
 use crate::mcp::grants::McpGrants;
+use crate::testing::host::CALLER_LABEL;
 use crate::testing::host::CommandHost;
 use crate::testing::host::CommandRun;
 use crate::testing::host::finish;
@@ -328,7 +330,7 @@ pub fn run_assistant_reject(
     let events = Arc::new(Mutex::new(Vec::new()));
     let channel = recording_channel::<AssistantEvent>(&app, &events, Arc::new(|_, _| {}));
     let result = block_on(assistant_action_reject::<MockRuntime>(
-        app,
+        WorkspaceScope::of_window(&app, CALLER_LABEL),
         session_id.to_string(),
         action_id.to_string(),
         note.to_string(),
@@ -383,7 +385,10 @@ fn send_on(app: tauri::AppHandle<MockRuntime>, session_id: String, text: String)
     let events = Arc::new(Mutex::new(Vec::new()));
     let channel = recording_channel::<AssistantEvent>(&app, &events, Arc::new(|_, _| {}));
     let result = block_on(assistant_message_send::<MockRuntime>(
-        app, session_id, text, channel,
+        WorkspaceScope::of_window(&app, CALLER_LABEL),
+        session_id,
+        text,
+        channel,
     ));
     finish(events, result)
 }

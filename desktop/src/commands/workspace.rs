@@ -1,3 +1,4 @@
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::workspace::load::CancelOutcome;
 use crate::features::workspace::load::EnterOutcome;
@@ -13,9 +14,12 @@ use crate::features::workspace::service::RecentWorkspaceView;
 use crate::features::workspace::service::WorkspaceService;
 use crate::features::workspace::session::CurrentWorkspace;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
+use std::path::Path;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
+use tauri::WebviewWindow;
 use tauri::async_runtime::spawn_blocking;
 use tauri::ipc::Channel;
 use tauri_plugin_dialog::DialogExt;
@@ -72,63 +76,87 @@ pub fn task_failure(step: LoadStep, error: tauri::Error) -> LoadError {
     LoadError::new(step, LoadErrorCode::DbIo, error.to_string())
 }
 
-fn list_recent<R: Runtime>(app: &AppHandle<R>) -> Vec<RecentWorkspaceView> {
-    let current = app.state::<WorkspaceSession>().current();
+pub fn close_window<R: Runtime>(app: &AppHandle<R>, window: &str) {
+    let Some(sessions) = app.try_state::<WorkspaceSessions>() else {
+        return;
+    };
+    if let Some(session) = sessions.close(window) {
+        session.cancel();
+        cancel_left_runs(app, window, &session);
+    }
+}
+
+fn cancel_left_runs<R: Runtime>(app: &AppHandle<R>, window: &str, session: &WorkspaceSession) {
+    let Some(executor) = app.try_state::<PipelineExecutor>() else {
+        return;
+    };
+    let Some(left) = session.current() else {
+        return;
+    };
+    if !app
+        .state::<WorkspaceSessions>()
+        .is_open_elsewhere(window, &left.path)
+    {
+        executor.cancel_workspace(Path::new(&left.path));
+    }
+}
+
+fn list_recent<R: Runtime>(app: &WorkspaceScope<R>) -> Vec<RecentWorkspaceView> {
     app.state::<WorkspaceService>()
-        .recent_list_for(current.as_ref())
+        .recent_list_for(app.session().current().as_ref())
 }
 
 fn delete_workspace<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<(), String> {
-    if app.state::<WorkspaceSession>().is_current(path) {
+    if app.state::<WorkspaceSessions>().find(path).is_some() {
         return Err("The active workspace cannot be deleted.".to_string());
     }
     app.state::<WorkspaceService>().delete_workspace(path)
 }
 
+fn has_live_runs<R: Runtime>(app: &AppHandle<R>, path: &str) -> bool {
+    app.try_state::<PipelineExecutor>()
+        .is_some_and(|executor| executor.has_runs(Path::new(path)))
+}
+
 fn load_workspace_blocking<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     request: LoadRequest,
     sink: &dyn LoadEventSink,
 ) -> Result<LoadOutcome, LoadError> {
-    let loader = app.state::<WorkspaceLoader>();
-    let session = app.state::<WorkspaceSession>();
-    loader.load(&session, request, sink)
-}
-
-fn enter_workspace_blocking<R: Runtime>(app: &AppHandle<R>) -> Result<EnterOutcome, LoadError> {
-    let loader = app.state::<WorkspaceLoader>();
-    let session = app.state::<WorkspaceSession>();
-    loader.enter(&session)
-}
-
-fn apply_window_title<R: Runtime>(app: &AppHandle<R>, title: &str) {
-    let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) else {
-        eprintln!("cannot set window title: window {MAIN_WINDOW_LABEL} not found");
-        return;
+    let request = LoadRequest {
+        has_live_runs: has_live_runs(app, &request.path),
+        ..request
     };
-    if let Err(error) = window.set_title(title) {
-        eprintln!("cannot set window title: {error}");
-    }
+    app.state::<WorkspaceLoader>()
+        .load(app.session(), request, sink)
 }
 
-async fn enter_workspace<R: Runtime>(app: AppHandle<R>) -> Result<EnterOutcome, LoadError> {
-    if let Some(executor) = app.try_state::<PipelineExecutor>() {
-        executor.cancel();
-    }
-    let background = app.clone();
-    let task = spawn_blocking(move || enter_workspace_blocking(&background));
+fn enter_workspace_blocking<R: Runtime>(
+    app: &WorkspaceScope<R>,
+) -> Result<EnterOutcome, LoadError> {
+    app.state::<WorkspaceLoader>().enter(app.session())
+}
+
+async fn enter_workspace<R: Runtime>(
+    app: WorkspaceScope<R>,
+    window: WebviewWindow<R>,
+) -> Result<EnterOutcome, LoadError> {
+    cancel_left_runs(&app, window.label(), app.session());
+    let task = spawn_blocking(move || enter_workspace_blocking(&app));
     let outcome = match task.await {
         Ok(result) => result?,
         Err(error) => return Err(task_failure(LoadStep::Folder, error)),
     };
-    if let Some(title) = entered_title(&outcome) {
-        apply_window_title(&app, &title);
+    if let Some(title) = entered_title(&outcome)
+        && let Err(error) = window.set_title(&title)
+    {
+        eprintln!("cannot set window title: {error}");
     }
     Ok(outcome)
 }
 
 #[tauri::command]
-pub async fn recent_list<R: Runtime>(app: AppHandle<R>) -> Vec<RecentWorkspaceView> {
+pub async fn recent_list<R: Runtime>(app: WorkspaceScope<R>) -> Vec<RecentWorkspaceView> {
     spawn_blocking(move || list_recent(&app))
         .await
         .unwrap_or_default()
@@ -157,7 +185,7 @@ pub async fn folder_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
 
 #[tauri::command]
 pub async fn workspace_load<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     path: String,
     relocate_from: Option<String>,
     channel: Channel<LoadEvent>,
@@ -174,23 +202,26 @@ pub async fn workspace_load<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn workspace_cancel<R: Runtime>(app: AppHandle<R>) -> CancelOutcome {
-    app.state::<WorkspaceSession>().cancel()
+pub async fn workspace_cancel<R: Runtime>(app: WorkspaceScope<R>) -> CancelOutcome {
+    app.session().cancel()
 }
 
 #[tauri::command]
-pub async fn workspace_enter<R: Runtime>(app: AppHandle<R>) -> Result<EnterOutcome, LoadError> {
-    enter_workspace(app).await
+pub async fn workspace_enter<R: Runtime>(
+    app: WorkspaceScope<R>,
+    window: WebviewWindow<R>,
+) -> Result<EnterOutcome, LoadError> {
+    enter_workspace(app, window).await
 }
 
 #[tauri::command]
-pub async fn workspace_is_current<R: Runtime>(app: AppHandle<R>, path: String) -> bool {
-    app.state::<WorkspaceSession>().is_current(&path)
+pub async fn workspace_is_current<R: Runtime>(app: WorkspaceScope<R>, path: String) -> bool {
+    app.session().is_current(&path)
 }
 
 #[tauri::command]
-pub async fn workspace_current<R: Runtime>(app: AppHandle<R>) -> Option<CurrentWorkspace> {
-    app.state::<WorkspaceSession>().current()
+pub async fn workspace_current<R: Runtime>(app: WorkspaceScope<R>) -> Option<CurrentWorkspace> {
+    app.session().current()
 }
 
 command_set!(

@@ -1,6 +1,7 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
 use crate::commands::_changed::emit_project_changed;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::_sources::app_projects;
 use crate::commands::_sources::app_settings;
 use crate::commands::_sources::app_sources;
@@ -40,7 +41,7 @@ const LOOKBOOK_CHANGED_EVENT: &str = "lookbook-changed";
 const IMAGE_PICKER_LABEL: &str = "Images";
 const IMAGE_EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 
-pub struct AppLookbookHost<R: Runtime>(pub AppHandle<R>);
+pub struct AppLookbookHost<R: Runtime>(pub WorkspaceScope<R>);
 
 impl<R: Runtime> LookbookHost for AppLookbookHost<R> {
     fn projects(&self) -> AppResult<ProjectWorkspace> {
@@ -56,10 +57,9 @@ impl<R: Runtime> LookbookHost for AppLookbookHost<R> {
     }
 
     fn render_lookbook(&self, request: LookbookGenerateRequest) -> AppResult<LookbookImage> {
-        let session = self.0.state::<WorkspaceSession>();
         self.0
             .state::<LookbookGenerator>()
-            .render(&session, request)
+            .render(self.0.session(), request)
     }
 
     fn lookbook_changed(&self, project_id: i64) {
@@ -144,7 +144,7 @@ pub fn import_image(
 
 #[tauri::command]
 pub async fn lookbook_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Option<LookbookBook>> {
     run_blocking(app, move |service, session| {
@@ -155,7 +155,7 @@ pub async fn lookbook_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn lookbook_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     book: LookbookBook,
 ) -> AppResult<()> {
@@ -167,20 +167,19 @@ pub async fn lookbook_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn lookbook_generate<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     request: LookbookGenerateRequest,
 ) -> AppResult<LookbookImage> {
     run_blocking_with(app, task_failure, move |app| {
         let generator = app.state::<LookbookGenerator>();
-        let session = app.state::<WorkspaceSession>();
-        generator.render(&session, request)
+        generator.render(app.session(), request)
     })
     .await
 }
 
 #[tauri::command]
 pub async fn lookbook_random<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     request: LookbookRandomRequest,
 ) -> AppResult<String> {
     run_blocking_with(app, task_failure, move |app| {
@@ -190,26 +189,25 @@ pub async fn lookbook_random<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn lookbook_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
+pub async fn lookbook_pick<R: Runtime>(app: WorkspaceScope<R>) -> Option<String> {
     let task = spawn_blocking(move || pick_image(&app));
     task.await.ok().flatten()
 }
 
 #[tauri::command]
 pub async fn lookbook_import<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     request: LookbookImportRequest,
 ) -> AppResult<LookbookImage> {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<ProjectService>();
         let library = app.state::<LibraryService>();
-        let session = app.state::<WorkspaceSession>();
-        import_image(&service, &library, &session, request)
+        import_image(&service, &library, app.session(), request)
     })
     .await
 }
 
-pub fn emit_lookbook_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
+pub fn emit_lookbook_changed<R: Runtime>(app: &WorkspaceScope<R>, project_id: i64) {
     emit_project_changed(app, LOOKBOOK_CHANGED_EVENT, project_id);
 }
 

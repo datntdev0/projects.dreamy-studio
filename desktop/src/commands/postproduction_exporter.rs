@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::pipeline::JobRequest;
 use crate::commands::pipeline::start_limited_pipeline;
 use crate::commands::project::run_blocking;
@@ -29,7 +30,6 @@ use crate::models::error::BaseErrorCode;
 use serde_json::json;
 use std::path::Path;
 use std::sync::Arc;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::ipc::Channel;
@@ -39,15 +39,12 @@ fn exporter(service: &ProjectService, session: &WorkspaceSession) -> AppResult<E
     Ok(ExporterWorkspace::new(service.open(session)?))
 }
 
-fn exporter_of<R: Runtime>(app: &AppHandle<R>) -> AppResult<ExporterWorkspace> {
-    exporter(
-        &app.state::<ProjectService>(),
-        &app.state::<WorkspaceSession>(),
-    )
+fn exporter_of<R: Runtime>(app: &WorkspaceScope<R>) -> AppResult<ExporterWorkspace> {
+    exporter(&app.state::<ProjectService>(), app.session())
 }
 
 fn start_render<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     project_id: i64,
     settings: ExportSettings,
     sink: Arc<dyn PipelineTarget>,
@@ -71,7 +68,7 @@ fn start_render<R: Runtime>(
         app,
         &app.state::<PipelineExecutor>(),
         &app.state::<JobRegistry>(),
-        &app.state::<WorkspaceSession>(),
+        app.session(),
         request,
         tasks,
         sink,
@@ -85,33 +82,41 @@ fn start_render<R: Runtime>(
     }
 }
 
-fn list_renders<R: Runtime>(app: &AppHandle<R>, project_id: i64) -> AppResult<Vec<ExporterRender>> {
+fn list_renders<R: Runtime>(
+    app: &WorkspaceScope<R>,
+    project_id: i64,
+) -> AppResult<Vec<ExporterRender>> {
     reconciled_exporter(app, project_id)?.list_renders(project_id)
 }
 
-fn cleanup_output<R: Runtime>(app: &AppHandle<R>, project_id: i64) -> AppResult<()> {
+fn cleanup_output<R: Runtime>(app: &WorkspaceScope<R>, project_id: i64) -> AppResult<()> {
     reconciled_exporter(app, project_id)?.cleanup_output(project_id)
 }
 
 fn reconciled_exporter<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<ExporterWorkspace> {
     let workspace = exporter_of(app)?;
     let executor = app.state::<PipelineExecutor>();
-    workspace.reconcile_renders(project_id, |id| executor.is_running(id))?;
+    workspace.reconcile_renders(project_id, |id| executor.is_running(workspace.dir(), id))?;
     Ok(workspace)
 }
 
-fn cancel_render<R: Runtime>(app: &AppHandle<R>, project_id: i64, render_id: i64) -> AppResult<()> {
-    let pipeline_id = exporter_of(app)?.cancel_target(project_id, render_id)?;
-    if let Some(id) = pipeline_id {
-        app.state::<PipelineExecutor>().cancel_pipeline(id);
+fn cancel_render<R: Runtime>(
+    app: &WorkspaceScope<R>,
+    project_id: i64,
+    render_id: i64,
+) -> AppResult<()> {
+    let workspace = exporter_of(app)?;
+    if let Some(id) = workspace.cancel_target(project_id, render_id)? {
+        app.state::<PipelineExecutor>()
+            .cancel_pipeline(workspace.dir(), id);
     }
     Ok(())
 }
 
-fn open_output<R: Runtime>(app: &AppHandle<R>, path: &Path, reveal: bool) -> AppResult<()> {
+fn open_output<R: Runtime>(app: &WorkspaceScope<R>, path: &Path, reveal: bool) -> AppResult<()> {
     let opener = app.opener();
     let opened = if reveal {
         opener.reveal_item_in_dir(path)
@@ -123,7 +128,7 @@ fn open_output<R: Runtime>(app: &AppHandle<R>, path: &Path, reveal: bool) -> App
 
 #[tauri::command]
 pub async fn postproduction_exporter_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Option<ExporterTimeline>> {
     run_blocking(app, move |service, session| {
@@ -134,7 +139,7 @@ pub async fn postproduction_exporter_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     timeline: ExporterTimeline,
 ) -> AppResult<()> {
@@ -146,7 +151,7 @@ pub async fn postproduction_exporter_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_units<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Vec<ExporterUnit>> {
     run_blocking(app, move |service, session| {
@@ -157,14 +162,14 @@ pub async fn postproduction_exporter_units<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_hardware<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
 ) -> AppResult<Vec<ExporterHardware>> {
     run_blocking_with(app, task_failure, |_| Ok(detect_hardware())).await
 }
 
 #[tauri::command]
 pub async fn postproduction_exporter_media<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Vec<ExporterMedia>> {
     run_blocking(app, move |service, session| {
@@ -175,7 +180,7 @@ pub async fn postproduction_exporter_media<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_media_import<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     paths: Vec<String>,
 ) -> AppResult<Vec<ExporterMedia>> {
@@ -187,7 +192,7 @@ pub async fn postproduction_exporter_media_import<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_media_prepare<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     media_id: String,
 ) -> AppResult<ExporterMedia> {
@@ -199,7 +204,7 @@ pub async fn postproduction_exporter_media_prepare<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_waveform<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     media_id: String,
 ) -> AppResult<ExporterWaveform> {
@@ -211,7 +216,7 @@ pub async fn postproduction_exporter_waveform<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_spectrum<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     media_id: String,
 ) -> AppResult<ExporterSpectrum> {
@@ -223,7 +228,7 @@ pub async fn postproduction_exporter_spectrum<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_assemble<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     request: ExporterAssembleRequest,
 ) -> AppResult<ExporterTimeline> {
@@ -235,7 +240,7 @@ pub async fn postproduction_exporter_assemble<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_renders<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Vec<ExporterRender>> {
     run_blocking_with(app, task_failure, move |app| list_renders(app, project_id)).await
@@ -243,7 +248,7 @@ pub async fn postproduction_exporter_renders<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_render<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     settings: ExportSettings,
     on_event: Channel<PipelineEvent>,
@@ -256,7 +261,7 @@ pub async fn postproduction_exporter_render<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_render_cancel<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     render_id: i64,
 ) -> AppResult<()> {
@@ -268,7 +273,7 @@ pub async fn postproduction_exporter_render_cancel<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_render_open<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     render_id: i64,
     reveal: bool,
@@ -282,7 +287,7 @@ pub async fn postproduction_exporter_render_open<R: Runtime>(
 
 #[tauri::command]
 pub async fn postproduction_exporter_cleanup<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<()> {
     run_blocking_with(app, task_failure, move |app| {

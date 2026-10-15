@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::workspace::picked_path;
 use crate::features::backend::service::BackendService;
 use crate::features::library::models::AssetCheck;
@@ -67,28 +68,25 @@ pub fn preview_voice(
     Ok(audio.bytes)
 }
 
-async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> LibraryResult<T>
+async fn run_blocking<R: Runtime, T, F>(app: WorkspaceScope<R>, job: F) -> LibraryResult<T>
 where
     T: Send + 'static,
     F: FnOnce(&LibraryService, &WorkspaceSession) -> LibraryResult<T> + Send + 'static,
 {
     run_blocking_with(app, task_failure, move |app| {
-        job(
-            &app.state::<LibraryService>(),
-            &app.state::<WorkspaceSession>(),
-        )
+        job(&app.state::<LibraryService>(), app.session())
     })
     .await
 }
 
 #[tauri::command]
-pub async fn library_summary<R: Runtime>(app: AppHandle<R>) -> LibraryResult<LibrarySummary> {
+pub async fn library_summary<R: Runtime>(app: WorkspaceScope<R>) -> LibraryResult<LibrarySummary> {
     run_blocking(app, |service, session| service.open(session)?.summary()).await
 }
 
 #[tauri::command]
 pub async fn library_collection_list<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
 ) -> LibraryResult<Vec<LibraryCollection>> {
     run_blocking(app, |service, session| {
         service.open(session)?.collection_list()
@@ -98,7 +96,7 @@ pub async fn library_collection_list<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_collection_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     input: CollectionInput,
 ) -> LibraryResult<LibraryCollection> {
     run_blocking(app, move |service, session| {
@@ -109,7 +107,7 @@ pub async fn library_collection_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_collection_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: CollectionPatch,
 ) -> LibraryResult<LibraryCollection> {
@@ -121,7 +119,7 @@ pub async fn library_collection_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_collection_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> LibraryResult<i64> {
     run_blocking(app, move |service, session| {
@@ -131,13 +129,15 @@ pub async fn library_collection_delete<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn library_tag_list<R: Runtime>(app: AppHandle<R>) -> LibraryResult<Vec<LibraryTag>> {
+pub async fn library_tag_list<R: Runtime>(
+    app: WorkspaceScope<R>,
+) -> LibraryResult<Vec<LibraryTag>> {
     run_blocking(app, |service, session| service.open(session)?.tag_list()).await
 }
 
 #[tauri::command]
 pub async fn library_tag_rename<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     from: String,
     to: String,
 ) -> LibraryResult<LibraryTag> {
@@ -149,7 +149,7 @@ pub async fn library_tag_rename<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_tag_merge<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     from: String,
     into: String,
 ) -> LibraryResult<LibraryTag> {
@@ -160,7 +160,10 @@ pub async fn library_tag_merge<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn library_tag_delete<R: Runtime>(app: AppHandle<R>, tag: String) -> LibraryResult<i64> {
+pub async fn library_tag_delete<R: Runtime>(
+    app: WorkspaceScope<R>,
+    tag: String,
+) -> LibraryResult<i64> {
     run_blocking(app, move |service, session| {
         service.open(session)?.tag_delete(&tag)
     })
@@ -168,7 +171,7 @@ pub async fn library_tag_delete<R: Runtime>(app: AppHandle<R>, tag: String) -> L
 }
 
 #[tauri::command]
-pub async fn library_image_pick<R: Runtime>(app: AppHandle<R>) -> Vec<String> {
+pub async fn library_image_pick<R: Runtime>(app: WorkspaceScope<R>) -> Vec<String> {
     spawn_blocking(move || pick_files(&app, IMAGE_PICKER_LABEL, &IMAGE_EXTENSIONS))
         .await
         .unwrap_or_default()
@@ -176,7 +179,7 @@ pub async fn library_image_pick<R: Runtime>(app: AppHandle<R>) -> Vec<String> {
 
 #[tauri::command]
 pub async fn library_image_inspect<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     paths: Vec<String>,
 ) -> LibraryResult<Vec<AssetCheck>> {
     run_blocking(app, move |service, session| {
@@ -187,7 +190,7 @@ pub async fn library_image_inspect<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_image_upload<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     path: String,
     input: AssetUploadInput,
 ) -> LibraryResult<LibraryImage> {
@@ -198,13 +201,15 @@ pub async fn library_image_upload<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn library_image_list<R: Runtime>(app: AppHandle<R>) -> LibraryResult<Vec<LibraryImage>> {
+pub async fn library_image_list<R: Runtime>(
+    app: WorkspaceScope<R>,
+) -> LibraryResult<Vec<LibraryImage>> {
     run_blocking(app, |service, session| service.open(session)?.image_list()).await
 }
 
 #[tauri::command]
 pub async fn library_image_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: AssetPatch,
 ) -> LibraryResult<LibraryImage> {
@@ -216,7 +221,7 @@ pub async fn library_image_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_image_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     ids: Vec<i64>,
 ) -> LibraryResult<usize> {
     run_blocking(app, move |service, session| {
@@ -226,7 +231,10 @@ pub async fn library_image_delete<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn library_image_thumb<R: Runtime>(app: AppHandle<R>, id: i64) -> LibraryResult<String> {
+pub async fn library_image_thumb<R: Runtime>(
+    app: WorkspaceScope<R>,
+    id: i64,
+) -> LibraryResult<String> {
     run_blocking(app, move |service, session| {
         service.open(session)?.image_thumb(id)
     })
@@ -234,7 +242,10 @@ pub async fn library_image_thumb<R: Runtime>(app: AppHandle<R>, id: i64) -> Libr
 }
 
 #[tauri::command]
-pub async fn library_image_read<R: Runtime>(app: AppHandle<R>, id: i64) -> LibraryResult<String> {
+pub async fn library_image_read<R: Runtime>(
+    app: WorkspaceScope<R>,
+    id: i64,
+) -> LibraryResult<String> {
     run_blocking(app, move |service, session| {
         service.open(session)?.image_read(id)
     })
@@ -242,7 +253,7 @@ pub async fn library_image_read<R: Runtime>(app: AppHandle<R>, id: i64) -> Libra
 }
 
 #[tauri::command]
-pub async fn library_sound_pick<R: Runtime>(app: AppHandle<R>) -> Vec<String> {
+pub async fn library_sound_pick<R: Runtime>(app: WorkspaceScope<R>) -> Vec<String> {
     spawn_blocking(move || pick_files(&app, SOUND_PICKER_LABEL, &SOUND_EXTENSIONS))
         .await
         .unwrap_or_default()
@@ -250,7 +261,7 @@ pub async fn library_sound_pick<R: Runtime>(app: AppHandle<R>) -> Vec<String> {
 
 #[tauri::command]
 pub async fn library_sound_inspect<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     paths: Vec<String>,
 ) -> LibraryResult<Vec<AssetCheck>> {
     run_blocking(app, move |service, session| {
@@ -261,7 +272,7 @@ pub async fn library_sound_inspect<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_sound_upload<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     path: String,
     input: AssetUploadInput,
 ) -> LibraryResult<LibrarySound> {
@@ -272,13 +283,15 @@ pub async fn library_sound_upload<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn library_sound_list<R: Runtime>(app: AppHandle<R>) -> LibraryResult<Vec<LibrarySound>> {
+pub async fn library_sound_list<R: Runtime>(
+    app: WorkspaceScope<R>,
+) -> LibraryResult<Vec<LibrarySound>> {
     run_blocking(app, |service, session| service.open(session)?.sound_list()).await
 }
 
 #[tauri::command]
 pub async fn library_sound_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: AssetPatch,
 ) -> LibraryResult<LibrarySound> {
@@ -290,7 +303,7 @@ pub async fn library_sound_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_sound_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     ids: Vec<i64>,
 ) -> LibraryResult<usize> {
     run_blocking(app, move |service, session| {
@@ -300,7 +313,10 @@ pub async fn library_sound_delete<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn library_sound_peaks<R: Runtime>(app: AppHandle<R>, id: i64) -> LibraryResult<String> {
+pub async fn library_sound_peaks<R: Runtime>(
+    app: WorkspaceScope<R>,
+    id: i64,
+) -> LibraryResult<String> {
     run_blocking(app, move |service, session| {
         service.open(session)?.sound_peaks(id)
     })
@@ -308,14 +324,14 @@ pub async fn library_sound_peaks<R: Runtime>(app: AppHandle<R>, id: i64) -> Libr
 }
 
 #[tauri::command]
-pub async fn library_video_pick<R: Runtime>(app: AppHandle<R>) -> Vec<String> {
+pub async fn library_video_pick<R: Runtime>(app: WorkspaceScope<R>) -> Vec<String> {
     spawn_blocking(move || pick_files(&app, VIDEO_PICKER_LABEL, &VIDEO_EXTENSIONS))
         .await
         .unwrap_or_default()
 }
 #[tauri::command]
 pub async fn library_video_inspect<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     paths: Vec<String>,
 ) -> LibraryResult<Vec<AssetCheck>> {
     run_blocking(app, move |service, session| {
@@ -325,7 +341,7 @@ pub async fn library_video_inspect<R: Runtime>(
 }
 #[tauri::command]
 pub async fn library_video_upload<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     path: String,
     input: AssetUploadInput,
 ) -> LibraryResult<LibraryVideo> {
@@ -335,12 +351,14 @@ pub async fn library_video_upload<R: Runtime>(
     .await
 }
 #[tauri::command]
-pub async fn library_video_list<R: Runtime>(app: AppHandle<R>) -> LibraryResult<Vec<LibraryVideo>> {
+pub async fn library_video_list<R: Runtime>(
+    app: WorkspaceScope<R>,
+) -> LibraryResult<Vec<LibraryVideo>> {
     run_blocking(app, |service, session| service.open(session)?.video_list()).await
 }
 #[tauri::command]
 pub async fn library_video_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: AssetPatch,
 ) -> LibraryResult<LibraryVideo> {
@@ -351,7 +369,7 @@ pub async fn library_video_update<R: Runtime>(
 }
 #[tauri::command]
 pub async fn library_video_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     ids: Vec<i64>,
 ) -> LibraryResult<usize> {
     run_blocking(app, move |service, session| {
@@ -361,7 +379,7 @@ pub async fn library_video_delete<R: Runtime>(
 }
 #[tauri::command]
 pub async fn library_video_poster<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> LibraryResult<Option<String>> {
     run_blocking(app, move |service, session| {
@@ -371,7 +389,7 @@ pub async fn library_video_poster<R: Runtime>(
 }
 #[tauri::command]
 pub async fn library_prompt_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     input: PromptCreateInput,
 ) -> LibraryResult<LibraryPrompt> {
     run_blocking(app, move |service, session| {
@@ -382,14 +400,14 @@ pub async fn library_prompt_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_prompt_list<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
 ) -> LibraryResult<Vec<LibraryPrompt>> {
     run_blocking(app, |service, session| service.open(session)?.prompt_list()).await
 }
 
 #[tauri::command]
 pub async fn library_prompt_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: PromptPatch,
 ) -> LibraryResult<LibraryPrompt> {
@@ -401,7 +419,7 @@ pub async fn library_prompt_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_prompt_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     ids: Vec<i64>,
 ) -> LibraryResult<usize> {
     run_blocking(app, move |service, session| {
@@ -411,13 +429,15 @@ pub async fn library_prompt_delete<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn library_voice_list<R: Runtime>(app: AppHandle<R>) -> LibraryResult<Vec<LibraryVoice>> {
+pub async fn library_voice_list<R: Runtime>(
+    app: WorkspaceScope<R>,
+) -> LibraryResult<Vec<LibraryVoice>> {
     run_blocking(app, |service, session| service.open(session)?.voice_list()).await
 }
 
 #[tauri::command]
 pub async fn library_voice_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     input: VoiceInput,
 ) -> LibraryResult<LibraryVoice> {
     run_blocking(app, move |service, session| {
@@ -428,7 +448,7 @@ pub async fn library_voice_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_voice_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: VoicePatch,
 ) -> LibraryResult<LibraryVoice> {
@@ -440,7 +460,7 @@ pub async fn library_voice_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_voice_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     ids: Vec<i64>,
 ) -> LibraryResult<usize> {
     run_blocking(app, move |service, session| {
@@ -451,7 +471,7 @@ pub async fn library_voice_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_pronunciation_list<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
 ) -> LibraryResult<Vec<LibraryPronunciation>> {
     run_blocking(app, |service, session| {
         service.open(session)?.pronunciation_list()
@@ -461,7 +481,7 @@ pub async fn library_pronunciation_list<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_pronunciation_create<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     input: PronunciationInput,
 ) -> LibraryResult<LibraryPronunciation> {
     run_blocking(app, move |service, session| {
@@ -472,7 +492,7 @@ pub async fn library_pronunciation_create<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_pronunciation_update<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
     patch: PronunciationPatch,
 ) -> LibraryResult<LibraryPronunciation> {
@@ -484,7 +504,7 @@ pub async fn library_pronunciation_update<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_pronunciation_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> LibraryResult<usize> {
     run_blocking(app, move |service, session| {
@@ -495,13 +515,13 @@ pub async fn library_pronunciation_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn library_voice_preview<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     id: i64,
 ) -> LibraryResult<Response> {
     run_blocking_with(app, task_failure, move |app| {
         preview_voice(
             &app.state::<LibraryService>(),
-            &app.state::<WorkspaceSession>(),
+            app.session(),
             &app.state::<BackendService>(),
             id,
         )

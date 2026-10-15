@@ -1,5 +1,6 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::executor::PipelineLimits;
 use crate::features::pipeline::job::JobRegistry;
@@ -22,7 +23,6 @@ use serde_json::Map;
 use serde_json::Value;
 use std::path::Path;
 use std::sync::Arc;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::ipc::Channel;
@@ -85,7 +85,7 @@ pub fn start_pipeline(
 }
 
 pub fn start_limited_pipeline<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     executor: &PipelineExecutor,
     registry: &JobRegistry,
     session: &WorkspaceSession,
@@ -99,10 +99,18 @@ pub fn start_limited_pipeline<R: Runtime>(
     start_pipeline(executor, registry, session, request, tasks, sink)
 }
 
-pub fn cancel_pipeline(executor: &PipelineExecutor, pipeline_id: Option<i64>) -> bool {
+pub fn cancel_pipeline(
+    executor: &PipelineExecutor,
+    session: &WorkspaceSession,
+    pipeline_id: Option<i64>,
+) -> bool {
+    let Some(workspace) = session.current() else {
+        return false;
+    };
+    let dir = Path::new(&workspace.path);
     match pipeline_id {
-        Some(id) => executor.cancel_pipeline(id),
-        None => executor.cancel(),
+        Some(id) => executor.cancel_pipeline(dir, id),
+        None => executor.cancel_workspace(dir),
     }
 }
 
@@ -143,7 +151,7 @@ pub fn clear_history(session: &WorkspaceSession) -> PipelineResult<usize> {
     Ok(PipelineRepository::new(database.connection()).clear_history()?)
 }
 
-async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> PipelineResult<T>
+async fn run_blocking<R: Runtime, T, F>(app: WorkspaceScope<R>, job: F) -> PipelineResult<T>
 where
     T: Send + 'static,
     F: FnOnce(&PipelineExecutor, &JobRegistry, &WorkspaceSession) -> PipelineResult<T>
@@ -153,8 +161,7 @@ where
     run_blocking_with(app, task_failure, move |app| {
         let executor = app.state::<PipelineExecutor>();
         let registry = app.state::<JobRegistry>();
-        let session = app.state::<WorkspaceSession>();
-        job(&executor, &registry, &session)
+        job(&executor, &registry, app.session())
     })
     .await
 }
@@ -162,7 +169,7 @@ where
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn pipeline_start<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     kind: Option<String>,
     novel_id: Option<i64>,
     project_id: Option<i64>,
@@ -194,13 +201,13 @@ pub async fn pipeline_start<R: Runtime>(
 }
 
 #[tauri::command]
-pub fn pipeline_cancel<R: Runtime>(app: AppHandle<R>, pipeline_id: Option<i64>) -> bool {
-    cancel_pipeline(&app.state::<PipelineExecutor>(), pipeline_id)
+pub fn pipeline_cancel<R: Runtime>(app: WorkspaceScope<R>, pipeline_id: Option<i64>) -> bool {
+    cancel_pipeline(&app.state::<PipelineExecutor>(), app.session(), pipeline_id)
 }
 
 #[tauri::command]
 pub async fn pipeline_history_list<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     novel_id: Option<i64>,
     project_id: Option<i64>,
     limit: Option<i64>,
@@ -213,7 +220,7 @@ pub async fn pipeline_history_list<R: Runtime>(
 
 #[tauri::command]
 pub async fn pipeline_log_list<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     pipeline_id: i64,
     after: Option<i64>,
     limit: Option<i64>,
@@ -225,7 +232,7 @@ pub async fn pipeline_log_list<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn pipeline_history_clear<R: Runtime>(app: AppHandle<R>) -> PipelineResult<usize> {
+pub async fn pipeline_history_clear<R: Runtime>(app: WorkspaceScope<R>) -> PipelineResult<usize> {
     run_blocking(app, move |_, _, session| clear_history(session)).await
 }
 

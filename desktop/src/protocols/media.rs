@@ -1,9 +1,8 @@
+use crate::commands::_scope::WorkspaceScope;
 use crate::features::project::service::ProjectService;
-use crate::features::workspace::session::WorkspaceSession;
 use crate::models::media::image::ImageFormat;
 use std::fs;
 use std::path::PathBuf;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::http::Method;
@@ -12,16 +11,15 @@ use tauri::http::Response;
 use tauri::http::StatusCode;
 
 pub fn respond_media<R: Runtime>(
-    app: &AppHandle<R>,
+    app: &WorkspaceScope<R>,
     request: Request<Vec<u8>>,
 ) -> Response<Vec<u8>> {
     let Some(path) = media_path(request.uri().path()) else {
         return media_status(StatusCode::NOT_FOUND);
     };
     let service = app.state::<ProjectService>();
-    let session = app.state::<WorkspaceSession>();
     let Some(file) = service
-        .open(&session)
+        .open(app.session())
         .ok()
         .and_then(|projects| projects.media_file(&path))
     else {

@@ -1,6 +1,7 @@
 use crate::commands::_blocking::run_blocking_with;
 use crate::commands::_blocking::task_failure;
 use crate::commands::_changed::emit_project_changed;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::_sources::app_projects;
 use crate::commands::_sources::app_settings;
 use crate::commands::_sources::app_sources;
@@ -24,7 +25,6 @@ use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::mcp::sources::Sources;
 use crate::models::error::AppResult;
-use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
 use tauri::async_runtime::spawn_blocking;
@@ -33,7 +33,7 @@ pub const STORYBOOK_MEDIA_SCHEME: &str = "dreamy-storybook";
 
 const STORYBOOK_CHANGED_EVENT: &str = "storybook-changed";
 
-pub struct AppStorybookHost<R: Runtime>(pub AppHandle<R>);
+pub struct AppStorybookHost<R: Runtime>(pub WorkspaceScope<R>);
 
 impl<R: Runtime> StorybookHost for AppStorybookHost<R> {
     fn projects(&self) -> AppResult<ProjectWorkspace> {
@@ -49,10 +49,9 @@ impl<R: Runtime> StorybookHost for AppStorybookHost<R> {
     }
 
     fn render_frame(&self, request: StorybookFrameRequest) -> AppResult<StorybookFrameResult> {
-        let session = self.0.state::<WorkspaceSession>();
         self.0
             .state::<StorybookGenerator>()
-            .render_frame(&session, request)
+            .render_frame(self.0.session(), request)
     }
 
     fn storybook_changed(&self, project_id: i64) {
@@ -69,7 +68,7 @@ fn storybook(
 
 #[tauri::command]
 pub async fn production_storybook_get<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<Storybook> {
     run_blocking(app, move |service, session| {
@@ -80,7 +79,7 @@ pub async fn production_storybook_get<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_storybook_delete<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {
@@ -91,7 +90,7 @@ pub async fn production_storybook_delete<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_storybook_save<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     request: StorybookSaveRequest,
 ) -> AppResult<StorybookChapter> {
     run_blocking(app, move |service, session| {
@@ -106,34 +105,32 @@ pub async fn production_storybook_save<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_storybook_render<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     request: StorybookRenderRequest,
 ) -> AppResult<StorybookChapter> {
     run_blocking_with(app, task_failure, move |app| {
         let generator = app.state::<StorybookGenerator>();
-        let session = app.state::<WorkspaceSession>();
-        generator.render_beat(&session, request)
+        generator.render_beat(app.session(), request)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn production_storybook_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
+pub async fn production_storybook_pick<R: Runtime>(app: WorkspaceScope<R>) -> Option<String> {
     let task = spawn_blocking(move || pick_image(&app));
     task.await.ok().flatten()
 }
 
 #[tauri::command]
 pub async fn production_storybook_import<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     request: StorybookImportRequest,
 ) -> AppResult<StorybookChapter> {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<ProjectService>();
         let library = app.state::<LibraryService>();
-        let session = app.state::<WorkspaceSession>();
-        let (path, _) = import_source(&library, &session, request.source)?;
-        storybook(&service, &session)?.import_image(
+        let (path, _) = import_source(&library, app.session(), request.source)?;
+        storybook(&service, app.session())?.import_image(
             request.project_id,
             &request.chapter_id,
             request.beat_no,
@@ -145,7 +142,7 @@ pub async fn production_storybook_import<R: Runtime>(
 
 #[tauri::command]
 pub async fn production_storybook_clear<R: Runtime>(
-    app: AppHandle<R>,
+    app: WorkspaceScope<R>,
     project_id: i64,
     chapter_id: String,
     beat_no: u32,
@@ -156,7 +153,7 @@ pub async fn production_storybook_clear<R: Runtime>(
     .await
 }
 
-pub fn emit_storybook_changed<R: Runtime>(app: &AppHandle<R>, project_id: i64) {
+pub fn emit_storybook_changed<R: Runtime>(app: &WorkspaceScope<R>, project_id: i64) {
     emit_project_changed(app, STORYBOOK_CHANGED_EVENT, project_id);
 }
 

@@ -21,9 +21,10 @@ use crate::features::production::audiobook::models::SegmentRequest;
 use crate::features::production::audiobook::service::AudiobookWorkspace;
 use crate::features::production::audiobook::voice::LibrarySpeaker;
 use crate::features::project::service::ProjectService;
-use crate::features::workspace::session::WorkspaceSession;
+use crate::features::workspace::sessions::WorkspaceSessions;
 use crate::infra::backend_client::ClientError;
 use crate::models::error::AppResult;
+use crate::testing::host::CALLER_LABEL;
 use crate::testing::host::CommandHost;
 use crate::testing::library::create_voice;
 use crate::testing::library::id_of;
@@ -128,7 +129,7 @@ pub fn audiobook_dir(folder: &Path, project_id: i64) -> PathBuf {
 pub fn audiobook_of(host: &CommandHost) -> AudiobookWorkspace {
     let handle = host.handle();
     let service = handle.state::<ProjectService>();
-    let session = handle.state::<WorkspaceSession>();
+    let session = handle.state::<WorkspaceSessions>().of(CALLER_LABEL);
     AudiobookWorkspace::new(service.open(&session).unwrap())
 }
 
@@ -153,7 +154,7 @@ pub fn generate(
 ) -> AppResult<AudioRecord> {
     let app = host.handle();
     let service = app.state::<ProjectService>();
-    let session = app.state::<WorkspaceSession>();
+    let session = app.state::<WorkspaceSessions>().of(CALLER_LABEL);
     let library = app.state::<LibraryService>();
     let context = VoiceContext {
         library: &library,
@@ -191,7 +192,7 @@ pub fn preview(
 ) -> AppResult<Vec<u8>> {
     let app = host.handle();
     let service = app.state::<ProjectService>();
-    let session = app.state::<WorkspaceSession>();
+    let session = app.state::<WorkspaceSessions>().of(CALLER_LABEL);
     let library = app.state::<LibraryService>();
     let context = VoiceContext {
         library: &library,
@@ -262,7 +263,7 @@ pub fn segment_request(text: &str, speaker: &str, voice: i64) -> SegmentRequest 
 
 pub fn speaker_for(host: &CommandHost, synthesizer: &Arc<FakeSynthesizer>) -> LibrarySpeaker {
     let app: AppHandle<MockRuntime> = host.handle();
-    let session = app.state::<WorkspaceSession>();
+    let session = app.state::<WorkspaceSessions>().of(CALLER_LABEL);
     let library = app.state::<LibraryService>().open(&session).unwrap();
     LibrarySpeaker::new(library, synthesizer.clone())
 }

@@ -29,6 +29,7 @@ use tauri::test::noop_assets;
 use tauri::webview::InvokeRequest;
 
 use crate::bootstrap::configure;
+use crate::commands::_scope::WorkspaceScope;
 use crate::commands::novel::novel_package_inspect;
 use crate::commands::pipeline::pipeline_start;
 use crate::commands::settings::agent_install;
@@ -68,7 +69,7 @@ use crate::testing::workspace::manage_audio_pipeline;
 use crate::testing::workspace::manage_novel_services;
 use crate::testing::workspace::manage_pipeline;
 
-const CALLER_LABEL: &str = "caller";
+pub const CALLER_LABEL: &str = "caller";
 const DATABASE_FILE: &str = "application.dreamydb";
 const FINISH_TIMEOUT: Duration = Duration::from_secs(30);
 const FINISH_POLL: Duration = Duration::from_millis(10);
@@ -273,7 +274,7 @@ impl CommandHost {
         let channel: Channel<PipelineEvent> = recording_channel(&app, &events, Arc::new(|_, _| {}));
         let request: PipelineRequest = serde_json::from_value(request).unwrap();
         let result = block_on(pipeline_start(
-            app,
+            WorkspaceScope::of_window(&app, CALLER_LABEL),
             request.kind,
             request.novel_id,
             request.project_id,

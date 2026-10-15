@@ -159,6 +159,7 @@ impl std::error::Error for LoadError {}
 pub struct LoadRequest {
     pub path: String,
     pub relocate_from: Option<String>,
+    pub has_live_runs: bool,
 }
 
 impl LoadRequest {
@@ -166,6 +167,7 @@ impl LoadRequest {
         Self {
             path: path.into(),
             relocate_from,
+            has_live_runs: false,
         }
     }
 }

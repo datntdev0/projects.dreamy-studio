@@ -459,8 +459,12 @@ export class AssistantService {
     }
     const known = this.workspacePath !== undefined;
     this.workspacePath = path;
-    if (known) {
-      this.reset();
+    if (!known) {
+      return;
+    }
+    this.reset();
+    if (path !== null) {
+      void this.load();
     }
   }
 }

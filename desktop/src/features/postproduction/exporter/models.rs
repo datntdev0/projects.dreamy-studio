@@ -4,9 +4,14 @@ use serde::Serialize;
 pub const EXPORTER_SCHEMA: u32 = 1;
 pub const RENDERS_SCHEMA: u32 = 1;
 pub const EXPORTER_MODULE: &str = "exporter";
+pub const NORMAL_SPEED: f64 = 1.0;
 
 fn schema_default() -> u32 {
     EXPORTER_SCHEMA
+}
+
+fn normal_speed() -> f64 {
+    NORMAL_SPEED
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -201,6 +206,8 @@ pub struct ExporterClip {
     pub start_ms: i64,
     pub in_ms: i64,
     pub duration_ms: i64,
+    #[serde(default = "normal_speed")]
+    pub speed: f64,
     pub volume: f64,
     pub opacity: f64,
     pub scale: f64,

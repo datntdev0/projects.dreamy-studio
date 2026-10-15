@@ -5,8 +5,10 @@ import {
   ExporterTrackKind,
 } from '@services/models/exporter.models';
 
-import { ExporterClipDrag, ExporterDropSlot } from './exporter.models';
-import { clipById, clipEnd, isTimed, mediaById, MIN_CLIP_MS, STILL_MS } from './exporter.rules';
+import { ExporterClipDrag, ExporterClipEdge, ExporterDropSlot } from './exporter.models';
+import { clampSpeed, clipById, clipEnd, isRetimable, isTimed } from './exporter.rules';
+import { mediaById, mediaMsAt, MIN_CLIP_MS, sourceSpanMs, STILL_MS } from './exporter.rules';
+import { SPEED_MAX, SPEED_MIN, SPEED_NORMAL } from './exporter.rules';
 import { TITLE_MS, TRACK_NAME_MAX, TRACKS_PER_KIND_MAX } from './exporter.rules';
 import { neighborTrackIndex, trackById, trackKindOf } from './exporter.rules';
 import { OVERLAY_SCALE, SCALE_DEFAULT } from './exporter.transform';
@@ -101,21 +103,88 @@ function trimmedStart(
   startMs: number,
   timed: boolean,
 ): ExporterClip {
-  const floor = timed ? Math.max(gap.from, origin.startMs - origin.inMs) : gap.from;
+  const reach = origin.inMs / origin.speed;
+  const floor = timed ? Math.max(gap.from, origin.startMs - reach) : gap.from;
   const start = Math.round(Math.max(floor, Math.min(clipEnd(origin) - MIN_CLIP_MS, startMs)));
   const shift = start - origin.startMs;
   return {
     ...origin,
     startMs: start,
-    inMs: Math.max(0, origin.inMs + shift),
+    inMs: Math.max(0, Math.round(origin.inMs + shift * origin.speed)),
     durationMs: origin.durationMs - shift,
   };
 }
 
 function trimmedEnd(origin: ExporterClip, gap: Gap, endMs: number, limitMs: number): ExporterClip {
-  const ceiling = Math.min(gap.to, origin.startMs + limitMs - origin.inMs);
+  const reach = (limitMs - origin.inMs) / origin.speed;
+  const ceiling = Math.min(gap.to, origin.startMs + reach);
   const end = Math.round(Math.max(origin.startMs + MIN_CLIP_MS, Math.min(ceiling, endMs)));
   return { ...origin, durationMs: end - origin.startMs };
+}
+
+function retimed(origin: ExporterClip, startMs: number, durationMs: number): ExporterClip {
+  const durationRounded = Math.round(durationMs);
+  const speed = clampSpeed(sourceSpanMs(origin) / durationRounded);
+  return { ...origin, startMs: Math.round(startMs), durationMs: durationRounded, speed };
+}
+
+function stretchBounds(origin: ExporterClip, room: number): { shortest: number; longest: number } {
+  const span = sourceSpanMs(origin);
+  return {
+    shortest: Math.max(MIN_CLIP_MS, span / SPEED_MAX),
+    longest: Math.min(room, span / SPEED_MIN),
+  };
+}
+
+function stretchedStart(origin: ExporterClip, gap: Gap, startMs: number): ExporterClip {
+  const end = clipEnd(origin);
+  const { shortest, longest } = stretchBounds(origin, end - gap.from);
+  const duration = Math.max(shortest, Math.min(longest, end - startMs));
+  return retimed(origin, end - duration, duration);
+}
+
+function stretchedEnd(origin: ExporterClip, gap: Gap, endMs: number): ExporterClip {
+  const { shortest, longest } = stretchBounds(origin, gap.to - origin.startMs);
+  const duration = Math.max(shortest, Math.min(longest, endMs - origin.startMs));
+  return retimed(origin, origin.startMs, duration);
+}
+
+function edgeFor(edge: ExporterClipEdge, media: ExporterMedia): ExporterClipEdge {
+  if (isRetimable(media)) {
+    return edge;
+  }
+  if (edge === 'stretch-start') {
+    return 'start';
+  }
+  return edge === 'stretch-end' ? 'end' : edge;
+}
+
+function resizedClip(
+  timeline: ExporterTimeline,
+  drag: ExporterClipDrag,
+  media: ExporterMedia,
+  deltaMs: number,
+  snap: (ms: number) => number,
+): ExporterClip | null {
+  const origin = drag.origin;
+  const gap = gapAround(siblings(timeline, origin.trackId, origin.id), origin);
+  const timed = isTimed(media.kind);
+  const edge = edgeFor(drag.edge, media);
+  const limit = timed && !isRetimable(media) ? media.durationMs : Number.POSITIVE_INFINITY;
+  const startMs = snap(origin.startMs + deltaMs);
+  const endMs = snap(clipEnd(origin) + deltaMs);
+  switch (edge) {
+    case 'start':
+      return trimmedStart(origin, gap, startMs, timed);
+    case 'end':
+      return trimmedEnd(origin, gap, endMs, limit);
+    case 'stretch-start':
+      return stretchedStart(origin, gap, startMs);
+    case 'stretch-end':
+      return stretchedEnd(origin, gap, endMs);
+    default:
+      return null;
+  }
 }
 
 export function dragClip(
@@ -130,15 +199,11 @@ export function dragClip(
   if (!media) {
     return timeline;
   }
+  const resized = resizedClip(timeline, drag, media, deltaMs, snap);
+  if (resized) {
+    return replaceClip(timeline, resized);
+  }
   const gap = gapAround(siblings(timeline, origin.trackId, origin.id), origin);
-  const timed = isTimed(media.kind);
-  if (drag.edge === 'start') {
-    return replaceClip(timeline, trimmedStart(origin, gap, snap(origin.startMs + deltaMs), timed));
-  }
-  if (drag.edge === 'end') {
-    const limit = timed ? media.durationMs : Number.POSITIVE_INFINITY;
-    return replaceClip(timeline, trimmedEnd(origin, gap, snap(clipEnd(origin) + deltaMs), limit));
-  }
   const start = snapMove(origin, deltaMs, snap);
   const hovered = targetTrackId ?? clipById(timeline, origin.id)?.trackId ?? origin.trackId;
   return replaceClip(timeline, movedAcross(timeline, origin, media, hovered, start, gap));
@@ -183,12 +248,13 @@ export function splitClip(
   if (!clip || ms - clip.startMs < MIN_CLIP_MS || clipEnd(clip) - ms < MIN_CLIP_MS) {
     return timeline;
   }
+  const media = mediaById(timeline, clip.mediaId);
   const head = { ...clip, durationMs: ms - clip.startMs };
   const tail: ExporterClip = {
     ...clip,
     id: nextClipId(timeline),
     startMs: ms,
-    inMs: clip.inMs + head.durationMs,
+    inMs: Math.round(media ? mediaMsAt(clip, media, ms) : clip.inMs + head.durationMs),
     durationMs: clip.durationMs - head.durationMs,
     transition: 'cut',
   };
@@ -299,6 +365,7 @@ export function insertMedia(
     startMs: slot.startMs,
     inMs: 0,
     durationMs: slot.durationMs,
+    speed: SPEED_NORMAL,
     volume: media.kind === 'audio' ? 100 : 0,
     opacity: 100,
     x: 0,
@@ -334,6 +401,22 @@ export function patchClip(
 ): ExporterTimeline {
   const clip = clipById(timeline, clipId);
   return clip ? replaceClip(timeline, { ...clip, ...patch, id: clip.id }) : timeline;
+}
+
+export function setClipSpeed(
+  timeline: ExporterTimeline,
+  clipId: string,
+  speed: number,
+): ExporterTimeline {
+  const clip = clipById(timeline, clipId);
+  const media = clip ? mediaById(timeline, clip.mediaId) : null;
+  if (!clip || !media || !isRetimable(media)) {
+    return timeline;
+  }
+  const gap = gapAround(siblings(timeline, clip.trackId, clip.id), clip);
+  const wanted = Math.round(sourceSpanMs(clip) / clampSpeed(speed));
+  const duration = Math.max(MIN_CLIP_MS, Math.min(wanted, gap.to - clip.startMs));
+  return replaceClip(timeline, retimed(clip, clip.startMs, duration));
 }
 
 export function patchTrack(

@@ -6,6 +6,9 @@ use crate::features::postproduction::exporter::models::ExporterSequence;
 use crate::features::postproduction::exporter::models::ExporterTrack;
 use crate::features::postproduction::exporter::models::ExporterTrackKind;
 use crate::features::postproduction::exporter::models::ExporterTransition;
+use crate::features::postproduction::exporter::models::NORMAL_SPEED;
+use crate::features::postproduction::exporter::rules::SPEED_MAX;
+use crate::features::postproduction::exporter::rules::SPEED_MIN;
 use crate::features::postproduction::exporter::rules::clamped_transform;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::postproduction::exporter::timeline::Placement;
@@ -24,6 +27,7 @@ const MAX_GAIN: f64 = 3.981_07;
 const NTSC_EPSILON: f64 = 0.01;
 const SCALE_EPSILON: f64 = 0.001;
 const OFFSET_EPSILON: f64 = 0.01;
+const SPEED_EPSILON: f64 = 0.0001;
 const AUDIO_DEPTH: u32 = 16;
 const AUDIO_CHANNELS: u32 = 2;
 const INDENT: &str = "  ";
@@ -56,6 +60,15 @@ struct Item<'a> {
 impl Item<'_> {
     fn frames(&self) -> i64 {
         self.end - self.start
+    }
+
+    fn source_frames(&self) -> i64 {
+        (self.frames() as f64 * self.place.speed).round() as i64
+    }
+
+    fn is_retimed(&self) -> bool {
+        self.kind() == ExporterMediaKind::Video
+            && (self.place.speed - NORMAL_SPEED).abs() > SPEED_EPSILON
     }
 
     fn kind(&self) -> ExporterMediaKind {
@@ -298,7 +311,7 @@ fn fade_keys(clip: &ExporterClip, item_frames: i64, rate: Rate) -> Option<Keyfra
 
 fn item_media_frames(item: &Item<'_>, rate: Rate, source_in: i64) -> i64 {
     let natural = frame_at(item.media.media.duration_ms, rate);
-    natural.max(source_in + item.frames())
+    natural.max(source_in + item.source_frames())
 }
 
 fn source_in(item: &Item<'_>, rate: Rate) -> i64 {
@@ -482,7 +495,7 @@ impl<'a> Writer<'a> {
         self.xml.leaf("start", item.start);
         self.xml.leaf("end", item.end);
         self.xml.leaf("in", source_in);
-        self.xml.leaf("out", source_in + item.frames());
+        self.xml.leaf("out", source_in + item.source_frames());
         self.write_file(item, media_frames);
         if item.kind() == ExporterMediaKind::Audio {
             self.write_audio_filters(item);
@@ -543,6 +556,19 @@ impl<'a> Writer<'a> {
             self.write_crop(crop);
         }
         self.write_opacity(item, source_in);
+        if item.is_retimed() {
+            self.write_time_remap(item.place.speed);
+        }
+    }
+
+    fn write_time_remap(&mut self, speed: f64) {
+        self.open_effect("Time Remap", "timeremap", "motion", "video");
+        let range = (SPEED_MIN * FULL_PERCENT, SPEED_MAX * FULL_PERCENT);
+        self.write_scalar("speed", "speed", range, speed * FULL_PERCENT);
+        self.open_parameter("reverse", "reverse", None);
+        self.xml.leaf("value", "FALSE");
+        self.xml.close("parameter");
+        self.close_effect();
     }
 
     fn open_effect(&mut self, name: &str, id: &str, category: &str, media_type: &str) {

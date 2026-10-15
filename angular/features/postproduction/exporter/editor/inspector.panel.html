@@ -98,6 +98,22 @@
       (valueChange)="setDuration(d.clip, $event)"
     />
   </div>
+  @if (d.retimable) {
+  <div class="exp-prop">
+    <span class="exp-prop-label">{{ 'exporter.inspector.speed' | t }}</span>
+    <app-exporter-number-field
+      name="exporter-inspector-speed"
+      unit="×"
+      [label]="'exporter.inspector.speed' | t"
+      [min]="speedMin"
+      [max]="speedMax"
+      [step]="0.25"
+      [digits]="2"
+      [value]="d.clip.speed"
+      (valueChange)="setSpeed(d.clip, $event)"
+    />
+  </div>
+  }
 </fieldset>
 @if (d.media.kind === 'title') {
 <fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-text">

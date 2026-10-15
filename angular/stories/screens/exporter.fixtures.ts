@@ -346,6 +346,7 @@ function clipOf([id, trackId, mediaId, start, seconds, patch]: ClipSeed): Export
     startMs: start * SECOND,
     inMs: 0,
     durationMs: seconds * SECOND,
+    speed: 1,
     volume: 0,
     opacity: 100,
     scale: 100,

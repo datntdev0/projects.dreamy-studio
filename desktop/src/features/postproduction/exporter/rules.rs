@@ -31,6 +31,9 @@ pub const SCALE_MIN: f64 = 5.0;
 pub const SCALE_MAX: f64 = 400.0;
 pub const OFFSET_LIMIT: f64 = 100.0;
 
+pub const SPEED_MIN: f64 = 0.25;
+pub const SPEED_MAX: f64 = 4.0;
+
 pub fn track_kind_of(kind: ExporterMediaKind) -> ExporterTrackKind {
     match kind {
         ExporterMediaKind::Audio => ExporterTrackKind::Audio,
@@ -209,7 +212,9 @@ fn require_valid_numbers(clip: &ExporterClip) -> AppResult<()> {
             .iter()
             .all(|level| level.is_finite() && *level >= 0.0)
         && clip.x.is_finite()
-        && clip.y.is_finite();
+        && clip.y.is_finite()
+        && clip.speed.is_finite()
+        && (SPEED_MIN..=SPEED_MAX).contains(&clip.speed);
     if valid {
         Ok(())
     } else {

@@ -7,6 +7,7 @@ use crate::features::postproduction::exporter::models::ExporterSequence;
 use crate::features::postproduction::exporter::models::ExporterTrack;
 use crate::features::postproduction::exporter::models::ExporterTrackKind;
 use crate::features::postproduction::exporter::models::ExporterTransition;
+use crate::features::postproduction::exporter::models::NORMAL_SPEED;
 
 pub const PICTURE_TRACK: &str = "v1";
 pub const TITLE_TRACK: &str = "v2";
@@ -54,6 +55,7 @@ pub fn clip(
         start_ms,
         in_ms: 0,
         duration_ms,
+        speed: NORMAL_SPEED,
         volume: 0.0,
         opacity: FULL_LEVEL,
         scale: FULL_LEVEL,

@@ -15,6 +15,7 @@ pub mod exporter {
     pub mod premiere;
     pub mod progress;
     pub mod render;
+    pub mod repeat;
     pub mod rules;
     pub mod runner;
     pub mod service;

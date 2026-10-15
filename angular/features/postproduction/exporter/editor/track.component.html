@@ -201,9 +201,21 @@
           data-testid="exporter-clip-transition"
         ></span>
       }
+      @for (mark of box.repeatMarks; track mark) {
+        <span
+          class="exp-clip-repeat"
+          [style.left.px]="mark"
+          data-testid="exporter-clip-repeat"
+        ></span>
+      }
       <span class="exp-clip-label">
         <ds-icon [name]="mediaIcons[box.media.kind]" [size]="12" />
         <span class="text-truncate">{{ box.label }}</span>
+        @if (box.speedLabel) {
+          <span class="exp-clip-speed font-mono" data-testid="exporter-clip-speed">
+            {{ box.speedLabel }}
+          </span>
+        }
       </span>
       <span
         class="exp-clip-handle is-start"

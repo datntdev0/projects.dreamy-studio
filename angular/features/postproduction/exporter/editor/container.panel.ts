@@ -112,6 +112,7 @@ export class ExporterEditorPanel {
       escape: exporter.select.bind(exporter, id, null),
       v: exporter.patchView.bind(exporter, id, { tool: 'select' }),
       c: exporter.patchView.bind(exporter, id, { tool: 'razor' }),
+      r: exporter.patchView.bind(exporter, id, { tool: 'stretch' }),
     };
     return commands[event.key.toLowerCase()] ?? null;
   }

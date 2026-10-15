@@ -7,11 +7,11 @@ import {
 import { ExporterTrack, ExporterUnit } from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-export type ExporterTool = 'select' | 'razor';
+export type ExporterTool = 'select' | 'razor' | 'stretch';
 
 export type ExporterBinFilter = 'all' | ExporterMediaKind;
 
-export type ExporterClipEdge = 'move' | 'start' | 'end';
+export type ExporterClipEdge = 'move' | 'start' | 'end' | 'stretch-start' | 'stretch-end';
 
 export type ExporterSpectrumShape = 'bars' | 'mirror' | 'dots' | 'wave' | 'ring' | 'blob';
 
@@ -74,6 +74,8 @@ export interface ExporterClipBox {
   waveBox: string;
   fadeWidth: number;
   label: string;
+  speedLabel: string | null;
+  repeatMarks: number[];
 }
 
 export interface ExporterTrackRow {
@@ -106,6 +108,7 @@ export interface ExporterMonitorVideo {
   url: string;
   mediaMs: number;
   volume: number;
+  rate: number;
 }
 
 export interface ExporterAssembleRow {

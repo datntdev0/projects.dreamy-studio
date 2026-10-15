@@ -13,7 +13,7 @@ import { ExporterSliderField } from '../_components/slider-field.component';
 import { clipEnd, fitKey, FITS, MEDIA_ICONS, mediaBackground, mediaById } from '../exporter.rules';
 import { isVisualMedia, MIN_CLIP_MS, motionKey } from '../exporter.rules';
 import { MOTIONS, shortTime, sourceKey, timecode } from '../exporter.rules';
-import { timelineDuration } from '../exporter.rules';
+import { isRetimable, SPEED_MAX, SPEED_MIN, timelineDuration } from '../exporter.rules';
 import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { FRAME_RATES, parseResolution, pickerOptionsOf, RESOLUTIONS } from '../exporter.settings';
@@ -29,6 +29,7 @@ interface ClipDetail {
   visual: boolean;
   hasMotion: boolean;
   transformable: boolean;
+  retimable: boolean;
   audible: boolean;
   locked: boolean;
   thumb: string | null;
@@ -72,6 +73,8 @@ export class ExporterEditorInspectorPanel {
   readonly frameRateOptions = pickerOptionsOf(FRAME_RATES);
   readonly mediaIcons = MEDIA_ICONS;
   readonly minSeconds = MIN_CLIP_MS / SECOND;
+  readonly speedMin = SPEED_MIN;
+  readonly speedMax = SPEED_MAX;
 
   seconds(ms: number): number {
     return ms / SECOND;
@@ -80,6 +83,10 @@ export class ExporterEditorInspectorPanel {
   setDuration(clip: ExporterClip, seconds: number): void {
     const ms = Math.max(MIN_CLIP_MS, Math.round(seconds * SECOND));
     this.update(clip, { durationMs: ms });
+  }
+
+  setSpeed(clip: ExporterClip, speed: number): void {
+    this.exporter.setSpeed(this.projectId(), clip.id, speed);
   }
 
   setNumber(clip: ExporterClip, field: ClipNumberField, value: number): void {
@@ -186,6 +193,7 @@ export class ExporterEditorInspectorPanel {
       visual: media.kind !== 'audio',
       hasMotion: media.kind === 'image' || media.kind === 'video',
       transformable: isVisualMedia(media),
+      retimable: isRetimable(media),
       audible: media.kind === 'audio' || (media.kind === 'video' && !media.frames),
       locked: track?.locked ?? false,
       thumb: mediaBackground(media),

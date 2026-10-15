@@ -7,6 +7,7 @@ use crate::features::postproduction::exporter::models::ExporterMedia;
 use crate::features::postproduction::exporter::models::ExporterMediaKind;
 use crate::features::postproduction::exporter::models::ExporterMediaSource;
 use crate::features::postproduction::exporter::models::ExporterTransition;
+use crate::features::postproduction::exporter::repeat::push_repeats;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
@@ -153,7 +154,7 @@ pub fn expand_reels(
             .filter(|reel| !reel.shots.is_empty())
         {
             Some(reel) => push_shots(&mut expanded, clip, reel),
-            None => expanded.clips.push(clip.clone()),
+            None => push_repeats(&mut expanded.clips, clip, media.get(&clip.media_id)),
         }
     }
     expanded

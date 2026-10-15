@@ -14,6 +14,8 @@ use crate::features::postproduction::exporter::models::ExporterRateMode;
 use crate::features::postproduction::exporter::models::ExporterTrack;
 use crate::features::postproduction::exporter::models::ExporterTransition;
 use crate::features::postproduction::exporter::models::ExporterVideoCodec;
+use crate::features::postproduction::exporter::models::NORMAL_SPEED;
+use crate::features::postproduction::exporter::repeat::loops_natively;
 use crate::features::postproduction::exporter::rules::clamped_transform;
 use crate::features::postproduction::exporter::service::ResolvedMedia;
 use crate::features::postproduction::exporter::timeline::Placement;
@@ -39,6 +41,7 @@ const SCALE_EPSILON: f64 = 0.001;
 const OFFSET_EPSILON: f64 = 0.01;
 const EVEN: i64 = 2;
 const FULL_PERCENT: f64 = 100.0;
+const SPEED_EPSILON: f64 = 0.0001;
 const NVENC_QUALITY_OFFSET: u32 = 5;
 const QSV_QUALITY_OFFSET: u32 = 3;
 const AMF_QUALITY_OFFSET: u32 = 4;
@@ -119,6 +122,7 @@ struct Shot<'a> {
     kind: ExporterMediaKind,
     file: &'a Path,
     place: Placement,
+    looping: bool,
     layout: Option<Layout>,
     start_frame: i64,
     frames: i64,
@@ -128,6 +132,7 @@ struct Source<'a> {
     kind: ExporterMediaKind,
     file: &'a Path,
     place: Placement,
+    looping: bool,
     layout: Option<Layout>,
 }
 
@@ -285,6 +290,7 @@ fn track_shots<'a>(
             kind: source.kind,
             file: source.file,
             place: source.place,
+            looping: source.looping,
             layout: source.layout,
             start_frame,
             frames: end_frame - start_frame,
@@ -305,12 +311,23 @@ fn shot_source<'a>(
         ExporterMediaKind::Image | ExporterMediaKind::Video => Ok(Some(Source {
             kind,
             file: media_file(media)?,
-            place,
+            place: loop_place(clip, media, place),
+            looping: loops_natively(clip, media),
             layout: layout_of(clip, frame),
         })),
         ExporterMediaKind::Audio | ExporterMediaKind::Title | ExporterMediaKind::Spectrum => {
             Ok(None)
         }
+    }
+}
+
+fn loop_place(clip: &ExporterClip, media: &ResolvedMedia, place: Placement) -> Placement {
+    if !loops_natively(clip, media) {
+        return place;
+    }
+    Placement {
+        in_ms: place.in_ms % media.media.duration_ms,
+        ..place
     }
 }
 
@@ -446,9 +463,17 @@ fn image_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
     filters
 }
 
+fn retime_filter(speed: f64) -> String {
+    if (speed - NORMAL_SPEED).abs() < SPEED_EPSILON {
+        "setpts=PTS-STARTPTS".to_string()
+    } else {
+        format!("setpts=(PTS-STARTPTS)/{speed:.4}")
+    }
+}
+
 fn video_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
     let mut filters = vec![
-        "setpts=PTS-STARTPTS".to_string(),
+        retime_filter(shot.place.speed),
         format!("fps={}", frame.fps),
     ];
     filters.extend(box_filters(shot, frame));
@@ -482,10 +507,13 @@ fn finishing_filters(shot: &Shot<'_>) -> Vec<String> {
 fn shot_input_args(shot: &Shot<'_>) -> Vec<OsString> {
     let mut args = Vec::new();
     if shot.kind == ExporterMediaKind::Video {
+        if shot.looping {
+            args.extend(os_args(&["-stream_loop", "-1"]));
+        }
         if shot.place.in_ms > 0 {
             args.extend(os_args(&["-ss", &seconds(shot.place.in_ms)]));
         }
-        args.extend(os_args(&["-t", &seconds(shot.place.duration_ms)]));
+        args.extend(os_args(&["-t", &seconds(shot.place.source_ms())]));
     }
     args.push(OsString::from("-i"));
     args.push(shot.file.as_os_str().to_os_string());

@@ -11,11 +11,18 @@ pub struct RenderRange {
     pub end_ms: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placement {
     pub start_ms: i64,
     pub in_ms: i64,
     pub duration_ms: i64,
+    pub speed: f64,
+}
+
+impl Placement {
+    pub fn source_ms(&self) -> i64 {
+        (self.duration_ms as f64 * self.speed).round() as i64
+    }
 }
 
 impl RenderRange {
@@ -28,8 +35,9 @@ impl RenderRange {
         let to = (clip.start_ms + clip.duration_ms).min(self.end_ms);
         (to > from).then(|| Placement {
             start_ms: from - self.start_ms,
-            in_ms: clip.in_ms + (from - clip.start_ms),
+            in_ms: clip.in_ms + ((from - clip.start_ms) as f64 * clip.speed).round() as i64,
             duration_ms: to - from,
+            speed: clip.speed,
         })
     }
 }

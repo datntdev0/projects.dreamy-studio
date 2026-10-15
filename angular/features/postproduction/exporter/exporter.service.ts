@@ -22,7 +22,7 @@ import { addTrack, dragClip, dropSlot, emptyTimeline } from './exporter.edit';
 import { firstTrackFor } from './exporter.edit';
 import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './exporter.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './exporter.edit';
-import { snapPoints, snapTo, splitClip, trackClipCount } from './exporter.edit';
+import { setClipSpeed, snapPoints, snapTo, splitClip, trackClipCount } from './exporter.edit';
 import { ExporterHistory, hasContentChange } from './exporter.history';
 import {
   ExporterClipDrag,
@@ -412,6 +412,13 @@ export class ExporterService {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
       this.commit(projectId, patchClip(timeline, clipId, patch));
+    }
+  }
+
+  setSpeed(projectId: number, clipId: string, speed: number): void {
+    const timeline = this.timelineOf(projectId);
+    if (timeline) {
+      this.commit(projectId, setClipSpeed(timeline, clipId, speed));
     }
   }
 

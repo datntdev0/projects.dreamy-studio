@@ -38,6 +38,11 @@ export const DISSOLVE_MS = 500;
 export const TRACKS_PER_KIND_MAX = 32;
 export const TRACK_NAME_MAX = 40;
 export const WAVEFORM_LEVEL_MAX = 255;
+export const SPEED_MIN = 0.25;
+export const SPEED_MAX = 4;
+export const SPEED_NORMAL = 1;
+
+const REPEAT_MARK_MIN_PX = 6;
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -198,6 +203,46 @@ export function isTimed(kind: ExporterMediaKind): boolean {
   return kind === 'video' || kind === 'audio';
 }
 
+export function isRetimable(media: ExporterMedia): boolean {
+  return media.kind === 'video' && !media.frames;
+}
+
+export function sourceSpanMs(clip: ExporterClip): number {
+  return clip.durationMs * clip.speed;
+}
+
+export function clampSpeed(speed: number): number {
+  return Math.min(SPEED_MAX, Math.max(SPEED_MIN, speed));
+}
+
+export function repeatLengthMs(clip: ExporterClip, media: ExporterMedia): number {
+  return Math.max(0, media.durationMs - clip.inMs) / clip.speed;
+}
+
+export function mediaMsAt(clip: ExporterClip, media: ExporterMedia, ms: number): number {
+  const offset = (ms - clip.startMs) * clip.speed;
+  const available = media.durationMs - clip.inMs;
+  const repeats = isRetimable(media) && available > 0;
+  return clip.inMs + (repeats ? offset % available : offset);
+}
+
+function repeatMarksOf(clip: ExporterClip, media: ExporterMedia, pxPerSec: number): number[] {
+  const length = isRetimable(media) ? repeatLengthMs(clip, media) : 0;
+  if (length <= 0 || msToPx(length, pxPerSec) < REPEAT_MARK_MIN_PX) {
+    return [];
+  }
+  const marks: number[] = [];
+  for (let at = length; at < clip.durationMs; at += length) {
+    marks.push(msToPx(at, pxPerSec));
+  }
+  return marks;
+}
+
+function speedLabelOf(clip: ExporterClip, media: ExporterMedia): string | null {
+  const retimed = isRetimable(media) && Math.abs(clip.speed - SPEED_NORMAL) > 0.001;
+  return retimed ? `${Number(clip.speed.toFixed(2))}×` : null;
+}
+
 function tickStep(pxPerSec: number): number {
   for (const step of TICK_STEPS) {
     if (step * pxPerSec >= TICK_MIN_PX) {
@@ -354,6 +399,8 @@ function boxOf(
     waveBox: waveBoxOf(clip, media),
     fadeWidth: msToPx(fade, view.pxPerSec),
     label: boxLabel(clip, media),
+    speedLabel: speedLabelOf(clip, media),
+    repeatMarks: repeatMarksOf(clip, media, view.pxPerSec),
   };
 }
 
@@ -484,8 +531,9 @@ function videoOf(
   }
   return {
     url: media.url,
-    mediaMs: clip.inMs + ms - clip.startMs,
+    mediaMs: mediaMsAt(clip, media, ms),
     volume: Math.min(1, clip.volume / FULL_VOLUME),
+    rate: clip.speed,
   };
 }
 

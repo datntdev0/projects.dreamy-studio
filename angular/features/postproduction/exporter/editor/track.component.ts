@@ -7,7 +7,7 @@ import { CoreModule } from '@shared/core.module';
 
 import { ExporterClipBox, ExporterClipDrag, ExporterClipEdge } from '../exporter.models';
 import { ExporterTrackRow, ExporterView, ExporterViewport } from '../exporter.models';
-import { ExporterSpan } from '../exporter.models';
+import { ExporterSpan, ExporterTool } from '../exporter.models';
 import { capturePointer, laneAt } from '../exporter.pointer';
 import { MEDIA_ICONS, msToPx, pxToMs, secondsText, TRACK_NAME_MAX } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
@@ -27,6 +27,16 @@ const MENU_WIDTH = 176;
 const MENU_HEIGHT = 184;
 const MENU_GAP = 2;
 const VIEWPORT_MARGIN = 8;
+
+function edgeFor(tool: ExporterTool, edge: ExporterClipEdge): ExporterClipEdge {
+  if (tool !== 'stretch') {
+    return edge;
+  }
+  if (edge === 'start') {
+    return 'stretch-start';
+  }
+  return edge === 'end' ? 'stretch-end' : edge;
+}
 
 function menuPosition(anchor: HTMLElement): MenuPosition {
   const rect = anchor.getBoundingClientRect();
@@ -141,7 +151,11 @@ export class ExporterEditorTrack {
       this.razor(box, event);
       return;
     }
-    const drag = this.exporter.beginDrag(this.projectId(), box.clip.id, edge);
+    const drag = this.exporter.beginDrag(
+      this.projectId(),
+      box.clip.id,
+      edgeFor(this.view().tool, edge),
+    );
     if (drag) {
       capturePointer(event.currentTarget as HTMLElement, event.pointerId);
       this.active = { drag, startX: event.clientX };

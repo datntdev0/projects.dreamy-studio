@@ -96,6 +96,7 @@ export interface ExporterClip {
   startMs: number;
   inMs: number;
   durationMs: number;
+  speed: number;
   volume: number;
   opacity: number;
   scale: number;

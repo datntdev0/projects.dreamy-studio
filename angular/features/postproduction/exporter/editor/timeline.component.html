@@ -52,6 +52,16 @@
     >
       <ds-icon name="scissors" [size]="14" />
     </button>
+    <button
+      type="button"
+      [class.is-active]="view().tool === 'stretch'"
+      [attr.aria-pressed]="view().tool === 'stretch'"
+      [attr.data-tip]="('exporter.timeline.stretch' | t) + ' · R'"
+      data-testid="exporter-tool-stretch"
+      (click)="setTool('stretch')"
+    >
+      <ds-icon name="clock" [size]="14" />
+    </button>
   </div>
   <span class="cv-sep h-16 bg-hairline"></span>
   <button
@@ -169,6 +179,7 @@
     #scroller
     class="exp-tl-scroll"
     [class.is-razor]="view().tool === 'razor'"
+    [class.is-stretch]="view().tool === 'stretch'"
     data-testid="exporter-timeline-scroll"
     (wheel)="onWheel($event)"
     (scroll)="syncViewport()"

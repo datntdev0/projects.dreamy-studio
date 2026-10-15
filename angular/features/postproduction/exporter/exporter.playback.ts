@@ -82,6 +82,7 @@ export class ExporterPlayback {
     const targetSec = source.mediaMs / SECOND;
     video.volume = source.volume;
     video.muted = source.volume <= 0;
+    video.playbackRate = source.rate;
     if (playing) {
       alignPlaying(video, targetSec);
     } else {

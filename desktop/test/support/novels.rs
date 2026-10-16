@@ -17,6 +17,8 @@ pub struct Translation {
 
 pub type Entries = Vec<(String, Vec<u8>)>;
 
+pub const PACKAGE_ENTRY: &str = "content.opf";
+
 pub const CHAPTER_CONTENT: &str = "这是第一章的内容";
 pub const CHAPTER_TITLE: &str = "这是第一章";
 pub const NOVEL_NAME: &str = "This is the name of novel";
@@ -37,15 +39,17 @@ pub const VIETNAMESE: Translation = Translation {
 pub const TRANSLATIONS: [&Translation; 2] = [&ENGLISH, &VIETNAMESE];
 
 pub fn chapter_entries(chapters: &[(&str, &str)]) -> Entries {
-    let mut entries = vec![manifest_entry(chapters)];
-    for (index, (_, content)) in chapters.iter().enumerate() {
-        entries.push((chapter_file(index), content.as_bytes().to_vec()));
+    let files: Vec<String> = (0..chapters.len()).map(chapter_file).collect();
+    let listed: Vec<&str> = files.iter().map(String::as_str).collect();
+    let mut entries = vec![container_entry(), package_with("zh", &listed)];
+    for (file, (title, content)) in files.into_iter().zip(chapters) {
+        entries.push((file, chapter_document(title, content).into_bytes()));
     }
     entries
 }
 
 pub fn chapter_file(index: usize) -> String {
-    format!("chapters/{:03}.txt", index + 1)
+    format!("chapters/{:03}.xhtml", index + 1)
 }
 
 pub fn chapter_id_at(chapters: &Value, index: usize) -> String {
@@ -90,11 +94,26 @@ pub fn import_translated_mockup(host: &CommandHost, chapters: &[(&str, &str)]) -
     import_entries(host, entries).unwrap()
 }
 
-pub fn manifest_with(manifest: Value) -> (String, Vec<u8>) {
-    (
-        "manifest.json".to_string(),
-        serde_json::to_vec(&manifest).unwrap(),
-    )
+pub fn package_with(lang: &str, files: &[&str]) -> (String, Vec<u8>) {
+    let items: String = files
+        .iter()
+        .enumerate()
+        .map(|(index, file)| {
+            format!("<item id=\"c{index}\" href=\"{file}\" media-type=\"application/xhtml+xml\"/>")
+        })
+        .collect();
+    let spine: String = (0..files.len())
+        .map(|index| format!("<itemref idref=\"c{index}\"/>"))
+        .collect();
+    let document = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+         <package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" prefix=\"dreamy: urn:dreamy-studio:epub:\">\
+         <metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\
+         <dc:title>{NOVEL_TITLE}</dc:title><dc:language>{lang}</dc:language>\
+         <meta property=\"dreamy:name\">{NOVEL_NAME}</meta>\
+         </metadata><manifest>{items}</manifest><spine>{spine}</spine></package>"
+    );
+    (PACKAGE_ENTRY.to_string(), document.into_bytes())
 }
 
 pub fn novel_id_of(summary: &Value) -> i64 {
@@ -137,24 +156,28 @@ pub fn write_package(host: &CommandHost, name: &str, entries: Entries) -> PathBu
         .collect();
     let folder = host.root().join("packages");
     fs::create_dir_all(&folder).unwrap();
-    let path = folder.join(format!("{name}.dsnovel"));
+    let path = folder.join(format!("{name}.epub"));
     fs::write(&path, zip_bytes(&borrowed)).unwrap();
     path
 }
 
-fn manifest_entry(chapters: &[(&str, &str)]) -> (String, Vec<u8>) {
-    let listed: Vec<Value> = chapters
-        .iter()
-        .enumerate()
-        .map(|(index, (title, _))| json!({ "file": chapter_file(index), "title": title }))
+fn chapter_document(title: &str, content: &str) -> String {
+    let paragraphs: String = content
+        .lines()
+        .map(|line| format!("<p>{line}</p>"))
         .collect();
-    manifest_with(json!({
-        "formatVersion": 1,
-        "title": NOVEL_TITLE,
-        "name": NOVEL_NAME,
-        "lang": "zh",
-        "chapters": listed,
-    }))
+    format!(
+        "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><h1>{title}</h1>{paragraphs}</body></html>"
+    )
+}
+
+fn container_entry() -> (String, Vec<u8>) {
+    let document = format!(
+        "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">\
+         <rootfiles><rootfile full-path=\"{PACKAGE_ENTRY}\" media-type=\"application/oebps-package+xml\"/></rootfiles>\
+         </container>"
+    );
+    ("META-INF/container.xml".to_string(), document.into_bytes())
 }
 
 fn novel_input() -> Value {

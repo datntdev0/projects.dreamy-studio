@@ -1,3 +1,8 @@
+use crate::features::novel::epub;
+use crate::features::novel::epub::BookCover;
+use crate::features::novel::epub::BookExport;
+use crate::features::novel::epub::EpubBook;
+use crate::features::novel::epub::EpubChapter;
 use crate::features::novel::extras::Attachment;
 use crate::features::novel::extras::LinkedChapter;
 use crate::features::novel::extras::attachments;
@@ -14,13 +19,10 @@ use crate::features::novel::models::NovelResult;
 use crate::features::novel::models::PackageSummary;
 use crate::features::novel::repository::NovelRow;
 use crate::features::novel::service::normalize_chapter_text;
-use crate::features::novel::service::paragraphs_text;
 use crate::features::novel::service::word_count;
 use crate::models::media::image::CoverKind;
 use crate::shared::tags::MAX_TAGS;
 use crate::shared::tags::normalize_tag;
-use serde::Deserialize;
-use serde::Serialize;
 use std::ffi::OsString;
 use std::fs;
 use std::fs::File;
@@ -29,6 +31,7 @@ use std::io::Seek;
 use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
+use uuid::Uuid;
 use zip::CompressionMethod;
 use zip::ZipArchive;
 use zip::ZipWriter;
@@ -37,15 +40,13 @@ use zip::write::SimpleFileOptions;
 pub const MAX_CHAPTERS: usize = 10_000;
 pub const MAX_ENTRY_BYTES: u64 = 5 * 1024 * 1024;
 pub const MAX_TOTAL_BYTES: u64 = 256 * 1024 * 1024;
-pub const FORMAT_VERSION: u32 = 1;
-pub const MANIFEST_ENTRY: &str = "manifest.json";
 pub const CHAPTERS_PREFIX: &str = "chapters/";
-pub const PACKAGE_EXTENSIONS: [&str; 2] = ["dsnovel", "zip"];
-pub const EXPORT_EXTENSION: &str = "dsnovel";
+pub const PACKAGE_EXTENSION: &str = "epub";
 
+const FALLBACK_LANG: &str = "en";
 const MIN_NUMBER_WIDTH: usize = 3;
+const MODIFIED_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 const PART_SUFFIX: &str = ".part";
-const CHAPTER_EXTENSIONS: [&str; 2] = ["txt", "md"];
 const PACKAGE_LANGS: [(&str, &str); 5] = [
     ("en", "EN"),
     ("vi", "VI"),
@@ -53,31 +54,6 @@ const PACKAGE_LANGS: [(&str, &str); 5] = [
     ("ja", "JA"),
     ("ko", "KO"),
 ];
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Manifest {
-    format_version: u32,
-    title: String,
-    #[serde(default)]
-    name: String,
-    #[serde(default)]
-    author: String,
-    lang: String,
-    #[serde(default)]
-    description: String,
-    #[serde(default)]
-    tags: Vec<String>,
-    #[serde(default)]
-    cover: Option<String>,
-    chapters: Vec<ManifestChapter>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-struct ManifestChapter {
-    file: String,
-    title: String,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PackageChapter {
@@ -194,7 +170,7 @@ pub fn check_package_path(path: &Path) -> NovelResult<()> {
     if !has_package_extension(path) {
         return Err(NovelError::new(
             NovelErrorCode::PackageFormat,
-            "package must be a .dsnovel or .zip file",
+            "package must be an .epub file",
         ));
     }
     Ok(())
@@ -205,7 +181,7 @@ fn has_package_extension(path: &Path) -> bool {
         Some(value) => value.to_ascii_lowercase(),
         None => return false,
     };
-    PACKAGE_EXTENSIONS.contains(&extension.as_str())
+    extension == PACKAGE_EXTENSION
 }
 
 pub fn inspect_path(
@@ -255,28 +231,28 @@ pub fn inspect_reader<R: Read + Seek>(
     settle(sink, InspectStep::Open, entries)?;
 
     begin(sink, InspectStep::Manifest);
-    let parsed = read_manifest(&mut archive);
-    let manifest = settle(sink, InspectStep::Manifest, parsed)?;
+    let parsed = read_book(&mut archive);
+    let book = settle(sink, InspectStep::Manifest, parsed)?;
 
     begin(sink, InspectStep::Chapters);
-    let present = check_chapter_files(&mut archive, &manifest);
+    let present = check_chapter_files(&mut archive, &book);
     settle(sink, InspectStep::Chapters, present)?;
 
     begin(sink, InspectStep::List);
-    let listed = read_chapter_list(&mut archive, &manifest);
+    let listed = read_chapter_list(&mut archive, &book);
     let chapters = settle(sink, InspectStep::List, listed)?;
 
     begin(sink, InspectStep::Cover);
-    let found = find_cover(&mut archive, &manifest);
+    let found = find_cover(&mut archive, &book);
     let cover = settle(sink, InspectStep::Cover, found)?;
 
     let package = ValidatedPackage {
-        title: manifest.title.trim().to_string(),
-        name: manifest.name.trim().to_string(),
-        author: manifest.author.trim().to_string(),
-        lang: map_lang(&manifest.lang)?,
-        description: manifest.description.trim().to_string(),
-        tags: manifest_tags(&manifest.tags),
+        title: book.title.trim().to_string(),
+        name: book.name.trim().to_string(),
+        author: book.author.trim().to_string(),
+        lang: map_lang(&book.lang)?,
+        description: book.description.trim().to_string(),
+        tags: book_tags(&book.tags),
         chapters,
         cover,
     };
@@ -408,43 +384,33 @@ fn entry_too_large(name: &str, limit: u64) -> NovelError {
 }
 
 fn decode_chapter(file: &str, bytes: Vec<u8>) -> NovelResult<String> {
-    match String::from_utf8(bytes) {
-        Ok(text) => Ok(normalize_chapter_text(&text)),
-        Err(_) => Err(NovelError::new(
-            NovelErrorCode::PackageChapters,
-            format!("{file} is not valid UTF-8"),
-        )),
-    }
+    let xhtml = String::from_utf8(bytes)
+        .map_err(|_| chapters_error(format!("{file} is not valid UTF-8")))?;
+    let text = epub::chapter_text(&xhtml)
+        .map_err(|detail| chapters_error(format!("cannot read {file}: {detail}")))?;
+    Ok(normalize_chapter_text(&text))
 }
 
 fn manifest_error(detail: impl Into<String>) -> NovelError {
     NovelError::new(NovelErrorCode::PackageManifest, detail)
 }
 
-fn read_manifest<R: Read + Seek>(archive: &mut ZipArchive<R>) -> NovelResult<Outcome<Manifest>> {
-    if archive.index_for_name(MANIFEST_ENTRY).is_none() {
-        return Err(manifest_error(format!("{MANIFEST_ENTRY} is missing")));
+fn read_book<R: Read + Seek>(archive: &mut ZipArchive<R>) -> NovelResult<Outcome<EpubBook>> {
+    let mut read = |name: &str| read_entry(archive, name, MAX_ENTRY_BYTES).map_err(|e| e.detail);
+    let mut book = epub::read_book(&mut read).map_err(manifest_error)?;
+    if book.title.trim().is_empty() {
+        return Err(manifest_error("the EPUB has no title"));
     }
-    let bytes = read_entry(archive, MANIFEST_ENTRY, MAX_ENTRY_BYTES)?;
-    let manifest: Manifest = serde_json::from_slice(&bytes)
-        .map_err(|error| manifest_error(format!("{MANIFEST_ENTRY} is invalid: {error}")))?;
-    if manifest.format_version != FORMAT_VERSION {
-        return Err(manifest_error(format!(
-            "unsupported formatVersion {}",
-            manifest.format_version
-        )));
+    check_chapter_count(book.chapters.len())?;
+    if map_lang(&book.lang).is_err() {
+        book.lang = FALLBACK_LANG.to_string();
     }
-    if manifest.title.trim().is_empty() {
-        return Err(manifest_error("manifest title is empty"));
-    }
-    map_lang(&manifest.lang)?;
-    check_chapter_count(manifest.chapters.len())?;
-    Ok(Outcome::ok(manifest, None))
+    Ok(Outcome::ok(book, None))
 }
 
 fn check_chapter_count(count: usize) -> NovelResult<()> {
     if count == 0 {
-        return Err(manifest_error("manifest lists no chapters"));
+        return Err(manifest_error("the EPUB lists no chapters"));
     }
     if count > MAX_CHAPTERS {
         return Err(NovelError::new(
@@ -455,7 +421,7 @@ fn check_chapter_count(count: usize) -> NovelResult<()> {
     Ok(())
 }
 
-fn manifest_tags(raw: &[String]) -> Vec<String> {
+fn book_tags(raw: &[String]) -> Vec<String> {
     let mut tags = Vec::new();
     for item in raw {
         let tag = normalize_tag(item);
@@ -479,12 +445,12 @@ pub fn map_lang(raw: &str) -> NovelResult<String> {
 
 fn check_chapter_files<R: Read + Seek>(
     archive: &mut ZipArchive<R>,
-    manifest: &Manifest,
+    book: &EpubBook,
 ) -> NovelResult<Outcome<()>> {
-    for chapter in &manifest.chapters {
+    for chapter in &book.chapters {
         check_chapter_file(archive, &chapter.file)?;
     }
-    let count = manifest.chapters.len();
+    let count = book.chapters.len();
     Ok(Outcome::ok((), Some(format!("{count} files"))))
 }
 
@@ -493,9 +459,9 @@ fn chapters_error(detail: impl Into<String>) -> NovelError {
 }
 
 fn check_chapter_file<R: Read + Seek>(archive: &mut ZipArchive<R>, file: &str) -> NovelResult<()> {
-    if is_unsafe_name(file) || !file.starts_with(CHAPTERS_PREFIX) || !has_chapter_extension(file) {
+    if is_unsafe_name(file) {
         return Err(chapters_error(format!(
-            "chapter file '{file}' must be a .txt or .md file under {CHAPTERS_PREFIX}"
+            "chapter file '{file}' has an unsafe name"
         )));
     }
     let size = match archive.by_name(file) {
@@ -508,27 +474,24 @@ fn check_chapter_file<R: Read + Seek>(archive: &mut ZipArchive<R>, file: &str) -
     Ok(())
 }
 
-fn has_chapter_extension(file: &str) -> bool {
-    match file.rsplit_once('.') {
-        Some((_, extension)) => {
-            CHAPTER_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
-        }
-        None => false,
-    }
-}
-
 fn read_chapter_list<R: Read + Seek>(
     archive: &mut ZipArchive<R>,
-    manifest: &Manifest,
+    book: &EpubBook,
 ) -> NovelResult<Outcome<Vec<PackageChapter>>> {
-    let count = manifest.chapters.len();
-    let mut chapters = Vec::with_capacity(count);
+    let mut chapters = Vec::with_capacity(book.chapters.len());
     let mut words: i64 = 0;
-    for (index, entry) in manifest.chapters.iter().enumerate() {
+    for (index, entry) in book.chapters.iter().enumerate() {
         let chapter = read_chapter_info(archive, entry, index + 1)?;
+        if chapter.word_count == 0 {
+            continue;
+        }
         words += chapter.word_count;
         chapters.push(chapter);
     }
+    if chapters.is_empty() {
+        return Err(chapters_error("no chapter has any text"));
+    }
+    let count = chapters.len();
     Ok(Outcome::ok(
         chapters,
         Some(format!("{count} chapters, {words} words")),
@@ -537,7 +500,7 @@ fn read_chapter_list<R: Read + Seek>(
 
 fn read_chapter_info<R: Read + Seek>(
     archive: &mut ZipArchive<R>,
-    entry: &ManifestChapter,
+    entry: &EpubChapter,
     number: usize,
 ) -> NovelResult<PackageChapter> {
     let title = entry.title.trim();
@@ -557,10 +520,10 @@ fn read_chapter_info<R: Read + Seek>(
 
 fn find_cover<R: Read + Seek>(
     archive: &mut ZipArchive<R>,
-    manifest: &Manifest,
+    book: &EpubBook,
 ) -> NovelResult<Outcome<Option<PackageCover>>> {
-    let Some(name) = manifest.cover.as_deref().map(str::trim) else {
-        return Ok(Outcome::warn(None, "manifest names no cover".to_string()));
+    let Some(name) = book.cover.as_deref().map(str::trim) else {
+        return Ok(Outcome::warn(None, "the EPUB names no cover".to_string()));
     };
     Ok(match inspect_cover(archive, name) {
         Ok(cover) => Outcome::ok(Some(cover), Some(name.to_string())),
@@ -592,35 +555,12 @@ fn inspect_cover<R: Read + Seek>(
     })
 }
 
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ExportManifest {
-    format_version: u32,
-    title: String,
-    name: String,
-    author: String,
-    lang: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    description: String,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    tags: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cover: Option<String>,
-    chapters: Vec<ExportChapter>,
-}
-
-#[derive(Debug, Serialize)]
-struct ExportChapter {
-    file: String,
-    title: String,
-}
-
 pub fn package_destination(path: &Path) -> PathBuf {
     if has_package_extension(path) {
         return path.to_path_buf();
     }
     let mut name = OsString::from(path.as_os_str());
-    name.push(format!(".{EXPORT_EXTENSION}"));
+    name.push(format!(".{PACKAGE_EXTENSION}"));
     PathBuf::from(name)
 }
 
@@ -656,22 +596,37 @@ fn write_entries(files: &NovelFiles, source: &ExportSource, path: &Path) -> Nove
     } = *source;
     let cover = files.read_cover(novel.id)?;
     let names = chapter_names(chapters.len());
-    let manifest = build_manifest(source, &names, cover.as_ref().map(|c| c.0));
-    let manifest_bytes = serde_json::to_vec_pretty(&manifest).map_err(manifest_failure)?;
+    let listed = listed_chapters(chapters, &names);
+    let lang = novel.lang.to_lowercase();
+    let identifier = format!("urn:uuid:{}", Uuid::new_v4());
+    let modified = chrono::Utc::now().format(MODIFIED_FORMAT).to_string();
+    let cover_href = cover.as_ref().map(|(kind, _)| cover_entry(*kind));
+    let cover_mime = cover.as_ref().map(|(kind, _)| kind.mime());
+    let book = BookExport {
+        identifier: &identifier,
+        modified: &modified,
+        title: &novel.title,
+        name: &novel.name,
+        author: &novel.author,
+        lang: &lang,
+        description: &novel.description,
+        tags: source.tags,
+        cover: cover_href
+            .as_deref()
+            .zip(cover_mime)
+            .map(|(href, mime)| BookCover { href, mime }),
+        chapters: &listed,
+    };
     let mut writer = ZipWriter::new(File::create(path)?);
-    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    add_entry(&mut writer, options, MANIFEST_ENTRY, &manifest_bytes)?;
-    if let Some((kind, bytes)) = &cover {
-        add_entry(&mut writer, options, &cover_entry(*kind), bytes)?;
+    write_book(&mut writer, &book)?;
+    if let (Some((_, bytes)), Some(href)) = (&cover, &cover_href) {
+        add_entry(&mut writer, deflated(), href, bytes)?;
     }
-    for (chapter, name) in chapters.iter().zip(&names) {
+    for (chapter, entry) in chapters.iter().zip(&listed) {
         let paragraphs = files.read_chapter(novel.id, &chapter.id)?;
-        add_entry(
-            &mut writer,
-            options,
-            name,
-            paragraphs_text(&paragraphs).as_bytes(),
-        )?;
+        let texts: Vec<&str> = paragraphs.iter().map(|p| p.text.as_str()).collect();
+        let document = epub::chapter_document(&lang, &entry.title, &texts);
+        add_entry(&mut writer, deflated(), &entry.file, document.as_bytes())?;
     }
     let linked = link_chapters(
         chapters.iter().map(|chapter| chapter.id.as_str()),
@@ -679,11 +634,32 @@ fn write_entries(files: &NovelFiles, source: &ExportSource, path: &Path) -> Nove
     );
     for attachment in attachments(files.root(), novel.id, &linked)? {
         if let Some(bytes) = attachment.read_local()? {
-            add_entry(&mut writer, options, &attachment.entry, &bytes)?;
+            add_entry(&mut writer, deflated(), &attachment.entry, &bytes)?;
         }
     }
     writer.finish().map_err(zip_failure)?;
     Ok(())
+}
+
+fn write_book(writer: &mut ZipWriter<File>, book: &BookExport) -> NovelResult<()> {
+    let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let mimetype = epub::MIMETYPE.as_bytes();
+    add_entry(writer, stored, epub::MIMETYPE_ENTRY, mimetype)?;
+    let container = epub::container_document();
+    add_entry(
+        writer,
+        deflated(),
+        epub::CONTAINER_ENTRY,
+        container.as_bytes(),
+    )?;
+    let package = epub::package_document(book);
+    add_entry(writer, deflated(), epub::PACKAGE_ENTRY, package.as_bytes())?;
+    let nav = epub::nav_document(book);
+    add_entry(writer, deflated(), epub::NAV_ENTRY, nav.as_bytes())
+}
+
+fn deflated() -> SimpleFileOptions {
+    SimpleFileOptions::default().compression_method(CompressionMethod::Deflated)
 }
 
 pub fn link_chapters<'a>(
@@ -695,36 +671,21 @@ pub fn link_chapters<'a>(
         .collect()
 }
 
-fn build_manifest(
-    source: &ExportSource,
-    names: &[String],
-    cover: Option<CoverKind>,
-) -> ExportManifest {
-    let novel = source.novel;
-    let mut entries = Vec::with_capacity(source.chapters.len());
-    for (chapter, name) in source.chapters.iter().zip(names) {
-        entries.push(ExportChapter {
+fn listed_chapters(chapters: &[ChapterRow], names: &[String]) -> Vec<EpubChapter> {
+    chapters
+        .iter()
+        .zip(names)
+        .map(|(chapter, name)| EpubChapter {
             file: name.clone(),
             title: chapter.title.clone(),
-        });
-    }
-    ExportManifest {
-        format_version: FORMAT_VERSION,
-        title: novel.title.clone(),
-        name: novel.name.clone(),
-        author: novel.author.clone(),
-        lang: novel.lang.to_lowercase(),
-        description: novel.description.clone(),
-        tags: source.tags.to_vec(),
-        cover: cover.map(cover_entry),
-        chapters: entries,
-    }
+        })
+        .collect()
 }
 
 fn chapter_names(count: usize) -> Vec<String> {
     let width = count.to_string().len().max(MIN_NUMBER_WIDTH);
     (1..=count)
-        .map(|number| format!("{CHAPTERS_PREFIX}{number:0width$}.txt"))
+        .map(|number| format!("{CHAPTERS_PREFIX}{number:0width$}.xhtml"))
         .collect()
 }
 
@@ -745,11 +706,4 @@ fn add_entry(
 
 fn zip_failure(error: zip::result::ZipError) -> NovelError {
     NovelError::new(NovelErrorCode::Io, format!("cannot write package: {error}"))
-}
-
-fn manifest_failure(error: serde_json::Error) -> NovelError {
-    NovelError::new(
-        NovelErrorCode::Io,
-        format!("cannot write manifest: {error}"),
-    )
 }

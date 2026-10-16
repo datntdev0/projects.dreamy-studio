@@ -17,7 +17,7 @@ export const EN_CHAPTER_TITLE = 'This is chapter 1';
 export const NOVEL_ID = 1;
 export const NOVEL_NAME = 'This is the name of novel';
 export const NOVEL_TITLE = '这是小说的名字';
-export const PACKAGE_PATH = 'C:/packages/this-is-the-name-of-novel.dsnovel';
+export const PACKAGE_PATH = 'C:/packages/this-is-the-name-of-novel.epub';
 export const VI_CHAPTER_CONTENT = 'đây là nội dung chương 1';
 export const VI_CHAPTER_TITLE = 'Đây là chương 1';
 

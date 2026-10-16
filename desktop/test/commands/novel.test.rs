@@ -2,7 +2,6 @@ use crate::testing::files::digest_of;
 use crate::testing::host::CommandHost;
 use crate::testing::novels::CHAPTER_CONTENT;
 use crate::testing::novels::CHAPTER_TITLE;
-use crate::testing::novels::Entries;
 use crate::testing::novels::NOVEL_NAME;
 use crate::testing::novels::NOVEL_TITLE;
 use crate::testing::novels::TRANSLATIONS;
@@ -17,8 +16,8 @@ use crate::testing::novels::import_entries;
 use crate::testing::novels::import_from;
 use crate::testing::novels::import_mockup;
 use crate::testing::novels::import_translated_mockup;
-use crate::testing::novels::manifest_with;
 use crate::testing::novels::novel_id_of;
+use crate::testing::novels::package_with;
 use crate::testing::novels::paragraphs_of;
 use crate::testing::novels::workspace_host;
 use crate::testing::novels::write_package;
@@ -28,11 +27,6 @@ use std::fs;
 
 const CHAPTER_WORDS: i64 = 8;
 const SEARCH_BUDGET: usize = 500;
-
-fn replace_manifest(mut entries: Entries, manifest: Value) -> Entries {
-    entries[0] = manifest_with(manifest);
-    entries
-}
 
 fn seqs_of(chapters: &Value) -> Vec<i64> {
     chapters
@@ -464,7 +458,7 @@ mod novel_package_import {
     }
 
     #[test]
-    fn rejects_a_package_without_a_manifest() {
+    fn rejects_a_package_without_a_container() {
         let (host, _) = workspace_host();
         let entries = vec![(chapter_file(0), CHAPTER_CONTENT.as_bytes().to_vec())];
 
@@ -474,86 +468,21 @@ mod novel_package_import {
     }
 
     #[test]
-    fn rejects_an_unsupported_format_version() {
-        let (host, _) = workspace_host();
-        let entries = replace_manifest(
-            chapter_entries(&[(CHAPTER_TITLE, CHAPTER_CONTENT)]),
-            json!({
-                "formatVersion": 2,
-                "title": NOVEL_TITLE,
-                "lang": "zh",
-                "chapters": [{ "file": chapter_file(0), "title": CHAPTER_TITLE }],
-            }),
-        );
-
-        let result = import_entries(&host, entries);
-
-        assert_eq!(code_of(result), "package_manifest");
-    }
-
-    #[test]
-    fn rejects_a_language_the_app_does_not_support() {
-        let (host, _) = workspace_host();
-        let entries = replace_manifest(
-            chapter_entries(&[(CHAPTER_TITLE, CHAPTER_CONTENT)]),
-            json!({
-                "formatVersion": 1,
-                "title": NOVEL_TITLE,
-                "lang": "xx",
-                "chapters": [{ "file": chapter_file(0), "title": CHAPTER_TITLE }],
-            }),
-        );
-
-        let result = import_entries(&host, entries);
-
-        assert_eq!(code_of(result), "package_manifest");
-    }
-
-    #[test]
-    fn rejects_a_chapter_outside_the_chapters_folder() {
-        let (host, _) = workspace_host();
-        let mut entries = replace_manifest(
-            chapter_entries(&[(CHAPTER_TITLE, CHAPTER_CONTENT)]),
-            json!({
-                "formatVersion": 1,
-                "title": NOVEL_TITLE,
-                "lang": "zh",
-                "chapters": [{ "file": "elsewhere/001.txt", "title": CHAPTER_TITLE }],
-            }),
-        );
-        entries.push((
-            "elsewhere/001.txt".to_string(),
-            CHAPTER_CONTENT.as_bytes().to_vec(),
-        ));
-
-        let result = import_entries(&host, entries);
-
-        assert_eq!(code_of(result), "package_chapters");
-    }
-
-    #[test]
     fn rejects_a_chapter_path_outside_the_package() {
         let (host, _) = workspace_host();
-        let entries = replace_manifest(
-            chapter_entries(&[(CHAPTER_TITLE, CHAPTER_CONTENT)]),
-            json!({
-                "formatVersion": 1,
-                "title": NOVEL_TITLE,
-                "lang": "zh",
-                "chapters": [{ "file": "chapters/../outside.txt", "title": CHAPTER_TITLE }],
-            }),
-        );
+        let mut entries = chapter_entries(&[(CHAPTER_TITLE, CHAPTER_CONTENT)]);
+        entries[1] = package_with("zh", &["../outside.xhtml"]);
 
         let result = import_entries(&host, entries);
 
-        assert_eq!(code_of(result), "package_chapters");
+        assert_eq!(code_of(result), "package_manifest");
     }
 
     #[test]
     fn rejects_a_chapter_that_is_not_valid_utf8() {
         let (host, _) = workspace_host();
         let mut entries = chapter_entries(&[(CHAPTER_TITLE, CHAPTER_CONTENT)]);
-        entries[1].1 = vec![0xC3, 0x28];
+        entries[2].1 = vec![0xC3, 0x28];
 
         let result = import_entries(&host, entries);
 
@@ -563,7 +492,7 @@ mod novel_package_import {
     #[test]
     fn rejects_a_file_that_is_not_a_zip_archive() {
         let (host, _) = workspace_host();
-        let path = host.root().join("broken.dsnovel");
+        let path = host.root().join("broken.epub");
         fs::write(&path, b"not a zip archive").unwrap();
 
         let result = import_from(&host, &path);
@@ -646,7 +575,7 @@ mod novel_package_inspect {
     }
 
     #[test]
-    fn fails_manifest_check_without_manifest() {
+    fn fails_manifest_check_without_container() {
         let (host, _) = workspace_host();
         let entries = vec![(chapter_file(0), CHAPTER_CONTENT.as_bytes().to_vec())];
         let path = write_package(&host, "novel", entries);

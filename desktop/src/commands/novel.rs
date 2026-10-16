@@ -13,8 +13,7 @@ use crate::features::novel::models::NovelResult;
 use crate::features::novel::models::NovelSummary;
 use crate::features::novel::models::PackageSummary;
 use crate::features::novel::models::ParagraphRow;
-use crate::features::novel::package::EXPORT_EXTENSION;
-use crate::features::novel::package::PACKAGE_EXTENSIONS;
+use crate::features::novel::package::PACKAGE_EXTENSION;
 use crate::features::novel::package::inspect_path;
 use crate::features::novel::service::NovelService;
 use crate::features::novel::service::cover_data_url;
@@ -27,7 +26,7 @@ use tauri::async_runtime::spawn_blocking;
 use tauri::ipc::Channel;
 use tauri_plugin_dialog::DialogExt;
 
-const PICKER_LABEL: &str = "Dreamy Studio novel package";
+const PICKER_LABEL: &str = "EPUB novel";
 
 pub trait InspectTarget {
     fn deliver(&self, event: InspectEvent) -> Result<(), String>;
@@ -72,7 +71,7 @@ fn pick_export_path<R: Runtime>(app: &AppHandle<R>, file_name: String) -> Option
     let picked = app
         .dialog()
         .file()
-        .add_filter(PICKER_LABEL, &[EXPORT_EXTENSION])
+        .add_filter(PICKER_LABEL, &[PACKAGE_EXTENSION])
         .set_file_name(file_name)
         .blocking_save_file();
     picked_path(picked)
@@ -82,7 +81,7 @@ fn pick_package<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     let picked = app
         .dialog()
         .file()
-        .add_filter(PICKER_LABEL, &PACKAGE_EXTENSIONS)
+        .add_filter(PICKER_LABEL, &[PACKAGE_EXTENSION])
         .blocking_pick_file();
     picked_path(picked)
 }

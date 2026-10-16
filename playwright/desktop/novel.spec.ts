@@ -36,7 +36,7 @@ test.describe('Novel journey', () => {
       await scope.packagePicker.answer(file);
       await scope.ui.novelImport.pick.click();
 
-      await expect(scope.ui.novelImport.fileName).toHaveText('novel.dsnovel');
+      await expect(scope.ui.novelImport.fileName).toHaveText('novel.epub');
     });
 
     await test.step('checks the package', async () => {

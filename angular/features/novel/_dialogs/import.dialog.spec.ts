@@ -18,7 +18,7 @@ interface World {
   language: LanguageService;
 }
 
-const PACKAGE_FILE_NAME = 'this-is-the-name-of-novel.dsnovel';
+const PACKAGE_FILE_NAME = 'this-is-the-name-of-novel.epub';
 
 const INSPECT_STEPS: InspectStep[] = ['format', 'open', 'manifest', 'chapters', 'list', 'cover'];
 

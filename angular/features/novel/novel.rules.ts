@@ -364,7 +364,7 @@ export function fileNameOf(path: string): string {
 }
 
 const EXPORT_FILE_FALLBACK = 'novel';
-const EXPORT_FILE_EXTENSION = '.dsnovel';
+const EXPORT_FILE_EXTENSION = '.epub';
 const EXPORT_ILLEGAL_CHARS = /[<>:"/\\|?*]/g;
 const FIRST_PRINTABLE_CODE = 0x20;
 

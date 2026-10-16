@@ -30,6 +30,8 @@ export const NOVEL_PACKAGE = {
   },
 } as const;
 
+const CHAPTER_FILE = 'chapters/001.xhtml';
+const PACKAGE_FILE = 'content.opf';
 const LOCAL_HEADER = 0x04034b50;
 const CENTRAL_HEADER = 0x02014b50;
 const END_OF_ARCHIVE = 0x06054b50;
@@ -50,7 +52,12 @@ export async function writeNovelPackage(
 }
 
 export function novelPackagePath(root: string): string {
-  return join(root, 'packages', 'novel.dsnovel');
+  return join(root, 'packages', 'novel.epub');
+}
+
+function chapterDocument(title: string, paragraphs: readonly string[]): string {
+  const body = paragraphs.map((text) => `<p>${escapeXml(text)}</p>`).join('');
+  return `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>${escapeXml(title)}</h1>${body}</body></html>`;
 }
 
 function centralRecord(entry: ZipEntry, offset: number): Buffer {
@@ -79,6 +86,22 @@ function endRecord(count: number, size: number, offset: number): Buffer {
   return record;
 }
 
+function containerDocument(): string {
+  return [
+    '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">',
+    `<rootfiles><rootfile full-path="${PACKAGE_FILE}" media-type="application/oebps-package+xml"/></rootfiles>`,
+    '</container>',
+  ].join('');
+}
+
+function escapeXml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function hashOf(text: string): string {
   return createHash('sha256').update(text).digest('hex');
 }
@@ -99,19 +122,29 @@ function localRecord(entry: ZipEntry): Buffer {
 
 function novelEntries(paragraphs: readonly string[]): ZipEntry[] {
   const { original } = NOVEL_PACKAGE;
-  const manifest = {
-    chapters: [{ file: 'chapters/001.txt', title: original.chapterTitle }],
-    formatVersion: 1,
-    lang: 'zh',
-    name: NOVEL_PACKAGE.displayName,
-    title: original.novelTitle,
-  };
   return [
-    { data: Buffer.from(JSON.stringify(manifest)), name: 'manifest.json' },
-    { data: Buffer.from(paragraphs.join('\n')), name: 'chapters/001.txt' },
+    { data: Buffer.from('application/epub+zip'), name: 'mimetype' },
+    { data: Buffer.from(containerDocument()), name: 'META-INF/container.xml' },
+    { data: Buffer.from(packageDocument()), name: PACKAGE_FILE },
+    { data: Buffer.from(chapterDocument(original.chapterTitle, paragraphs)), name: CHAPTER_FILE },
     translationEntry('en', NOVEL_PACKAGE.english, paragraphs),
     translationEntry('vi', NOVEL_PACKAGE.vietnamese, paragraphs),
   ];
+}
+
+function packageDocument(): string {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" prefix="dreamy: urn:dreamy-studio:epub:">',
+    '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">',
+    `<dc:title>${escapeXml(NOVEL_PACKAGE.original.novelTitle)}</dc:title>`,
+    '<dc:language>zh</dc:language>',
+    `<meta property="dreamy:name">${escapeXml(NOVEL_PACKAGE.displayName)}</meta>`,
+    '</metadata>',
+    `<manifest><item id="c1" href="${CHAPTER_FILE}" media-type="application/xhtml+xml"/></manifest>`,
+    '<spine><itemref idref="c1"/></spine>',
+    '</package>',
+  ].join('');
 }
 
 function translationEntry(

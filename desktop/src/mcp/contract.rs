@@ -1,5 +1,6 @@
 use crate::features::preproduction::lookbook::diff::LookbookProposal;
 use crate::features::preproduction::scripting::diff::ScriptingProposal;
+use crate::features::production::storybook::diff::StorybookProposal;
 use crate::mcp::grants::Grant;
 use crate::mcp::sources::Sources;
 use serde::Deserialize;
@@ -7,6 +8,7 @@ use serde::Serialize;
 
 pub const SCRIPTING_KIND: &str = "scripting";
 pub const LOOKBOOK_KIND: &str = "lookbook";
+pub const STORYBOOK_KIND: &str = "storybook";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum McpScopeKind {
@@ -27,6 +29,7 @@ pub struct McpScope {
 pub enum ActionProposal {
     Scripting(ScriptingProposal),
     Lookbook(LookbookProposal),
+    Storybook(StorybookProposal),
 }
 
 impl ActionProposal {
@@ -34,6 +37,7 @@ impl ActionProposal {
         match self {
             ActionProposal::Scripting(_) => SCRIPTING_KIND,
             ActionProposal::Lookbook(_) => LOOKBOOK_KIND,
+            ActionProposal::Storybook(_) => STORYBOOK_KIND,
         }
     }
 
@@ -41,6 +45,7 @@ impl ActionProposal {
         match self {
             ActionProposal::Scripting(proposal) => proposal.project_id,
             ActionProposal::Lookbook(proposal) => proposal.project_id,
+            ActionProposal::Storybook(proposal) => proposal.project_id,
         }
     }
 
@@ -48,6 +53,7 @@ impl ActionProposal {
         match self {
             ActionProposal::Scripting(proposal) => &proposal.unit_id,
             ActionProposal::Lookbook(proposal) => &proposal.entry_id,
+            ActionProposal::Storybook(proposal) => &proposal.unit_id,
         }
     }
 }

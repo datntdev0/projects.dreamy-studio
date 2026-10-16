@@ -8,6 +8,7 @@ mod novel;
 mod project;
 mod project_lookbook;
 mod project_scripting;
+mod project_storybook;
 
 pub struct Toolset {
     pub name: &'static str,
@@ -60,6 +61,15 @@ pub const PROJECT_LOOKBOOK_TOOLSET: Toolset = Toolset {
     definitions: project_lookbook::definitions,
 };
 
+pub const PROJECT_STORYBOOK_TOOLSET: Toolset = Toolset {
+    name: "project-storybook",
+    title: "Dreamy project storybook tools",
+    summary: "Project storybooks: read the voiced blocks and beat sheet of a unit, and propose a new beat sheet as a reviewed diff the user accepts or rejects.",
+    guide: include_str!("skills/project-storybook.md"),
+    tools: &["read_project_storybook", "diff_project_storybook"],
+    definitions: project_storybook::definitions,
+};
+
 pub struct ToolContext<'a> {
     pub scope: &'a McpScope,
     pub linked_novel: Option<i64>,
@@ -72,11 +82,12 @@ pub struct ToolOutput {
     pub effects: Vec<ToolEffect>,
 }
 
-const TOOLSETS: [&Toolset; 4] = [
+const TOOLSETS: [&Toolset; 5] = [
     &NOVEL_TOOLSET,
     &PROJECT_TOOLSET,
     &PROJECT_SCRIPTING_TOOLSET,
     &PROJECT_LOOKBOOK_TOOLSET,
+    &PROJECT_STORYBOOK_TOOLSET,
 ];
 
 pub fn toolsets(scope: &McpScope) -> Vec<&'static Toolset> {
@@ -121,6 +132,8 @@ pub fn call(
         "diff_project_scripting" => project_scripting::diff_project_scripting(args, ctx, sources),
         "read_project_lookbook" => project_lookbook::read_project_lookbook(args, ctx, sources),
         "diff_project_lookbook" => project_lookbook::diff_project_lookbook(args, ctx, sources),
+        "read_project_storybook" => project_storybook::read_project_storybook(args, ctx, sources),
+        "diff_project_storybook" => project_storybook::diff_project_storybook(args, ctx, sources),
         other => Err(format!("unknown tool '{other}'")),
     }
 }

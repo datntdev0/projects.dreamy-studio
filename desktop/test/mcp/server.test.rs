@@ -291,7 +291,10 @@ mod mcp_calls {
 
         let reply = fixture.call(&rpc(1, "tools/list", Value::Null));
 
-        assert_eq!(reply.json()["result"]["tools"].as_array().unwrap().len(), 9);
+        assert_eq!(
+            reply.json()["result"]["tools"].as_array().unwrap().len(),
+            11
+        );
     }
 
     #[test]

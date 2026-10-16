@@ -5,7 +5,7 @@ Read and change the script of a project through the `dreamy` MCP server. You pro
 ## Tools
 
 ### `read_project_scripting`
-- Without `unitId`: list the units of the project's script (`unitId`, `no`, `title`, `blocks` count, `words`), with the script `preset`, the `unit` kind (`chapter` or `episode`) and the block `types` the script allows. Optional `from` and `to` bound the page of units.
+- Without `unitId`: list the units of the project's script (`unitId`, `no`, `title`, `blocks` count, `words`), with the script `preset`, the `unit` kind (`chapter`, `episode` or `section`) and the block `types` the script allows. Optional `from` and `to` bound the page of units.
 - With `unitId`: read one unit.
   - `types`: the block types the script allows.
   - `cast`: the speakers (`id`, `name`, `kind`: `narrator`, `kb` for a character of the knowledge base, `extra` for one the user added).

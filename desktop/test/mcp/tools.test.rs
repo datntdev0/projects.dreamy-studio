@@ -41,7 +41,7 @@ use crate::testing::scripting::project_with_chapters;
 use crate::testing::scripting::read_unit_file;
 use serde_json::json;
 
-const ALL_TOOLS: [&str; 9] = [
+const ALL_TOOLS: [&str; 11] = [
     "read_novel",
     "read_novel_chapter",
     "read_novel_knowledge",
@@ -51,6 +51,8 @@ const ALL_TOOLS: [&str; 9] = [
     "diff_project_scripting",
     "read_project_lookbook",
     "diff_project_lookbook",
+    "read_project_storybook",
+    "diff_project_storybook",
 ];
 const CHAPTERS: [(&str, &str); 2] = [
     ("One", "alpha one\nalpha two\nalpha three"),
@@ -145,7 +147,7 @@ mod mcp_scope {
     fn offers_every_tool_to_a_workspace_and_a_project() {
         for scope in [workspace_scope(), project_scope(1)] {
             assert_eq!(definition_names(&scope), ALL_TOOLS);
-            assert_eq!(toolsets(&scope).len(), 4);
+            assert_eq!(toolsets(&scope).len(), 5);
         }
     }
 
@@ -1219,7 +1221,7 @@ mod mcp_scripting {
         };
         let block = &proposal.incoming[0];
         assert_eq!(block.text, "Only text.");
-        assert_eq!(block.who, "");
+        assert_eq!(block.who, "narr");
         assert_eq!(block.shot, "WIDE");
         assert_eq!(block.time, "MORNING");
     }

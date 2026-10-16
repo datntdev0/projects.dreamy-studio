@@ -10,6 +10,7 @@ import { displayName } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
+import { StorybookContextService } from '@services/production-storybook-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
@@ -51,6 +52,7 @@ export class AssistantService {
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingContextService);
   private readonly lookbook = inject(LookbookContextService);
+  private readonly storybook = inject(StorybookContextService);
   private readonly tabs = inject(TabsService);
   private readonly assistantContext = inject(AssistantContextService);
   private handledStart = 0;
@@ -369,12 +371,18 @@ export class AssistantService {
       sessionId,
       actionId: action.id,
     });
+    this.reloadTarget(action);
+    return next;
+  }
+
+  private reloadTarget(action: AssistantAction): void {
     if (action.kind === 'scripting') {
       void this.scripting.reload(action.projectId);
-    } else {
+    } else if (action.kind === 'lookbook') {
       void this.lookbook.reload(action.projectId);
+    } else {
+      void this.storybook.reload(action.projectId);
     }
-    return next;
   }
 
   private rejectAction(

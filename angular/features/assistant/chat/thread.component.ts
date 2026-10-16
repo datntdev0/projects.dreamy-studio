@@ -12,6 +12,7 @@ import { renderMarkdown } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
 import { AssistantCardsLookbookAction } from '../cards/lookbook-action.component';
 import { AssistantCardsScriptingAction } from '../cards/scripting-action.component';
+import { AssistantCardsStorybookAction } from '../cards/storybook-action.component';
 import { AssistantChatComposer } from './composer.component';
 import { AssistantChatHeader } from './header.component';
 
@@ -24,6 +25,7 @@ import { AssistantChatHeader } from './header.component';
     CoreModule,
     AssistantCardsLookbookAction,
     AssistantCardsScriptingAction,
+    AssistantCardsStorybookAction,
     AssistantChatComposer,
     AssistantChatHeader,
   ],

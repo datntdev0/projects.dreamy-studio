@@ -27,6 +27,20 @@ impl ChapterTiming {
     }
 }
 
+pub fn blocks_timing(blocks: &[StorybookBlock]) -> ChapterTiming {
+    ChapterTiming {
+        blocks: blocks
+            .iter()
+            .map(|block| BlockTime {
+                id: block.id.clone(),
+                start_ms: block.start_ms,
+                end_ms: block.end_ms,
+            })
+            .collect(),
+        total_ms: blocks.last().map_or(0, |block| block.end_ms),
+    }
+}
+
 pub fn chapter_timing(project_dir: &Path, unit_id: &str) -> AppResult<Option<ChapterTiming>> {
     let audiobook = AudiobookFiles::new(project_dir);
     let unit = ScriptUnit {

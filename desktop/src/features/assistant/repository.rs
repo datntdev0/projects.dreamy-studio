@@ -13,6 +13,7 @@ use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::mcp::contract::ActionProposal;
 use crate::mcp::contract::LOOKBOOK_KIND;
+use crate::mcp::contract::STORYBOOK_KIND;
 use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 use rusqlite::Row;
@@ -331,6 +332,7 @@ fn row_to_action(row: &Row<'_>) -> rusqlite::Result<(String, AssistantAction)> {
     let raw: String = row.get(7)?;
     let proposal = match kind.as_str() {
         LOOKBOOK_KIND => ActionProposal::Lookbook(parse_proposal(&raw)?),
+        STORYBOOK_KIND => ActionProposal::Storybook(parse_proposal(&raw)?),
         _ => ActionProposal::Scripting(scripting_proposal(row, parse_proposal(&raw)?)?),
     };
     let action = AssistantAction {
@@ -369,6 +371,7 @@ fn stored_proposal(proposal: &ActionProposal) -> String {
     match proposal {
         ActionProposal::Scripting(proposal) => stored_scripting(proposal),
         ActionProposal::Lookbook(proposal) => serde_json::to_string(proposal).unwrap_or_default(),
+        ActionProposal::Storybook(proposal) => serde_json::to_string(proposal).unwrap_or_default(),
     }
 }
 

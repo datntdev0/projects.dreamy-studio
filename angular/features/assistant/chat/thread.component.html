@@ -156,6 +156,12 @@
                         (answered)="answer(action, $event)"
                       />
                     }
+                    @case ('storybook') {
+                      <app-assistant-cards-storybook-action
+                        [action]="action"
+                        (answered)="answer(action, $event)"
+                      />
+                    }
                     @default {
                       <app-assistant-cards-scripting-action
                         [action]="action"

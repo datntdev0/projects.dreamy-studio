@@ -15,6 +15,7 @@ pub mod canvas {
 }
 pub mod storybook {
     pub mod beats;
+    pub mod diff;
     pub mod files;
     pub mod models;
     pub mod progress;

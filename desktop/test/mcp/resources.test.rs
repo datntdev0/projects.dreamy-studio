@@ -27,6 +27,7 @@ mod mcp_resources {
                     "dreamy://skills/project",
                     "dreamy://skills/project-scripting",
                     "dreamy://skills/project-lookbook",
+                    "dreamy://skills/project-storybook",
                 ]
             );
         }

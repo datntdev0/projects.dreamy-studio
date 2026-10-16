@@ -16,8 +16,6 @@ use crate::features::pipeline::jobs::review::log_checks;
 use crate::features::pipeline::jobs::review::merged_checks;
 use crate::features::pipeline::jobs::review::passed;
 use crate::features::pipeline::jobs::review::revisions_of;
-use crate::features::pipeline::jobs::script::source::chapter_ids;
-use crate::features::pipeline::jobs::script::source::project_of;
 use crate::features::pipeline::jobs::storybook::StorybookHost;
 use crate::features::pipeline::jobs::storybook::frames::render::BeatNotes;
 use crate::features::pipeline::jobs::storybook::frames::render::Canvas;
@@ -26,6 +24,7 @@ use crate::features::pipeline::jobs::storybook::frames::render::beat_id;
 use crate::features::pipeline::jobs::storybook::frames::render::beat_label;
 use crate::features::pipeline::jobs::storybook::frames::render::beat_no_of;
 use crate::features::pipeline::jobs::storybook::frames::verify::verify_beat;
+use crate::features::pipeline::jobs::storybook::require_units;
 use crate::features::pipeline::jobs::vision::Looker;
 use crate::features::pipeline::jobs::vision::SCORE_ISSUE;
 use crate::features::pipeline::jobs::vision::vision_client;
@@ -243,18 +242,8 @@ impl PipelineJob for FramesJob {
 
     fn validate(&self, tasks: &[TaskRequest]) -> PipelineResult<()> {
         let sources = self.host.sources().map_err(PipelineError::invalid)?;
-        let project = project_of(&sources, self.project_id).map_err(PipelineError::invalid)?;
-        let known = chapter_ids(&sources, &project).map_err(PipelineError::invalid)?;
-        for task in tasks {
-            if !known.contains(&task.chapter_id) {
-                return Err(PipelineError::not_found(format!(
-                    "chapter {} does not exist in project {}",
-                    task.chapter_id, self.project_id
-                )));
-            }
-            validate_beats(task)?;
-        }
-        Ok(())
+        require_units(&sources, self.project_id, tasks)?;
+        tasks.iter().try_for_each(validate_beats)
     }
 
     fn schedule(&self) -> PipelineSchedule {

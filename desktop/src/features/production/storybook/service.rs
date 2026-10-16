@@ -7,6 +7,9 @@ use crate::features::preproduction::lookbook::service::image_format_of;
 use crate::features::preproduction::lookbook::service::read_image;
 use crate::features::preproduction::lookbook::service::source_extension;
 use crate::features::production::storybook::beats::build_sheet;
+use crate::features::production::storybook::diff::beat_issues;
+use crate::features::production::storybook::diff::issues_text;
+use crate::features::production::storybook::diff::trimmed_beats;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::BeatDraft;
@@ -15,11 +18,13 @@ use crate::features::production::storybook::models::StorybookBeat;
 use crate::features::production::storybook::models::StorybookChapter;
 use crate::features::production::storybook::models::StorybookEntry;
 use crate::features::production::storybook::models::StorybookVariant;
+use crate::features::production::storybook::rules::DEFAULT_BEAT_SECONDS;
 use crate::features::production::storybook::rules::beat_characters;
 use crate::features::production::storybook::rules::beat_location;
 use crate::features::production::storybook::rules::beat_variants;
 use crate::features::production::storybook::rules::entry_image;
 use crate::features::production::storybook::rules::has_image;
+use crate::features::production::storybook::timing::blocks_timing;
 use crate::features::production::storybook::timing::chapter_blocks;
 use crate::features::production::storybook::timing::chapter_timing;
 use crate::features::project::models::ProjectSummary;
@@ -49,6 +54,22 @@ impl StorybookWorkspace {
                 entries: book.entries.iter().map(entry_of).collect(),
             })
         })
+    }
+
+    pub fn apply_beats(
+        &self,
+        project_id: i64,
+        chapter_id: &str,
+        drafts: Vec<BeatDraft>,
+    ) -> AppResult<StorybookChapter> {
+        let chapter = self.chapter(project_id, chapter_id)?;
+        let book = self.lookbook(project_id)?;
+        let drafts = trimmed_beats(drafts);
+        let issues = beat_issues(&drafts, &blocks_timing(&chapter.blocks), &book.entries);
+        if !issues.is_empty() {
+            return Err(AppError::invalid(issues_text(&issues)));
+        }
+        self.save_beats(project_id, chapter_id, drafts)
     }
 
     pub fn delete(&self, project_id: i64) -> AppResult<()> {
@@ -94,7 +115,7 @@ impl StorybookWorkspace {
             StorybookFiles::new(dir).update_sheet(chapter_id, |sheet| {
                 *sheet = build_sheet(
                     chapter_id,
-                    sheet.beat_seconds,
+                    effective_beat_seconds(sheet.beat_seconds),
                     &timing,
                     drafts,
                     &sheet.beats,
@@ -144,6 +165,14 @@ impl StorybookWorkspace {
             )
         })?;
         self.chapter(project_id, chapter_id)
+    }
+}
+
+pub fn effective_beat_seconds(beat_seconds: u32) -> u32 {
+    if beat_seconds == 0 {
+        DEFAULT_BEAT_SECONDS
+    } else {
+        beat_seconds
     }
 }
 

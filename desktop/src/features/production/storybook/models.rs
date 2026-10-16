@@ -102,7 +102,7 @@ pub struct Storybook {
     pub entries: Vec<StorybookEntry>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BeatDraft {
     pub from: String,

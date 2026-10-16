@@ -18,8 +18,6 @@ use crate::features::pipeline::jobs::review::failed_issues;
 use crate::features::pipeline::jobs::review::log_checks;
 use crate::features::pipeline::jobs::review::passed;
 use crate::features::pipeline::jobs::review::revisions_of;
-use crate::features::pipeline::jobs::script::source::chapter_ids;
-use crate::features::pipeline::jobs::script::source::project_of;
 use crate::features::pipeline::jobs::storybook::StorybookHost;
 use crate::features::pipeline::jobs::storybook::beats::sheet::BeatSource;
 use crate::features::pipeline::jobs::storybook::beats::sheet::PromptInput;
@@ -29,6 +27,7 @@ use crate::features::pipeline::jobs::storybook::beats::sheet::load_source;
 use crate::features::pipeline::jobs::storybook::beats::sheet::seconds_of;
 use crate::features::pipeline::jobs::storybook::beats::verify::Verification;
 use crate::features::pipeline::jobs::storybook::beats::verify::verify;
+use crate::features::pipeline::jobs::storybook::require_units;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::models::JobOwner;
 use crate::features::pipeline::models::LogLevel;
@@ -243,17 +242,7 @@ impl PipelineJob for BeatsJob {
 
     fn validate(&self, tasks: &[TaskRequest]) -> PipelineResult<()> {
         let sources = self.host.sources().map_err(PipelineError::invalid)?;
-        let project = project_of(&sources, self.project_id).map_err(PipelineError::invalid)?;
-        let known = chapter_ids(&sources, &project).map_err(PipelineError::invalid)?;
-        for task in tasks {
-            if !known.contains(&task.chapter_id) {
-                return Err(PipelineError::not_found(format!(
-                    "chapter {} does not exist in project {}",
-                    task.chapter_id, self.project_id
-                )));
-            }
-        }
-        Ok(())
+        require_units(&sources, self.project_id, tasks)
     }
 
     fn prepare(&self) -> Result<(), String> {

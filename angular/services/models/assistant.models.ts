@@ -78,6 +78,8 @@ export type ScriptingSegmentKind = 'same' | 'added' | 'removed';
 
 export type ScriptingDiffField = 'type' | 'who' | 'paren' | 'ext';
 
+export type StorybookDiffField = 'shot' | 'characters' | 'location' | 'variants';
+
 export interface ScriptingDiffSegment {
   kind: ScriptingSegmentKind;
   text: string;
@@ -175,4 +177,55 @@ export interface AssistantLookbookAction {
   createdAt: string;
 }
 
-export type AssistantAction = AssistantScriptingAction | AssistantLookbookAction;
+export interface StorybookFieldChange {
+  field: StorybookDiffField;
+  from: string;
+  to: string;
+}
+
+export interface StorybookDiffRow {
+  op: ScriptingDiffOp;
+  no: number;
+  from: string;
+  to: string;
+  shot: string;
+  cast: string[];
+  place: string | null;
+  picture: boolean;
+  prompt: string;
+  segments: ScriptingDiffSegment[];
+  fields: StorybookFieldChange[];
+}
+
+export interface StorybookDiff {
+  stats: ScriptingDiffStats;
+  rows: StorybookDiffRow[];
+}
+
+export interface StorybookBeatDraft {
+  from: string;
+  to: string;
+  shot: string;
+  characters: string[];
+  location: string | null;
+  variants: Record<string, string>;
+  prompt: string;
+}
+
+export interface AssistantStorybookAction {
+  id: string;
+  kind: 'storybook';
+  projectId: number;
+  unitId: string;
+  unitNo: number;
+  unitTitle: string;
+  summary: string;
+  diff: StorybookDiff;
+  incoming: StorybookBeatDraft[];
+  status: AssistantActionStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+export type AssistantAction =
+  AssistantScriptingAction | AssistantLookbookAction | AssistantStorybookAction;

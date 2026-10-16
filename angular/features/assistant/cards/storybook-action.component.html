@@ -1,0 +1,90 @@
+@let item = action();
+<app-assistant-cards-action
+  eyebrow="assistant.card.storybook.eyebrow"
+  acceptedKey="assistant.card.storybook.accepted"
+  icon="image"
+  [status]="item.status"
+  [note]="item.note"
+  [createdAt]="item.createdAt"
+  [heading]="item.unitTitle"
+  [label]="'assistant.card.storybook.label' | t: { title: item.unitTitle }"
+  [summary]="item.summary"
+  [stats]="item.diff.stats"
+  [statKeys]="statKeys"
+  [collapsible]="collapsible()"
+  [expanded]="expanded()"
+  (answered)="answered.emit($event)"
+  (expandToggled)="toggle()"
+>
+  <app-assistant-cards-diff
+    gapKey="assistant.card.storybook.gap"
+    [entries]="entries()"
+    (expandToggled)="toggle()"
+  >
+    <ng-template let-row>
+      <div
+        class="flex flex-wrap items-center gap-xs text-caps fs-2xs text-muted"
+        [attr.data-beat-from]="row.from"
+        [attr.data-beat-to]="row.to"
+        data-testid="assistant-cards-storybook-action-beat"
+      >
+        <ds-icon name="frames" [size]="12" />
+        <span>{{ 'assistant.card.storybook.beat' | t: { no: row.no } }}</span>
+        <span class="font-mono">{{ row.from }}–{{ row.to }}</span>
+        <span>{{ row.shot }}</span>
+        @if (row.cast.length > 0) {
+          <span class="text-ink" data-testid="assistant-cards-storybook-action-cast">
+            {{ row.cast.join(', ') }}
+          </span>
+        }
+        @if (row.place) {
+          <span class="inline-flex items-center gap-xxs">
+            <ds-icon name="globe" [size]="12" />
+            {{ row.place }}
+          </span>
+        }
+        @if (row.picture) {
+          <span
+            class="inline-flex items-center gap-xxs"
+            [class.text-danger]="row.op === 'removed'"
+            data-testid="assistant-cards-storybook-action-picture"
+          >
+            <ds-icon name="image" [size]="12" />
+            {{
+              (row.op === 'removed'
+                ? 'assistant.card.storybook.pictureLost'
+                : 'assistant.card.storybook.pictureKept'
+              ) | t
+            }}
+          </span>
+        }
+      </div>
+      @if (row.segments.length > 0) {
+        <app-assistant-cards-segments [segments]="row.segments" />
+      } @else {
+        <span class="text-body-sm text-muted" data-testid="assistant-cards-storybook-action-blank">
+          {{ 'assistant.card.empty' | t }}
+        </span>
+      }
+      @if (row.fields.length > 0) {
+        <ul
+          class="flex flex-wrap gap-xs m-0 p-0"
+          data-testid="assistant-cards-storybook-action-fields"
+        >
+          @for (change of row.fields; track change.field) {
+            <li
+              class="asst-diff-field inline-flex items-center gap-xxs px-sm rounded-sm bg-soft fs-xs text-body"
+              [attr.data-field]="change.field"
+              data-testid="assistant-cards-storybook-action-field"
+            >
+              <span class="text-muted">{{ fieldLabel(change) | t }}:</span>
+              <del>{{ change.from }}</del>
+              <ds-icon name="chev-r" class="inline-flex" [size]="12" />
+              <ins>{{ change.to }}</ins>
+            </li>
+          }
+        </ul>
+      }
+    </ng-template>
+  </app-assistant-cards-diff>
+</app-assistant-cards-action>

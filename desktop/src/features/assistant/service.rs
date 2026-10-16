@@ -603,6 +603,14 @@ fn apply_action(action: &AssistantAction, sources: &Sources) -> AssistantResult<
             .details
             .lookbook_apply(proposal.project_id, &proposal.entry_id, &proposal.incoming)
             .map_err(AssistantError::storage)?,
+        ActionProposal::Storybook(proposal) => sources
+            .details
+            .storybook_apply(
+                proposal.project_id,
+                &proposal.unit_id,
+                proposal.incoming.clone(),
+            )
+            .map_err(AssistantError::storage)?,
     }
     Ok(())
 }
@@ -619,6 +627,7 @@ fn answer_text(proposal: &ActionProposal, note: &str) -> String {
     let attribute = match proposal {
         ActionProposal::Scripting(_) => "unit",
         ActionProposal::Lookbook(_) => "entry",
+        ActionProposal::Storybook(_) => "storybook",
     };
     let target = proposal.target_id();
     format!("<action-answer {attribute}=\"{target}\" decision=\"reject\">{note}</action-answer>")

@@ -20,6 +20,9 @@ use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::preproduction::scripting::review::cast_of;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
+use crate::features::production::storybook::models::BeatDraft;
+use crate::features::production::storybook::models::Storybook;
+use crate::features::production::storybook::service::StorybookWorkspace;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectWorkspace;
@@ -76,6 +79,13 @@ pub trait ProjectDetailSource {
         project_id: i64,
         entry_id: &str,
         incoming: &LookbookIncoming,
+    ) -> Result<(), String>;
+    fn storybook(&self, project_id: i64) -> Result<Storybook, String>;
+    fn storybook_apply(
+        &self,
+        project_id: i64,
+        unit_id: &str,
+        beats: Vec<BeatDraft>,
     ) -> Result<(), String>;
 }
 
@@ -147,16 +157,19 @@ pub struct ProjectDetails {
     projects: ProjectWorkspace,
     scripting: ScriptingWorkspace,
     lookbook: LookbookWorkspace,
+    storybook: StorybookWorkspace,
 }
 
 impl ProjectDetails {
     pub fn new(projects: ProjectWorkspace) -> Self {
         let scripting = ScriptingWorkspace::new(projects.clone());
         let lookbook = LookbookWorkspace::new(projects.clone());
+        let storybook = StorybookWorkspace::new(projects.clone());
         Self {
             projects,
             scripting,
             lookbook,
+            storybook,
         }
     }
 }
@@ -214,6 +227,24 @@ impl ProjectDetailSource for ProjectDetails {
             .update(project_id, |book| {
                 apply_to_book(book, entry_id, incoming).map_err(AppError::invalid)
             })
+            .map_err(|error| error.to_string())
+    }
+
+    fn storybook(&self, project_id: i64) -> Result<Storybook, String> {
+        self.storybook
+            .get(project_id)
+            .map_err(|error| error.to_string())
+    }
+
+    fn storybook_apply(
+        &self,
+        project_id: i64,
+        unit_id: &str,
+        beats: Vec<BeatDraft>,
+    ) -> Result<(), String> {
+        self.storybook
+            .apply_beats(project_id, unit_id, beats)
+            .map(|_| ())
             .map_err(|error| error.to_string())
     }
 }

@@ -13,6 +13,7 @@ use crate::features::preproduction::scripting::review::PROVISIONAL_PREFIX;
 use crate::features::preproduction::scripting::review::ReviewBasis;
 use crate::features::preproduction::scripting::review::block_template;
 use crate::features::preproduction::scripting::review::fill_ids;
+use crate::features::preproduction::scripting::review::fill_narrators;
 use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::review::validate_blocks;
 use crate::features::project::models::ProjectSummary;
@@ -97,6 +98,7 @@ pub(super) fn diff_project_scripting(
     if !submission.issues.is_empty() {
         return Ok(rejected(&submission.issues, prefix));
     }
+    fill_narrators(&mut submission.blocks, &submission.scope.script.cfg.types);
     fill_ids(&mut submission.blocks, PROVISIONAL_PREFIX, 0);
     let diff = scripting_diff(&submission.current, &submission.blocks);
     let stats = &diff.stats;
@@ -262,9 +264,9 @@ fn block_schema() -> Value {
             "id": { "type": ["string", "null"], "description": "The id of an existing block of the unit, or null for a new block." },
             "type": { "type": "string", "description": "A block type from `types`." },
             "text": { "type": "string" },
-            "who": { "type": "string", "description": "A cast id; required for dialogue." },
+            "who": { "type": "string", "description": "A cast id; required for dialogue. A narration is voiced by the narrator `narr`; it is filled in for you when `types` has `scene`." },
             "paren": { "type": "string" },
-            "ext": { "type": "string" },
+            "ext": { "type": "string", "description": "Voice extension of a spoken line, such as `V.O.` for the narrator." },
             "ms": { "type": "integer", "minimum": 0, "description": "Pause length in milliseconds." },
             "loc": { "type": "string", "description": "Scene location; required for scene." },
             "time": { "type": "string", "description": "Scene time; defaults to MORNING." },

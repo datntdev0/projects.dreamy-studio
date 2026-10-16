@@ -6,8 +6,11 @@ use std::collections::HashSet;
 pub const NARRATOR_ID: &str = "narr";
 pub const PROVISIONAL_PREFIX: &str = "N";
 const BLOCK_PREFIX: &str = "B";
+const NARRATION_TYPE: &str = "narration";
+const NARRATOR_EXT: &str = "V.O.";
 const NARRATOR_NAME: &str = "Narrator";
 const NARRATOR_KIND: &str = "narrator";
+const SCENE_TYPE: &str = "scene";
 const NARRATED_PRESETS: [&str; 3] = ["audiobook", "storybook", "free"];
 const SPOKEN_TYPES: [&str; 4] = ["heading", "narration", "dialogue", "action"];
 const DEFAULT_SCENE_TIME: &str = "MORNING";
@@ -76,6 +79,21 @@ pub fn fill_ids(blocks: &mut [ScriptBlock], prefix: &str, seq: i64) -> i64 {
         block.id = format!("{prefix}{seq}");
     }
     seq
+}
+
+pub fn fill_narrators(blocks: &mut [ScriptBlock], types: &[String]) {
+    if !types.iter().any(|kind| kind == SCENE_TYPE) {
+        return;
+    }
+    let unvoiced = blocks
+        .iter_mut()
+        .filter(|block| block.kind == NARRATION_TYPE && block.who.is_empty());
+    for block in unvoiced {
+        block.who = NARRATOR_ID.to_string();
+        if block.ext.is_empty() {
+            block.ext = NARRATOR_EXT.to_string();
+        }
+    }
 }
 
 pub fn assign_block_ids(blocks: &mut [ScriptBlock], known: &HashSet<String>, seq: i64) -> i64 {

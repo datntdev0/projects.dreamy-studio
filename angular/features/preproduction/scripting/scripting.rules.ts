@@ -35,6 +35,14 @@ export const SCRIPT_PRESETS: ScriptPresetDef[] = [
   },
 ];
 
+const FREE_PRESET: ScriptPresetDef = {
+  id: 'free',
+  icon: 'folder',
+  labelKey: 'scripting.preset.free',
+  shortKey: 'scripting.preset.free.short',
+  blurbKey: 'scripting.preset.free.blurb',
+};
+
 function blockTypeDef(
   type: BlockType,
   icon: string,
@@ -143,7 +151,7 @@ const NUMBER_WORDS = [
 ];
 
 export function presetDef(preset: ScriptPreset): ScriptPresetDef {
-  return SCRIPT_PRESETS.find((item) => item.id === preset) ?? SCRIPT_PRESETS[0];
+  return [...SCRIPT_PRESETS, FREE_PRESET].find((item) => item.id === preset) ?? SCRIPT_PRESETS[0];
 }
 
 export function numberWord(value: number): string {

@@ -2,9 +2,9 @@ import { ChapterRow, ChapterTranslation, KnowledgeEntity } from './novel.models'
 import { KnowledgeEvidence, NovelKnowledge, NovelTranslation, TargetLang } from './novel.models';
 import { ProjectSummary, ProjectTemplateId } from './project.models';
 
-export type ScriptPreset = 'audiobook' | 'film' | 'storybook';
+export type ScriptPreset = 'audiobook' | 'film' | 'storybook' | 'free';
 
-export type ScriptUnitKind = 'chapter' | 'episode';
+export type ScriptUnitKind = 'chapter' | 'episode' | 'section';
 
 export type BlockType =
   'heading' | 'narration' | 'dialogue' | 'pause' | 'note' | 'scene' | 'action' | 'shot' | 'sfx';
@@ -183,12 +183,22 @@ const PRESET_CONFIGS: Record<ScriptPreset, ScriptConfig> = {
     ranges: false,
     freeUnits: true,
   },
+  free: {
+    preset: 'free',
+    unit: 'section',
+    types: ['heading', 'narration', 'dialogue', 'pause', 'note', 'scene', 'action', 'shot', 'sfx'],
+    layout: 'page',
+    source: false,
+    speakers: true,
+    ranges: false,
+    freeUnits: true,
+  },
 };
 
 const TEMPLATE_PRESETS: Record<ProjectTemplateId, ScriptPreset | null> = {
   audiobook: 'audiobook',
   filmseries: 'film',
-  blank: null,
+  blank: 'free',
 };
 
 export function presetOfTemplate(template: ProjectTemplateId): ScriptPreset | null {

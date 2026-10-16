@@ -4,7 +4,7 @@ import { LayoutService } from '@layout/layout.service';
 import { TabsService } from '@layout/tabs.service';
 import { AssistantContextService } from '@services/assistant-context.service';
 import { projectScope } from '@services/models/assistant.models';
-import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
+import { newScript, ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 import { describe, expect, it } from 'vitest';
 
 import { all, commit, eventually, find, flush, pick, press, text } from '../../../../testing/dom';
@@ -80,7 +80,7 @@ async function untilSaved(
 
 describe('ScriptingEditorPanel', () => {
   it('asks a blank project to pick a preset first', async () => {
-    const world = createScriptingWorld();
+    const world = createScriptingWorld({ script: newScript('audiobook', { choose: true }) });
     const panel = await mount(BLANK_PROJECT_ID);
 
     expect(find(panel, 'sc-pick')).not.toBeNull();
@@ -146,7 +146,7 @@ describe('ScriptingEditorPanel', () => {
   });
 
   it('offers only the AI draft and a blank start for a storybook', async () => {
-    createScriptingWorld();
+    createScriptingWorld({ script: newScript('audiobook', { choose: true }) });
     const panel = await mount(BLANK_PROJECT_ID);
 
     await press(panel, 'sc-pick-storybook');

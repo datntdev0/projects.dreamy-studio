@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Script } from '@services/models/scripting.models';
+import { newScript, Script } from '@services/models/scripting.models';
 import { describe, expect, it } from 'vitest';
 
 import { commit, eventually, find, flush, isDisabled, press } from '../../../../testing/dom';
@@ -70,7 +70,7 @@ describe('ScriptingEditorInspectorPanel', () => {
   });
 
   it('shows nothing before a preset is chosen', async () => {
-    createScriptingWorld();
+    createScriptingWorld({ script: newScript('audiobook', { choose: true }) });
     const screen = await mount(BLANK_PROJECT_ID);
 
     expect(find(screen.panel, 'sc-ins-cast')).toBeNull();

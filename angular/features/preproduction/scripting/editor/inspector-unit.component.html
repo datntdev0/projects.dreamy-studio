@@ -1,6 +1,21 @@
 @if (ctx().unit; as unit) {
   <section class="ins-sec ins-form p-md border-b" data-testid="sc-ins-unit">
-    <span class="eyebrow">{{ unitName() }}</span>
+    <div class="flex items-center gap-sm">
+      <span class="eyebrow">{{ unitName() }}</span>
+      <span class="spacer"></span>
+      @if (removable()) {
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'scripting.unit.delete.title' | t: { unit: unitLower() }"
+          [attr.aria-label]="'scripting.unit.delete.title' | t: { unit: unitLower() }"
+          data-testid="sc-unit-del-btn"
+          (click)="remove()"
+        >
+          <ds-icon name="trash" />
+        </button>
+      }
+    </div>
     <div class="field">
       <label for="sc-ins-title">{{ 'scripting.editor.sub.name' | t: { unit: unitLower() } }}</label>
       <input

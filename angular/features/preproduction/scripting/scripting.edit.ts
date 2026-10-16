@@ -281,6 +281,20 @@ export function addUnitWith(script: Script, chs: ChapterRange | null): Script {
   return appendUnit(script, { chs });
 }
 
+export function canRemoveUnit(script: Script, unitId: string): boolean {
+  return script.cfg.freeUnits && script.units.length > 1 && !!findUnit(script, unitId);
+}
+
+export function removeUnit(script: Script, unitId: string): ScriptChange {
+  if (!canRemoveUnit(script, unitId)) {
+    return unchanged(script);
+  }
+  const at = script.units.findIndex((unit) => unit.id === unitId);
+  const units = script.units.filter((unit) => unit.id !== unitId);
+  const next = units[Math.min(at, units.length - 1)];
+  return { script: { ...script, units }, view: { unit: next.id, sel: null } };
+}
+
 function clearBlocks(unit: ScriptUnit): ScriptUnit {
   return { ...unit, blocks: null };
 }

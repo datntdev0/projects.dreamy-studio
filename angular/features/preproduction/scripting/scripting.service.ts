@@ -131,6 +131,24 @@ export class ScriptingService {
     return unit;
   }
 
+  canRemoveUnit(projectId: number): boolean {
+    const target = this.activeOf(projectId);
+    const script = this.scriptOf(projectId);
+    return !!script && !!target && edit.canRemoveUnit(script, target.id);
+  }
+
+  removeUnit(projectId: number): ScriptUnit | null {
+    const target = this.activeOf(projectId);
+    const script = this.scriptOf(projectId);
+    if (!script || !target || !edit.canRemoveUnit(script, target.id)) {
+      return null;
+    }
+    const change = edit.removeUnit(script, target.id);
+    this.context.commit(projectId, change, { kind: 'script', unitId: null, progress: true });
+    void this.ensureSources(projectId);
+    return target;
+  }
+
   setUnitTitle(projectId: number, title: string): void {
     const target = this.activeOf(projectId);
     const script = this.scriptOf(projectId);

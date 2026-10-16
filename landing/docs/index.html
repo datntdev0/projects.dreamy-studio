@@ -38,7 +38,7 @@
         <a class="brand" href="../index.html" aria-label="Dreamy Studio">
           <img src="../assets/dreamy-studio-app-icon.svg" alt="" width="28" height="28" />
           <span>Dreamy Studio</span>
-          <span class="brand-tag mono">v0.1.0</span>
+          <span class="brand-tag mono">v0.2.0</span>
         </a>
         <nav
           class="nav-links"
@@ -46,8 +46,9 @@
           aria-label="Điều hướng chính"
           data-i18n-aria-label="nav.aria"
         >
-          <a href="../index.html#tools" data-i18n="nav.tools">Công cụ</a>
-          <a href="../index.html#roadmap" data-i18n="nav.roadmap">Sắp ra mắt</a>
+          <a href="../index.html#showcase" data-i18n="nav.showcase">Thành phẩm</a>
+          <a href="../index.html#workflow" data-i18n="nav.workflow">Quy trình</a>
+          <a href="../index.html#ai" data-i18n="nav.ai">AI cộng tác</a>
           <a href="../docs/index.html" aria-current="page" data-i18n="nav.docs">Tài liệu</a>
           <a class="nav-menu-cta" href="../docs/index.html#cai-dat" data-i18n="nav.install">
             Hướng dẫn cài đặt
@@ -95,19 +96,19 @@
     <section class="docs-hero" id="video" aria-labelledby="docs-title">
       <div class="container docs-hero-inner">
         <div class="docs-hero-text">
-          <p class="eyebrow" data-i18n="docs.hero.eyebrow">Tài liệu · Phiên bản 0.1.0</p>
+          <p class="eyebrow" data-i18n="docs.hero.eyebrow">Tài liệu · Phiên bản 0.2.0</p>
           <h1 id="docs-title" data-i18n="docs.hero.title">Hướng dẫn sử dụng</h1>
           <p data-i18n="docs.hero.lead">
-            Xem video hướng dẫn từ A đến Z: cài đặt, cấu hình, quản lý thư viện, dịch và phân tích
-            tiểu thuyết, rồi sản xuất audiobook với giọng đọc AI chạy ngay trên máy.
+            Xem video hướng dẫn tính năng mới của bản 0.2.0: biến tiểu thuyết thành video truyện ảnh
+            bằng AI. Bản 0.1.0 vẫn có video hướng dẫn từ A đến Z để làm audiobook.
           </p>
           <div class="docs-hero-actions">
             <a class="btn btn-primary" href="#noi-dung" data-i18n="docs.hero.chapters">
-              Xem theo chương
+              Xem video 0.1.0
             </a>
             <a
               class="btn btn-ghost"
-              href="https://www.youtube.com/watch?v=B_pBpyF1QoY"
+              href="https://www.youtube.com/watch?v=4SWUefWrNu4"
               target="_blank"
               rel="noopener"
               data-i18n="docs.hero.youtube"
@@ -119,20 +120,20 @@
         <figure class="video">
           <div
             class="video-frame"
-            data-video="B_pBpyF1QoY"
-            data-video-title="Dreamy Studio 0.1.0: Từ tiểu thuyết đến audiobook bằng AI"
+            data-video="4SWUefWrNu4"
+            data-video-title="Dreamy Studio 0.2.0: Từ tiểu thuyết đến video truyện ảnh bằng AI"
             data-i18n-data-video-title="docs.video.title"
           >
             <a
               class="video-poster"
-              href="https://www.youtube.com/watch?v=B_pBpyF1QoY"
+              href="https://www.youtube.com/watch?v=4SWUefWrNu4"
               target="_blank"
               rel="noopener"
-              aria-label="Phát video hướng dẫn Dreamy Studio 0.1.0"
+              aria-label="Phát video hướng dẫn Dreamy Studio 0.2.0"
               data-i18n-aria-label="docs.video.play-label"
             >
               <img
-                src="https://i.ytimg.com/vi/B_pBpyF1QoY/maxresdefault.jpg"
+                src="https://i.ytimg.com/vi/4SWUefWrNu4/maxresdefault.jpg"
                 width="1280"
                 height="720"
                 alt=""
@@ -142,13 +143,12 @@
                   <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
                 </svg>
                 <span data-i18n="docs.video.play">Xem video</span>
-                <span class="mono" data-i18n="docs.video.length">24 phút</span>
               </span>
             </a>
           </div>
           <figcaption>
             <strong data-i18n="docs.video.title">
-              Dreamy Studio 0.1.0: Từ tiểu thuyết đến audiobook bằng AI
+              Dreamy Studio 0.2.0: Từ tiểu thuyết đến video truyện ảnh bằng AI
             </strong>
             <span class="mono">YouTube · Dat Nguyen</span>
           </figcaption>
@@ -159,8 +159,8 @@
       <aside class="toc" aria-label="Mục lục" data-i18n-aria-label="docs.toc.title">
         <p class="eyebrow" data-i18n="docs.toc.title">Mục lục</p>
         <ol>
-          <li><a href="#video" data-i18n="docs.toc.video">Video hướng dẫn</a></li>
-          <li><a href="#noi-dung" data-i18n="docs.chapters.title">Nội dung video</a></li>
+          <li><a href="#video" data-i18n="docs.toc.video">Video 0.2.0</a></li>
+          <li><a href="#noi-dung" data-i18n="docs.toc.chapters">Video 0.1.0</a></li>
           <li><a href="#tro-ly" data-i18n="docs.assistant.title">Trợ lý AI</a></li>
           <li><a href="#su-co" data-i18n="docs.faq.title">Khắc phục sự cố</a></li>
         </ol>
@@ -168,9 +168,50 @@
       <article class="doc">
         <section id="noi-dung" class="flow">
           <header class="flow-head">
-            <h2 data-i18n="docs.chapters.title">Nội dung video</h2>
-            <p data-i18n="docs.chapters.lead">Bấm vào một chương để phát video từ đúng đoạn đó.</p>
+            <h2 data-i18n="docs.chapters.title">Video 0.1.0: nội dung theo chương</h2>
+            <p data-i18n="docs.chapters.lead">
+              Hướng dẫn từ A đến Z để làm audiobook. Bấm vào một chương để phát video từ đúng đoạn
+              đó.
+            </p>
           </header>
+          <figure class="video">
+            <div
+              class="video-frame"
+              data-video="B_pBpyF1QoY"
+              data-video-title="Dreamy Studio 0.1.0: Từ tiểu thuyết đến audiobook bằng AI"
+              data-i18n-data-video-title="docs.video-v1.title"
+            >
+              <a
+                class="video-poster"
+                href="https://www.youtube.com/watch?v=B_pBpyF1QoY"
+                target="_blank"
+                rel="noopener"
+                aria-label="Phát video hướng dẫn Dreamy Studio 0.1.0"
+                data-i18n-aria-label="docs.video-v1.play-label"
+              >
+                <img
+                  src="https://i.ytimg.com/vi/B_pBpyF1QoY/maxresdefault.jpg"
+                  width="1280"
+                  height="720"
+                  alt=""
+                  loading="lazy"
+                />
+                <span class="video-play">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+                  </svg>
+                  <span data-i18n="docs.video.play">Xem video</span>
+                  <span class="mono" data-i18n="docs.video-v1.length">24 phút</span>
+                </span>
+              </a>
+            </div>
+            <figcaption>
+              <strong data-i18n="docs.video-v1.title">
+                Dreamy Studio 0.1.0: Từ tiểu thuyết đến audiobook bằng AI
+              </strong>
+              <span class="mono">YouTube · Dat Nguyen</span>
+            </figcaption>
+          </figure>
           <ol class="chapters">
             <li class="chapter" id="cai-dat">
               <a

@@ -91,7 +91,7 @@ function handlePosterClick(event) {
 
 function handleSeekClick(event) {
   event.preventDefault();
-  const frame = document.querySelector(VIDEO);
+  const frame = event.currentTarget.closest('section').querySelector(VIDEO);
   playVideo(frame, Number(event.currentTarget.dataset.videoSeek));
   frame.scrollIntoView({ block: 'center' });
 }

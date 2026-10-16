@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title data-i18n="home.title">Dreamy Studio — Studio sáng tạo từ tiểu thuyết</title>
+    <title data-i18n="home.title">Dreamy Studio — Biến tiểu thuyết thành video kể chuyện</title>
     <meta
       data-i18n-content="home.description"
       name="description"
-      content="Dreamy Studio là desktop app giúp biến tiểu thuyết thành bản dịch, audiobook và nội dung sáng tạo ngay trên máy tính cá nhân."
+      content="Dreamy Studio là desktop app đưa một chương truyện qua kịch bản, giọng đọc nhiều vai, thiết kế nhân vật và tranh minh họa theo nhịp lời kể, rồi dựng thành video hoàn chỉnh ngay trên máy của bạn."
     />
     <link rel="icon" type="image/svg+xml" href="assets/dreamy-studio-app-icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,8 +18,10 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
     />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="home.css" />
     <script src="home.i18n.js" defer></script>
     <script src="site.js" defer></script>
+    <script src="home.js" defer></script>
   </head>
   <body>
     <svg width="0" height="0" class="sprite" aria-hidden="true">
@@ -29,6 +31,36 @@
           d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
         />
       </symbol>
+      <symbol id="icon-sound-on" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M11 5 6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"
+        />
+      </symbol>
+      <symbol id="icon-sound-off" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M11 5 6 9H2v6h4l5 4V5zm11 4-6 6m0-6 6 6"
+        />
+      </symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M5 12h14m-6-6 6 6-6 6"
+        />
+      </symbol>
     </svg>
 
     <header class="nav">
@@ -36,7 +68,7 @@
         <a class="brand" href="#top" aria-label="Dreamy Studio">
           <img src="assets/dreamy-studio-app-icon.svg" alt="" width="28" height="28" />
           <span>Dreamy Studio</span>
-          <span class="brand-tag mono">v0.1.0</span>
+          <span class="brand-tag mono">v0.2.0</span>
         </a>
         <nav
           class="nav-links"
@@ -44,8 +76,9 @@
           aria-label="Điều hướng chính"
           data-i18n-aria-label="nav.aria"
         >
-          <a href="index.html#tools" data-i18n="nav.tools">Công cụ</a>
-          <a href="index.html#roadmap" data-i18n="nav.roadmap">Sắp ra mắt</a>
+          <a href="index.html#showcase" data-i18n="nav.showcase">Thành phẩm</a>
+          <a href="index.html#workflow" data-i18n="nav.workflow">Quy trình</a>
+          <a href="index.html#ai" data-i18n="nav.ai">AI cộng tác</a>
           <a href="docs/index.html" data-i18n="nav.docs">Tài liệu</a>
           <a class="nav-menu-cta" href="docs/index.html#cai-dat" data-i18n="nav.install">
             Hướng dẫn cài đặt
@@ -95,19 +128,19 @@
       <section class="hero">
         <div class="hero-bg" aria-hidden="true"></div>
         <div class="container hero-copy">
-          <a data-i18n="home.hero.pill" class="pill" href="#tools">
+          <a data-i18n="home.hero.pill" class="pill" href="#workflow">
             <span class="pill-dot"></span>
-            Phiên bản 0.1.0 · Audiobook, dịch thuật, trợ lý AI
+            Phiên bản 0.2.0 · Lookbook, Storybook và Exporter
           </a>
           <h1 data-i18n="home.hero.title">
             Biến tiểu thuyết thành
-            <span class="gradient-text">sản phẩm sáng tạo</span>
+            <span class="gradient-text">video kể chuyện</span>
             ngay trên máy của bạn
           </h1>
           <p data-i18n="home.hero.lead" class="lead">
-            Dreamy Studio gom các công đoạn dịch, phân tích tri thức, viết kịch bản và sản xuất
-            audiobook vào một studio desktop. Dữ liệu dự án nằm trên máy tính của bạn, chạy tốt cả
-            trên phần cứng khiêm tốn.
+            Dreamy Studio đưa một chương truyện đi qua kịch bản, giọng đọc nhiều vai, thiết kế nhân
+            vật và tranh minh họa chạy theo lời kể, rồi dựng thành video hoàn chỉnh. AI làm phần
+            việc nặng, bạn duyệt từng bước.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="docs/index.html#cai-dat" data-i18n="nav.install">
@@ -127,460 +160,1283 @@
           </p>
         </div>
 
-        <div class="container hero-shot">
-          <figure class="shot-frame tilt">
-            <picture>
-              <source
-                srcset="assets/screens/audiobook-light.jpg"
-                media="(prefers-color-scheme: light)"
-              />
-              <img
-                data-i18n-alt="home.hero.alt"
-                src="assets/screens/audiobook-dark.jpg"
-                width="1920"
-                height="1080"
-                alt="Màn hình Audiobook của Dreamy Studio: danh sách chương, các đoạn đọc đã tạo theo từng người nói và bảng ghép âm thanh."
-              />
-            </picture>
+        <div class="container reel">
+          <figure class="reel-frame">
+            <video
+              class="reel-video"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              poster="assets/story/reel-poster.webp"
+              width="1280"
+              height="720"
+              data-reel
+            >
+              <source src="assets/story/reel.mp4" type="video/mp4" />
+            </video>
+            <button
+              class="reel-sound"
+              type="button"
+              aria-pressed="false"
+              aria-label="Bật hoặc tắt tiếng"
+              data-i18n-aria-label="home.hero.sound"
+              data-reel-sound
+            >
+              <svg class="icon icon-off" aria-hidden="true"><use href="#icon-sound-off" /></svg>
+              <svg class="icon icon-on" aria-hidden="true"><use href="#icon-sound-on" /></svg>
+            </button>
+            <figcaption class="reel-caption">
+              <span class="reel-live mono" data-i18n="home.hero.reel.tag">
+                Xuất từ Dreamy Studio
+              </span>
+              <span data-i18n="home.hero.reel.text">
+                Kiếm Lai · chương 270 · tranh, giọng đọc và phổ âm thanh dựng hoàn toàn trong app
+              </span>
+            </figcaption>
           </figure>
           <span data-i18n="home.hero.chipA" class="float-chip chip-a" aria-hidden="true">
             <span class="chip-dot dot-green"></span>
-            12/12 đoạn đã tạo · 1:29
+            26 tranh chạy theo lời kể
           </span>
           <span data-i18n="home.hero.chipB" class="float-chip chip-b" aria-hidden="true">
             <span class="chip-dot dot-violet"></span>
-            VieNeu Turbo · chạy cục bộ
+            3 giọng đọc · TTS cục bộ
           </span>
-          <span class="float-chip chip-c mono" aria-hidden="true">WAV + SRT</span>
+          <span class="float-chip chip-c mono" aria-hidden="true">1080p · H.264 · NVENC</span>
+        </div>
+
+        <ol
+          class="container chain"
+          aria-label="Chuỗi công đoạn"
+          data-i18n-aria-label="home.chain.aria"
+        >
+          <li>
+            <span class="mono">01</span>
+            <span data-i18n="home.stage.script">Kịch bản</span>
+          </li>
+          <li>
+            <span class="mono">02</span>
+            <span data-i18n="home.stage.voice">Giọng đọc</span>
+          </li>
+          <li>
+            <span class="mono">03</span>
+            <span data-i18n="home.stage.lookbook">Lookbook</span>
+          </li>
+          <li>
+            <span class="mono">04</span>
+            <span data-i18n="home.stage.storybook">Storybook</span>
+          </li>
+          <li>
+            <span class="mono">05</span>
+            <span data-i18n="home.stage.video">Video</span>
+          </li>
+        </ol>
+      </section>
+
+      <section id="showcase" class="section">
+        <div class="container">
+          <p data-i18n="home.proof.eyebrow" class="eyebrow">Thành phẩm thật</p>
+          <h2 data-i18n="home.proof.title">Một chương truyện, trọn vẹn từ chữ đến khung hình</h2>
+          <p data-i18n="home.proof.lead" class="section-lead">
+            Số liệu và hình ảnh dưới đây lấy từ một dự án mẫu làm hoàn toàn trong Dreamy Studio với
+            chương 270 của Kiếm Lai, không chỉnh sửa bằng công cụ bên ngoài.
+          </p>
+          <dl class="stats">
+            <div class="stat">
+              <dt data-i18n="home.proof.stat1">khối kịch bản</dt>
+              <dd class="mono">75</dd>
+            </div>
+            <div class="stat">
+              <dt data-i18n="home.proof.stat2">đoạn giọng đọc, 3 giọng</dt>
+              <dd class="mono">42</dd>
+            </div>
+            <div class="stat">
+              <dt data-i18n="home.proof.stat3">bản thiết kế nhân vật</dt>
+              <dd class="mono">6</dd>
+            </div>
+            <div class="stat">
+              <dt data-i18n="home.proof.stat4">tranh minh họa theo beat</dt>
+              <dd class="mono">26</dd>
+            </div>
+            <div class="stat">
+              <dt data-i18n="home.proof.stat5">video 1080p xuất bằng GPU</dt>
+              <dd class="mono">6:00</dd>
+            </div>
+          </dl>
+        </div>
+        <div
+          class="strip"
+          aria-label="26 beat storybook của chương 270"
+          data-i18n-aria-label="home.proof.strip"
+        >
+          <ul class="strip-track">
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-01.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 1"
+              />
+              <span class="strip-meta mono">
+                0:00 ·
+                <span data-i18n="home.shot.wide">Toàn cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-02.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 2"
+              />
+              <span class="strip-meta mono">
+                0:06 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-03.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 3"
+              />
+              <span class="strip-meta mono">
+                0:28 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-04.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 4"
+              />
+              <span class="strip-meta mono">
+                0:30 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-05.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 5"
+              />
+              <span class="strip-meta mono">
+                0:44 ·
+                <span data-i18n="home.shot.over">Qua vai</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-06.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 6"
+              />
+              <span class="strip-meta mono">
+                0:57 ·
+                <span data-i18n="home.shot.wide">Toàn cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-07.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 7"
+              />
+              <span class="strip-meta mono">
+                1:08 ·
+                <span data-i18n="home.shot.over">Qua vai</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-08.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 8"
+              />
+              <span class="strip-meta mono">
+                1:20 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-09.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 9"
+              />
+              <span class="strip-meta mono">
+                1:25 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-10.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 10"
+              />
+              <span class="strip-meta mono">
+                1:40 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-11.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 11"
+              />
+              <span class="strip-meta mono">
+                2:01 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-12.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 12"
+              />
+              <span class="strip-meta mono">
+                2:25 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-13.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 13"
+              />
+              <span class="strip-meta mono">
+                2:44 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-14.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 14"
+              />
+              <span class="strip-meta mono">
+                3:10 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-15.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 15"
+              />
+              <span class="strip-meta mono">
+                3:25 ·
+                <span data-i18n="home.shot.over">Qua vai</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-16.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 16"
+              />
+              <span class="strip-meta mono">
+                3:37 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-17.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 17"
+              />
+              <span class="strip-meta mono">
+                3:54 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-18.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 18"
+              />
+              <span class="strip-meta mono">
+                4:05 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-19.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 19"
+              />
+              <span class="strip-meta mono">
+                4:19 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-20.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 20"
+              />
+              <span class="strip-meta mono">
+                4:30 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-21.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 21"
+              />
+              <span class="strip-meta mono">
+                4:43 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-22.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 22"
+              />
+              <span class="strip-meta mono">
+                4:49 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-23.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 23"
+              />
+              <span class="strip-meta mono">
+                5:05 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-24.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 24"
+              />
+              <span class="strip-meta mono">
+                5:17 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-25.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 25"
+              />
+              <span class="strip-meta mono">
+                5:31 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item">
+              <img
+                src="assets/story/beat-26.webp"
+                width="480"
+                height="270"
+                loading="lazy"
+                alt="Beat 26"
+              />
+              <span class="strip-meta mono">
+                5:44 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-01.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                0:00 ·
+                <span data-i18n="home.shot.wide">Toàn cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-02.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                0:06 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-03.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                0:28 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-04.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                0:30 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-05.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                0:44 ·
+                <span data-i18n="home.shot.over">Qua vai</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-06.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                0:57 ·
+                <span data-i18n="home.shot.wide">Toàn cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-07.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                1:08 ·
+                <span data-i18n="home.shot.over">Qua vai</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-08.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                1:20 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-09.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                1:25 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-10.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                1:40 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-11.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                2:01 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-12.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                2:25 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-13.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                2:44 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-14.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                3:10 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-15.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                3:25 ·
+                <span data-i18n="home.shot.over">Qua vai</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-16.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                3:37 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-17.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                3:54 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-18.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                4:05 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-19.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                4:19 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-20.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                4:30 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-21.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                4:43 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-22.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                4:49 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-23.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                5:05 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-24.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                5:17 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-25.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                5:31 ·
+                <span data-i18n="home.shot.close">Cận cảnh</span>
+              </span>
+            </li>
+            <li class="strip-item" aria-hidden="true">
+              <img src="assets/story/beat-26.webp" width="480" height="270" loading="lazy" alt="" />
+              <span class="strip-meta mono">
+                5:44 ·
+                <span data-i18n="home.shot.medium">Trung cảnh</span>
+              </span>
+            </li>
+          </ul>
         </div>
       </section>
 
-      <section id="workflow" class="section">
+      <section id="workflow" class="section section-alt">
         <div class="container">
           <p data-i18n="home.flow.eyebrow" class="eyebrow">Quy trình</p>
-          <h2 data-i18n="home.flow.title">Một luồng làm việc, từ trang sách đến file âm thanh</h2>
+          <h2 data-i18n="home.flow.title">Năm công đoạn, một luồng liền mạch</h2>
           <p data-i18n="home.flow.lead" class="section-lead">
-            Mỗi công đoạn dùng lại kết quả của công đoạn trước: từ điển và tri thức giữ cho bản dịch
-            nhất quán, kịch bản và danh sách nhân vật quyết định giọng đọc.
-          </p>
-          <ol class="steps">
-            <li class="step">
-              <span class="step-num mono">01</span>
-              <h3 data-i18n="home.flow.step1.title">Nguồn</h3>
-              <p data-i18n="home.flow.step1.text">
-                Nhập, đọc và chỉnh sửa tiểu thuyết theo chương trong workspace cục bộ.
-              </p>
-            </li>
-            <li class="step">
-              <span class="step-num mono">02</span>
-              <h3 data-i18n="home.flow.step2.title">Dịch thuật</h3>
-              <p data-i18n="home.flow.step2.text">
-                Dịch bằng LLM với từ điển, hướng dẫn và cảnh báo để rà soát.
-              </p>
-            </li>
-            <li class="step">
-              <span class="step-num mono">03</span>
-              <h3 data-i18n="home.flow.step3.title">Tri thức</h3>
-              <p data-i18n="home.flow.step3.text">
-                Trích xuất nhân vật, sự kiện, bằng chứng và kiểm tra tính nhất quán.
-              </p>
-            </li>
-            <li class="step">
-              <span class="step-num mono">04</span>
-              <h3 data-i18n="home.flow.step4.title">Kịch bản</h3>
-              <p data-i18n="home.flow.step4.text">
-                Soạn kịch bản từng chương, phân vai và gán giọng cho nhân vật.
-              </p>
-            </li>
-            <li class="step">
-              <span class="step-num mono">05</span>
-              <h3 data-i18n="home.flow.step5.title">Audiobook</h3>
-              <p data-i18n="home.flow.step5.text">
-                Tổng hợp giọng nói cục bộ, nghe duyệt và xuất kèm phụ đề SRT.
-              </p>
-            </li>
-          </ol>
-          <p data-i18n="home.flow.next" class="roadmap mono">
-            Tiếp theo: storyboard, canvas, dựng video và phân phối —
-            <a href="#roadmap">xem phần Sắp ra mắt</a>
-          </p>
-        </div>
-      </section>
-
-      <section id="tools" class="section section-alt">
-        <div class="container">
-          <p data-i18n="home.tools.eyebrow" class="eyebrow">Công cụ trong ứng dụng</p>
-          <h2 data-i18n="home.tools.title">Mọi công đoạn trong một cửa sổ</h2>
-          <p data-i18n="home.tools.lead" class="section-lead">
-            Ảnh chụp từ giao diện thật của Dreamy Studio với dữ liệu mẫu, đổi theo giao diện sáng
-            hoặc tối của bạn.
+            Mỗi công đoạn nhận kết quả của công đoạn trước: kịch bản quyết định ai đọc câu nào,
+            giọng đọc quyết định nhịp tranh, lookbook giữ nhân vật nhất quán qua từng khung hình.
           </p>
 
-          <div class="showcase">
-            <input class="tool-radio" type="radio" name="tool" id="tool-home" checked />
-            <input class="tool-radio" type="radio" name="tool" id="tool-script" />
-            <input class="tool-radio" type="radio" name="tool" id="tool-voice" />
-            <input class="tool-radio" type="radio" name="tool" id="tool-translate" />
-            <input class="tool-radio" type="radio" name="tool" id="tool-knowledge" />
-            <input class="tool-radio" type="radio" name="tool" id="tool-assistant" />
+          <div class="stages">
+            <input class="stage-radio" type="radio" name="stage" id="stage-script" checked />
+            <input class="stage-radio" type="radio" name="stage" id="stage-voice" />
+            <input class="stage-radio" type="radio" name="stage" id="stage-lookbook" />
+            <input class="stage-radio" type="radio" name="stage" id="stage-storybook" />
+            <input class="stage-radio" type="radio" name="stage" id="stage-exporter" />
 
-            <div class="tool-tabs">
-              <label class="tool-tab" for="tool-home">
-                <span class="tool-num mono">01</span>
-                <strong data-i18n="home.tools.home">Trang chủ</strong>
-                <small data-i18n="home.tools.home.text">
-                  Dự án đang làm, việc cần xử lý và hoạt động gần đây.
-                </small>
+            <div class="stage-tabs">
+              <label class="stage-tab" for="stage-script">
+                <span class="mono">
+                  01 ·
+                  <span data-i18n="home.phase.pre">Tiền kỳ</span>
+                </span>
+                <strong data-i18n="home.stage.script">Kịch bản</strong>
               </label>
-              <label class="tool-tab" for="tool-script">
-                <span class="tool-num mono">02</span>
-                <strong data-i18n="home.tools.script">Kịch bản</strong>
-                <small data-i18n="home.tools.script.text">
-                  Block lời kể, lời thoại, ngắt nghỉ; nhân vật lấy từ tri thức.
-                </small>
+              <label class="stage-tab" for="stage-voice">
+                <span class="mono">
+                  02 ·
+                  <span data-i18n="home.phase.prod">Sản xuất</span>
+                </span>
+                <strong data-i18n="home.stage.voice">Giọng đọc</strong>
               </label>
-              <label class="tool-tab" for="tool-voice">
-                <span class="tool-num mono">03</span>
-                <strong data-i18n="home.tools.voice">Giọng đọc</strong>
-                <small data-i18n="home.tools.voice.text">
-                  Chọn giọng mẫu có sẵn hoặc nhân bản giọng từ âm thanh mẫu.
-                </small>
+              <label class="stage-tab" for="stage-lookbook">
+                <span class="mono">
+                  03 ·
+                  <span data-i18n="home.phase.pre">Tiền kỳ</span>
+                </span>
+                <strong data-i18n="home.stage.lookbook">Lookbook</strong>
               </label>
-              <label class="tool-tab" for="tool-translate">
-                <span class="tool-num mono">04</span>
-                <strong data-i18n="home.tools.translate">Dịch thuật</strong>
-                <small data-i18n="home.tools.translate.text">
-                  Từ điển, hướng dẫn, dịch, kết quả và cảnh báo.
-                </small>
+              <label class="stage-tab" for="stage-storybook">
+                <span class="mono">
+                  04 ·
+                  <span data-i18n="home.phase.prod">Sản xuất</span>
+                </span>
+                <strong data-i18n="home.stage.storybook">Storybook</strong>
               </label>
-              <label class="tool-tab" for="tool-knowledge">
-                <span class="tool-num mono">05</span>
-                <strong data-i18n="home.tools.knowledge">Tri thức</strong>
-                <small data-i18n="home.tools.knowledge.text">
-                  Chọn một nhân vật để xem quan hệ, xung đột và bằng chứng.
-                </small>
-              </label>
-              <label class="tool-tab" for="tool-assistant">
-                <span class="tool-num mono">06</span>
-                <strong data-i18n="home.tools.assistant">Trợ lý AI</strong>
-                <small data-i18n="home.tools.assistant.text">
-                  Viết lại kịch bản ngay cạnh trình soạn, bạn duyệt rồi mới áp dụng.
-                </small>
+              <label class="stage-tab" for="stage-exporter">
+                <span class="mono">
+                  05 ·
+                  <span data-i18n="home.phase.post">Hậu kỳ</span>
+                </span>
+                <strong data-i18n="home.stage.exporter">Exporter</strong>
               </label>
             </div>
 
-            <div class="tool-stage">
-              <figure class="tool-panel panel-home">
-                <figcaption><strong data-i18n="home.tools.home">Trang chủ</strong></figcaption>
-                <div class="shot-frame">
-                  <picture>
-                    <source
-                      srcset="assets/screens/home-light.jpg"
-                      media="(prefers-color-scheme: light)"
-                    />
-                    <img
-                      data-i18n-alt="home.tools.home.alt"
-                      src="assets/screens/home-dark.jpg"
-                      width="1920"
-                      height="1080"
-                      loading="lazy"
-                      alt="Trang chủ workspace với thống kê dự án, tiểu thuyết, thư viện và danh sách việc cần xử lý."
-                    />
-                  </picture>
+            <div class="stage-panels">
+              <article class="stage-panel panel-script">
+                <div class="stage-copy">
+                  <span class="stage-kicker mono" data-i18n="home.stage.script">Kịch bản</span>
+                  <h3 data-i18n="home.flow.script.title">Chuyển chương truyện thành kịch bản</h3>
+                  <ul class="ticks">
+                    <li data-i18n="home.flow.script.item1">
+                      Preset Audiobook, Storybook theo kiểu kịch bản đạo diễn, hoặc Tự do cho dự án
+                      không cần tiểu thuyết.
+                    </li>
+                    <li data-i18n="home.flow.script.item2">
+                      Khối lời kể, thoại, cảnh, góc máy, hành động và âm thanh; mỗi câu thoại gắn
+                      với một nhân vật.
+                    </li>
+                    <li data-i18n="home.flow.script.item3">
+                      Pipeline viết kịch bản cho cả loạt chương, agent kiểm tra lại trước khi lưu.
+                    </li>
+                  </ul>
                 </div>
-              </figure>
-              <figure class="tool-panel panel-script">
-                <figcaption><strong data-i18n="home.tools.script">Kịch bản</strong></figcaption>
-                <div class="shot-frame">
+                <figure class="shot-frame stage-shot">
                   <picture>
                     <source
                       srcset="assets/screens/scripting-light.jpg"
                       media="(prefers-color-scheme: light)"
                     />
                     <img
-                      data-i18n-alt="home.tools.script.alt"
+                      data-i18n-alt="home.flow.script.alt"
                       src="assets/screens/scripting-dark.jpg"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Module Kịch bản: danh sách chương, trình soạn block và danh sách nhân vật."
+                      alt="Module Scripting: kịch bản chương 270 với khối cảnh, góc máy, lời dẫn và thoại của Trần Bình An, Ninh Diêu."
                     />
                   </picture>
+                </figure>
+              </article>
+
+              <article class="stage-panel panel-voice">
+                <div class="stage-copy">
+                  <span class="stage-kicker mono" data-i18n="home.stage.voice">Giọng đọc</span>
+                  <h3 data-i18n="home.flow.voice.title">Mỗi nhân vật một giọng riêng</h3>
+                  <ul class="ticks">
+                    <li data-i18n="home.flow.voice.item1">
+                      Người dẫn truyện và từng nhân vật có giọng riêng, kèm sắc thái như “bướt
+                      miệng” hay “tức giận”.
+                    </li>
+                    <li data-i18n="home.flow.voice.item2">
+                      TTS cục bộ chạy trên CPU hoặc GPU NVIDIA; hoặc ElevenLabs và Edge Read Aloud
+                      miễn phí.
+                    </li>
+                    <li data-i18n="home.flow.voice.item3">
+                      Từ điển phát âm sửa cách đọc tên riêng cho cả dự án; xuất WAV kèm phụ đề SRT.
+                    </li>
+                  </ul>
                 </div>
-              </figure>
-              <figure class="tool-panel panel-voice">
-                <figcaption>
-                  <strong data-i18n="home.tools.voice">Giọng đọc</strong>
-                  <small data-i18n="home.tools.voice.caption">
-                    Dùng engine cục bộ hoặc cloud như ElevenLabs, Edge Read Aloud.
-                  </small>
-                </figcaption>
-                <div class="shot-frame">
+                <figure class="shot-frame stage-shot">
                   <picture>
                     <source
-                      srcset="assets/screens/library-light.jpg"
+                      srcset="assets/screens/audiobook-light.jpg"
                       media="(prefers-color-scheme: light)"
                     />
                     <img
-                      data-i18n-alt="home.tools.voice.alt"
-                      src="assets/screens/library-dark.jpg"
+                      data-i18n-alt="home.flow.voice.alt"
+                      src="assets/screens/audiobook-dark.jpg"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Thư viện giọng đọc với engine, ngôn ngữ, giới tính và nút nghe thử."
+                      alt="Module Audiobook: 42/42 đoạn đã tạo, mỗi đoạn có người nói, giọng đọc và sắc thái."
                     />
                   </picture>
+                </figure>
+              </article>
+
+              <article class="stage-panel panel-lookbook">
+                <div class="stage-copy">
+                  <span class="stage-kicker mono" data-i18n="home.stage.lookbook">Lookbook</span>
+                  <h3 data-i18n="home.flow.lookbook.title">Thiết kế nhân vật một lần</h3>
+                  <ul class="ticks">
+                    <li data-i18n="home.flow.lookbook.item1">
+                      Mô tả ngoại hình rút từ truyện cho nhân vật, bối cảnh và vật phẩm.
+                    </li>
+                    <li data-i18n="home.flow.lookbook.item2">
+                      Ảnh gốc khóa khuôn mặt và vóc dáng; mỗi bộ trang phục là một biến thể vẽ từ
+                      ảnh gốc.
+                    </li>
+                    <li data-i18n="home.flow.lookbook.item3">
+                      Chọn art style cho cả dự án; tạo ảnh bằng ChatGPT qua Codex CLI với gói bạn
+                      đang dùng.
+                    </li>
+                  </ul>
                 </div>
-              </figure>
-              <figure class="tool-panel panel-translate">
-                <figcaption>
-                  <strong data-i18n="home.tools.translate">Dịch thuật</strong>
-                </figcaption>
-                <div class="shot-frame">
+                <figure class="shot-frame stage-shot">
                   <picture>
                     <source
-                      srcset="assets/screens/translation-light.jpg"
+                      srcset="assets/screens/lookbook-light.jpg"
                       media="(prefers-color-scheme: light)"
                     />
                     <img
-                      data-i18n-alt="home.tools.translate.alt"
-                      src="assets/screens/translation-dark.jpg"
+                      data-i18n-alt="home.flow.lookbook.alt"
+                      src="assets/screens/lookbook-dark.jpg"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Không gian dịch với năm bước và bảng từ điển thuật ngữ."
+                      alt="Module Lookbook: ảnh gốc và các bộ trang phục của Trần Bình An, mỗi bản có prompt và phiên bản."
                     />
                   </picture>
+                </figure>
+              </article>
+
+              <article class="stage-panel panel-storybook">
+                <div class="stage-copy">
+                  <span class="stage-kicker mono" data-i18n="home.stage.storybook">Storybook</span>
+                  <h3 data-i18n="home.flow.storybook.title">Tranh minh họa chạy theo lời kể</h3>
+                  <ul class="ticks">
+                    <li data-i18n="home.flow.storybook.item1">
+                      AI chia chương thành beat theo độ dài audio, chọn góc máy, nhân vật và trang
+                      phục cho từng beat.
+                    </li>
+                    <li data-i18n="home.flow.storybook.item2">
+                      Mỗi beat được vẽ với ảnh tham chiếu từ Lookbook; agent vision chấm điểm và vẽ
+                      lại ảnh chưa đạt.
+                    </li>
+                    <li data-i18n="home.flow.storybook.item3">
+                      Xem lại như một cuốn truyện có tiếng: audio phát đến đâu, tranh đổi đến đó.
+                    </li>
+                  </ul>
                 </div>
-              </figure>
-              <figure class="tool-panel panel-knowledge">
-                <figcaption><strong data-i18n="home.tools.knowledge">Tri thức</strong></figcaption>
-                <div class="shot-frame">
+                <figure class="shot-frame stage-shot">
                   <picture>
                     <source
-                      srcset="assets/screens/knowledge-light.jpg"
+                      srcset="assets/screens/storybook-light.jpg"
                       media="(prefers-color-scheme: light)"
                     />
                     <img
-                      data-i18n-alt="home.tools.knowledge.alt"
-                      src="assets/screens/knowledge-dark.jpg"
+                      data-i18n-alt="home.flow.storybook.alt"
+                      src="assets/screens/storybook-dark.jpg"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Đồ thị tri thức làm nổi nhân vật Wren Aldous, bảng Inspector hiện quan hệ, xung đột và bằng chứng, panel Omniscient ở dưới."
+                      alt="Module Storybook: tranh beat 5 góc qua vai, thanh thời gian chia theo beat và lưới 26 beat bên dưới."
                     />
                   </picture>
+                </figure>
+              </article>
+
+              <article class="stage-panel panel-exporter">
+                <div class="stage-copy">
+                  <span class="stage-kicker mono" data-i18n="home.stage.exporter">Exporter</span>
+                  <h3 data-i18n="home.flow.exporter.title">Dựng và xuất video ngay trong app</h3>
+                  <ul class="ticks">
+                    <li data-i18n="home.flow.exporter.item1">
+                      Ghép từ storybook: tranh và giọng đọc của các chương được xếp sẵn lên
+                      timeline.
+                    </li>
+                    <li data-i18n="home.flow.exporter.item2">
+                      Timeline nhiều track, ảnh chồng lớp, tốc độ clip, lặp video ngắn và hiệu ứng
+                      phổ âm thanh.
+                    </li>
+                    <li data-i18n="home.flow.exporter.item3">
+                      Preset YouTube 1080p, Shorts 9:16, ProRes; chuẩn hóa -14 LUFS, tăng tốc NVENC,
+                      kèm phụ đề.
+                    </li>
+                  </ul>
                 </div>
-              </figure>
-              <figure class="tool-panel panel-assistant">
-                <figcaption><strong data-i18n="home.tools.assistant">Trợ lý AI</strong></figcaption>
-                <div class="shot-frame">
+                <figure class="shot-frame stage-shot">
                   <picture>
                     <source
-                      srcset="assets/screens/assistant-light.jpg"
+                      srcset="assets/screens/exporter-light.jpg"
                       media="(prefers-color-scheme: light)"
                     />
                     <img
-                      data-i18n-alt="home.tools.assistant.alt"
-                      src="assets/screens/assistant-dark.jpg"
+                      data-i18n-alt="home.flow.exporter.alt"
+                      src="assets/screens/exporter-dark.jpg"
                       width="1920"
                       height="1080"
                       loading="lazy"
-                      alt="Màn Kịch bản với Trợ lý ở bên phải đề xuất viết lại chương 1 và nút Áp dụng bản viết lại."
+                      alt="Module Exporter: màn hình chương trình, tư liệu storybook và audiobook, timeline với track phổ âm thanh, tranh và giọng đọc."
                     />
                   </picture>
-                </div>
-              </figure>
+                </figure>
+              </article>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="mini-grid">
-            <article class="mini">
-              <h3 data-i18n="home.tools.mini1.title">Pipelines</h3>
-              <p data-i18n="home.tools.mini1.text">
-                Dịch, phân tích và tạo audio chạy nền, có hàng đợi, giới hạn đồng thời, nút hủy và
-                log cho mỗi lần chạy.
-              </p>
+      <section id="consistency" class="section">
+        <div class="container">
+          <p data-i18n="home.cast.eyebrow" class="eyebrow">Nhân vật nhất quán</p>
+          <h2 data-i18n="home.cast.title">Một gương mặt, xuyên suốt cả câu chuyện</h2>
+          <p data-i18n="home.cast.lead" class="section-lead">
+            Ảnh gốc khóa khuôn mặt và vóc dáng. Bộ trang phục được vẽ từ ảnh gốc, và mỗi tranh
+            storybook nhận đúng bộ trang phục đó làm tham chiếu.
+          </p>
+
+          <div class="cast">
+            <div class="cast-row">
+              <figure class="cast-card cast-sheet">
+                <img
+                  src="assets/story/ninh-dieu-base.webp"
+                  width="960"
+                  height="640"
+                  loading="lazy"
+                  alt="Ảnh gốc Ninh Diêu: chân dung và ba góc toàn thân, đồ trắng trơn."
+                  data-i18n-alt="home.cast.dieu.base.alt"
+                />
+                <figcaption>
+                  <strong>Ninh Diêu</strong>
+                  <span data-i18n="home.cast.base">Ảnh gốc</span>
+                </figcaption>
+              </figure>
+              <svg class="cast-arrow" aria-hidden="true"><use href="#icon-arrow" /></svg>
+              <figure class="cast-card cast-sheet">
+                <img
+                  src="assets/story/ninh-dieu-v2.webp"
+                  width="960"
+                  height="640"
+                  loading="lazy"
+                  alt="Biến thể Thanh bào song kiếm của Ninh Diêu, vẽ từ ảnh gốc."
+                  data-i18n-alt="home.cast.dieu.variant.alt"
+                />
+                <figcaption>
+                  <strong data-i18n="home.cast.dieu.variant">Thanh bào song kiếm</strong>
+                  <span data-i18n="home.cast.variant">Biến thể</span>
+                </figcaption>
+              </figure>
+              <svg class="cast-arrow" aria-hidden="true"><use href="#icon-arrow" /></svg>
+              <div class="cast-beats">
+                <figure class="cast-card">
+                  <img
+                    src="assets/story/beat-04-lg.webp"
+                    width="1280"
+                    height="720"
+                    loading="lazy"
+                    alt="Beat 4: Ninh Diêu khoanh tay giữa con đường vắng."
+                    data-i18n-alt="home.cast.dieu.beat1.alt"
+                  />
+                  <figcaption class="mono">Beat 04 · 0:23</figcaption>
+                </figure>
+                <figure class="cast-card">
+                  <img
+                    src="assets/story/beat-19-lg.webp"
+                    width="1280"
+                    height="720"
+                    loading="lazy"
+                    alt="Beat 19: cận cảnh Ninh Diêu che miệng cười."
+                    data-i18n-alt="home.cast.dieu.beat2.alt"
+                  />
+                  <figcaption class="mono">Beat 19 · 3:43</figcaption>
+                </figure>
+              </div>
+            </div>
+
+            <div class="cast-row">
+              <figure class="cast-card cast-sheet">
+                <img
+                  src="assets/story/tran-binh-an-base.webp"
+                  width="960"
+                  height="640"
+                  loading="lazy"
+                  alt="Ảnh gốc Trần Bình An: chân dung và ba góc toàn thân, đồ trắng trơn."
+                  data-i18n-alt="home.cast.an.base.alt"
+                />
+                <figcaption>
+                  <strong>Trần Bình An</strong>
+                  <span data-i18n="home.cast.base">Ảnh gốc</span>
+                </figcaption>
+              </figure>
+              <svg class="cast-arrow" aria-hidden="true"><use href="#icon-arrow" /></svg>
+              <figure class="cast-card cast-sheet">
+                <img
+                  src="assets/story/tran-binh-an-v3.webp"
+                  width="960"
+                  height="640"
+                  loading="lazy"
+                  alt="Biến thể Áo vải giày cỏ của Trần Bình An, vẽ từ ảnh gốc."
+                  data-i18n-alt="home.cast.an.variant.alt"
+                />
+                <figcaption>
+                  <strong data-i18n="home.cast.an.variant">Áo vải giày cỏ</strong>
+                  <span data-i18n="home.cast.variant">Biến thể</span>
+                </figcaption>
+              </figure>
+              <svg class="cast-arrow" aria-hidden="true"><use href="#icon-arrow" /></svg>
+              <div class="cast-beats">
+                <figure class="cast-card">
+                  <img
+                    src="assets/story/beat-12-lg.webp"
+                    width="1280"
+                    height="720"
+                    loading="lazy"
+                    alt="Beat 12: cận cảnh Trần Bình An mỉm cười dưới giàn tử đằng."
+                    data-i18n-alt="home.cast.an.beat1.alt"
+                  />
+                  <figcaption class="mono">Beat 12 · 2:05</figcaption>
+                </figure>
+                <figure class="cast-card">
+                  <img
+                    src="assets/story/beat-21-lg.webp"
+                    width="1280"
+                    height="720"
+                    loading="lazy"
+                    alt="Beat 21: Trần Bình An và Ninh Diêu ngồi trên ghế gỗ đầu thành."
+                    data-i18n-alt="home.cast.an.beat2.alt"
+                  />
+                  <figcaption class="mono">Beat 21 · 4:02</figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ai" class="section section-alt">
+        <div class="container">
+          <p data-i18n="home.ai.eyebrow" class="eyebrow">AI cộng tác</p>
+          <h2 data-i18n="home.ai.title">AI làm phần nặng, bạn giữ quyền quyết định</h2>
+          <p data-i18n="home.ai.lead" class="section-lead">
+            Dùng Claude Code hoặc Codex CLI với tài khoản của chính bạn. Mỗi kết quả AI tạo ra đều
+            được kiểm tra, ghi nhận xét, và chỉ thay đổi dự án khi bạn đồng ý.
+          </p>
+
+          <div class="ai-grid">
+            <article class="ai-card ai-wide">
+              <div class="ai-copy">
+                <h3 data-i18n="home.ai.pipeline.title">Pipeline có agent kiểm duyệt</h3>
+                <p data-i18n="home.ai.pipeline.text">
+                  Kịch bản, beat và tranh chạy nền theo lô. Một agent khác chấm điểm từng kết quả,
+                  ghi nhận xét cụ thể và làm lại phần chưa đạt; hết lượt vẫn giữ bản cuối để bạn
+                  xem.
+                </p>
+              </div>
+              <figure class="shot-frame">
+                <picture>
+                  <source
+                    srcset="assets/screens/pipeline-light.jpg"
+                    media="(prefers-color-scheme: light)"
+                  />
+                  <img
+                    data-i18n-alt="home.ai.pipeline.alt"
+                    src="assets/screens/pipeline-dark.jpg"
+                    width="1920"
+                    height="1080"
+                    loading="lazy"
+                    alt="Chi tiết lượt chạy Ảnh storybook: 26/26 beat hoàn tất, điểm verifier 0.72 và nhận xét cho từng beat."
+                  />
+                </picture>
+              </figure>
             </article>
-            <article class="mini">
-              <h3 data-i18n="home.tools.mini2.title">Thư viện tài nguyên</h3>
-              <p data-i18n="home.tools.mini2.text">
-                Ảnh, âm thanh, video và prompt với bộ sưu tập, tag và xem trước ngay trong app.
-              </p>
+            <article class="ai-card">
+              <figure class="shot-frame">
+                <picture>
+                  <source
+                    srcset="assets/screens/assistant-storybook-light.jpg"
+                    media="(prefers-color-scheme: light)"
+                  />
+                  <img
+                    data-i18n-alt="home.ai.assistant.alt"
+                    src="assets/screens/assistant-storybook-dark.jpg"
+                    width="1920"
+                    height="1080"
+                    loading="lazy"
+                    alt="Trợ lý bên cạnh Storybook đề xuất beat sheet cho 3 chương, giải thích cách chia beat và chọn trang phục."
+                  />
+                </picture>
+              </figure>
+              <div class="ai-copy">
+                <h3 data-i18n="home.ai.assistant.title">Trợ lý hiểu cả dự án</h3>
+                <p data-i18n="home.ai.assistant.text">
+                  Trợ lý đọc kịch bản, lookbook và storybook trong phạm vi bạn chọn, rồi đề xuất
+                  thay đổi dưới dạng thẻ duyệt. Chưa chấp nhận thì chưa có gì thay đổi.
+                </p>
+              </div>
             </article>
-            <article class="mini">
-              <h3 data-i18n="home.tools.mini3.title">Giọng đọc cục bộ &amp; cloud</h3>
-              <p data-i18n="home.tools.mini3.text">
-                TTS cục bộ tự nhận GPU NVIDIA, tải CUDA runtime và model ngay trong phần Cài đặt.
-                Hoặc dùng ElevenLabs với API key của bạn, Microsoft Edge Read Aloud miễn phí.
-              </p>
+            <article class="ai-card">
+              <div class="ai-copy">
+                <h3 data-i18n="home.ai.skills.title">Skill có phiên bản</h3>
+                <p data-i18n="home.ai.skills.text">
+                  Cách AI viết kịch bản, mô tả lookbook và chia beat nằm trong các skill. Nhân bản
+                  một skill, sửa theo phong cách của bạn, và cả trợ lý lẫn pipeline sẽ làm theo.
+                </p>
+              </div>
+              <ul class="skill-list mono" aria-hidden="true">
+                <li>
+                  <span>dreamy-chapter-scripting</span>
+                  <em data-i18n="home.ai.skills.default">Mặc định</em>
+                </li>
+                <li>
+                  <span>dreamy-lookbook-description</span>
+                  <em data-i18n="home.ai.skills.custom">Bản của bạn</em>
+                </li>
+                <li>
+                  <span>dreamy-storybook-beats</span>
+                  <em data-i18n="home.ai.skills.default">Mặc định</em>
+                </li>
+              </ul>
+              <div class="ai-copy">
+                <h3 data-i18n="home.ai.style.title">Art style cho cả workspace</h3>
+                <p data-i18n="home.ai.style.text">
+                  Chọn sẵn phong cách như Anime · Tiên hiệp hoặc tự viết, kèm danh sách cần tránh;
+                  mọi prompt ảnh của dự án dùng chung phong cách đó.
+                </p>
+              </div>
             </article>
           </div>
         </div>
       </section>
 
-      <section id="roadmap" class="section">
+      <section id="source" class="section">
         <div class="container">
-          <p data-i18n="home.roadmap.eyebrow" class="eyebrow">Sắp ra mắt</p>
-          <h2 data-i18n="home.roadmap.title">Từ audiobook đến phim nhiều tập</h2>
-          <p data-i18n="home.roadmap.lead" class="section-lead">
-            Các module dưới đây đã có trong định hướng sản phẩm và một số đã có chỗ trong giao diện
-            app, nhưng chưa dùng được ở bản 0.1.0. Hiện chưa có mốc thời gian; thứ tự và phạm vi có
-            thể thay đổi.
+          <p data-i18n="home.source.eyebrow" class="eyebrow">Nguồn truyện</p>
+          <h2 data-i18n="home.source.title">Bắt đầu từ tiểu thuyết, hoặc từ trang trắng</h2>
+          <p data-i18n="home.source.lead" class="section-lead">
+            Workspace chứa tiểu thuyết theo chương cùng bản dịch và tri thức đi kèm. Những gì phân
+            tích ở đây được dùng lại cho kịch bản, lookbook và giọng đọc.
           </p>
 
-          <div class="roadmap-grid">
-            <article class="stage">
-              <header class="stage-head">
-                <span class="stage-num mono">01</span>
-                <h3 data-i18n="home.roadmap.stage1">Tiền kỳ</h3>
-              </header>
-              <ul class="soon-list">
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item1.title">Kịch bản phim</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item1.text">
-                    Template Filmseries: viết kịch bản phim nhiều tập bên cạnh kịch bản audiobook.
-                  </p>
-                </li>
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item2.title">Nhân vật</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item2.text">
-                    Ảnh tham chiếu cho từng nhân vật để giữ hình ảnh nhất quán.
-                  </p>
-                </li>
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item3.title">Thế giới</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item3.text">
-                    Dựng thế giới ba chiều bằng các mô hình đất sét làm bối cảnh.
-                  </p>
-                </li>
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item4.title">Storyboard</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item4.text">
-                    Chia cảnh và vẽ các khung hình trước khi sản xuất.
-                  </p>
-                </li>
-              </ul>
-            </article>
-
-            <article class="stage">
-              <header class="stage-head">
-                <span class="stage-num mono">02</span>
-                <h3 data-i18n="home.roadmap.stage2">Sản xuất</h3>
-              </header>
-              <ul class="soon-list">
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item5.title">Canvas</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item5.text">
-                    Quy trình dạng canvas để tạo hình minh họa và tài nguyên chất lượng cao.
-                  </p>
-                </li>
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item6.title">Hình ảnh trên cloud</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item6.text">
-                    Tạo hình minh họa bằng dịch vụ cloud với API key của bạn. Giọng đọc cloud
-                    (ElevenLabs, Edge Read Aloud) đã có từ bản 0.1.0.
-                  </p>
-                </li>
-              </ul>
-            </article>
-
-            <article class="stage">
-              <header class="stage-head">
-                <span class="stage-num mono">03</span>
-                <h3 data-i18n="home.roadmap.stage3">Hậu kỳ</h3>
-              </header>
-              <ul class="soon-list">
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item7.title">Exporter</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item7.text">
-                    Ghép tài nguyên đã tạo trong dự án và xuất thành video hoàn chỉnh.
-                  </p>
-                </li>
-              </ul>
-            </article>
-
-            <article class="stage">
-              <header class="stage-head">
-                <span class="stage-num mono">04</span>
-                <h3 data-i18n="home.roadmap.stage4">Phân phối</h3>
-              </header>
-              <ul class="soon-list">
-                <li class="soon">
-                  <div class="soon-title">
-                    <h4 data-i18n="home.roadmap.item8.title">Đưa sản phẩm tới kênh</h4>
-                    <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
-                  </div>
-                  <p data-i18n="home.roadmap.item8.text">
-                    Chuẩn bị và đưa sản phẩm hoàn chỉnh lên các nền tảng phân phối. Hiện mới ở mức
-                    định hướng, chưa có thiết kế chi tiết.
-                  </p>
-                </li>
-              </ul>
-            </article>
+          <div class="source-grid">
+            <figure class="source-card">
+              <div class="shot-frame">
+                <picture>
+                  <source
+                    srcset="assets/screens/translation-light.jpg"
+                    media="(prefers-color-scheme: light)"
+                  />
+                  <img
+                    data-i18n-alt="home.source.translate.alt"
+                    src="assets/screens/translation-dark.jpg"
+                    width="1920"
+                    height="1080"
+                    loading="lazy"
+                    alt="Không gian dịch với năm bước và bảng từ điển thuật ngữ."
+                  />
+                </picture>
+              </div>
+              <figcaption>
+                <h3 data-i18n="home.source.translate.title">Dịch thuật</h3>
+                <p data-i18n="home.source.translate.text">
+                  Dịch bằng LLM với từ điển thuật ngữ, hướng dẫn từ thư viện prompt và cảnh báo để
+                  rà soát.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="source-card">
+              <div class="shot-frame">
+                <picture>
+                  <source
+                    srcset="assets/screens/knowledge-light.jpg"
+                    media="(prefers-color-scheme: light)"
+                  />
+                  <img
+                    data-i18n-alt="home.source.knowledge.alt"
+                    src="assets/screens/knowledge-dark.jpg"
+                    width="1920"
+                    height="1080"
+                    loading="lazy"
+                    alt="Đồ thị tri thức làm nổi một nhân vật, bảng Inspector hiện quan hệ, xung đột và bằng chứng."
+                  />
+                </picture>
+              </div>
+              <figcaption>
+                <h3 data-i18n="home.source.knowledge.title">Tri thức</h3>
+                <p data-i18n="home.source.knowledge.text">
+                  Trích xuất nhân vật, sự kiện và bằng chứng; nhập nhân vật thẳng vào danh sách vai
+                  và lookbook.
+                </p>
+              </figcaption>
+            </figure>
+            <ul class="source-list">
+              <li data-i18n="home.source.item1">
+                <strong>Nhập EPUB.</strong>
+                Kiểm tra và xem trước từng chương trước khi đưa vào workspace.
+              </li>
+              <li data-i18n="home.source.item2">
+                <strong>Đọc và tìm kiếm.</strong>
+                Đọc, viết, chèn chương và tìm trong toàn bộ nội dung tiểu thuyết.
+              </li>
+              <li data-i18n="home.source.item3">
+                <strong>Dự án trống.</strong>
+                Không cần tiểu thuyết: viết kịch bản tự do rồi đi tiếp các công đoạn như bình
+                thường.
+              </li>
+            </ul>
           </div>
         </div>
       </section>
 
       <section class="section section-alt">
-        <div class="container split">
-          <div>
-            <p data-i18n="home.local.eyebrow" class="eyebrow">Chạy trên máy của bạn</p>
-            <h2 data-i18n="home.local.title">Bạn giữ dữ liệu, bạn kiểm soát chi phí</h2>
-          </div>
-          <ul class="facts">
+        <div class="container">
+          <p data-i18n="home.local.eyebrow" class="eyebrow">Chạy trên máy của bạn</p>
+          <h2 data-i18n="home.local.title">Bạn giữ dữ liệu, bạn kiểm soát chi phí</h2>
+          <ul class="local-grid">
             <li data-i18n="home.local.fact1">
               <strong>Dữ liệu cục bộ.</strong>
-              Workspace, tiểu thuyết và dự án chỉ được lưu trên máy tính của bạn.
+              Workspace, tiểu thuyết, ảnh, audio và video chỉ nằm trên máy tính của bạn.
             </li>
             <li data-i18n="home.local.fact2">
-              <strong>Phần cứng vừa phải.</strong>
-              TTS chạy được trên CPU; GPU NVIDIA giúp tăng tốc đáng kể.
+              <strong>Dùng gói AI sẵn có.</strong>
+              Tải Claude Code hoặc Codex CLI ngay trong app, đăng nhập một lần, chọn model cho từng
+              tính năng.
             </li>
             <li data-i18n="home.local.fact3">
-              <strong>Dùng tài khoản AI của bạn.</strong>
-              Tải Claude Code hoặc Codex CLI ngay trong app, đăng nhập một lần và chọn
-              model cho từng tính năng.
+              <strong>Giọng đọc cục bộ hoặc cloud.</strong>
+              TTS cục bộ không tốn phí theo ký tự; ElevenLabs dùng API key của bạn, lưu trong
+              Windows Credential Manager.
+            </li>
+            <li data-i18n="home.local.fact4">
+              <strong>Tận dụng GPU NVIDIA.</strong>
+              Tăng tốc TTS và xuất video bằng NVENC; không có GPU thì vẫn chạy được trên CPU.
             </li>
           </ul>
         </div>
       </section>
 
-      <section class="section">
+      <section id="roadmap" class="section">
         <div class="container split">
           <div>
-            <p data-i18n="home.notes.eyebrow" class="eyebrow">Lưu ý</p>
-            <h2 data-i18n="home.notes.title">Bản phát hành sớm</h2>
+            <p data-i18n="home.roadmap.eyebrow" class="eyebrow">Sắp ra mắt</p>
+            <h2 data-i18n="home.roadmap.title">Từ video kể chuyện đến phim nhiều tập</h2>
+            <p data-i18n="home.roadmap.lead" class="section-lead">
+              Các hướng phát triển tiếp theo. Chưa có mốc thời gian; thứ tự và phạm vi có thể thay
+              đổi.
+            </p>
           </div>
-          <ul class="facts">
-            <li data-i18n="home.notes.item1">Hiện chỉ hỗ trợ Windows x64.</li>
-            <li data-i18n="home.notes.item2">Tăng tốc GPU cho TTS cần card NVIDIA.</li>
-            <li data-i18n="home.notes.item3">
-              Định dạng dữ liệu có thể thay đổi giữa các phiên bản.
+          <ul class="soon-list">
+            <li class="soon">
+              <div class="soon-title">
+                <h3 data-i18n="home.roadmap.item1.title">Filmseries</h3>
+                <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
+              </div>
+              <p data-i18n="home.roadmap.item1.text">
+                Template dựng phim nhiều tập từ kịch bản, nhân vật và thế giới.
+              </p>
             </li>
-            <li data-i18n="home.notes.item4">
-              Một số tính năng như dịch, tri thức và trợ lý cần internet và LLM CLI.
+            <li class="soon">
+              <div class="soon-title">
+                <h3 data-i18n="home.roadmap.item2.title">Thế giới</h3>
+                <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
+              </div>
+              <p data-i18n="home.roadmap.item2.text">
+                Dựng thế giới ba chiều bằng mô hình đất sét làm bối cảnh cho các cảnh quay.
+              </p>
+            </li>
+            <li class="soon">
+              <div class="soon-title">
+                <h3 data-i18n="home.roadmap.item3.title">Canvas</h3>
+                <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
+              </div>
+              <p data-i18n="home.roadmap.item3.text">
+                Quy trình dạng node để tạo ảnh chất lượng cao và chuyển ảnh tĩnh thành clip ngắn.
+              </p>
+            </li>
+            <li class="soon">
+              <div class="soon-title">
+                <h3 data-i18n="home.roadmap.item4.title">Phân phối</h3>
+                <span data-i18n="home.roadmap.badge" class="badge-soon mono">Sắp ra mắt</span>
+              </div>
+              <p data-i18n="home.roadmap.item4.text">
+                Chuẩn bị và đưa thành phẩm lên các nền tảng phân phối.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section cta-band">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="container cta-inner">
+          <h2 data-i18n="home.cta.title">Câu chuyện tiếp theo là của bạn</h2>
+          <p data-i18n="home.cta.text" class="section-lead">
+            Cài Dreamy Studio, mở một chương truyện bạn yêu thích và xem nó thành hình.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="docs/index.html#cai-dat" data-i18n="nav.install">
+              Hướng dẫn cài đặt
+            </a>
+            <a class="btn btn-ghost" href="docs/index.html" data-i18n="home.cta.docs">
+              Đọc tài liệu
+            </a>
+          </div>
+          <ul class="notes mono">
+            <li data-i18n="home.notes.item1">Bản phát hành sớm, chỉ hỗ trợ Windows x64</li>
+            <li data-i18n="home.notes.item2">
+              Định dạng dữ liệu có thể thay đổi giữa các phiên bản
+            </li>
+            <li data-i18n="home.notes.item3">
+              Tính năng AI cần internet và Claude Code hoặc Codex CLI
             </li>
           </ul>
         </div>

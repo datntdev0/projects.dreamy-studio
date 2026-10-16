@@ -8,8 +8,9 @@ let i18nEntries = [];
 
 const COMMON_EN = {
   'nav.aria': 'Main navigation',
-  'nav.tools': 'Tools',
-  'nav.roadmap': 'Coming soon',
+  'nav.showcase': 'Showcase',
+  'nav.workflow': 'Workflow',
+  'nav.ai': 'AI collaboration',
   'nav.docs': 'Docs',
   'nav.install': 'Installation guide',
   'nav.github': 'Source code on GitHub',

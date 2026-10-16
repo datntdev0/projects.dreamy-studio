@@ -1,6 +1,7 @@
 pub mod sheet;
 pub mod verify;
 
+use crate::features::assistant::catalog::STORYBOOK_SKILL;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::job::HostOpener;
 use crate::features::pipeline::job::JobFactory;
@@ -44,6 +45,7 @@ use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::BeatDraft;
 use crate::features::production::storybook::models::BeatSheet;
+use crate::features::settings::skills::skill_content;
 use crate::features::workspace::session::WorkspaceSession;
 use serde::Deserialize;
 use serde::Serialize;
@@ -80,6 +82,7 @@ struct Reply {
 
 struct Attempt<'a> {
     chapter_id: &'a str,
+    skill: &'a str,
     source: &'a BeatSource,
     log: &'a TaskLog,
     cancel: &'a AtomicBool,
@@ -127,6 +130,7 @@ impl BeatsJob {
         previous: &[Beat],
     ) -> Result<Option<BeatSheet>, TaskOutcome> {
         let prompt = beats_prompt(&PromptInput {
+            skill: context.skill,
             source: context.source,
             beat_seconds: self.settings.beat_seconds,
             feedback,
@@ -273,8 +277,10 @@ impl PipelineJob for BeatsJob {
             seconds_of(source.timing.total_ms),
             self.settings.beat_seconds
         ));
+        let skill = skill_content(&self.host.settings().data_dir(), STORYBOOK_SKILL);
         let context = Attempt {
             chapter_id: &task.chapter_id,
+            skill: &skill,
             source: &source,
             log,
             cancel,

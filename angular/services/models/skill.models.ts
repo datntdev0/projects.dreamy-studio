@@ -1,4 +1,5 @@
-export type SkillId = 'dreamy-chapter-scripting' | 'dreamy-lookbook-description';
+export type SkillId =
+  'dreamy-chapter-scripting' | 'dreamy-lookbook-description' | 'dreamy-storybook-beats';
 
 export interface SkillDefault {
   skill: SkillId;

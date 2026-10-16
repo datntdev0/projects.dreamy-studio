@@ -1,16 +1,26 @@
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
+use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::production::storybook::models::Beat;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+pub const BEAT_SHOTS: [&str; 5] = ["wide", "medium", "close", "extreme-close", "over-shoulder"];
+pub const MAX_BEAT_CHARACTERS: usize = 3;
+pub const DEFAULT_BEAT_SECONDS: u32 = 8;
 const SCENE_PREFIX: &str = "bk";
 const CHAPTER_KEY: usize = 12;
 
 pub struct BeatLook<'a> {
     pub entry: &'a LookbookEntry,
     pub variant: Option<&'a LookbookVariant>,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct OutfitGaps {
+    pub unchosen: Vec<String>,
+    pub missing: Vec<String>,
 }
 
 pub fn scene_id(chapter_id: &str, no: u32) -> String {
@@ -44,6 +54,10 @@ pub fn beat_characters<'a>(book: &'a LookbookBook, beat: &Beat) -> Vec<&'a Lookb
 
 pub fn beat_location<'a>(book: &'a LookbookBook, beat: &Beat) -> Option<&'a LookbookEntry> {
     find_entry(book, beat.location.as_deref()?)
+}
+
+pub fn has_outfit(entry: &LookbookEntry) -> bool {
+    entry.variants.iter().any(|variant| !variant.base)
 }
 
 pub fn base_variant(entry: &LookbookEntry) -> Option<&LookbookVariant> {
@@ -90,6 +104,39 @@ pub fn beat_variants(book: &LookbookBook, beat: &Beat) -> BTreeMap<String, Strin
         .collect()
 }
 
+pub fn foreign_variants(
+    variants: &BTreeMap<String, String>,
+    lookbook: &[LookbookEntry],
+) -> Vec<String> {
+    variants
+        .iter()
+        .filter(|(entry_id, variant_id)| !owns_variant(lookbook, entry_id, variant_id))
+        .map(|(entry_id, variant_id)| format!("{entry_id}={variant_id}"))
+        .collect()
+}
+
+pub fn outfit_gaps(
+    lookbook: &[LookbookEntry],
+    characters: &[String],
+    variants: &BTreeMap<String, String>,
+) -> OutfitGaps {
+    let mut gaps = OutfitGaps::default();
+    for entry in characters
+        .iter()
+        .filter_map(|id| lookbook.iter().find(|entry| &entry.id == id))
+        .filter(|entry| entry.kind == LookbookKind::Character)
+        .filter(|entry| chosen_variant(entry, variants).is_none_or(|variant| variant.base))
+    {
+        let names = if has_outfit(entry) {
+            &mut gaps.unchosen
+        } else {
+            &mut gaps.missing
+        };
+        names.push(entry.name.clone());
+    }
+    gaps
+}
+
 pub fn look_text(look: &BeatLook) -> String {
     let base = format!("{}: {}", look.entry.name, look.entry.description.trim());
     match look.variant {
@@ -112,6 +159,16 @@ pub fn entry_image(entry: &LookbookEntry) -> Option<String> {
     let mut variants: Vec<&LookbookVariant> = entry.variants.iter().collect();
     variants.sort_by_key(|variant| !variant.base);
     variants.into_iter().find_map(variant_image)
+}
+
+fn owns_variant(lookbook: &[LookbookEntry], entry_id: &str, variant_id: &str) -> bool {
+    lookbook.iter().any(|entry| {
+        entry.id == entry_id
+            && entry
+                .variants
+                .iter()
+                .any(|variant| variant.id == variant_id)
+    })
 }
 
 fn variant_image(variant: &LookbookVariant) -> Option<String> {

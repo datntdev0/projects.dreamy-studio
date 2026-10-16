@@ -50,6 +50,7 @@ pub struct SourceQuery<'a> {
 }
 
 pub struct PromptInput<'a> {
+    pub skill: &'a str,
     pub source: &'a BeatSource,
     pub beat_seconds: u32,
     pub feedback: &'a [PipelineIssue],
@@ -105,6 +106,7 @@ pub fn beats_prompt(input: &PromptInput) -> String {
     let target = f64::from(input.beat_seconds.max(1));
     let source = input.source;
     PROMPT
+        .replace("{{SKILL}}", input.skill)
         .replace("{{BEAT_SECONDS}}", &format!("{target:.0}"))
         .replace(
             "{{MIN_SECONDS}}",

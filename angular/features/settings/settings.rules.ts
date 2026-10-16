@@ -27,6 +27,12 @@ export const SKILL_TABS: SkillTabDef[] = [
     hintKey: 'settings.skills.tab.lookbook.hint',
     icon: 'image',
   },
+  {
+    id: 'dreamy-storybook-beats',
+    labelKey: 'settings.skills.tab.storybook',
+    hintKey: 'settings.skills.tab.storybook.hint',
+    icon: 'frames',
+  },
 ];
 
 const SETTINGS_SCOPES: SettingsScope[] = ['app', 'workspace'];

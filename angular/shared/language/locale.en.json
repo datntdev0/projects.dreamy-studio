@@ -1021,6 +1021,8 @@
   "settings.skills.description.hint": "Tells the agent when to use the skill. {count}/{limit} characters.",
   "settings.skills.content": "Content",
   "settings.skills.content.hint": "Markdown instructions. Describe only how to do the work: the pipeline and the assistant give the inputs and the output format.",
+  "settings.skills.tab.storybook": "Storybook",
+  "settings.skills.tab.storybook.hint": "How to cut the audio of a chapter into storybook beats and write the picture prompt of each beat. Used by the storybook beats pipeline and by the assistant.",
   "settings.skills.readonly": "Read-only. Duplicate the Default version to edit it.",
   "settings.skills.loadFailed": "Could not load the skills.",
   "settings.skills.note": "Changes are saved automatically and apply to the next assistant conversation and the next pipeline task.",

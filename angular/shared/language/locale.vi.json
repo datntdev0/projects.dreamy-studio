@@ -1021,6 +1021,8 @@
   "settings.skills.description.hint": "Cho agent biết khi nào dùng skill. {count}/{limit} ký tự.",
   "settings.skills.content": "Nội dung",
   "settings.skills.content.hint": "Hướng dẫn dạng Markdown. Chỉ mô tả cách làm: pipeline và assistant tự cung cấp đầu vào và định dạng đầu ra.",
+  "settings.skills.tab.storybook": "Storybook",
+  "settings.skills.tab.storybook.hint": "Cách chia âm thanh của một chương thành các beat storybook và viết prompt minh hoạ cho từng beat. Dùng cho pipeline chia beat storybook và cho assistant.",
   "settings.skills.readonly": "Chỉ đọc. Nhân bản phiên bản Mặc định để chỉnh sửa.",
   "settings.skills.loadFailed": "Không tải được danh sách skill.",
   "settings.skills.note": "Thay đổi được lưu tự động và áp dụng cho cuộc trò chuyện assistant và tác vụ pipeline tiếp theo.",

@@ -15,6 +15,8 @@ use crate::features::preproduction::lookbook::models::LookbookEntry;
 use crate::features::production::storybook::models::Beat;
 use crate::features::production::storybook::models::BeatSheet;
 use crate::features::production::storybook::rules::chosen_variant;
+use crate::features::production::storybook::rules::foreign_variants;
+use crate::features::production::storybook::rules::outfit_gaps;
 use crate::features::production::storybook::timing::ChapterTiming;
 use std::collections::HashSet;
 
@@ -139,7 +141,7 @@ fn content_issues(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<PipelineIssue>
             beat,
         ));
     }
-    let wrong = wrong_variants(beat, lookbook);
+    let wrong = foreign_variants(&beat.variants, lookbook);
     if !wrong.is_empty() {
         issues.push(issue(
             "unknown_variant",
@@ -151,6 +153,7 @@ fn content_issues(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<PipelineIssue>
             beat,
         ));
     }
+    issues.extend(outfit_issues(beat, lookbook));
     if beat.prompt.trim().is_empty() {
         issues.push(issue(
             "empty_prompt",
@@ -161,20 +164,32 @@ fn content_issues(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<PipelineIssue>
     issues
 }
 
-fn wrong_variants(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<String> {
-    beat.variants
-        .iter()
-        .filter(|(entry_id, variant_id)| {
-            !lookbook.iter().any(|entry| {
-                &entry.id == *entry_id
-                    && entry
-                        .variants
-                        .iter()
-                        .any(|variant| &variant.id == *variant_id)
-            })
-        })
-        .map(|(entry_id, variant_id)| format!("{entry_id}={variant_id}"))
-        .collect()
+fn outfit_issues(beat: &Beat, lookbook: &[LookbookEntry]) -> Vec<PipelineIssue> {
+    let gaps = outfit_gaps(lookbook, &beat.characters, &beat.variants);
+    let mut issues = Vec::new();
+    if !gaps.unchosen.is_empty() {
+        issues.push(issue(
+            "base_variant",
+            format!(
+                "beat {} để nhân vật dùng bản base thay vì outfit: {}",
+                beat.no,
+                gaps.unchosen.join(", ")
+            ),
+            beat,
+        ));
+    }
+    if !gaps.missing.is_empty() {
+        issues.push(issue(
+            "missing_outfit",
+            format!(
+                "beat {} có nhân vật chưa có outfit nào trong lookbook: {}",
+                beat.no,
+                gaps.missing.join(", ")
+            ),
+            beat,
+        ));
+    }
+    issues
 }
 
 fn is_out_of_range(beat: &Beat, timing: &ChapterTiming, target_seconds: u32) -> bool {

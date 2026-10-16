@@ -115,6 +115,10 @@ class Settings:
         return self.data_dir / LOGS_DIR
 
     @property
+    def scrapes_dir(self) -> Path:
+        return self.data_dir / "scrapes"
+
+    @property
     def references_dir(self) -> Path:
         return self.data_dir / "references"
 

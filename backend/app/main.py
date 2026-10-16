@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from app.container import Container
 from app.features.models.router import router as models_router
+from app.features.novels.router import router as novels_router
 from app.features.speeches.router import router as speeches_router
 from app.features.system.router import router as system_router
 from app.shared.auth import protect_with_api_key
@@ -27,6 +28,7 @@ def create_app(settings: Settings, catalog: Catalog | None = None) -> FastAPI:
     protect_with_api_key(application, settings.api_key)
     application.include_router(system_router)
     application.include_router(models_router)
+    application.include_router(novels_router)
     application.include_router(speeches_router)
     application.state.container = Container(settings, catalog)
     return application

@@ -1,4 +1,5 @@
 from app.features.models.service import ModelService
+from app.features.novels.service import NovelService
 from app.features.speeches.cache import TtsCache
 from app.features.speeches.service import SpeechService
 from app.features.system.service import SystemService
@@ -14,6 +15,8 @@ class Container:
         cache = TtsCache(settings.tts_cache_dir)
         self.models = ModelService(settings, catalog, self.system.variant, cache.clear)
         self.speeches = SpeechService(settings, self.device, cache, self.models)
+        self.novels = NovelService(settings)
 
     def close(self) -> None:
+        self.novels.close()
         self.speeches.close()

@@ -103,7 +103,6 @@ mod project_create {
         for overrides in [
             json!({ "name": "   " }),
             json!({ "template": "filmseries" }),
-            json!({ "template": "blank" }),
             json!({ "template": "unknown" }),
         ] {
             let result = create_with(&host, overrides);

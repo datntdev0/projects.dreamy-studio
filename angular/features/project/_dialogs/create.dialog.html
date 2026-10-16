@@ -67,6 +67,7 @@
         </p>
         }
       </div>
+      @if (usesNovel()) {
       <div class="form-2 grid items-start gap-md" data-testid="project-create-source-row">
         <div class="field" data-testid="project-create-novel-field">
           <label id="pj-create-novel-label">{{ "project.view.sourceTitle" | t }}</label>
@@ -100,7 +101,7 @@
           />
         </div>
       </div>
-      @if (usesArtStyle()) {
+      } @if (usesArtStyle()) {
       <div class="field" data-testid="project-create-artstyle-field">
         <label id="pj-create-artstyle-label">{{ "project.artstyle.label" | t }}</label>
         <ds-picker

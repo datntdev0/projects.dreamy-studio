@@ -53,13 +53,13 @@ describe('ProjectCreateDialog', () => {
     world = createProjectWorld();
   });
 
-  it('offers only the enabled template and marks the others as coming soon', async () => {
+  it('offers the enabled templates and marks the others as coming soon', async () => {
     const dialog = await openDialog();
     const filmseries = find(dialog, 'project-create-template-filmseries');
     const audiobook = find(dialog, 'project-create-template-audiobook');
 
     expect(audiobook?.classList.contains('is-on')).toBe(true);
-    expect(all(dialog, 'project-create-template-soon')).toHaveLength(2);
+    expect(all(dialog, 'project-create-template-soon')).toHaveLength(1);
     const radio = filmseries?.querySelector('input') as HTMLInputElement;
     expect(radio.disabled).toBe(true);
 

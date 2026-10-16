@@ -21,6 +21,7 @@ import { ProjectDialogsService } from '../project.dialogs.service';
 import { ProjectTemplate, ProjectTextVersion } from '../project.models';
 import { catalogTemplates, defaultTemplate, isTemplateEnabled } from '../project.rules';
 import { artStyleOptions, templateRequiresNovel, templateUsesArtStyle } from '../project.rules';
+import { templateUsesNovel } from '../project.rules';
 import { validateProjectName } from '../project.rules';
 import { ProjectService } from '../project.service';
 
@@ -70,6 +71,7 @@ export class ProjectCreateDialog {
   readonly versionOptions = computed(this.buildVersionOptions.bind(this));
   readonly novelOptions = computed(this.buildNovelOptions.bind(this));
   readonly requiresNovel = computed(this.buildRequiresNovel.bind(this));
+  readonly usesNovel = computed(this.buildUsesNovel.bind(this));
   readonly usesArtStyle = computed(this.buildUsesArtStyle.bind(this));
   readonly artStyleOptions = computed(this.buildArtStyleOptions.bind(this));
   readonly artStyleValue = computed(this.buildArtStyleValue.bind(this));
@@ -107,7 +109,9 @@ export class ProjectCreateDialog {
 
   onTemplate(template: ProjectTemplateId): void {
     if (isTemplateEnabled(this.catalog.catalog(), template)) {
-      this.form.set({ ...this.form(), template });
+      const keepsNovel = templateUsesNovel(this.catalog.catalog(), template);
+      const source = keepsNovel ? {} : { novelId: null, version: 'original' as const };
+      this.form.set({ ...this.form(), ...source, template });
       this.novelError.set(null);
     }
   }
@@ -175,6 +179,10 @@ export class ProjectCreateDialog {
     return templateRequiresNovel(this.catalog.catalog(), this.form().template);
   }
 
+  private buildUsesNovel(): boolean {
+    return templateUsesNovel(this.catalog.catalog(), this.form().template);
+  }
+
   private buildUsesArtStyle(): boolean {
     return templateUsesArtStyle(this.catalog.catalog(), this.form().template);
   }
@@ -188,7 +196,8 @@ export class ProjectCreateDialog {
   }
 
   private toInput(form: CreateForm): ProjectInput {
-    const novel = form.novelId === null ? undefined : this.novels.novelById(form.novelId);
+    const novel =
+      form.novelId === null || !this.usesNovel() ? undefined : this.novels.novelById(form.novelId);
     return {
       name: form.name.trim(),
       template: form.template,

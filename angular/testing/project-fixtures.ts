@@ -45,6 +45,7 @@ export const PROJECT_CATALOG: ProjectCatalog = {
       modules: [...AUDIOBOOK_MODULES],
       enabled: true,
       requiresNovel: true,
+      usesNovel: true,
     },
     {
       id: 'filmseries',
@@ -52,8 +53,16 @@ export const PROJECT_CATALOG: ProjectCatalog = {
       modules: ['scripting', 'world', 'lookbook', 'canvas', 'exporter'],
       enabled: false,
       requiresNovel: false,
+      usesNovel: true,
     },
-    { id: 'blank', icon: 'folder', modules: [], enabled: false, requiresNovel: false },
+    {
+      id: 'blank',
+      icon: 'folder',
+      modules: [...AUDIOBOOK_MODULES],
+      enabled: true,
+      requiresNovel: false,
+      usesNovel: false,
+    },
   ],
 };
 

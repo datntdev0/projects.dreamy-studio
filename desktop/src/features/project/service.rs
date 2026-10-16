@@ -3,6 +3,7 @@ use crate::features::novel::service::cover_data_url;
 use crate::features::novel::service::parse_cover_data_url;
 use crate::features::novel::translation::models::TranslationTarget;
 use crate::features::project::catalog::is_creatable;
+use crate::features::project::catalog::uses_novel;
 use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::files::ProjectFiles;
 use crate::features::project::models::ProjectError;
@@ -125,6 +126,9 @@ impl ProjectWorkspace {
         let name = clean_name(&input.name)?;
         if !is_creatable(&input.template) {
             return Err(ProjectError::invalid("unsupported project template"));
+        }
+        if input.novel_id.is_some() && !uses_novel(&input.template) {
+            return Err(ProjectError::invalid("this template does not use a novel"));
         }
         if input.novel_id.is_none() && input.src_kind.is_some() {
             return Err(ProjectError::invalid("source settings require a novel"));

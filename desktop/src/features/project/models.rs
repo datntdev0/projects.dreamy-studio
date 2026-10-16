@@ -71,6 +71,7 @@ pub struct ProjectTemplateDef {
     pub modules: &'static [&'static str],
     pub enabled: bool,
     pub requires_novel: bool,
+    pub uses_novel: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -25,6 +25,7 @@ static TEMPLATES: [ProjectTemplateDef; 3] = [
         ],
         enabled: true,
         requires_novel: true,
+        uses_novel: true,
     },
     ProjectTemplateDef {
         id: "filmseries",
@@ -32,13 +33,21 @@ static TEMPLATES: [ProjectTemplateDef; 3] = [
         modules: &["scripting", "world", "lookbook", "canvas", "exporter"],
         enabled: false,
         requires_novel: false,
+        uses_novel: true,
     },
     ProjectTemplateDef {
         id: "blank",
         icon: "folder",
-        modules: &[],
-        enabled: false,
+        modules: &[
+            "scripting",
+            "lookbook",
+            "audiobook",
+            "storybook",
+            "exporter",
+        ],
+        enabled: true,
         requires_novel: false,
+        uses_novel: false,
     },
 ];
 
@@ -71,6 +80,10 @@ pub fn template_modules(template: &str) -> Vec<String> {
     template_def(template)
         .map(|def| def.modules.iter().map(|id| (*id).to_string()).collect())
         .unwrap_or_default()
+}
+
+pub fn uses_novel(template: &str) -> bool {
+    template_def(template).is_some_and(|def| def.uses_novel)
 }
 
 pub fn is_creatable(template: &str) -> bool {

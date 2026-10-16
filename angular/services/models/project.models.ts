@@ -71,6 +71,7 @@ export interface ProjectTemplateDef {
   modules: ProjectModuleId[];
   enabled: boolean;
   requiresNovel: boolean;
+  usesNovel: boolean;
 }
 
 export interface ProjectCatalog {

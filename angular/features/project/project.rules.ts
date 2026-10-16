@@ -61,6 +61,10 @@ export function templateRequiresNovel(catalog: ProjectCatalog, id: ProjectTempla
   return templateDef(catalog, id)?.requiresNovel ?? false;
 }
 
+export function templateUsesNovel(catalog: ProjectCatalog, id: ProjectTemplateId): boolean {
+  return templateDef(catalog, id)?.usesNovel ?? false;
+}
+
 export function defaultTemplate(catalog: ProjectCatalog): ProjectTemplateId {
   return catalog.templates.find(isEnabledTemplate)?.id ?? FALLBACK_TEMPLATE;
 }

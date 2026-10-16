@@ -115,6 +115,10 @@ class Settings:
         return self.data_dir / LOGS_DIR
 
     @property
+    def browser_profile_dir(self) -> Path:
+        return self.caches_dir / "browsers"
+
+    @property
     def scrapes_dir(self) -> Path:
         return self.data_dir / "scrapes"
 

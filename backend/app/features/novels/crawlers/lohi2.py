@@ -109,8 +109,9 @@ class Lohi2Crawler:
     def chapters(self, slug: str) -> list[ChapterRef]:
         return chapter_refs(fetch_json(f"{API_URL}/novels/{slug}/chapters", HEADERS))
 
-    def chapter(self, slug: str, number: int) -> ChapterText:
-        return chapter_text(number, fetch_json(f"{API_URL}/chapters/{slug}/{number}", HEADERS))
+    def chapter(self, slug: str, ref: ChapterRef) -> ChapterText:
+        url = f"{API_URL}/chapters/{slug}/{ref.number}"
+        return chapter_text(ref.number, fetch_json(url, HEADERS))
 
     def cover(self, info: NovelInfo) -> Cover | None:
         for url in info.cover_urls:

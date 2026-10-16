@@ -10,6 +10,7 @@ dependencies = [
 
 [project.optional-dependencies]
 package = ["pyinstaller>=6.21,<7"]
+browser = ["scrapling[fetchers]==0.4.14"]
 dev = ["ruff>=0.17.4,<0.18", "coverage>=7.17,<8", "pytest>=9,<10"]
 
 [tool.ruff]

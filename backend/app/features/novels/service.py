@@ -3,8 +3,9 @@ import threading
 import uuid
 from pathlib import Path
 
-from app.features.novels.crawlers import Crawler, find_crawler
-from app.features.novels.crawlers.models import SourceError, UnsupportedSource
+from app.features.novels.crawlers import Crawler, build_crawlers, find_crawler
+from app.features.novels.crawlers.browser import BrowserHost
+from app.features.novels.crawlers.models import BrowserUnavailable, SourceError, UnsupportedSource
 from app.features.novels.epub import EXTENSION
 from app.features.novels.jobs import ScrapeJob
 from app.features.novels.properties import validate_properties
@@ -20,9 +21,9 @@ NOT_FOUND_STATUSES = frozenset({400, 404, 410})
 logger = logging.getLogger("novels")
 
 
-def resolve_source(source_url: str) -> tuple[Crawler, str]:
+def resolve_source(source_url: str, crawlers: tuple[Crawler, ...]) -> tuple[Crawler, str]:
     try:
-        crawler = find_crawler(source_url)
+        crawler = find_crawler(source_url, crawlers)
         return crawler, crawler.slug_of(source_url)
     except UnsupportedSource as error:
         raise BackendError(400, "NOVEL_SOURCE_UNSUPPORTED", str(error)) from error
@@ -31,6 +32,8 @@ def resolve_source(source_url: str) -> tuple[Crawler, str]:
 
 
 def source_failure(error: SourceError) -> BackendError:
+    if isinstance(error, BrowserUnavailable):
+        return BackendError(503, "NOVEL_BROWSER_UNAVAILABLE", str(error))
     if error.status in NOT_FOUND_STATUSES:
         return BackendError(404, "NOVEL_NOT_FOUND", "The source has no such novel")
     return BackendError(502, "NOVEL_SOURCE_FAILED", str(error))
@@ -53,6 +56,8 @@ def clean_properties(properties: dict[str, str]) -> dict[str, str]:
 class NovelService:
     def __init__(self, settings: Settings) -> None:
         self.scrapes_dir = settings.scrapes_dir
+        self.browser = BrowserHost(settings.browser_profile_dir)
+        self.crawlers = build_crawlers(self.browser)
         self.jobs: dict[str, ScrapeJob] = {}
         self.lock = threading.Lock()
 
@@ -64,9 +69,10 @@ class NovelService:
         for job in jobs:
             if job.thread is not None:
                 job.thread.join(timeout=5)
+        self.browser.close()
 
     def inspect(self, source_url: str) -> InspectResponse:
-        crawler, slug = resolve_source(source_url)
+        crawler, slug = resolve_source(source_url, self.crawlers)
         try:
             info = crawler.novel(slug)
             chapters = crawler.chapters(slug)
@@ -108,7 +114,7 @@ class NovelService:
     def start_scrape(
         self, source_url: str, expression: str, workers: int, properties: dict[str, str]
     ) -> ScrapeResponse:
-        crawler, slug = resolve_source(source_url)
+        crawler, slug = resolve_source(source_url, self.crawlers)
         validate_range(expression)
         properties = clean_properties(properties)
         with self.lock:

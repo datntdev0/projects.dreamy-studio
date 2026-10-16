@@ -20,6 +20,7 @@ class NovelInfo:
 class ChapterRef:
     number: int
     title: str
+    ref: str = ""
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,10 @@ class SourceError(Exception):
     def __init__(self, message: str, status: int = 0) -> None:
         super().__init__(message)
         self.status = status
+
+
+class BrowserUnavailable(SourceError):
+    pass
 
 
 class UnsupportedSource(ValueError):

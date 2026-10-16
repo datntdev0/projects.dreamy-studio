@@ -71,7 +71,7 @@ class ScrapeRunner:
         if self.job.cancelled.is_set():
             return None
         try:
-            text = self.job.crawler.chapter(self.job.slug, ref.number)
+            text = self.job.crawler.chapter(self.job.slug, ref)
         except SourceError as error:
             logger.warning("Chapter %d of %s failed: %s", ref.number, self.job.slug, error)
             self.job.record_failure(ref.number)

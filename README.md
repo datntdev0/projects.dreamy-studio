@@ -70,10 +70,10 @@ pnpm build:portable   # build bản portable .zip vào _output/portable
 
 ### Phát hành
 
-Workflow **Continuous Deployment** chạy thủ công trên GitHub Actions, với hai lựa chọn:
+Hai workflow chạy thủ công trên GitHub Actions:
 
-- **Build Application**: build bộ cài và bản portable, tạo tag `v<version>` theo `desktop/tauri.conf.json` và đăng lên GitHub Releases. Nếu có file `.github/releases/v<version>.md` thì dùng làm mô tả release.
-- **Deploy Landing Page**: deploy thư mục `landing/` lên GitHub Pages.
+- **Build Releases**: build bộ cài và bản portable, upload thành artifact của workflow run. Release trên GitHub Releases được tạo thủ công từ các artifact này.
+- **Deploy Landing**: deploy thư mục `landing/` lên GitHub Pages.
 
 ## Lưu ý
 

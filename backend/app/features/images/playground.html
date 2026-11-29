@@ -1,0 +1,1785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Playground</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --panel: #161921;
+  --panel-2: #1d212b;
+  --panel-3: #252a36;
+  --border: #2a303c;
+  --text: #e6e8ee;
+  --muted: #8b93a4;
+  --accent: #7c9cff;
+  --accent-strong: #5b7fff;
+  --ok: #4cc38a;
+  --warn: #e5b454;
+  --err: #f0646b;
+  --radius: 8px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 0; color: var(--muted); font-weight: 600; }
+h3 { font-size: 12px; margin: 0; color: var(--muted); font-weight: 600; }
+button, input, select, textarea { font: inherit; color: inherit; }
+input, select, textarea {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  min-width: 0;
+  width: 100%;
+}
+input[type="checkbox"], input[type="range"] { width: auto; padding: 0; accent-color: var(--accent); }
+input[type="range"] { width: 100%; }
+textarea { resize: vertical; min-height: 60px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+.invalid, .invalid:focus { border-color: var(--err) !important; }
+button {
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--accent); }
+button.danger:hover:not(:disabled) { border-color: var(--err); color: var(--err); }
+button.small { padding: 3px 8px; font-size: 12px; }
+button.ghost { background: transparent; }
+button.icon { padding: 2px 8px; line-height: 1.2; }
+label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 12px; min-width: 0; }
+label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); }
+.small-text { font-size: 12px; }
+.warn-text { color: var(--warn); }
+[hidden] { display: none !important; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  padding: 10px 16px;
+  background: rgba(15, 17, 21, .92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 700; font-size: 15px; }
+.conn { display: flex; align-items: center; gap: 8px; flex: 1 1 360px; min-width: 0; }
+.conn input { max-width: 260px; }
+.status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status.online .dot { background: var(--ok); }
+.status.pending .dot { background: var(--warn); }
+.status.error .dot, .status.offline .dot { background: var(--err); }
+.status.error, .status.offline { color: var(--err); }
+.runtime { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; justify-content: flex-end; min-width: 0; }
+.runtime-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(380px, 480px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  align-items: start;
+}
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.results-col { position: sticky; top: 64px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+  min-width: 0;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.row { display: flex; gap: 8px; align-items: flex-end; min-width: 0; }
+.row > .grow { flex: 1 1 auto; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.help { font-size: 11px; color: var(--muted); margin: -4px 0 0; word-break: break-word; }
+
+.model-list { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+.model-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+.model-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.model-name { flex: 1 1 auto; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); text-decoration: none; }
+a.model-name:hover { color: var(--accent); }
+.model-meta { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; background: var(--panel-3); color: var(--muted); white-space: nowrap; }
+.kind-checkpoint, .kind-diffusers { background: rgba(124, 156, 255, .15); color: var(--accent); }
+.kind-lora { background: rgba(200, 130, 255, .15); color: #c88bff; }
+.kind-vae { background: rgba(76, 195, 138, .15); color: var(--ok); }
+.state-ready, .state-done { background: rgba(76, 195, 138, .15); color: var(--ok); }
+.state-downloading, .state-running, .state-queued { background: rgba(229, 180, 84, .15); color: var(--warn); }
+.state-error { background: rgba(240, 100, 107, .15); color: var(--err); }
+.state-cancelled { background: var(--panel-3); color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { padding: 1px 8px; font-size: 11px; border-radius: 999px; background: var(--panel-3); }
+
+.progress { height: 6px; background: var(--panel-3); border-radius: 999px; overflow: hidden; position: relative; }
+.progress-bar { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+.progress.indeterminate .progress-bar { width: 30% !important; position: absolute; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { left: -30%; } to { left: 100%; } }
+.progress-wrap { display: flex; flex-direction: column; gap: 3px; }
+.progress-text { font-size: 11px; font-family: var(--mono); }
+
+.tabs { display: inline-flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px; align-self: flex-start; }
+.tab { border: none; background: transparent; padding: 4px 16px; border-radius: 4px; }
+.tab.active { background: var(--accent-strong); color: #fff; }
+.i2i-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px dashed var(--border); border-radius: 6px; }
+.drop-zone {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 110px; padding: 8px;
+  background: var(--panel-2); border: 1px dashed var(--border); border-radius: 6px;
+  color: var(--muted); cursor: pointer; text-align: center;
+}
+.drop-zone.dragging { border-color: var(--accent); color: var(--accent); }
+.drop-zone img { max-height: 200px; max-width: 100%; border-radius: 4px; }
+.size-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.lora-list { display: flex; flex-direction: column; gap: 6px; }
+.lora-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 68px auto; gap: 6px; align-items: center; }
+details.advanced { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+details.advanced summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 12px; }
+details.advanced[open] summary { margin-bottom: 8px; }
+.advanced-body { display: flex; flex-direction: column; gap: 8px; }
+.extra-text { font-family: var(--mono); font-size: 12px; min-height: 70px; }
+.generate-bar { display: flex; gap: 8px; align-items: center; }
+.generate-bar .primary { flex: 1 1 auto; padding: 9px 12px; }
+.kbd { font-family: var(--mono); font-size: 11px; opacity: .7; margin-left: 6px; }
+
+.alert { padding: 6px 10px; border-radius: 6px; font-size: 12px; word-break: break-word; }
+.alert.warn { background: rgba(229, 180, 84, .12); color: var(--warn); border: 1px solid rgba(229, 180, 84, .3); }
+.alert.error { background: rgba(240, 100, 107, .12); color: var(--err); border: 1px solid rgba(240, 100, 107, .3); }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 12px; margin: 0; }
+.info-grid div { min-width: 0; }
+.info-grid dt { font-size: 11px; color: var(--muted); }
+.info-grid dd { margin: 0; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.prompt-text { margin: 0; color: var(--muted); font-size: 12px; white-space: pre-wrap; word-break: break-word; max-height: 80px; overflow-y: auto; }
+.result-images { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.result-images.multi { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.result-card { margin: 0; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.result-img { display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #0a0b0e; cursor: zoom-in; min-height: 120px; }
+.result-img.broken { cursor: default; }
+.result-card figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px; }
+.placeholder { padding: 28px 12px; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 6px; }
+.history-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.history-item { display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px; background: var(--panel-2); white-space: normal; width: 100%; }
+.history-item.active { border-color: var(--accent); }
+.thumb { position: relative; width: 56px; height: 56px; flex: 0 0 56px; border-radius: 4px; background: var(--panel-3); overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-count { position: absolute; right: 2px; bottom: 2px; font-size: 10px; background: rgba(0, 0, 0, .7); padding: 0 4px; border-radius: 3px; }
+.history-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto; }
+.history-prompt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; }
+
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; flex-direction: column; gap: 6px; max-width: min(420px, calc(100vw - 32px)); }
+.toast { padding: 9px 12px; border-radius: 6px; background: var(--panel-3); border: 1px solid var(--border); border-left: 3px solid var(--accent); box-shadow: 0 6px 20px rgba(0, 0, 0, .4); cursor: pointer; word-break: break-word; }
+.toast.ok { border-left-color: var(--ok); }
+.toast.warn { border-left-color: var(--warn); }
+.toast.error { border-left-color: var(--err); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .results-col { position: static; }
+  .runtime { justify-content: flex-start; }
+}
+@media (max-width: 520px) {
+  .layout { padding: 12px 16px; }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lora-row { grid-template-columns: minmax(0, 1fr) 68px auto; }
+  .lora-row input[type="range"] { display: none; }
+  .conn { flex-wrap: wrap; }
+  .conn input { max-width: none; flex: 1 1 160px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Image Playground</div>
+  <div class="conn">
+    <input id="apiKey" type="password" placeholder="API key" autocomplete="off" spellcheck="false">
+    <button id="connectBtn" type="button" class="primary">Connect</button>
+    <span id="connStatus" class="status"><span class="dot"></span><span id="connText">Disconnected</span></span>
+  </div>
+  <div class="runtime">
+    <span id="runtimeText" class="runtime-text">Runtime: -</span>
+    <button id="unloadBtn" type="button" class="small" disabled>Unload</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="col">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Models <span id="modelCount"></span></h2>
+        <button id="refreshModelsBtn" type="button" class="small ghost">Refresh</button>
+      </div>
+      <form id="importForm" class="advanced-body" autocomplete="off">
+        <div class="grid-3">
+          <label>Source
+            <select id="importSource">
+              <option value="huggingface">Hugging Face</option>
+              <option value="civitai">Civitai</option>
+            </select>
+          </label>
+          <label>Kind
+            <select id="importKind"></select>
+          </label>
+          <label>Base
+            <select id="importBase"></select>
+          </label>
+        </div>
+        <label>Reference
+          <input id="importRef" type="text" spellcheck="false">
+        </label>
+        <p id="importHelp" class="help"></p>
+        <div class="grid-3">
+          <label>Name (optional)
+            <input id="importName" type="text">
+          </label>
+          <label>HF token
+            <input id="hfToken" type="password" autocomplete="off" placeholder="hf_...">
+          </label>
+          <label>Civitai token
+            <input id="civitaiToken" type="password" autocomplete="off">
+          </label>
+        </div>
+        <button id="importBtn" type="submit" class="primary">Import model</button>
+      </form>
+      <div id="modelList" class="model-list"></div>
+    </div>
+
+    <form id="genForm" class="panel" autocomplete="off">
+      <div class="panel-head"><h2>Generate</h2><span id="modelHint" class="muted small-text"></span></div>
+      <div class="row">
+        <label class="grow">Model
+          <select id="genModel"></select>
+        </label>
+        <button id="applyPresetBtn" type="button">Apply preset</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-mode="t2i">T2I</button>
+        <button type="button" class="tab" data-mode="i2i">I2I</button>
+      </div>
+
+      <div id="i2iPanel" class="i2i-panel" hidden>
+        <div id="dropZone" class="drop-zone" tabindex="0">
+          <span id="dropText">Drop an image, click to browse, or paste</span>
+          <img id="initPreview" alt="Init image" hidden>
+        </div>
+        <input id="initFile" type="file" accept="image/*" hidden>
+        <div class="row">
+          <span id="initInfo" class="muted small-text grow"></span>
+          <button id="useInitSizeBtn" type="button" class="small" hidden>Use image size</button>
+          <button id="clearInitBtn" type="button" class="small danger" hidden>Clear</button>
+        </div>
+        <div class="grid-2">
+          <label>Strength <span id="strengthValue" class="mono"></span>
+            <input id="strength" type="range" min="0" max="1" step="0.01" value="0.6">
+          </label>
+          <label>Resize mode
+            <select id="resizeMode"></select>
+          </label>
+        </div>
+      </div>
+
+      <label>Prompt
+        <textarea id="prompt" rows="4" placeholder="A photo of..."></textarea>
+      </label>
+      <label>Negative prompt
+        <textarea id="negativePrompt" rows="2" placeholder="blurry, low quality"></textarea>
+      </label>
+
+      <div class="row">
+        <label class="grow">Width
+          <input id="width" type="number" min="64" max="2048" step="8" value="512">
+        </label>
+        <button id="swapSizeBtn" type="button" title="Swap width and height">&#8646;</button>
+        <label class="grow">Height
+          <input id="height" type="number" min="64" max="2048" step="8" value="512">
+        </label>
+      </div>
+      <div id="sizePresets" class="size-presets"></div>
+
+      <div class="grid-3">
+        <label>Steps
+          <input id="steps" type="number" min="1" max="150" step="1" value="25">
+        </label>
+        <label>Guidance scale
+          <input id="guidanceScale" type="number" min="0" max="30" step="0.5" value="7">
+        </label>
+        <label>Guidance rescale
+          <input id="guidanceRescale" type="number" min="0" max="1" step="0.05" value="0">
+        </label>
+        <label>Batch size
+          <input id="batchSize" type="number" min="1" max="8" step="1" value="1">
+        </label>
+        <label>Clip skip
+          <input id="clipSkip" type="number" min="0" max="12" step="1" value="0">
+        </label>
+        <label>Scheduler
+          <select id="scheduler"></select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="grow">Seed (-1 = random)
+          <input id="seed" type="number" min="-1" max="4294967295" step="1" value="-1">
+        </label>
+        <button id="seedRandomBtn" type="button" title="Random seed (-1)">&#127922;</button>
+        <button id="seedReuseBtn" type="button" title="Reuse last seed">&#9851; Last</button>
+      </div>
+      <label class="check"><input id="karrasSigmas" type="checkbox"> Karras sigmas</label>
+
+      <div class="panel-head">
+        <h3>LoRAs</h3>
+        <button id="addLoraBtn" type="button" class="small">+ Add LoRA</button>
+      </div>
+      <div id="loraList" class="lora-list"></div>
+      <p id="loraEmpty" class="help">No LoRAs selected.</p>
+
+      <details id="advanced" class="advanced">
+        <summary>Advanced</summary>
+        <div class="advanced-body">
+          <div class="grid-3">
+            <label>VAE
+              <select id="vae"></select>
+            </label>
+            <label>Dtype
+              <select id="dtype"></select>
+            </label>
+            <label>Offload
+              <select id="offload"></select>
+            </label>
+          </div>
+          <div class="btn-row">
+            <label class="check"><input id="attentionSlicing" type="checkbox"> Attention slicing</label>
+            <label class="check"><input id="vaeSlicing" type="checkbox"> VAE slicing</label>
+            <label class="check"><input id="vaeTiling" type="checkbox"> VAE tiling</label>
+          </div>
+          <label>Extra pipeline kwargs (JSON object)
+            <textarea id="extra" class="extra-text" spellcheck="false" placeholder='{"eta": 0.0}'></textarea>
+          </label>
+          <p id="extraError" class="help warn-text" hidden></p>
+        </div>
+      </details>
+
+      <div class="generate-bar">
+        <button id="generateBtn" type="button" class="primary">Generate<span class="kbd">Ctrl+Enter</span></button>
+        <button id="cancelBtn" type="button" class="danger" disabled>Cancel</button>
+      </div>
+      <div id="genProgress" class="progress-wrap" hidden>
+        <div id="genProgressTrack" class="progress"><div id="genProgressBar" class="progress-bar"></div></div>
+        <div id="genProgressText" class="progress-text muted"></div>
+      </div>
+    </form>
+  </section>
+
+  <section class="col results-col">
+    <div class="panel" id="resultPanel">
+      <div class="panel-head"><h2>Result</h2><span id="resultState"></span></div>
+      <div id="resultInfo" class="advanced-body"></div>
+      <div id="resultImages" class="result-images"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>History</h2>
+        <button id="refreshHistoryBtn" type="button" class="small ghost">Refresh</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script>
+const KEYS = {
+  apiKey: 'imagePlayground.apiKey',
+  hfToken: 'imagePlayground.hfToken',
+  civitaiToken: 'imagePlayground.civitaiToken',
+  form: 'imagePlayground.form',
+};
+const DEFAULT_OPTIONS = {
+  schedulers: ['default'],
+  bases: ['auto', 'sd15', 'sd2', 'sdxl', 'sd3', 'flux', 'other'],
+  kinds: ['checkpoint', 'diffusers', 'lora', 'vae'],
+  dtypes: ['float16', 'bfloat16', 'float32'],
+  offloads: ['none', 'model', 'sequential'],
+  resizeModes: ['crop', 'stretch', 'none'],
+  presets: {},
+};
+const REF_PLACEHOLDERS = {
+  huggingface: 'stable-diffusion-v1-5/stable-diffusion-v1-5',
+  civitai: 'https://civitai.com/models/4384?modelVersionId=128713',
+};
+const REF_HELP = {
+  huggingface: 'Repo id like stable-diffusion-v1-5/stable-diffusion-v1-5, a file URL like https://huggingface.co/owner/repo/blob/main/file.safetensors, or owner/repo/file.safetensors.',
+  civitai: 'Model URL like https://civitai.com/models/4384?modelVersionId=128713, or a bare version id like 128713.',
+};
+const SIZE_PRESETS = [[512, 512], [768, 768], [1024, 1024], [832, 1216], [1216, 832]];
+const ACTIVE_STATES = ['queued', 'running'];
+const GENERATOR_KINDS = ['checkpoint', 'diffusers'];
+const INT_FIELDS = ['width', 'height', 'steps', 'seed', 'batchSize', 'clipSkip'];
+const FLOAT_FIELDS = ['guidanceScale', 'guidanceRescale', 'strength'];
+const TEXT_FIELDS = ['prompt', 'negativePrompt'];
+const SELECT_FIELDS = ['scheduler', 'resizeMode'];
+const CHECK_FIELDS = ['karrasSigmas'];
+const PIPELINE_SELECTS = ['dtype', 'offload'];
+const PIPELINE_CHECKS = ['attentionSlicing', 'vaeSlicing', 'vaeTiling'];
+const FIELD_LIMITS = {
+  width: { min: 64, max: 2048, label: 'Width' },
+  height: { min: 64, max: 2048, label: 'Height' },
+  steps: { min: 1, max: 150, label: 'Steps' },
+  seed: { min: -1, max: 4294967295, label: 'Seed' },
+  batchSize: { min: 1, max: 8, label: 'Batch size' },
+  clipSkip: { min: 0, max: 12, label: 'Clip skip' },
+  guidanceScale: { min: 0, max: 30, label: 'Guidance scale' },
+  guidanceRescale: { min: 0, max: 1, label: 'Guidance rescale' },
+  strength: { min: 0, max: 1, label: 'Strength' },
+};
+
+const state = {
+  options: null,
+  models: [],
+  runtime: null,
+  jobs: [],
+  mode: 't2i',
+  loras: [],
+  initImage: null,
+  lastSeed: null,
+  activeJobId: null,
+  displayedJobId: null,
+  connected: false,
+  offline: false,
+  healthText: 'Connected',
+  loraModelsKey: null,
+  blobs: new Map(),
+  modelTimer: null,
+  runtimeTimer: null,
+  jobTimer: null,
+  saveTimer: null,
+};
+
+class ApiError extends Error {
+  constructor(status, message, code, details) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function storageGet(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value;
+  } catch {
+    return fallback;
+  }
+}
+
+function storageSet(key, value) {
+  try {
+    if (value === null || value === undefined || value === '') localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    return;
+  }
+}
+
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key === 'text') node.textContent = value;
+    else if (key === 'dataset') Object.assign(node.dataset, value);
+    else if (key === 'style') node.style.cssText = value;
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  for (const child of [].concat(children)) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function snapTo8(value) {
+  return clamp(Math.round(value / 8) * 8, 64, 2048);
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const exponent = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const value = bytes / 1024 ** exponent;
+  return `${value.toFixed(exponent === 0 ? 0 : 1)} ${units[exponent]}`;
+}
+
+function formatTime(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function snippet(text, length = 90) {
+  const value = (text || '').replace(/\s+/g, ' ').trim();
+  return value.length > length ? `${value.slice(0, length)}...` : value;
+}
+
+function toCamel(key) {
+  return key.replace(/_([a-z0-9])/g, (_, char) => char.toUpperCase());
+}
+
+function camelizeKeys(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [toCamel(key), item]));
+}
+
+function normalizeRequest(raw) {
+  const request = camelizeKeys(raw);
+  request.pipeline = camelizeKeys(request.pipeline);
+  request.loras = Array.isArray(request.loras) ? request.loras.map(camelizeKeys) : [];
+  return request;
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function toast(message, kind = 'info') {
+  const container = $('toasts');
+  const existing = [...container.children].find((node) => node.dataset.message === message);
+  const duration = kind === 'error' ? 7000 : 4000;
+  if (existing) {
+    clearTimeout(Number(existing.dataset.timer));
+    existing.dataset.timer = String(setTimeout(removeNode, duration, existing));
+    return;
+  }
+  const node = el('div', { class: `toast ${kind}`, text: message, role: 'status', dataset: { message } });
+  node.addEventListener('click', () => removeNode(node));
+  container.append(node);
+  node.dataset.timer = String(setTimeout(removeNode, duration, node));
+  while (container.children.length > 5) container.firstElementChild.remove();
+}
+
+function removeNode(node) {
+  node.remove();
+}
+
+function setConnection(kind, text) {
+  $('connStatus').className = `status ${kind}`;
+  $('connText').textContent = text;
+}
+
+async function api(path, options = {}) {
+  const headers = { 'X-API-Key': $('apiKey').value.trim() };
+  const init = { method: options.method || 'GET', headers };
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(options.body);
+  }
+  let response;
+  try {
+    response = await fetch(path, init);
+  } catch (err) {
+    state.offline = true;
+    setConnection('offline', 'Unreachable');
+    throw new ApiError(0, `Network error: ${err.message}`);
+  }
+  if (state.offline && state.connected) {
+    state.offline = false;
+    setConnection('online', state.healthText);
+  }
+  if (!response.ok) throw await toApiError(response);
+  if (options.raw) return response;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function toApiError(response) {
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+  const detail = payload && typeof payload.detail === 'string' ? payload.detail : null;
+  const message = (payload && payload.message) || detail || `${response.status} ${response.statusText}`;
+  return new ApiError(response.status, message, payload && payload.code, payload && payload.details);
+}
+
+function handleError(err) {
+  if (err instanceof ApiError && err.status === 401) {
+    onUnauthorized();
+    return;
+  }
+  toast(err && err.message ? err.message : String(err), 'error');
+}
+
+function onUnauthorized() {
+  stopPolling();
+  state.connected = false;
+  setConnection('error', 'Unauthorized');
+  const input = $('apiKey');
+  input.classList.add('invalid');
+  input.focus();
+  toast('Invalid or missing API key. Enter it and press Connect.', 'error');
+}
+
+function stopPolling() {
+  clearTimeout(state.modelTimer);
+  clearInterval(state.runtimeTimer);
+  clearTimeout(state.jobTimer);
+}
+
+function startPolling() {
+  scheduleModelPoll();
+  clearInterval(state.runtimeTimer);
+  state.runtimeTimer = setInterval(pollRuntime, 5000);
+}
+
+async function connect() {
+  const key = $('apiKey').value.trim();
+  storageSet(KEYS.apiKey, key);
+  $('apiKey').classList.remove('invalid');
+  stopPolling();
+  state.connected = false;
+  setConnection('pending', 'Connecting...');
+  $('connectBtn').disabled = true;
+  try {
+    const health = await api('health');
+    state.options = await api('images/options');
+    state.healthText = `Connected${health && health.version ? ` - v${health.version}` : ''}${health && health.device ? ` - ${health.device}` : ''}`;
+    state.connected = true;
+    state.offline = false;
+    setConnection('online', state.healthText);
+    renderOptions();
+    await Promise.all([loadModels(), loadRuntime(), loadHistory()]);
+    restoreForm();
+    resumeJobs();
+    startPolling();
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 401)) setConnection('error', 'Connection failed');
+    handleError(err);
+  } finally {
+    $('connectBtn').disabled = false;
+  }
+}
+
+function resumeJobs() {
+  const latest = state.jobs[0];
+  if (!state.activeJobId && latest && ACTIVE_STATES.includes(latest.state)) state.activeJobId = latest.id;
+  if (state.activeJobId) {
+    setGenerating(true);
+    scheduleJobPoll();
+  }
+  if (!state.displayedJobId && latest) {
+    state.displayedJobId = latest.id;
+    renderHistory();
+  }
+  renderResult(findJob(state.displayedJobId));
+}
+
+function fillSelect(select, items) {
+  const signature = JSON.stringify(items);
+  if (select.dataset.signature === signature) return;
+  select.dataset.signature = signature;
+  const desired = select.dataset.desired ?? select.value;
+  select.replaceChildren(...items.map(toOption));
+  const values = items.map(optionValue);
+  if (values.includes(desired)) select.value = desired;
+  else if (values.length) select.value = values[0];
+}
+
+function optionValue(item) {
+  return typeof item === 'string' ? item : item.value;
+}
+
+function toOption(item) {
+  if (typeof item === 'string') return el('option', { value: item, text: item });
+  return el('option', { value: item.value, text: item.label });
+}
+
+function hasOption(select, value) {
+  return [...select.options].some((option) => option.value === value);
+}
+
+function setSelectValue(select, value) {
+  const normalized = value === null || value === undefined ? '' : String(value);
+  select.dataset.desired = normalized;
+  if (hasOption(select, normalized)) select.value = normalized;
+}
+
+function renderOptions() {
+  const options = state.options || DEFAULT_OPTIONS;
+  fillSelect($('scheduler'), options.schedulers || DEFAULT_OPTIONS.schedulers);
+  fillSelect($('dtype'), options.dtypes || DEFAULT_OPTIONS.dtypes);
+  fillSelect($('offload'), options.offloads || DEFAULT_OPTIONS.offloads);
+  fillSelect($('resizeMode'), options.resizeModes || DEFAULT_OPTIONS.resizeModes);
+  fillSelect($('importKind'), [{ value: 'auto', label: 'auto' }, ...(options.kinds || DEFAULT_OPTIONS.kinds)]);
+  fillSelect($('importBase'), options.bases || DEFAULT_OPTIONS.bases);
+}
+
+function updateImportSource() {
+  const source = $('importSource').value;
+  $('importRef').placeholder = REF_PLACEHOLDERS[source];
+  $('importHelp').textContent = REF_HELP[source];
+}
+
+async function loadModels() {
+  const models = await api('images/models');
+  state.models = Array.isArray(models) ? models : [];
+  renderModels();
+  renderModelSelects();
+  renderRuntime();
+}
+
+function scheduleModelPoll() {
+  clearTimeout(state.modelTimer);
+  if (!state.connected) return;
+  const delay = state.models.some((model) => model.state === 'downloading') ? 2000 : 10000;
+  state.modelTimer = setTimeout(pollModels, delay);
+}
+
+async function pollModels() {
+  try {
+    await loadModels();
+  } catch (err) {
+    handleError(err);
+  } finally {
+    scheduleModelPoll();
+  }
+}
+
+async function refreshModels() {
+  try {
+    await loadModels();
+    scheduleModelPoll();
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+function renderModels() {
+  const list = $('modelList');
+  $('modelCount').textContent = state.models.length ? `(${state.models.length})` : '';
+  if (!state.models.length) {
+    list.replaceChildren(el('div', { class: 'placeholder', text: 'No models yet. Import one above.' }));
+    return;
+  }
+  list.replaceChildren(...state.models.map(buildModelItem));
+}
+
+function buildModelItem(model) {
+  const info = model.info || {};
+  const nameProps = { class: 'model-name', text: model.name, title: model.ref };
+  const name = info.url ? el('a', { ...nameProps, href: info.url, target: '_blank', rel: 'noopener' }) : el('span', nameProps);
+  const deleteTitle = model.state === 'downloading' ? 'Cancel download and remove' : 'Delete model';
+  const meta = [model.source, info.baseModel, info.pipelineClass, info.variant, info.fileName].filter(Boolean).join(' - ');
+  const children = [
+    el('div', { class: 'model-head' }, [
+      name,
+      el('span', { class: `badge kind-${model.kind}`, text: model.kind }),
+      el('span', { class: 'badge', text: model.base }),
+      stateBadge(model.state),
+      el('button', { type: 'button', class: 'icon danger', title: deleteTitle, text: '×', dataset: { action: 'delete', id: model.id } }),
+    ]),
+  ];
+  if (meta) children.push(el('div', { class: 'model-meta muted', text: meta, title: meta }));
+  if (model.state === 'downloading') children.push(buildDownloadProgress(model));
+  if (model.error) children.push(el('div', { class: 'alert error', text: model.error }));
+  const words = Array.isArray(info.trainedWords) ? info.trainedWords.filter(Boolean) : [];
+  if (words.length) children.push(el('div', { class: 'chips' }, words.map(buildTriggerChip)));
+  return el('div', { class: 'model-item' }, children);
+}
+
+function buildTriggerChip(word) {
+  return el('button', { type: 'button', class: 'chip', title: 'Append to prompt', text: word, dataset: { action: 'trigger', word } });
+}
+
+function buildDownloadProgress(model) {
+  const total = model.totalBytes || 0;
+  const received = model.receivedBytes || 0;
+  const percent = total > 0 ? Math.min(100, (received / total) * 100) : null;
+  const label = percent === null ? `${formatBytes(received)} received` : `${formatBytes(received)} / ${formatBytes(total)} (${percent.toFixed(1)}%)`;
+  return el('div', { class: 'progress-wrap' }, [
+    el('div', { class: percent === null ? 'progress indeterminate' : 'progress' }, [
+      el('div', { class: 'progress-bar', style: `width:${percent === null ? 30 : percent}%` }),
+    ]),
+    el('div', { class: 'progress-text muted', text: label }),
+  ]);
+}
+
+function stateBadge(value) {
+  return el('span', { class: `badge state-${value}`, text: value });
+}
+
+function onModelListClick(event) {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  if (target.dataset.action === 'delete') deleteModel(target.dataset.id);
+  if (target.dataset.action === 'trigger') appendToPrompt(target.dataset.word);
+}
+
+function appendToPrompt(word) {
+  const prompt = $('prompt');
+  const current = prompt.value.trimEnd();
+  const separator = !current || current.endsWith(',') ? ' ' : ', ';
+  prompt.value = current ? `${current}${separator}${word}` : word;
+  prompt.focus();
+  scheduleSave();
+}
+
+async function importModel(event) {
+  event.preventDefault();
+  const ref = $('importRef').value.trim();
+  if (!ref) {
+    toast('Enter a model reference to import', 'warn');
+    $('importRef').focus();
+    return;
+  }
+  const hfToken = $('hfToken').value.trim();
+  const civitaiToken = $('civitaiToken').value.trim();
+  storageSet(KEYS.hfToken, hfToken);
+  storageSet(KEYS.civitaiToken, civitaiToken);
+  const body = { source: $('importSource').value, ref, base: $('importBase').value || 'auto' };
+  const kind = $('importKind').value;
+  const name = $('importName').value.trim();
+  if (kind && kind !== 'auto') body.kind = kind;
+  if (name) body.name = name;
+  if (hfToken) body.hfToken = hfToken;
+  if (civitaiToken) body.civitaiToken = civitaiToken;
+  $('importBtn').disabled = true;
+  try {
+    const model = await api('images/models', { method: 'POST', body });
+    toast(`Import started: ${model.name}`, 'ok');
+    $('importRef').value = '';
+    $('importName').value = '';
+    await refreshModels();
+  } catch (err) {
+    handleError(err);
+  } finally {
+    $('importBtn').disabled = false;
+  }
+}
+
+async function deleteModel(id) {
+  const model = state.models.find((item) => item.id === id);
+  const label = model ? model.name : id;
+  const verb = model && model.state === 'downloading' ? 'Cancel the download and remove' : 'Delete';
+  if (!window.confirm(`${verb} "${label}"?`)) return;
+  try {
+    await api(`images/models/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    toast(`Removed ${label}`, 'ok');
+    await refreshModels();
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+function modelOption(model) {
+  return { value: model.id, label: `${model.name} (${model.base})` };
+}
+
+function selectedModel() {
+  return state.models.find((model) => model.id === $('genModel').value) || null;
+}
+
+function renderModelSelects() {
+  const ready = state.models.filter((model) => model.state === 'ready');
+  const generators = ready.filter((model) => GENERATOR_KINDS.includes(model.kind));
+  const vaes = ready.filter((model) => model.kind === 'vae');
+  fillSelect($('genModel'), generators.length ? generators.map(modelOption) : [{ value: '', label: 'No ready models' }]);
+  fillSelect($('vae'), [{ value: '', label: 'None (model default)' }, ...vaes.map(modelOption)]);
+  renderLoras(false);
+  updateModelHint();
+}
+
+function updateModelHint() {
+  const model = selectedModel();
+  if (!model) {
+    $('modelHint').textContent = '';
+    return;
+  }
+  const info = model.info || {};
+  $('modelHint').textContent = [model.kind, model.base, info.pipelineClass].filter(Boolean).join(' - ');
+}
+
+function readyLoraModels() {
+  return state.models.filter((model) => model.kind === 'lora' && model.state === 'ready');
+}
+
+function renderLoras(force) {
+  const loraModels = readyLoraModels();
+  const key = loraModels.map((model) => `${model.id}:${model.name}`).join('|');
+  $('addLoraBtn').disabled = loraModels.length === 0;
+  $('loraEmpty').hidden = state.loras.length > 0;
+  if (!force && key === state.loraModelsKey) return;
+  state.loraModelsKey = key;
+  $('loraList').replaceChildren(...state.loras.map((lora, index) => buildLoraRow(lora, index, loraModels)));
+}
+
+function buildLoraRow(lora, index, loraModels) {
+  const items = loraModels.map(modelOption);
+  if (lora.modelId && !items.some((item) => item.value === lora.modelId)) items.unshift({ value: lora.modelId, label: `Unavailable: ${lora.modelId}` });
+  if (!items.length) items.push({ value: '', label: 'No ready LoRAs' });
+  if (!lora.modelId) lora.modelId = items[0].value;
+  const select = el('select', { dataset: { index, field: 'modelId' } }, items.map(toOption));
+  select.value = lora.modelId;
+  return el('div', { class: 'lora-row' }, [
+    select,
+    el('input', { type: 'range', min: -4, max: 4, step: 0.05, value: lora.weight, dataset: { index, field: 'weight' } }),
+    el('input', { type: 'number', min: -4, max: 4, step: 0.05, value: lora.weight, dataset: { index, field: 'weight' } }),
+    el('button', { type: 'button', class: 'icon danger', title: 'Remove LoRA', text: '×', dataset: { index, action: 'remove-lora' } }),
+  ]);
+}
+
+function normalizeLora(lora) {
+  const weight = Number(lora && lora.weight !== undefined ? lora.weight : 1);
+  return {
+    modelId: String((lora && lora.modelId) || ''),
+    weight: Number.isFinite(weight) ? clamp(weight, -4, 4) : 1,
+  };
+}
+
+function addLora() {
+  const loraModels = readyLoraModels();
+  if (!loraModels.length) {
+    toast('No ready LoRA models. Import one first.', 'warn');
+    return;
+  }
+  state.loras.push({ modelId: loraModels[0].id, weight: 1 });
+  renderLoras(true);
+  scheduleSave();
+}
+
+function onLoraInput(event) {
+  const target = event.target;
+  const lora = state.loras[Number(target.dataset.index)];
+  if (!lora) return;
+  if (target.dataset.field === 'modelId') lora.modelId = target.value;
+  if (target.dataset.field === 'weight') {
+    const weight = parseFloat(target.value);
+    if (Number.isNaN(weight)) return;
+    lora.weight = clamp(weight, -4, 4);
+    syncLoraWeights(target, lora.weight);
+  }
+  scheduleSave();
+}
+
+function syncLoraWeights(source, weight) {
+  for (const input of source.closest('.lora-row').querySelectorAll('[data-field="weight"]')) {
+    if (input !== source) input.value = weight;
+  }
+}
+
+function onLoraClick(event) {
+  const target = event.target.closest('[data-action="remove-lora"]');
+  if (!target) return;
+  state.loras.splice(Number(target.dataset.index), 1);
+  renderLoras(true);
+  scheduleSave();
+}
+
+function setMode(mode) {
+  state.mode = mode === 'i2i' ? 'i2i' : 't2i';
+  for (const tab of document.querySelectorAll('.tab')) tab.classList.toggle('active', tab.dataset.mode === state.mode);
+  $('i2iPanel').hidden = state.mode !== 'i2i';
+}
+
+function onTabClick(event) {
+  const tab = event.target.closest('.tab');
+  if (!tab) return;
+  setMode(tab.dataset.mode);
+  scheduleSave();
+}
+
+function updateStrengthLabel() {
+  $('strengthValue').textContent = Number($('strength').value).toFixed(2);
+}
+
+function setInitImage(dataUrl) {
+  state.initImage = dataUrl;
+  const preview = $('initPreview');
+  preview.src = dataUrl;
+  preview.hidden = false;
+  $('dropText').hidden = true;
+  $('clearInitBtn').hidden = false;
+  $('useInitSizeBtn').hidden = false;
+}
+
+function clearInitImage() {
+  state.initImage = null;
+  const preview = $('initPreview');
+  preview.removeAttribute('src');
+  preview.hidden = true;
+  $('dropText').hidden = false;
+  $('clearInitBtn').hidden = true;
+  $('useInitSizeBtn').hidden = true;
+  $('initInfo').textContent = '';
+  $('initFile').value = '';
+}
+
+function onInitPreviewLoad() {
+  const preview = $('initPreview');
+  $('initInfo').textContent = `${preview.naturalWidth}×${preview.naturalHeight}`;
+}
+
+function useInitSize() {
+  const preview = $('initPreview');
+  if (!preview.naturalWidth) return;
+  const scale = Math.min(1, 2048 / Math.max(preview.naturalWidth, preview.naturalHeight));
+  $('width').value = snapTo8(preview.naturalWidth * scale);
+  $('height').value = snapTo8(preview.naturalHeight * scale);
+  scheduleSave();
+}
+
+async function loadInitFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    toast('Please choose an image file', 'warn');
+    return;
+  }
+  try {
+    setInitImage(await blobToDataUrl(file));
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+function onDragOver(event) {
+  event.preventDefault();
+  $('dropZone').classList.add('dragging');
+}
+
+function onDragLeave() {
+  $('dropZone').classList.remove('dragging');
+}
+
+function onDrop(event) {
+  event.preventDefault();
+  $('dropZone').classList.remove('dragging');
+  const file = event.dataTransfer && event.dataTransfer.files[0];
+  loadInitFile(file);
+}
+
+function onPaste(event) {
+  const items = event.clipboardData ? [...event.clipboardData.files] : [];
+  const image = items.find((file) => file.type.startsWith('image/'));
+  if (!image) return;
+  event.preventDefault();
+  setMode('i2i');
+  loadInitFile(image);
+  scheduleSave();
+}
+
+function renderSizePresets() {
+  $('sizePresets').replaceChildren(...SIZE_PRESETS.map(buildSizePreset));
+}
+
+function buildSizePreset([width, height]) {
+  const label = width === height ? `${width}²` : `${width}×${height}`;
+  return el('button', { type: 'button', class: 'small', text: label, dataset: { width, height } });
+}
+
+function onSizePresetClick(event) {
+  const button = event.target.closest('[data-width]');
+  if (!button) return;
+  $('width').value = button.dataset.width;
+  $('height').value = button.dataset.height;
+  scheduleSave();
+}
+
+function swapSize() {
+  const width = $('width').value;
+  $('width').value = $('height').value;
+  $('height').value = width;
+  scheduleSave();
+}
+
+function randomSeed() {
+  $('seed').value = -1;
+  scheduleSave();
+}
+
+function reuseLastSeed() {
+  if (state.lastSeed === null || state.lastSeed === undefined) {
+    toast('No previous seed yet', 'warn');
+    return;
+  }
+  $('seed').value = state.lastSeed;
+  scheduleSave();
+}
+
+function applyPreset(auto) {
+  const model = selectedModel();
+  if (!model) {
+    if (!auto) toast('Select a model first', 'warn');
+    return;
+  }
+  const presets = (state.options && state.options.presets) || {};
+  const preset = presets[model.base];
+  if (!preset) {
+    if (!auto) toast(`No preset for base "${model.base}"`, 'warn');
+    return;
+  }
+  $('width').value = preset.width;
+  $('height').value = preset.height;
+  $('steps').value = preset.steps;
+  $('guidanceScale').value = preset.guidanceScale;
+  if (preset.scheduler && hasOption($('scheduler'), preset.scheduler)) setSelectValue($('scheduler'), preset.scheduler);
+  saveForm();
+  toast(`Applied ${model.base} preset: ${preset.width}×${preset.height}, ${preset.steps} steps, CFG ${preset.guidanceScale}`, 'info');
+}
+
+function onModelChange() {
+  updateModelHint();
+  applyPreset(true);
+}
+
+function readFormState() {
+  const data = {
+    modelId: $('genModel').value,
+    mode: state.mode,
+    loras: state.loras.map(normalizeLora),
+    extraText: $('extra').value,
+    pipeline: { vaeId: $('vae').value || null },
+  };
+  for (const field of [...INT_FIELDS, ...FLOAT_FIELDS, ...TEXT_FIELDS, ...SELECT_FIELDS]) data[field] = $(field).value;
+  for (const field of CHECK_FIELDS) data[field] = $(field).checked;
+  for (const field of PIPELINE_SELECTS) data.pipeline[field] = $(field).value;
+  for (const field of PIPELINE_CHECKS) data.pipeline[field] = $(field).checked;
+  return data;
+}
+
+function writeForm(data) {
+  if (!data || typeof data !== 'object') return;
+  if (data.modelId !== undefined) setSelectValue($('genModel'), data.modelId);
+  if (data.mode) setMode(data.mode);
+  for (const field of [...INT_FIELDS, ...FLOAT_FIELDS, ...TEXT_FIELDS]) {
+    if (data[field] !== undefined && data[field] !== null) $(field).value = data[field];
+  }
+  for (const field of SELECT_FIELDS) {
+    if (data[field] !== undefined && data[field] !== null) setSelectValue($(field), data[field]);
+  }
+  for (const field of CHECK_FIELDS) {
+    if (data[field] !== undefined && data[field] !== null) $(field).checked = Boolean(data[field]);
+  }
+  const pipeline = data.pipeline && typeof data.pipeline === 'object' ? data.pipeline : {};
+  if ('vaeId' in pipeline) setSelectValue($('vae'), pipeline.vaeId || '');
+  for (const field of PIPELINE_SELECTS) {
+    if (pipeline[field] !== undefined && pipeline[field] !== null) setSelectValue($(field), pipeline[field]);
+  }
+  for (const field of PIPELINE_CHECKS) {
+    if (pipeline[field] !== undefined && pipeline[field] !== null) $(field).checked = Boolean(pipeline[field]);
+  }
+  if (Array.isArray(data.loras)) {
+    state.loras = data.loras.map(normalizeLora);
+    renderLoras(true);
+  }
+  if (typeof data.extraText === 'string') $('extra').value = data.extraText;
+  else if (data.extra && typeof data.extra === 'object') $('extra').value = Object.keys(data.extra).length ? JSON.stringify(data.extra, null, 2) : '';
+  updateStrengthLabel();
+  validateExtraField();
+  updateModelHint();
+}
+
+function saveForm() {
+  clearTimeout(state.saveTimer);
+  storageSet(KEYS.form, JSON.stringify(readFormState()));
+}
+
+function scheduleSave() {
+  clearTimeout(state.saveTimer);
+  state.saveTimer = setTimeout(saveForm, 300);
+}
+
+function restoreForm() {
+  const raw = storageGet(KEYS.form, null);
+  if (!raw) return;
+  try {
+    writeForm(JSON.parse(raw));
+  } catch {
+    storageSet(KEYS.form, null);
+  }
+}
+
+function onFormInput(event) {
+  const target = event.target;
+  if (target.tagName === 'SELECT') target.dataset.desired = target.value;
+  if (target.id === 'strength') updateStrengthLabel();
+  scheduleSave();
+}
+
+function readNumber(field, integer) {
+  const raw = String($(field).value).trim();
+  const value = integer ? Number.parseInt(raw, 10) : Number.parseFloat(raw);
+  const limits = FIELD_LIMITS[field];
+  if (!Number.isFinite(value) || value < limits.min || value > limits.max) {
+    throw new Error(`${limits.label} must be between ${limits.min} and ${limits.max}`);
+  }
+  return value;
+}
+
+function parseExtra() {
+  const text = $('extra').value.trim();
+  if (!text) return {};
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch (err) {
+    throw new Error(`Extra kwargs is not valid JSON: ${err.message}`);
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Extra kwargs must be a JSON object');
+  return value;
+}
+
+function validateExtraField() {
+  let message = '';
+  try {
+    parseExtra();
+  } catch (err) {
+    message = err.message;
+  }
+  $('extra').classList.toggle('invalid', Boolean(message));
+  $('extraError').textContent = message;
+  $('extraError').hidden = !message;
+  return !message;
+}
+
+function buildRequest() {
+  const modelId = $('genModel').value;
+  if (!modelId) throw new Error('Select a ready checkpoint or diffusers model first');
+  const request = { modelId, mode: state.mode };
+  for (const field of TEXT_FIELDS) request[field] = $(field).value;
+  for (const field of INT_FIELDS) request[field] = readNumber(field, true);
+  for (const field of FLOAT_FIELDS) request[field] = readNumber(field, false);
+  request.width = snapTo8(request.width);
+  request.height = snapTo8(request.height);
+  $('width').value = request.width;
+  $('height').value = request.height;
+  for (const field of SELECT_FIELDS) request[field] = $(field).value;
+  for (const field of CHECK_FIELDS) request[field] = $(field).checked;
+  request.loras = state.loras.filter((lora) => lora.modelId).map(normalizeLora);
+  request.pipeline = { vaeId: $('vae').value || null };
+  for (const field of PIPELINE_SELECTS) request.pipeline[field] = $(field).value;
+  for (const field of PIPELINE_CHECKS) request.pipeline[field] = $(field).checked;
+  if (!validateExtraField()) {
+    $('advanced').open = true;
+    throw new Error($('extraError').textContent);
+  }
+  request.extra = parseExtra();
+  if (state.mode === 'i2i') {
+    if (!state.initImage) throw new Error('I2I mode needs an init image');
+    request.initImage = state.initImage;
+  }
+  return request;
+}
+
+function setGenerating(active) {
+  $('generateBtn').disabled = active;
+  $('generateBtn').firstChild.textContent = active ? 'Generating...' : 'Generate';
+  $('cancelBtn').disabled = !active;
+  if (!active) $('genProgress').hidden = true;
+}
+
+async function generate() {
+  if (state.activeJobId) {
+    toast('A generation is already running', 'warn');
+    return;
+  }
+  let body;
+  try {
+    body = buildRequest();
+  } catch (err) {
+    toast(err.message, 'error');
+    return;
+  }
+  saveForm();
+  setGenerating(true);
+  try {
+    const job = await api('images/generations', { method: 'POST', body });
+    state.activeJobId = job.id;
+    state.displayedJobId = job.id;
+    upsertJob(job);
+    renderHistory();
+    renderResult(job);
+    updateProgress(job);
+    scheduleJobPoll();
+  } catch (err) {
+    setGenerating(false);
+    handleError(err);
+  }
+}
+
+function scheduleJobPoll() {
+  clearTimeout(state.jobTimer);
+  state.jobTimer = setTimeout(pollJob, 1000);
+}
+
+async function pollJob() {
+  const id = state.activeJobId;
+  if (!id) return;
+  try {
+    const job = await api(`images/generations/${encodeURIComponent(id)}`);
+    upsertJob(job);
+    updateProgress(job);
+    if (state.displayedJobId === id) renderResult(job);
+    if (ACTIVE_STATES.includes(job.state)) scheduleJobPoll();
+    else finishJob(job);
+  } catch (err) {
+    handleError(err);
+    if (err instanceof ApiError && err.status === 404) {
+      state.activeJobId = null;
+      setGenerating(false);
+    } else if (!(err instanceof ApiError && err.status === 401)) {
+      scheduleJobPoll();
+    }
+  }
+}
+
+function finishJob(job) {
+  state.activeJobId = null;
+  setGenerating(false);
+  if (job.seeds && job.seeds.length) state.lastSeed = job.seeds[0];
+  if (job.state === 'done') {
+    const elapsed = typeof job.elapsedSeconds === 'number' ? ` in ${job.elapsedSeconds.toFixed(1)} s` : '';
+    toast(`Generated ${job.images.length} image(s)${elapsed}`, 'ok');
+  } else if (job.state === 'error') {
+    toast(`Generation failed: ${job.error || 'unknown error'}`, 'error');
+  } else if (job.state === 'cancelled') {
+    toast('Generation cancelled', 'warn');
+  }
+  loadRuntime().catch(handleError);
+}
+
+async function cancelJob() {
+  const id = state.activeJobId;
+  if (!id) return;
+  $('cancelBtn').disabled = true;
+  try {
+    const job = await api(`images/generations/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+    upsertJob(job);
+    updateProgress(job);
+    if (state.displayedJobId === id) renderResult(job);
+    toast('Cancel requested', 'info');
+  } catch (err) {
+    $('cancelBtn').disabled = false;
+    handleError(err);
+  }
+}
+
+function updateProgress(job) {
+  const active = Boolean(job) && ACTIVE_STATES.includes(job.state);
+  $('genProgress').hidden = !active;
+  if (!active) return;
+  const total = job.totalSteps || 0;
+  const percent = total ? clamp((job.step / total) * 100, 0, 100) : 0;
+  const indeterminate = job.state === 'queued' || !total;
+  $('genProgressTrack').classList.toggle('indeterminate', indeterminate);
+  $('genProgressBar').style.width = `${percent}%`;
+  $('genProgressText').textContent = job.state === 'queued' ? 'Queued...' : `Step ${job.step}/${total}`;
+}
+
+function findJob(id) {
+  if (!id) return null;
+  return state.jobs.find((job) => job.id === id) || null;
+}
+
+function upsertJob(job) {
+  const index = state.jobs.findIndex((item) => item.id === job.id);
+  const previous = index >= 0 ? state.jobs[index] : null;
+  if (index >= 0) state.jobs[index] = job;
+  else state.jobs.unshift(job);
+  if (!previous || previous.state !== job.state || previous.images.length !== job.images.length) renderHistory();
+}
+
+async function loadHistory() {
+  const jobs = await api('images/generations');
+  state.jobs = Array.isArray(jobs) ? jobs : [];
+  const withSeed = state.jobs.find((job) => job.seeds && job.seeds.length);
+  if (withSeed) state.lastSeed = withSeed.seeds[0];
+  renderHistory();
+}
+
+async function refreshHistory() {
+  try {
+    await loadHistory();
+    renderResult(findJob(state.displayedJobId));
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  if (!state.jobs.length) {
+    list.replaceChildren(el('div', { class: 'placeholder', text: 'No generations yet' }));
+    return;
+  }
+  list.replaceChildren(...state.jobs.map(buildHistoryItem));
+}
+
+function buildHistoryItem(job) {
+  const request = normalizeRequest(job.request);
+  const thumb = el('div', { class: 'thumb' });
+  if (job.images.length) {
+    const img = el('img', { alt: '' });
+    thumb.append(img);
+    loadImageInto(img, job.images[0]);
+  }
+  if (job.images.length > 1) thumb.append(el('span', { class: 'thumb-count', text: `×${job.images.length}` }));
+  const size = request.width && request.height ? `${request.width}×${request.height}` : '';
+  return el('button', { type: 'button', class: job.id === state.displayedJobId ? 'history-item active' : 'history-item', dataset: { id: job.id } }, [
+    thumb,
+    el('div', { class: 'history-body' }, [
+      el('div', { class: 'history-prompt', text: snippet(request.prompt) || '(no prompt)', title: request.prompt || '' }),
+      el('div', { class: 'history-meta' }, [
+        stateBadge(job.state),
+        el('span', { class: 'badge', text: (request.mode || 't2i').toUpperCase() }),
+        el('span', { class: 'muted', text: size }),
+        el('span', { class: 'muted', text: formatTime(job.createdAt) }),
+      ]),
+    ]),
+  ]);
+}
+
+function onHistoryClick(event) {
+  const item = event.target.closest('.history-item');
+  if (!item) return;
+  showJob(item.dataset.id);
+}
+
+function showJob(id) {
+  const job = findJob(id);
+  if (!job) return;
+  state.displayedJobId = id;
+  renderResult(job);
+  renderHistory();
+  if (window.matchMedia('(max-width: 900px)').matches) $('resultPanel').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function fetchImage(name) {
+  const response = await api(`images/outputs/${encodeURIComponent(name)}`, { raw: true });
+  const blob = await response.blob();
+  return { blob, url: URL.createObjectURL(blob) };
+}
+
+async function getImage(name) {
+  if (!state.blobs.has(name)) state.blobs.set(name, fetchImage(name));
+  try {
+    return await state.blobs.get(name);
+  } catch (err) {
+    state.blobs.delete(name);
+    throw err;
+  }
+}
+
+async function loadImageInto(img, name) {
+  try {
+    const entry = await getImage(name);
+    img.src = entry.url;
+  } catch (err) {
+    img.alt = 'Failed to load image';
+    img.classList.add('broken');
+    if (err instanceof ApiError && err.status === 401) handleError(err);
+  }
+}
+
+function renderResult(job) {
+  const images = $('resultImages');
+  if (!job) {
+    $('resultState').replaceChildren();
+    $('resultInfo').replaceChildren();
+    images.dataset.signature = '';
+    images.classList.remove('multi');
+    images.replaceChildren(el('div', { class: 'placeholder', text: 'Generated images will appear here' }));
+    return;
+  }
+  $('resultState').replaceChildren(stateBadge(job.state));
+  renderResultInfo(job);
+  const signature = `${job.id}|${job.state}|${job.images.join(',')}`;
+  if (images.dataset.signature === signature) return;
+  images.dataset.signature = signature;
+  images.classList.toggle('multi', job.images.length > 1);
+  if (!job.images.length) {
+    const text = ACTIVE_STATES.includes(job.state) ? 'Generating...' : 'No images';
+    images.replaceChildren(el('div', { class: 'placeholder', text }));
+    return;
+  }
+  images.replaceChildren(...job.images.map((name, index) => buildResultCard(job, name, index)));
+}
+
+function renderResultInfo(job) {
+  const request = normalizeRequest(job.request);
+  const model = state.models.find((item) => item.id === request.modelId);
+  const elapsed = typeof job.elapsedSeconds === 'number' ? `${job.elapsedSeconds.toFixed(1)} s` : '-';
+  const rows = [
+    ['Seeds', job.seeds && job.seeds.length ? job.seeds.join(', ') : '-'],
+    ['Elapsed', elapsed],
+    ['Progress', `${job.step}/${job.totalSteps}`],
+    ['Model', model ? model.name : request.modelId || '-'],
+    ['Mode', (request.mode || 't2i').toUpperCase()],
+    ['Size', request.width && request.height ? `${request.width}×${request.height}` : '-'],
+    ['Steps / CFG', `${request.steps ?? '-'} / ${request.guidanceScale ?? '-'}`],
+    ['Scheduler', `${request.scheduler || 'default'}${request.karrasSigmas ? ' (karras)' : ''}`],
+    ['Created', formatTime(job.createdAt) || '-'],
+  ];
+  const children = [el('dl', { class: 'info-grid' }, rows.map(buildInfoRow))];
+  if (job.ignored && job.ignored.length) children.push(el('div', { class: 'alert warn', text: `Ignored by pipeline: ${job.ignored.join(', ')}` }));
+  if (job.error) children.push(el('div', { class: 'alert error', text: job.error }));
+  if (request.prompt) children.push(el('p', { class: 'prompt-text', text: request.prompt }));
+  $('resultInfo').replaceChildren(...children);
+}
+
+function buildInfoRow([label, value]) {
+  return el('div', {}, [el('dt', { text: label }), el('dd', { text: String(value) })]);
+}
+
+function buildResultCard(job, name, index) {
+  const img = el('img', { class: 'result-img', alt: name, title: 'Open full size', dataset: { action: 'open', name } });
+  loadImageInto(img, name);
+  const seed = job.seeds ? job.seeds[index] : undefined;
+  return el('figure', { class: 'result-card' }, [
+    img,
+    el('figcaption', {}, [
+      el('span', { class: 'muted mono small-text', text: seed !== undefined ? `seed ${seed}` : name }),
+      el('div', { class: 'btn-row' }, [
+        el('button', { type: 'button', class: 'small', text: 'Download', dataset: { action: 'download', name } }),
+        el('button', { type: 'button', class: 'small', text: 'Use as init image', dataset: { action: 'init', name } }),
+        el('button', { type: 'button', class: 'small', text: 'Reuse settings', dataset: { action: 'reuse', job: job.id, index } }),
+      ]),
+    ]),
+  ]);
+}
+
+function onResultClick(event) {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.dataset.action;
+  if (action === 'open') openImage(target.dataset.name);
+  if (action === 'download') downloadImage(target.dataset.name);
+  if (action === 'init') useAsInitImage(target.dataset.name);
+  if (action === 'reuse') reuseSettings(target.dataset.job, Number(target.dataset.index));
+}
+
+async function openImage(name) {
+  try {
+    const entry = await getImage(name);
+    window.open(entry.url, '_blank', 'noopener');
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+async function downloadImage(name) {
+  try {
+    const entry = await getImage(name);
+    const link = el('a', { href: entry.url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+async function useAsInitImage(name) {
+  try {
+    const entry = await getImage(name);
+    setInitImage(await blobToDataUrl(entry.blob));
+    setMode('i2i');
+    saveForm();
+    $('i2iPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast('Image set as init image (I2I)', 'ok');
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+function reuseSettings(jobId, index) {
+  const job = findJob(jobId);
+  if (!job) return;
+  const request = normalizeRequest(job.request);
+  writeForm(request);
+  const seed = job.seeds ? job.seeds[index] : undefined;
+  if (seed !== undefined) $('seed').value = seed;
+  if (typeof request.initImage === 'string' && request.initImage.startsWith('data:')) setInitImage(request.initImage);
+  saveForm();
+  $('genForm').scrollIntoView({ behavior: 'smooth' });
+  toast(seed !== undefined ? `Settings loaded (seed ${seed})` : 'Settings loaded', 'ok');
+}
+
+async function loadRuntime() {
+  state.runtime = await api('images/runtime');
+  renderRuntime();
+}
+
+async function pollRuntime() {
+  try {
+    await loadRuntime();
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+function modelName(id) {
+  const model = state.models.find((item) => item.id === id);
+  return model ? model.name : id;
+}
+
+function renderRuntime() {
+  const runtime = state.runtime;
+  const node = $('runtimeText');
+  if (!runtime) {
+    node.textContent = 'Runtime: -';
+    $('unloadBtn').disabled = true;
+    return;
+  }
+  const loaded = runtime.loadedModelId ? modelName(runtime.loadedModelId) : 'none';
+  const vram = runtime.vramTotalMb ? `VRAM ${runtime.vramAllocatedMb}/${runtime.vramReservedMb}/${runtime.vramTotalMb} MB` : 'VRAM n/a';
+  node.replaceChildren(
+    el('span', { class: 'mono', text: runtime.device || '?' }),
+    ' | ',
+    el('span', { text: `model: ${loaded}` }),
+    ' | ',
+    el('span', { class: 'mono', text: vram }),
+  );
+  if (!runtime.available) node.append(' | ', el('span', { class: 'warn-text', text: runtime.message || 'Unavailable' }));
+  const details = [
+    `allocated / reserved / total`,
+    runtime.dtype ? `dtype ${runtime.dtype}` : '',
+    runtime.offload ? `offload ${runtime.offload}` : '',
+    runtime.loadedVaeId ? `vae ${modelName(runtime.loadedVaeId)}` : '',
+    runtime.loadedLoras && runtime.loadedLoras.length ? `loras ${runtime.loadedLoras.map(modelName).join(', ')}` : '',
+    `torch ${runtime.torchVersion} - diffusers ${runtime.diffusersVersion}`,
+  ];
+  node.title = details.filter(Boolean).join('\n');
+  $('unloadBtn').disabled = !runtime.loadedModelId;
+}
+
+async function unloadRuntime() {
+  $('unloadBtn').disabled = true;
+  try {
+    state.runtime = await api('images/runtime/unload', { method: 'POST' });
+    renderRuntime();
+    toast('Model unloaded', 'ok');
+  } catch (err) {
+    renderRuntime();
+    handleError(err);
+  }
+}
+
+function onKeyDown(event) {
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+    event.preventDefault();
+    generate();
+  }
+}
+
+function onApiKeyKeyDown(event) {
+  if (event.key === 'Enter') connect();
+}
+
+function onDropZoneKeyDown(event) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    $('initFile').click();
+  }
+}
+
+function bindEvents() {
+  $('connectBtn').addEventListener('click', connect);
+  $('apiKey').addEventListener('keydown', onApiKeyKeyDown);
+  $('unloadBtn').addEventListener('click', unloadRuntime);
+  $('importForm').addEventListener('submit', importModel);
+  $('importSource').addEventListener('change', updateImportSource);
+  $('hfToken').addEventListener('change', () => storageSet(KEYS.hfToken, $('hfToken').value.trim()));
+  $('civitaiToken').addEventListener('change', () => storageSet(KEYS.civitaiToken, $('civitaiToken').value.trim()));
+  $('refreshModelsBtn').addEventListener('click', refreshModels);
+  $('modelList').addEventListener('click', onModelListClick);
+  $('genForm').addEventListener('submit', (event) => event.preventDefault());
+  $('genForm').addEventListener('input', onFormInput);
+  $('genForm').addEventListener('change', onFormInput);
+  $('genModel').addEventListener('change', onModelChange);
+  $('applyPresetBtn').addEventListener('click', () => applyPreset(false));
+  document.querySelector('.tabs').addEventListener('click', onTabClick);
+  $('dropZone').addEventListener('click', () => $('initFile').click());
+  $('dropZone').addEventListener('keydown', onDropZoneKeyDown);
+  $('dropZone').addEventListener('dragover', onDragOver);
+  $('dropZone').addEventListener('dragleave', onDragLeave);
+  $('dropZone').addEventListener('drop', onDrop);
+  $('initFile').addEventListener('change', (event) => loadInitFile(event.target.files[0]));
+  $('initPreview').addEventListener('load', onInitPreviewLoad);
+  $('clearInitBtn').addEventListener('click', clearInitImage);
+  $('useInitSizeBtn').addEventListener('click', useInitSize);
+  $('sizePresets').addEventListener('click', onSizePresetClick);
+  $('swapSizeBtn').addEventListener('click', swapSize);
+  $('seedRandomBtn').addEventListener('click', randomSeed);
+  $('seedReuseBtn').addEventListener('click', reuseLastSeed);
+  $('addLoraBtn').addEventListener('click', addLora);
+  $('loraList').addEventListener('input', onLoraInput);
+  $('loraList').addEventListener('change', onLoraInput);
+  $('loraList').addEventListener('click', onLoraClick);
+  $('extra').addEventListener('input', validateExtraField);
+  $('generateBtn').addEventListener('click', generate);
+  $('cancelBtn').addEventListener('click', cancelJob);
+  $('resultImages').addEventListener('click', onResultClick);
+  $('historyList').addEventListener('click', onHistoryClick);
+  $('refreshHistoryBtn').addEventListener('click', refreshHistory);
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('paste', onPaste);
+}
+
+function init() {
+  $('apiKey').value = storageGet(KEYS.apiKey, '');
+  $('hfToken').value = storageGet(KEYS.hfToken, '');
+  $('civitaiToken').value = storageGet(KEYS.civitaiToken, '');
+  renderOptions();
+  renderSizePresets();
+  updateImportSource();
+  restoreForm();
+  renderModelSelects();
+  renderModels();
+  renderHistory();
+  renderResult(null);
+  updateStrengthLabel();
+  bindEvents();
+  connect();
+}
+
+init();
+</script>
+</body>
+</html>

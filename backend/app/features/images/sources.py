@@ -177,11 +177,13 @@ def read_hf_json(repo: str, revision: str | None, name: str, token: str | None) 
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def plan_huggingface_file(ref: HuggingFaceRef, files: dict[str, int], kind: str | None, token):
+def plan_huggingface_file(
+    ref: HuggingFaceRef, files: dict[str, int], kind: str | None, token, name: str | None = None
+):
     if ref.path not in files:
         raise BackendError(400, "IMAGE_REF_NOT_FOUND", f"{ref.path} is not in {ref.repo}")
     return DownloadPlan(
-        name=Path(ref.path).stem,
+        name=name or Path(ref.path).stem,
         kind=kind or guess_file_kind(ref.path),
         base="auto",
         total_bytes=files[ref.path],
@@ -238,7 +240,7 @@ def plan_huggingface(ref_text: str, kind: str | None, token: str | None) -> Down
     singles = [name for name in files if "/" not in name and name.endswith(".safetensors")]
     if len(singles) == 1:
         single = HuggingFaceRef(ref.repo, ref.revision, singles[0])
-        return plan_huggingface_file(single, files, kind, token)
+        return plan_huggingface_file(single, files, kind, token, ref.repo.split("/")[1])
     raise BackendError(
         400,
         "IMAGE_REF_AMBIGUOUS",

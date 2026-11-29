@@ -155,6 +155,15 @@ def call_parameters(pipe: Any) -> set[str]:
     return set(inspect.signature(pipe.__call__).parameters)
 
 
+def expose_text_model(encoder: Any) -> None:
+    if encoder is None or hasattr(encoder, "text_model"):
+        return
+    for _, module in encoder.named_modules():
+        if hasattr(module, "final_layer_norm"):
+            object.__setattr__(encoder, "text_model", module)
+            return
+
+
 def toggle(enabled: bool, target: Any, on: str, off: str) -> None:
     method = getattr(target, on if enabled else off, None)
     if callable(method):
@@ -228,6 +237,7 @@ class ImageEngine:
             kwargs["vae"] = self.load_vae(vae, dtype)
         logger.info("Loading image pipeline %s (%s, %s)", entry.id, options.dtype, options.offload)
         pipe = self.load_text2image(entry, kwargs)
+        expose_text_model(getattr(pipe, "text_encoder", None))
         self.place(pipe, options.offload)
         self.loaded = LoadedPipeline(
             key=key,

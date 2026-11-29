@@ -6,7 +6,9 @@ export type CanvasNodeStatus = 'idle' | 'queued' | 'running' | 'done' | 'cached'
 
 export type CanvasGroupColor = 'primary' | 'info' | 'secondary' | 'success' | 'warning';
 
-export type CanvasWidgetType = 'num' | 'combo' | 'str' | 'text' | 'bool';
+export type CanvasWidgetType = 'num' | 'combo' | 'str' | 'text' | 'bool' | 'resource';
+
+export type CanvasResourceSource = 'image' | 'voice' | 'prompt';
 
 export type CanvasValue = string | number | boolean;
 
@@ -22,6 +24,7 @@ export interface CanvasWidgetDef {
   type: CanvasWidgetType;
   value: CanvasValue;
   options?: string[];
+  source?: CanvasResourceSource;
   min?: number;
   max?: number;
   step?: number;

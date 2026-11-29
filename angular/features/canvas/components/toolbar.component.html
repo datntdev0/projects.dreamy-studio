@@ -1,0 +1,58 @@
+<button
+  #addNode
+  type="button"
+  class="btn btn-sm"
+  data-palette-anchor
+  data-testid="cv-add-node"
+  (click)="actions.openPaletteAtAnchor(addNode)"
+>
+  <ds-icon name="plus" [size]="16" />
+  {{ 'canvas.toolbar.addNode' | t }}
+</button>
+<button
+  type="button"
+  class="btn btn-sm btn-ghost"
+  [attr.data-tip]="'canvas.toolbar.groupTip' | t"
+  data-testid="cv-add-group"
+  (click)="actions.groupSelection()"
+>
+  <ds-icon name="layers" [size]="16" />
+  {{ 'canvas.toolbar.group' | t }}
+</button>
+<span class="cv-sep"></span>
+<span class="cv-status" data-testid="cv-status">
+  <span class="dot" [class.dot-running]="status().running"></span>
+  {{ status().key | t: status().params }}
+</span>
+<button
+  type="button"
+  class="btn btn-icon btn-sm"
+  [disabled]="!unsaved()"
+  [attr.aria-label]="'canvas.toolbar.save' | t"
+  [attr.data-tip]="'canvas.toolbar.save' | t"
+  data-testid="cv-save"
+  (click)="actions.save()"
+>
+  <ds-icon name="save" [size]="16" />
+</button>
+<button
+  type="button"
+  class="btn btn-sm"
+  [disabled]="!surface.running()"
+  data-testid="cv-stop"
+  (click)="actions.stop()"
+>
+  <ds-icon name="stop" [size]="16" />
+  {{ 'canvas.toolbar.stop' | t }}
+</button>
+<button
+  type="button"
+  class="btn btn-sm btn-primary"
+  [disabled]="surface.running()"
+  data-tip="Ctrl Enter"
+  data-testid="cv-run"
+  (click)="actions.run()"
+>
+  <ds-icon name="play" [size]="16" />
+  {{ 'canvas.toolbar.run' | t }}
+</button>

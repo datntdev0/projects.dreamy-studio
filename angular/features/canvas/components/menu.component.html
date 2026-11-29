@@ -1,0 +1,36 @@
+@if (surface.menu(); as request) {
+  <div
+    #menu
+    class="menu"
+    role="menu"
+    [style.left.px]="request.client.x"
+    [style.top.px]="request.client.y"
+    data-testid="cv-menu"
+  >
+    @for (entry of entries(); track $index) {
+      @if (entry.kind === 'divider') {
+        <hr class="divider" data-testid="cv-menu-divider" />
+      } @else {
+        <button
+          type="button"
+          class="menu-row"
+          role="menuitem"
+          [class.is-disabled]="entry.disabled"
+          [class.is-danger]="entry.danger"
+          [disabled]="entry.disabled"
+          data-testid="cv-menu-item"
+          (click)="choose(entry)"
+        >
+          <ds-icon [name]="entry.icon" [size]="16" />
+          <span>{{ entry.key | t: entry.params ?? undefined }}</span>
+          <span class="spacer"></span>
+          @if (entry.kbdKey) {
+            <span class="kbd">{{ entry.kbdKey | t }}</span>
+          } @else if (entry.kbd) {
+            <span class="kbd">{{ entry.kbd }}</span>
+          }
+        </button>
+      }
+    }
+  </div>
+}

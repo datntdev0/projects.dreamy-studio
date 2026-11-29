@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Icon } from '@components/icon';
 import { formatStamp } from '@features/novel/novel.rules';
 // prettier-ignore
-import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot, PipelineStatus } from '@features/novel/novel.translation.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -76,7 +76,7 @@ export class PipelineLog {
       failed: pipeline.failed,
       status: this.languageService.translate(PIPELINE_STATUS_KEYS[pipeline.status]),
       duration: formatDuration(durationMs(pipeline)),
-      label: entry.task ? this.labelOf(pipeline, entry.task) : '',
+      label: entry.task ? this.pipelines.taskLabel(pipeline, entry.task) : '',
       progress: entry.task?.progress ?? 0,
       error: entry.task?.error ?? '',
     });
@@ -91,17 +91,6 @@ export class PipelineLog {
     if (pipeline) {
       void this.pipelines.cancel(pipeline.id);
     }
-  }
-
-  private labelOf(pipeline: PipelineSnapshot, task: PipelineTask): string {
-    const chapter = this.pipelines.chapterOf(pipeline, task.chapterId);
-    const key: LanguageKey =
-      task.passage === null ? 'pipeline.task.chapter' : 'pipeline.task.passage';
-    const base = this.languageService.translate(key, {
-      seq: chapter?.seq ?? 0,
-      n: task.passage ?? 0,
-    });
-    return chapter?.title ? `${base} · ${chapter.title}` : base;
   }
 
   private buildEntries(): PipelineLogEntry[] {

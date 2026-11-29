@@ -1,0 +1,143 @@
+<div
+  #root
+  [class]="classes()"
+  [attr.data-id]="node().id"
+  [style.transform]="transform()"
+  [style.width.px]="node().collapsed ? null : def().width"
+  [style.z-index]="zIndex()"
+  data-testid="cv-node"
+>
+  <div class="nd-head" data-testid="cv-node-head">
+    <button
+      type="button"
+      class="nd-col"
+      [attr.aria-label]="(node().collapsed ? 'canvas.menu.expand' : 'canvas.menu.collapse') | t"
+      data-testid="cv-node-collapse"
+      (click)="actions.collapse([node().id])"
+    >
+      <ds-icon [name]="node().collapsed ? 'chev-r' : 'chev-d'" [size]="14" />
+    </button>
+    <span class="nd-title" data-testid="cv-node-title">{{ node().title }}</span>
+    @if (tag(); as chip) {
+      <span [class]="chip.classes" data-testid="cv-node-tag">
+        @if (chip.key) {
+          {{ chip.key | t }}
+        } @else {
+          {{ chip.percent }}%
+        }
+      </span>
+    } @else if (node().status === 'done') {
+      <span class="dot dot-success" data-testid="cv-node-done"></span>
+    }
+    @if (retryable()) {
+      <button
+        type="button"
+        class="nd-retry"
+        [disabled]="!node().enabled || surface.running()"
+        [attr.aria-label]="'canvas.node.retry' | t"
+        [attr.title]="'canvas.node.retry' | t"
+        data-testid="cv-node-retry"
+        (click)="actions.retry(node().id)"
+      >
+        <ds-icon name="refresh" [size]="13" />
+      </button>
+    }
+    <button
+      type="button"
+      class="nd-del"
+      [attr.aria-label]="'canvas.menu.deleteNode' | t"
+      [attr.title]="'canvas.menu.deleteNode' | t"
+      data-testid="cv-node-delete"
+      (click)="actions.deleteNodes([node().id])"
+    >
+      <ds-icon name="trash" [size]="13" />
+    </button>
+  </div>
+  <div class="nd-prog" data-testid="cv-node-progress">
+    <i [style.width.%]="progress()"></i>
+  </div>
+  @if (!node().collapsed) {
+    @if (def().inputs.length || def().outputs.length) {
+      <div class="nd-slots" data-testid="cv-node-slots">
+        @for (slot of def().inputs; track $index) {
+          <div class="nd-in" [class.is-opt]="slot.optional" [style.grid-row]="$index + 1">
+            <span
+              [class]="socketClasses('in', $index, slot.type)"
+              [attr.data-node]="node().id"
+              data-dir="in"
+              [attr.data-slot]="$index"
+              [attr.data-type]="slot.type"
+              [attr.title]="
+                slot.optional ? slot.type + ' · ' + ('canvas.status.optional' | t) : slot.type
+              "
+            ></span>
+            <span class="nd-sl">{{ slot.name }}</span>
+            @if (slot.limit) {
+              <span class="nd-cnt" data-testid="cv-node-slot-count">
+                {{ linkedInputs().get($index) ?? 0 }}/{{ slot.limit }}
+              </span>
+            }
+          </div>
+        }
+        @for (slot of def().outputs; track $index) {
+          <div class="nd-out" [style.grid-row]="$index + 1">
+            <span class="nd-sl">{{ slot.name }}</span>
+            <span
+              [class]="socketClasses('out', $index, slot.type)"
+              [attr.data-node]="node().id"
+              data-dir="out"
+              [attr.data-slot]="$index"
+              [attr.data-type]="slot.type"
+              [attr.title]="slot.type"
+            ></span>
+          </div>
+        }
+      </div>
+    }
+    @if (note(); as text) {
+      <div class="nd-note" data-testid="cv-node-note">{{ text }}</div>
+    } @else if (textBody()) {
+      <div class="nd-note is-empty" data-testid="cv-node-note">
+        {{ 'canvas.node.note.empty' | t }}
+      </div>
+    }
+    @if (node().error) {
+      <div class="nd-err" data-testid="cv-node-error">
+        <ds-icon name="alert" [size]="13" />
+        <span>{{ node().error }}</span>
+      </div>
+    }
+    @if (node().result; as result) {
+      @if (result.video) {
+        <div class="nd-prev" data-testid="cv-node-video" (dblclick)="openPreview($event)">
+          <video
+            [src]="result.video"
+            [attr.poster]="result.poster ?? null"
+            [muted]="true"
+            loop
+            autoplay
+            playsinline
+          ></video>
+        </div>
+      } @else if (result.image) {
+        <div class="nd-prev" data-testid="cv-node-image" (dblclick)="openPreview($event)">
+          <img [src]="result.image" alt="" draggable="false" />
+        </div>
+      }
+      @if (node().versions.length > 1) {
+        <div class="nd-ver" data-testid="cv-node-version">
+          <ds-icon name="layers" [size]="12" />
+          {{
+            'canvas.node.version' | t: { no: node().version ?? 0, count: node().versions.length }
+          }}
+        </div>
+      }
+      @if (result.text) {
+        <div class="nd-txt" data-testid="cv-node-text">{{ result.text }}</div>
+      }
+      @if (result.meta) {
+        <div class="nd-meta" data-testid="cv-node-meta">{{ result.meta }}</div>
+      }
+    }
+  }
+</div>

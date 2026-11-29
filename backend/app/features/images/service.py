@@ -125,7 +125,7 @@ class ImageService:
         )
 
     def model_list(self) -> list[ImageModelResponse]:
-        return [model_response(entry) for entry in self.library.list()]
+        return [model_response(entry) for entry in self.library.listing()]
 
     def import_model(self, body: ImportModelRequest) -> ImageModelResponse:
         token = body.civitai_token or self.civitai_token

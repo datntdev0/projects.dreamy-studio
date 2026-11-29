@@ -92,7 +92,7 @@ class ImageLibrary:
         received = min(directory_size(self.files_dir(entry.id)), entry.total_bytes or 2**62)
         return ModelEntry(**{**asdict(entry), "received_bytes": received})
 
-    def list(self) -> list[ModelEntry]:
+    def listing(self) -> list[ModelEntry]:
         with self.lock:
             entries = sorted(self.entries.values(), key=lambda item: item.created_at, reverse=True)
             return [self.snapshot(entry) for entry in entries]

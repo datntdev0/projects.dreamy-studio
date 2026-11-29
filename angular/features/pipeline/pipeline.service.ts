@@ -1,9 +1,11 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
+import { CANVAS_KIND } from '@features/canvas/canvas.run';
+import { CanvasService } from '@features/canvas/canvas.service';
 import { NovelError, NovelSummary } from '@features/novel/novel.models';
 import { displayName, toNovelError } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
-import { PipelineSnapshot } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot, PipelineTask } from '@features/novel/novel.translation.models';
 import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
@@ -11,6 +13,8 @@ import { ScriptingService } from '@features/scripting/scripting.service';
 import { WorkspaceService } from '@features/workspace/workspace.service';
 import { LayoutService } from '@layout/layout.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { LanguageKey } from '@shared/language/language.models';
+import { LanguageService } from '@shared/language/language.service';
 
 import { PipelineChapter, PipelineTotals } from './pipeline.models';
 import { compareNewestFirst, HISTORY_LIMIT, totalsOf } from './pipeline.rules';
@@ -21,6 +25,8 @@ export class PipelineService {
   private readonly novels = inject(NovelService);
   private readonly translation = inject(NovelTranslationService);
   private readonly audiobook = inject(AudiobookService);
+  private readonly canvas = inject(CanvasService);
+  private readonly language = inject(LanguageService);
   private readonly projects = inject(ProjectService);
   private readonly scripting = inject(ScriptingService);
   private readonly workspace = inject(WorkspaceService);
@@ -73,6 +79,21 @@ export class PipelineService {
       }
     }
     return undefined;
+  }
+
+  taskTag(pipeline: PipelineSnapshot, task: PipelineTask): string {
+    return pipeline.kind === CANVAS_KIND
+      ? this.nodeTitle(pipeline, task)
+      : this.chapterTag(this.chapterOf(pipeline, task.chapterId), task);
+  }
+
+  taskLabel(pipeline: PipelineSnapshot, task: PipelineTask): string {
+    if (pipeline.kind === CANVAS_KIND) {
+      return this.nodeTitle(pipeline, task);
+    }
+    const chapter = this.chapterOf(pipeline, task.chapterId);
+    const tag = this.chapterTag(chapter, task);
+    return chapter?.title ? `${tag} · ${chapter.title}` : tag;
   }
 
   async ensureLoaded(): Promise<void> {
@@ -171,6 +192,18 @@ export class PipelineService {
     return unit ? { seq: unit.no, title: unit.title } : undefined;
   }
 
+  private nodeTitle(pipeline: PipelineSnapshot, task: PipelineTask): string {
+    const projectId = pipeline.projectId;
+    const node = projectId === null ? undefined : this.canvas.node(projectId, task.chapterId);
+    return node?.title ?? task.chapterId;
+  }
+
+  private chapterTag(chapter: PipelineChapter | undefined, task: PipelineTask): string {
+    const key: LanguageKey =
+      task.passage === null ? 'pipeline.task.chapter' : 'pipeline.task.passage';
+    return this.language.translate(key, { seq: chapter?.seq ?? 0, n: task.passage ?? 0 });
+  }
+
   private ignore(): void {
     return;
   }
@@ -190,7 +223,7 @@ export class PipelineService {
   }
 
   private buildRunning(): PipelineSnapshot[] {
-    return [...this.translation.running(), ...this.audiobook.running()];
+    return [...this.translation.running(), ...this.audiobook.running(), ...this.canvas.running()];
   }
 
   private buildTotals(): PipelineTotals {

@@ -1,0 +1,2192 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dreamy Studio · Canvas</title>
+  <link rel="icon" href="assets/dreamy-studio-mark.svg">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    try { var t = JSON.parse(localStorage.getItem("ds.theme")); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  </script>
+  <style>
+    :root, :root[data-theme="dark"] {
+      --ty-text: #fbbf24;
+      --ty-image: #60a5fa;
+      --ty-audio: #4ade80;
+      --ty-video: #f87171;
+      --ty-model: #c4b5fd;
+      --ty-character: #f472b6;
+      --ty-any: #dadbdf;
+      --cv-dot: rgba(255, 255, 255, 0.07);
+      --cv-dot-major: rgba(255, 255, 255, 0.14);
+    }
+    :root[data-theme="light"] {
+      --ty-text: #b45309;
+      --ty-image: #2563eb;
+      --ty-audio: #15803d;
+      --ty-video: #dc2626;
+      --ty-model: #7c3aed;
+      --ty-character: #db2777;
+      --ty-any: #3a3d42;
+      --cv-dot: rgba(10, 10, 10, 0.08);
+      --cv-dot-major: rgba(10, 10, 10, 0.16);
+    }
+    .t-TEXT { --tc: var(--ty-text); }
+    .t-IMAGE { --tc: var(--ty-image); }
+    .t-AUDIO { --tc: var(--ty-audio); }
+    .t-VIDEO { --tc: var(--ty-video); }
+    .t-MODEL { --tc: var(--ty-model); }
+    .t-CHARACTER { --tc: var(--ty-character); }
+    .t-ANY { --tc: var(--ty-any); }
+
+    .tree-row.lv1 { padding-left: 24px; }
+    .tree-row.lv2 { padding-left: 42px; }
+    .tree-meta { font: 400 11px/14px var(--font-mono); color: var(--mute); }
+    .etab-dot { width: 7px; height: 7px; border-radius: var(--r-full); background: var(--body); margin: 0 6px 0 2px; }
+    .crumbs .sep { opacity: 0.6; }
+    .crumbs .cur { color: var(--body); }
+
+    .editor.cv-editor { overflow: hidden; display: flex; flex-direction: column; }
+    .cv-tools { height: 36px; flex: none; display: flex; align-items: center; gap: var(--sp-xs); padding: 0 var(--sp-md); border-bottom: 1px solid var(--hairline); background: var(--canvas-card); }
+    .cv-name { color: var(--ink); font-size: 13px; font-weight: 500; margin-right: var(--sp-xs); white-space: nowrap; }
+    .cv-sep { width: 1px; height: 16px; background: var(--hairline); margin: 0 var(--sp-xs); }
+    .cv-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); margin-right: var(--sp-sm); white-space: nowrap; }
+    .cv-batch { display: inline-flex; align-items: center; height: var(--ctl-h-sm); border: 1px solid var(--hairline); border-radius: var(--r-sm); font-size: 12px; color: var(--body); }
+    .cv-batch button { width: 20px; height: 100%; border: 0; background: none; color: var(--mute); cursor: pointer; padding: 0; }
+    .cv-batch button:hover { color: var(--ink); }
+    .cv-batch span { min-width: 30px; text-align: center; font-family: var(--font-mono); }
+
+    .cv-vp {
+      position: relative; flex: 1; min-height: 0; overflow: hidden; user-select: none; touch-action: none;
+      background-color: var(--canvas);
+      background-image: radial-gradient(circle at 1px 1px, var(--cv-dot) 1px, transparent 0), radial-gradient(circle at 1.5px 1.5px, var(--cv-dot-major) 1.5px, transparent 0);
+    }
+    .cv-vp.space { cursor: grab; }
+    .cv-vp.is-panning { cursor: grabbing; }
+    .cv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .cv-layer { position: absolute; left: 0; top: 0; }
+    .cv-svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+    .lk { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0.85; }
+    .lk.is-dim { stroke-dasharray: 6 5; opacity: 0.35; }
+    .lk.is-flow { stroke-dasharray: 8 6; animation: lkflow 0.6s linear infinite; opacity: 1; stroke-width: 3; }
+    .lk.is-sel { opacity: 1; stroke-width: 3; }
+    .lk-temp { stroke-dasharray: 5 4; opacity: 1; }
+    @keyframes lkflow { to { stroke-dashoffset: -14; } }
+    .lk-mid { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border-radius: var(--r-full); border: 2px solid var(--tc); background: var(--canvas-card); cursor: pointer; opacity: 0.85; }
+    .lk-mid:hover { background: var(--danger); border-color: var(--danger); opacity: 1; transform: scale(1.3); }
+
+    .gp { position: absolute; border: 1px solid color-mix(in srgb, var(--gc) 45%, transparent); background: color-mix(in srgb, var(--gc) 6%, transparent); border-radius: var(--r-md); }
+    .gp-head { height: 30px; display: flex; align-items: center; padding: 0 var(--sp-md); font-size: 14px; color: var(--ink); cursor: grab; background: color-mix(in srgb, var(--gc) 16%, transparent); border-radius: var(--r-md) var(--r-md) 0 0; white-space: nowrap; overflow: hidden; }
+    .gp-rs { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--gc) 55%, transparent) 50%); border-radius: 0 0 var(--r-md) 0; }
+
+    .nd { position: absolute; left: 0; top: 0; background: var(--canvas-card); border: 1px solid var(--hairline-strong); border-radius: var(--r-md); box-shadow: var(--shadow-float); font-size: 12px; color: var(--body); }
+    .nd::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: var(--cat); border-radius: var(--r-md) var(--r-md) 0 0; }
+    .cat-input { --cat: var(--info); }
+    .cat-llm { --cat: var(--primary); }
+    .cat-generate { --cat: var(--secondary); }
+    .cat-transform { --cat: var(--warning); }
+    .cat-output { --cat: var(--success); }
+    .cat-util { --cat: var(--mute); }
+    .nd.is-sel { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), var(--shadow-float); }
+    .nd.st-running { border-color: var(--secondary); box-shadow: 0 0 0 1px var(--secondary), 0 0 24px var(--secondary-soft); }
+    .nd.st-error { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger), var(--shadow-float); }
+    .nd.mode-bypass { opacity: 0.75; }
+    .nd.mode-bypass .nd-head { background: var(--primary-soft); }
+    .nd.mode-mute { opacity: 0.4; }
+    .nd-head { height: 30px; display: flex; align-items: center; gap: 4px; padding: 3px var(--sp-md) 0 2px; border-bottom: 1px solid var(--hairline); cursor: grab; background: var(--canvas-soft); border-radius: var(--r-md) var(--r-md) 0 0; }
+    .nd.is-col .nd-head { border-bottom: 0; border-radius: var(--r-md); }
+    .nd-col { width: 20px; height: 20px; display: grid; place-items: center; border: 0; background: none; color: var(--mute); border-radius: var(--r-xs); cursor: pointer; padding: 0; }
+    .nd-col:hover { color: var(--ink); background: var(--canvas-mid); }
+    .nd-col .ic { width: 14px; height: 14px; }
+    .nd-del { width: 20px; height: 20px; display: grid; place-items: center; border: 0; background: none; color: var(--mute); border-radius: var(--r-xs); cursor: pointer; padding: 0; opacity: 0; flex: none; }
+    .nd-del .ic { width: 13px; height: 13px; }
+    .nd:hover .nd-del, .nd.is-sel .nd-del, .nd-del:focus-visible { opacity: 1; }
+    .nd-del:hover { color: var(--danger); background: var(--danger-soft); }
+    .nd-title { flex: 1; min-width: 0; color: var(--ink); font-weight: 500; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nd-tag { font: 400 10px/14px var(--font-mono); letter-spacing: 0.8px; text-transform: uppercase; padding: 0 4px; border-radius: var(--r-xs); background: var(--canvas-mid); color: var(--mute); }
+    .nd-tag.is-run { background: var(--secondary-soft); color: var(--secondary-text); }
+    .nd-tag.is-ok { background: var(--success-soft); color: var(--success); }
+    .nd-tag.is-err { background: var(--danger-soft); color: var(--danger); }
+    .nd-tag.is-mode { background: var(--primary-soft); color: var(--primary-text); }
+    .nd-prog { height: 2px; }
+    .nd-prog i { display: block; height: 100%; background: var(--secondary); }
+    .nd-slots { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 4px 0; }
+    .nd-in, .nd-out { position: relative; display: flex; align-items: center; height: 22px; min-width: 0; white-space: nowrap; }
+    .nd-in { grid-column: 1; padding-left: 14px; }
+    .nd-out { grid-column: 2; justify-content: flex-end; padding-right: 14px; color: var(--ink); }
+    .nd-in.is-opt { color: var(--mute); }
+    .nd-sl { overflow: hidden; text-overflow: ellipsis; }
+    .sk { position: absolute; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: var(--r-full); border: 2px solid var(--tc); background: var(--canvas-card); cursor: crosshair; z-index: 1; }
+    .sk::after { content: ""; position: absolute; inset: -7px; }
+    .nd-in .sk { left: -6px; }
+    .nd-out .sk { right: -6px; }
+    .sk.is-linked { background: var(--tc); }
+    .sk:hover { transform: scale(1.3); }
+    .is-linking .sk { opacity: 0.2; }
+    .is-linking .sk.is-ok { opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--tc) 30%, transparent); }
+    .is-linking .sk.is-hot { transform: scale(1.5); }
+
+    .nd-ws { display: grid; gap: 4px; padding: 2px var(--sp-md) var(--sp-md); }
+    .w { height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 var(--sp-md); background: var(--canvas-soft); border: 1px solid var(--hairline); border-radius: var(--r-sm); font-size: 12px; min-width: 0; }
+    .w:hover { border-color: var(--hairline-strong); }
+    .w-lab { color: var(--mute); flex: none; white-space: nowrap; }
+    .w-val { margin-left: auto; color: var(--ink); font: 400 11.5px/1 var(--font-mono); white-space: nowrap; }
+    .w-num { padding: 0; cursor: ew-resize; }
+    .w-arr { width: 20px; height: 100%; display: grid; place-items: center; border: 0; background: none; color: var(--mute); cursor: pointer; padding: 0; flex: none; }
+    .w-arr:hover { color: var(--ink); }
+    .w-arr .ic { width: 12px; height: 12px; }
+    .w-inp { width: 90px; height: 18px; background: var(--canvas); border: 1px solid var(--primary); border-radius: var(--r-xs); color: var(--ink); font: 400 11.5px/1 var(--font-mono); text-align: right; padding: 0 4px; outline: none; }
+    .w-combo select, .w-str input { margin-left: auto; min-width: 0; flex: 1; background: transparent; border: 0; color: var(--ink); font: 400 12px/1 var(--font); text-align: right; text-align-last: right; outline: none; cursor: pointer; appearance: none; padding: 0; }
+    .w-combo select option { background: var(--canvas-card); color: var(--ink); }
+    .w-str input { cursor: text; }
+    .w-tog input { margin: 0 0 0 auto; accent-color: var(--primary); cursor: pointer; }
+    .w-text { display: block; width: 100%; min-height: 52px; resize: vertical; background: var(--canvas-soft); border: 1px solid var(--hairline); border-radius: var(--r-sm); color: var(--ink); font: 400 12px/16px var(--font); padding: 4px 6px; outline: none; }
+    .w-text:focus, .w-str:focus-within { border-color: var(--primary); }
+    .nd.cat-util .w-text { min-height: 84px; background: var(--warning-soft); border-color: transparent; }
+    .nd-err { margin: 0 var(--sp-md) var(--sp-md); padding: 4px 6px; display: flex; gap: 6px; font-size: 11.5px; line-height: 15px; color: var(--danger); background: var(--danger-soft); border-radius: var(--r-sm); }
+    .nd-err .ic { width: 13px; height: 13px; margin-top: 1px; }
+    .nd-prev { margin: 0 var(--sp-md) var(--sp-xs); border-radius: var(--r-sm); overflow: hidden; background: var(--canvas-soft); border: 1px solid var(--hairline); position: relative; }
+    .nd-prev img, .nd-prev video { display: block; width: 100%; height: auto; max-height: 200px; object-fit: cover; pointer-events: none; }
+    .nd-meta { padding: 0 var(--sp-md) var(--sp-md); font: 400 11px/14px var(--font-mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nd-txt { margin: 0 var(--sp-md) var(--sp-md); padding: 6px var(--sp-md); font-size: 11.5px; line-height: 16px; color: var(--body); background: var(--canvas-soft); border-left: 2px solid var(--ty-text); border-radius: var(--r-xs); max-height: 98px; overflow: hidden; }
+
+    .cv-box { position: absolute; border: 1px solid var(--primary); background: var(--primary-soft); pointer-events: none; }
+    .cv-hint { position: absolute; left: 12px; top: 10px; font: 400 11px/14px var(--font-mono); color: var(--mute); pointer-events: none; }
+    .cv-float { position: absolute; display: flex; align-items: center; gap: 2px; padding: 2px; background: var(--canvas-card); border: 1px solid var(--hairline); border-radius: var(--r-md); box-shadow: var(--shadow-float); }
+    .cv-zoom { left: 12px; bottom: 12px; }
+    .cv-zoom .zl { min-width: 48px; height: var(--ctl-h-sm); border: 0; background: none; color: var(--body); font: 400 11.5px/1 var(--font-mono); cursor: pointer; border-radius: var(--r-sm); }
+    .cv-zoom .zl:hover { background: var(--canvas-soft); }
+    .cv-toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: 70%; padding: 6px 12px; background: var(--canvas-card); border: 1px solid var(--hairline); border-radius: var(--r-md); box-shadow: var(--shadow-float); color: var(--ink); font-size: 13px; z-index: 30; }
+    .cv-toast .ic { width: 16px; height: 16px; color: var(--success); }
+    .cv-toast.is-err { border-color: var(--danger); }
+    .cv-toast.is-err .ic { color: var(--danger); }
+    .cv-toast.is-info .ic { color: var(--info); }
+
+    .cv-pal { position: absolute; z-index: 25; width: 320px; background: var(--canvas-card); border: 1px solid var(--hairline); border-radius: var(--r-lg); box-shadow: var(--shadow-float); overflow: hidden; }
+    .pal-head { padding: var(--sp-sm); border-bottom: 1px solid var(--hairline); display: grid; gap: 6px; }
+    .pal-filter { font-size: 12px; color: var(--mute); display: flex; align-items: center; gap: 6px; }
+    .pal-list { max-height: 340px; overflow: auto; padding: var(--sp-xs); }
+    .pal-cat { padding: 6px var(--sp-sm) 2px; }
+    .pal-row { display: flex; align-items: center; gap: var(--sp-sm); height: 30px; padding: 0 var(--sp-sm); border-radius: var(--r-sm); cursor: pointer; }
+    .pal-row .sw { width: 3px; height: 16px; border-radius: var(--r-xs); background: var(--cat); flex: none; }
+    .pal-row .pt { color: var(--ink); font-size: 13px; flex: none; }
+    .pal-row .io { margin-left: auto; display: flex; gap: 3px; align-items: center; color: var(--mute); }
+    .pal-row .io i { width: 7px; height: 7px; border-radius: var(--r-full); background: var(--tc); display: inline-block; }
+    .pal-row.is-on { background: var(--primary-soft); }
+    .pal-empty { padding: var(--sp-lg); text-align: center; color: var(--mute); font-size: 13px; }
+
+    .ins-tabs { display: flex; gap: 2px; }
+    .ins-tab { height: 22px; padding: 0 var(--sp-sm); border: 0; background: none; color: var(--mute); font: 400 11px/1 var(--font-mono); letter-spacing: 1px; text-transform: uppercase; border-radius: var(--r-sm); cursor: pointer; }
+    .ins-tab:hover { color: var(--body); }
+    .ins-tab.is-active { background: var(--canvas-soft); color: var(--ink); }
+    .ins-sec { padding: var(--sp-lg); border-bottom: 1px solid var(--hairline); display: grid; gap: var(--sp-md); }
+    .ins-sec:last-child { border-bottom: 0; }
+    .ins-sec > * { min-width: 0; }
+    .ins-h { display: flex; align-items: center; gap: var(--sp-sm); }
+    .ins-title { display: flex; align-items: center; gap: var(--sp-sm); }
+    .ins-title .sw { width: 4px; height: 28px; border-radius: var(--r-xs); background: var(--cat); flex: none; }
+    .ins-io { display: flex; align-items: center; gap: var(--sp-sm); min-height: 24px; font-size: 13px; }
+    .ins-io .td { width: 9px; height: 9px; border-radius: var(--r-full); border: 2px solid var(--tc); flex: none; }
+    .ins-io .td.is-on { background: var(--tc); }
+    .ins-io .nm { color: var(--ink); }
+    .ins-io .ty { font: 400 10.5px/1 var(--font-mono); color: var(--mute); letter-spacing: 0.6px; }
+    .ins-src { flex: 1; min-width: 0; margin-left: auto; color: var(--mute); font-size: 12px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    a.ins-src { color: var(--primary-text); }
+    .ins-src.is-err { color: var(--danger); }
+    .ins-ta { height: auto; min-height: 64px; padding: 6px var(--sp-md); resize: vertical; font-size: 13px; line-height: 18px; }
+    .ins-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-md); }
+    .ins-prev { border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--hairline); background: var(--canvas-soft); }
+    .ins-prev img, .ins-prev video { display: block; width: 100%; max-height: 360px; object-fit: contain; background: var(--canvas); }
+    .ins-txt { font-size: 13px; line-height: 19px; color: var(--body); background: var(--canvas-soft); border-left: 2px solid var(--ty-text); padding: var(--sp-sm) var(--sp-md); border-radius: var(--r-xs); }
+    .ins-acts { display: flex; flex-wrap: wrap; gap: var(--sp-sm); }
+    .ins-err { display: flex; gap: var(--sp-sm); padding: var(--sp-sm) var(--sp-md); background: var(--danger-soft); border-radius: var(--r-sm); font-size: 12.5px; line-height: 17px; }
+    .ins-err .ic { color: var(--danger); width: 15px; height: 15px; margin-top: 1px; }
+    .ins-empty { padding: var(--sp-2xl) var(--sp-lg); text-align: center; display: grid; gap: var(--sp-sm); justify-items: center; }
+    .ins-empty .ic { width: 28px; height: 28px; color: var(--mute); }
+    .seg { display: flex; border: 1px solid var(--hairline); border-radius: var(--r-sm); overflow: hidden; }
+    .seg button { flex: 1; height: 24px; border: 0; background: none; color: var(--body); font: 400 12px/1 var(--font); cursor: pointer; }
+    .seg button + button { border-left: 1px solid var(--hairline); }
+    .seg button:hover { background: var(--canvas-soft); }
+    .seg button.is-on { background: var(--primary-soft); color: var(--primary-text); }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--sp-lg); margin: 0; font-size: 12.5px; }
+    .kv dt { color: var(--mute); }
+    .kv dd { margin: 0; color: var(--ink); text-align: right; }
+    .sw-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; cursor: pointer; }
+    .sw-row input { accent-color: var(--primary); }
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px var(--sp-md); }
+    .legend span { display: flex; align-items: center; gap: 6px; font: 400 11px/14px var(--font-mono); letter-spacing: 0.6px; }
+    .legend i { width: 9px; height: 9px; border-radius: var(--r-full); background: var(--tc); }
+    .keys { display: grid; gap: 6px; font-size: 12.5px; }
+    .keys div { display: flex; justify-content: space-between; gap: var(--sp-md); }
+    .q-run { display: grid; gap: var(--sp-sm); }
+    .q-node { display: flex; align-items: center; gap: var(--sp-sm); font-size: 12.5px; min-height: 22px; }
+    .q-node .ic { width: 14px; height: 14px; color: var(--mute); }
+    .q-node.is-done .ic { color: var(--success); }
+    .q-node.is-run { color: var(--ink); }
+    .q-node.is-run .ic { color: var(--secondary); }
+    .q-node .q-r { margin-left: auto; font: 400 11px/1 var(--font-mono); color: var(--mute); }
+    .q-hist { display: grid; gap: var(--sp-xs); }
+    .q-item { display: flex; gap: var(--sp-md); align-items: center; padding: var(--sp-sm); border: 1px solid var(--hairline); border-radius: var(--r-md); }
+    .q-thumb { width: 52px; height: 32px; border-radius: var(--r-xs); background: var(--canvas-soft) center / cover; flex: none; display: grid; place-items: center; color: var(--mute); }
+    .q-thumb .ic { width: 15px; height: 15px; }
+    .q-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+    .q-main .t-sm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+      <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16.5 4.6 3.9 1-3.9 14.5-3.9-1z"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+      <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+      <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+      <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></symbol>
+      <symbol id="i-panel-bottom" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18"/></symbol>
+      <symbol id="i-hdd" viewBox="0 0 24 24"><path d="M22 12H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/><path d="M6 16h.01M10 16h.01"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="9" cy="8" r="1.5"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 8h5M2 16h5M17 8h5M17 16h5M2 12h20"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol>
+      <symbol id="i-nodes" viewBox="0 0 24 24"><rect x="2" y="3" width="7" height="6" rx="1"/><rect x="15" y="15" width="7" height="6" rx="1"/><rect x="15" y="3" width="7" height="6" rx="1"/><path d="M9 6h6M12 6v12h3"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-frames" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></symbol>
+      <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M7.2 7.4 10.8 16.8M16.8 7.4 13.2 16.8M7.5 6h9"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></symbol>
+      <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></symbol>
+      <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
+      <symbol id="i-bypass" viewBox="0 0 24 24"><path d="M4 12h4M16 12h4"/><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M4 12c0-6 16-6 16 0"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+      <symbol id="i-align-l" viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="8" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="7" height="4" rx="1"/></symbol>
+      <symbol id="i-align-t" viewBox="0 0 24 24"><path d="M3 4h18"/><rect x="6" y="8" width="4" height="12" rx="1"/><rect x="14" y="8" width="4" height="7" rx="1"/></symbol>
+      <symbol id="i-collapse" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1"/><path d="M8 15l4 4 4-4"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <header class="titlebar">
+      <div class="tb-left">
+        <img class="tb-logo" src="assets/dreamy-studio-mark.svg" alt="">
+        <span class="tb-name">Dreamy Studio</span>
+        <nav class="tb-menu" aria-label="Menu">
+          <button class="tb-mi">File</button>
+          <button class="tb-mi">View</button>
+          <button class="tb-mi">Help</button>
+        </nav>
+      </div>
+      <div class="tb-center">
+        <button class="tb-ws"><svg class="ic" aria-hidden="true"><use href="#i-hdd"/></svg><span class="name">Dreamy Studio</span></button>
+      </div>
+      <div class="tb-right">
+        <span class="tb-actions">
+          <button class="btn btn-icon btn-sm is-active" aria-label="Explorer"><svg class="ic" aria-hidden="true"><use href="#i-panel-left"/></svg></button>
+          <button class="btn btn-icon btn-sm" aria-label="Pipelines"><svg class="ic" aria-hidden="true"><use href="#i-panel-bottom"/></svg></button>
+          <button class="btn btn-icon btn-sm is-active" aria-label="Inspector"><svg class="ic" aria-hidden="true"><use href="#i-panel-right"/></svg></button>
+        </span>
+      </div>
+    </header>
+
+    <div class="shell">
+      <nav class="rail" aria-label="Activity bar">
+        <button class="rail-btn is-active" aria-label="Projects"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></button>
+        <button class="rail-btn" aria-label="Novels"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></button>
+        <button class="rail-btn" aria-label="Library"><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg></button>
+        <button class="rail-btn" aria-label="Distribution"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
+        <span class="spacer"></span>
+        <button class="rail-btn" aria-label="Assistant"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></button>
+        <button class="rail-btn" aria-label="Settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
+      </nav>
+
+      <aside class="explorer" aria-label="Explorer">
+        <header class="pane-head"><span class="eyebrow">Projects</span><span class="spacer"></span>
+          <button class="btn btn-icon btn-sm" aria-label="New project"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </header>
+        <div class="pane-body">
+          <section class="ex-sec">
+            <div class="ex-sec-head"><svg class="ic" aria-hidden="true"><use href="#i-chev-d"/></svg>The Lantern Keeper</div>
+            <div class="ex-sec-body">
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="tree-label">Overview</span></div>
+            </div>
+          </section>
+          <section class="ex-sec">
+            <div class="ex-sec-head"><svg class="ic" aria-hidden="true"><use href="#i-chev-d"/></svg>Pre-Production</div>
+            <div class="ex-sec-body">
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span class="tree-label">Scripting</span><span class="dot dot-success"></span></div>
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="tree-label">Character</span><span class="dot dot-success"></span></div>
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-frames"/></svg><span class="tree-label">Storyboard</span><span class="dot dot-warning"></span></div>
+            </div>
+          </section>
+          <section class="ex-sec">
+            <div class="ex-sec-head"><svg class="ic" aria-hidden="true"><use href="#i-chev-d"/></svg>Production</div>
+            <div class="ex-sec-body">
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="tree-label">Audiobook</span><span class="dot dot-success"></span></div>
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-nodes"/></svg><span class="tree-label">Canvas</span><span class="tree-meta">3</span></div>
+              <div class="tree-row lv1 is-selected"><svg class="ic" aria-hidden="true"><use href="#i-graph"/></svg><span class="tree-label">Scene illustration</span></div>
+              <div class="tree-row lv1"><svg class="ic" aria-hidden="true"><use href="#i-graph"/></svg><span class="tree-label">Character turnaround</span></div>
+              <div class="tree-row lv1"><svg class="ic" aria-hidden="true"><use href="#i-graph"/></svg><span class="tree-label">Chapter cover</span></div>
+            </div>
+          </section>
+          <section class="ex-sec">
+            <div class="ex-sec-head"><svg class="ic" aria-hidden="true"><use href="#i-chev-d"/></svg>Post-Production</div>
+            <div class="ex-sec-body">
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-film"/></svg><span class="tree-label">Video editor</span><span class="dot"></span></div>
+            </div>
+          </section>
+          <section class="ex-sec">
+            <div class="ex-sec-head"><svg class="ic" aria-hidden="true"><use href="#i-chev-d"/></svg>Resources</div>
+            <div class="ex-sec-body">
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span class="tree-label">Images</span><span class="tree-meta">128</span></div>
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg><span class="tree-label">Audio</span><span class="tree-meta">42</span></div>
+              <div class="tree-row"><svg class="ic" aria-hidden="true"><use href="#i-film"/></svg><span class="tree-label">Video</span><span class="tree-meta">9</span></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+      <div class="resizer" data-resize="explorer" role="separator" aria-orientation="vertical"></div>
+
+      <main class="edcol">
+        <div class="tabbar" role="tablist">
+          <div class="etabs">
+            <div class="etab"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span class="etab-label">Overview</span><button class="etab-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+            <div class="etab"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span class="etab-label">Scripting</span><button class="etab-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+            <div class="etab is-active"><svg class="ic" aria-hidden="true"><use href="#i-nodes"/></svg><span class="etab-label" id="tab-label">Scene illustration</span><span class="etab-dot" id="tab-dot" hidden></span><button class="etab-close" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+          </div>
+        </div>
+        <div class="crumbs"><span>Projects</span><span class="sep">›</span><span>The Lantern Keeper of Harrowmere</span><span class="sep">›</span><span>Canvas</span><span class="sep">›</span><span class="cur" id="crumb-cur">Scene illustration</span></div>
+        <section class="editor cv-editor">
+          <div class="cv-tools">
+            <span class="cv-name" id="cv-name">Scene illustration</span>
+            <button class="btn btn-sm" data-a="add-node"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add node</button>
+            <button class="btn btn-sm btn-ghost" data-a="add-group" data-tip="Group selection"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Group</button>
+            <span class="cv-sep"></span>
+            <button class="btn btn-icon btn-sm" id="tg-snap" data-a="toggle-snap" data-tip="Snap to grid" aria-label="Snap to grid"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></button>
+            <button class="btn btn-icon btn-sm" data-a="fit" data-tip="Fit view (F)" aria-label="Fit view"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button>
+            <span class="spacer"></span>
+            <span class="cv-status" id="cv-status"></span>
+            <span class="cv-batch" data-tip="Batch count"><button data-a="batch" data-v="-1" aria-label="Fewer">−</button><span id="cv-batch">1</span><button data-a="batch" data-v="1" aria-label="More">+</button></span>
+            <button class="btn btn-sm" id="cv-stop" data-a="stop" disabled><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg>Stop</button>
+            <button class="btn btn-sm btn-primary" id="cv-run" data-a="run" data-tip="Ctrl Enter"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Run</button>
+          </div>
+          <div class="cv-vp" id="cv-vp" tabindex="0">
+            <div class="cv-world" id="cv-world">
+              <div class="cv-layer" id="cv-groups"></div>
+              <svg class="cv-svg" id="cv-links"></svg>
+              <svg class="cv-svg" id="cv-temp"></svg>
+              <div class="cv-layer" id="cv-mids"></div>
+              <div class="cv-layer" id="cv-nodes"></div>
+            </div>
+            <div class="cv-hint">Drag to pan · Shift + drag to select · Double-click to add a node</div>
+            <div class="cv-box" id="cv-box" hidden></div>
+            <div class="cv-toast" id="cv-toast" hidden></div>
+            <div class="cv-pal" id="cv-pal" hidden>
+              <div class="pal-head">
+                <input class="input" id="pal-q" placeholder="Search nodes…" autocomplete="off" spellcheck="false">
+                <div class="pal-filter" id="pal-filter" hidden></div>
+              </div>
+              <div class="pal-list" id="pal-list"></div>
+            </div>
+            <div class="cv-float cv-zoom">
+              <button class="btn btn-icon btn-sm" data-a="zoom" data-v="-1" aria-label="Zoom out"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+              <button class="zl" id="cv-zoom" data-a="zoom" data-v="0" data-tip-t="Reset to 100%">100%</button>
+              <button class="btn btn-icon btn-sm" data-a="zoom" data-v="1" aria-label="Zoom in"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+        </section>
+      </main>
+      <div class="resizer" data-resize="inspector" role="separator" aria-orientation="vertical"></div>
+
+      <aside class="inspector" aria-label="Inspector">
+        <header class="pane-head"><span class="eyebrow">Inspector</span><span class="spacer"></span>
+          <div class="ins-tabs" role="tablist">
+            <button class="ins-tab" data-a="ins-tab" data-v="node">Node</button>
+            <button class="ins-tab" data-a="ins-tab" data-v="workflow">Workflow</button>
+            <button class="ins-tab" data-a="ins-tab" data-v="queue">Queue</button>
+          </div>
+        </header>
+        <div class="pane-body" id="ins-body"></div>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <span class="sb-item"><svg class="ic" aria-hidden="true"><use href="#i-hdd"/></svg><span class="path">D:\Dreamy Studio</span></span>
+      <span class="sb-item"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg>Local GPU · 12 GB</span>
+      <span class="spacer"></span>
+      <span class="sb-item" id="sb-run"></span>
+      <span class="sb-item" id="sb-graph"></span>
+      <span class="sb-item" id="sb-zoom"></span>
+    </footer>
+  </div>
+  <div id="layer"></div>
+
+  <script>
+    const IMG = (f) => `assets/library/${f}`;
+    const POOL = ["moonlit-pier.png", "harrowmere-harbor-dusk.png", "drowned-bell-tower.png", "lantern-room-interior.jpg", "short-hook-frame.png", "story-reel-cover.png", "council-hall.jpg"];
+    const PORTRAITS = { "Elias Wren": "keeper-portrait-ref.png", "Maro Quill": "maro-quill-ref.png" };
+    const SCENES = {
+      "03.1 Lantern room": "Elias trims the wick in the lantern room while the storm beats on the glass and the brass lens throws a slow beam over the sea.",
+      "03.2 Harbor at dusk": "Elias walks the Harrowmere quay at dusk, lantern raised; fog swallows the moorings and the drowned bell tolls somewhere under the water.",
+      "03.3 Council hall": "The harbor council gathers under smoky lamps; Maro Quill unrolls the tide chart and points at the tower that should not exist.",
+    };
+    const TYPES = ["TEXT", "IMAGE", "AUDIO", "VIDEO", "MODEL", "CHARACTER"];
+    const CATS = [["input", "Input"], ["llm", "Language"], ["generate", "Generate"], ["transform", "Transform"], ["output", "Output"], ["util", "Utility"]];
+
+    const DEFS = {
+      model: {
+        title: "Load model", cat: "input", w: 270, ms: 700, desc: "Loads a checkpoint and an optional style LoRA into GPU memory.",
+        inputs: [], outputs: [["model", "MODEL"]],
+        widgets: [
+          { k: "checkpoint", type: "combo", opts: ["sdxl-dreamy-v2.safetensors", "flux1-dev-fp8.safetensors", "juggernaut-xl-v9.safetensors"], v: "sdxl-dreamy-v2.safetensors" },
+          { k: "lora", type: "combo", opts: ["none", "harrowmere-style-v1", "ink-wash-v3"], v: "harrowmere-style-v1" },
+          { k: "lora_strength", type: "num", min: 0, max: 2, step: 0.05, prec: 2, v: 0.8 },
+        ],
+      },
+      scene: {
+        title: "Script scene", cat: "input", w: 270, ms: 300, desc: "Reads a scene from the locked script and its narration from the audiobook.",
+        inputs: [], outputs: [["scene", "TEXT"], ["narration", "AUDIO"]],
+        widgets: [
+          { k: "chapter", type: "combo", opts: ["Ch.01 — The Lamp Oath", "Ch.02 — Fog on the Pier", "Ch.03 — The Drowned Bell"], v: "Ch.03 — The Drowned Bell" },
+          { k: "scene", type: "combo", opts: Object.keys(SCENES), v: "03.2 Harbor at dusk" },
+        ],
+      },
+      character: {
+        title: "Character reference", cat: "input", w: 240, ms: 250, desc: "Image reference from the Character module, keeps faces and outfits consistent.",
+        inputs: [], outputs: [["character", "CHARACTER"], ["portrait", "IMAGE"]],
+        widgets: [
+          { k: "character", type: "combo", opts: Object.keys(PORTRAITS), v: "Elias Wren" },
+          { k: "weight", type: "num", min: 0, max: 1.5, step: 0.05, prec: 2, v: 0.75 },
+        ],
+      },
+      libimage: {
+        title: "Library image", cat: "input", w: 240, ms: 200, desc: "An image resource from the workspace library.",
+        inputs: [], outputs: [["image", "IMAGE"]],
+        widgets: [{ k: "asset", type: "combo", opts: ["harrowmere-harbor-dusk.png", "sea-fog-texture.jpg", "tide-chart-parchment.jpg", "moonlit-pier.png", "lamp-closeup.jpg"], v: "harrowmere-harbor-dusk.png" }],
+      },
+      prompt: {
+        title: "Prompt builder", cat: "llm", w: 290, ms: 1600, desc: "Asks the language model to turn the scene and character into image prompts.",
+        inputs: [["scene", "TEXT"], ["character", "CHARACTER", 1]], outputs: [["positive", "TEXT"], ["negative", "TEXT"]],
+        widgets: [
+          { k: "provider", type: "combo", opts: ["Claude CLI", "Codex CLI", "Local LLM"], v: "Claude CLI" },
+          { k: "style", type: "text", v: "painterly, muted teal and amber, soft sea fog, 35mm film grain" },
+          { k: "negative", type: "text", v: "blurry, extra fingers, text, watermark, modern clothing" },
+        ],
+      },
+      t2i: {
+        title: "Generate image", cat: "generate", w: 290, ms: 0, desc: "Diffusion sampler that renders a key frame from the prompts and references.",
+        inputs: [["model", "MODEL"], ["positive", "TEXT"], ["negative", "TEXT", 1], ["reference", "IMAGE", 1], ["character", "CHARACTER", 1]], outputs: [["image", "IMAGE"]],
+        widgets: [
+          { k: "seed", type: "num", min: 0, max: 999999999, step: 1, prec: 0, v: 482117 },
+          { k: "control_after_run", type: "combo", opts: ["fixed", "increment", "randomize"], v: "fixed" },
+          { k: "steps", type: "num", min: 1, max: 80, step: 1, prec: 0, v: 28 },
+          { k: "cfg", type: "num", min: 1, max: 20, step: 0.5, prec: 1, v: 6.5 },
+          { k: "sampler", type: "combo", opts: ["euler", "euler_ancestral", "dpmpp_2m", "dpmpp_sde"], v: "dpmpp_2m" },
+          { k: "scheduler", type: "combo", opts: ["normal", "karras", "sgm_uniform"], v: "karras" },
+          { k: "size", type: "combo", opts: ["1344×768", "1024×1024", "768×1344"], v: "1344×768" },
+          { k: "denoise", type: "num", min: 0, max: 1, step: 0.05, prec: 2, v: 1 },
+        ],
+      },
+      upscale: {
+        title: "Upscale image", cat: "transform", w: 250, ms: 1400, desc: "Upscales an image with an ESRGAN model.",
+        inputs: [["image", "IMAGE"]], outputs: [["image", "IMAGE"]],
+        widgets: [
+          { k: "model", type: "combo", opts: ["4x-UltraSharp", "RealESRGAN-x2"], v: "4x-UltraSharp" },
+          { k: "factor", type: "combo", opts: ["2×", "4×"], v: "2×" },
+        ],
+      },
+      i2v: {
+        title: "Image to video", cat: "generate", w: 280, ms: 0, desc: "Animates a still frame into a short clip, optionally timed to narration.",
+        inputs: [["image", "IMAGE"], ["motion", "TEXT", 1], ["audio", "AUDIO", 1]], outputs: [["video", "VIDEO"]],
+        widgets: [
+          { k: "duration", type: "num", min: 1, max: 20, step: 0.5, prec: 1, v: 6 },
+          { k: "fps", type: "combo", opts: ["24", "30"], v: "24" },
+          { k: "camera", type: "combo", opts: ["static", "slow push-in", "pan left", "orbit"], v: "slow push-in" },
+          { k: "motion_strength", type: "num", min: 0, max: 1, step: 0.05, prec: 2, v: 0.6 },
+        ],
+      },
+      tts: {
+        title: "Narrate text", cat: "generate", w: 250, ms: 1800, desc: "Speaks text with a voice from the library.",
+        inputs: [["text", "TEXT"]], outputs: [["audio", "AUDIO"]],
+        widgets: [
+          { k: "voice", type: "combo", opts: ["Warm narrator", "Elias (cloned)", "Maro (cloned)"], v: "Warm narrator" },
+          { k: "speed", type: "num", min: 0.5, max: 2, step: 0.05, prec: 2, v: 1 },
+        ],
+      },
+      preview: {
+        title: "Preview image", cat: "output", w: 260, ms: 200, desc: "Shows an image without saving it.",
+        inputs: [["image", "IMAGE"]], outputs: [], widgets: [],
+      },
+      save: {
+        title: "Save to project", cat: "output", w: 260, ms: 500, desc: "Writes the result into the project resources.",
+        inputs: [["resource", "ANY"]], outputs: [],
+        widgets: [
+          { k: "name", type: "str", v: "scene-03-2" },
+          { k: "folder", type: "combo", opts: ["resources/images", "resources/video", "resources/audio"], v: "resources/video" },
+          { k: "mark_approved", type: "bool", v: false },
+        ],
+      },
+      note: {
+        title: "Note", cat: "util", w: 280, ms: 0, desc: "A sticky note. Never runs.",
+        inputs: [], outputs: [], widgets: [{ k: "text", type: "text", v: "" }],
+      },
+    };
+
+    const S = {
+      nodes: [], links: [], groups: [], sel: new Set(), seq: 20, lseq: 20, gseq: 5,
+      tab: "node", linkStyle: "spline", snap: true, batch: 1,
+      run: null, flow: new Set(), runNo: 15, clip: null, unsaved: false, pal: null, menuAt: null,
+      mouse: { x: 200, y: 200 }, touched: false, toastTimer: 0,
+      wf: { name: "Scene illustration", desc: "Key frame and animated clip for each scene of chapter 3, timed to the narration." },
+      history: [
+        { no: 14, status: "success", at: "21:42", dur: 38.4, ran: 8, cached: 0, thumb: IMG("moonlit-pier.png") },
+        { no: 13, status: "error", at: "21:37", dur: 0, ran: 0, cached: 0, note: "Generate image: required input “model” is not connected" },
+        { no: 12, status: "success", at: "21:20", dur: 41.0, ran: 8, cached: 0, thumb: IMG("harrowmere-harbor-dusk.png") },
+      ],
+    };
+    const V = { x: 0, y: 0, s: 0.8 };
+    let drag = null;
+    let space = false;
+
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    const escChar = (c) => ESC[c];
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, escChar);
+    const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+    const label = (k) => k.replace(/_/g, " ");
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+    const VP = $("#cv-vp");
+    const WORLD = $("#cv-world");
+    const NODES = $("#cv-nodes");
+    const LINKS = $("#cv-links");
+    const TEMP = $("#cv-temp");
+    const MIDS = $("#cv-mids");
+    const GROUPS = $("#cv-groups");
+    const INS = $("#ins-body");
+
+    const node = (id) => S.nodes.find((n) => n.id === id);
+    const group = (id) => S.groups.find((g) => g.id === id);
+    const nodeEl = (id) => NODES.querySelector(`.nd[data-id="${id}"]`);
+    const inLink = (id, i) => S.links.find((l) => l.to[0] === id && l.to[1] === i);
+    const outLinks = (id) => S.links.filter((l) => l.from[0] === id);
+    const wdef = (n, k) => DEFS[n.type].widgets.find((w) => w.k === k);
+    const compat = (a, b) => a === b || a === "ANY" || b === "ANY";
+    const outType = (n, i) => DEFS[n.type].outputs[i][1];
+    const inType = (n, i) => DEFS[n.type].inputs[i][1];
+
+    function mkNode(type, x, y, over = {}) {
+      const d = DEFS[type];
+      const v = {};
+      d.widgets.forEach((w) => { v[w.k] = w.v; });
+      return {
+        id: over.id || `n${++S.seq}`, type, x, y, w: d.w, title: over.title || d.title, v: { ...v, ...(over.v || {}) },
+        mode: "normal", collapsed: false, status: "idle", prog: 0, res: null, dirty: true, err: null, cw: d.w, h: 120, sk: null,
+      };
+    }
+
+    function seed() {
+      S.nodes = [
+        mkNode("model", 40, 40, { id: "n1" }),
+        mkNode("scene", 40, 250, { id: "n2" }),
+        mkNode("character", 60, 580, { id: "n3" }),
+        mkNode("note", 380, 40, { id: "n11", v: { text: "Keep the lantern glow warm and the fog cool. Elias always carries the brass lantern in his left hand." } }),
+        mkNode("prompt", 380, 250, { id: "n4" }),
+        mkNode("libimage", 400, 700, { id: "n5" }),
+        mkNode("t2i", 760, 40, { id: "n6" }),
+        mkNode("upscale", 1120, 40, { id: "n7" }),
+        mkNode("preview", 1120, 380, { id: "n8" }),
+        mkNode("i2v", 1450, 40, { id: "n9" }),
+        mkNode("save", 1800, 40, { id: "n10" }),
+      ];
+      const L = [["n1", 0, "n6", 0], ["n4", 0, "n6", 1], ["n4", 1, "n6", 2], ["n5", 0, "n6", 3], ["n3", 0, "n6", 4], ["n2", 0, "n4", 0], ["n3", 0, "n4", 1], ["n6", 0, "n7", 0], ["n6", 0, "n8", 0], ["n7", 0, "n9", 0], ["n2", 1, "n9", 2], ["n9", 0, "n10", 0]];
+      S.links = L.map((l, i) => ({ id: `l${i + 1}`, from: [l[0], l[1]], to: [l[2], l[3]] }));
+      ["n1", "n2", "n3", "n5", "n4", "n6", "n7", "n8"].forEach(seedDone);
+      S.groups = [
+        { id: "g1", title: "Sources · Scene 03.2", color: "info", members: ["n1", "n2", "n3"], auto: true },
+        { id: "g2", title: "Key frame", color: "secondary", members: ["n6", "n7", "n8"], auto: true },
+        { id: "g3", title: "Animate & deliver", color: "success", members: ["n9", "n10"], auto: true },
+      ];
+    }
+
+    function seedDone(id) {
+      const n = node(id);
+      n.res = produce(n);
+      n.status = "done";
+      n.dirty = false;
+    }
+
+    function staticRes(n) {
+      if (n.type === "character") return { img: IMG(PORTRAITS[n.v.character]), meta: "Reference sheet · approved", name: n.v.character };
+      if (n.type === "libimage") return { img: IMG(n.v.asset), meta: `Library · ${n.v.asset}` };
+      if (n.type === "scene") return { text: SCENES[n.v.scene], key: n.v.scene };
+      return null;
+    }
+
+    function upstream(n, i) {
+      const l = inLink(n.id, i);
+      if (!l) return null;
+      const src = node(l.from[0]);
+      if (src.mode === "bypass") return DEFS[src.type].inputs.length ? upstream(src, 0) : null;
+      return src.res || staticRes(src);
+    }
+
+    function buildPrompt(n) {
+      const sc = upstream(n, 0);
+      const ch = upstream(n, 1);
+      const who = ch && ch.name ? `${ch.name}, weathered keeper in an oilskin coat, ` : "";
+      const what = sc && sc.text ? sc.text.split(";")[0].replace(/^Elias /, "") : "an empty harbor";
+      return `${who}${what}; ${n.v.style}`;
+    }
+
+    function produce(n) {
+      const v = n.v;
+      const up = DEFS[n.type].inputs.length ? upstream(n, 0) : null;
+      if (n.type === "model") return { meta: "Loaded · 6.9 GB VRAM" };
+      if (n.type === "prompt") return { text: buildPrompt(n) };
+      if (n.type === "t2i") return { img: IMG(POOL[v.seed % POOL.length]), meta: `${v.size} · seed ${v.seed} · ${v.steps} steps` };
+      if (n.type === "upscale") return { img: up && (up.img || up.poster), meta: v.factor === "4×" ? "5376×3072 · 4×" : "2688×1536 · 2×" };
+      if (n.type === "preview") return { img: up && (up.img || up.poster), meta: "Preview · not saved" };
+      if (n.type === "i2v") return { video: IMG("story-reel-lighthouse-night.mp4"), poster: IMG("story-reel-lighthouse-night.poster.jpg"), meta: `${v.duration}s · ${v.fps} fps · ${v.camera}` };
+      if (n.type === "tts") return { meta: `Audio · 00:42 · ${v.voice}` };
+      if (n.type === "save") return { img: up && (up.poster || up.img), meta: `Saved → ${v.folder}/${v.name}-v${S.run ? S.run.no : S.runNo - 1}` };
+      return staticRes(n);
+    }
+
+    function statusTag(n) {
+      if (n.mode === "bypass") return `<span class="nd-tag is-mode">bypass</span>`;
+      if (n.mode === "mute") return `<span class="nd-tag">muted</span>`;
+      if (n.status === "running") return `<span class="nd-tag is-run" data-pct>${Math.round(n.prog * 100)}%</span>`;
+      if (n.status === "queued") return `<span class="nd-tag">queued</span>`;
+      if (n.status === "cached") return `<span class="nd-tag is-ok">cached</span>`;
+      if (n.status === "error") return `<span class="nd-tag is-err">error</span>`;
+      if (n.status === "done") return `<span class="dot dot-success"></span>`;
+      return "";
+    }
+
+    function slotIn(n, s, i) {
+      const [name, t, opt] = s;
+      const on = inLink(n.id, i) ? "is-linked" : "";
+      return `<div class="nd-in ${opt ? "is-opt" : ""}" style="grid-row:${i + 1}"><span class="sk t-${t} ${on}" data-n="${n.id}" data-d="in" data-i="${i}" data-t="${t}" title="${t}${opt ? " · optional" : ""}"></span><span class="nd-sl">${esc(name)}</span></div>`;
+    }
+
+    function slotOut(n, s, i) {
+      const [name, t] = s;
+      const on = outLinks(n.id).some((l) => l.from[1] === i) ? "is-linked" : "";
+      return `<div class="nd-out" style="grid-row:${i + 1}"><span class="nd-sl">${esc(name)}</span><span class="sk t-${t} ${on}" data-n="${n.id}" data-d="out" data-i="${i}" data-t="${t}" title="${t}"></span></div>`;
+    }
+
+    function slotsHtml(n, d) {
+      if (!d.inputs.length && !d.outputs.length) return "";
+      return `<div class="nd-slots">${d.inputs.map((s, i) => slotIn(n, s, i)).join("")}${d.outputs.map((s, i) => slotOut(n, s, i)).join("")}</div>`;
+    }
+
+    function fmt(w, v) {
+      return w.prec ? Number(v).toFixed(w.prec) : String(Math.round(v));
+    }
+
+    function optsHtml(w, cur) {
+      return w.opts.map((o) => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("");
+    }
+
+    function widgetHtml(n, w) {
+      const v = n.v[w.k];
+      const lab = `<span class="w-lab">${esc(label(w.k))}</span>`;
+      if (w.type === "num") {
+        return `<div class="w w-num" data-k="${w.k}"><button class="w-arr" data-a="wstep" data-id="${n.id}" data-k="${w.k}" data-s="-1" aria-label="Decrease">${ic("chev-l")}</button>${lab}<span class="w-val">${fmt(w, v)}</span><button class="w-arr" data-a="wstep" data-id="${n.id}" data-k="${w.k}" data-s="1" aria-label="Increase">${ic("chev-r")}</button></div>`;
+      }
+      if (w.type === "combo") return `<label class="w w-combo">${lab}<select data-k="${w.k}">${optsHtml(w, v)}</select></label>`;
+      if (w.type === "str") return `<label class="w w-str">${lab}<input data-k="${w.k}" value="${esc(v)}" spellcheck="false"></label>`;
+      if (w.type === "bool") return `<label class="w w-tog">${lab}<input type="checkbox" data-k="${w.k}" ${v ? "checked" : ""}></label>`;
+      return `<textarea class="w-text" data-k="${w.k}" rows="3" spellcheck="false" placeholder="${esc(label(w.k))}">${esc(v)}</textarea>`;
+    }
+
+    function previewHtml(n) {
+      const r = n.res || staticRes(n);
+      if (!r) return "";
+      let media = "";
+      if (r.video) media = `<div class="nd-prev"><video src="${r.video}" poster="${r.poster}" muted loop autoplay playsinline></video></div>`;
+      else if (r.img) media = `<div class="nd-prev"><img src="${r.img}" alt="" draggable="false"></div>`;
+      const text = r.text ? `<div class="nd-txt">${esc(r.text)}</div>` : "";
+      const meta = r.meta ? `<div class="nd-meta">${esc(r.meta)}</div>` : "";
+      return media + text + meta;
+    }
+
+    function nodeHtml(n) {
+      const d = DEFS[n.type];
+      const cls = ["nd", `cat-${d.cat}`, `st-${n.status}`, `mode-${n.mode}`, S.sel.has(n.id) ? "is-sel" : "", n.collapsed ? "is-col" : ""].join(" ");
+      const width = n.collapsed ? "auto;min-width:170px" : `${n.w}px`;
+      const head = `<div class="nd-head"><button class="nd-col" data-a="collapse" data-id="${n.id}" aria-label="Collapse">${ic(n.collapsed ? "chev-r" : "chev-d")}</button><span class="nd-title">${esc(n.title)}</span>${statusTag(n)}<button class="nd-del" data-a="node-del" data-id="${n.id}" aria-label="Delete node" title="Delete node">${ic("trash")}</button></div>`;
+      const prog = `<div class="nd-prog"><i style="width:${n.status === "running" ? n.prog * 100 : 0}%"></i></div>`;
+      if (n.collapsed) return `<div class="${cls}" data-id="${n.id}" style="transform:translate(${n.x}px,${n.y}px);width:${width}">${head}${prog}</div>`;
+      const ws = d.widgets.length ? `<div class="nd-ws">${d.widgets.map((w) => widgetHtml(n, w)).join("")}</div>` : "";
+      const err = n.err ? `<div class="nd-err">${ic("alert")}<span>${esc(n.err)}</span></div>` : "";
+      return `<div class="${cls}" data-id="${n.id}" style="transform:translate(${n.x}px,${n.y}px);width:${width}">${head}${prog}${slotsHtml(n, d)}${ws}${err}${previewHtml(n)}</div>`;
+    }
+
+    function measure(n) {
+      const el = nodeEl(n.id);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      n.cw = r.width / V.s;
+      n.h = r.height / V.s;
+      n.sk = { in: [], out: [] };
+      $$(".sk", el).forEach((k) => {
+        const q = k.getBoundingClientRect();
+        n.sk[k.dataset.d][+k.dataset.i] = { x: (q.left + q.width / 2 - r.left) / V.s, y: (q.top + q.height / 2 - r.top) / V.s };
+      });
+    }
+
+    function renderNode(n) {
+      const el = nodeEl(n.id);
+      if (el) el.outerHTML = nodeHtml(n);
+      else NODES.insertAdjacentHTML("beforeend", nodeHtml(n));
+      measure(n);
+      drawLinks();
+    }
+
+    function renderNodes() {
+      NODES.innerHTML = S.nodes.map(nodeHtml).join("");
+      S.nodes.forEach(measure);
+    }
+
+    function groupHtml(g) {
+      return `<div class="gp" data-g="${g.id}" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px;--gc:var(--${g.color})"><div class="gp-head">${esc(g.title)}</div><div class="gp-rs"></div></div>`;
+    }
+
+    function renderGroups() {
+      GROUPS.innerHTML = S.groups.map(groupHtml).join("");
+    }
+
+    function bounds(list) {
+      if (!list.length) return null;
+      const x = Math.min(...list.map((n) => n.x));
+      const y = Math.min(...list.map((n) => n.y));
+      const r = Math.max(...list.map((n) => n.x + n.cw));
+      const b = Math.max(...list.map((n) => n.y + n.h));
+      return { x, y, w: r - x, h: b - y };
+    }
+
+    function fitGroup(g) {
+      const b = bounds(g.members.map(node).filter(Boolean));
+      if (!b) return;
+      Object.assign(g, { x: b.x - 20, y: b.y - 50, w: b.w + 40, h: b.h + 70 });
+    }
+
+    function renderAll() {
+      renderNodes();
+      S.groups.filter((g) => g.auto).forEach(fitGroup);
+      renderGroups();
+      drawLinks();
+      updateStatus();
+    }
+
+    function sockPos(n, dir, i) {
+      const p = n.sk && n.sk[dir] && n.sk[dir][i];
+      if (!n.collapsed && p) return { x: n.x + p.x, y: n.y + p.y };
+      return { x: n.x + (dir === "out" ? n.cw : 0), y: n.y + 16 };
+    }
+
+    function pathFor(a, b) {
+      if (S.linkStyle === "linear") {
+        return { d: `M${a.x},${a.y} L${a.x + 20},${a.y} L${b.x - 20},${b.y} L${b.x},${b.y}`, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      }
+      if (S.linkStyle === "straight") {
+        if (b.x - a.x < 40) {
+          const my = (a.y + b.y) / 2;
+          return { d: `M${a.x},${a.y} H${a.x + 20} V${my} H${b.x - 20} V${b.y} H${b.x}`, mx: (a.x + b.x) / 2, my };
+        }
+        const mx = a.x + (b.x - a.x) / 2;
+        return { d: `M${a.x},${a.y} H${mx} V${b.y} H${b.x}`, mx, my: (a.y + b.y) / 2 };
+      }
+      const dx = Math.max(50, Math.abs(b.x - a.x) * 0.5);
+      const c1 = a.x + dx;
+      const c2 = b.x - dx;
+      return { d: `M${a.x},${a.y} C${c1},${a.y} ${c2},${b.y} ${b.x},${b.y}`, mx: 0.125 * a.x + 0.375 * c1 + 0.375 * c2 + 0.125 * b.x, my: (a.y + b.y) / 2 };
+    }
+
+    function linkType(l) {
+      const t = outType(node(l.from[0]), l.from[1]);
+      return t === "ANY" ? inType(node(l.to[0]), l.to[1]) : t;
+    }
+
+    function linkGeom(l) {
+      const src = node(l.from[0]);
+      const dst = node(l.to[0]);
+      return pathFor(sockPos(src, "out", l.from[1]), sockPos(dst, "in", l.to[1]));
+    }
+
+    function linkSvg(l) {
+      const g = linkGeom(l);
+      const src = node(l.from[0]);
+      const dst = node(l.to[0]);
+      const cls = ["lk", `t-${linkType(l)}`];
+      if (S.flow.has(l.id)) cls.push("is-flow");
+      if (src.mode !== "normal" || dst.mode === "mute") cls.push("is-dim");
+      if (S.sel.has(src.id) || S.sel.has(dst.id)) cls.push("is-sel");
+      return `<path class="${cls.join(" ")}" d="${g.d}" style="stroke:var(--tc)"/>`;
+    }
+
+    function midHtml(l) {
+      const g = linkGeom(l);
+      return `<button class="lk-mid t-${linkType(l)}" data-a="unlink" data-l="${l.id}" style="left:${g.mx}px;top:${g.my}px" title="Remove link"></button>`;
+    }
+
+    function drawLinks() {
+      LINKS.innerHTML = S.links.map(linkSvg).join("");
+      MIDS.innerHTML = S.links.map(midHtml).join("");
+    }
+
+    function applyView() {
+      WORLD.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
+      const a = 20 * V.s;
+      VP.style.backgroundSize = `${a}px ${a}px, ${a * 5}px ${a * 5}px`;
+      VP.style.backgroundPosition = `${V.x}px ${V.y}px, ${V.x}px ${V.y}px`;
+      const pct = `${Math.round(V.s * 100)}%`;
+      $("#cv-zoom").textContent = pct;
+      $("#sb-zoom").textContent = `Zoom ${pct}`;
+    }
+
+    function zoomAt(ns, cx, cy) {
+      const s = clamp(ns, 0.2, 2);
+      const wx = (cx - V.x) / V.s;
+      const wy = (cy - V.y) / V.s;
+      V.s = s;
+      V.x = cx - wx * s;
+      V.y = cy - wy * s;
+      applyView();
+    }
+
+    function fitView(onlySel) {
+      const list = onlySel && S.sel.size ? [...S.sel].map(node) : S.nodes;
+      const b = bounds(list.concat(onlySel ? [] : S.groups.map(groupAsBox)));
+      if (!b) return;
+      const r = VP.getBoundingClientRect();
+      const s = clamp(Math.min((r.width - 80) / b.w, (r.height - 80) / b.h), 0.2, 1.2);
+      V.s = s;
+      V.x = (r.width - b.w * s) / 2 - b.x * s;
+      V.y = (r.height - b.h * s) / 2 - b.y * s;
+      applyView();
+    }
+
+    function initialView() {
+      fitView(false);
+      if (V.s >= 0.6) return;
+      const b = bounds(S.nodes.concat(S.groups.map(groupAsBox)));
+      V.s = 0.6;
+      V.x = 24 - b.x * V.s;
+      V.y = 40 - b.y * V.s;
+      applyView();
+    }
+
+    function groupAsBox(g) {
+      return { x: g.x, y: g.y, cw: g.w, h: g.h };
+    }
+
+    function local(e) {
+      const r = VP.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function toWorld(p) {
+      return { x: (p.x - V.x) / V.s, y: (p.y - V.y) / V.s };
+    }
+
+    function markDirty(id, seen = new Set()) {
+      if (seen.has(id)) return;
+      seen.add(id);
+      const n = node(id);
+      if (!n) return;
+      n.dirty = true;
+      outLinks(id).forEach((l) => markDirty(l.to[0], seen));
+    }
+
+    function markUnsaved() {
+      S.unsaved = true;
+      $("#tab-dot").hidden = false;
+    }
+
+    function clampStep(w, v) {
+      if (!Number.isFinite(v)) return w.v;
+      const s = Math.round(clamp(v, w.min, w.max) / w.step) * w.step;
+      return Number(s.toFixed(w.prec || 0));
+    }
+
+    function setValue(n, k, raw, opts = {}) {
+      const w = wdef(n, k);
+      let v = raw;
+      if (w.type === "num") v = clampStep(w, parseFloat(raw));
+      if (w.type === "bool") v = Boolean(raw);
+      n.v[k] = v;
+      markDirty(n.id);
+      markUnsaved();
+      if (opts.node !== false) renderNode(n);
+      if (opts.ins) refreshInspector(true);
+    }
+
+    function updateSel() {
+      $$(".nd", NODES).forEach((el) => el.classList.toggle("is-sel", S.sel.has(el.dataset.id)));
+      drawLinks();
+    }
+
+    function selectOnly(ids) {
+      S.sel = new Set(ids);
+      updateSel();
+      if (S.sel.size) S.tab = "node";
+      refreshInspector(true);
+    }
+
+    function pickNode(id, additive) {
+      const had = S.sel.has(id);
+      if (additive) {
+        if (had) S.sel.delete(id);
+        else S.sel.add(id);
+      } else if (!had) {
+        S.sel = new Set([id]);
+      } else {
+        return;
+      }
+      S.tab = "node";
+      updateSel();
+      refreshInspector(true);
+    }
+
+    function bringToFront(id) {
+      const n = node(id);
+      if (S.nodes[S.nodes.length - 1] === n) return;
+      S.nodes = S.nodes.filter((x) => x !== n).concat(n);
+      NODES.appendChild(nodeEl(id));
+    }
+
+    function onDown(e) {
+      if (e.target.closest(".cv-pal, .cv-zoom, .cv-toast")) return;
+      if (e.target.closest(".gp input")) return;
+      closeMenu();
+      closePalette();
+      VP.focus({ preventScroll: true });
+      const p = local(e);
+      if (e.button === 1 || (e.button === 0 && space)) { e.preventDefault(); startPan(e, false); return; }
+      if (e.button !== 0) return;
+      const sk = e.target.closest(".sk");
+      if (sk) { startLink(sk, p); return; }
+      if (e.target.closest(".lk-mid")) return;
+      const el = e.target.closest(".nd");
+      if (el) { downOnNode(e, el, p); return; }
+      const rs = e.target.closest(".gp-rs");
+      if (rs) { startGroup(e, rs.closest(".gp").dataset.g, "gresize", p); return; }
+      const gh = e.target.closest(".gp-head");
+      if (gh) { startGroup(e, gh.closest(".gp").dataset.g, "group", p); return; }
+      if (e.shiftKey || e.ctrlKey || e.metaKey) startBox(p, e);
+      else startPan(e, true);
+    }
+
+    function startPan(e, clear) {
+      drag = { kind: "pan", cx: e.clientX, cy: e.clientY, vx: V.x, vy: V.y, moved: false, clear };
+      VP.classList.add("is-panning");
+    }
+
+    function startBox(p, e) {
+      drag = { kind: "box", p0: p, add: e.shiftKey ? new Set(S.sel) : new Set() };
+      const b = $("#cv-box");
+      Object.assign(b.style, { left: `${p.x}px`, top: `${p.y}px`, width: "0px", height: "0px" });
+      b.hidden = false;
+    }
+
+    function downOnNode(e, el, p) {
+      const id = el.dataset.id;
+      const formy = e.target.closest(".w-arr, .nd-col, .nd-del, select, textarea, input, .w-tog, .w-str");
+      if (!formy) bringToFront(id);
+      pickNode(id, e.shiftKey || e.ctrlKey || e.metaKey);
+      if (formy) return;
+      const num = e.target.closest(".w-num");
+      if (num) {
+        if (e.target.closest(".w-inp")) return;
+        const n = node(id);
+        drag = { kind: "num", id, k: num.dataset.k, x0: e.clientX, v0: n.v[num.dataset.k], moved: false };
+        return;
+      }
+      if (!S.sel.has(id)) return;
+      const starts = [...S.sel].map((sid) => ({ n: node(sid), x: node(sid).x, y: node(sid).y }));
+      drag = { kind: "nodes", p0: p, starts, moved: false };
+    }
+
+    function startGroup(e, gid, kind, p) {
+      const g = group(gid);
+      const inside = S.nodes.filter((n) => n.x >= g.x && n.y >= g.y && n.x + n.cw <= g.x + g.w + 1 && n.y + 30 <= g.y + g.h);
+      drag = { kind, g, p0: p, gx: g.x, gy: g.y, gw: g.w, gh: g.h, starts: inside.map((n) => ({ n, x: n.x, y: n.y })), moved: false };
+      g.auto = false;
+    }
+
+    function onMove(e) {
+      if (VP.isConnected) S.mouse = local(e);
+      if (!drag) return;
+      const p = S.mouse;
+      if (drag.kind === "pan") movePan(e);
+      else if (drag.kind === "nodes") moveNodes(p);
+      else if (drag.kind === "box") moveBox(p);
+      else if (drag.kind === "link") moveLink(e, p);
+      else if (drag.kind === "num") moveNum(e);
+      else if (drag.kind === "group") moveGroup(p);
+      else if (drag.kind === "gresize") resizeGroup(p);
+    }
+
+    function movePan(e) {
+      const dx = e.clientX - drag.cx;
+      const dy = e.clientY - drag.cy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      V.x = drag.vx + dx;
+      V.y = drag.vy + dy;
+      applyView();
+    }
+
+    function moveNodes(p) {
+      const dx = (p.x - drag.p0.x) / V.s;
+      const dy = (p.y - drag.p0.y) / V.s;
+      if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+      drag.starts.forEach((s) => placeNode(s.n, s.x + dx, s.y + dy));
+      drawLinks();
+    }
+
+    function placeNode(n, x, y) {
+      n.x = x;
+      n.y = y;
+      const el = nodeEl(n.id);
+      if (el) el.style.transform = `translate(${x}px,${y}px)`;
+    }
+
+    function moveBox(p) {
+      const b = $("#cv-box");
+      const x = Math.min(p.x, drag.p0.x);
+      const y = Math.min(p.y, drag.p0.y);
+      Object.assign(b.style, { left: `${x}px`, top: `${y}px`, width: `${Math.abs(p.x - drag.p0.x)}px`, height: `${Math.abs(p.y - drag.p0.y)}px` });
+      const a = toWorld({ x, y });
+      const z = toWorld({ x: x + Math.abs(p.x - drag.p0.x), y: y + Math.abs(p.y - drag.p0.y) });
+      const hit = S.nodes.filter((n) => n.x < z.x && n.x + n.cw > a.x && n.y < z.y && n.y + n.h > a.y).map((n) => n.id);
+      S.sel = new Set([...drag.add, ...hit]);
+      updateSel();
+    }
+
+    function moveNum(e) {
+      const dx = e.clientX - drag.x0;
+      if (Math.abs(dx) > 3) drag.moved = true;
+      if (!drag.moved) return;
+      const n = node(drag.id);
+      const w = wdef(n, drag.k);
+      n.v[drag.k] = clampStep(w, drag.v0 + Math.round(dx / 6) * w.step);
+      const el = nodeEl(n.id).querySelector(`.w-num[data-k="${drag.k}"] .w-val`);
+      if (el) el.textContent = fmt(w, n.v[drag.k]);
+      const f = INS.querySelector(`[data-k="${drag.k}"]`);
+      if (f) f.value = n.v[drag.k];
+    }
+
+    function moveGroup(p) {
+      const dx = (p.x - drag.p0.x) / V.s;
+      const dy = (p.y - drag.p0.y) / V.s;
+      drag.moved = true;
+      drag.g.x = drag.gx + dx;
+      drag.g.y = drag.gy + dy;
+      drag.starts.forEach((s) => placeNode(s.n, s.x + dx, s.y + dy));
+      const el = GROUPS.querySelector(`[data-g="${drag.g.id}"]`);
+      el.style.left = `${drag.g.x}px`;
+      el.style.top = `${drag.g.y}px`;
+      drawLinks();
+    }
+
+    function resizeGroup(p) {
+      drag.moved = true;
+      drag.g.w = Math.max(160, drag.gw + (p.x - drag.p0.x) / V.s);
+      drag.g.h = Math.max(80, drag.gh + (p.y - drag.p0.y) / V.s);
+      const el = GROUPS.querySelector(`[data-g="${drag.g.id}"]`);
+      el.style.width = `${drag.g.w}px`;
+      el.style.height = `${drag.g.h}px`;
+    }
+
+    function snapV(v) {
+      return S.snap ? Math.round(v / 10) * 10 : v;
+    }
+
+    function onUp(e) {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      VP.classList.remove("is-panning");
+      if (d.kind === "pan" && d.clear && !d.moved) selectOnly([]);
+      if (d.kind === "nodes" && d.moved) {
+        d.starts.forEach((s) => placeNode(s.n, snapV(s.n.x), snapV(s.n.y)));
+        drawLinks();
+        markUnsaved();
+        S.touched = true;
+      }
+      if (d.kind === "box") { $("#cv-box").hidden = true; if (S.sel.size) S.tab = "node"; refreshInspector(true); }
+      if (d.kind === "link") finishLink(e, d);
+      if (d.kind === "num") {
+        if (d.moved) setValue(node(d.id), d.k, node(d.id).v[d.k], { ins: true });
+        else openNumEdit(d.id, d.k);
+      }
+      if ((d.kind === "group" || d.kind === "gresize") && d.moved) {
+        d.starts.forEach((s) => placeNode(s.n, snapV(s.n.x), snapV(s.n.y)));
+        d.g.x = snapV(d.g.x);
+        d.g.y = snapV(d.g.y);
+        renderGroups();
+        drawLinks();
+        markUnsaved();
+      }
+    }
+
+    function openNumEdit(id, k) {
+      const el = nodeEl(id).querySelector(`.w-num[data-k="${k}"] .w-val`);
+      if (!el) return;
+      el.innerHTML = `<input class="w-inp" data-k="${k}" value="${node(id).v[k]}">`;
+      const inp = el.firstChild;
+      inp.focus();
+      inp.select();
+    }
+
+    function startLink(sk, p) {
+      const id = sk.dataset.n;
+      const i = +sk.dataset.i;
+      if (sk.dataset.d === "in") {
+        const l = inLink(id, i);
+        if (l) {
+          removeLink(l.id);
+          drag = { kind: "link", dir: "out", n: l.from[0], i: l.from[1], t: outType(node(l.from[0]), l.from[1]) };
+          markOk();
+          moveLink(null, p);
+          return;
+        }
+      }
+      drag = { kind: "link", dir: sk.dataset.d, n: id, i, t: sk.dataset.t };
+      markOk();
+      moveLink(null, p);
+    }
+
+    function isOk(k, d) {
+      return k.dataset.d !== d.dir && k.dataset.n !== d.n && compat(d.t, k.dataset.t);
+    }
+
+    function markOk() {
+      VP.classList.add("is-linking");
+      $$(".sk", NODES).forEach((k) => k.classList.toggle("is-ok", isOk(k, drag)));
+    }
+
+    function clearOk() {
+      VP.classList.remove("is-linking");
+      $$(".sk.is-ok, .sk.is-hot", NODES).forEach((k) => k.classList.remove("is-ok", "is-hot"));
+      TEMP.innerHTML = "";
+    }
+
+    function moveLink(e, p) {
+      const a = sockPos(node(drag.n), drag.dir, drag.i);
+      const b = toWorld(p);
+      const g = drag.dir === "out" ? pathFor(a, b) : pathFor(b, a);
+      TEMP.innerHTML = `<path class="lk lk-temp t-${drag.t}" d="${g.d}" style="stroke:var(--tc)"/>`;
+      if (!e) return;
+      $$(".sk.is-hot", NODES).forEach((k) => k.classList.remove("is-hot"));
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const k = hit && hit.closest(".sk.is-ok");
+      if (k) k.classList.add("is-hot");
+    }
+
+    function finishLink(e, d) {
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const k = hit && hit.closest(".sk");
+      const nd = hit && hit.closest(".nd");
+      const onCanvas = hit && hit.closest("#cv-vp") && !hit.closest(".cv-float");
+      clearOk();
+      if (k && isOk(k, d)) { connectDrag(d, k.dataset.n, +k.dataset.i); return; }
+      if (nd && nd.dataset.id !== d.n) { autoConnect(d, nd.dataset.id); return; }
+      if (onCanvas && !nd) openPalette(local(e), { dir: d.dir, n: d.n, i: d.i, t: d.t });
+    }
+
+    function connectDrag(d, otherId, otherI) {
+      if (d.dir === "out") connect([d.n, d.i], [otherId, otherI]);
+      else connect([otherId, otherI], [d.n, d.i]);
+    }
+
+    function firstCompat(slots, t, takenFn) {
+      const ok = slots.map((s, i) => ({ s, i })).filter((x) => compat(t, x.s[1]));
+      const free = ok.find((x) => !takenFn(x.i));
+      return (free || ok[0] || { i: -1 }).i;
+    }
+
+    function autoConnect(d, id) {
+      const n = node(id);
+      const def = DEFS[n.type];
+      if (d.dir === "out") {
+        const i = firstCompat(def.inputs, d.t, (x) => inLink(id, x));
+        if (i < 0) { toast(`${n.title} has no ${d.t} input`, "err"); return; }
+        connect([d.n, d.i], [id, i]);
+      } else {
+        const i = firstCompat(def.outputs, d.t, () => false);
+        if (i < 0) { toast(`${n.title} has no ${d.t} output`, "err"); return; }
+        connect([id, i], [d.n, d.i]);
+      }
+    }
+
+    function reaches(from, target, seen = new Set()) {
+      if (from === target) return true;
+      if (seen.has(from)) return false;
+      seen.add(from);
+      return outLinks(from).some((l) => reaches(l.to[0], target, seen));
+    }
+
+    function connect(from, to) {
+      if (from[0] === to[0]) return;
+      if (reaches(to[0], from[0])) { toast("That link would create a loop", "err"); return; }
+      const old = inLink(to[0], to[1]);
+      if (old) S.links = S.links.filter((l) => l !== old);
+      S.links.push({ id: `l${++S.lseq}`, from, to });
+      const dst = node(to[0]);
+      if (dst.status === "error") { dst.status = "idle"; dst.err = null; }
+      markDirty(to[0]);
+      markUnsaved();
+      renderNode(node(from[0]));
+      renderNode(dst);
+      if (old && old.from[0] !== from[0] && node(old.from[0])) renderNode(node(old.from[0]));
+      refreshInspector();
+      updateStatus();
+    }
+
+    function removeLink(lid) {
+      const l = S.links.find((x) => x.id === lid);
+      if (!l) return;
+      S.links = S.links.filter((x) => x !== l);
+      markDirty(l.to[0]);
+      markUnsaved();
+      renderNode(node(l.from[0]));
+      renderNode(node(l.to[0]));
+      refreshInspector();
+      updateStatus();
+    }
+
+    function onWheel(e) {
+      if (e.target.closest(".cv-pal, textarea")) return;
+      e.preventDefault();
+      const p = local(e);
+      zoomAt(V.s * Math.exp(-e.deltaY * 0.0015), p.x, p.y);
+    }
+
+    function onDbl(e) {
+      if (e.target.closest(".nd, .cv-float, .cv-pal, .lk-mid")) return;
+      const gh = e.target.closest(".gp-head");
+      if (gh) { renameGroup(gh.closest(".gp").dataset.g); return; }
+      openPalette(local(e), null);
+    }
+
+    function renameGroup(gid) {
+      const g = group(gid);
+      const head = GROUPS.querySelector(`[data-g="${gid}"] .gp-head`);
+      head.innerHTML = `<input class="w-inp" data-g="${gid}" value="${esc(g.title)}" style="width:100%;text-align:left;font:400 14px/1 var(--font)">`;
+      head.firstChild.focus();
+      head.firstChild.select();
+    }
+
+    function palMatches(type, q, pending) {
+      const d = DEFS[type];
+      if (q && !`${d.title} ${type} ${d.cat}`.toLowerCase().includes(q)) return false;
+      if (!pending) return true;
+      const slots = pending.dir === "out" ? d.inputs : d.outputs;
+      return slots.some((s) => compat(pending.t, s[1]));
+    }
+
+    function togglePaletteAt(btn) {
+      if (S.pal) { closePalette(); return; }
+      const r = VP.getBoundingClientRect();
+      const b = btn.getBoundingClientRect();
+      openPalette(viewCenter(), null, { x: b.left - r.left, y: b.bottom - r.top + 4 });
+    }
+
+    function openPalette(p, pending, at = p) {
+      const r = VP.getBoundingClientRect();
+      const w = toWorld(p);
+      S.pal = { wx: w.x, wy: w.y, pending, idx: 0 };
+      const el = $("#cv-pal");
+      el.hidden = false;
+      el.style.left = `${clamp(at.x, 8, r.width - 330)}px`;
+      el.style.top = `${clamp(at.y, 4, r.height - 400)}px`;
+      const f = $("#pal-filter");
+      f.hidden = !pending;
+      if (pending) f.innerHTML = `<span class="badge t-${pending.t}" style="color:var(--tc)">${pending.t}</span>${pending.dir === "out" ? "nodes that accept this output" : "nodes that produce this input"}`;
+      const q = $("#pal-q");
+      q.value = "";
+      renderPalList();
+      q.focus();
+    }
+
+    function closePalette() {
+      if (!S.pal) return;
+      S.pal = null;
+      $("#cv-pal").hidden = true;
+    }
+
+    function palList() {
+      const q = $("#pal-q").value.trim().toLowerCase();
+      return Object.keys(DEFS).filter((t) => palMatches(t, q, S.pal.pending));
+    }
+
+    function ioDots(slots) {
+      return slots.map((s) => `<i class="t-${s[1]}" title="${s[1]}"></i>`).join("");
+    }
+
+    function palRow(type, idx) {
+      const d = DEFS[type];
+      return `<div class="pal-row cat-${d.cat} ${idx === S.pal.idx ? "is-on" : ""}" data-a="pal-pick" data-v="${type}" data-idx="${idx}"><span class="sw"></span><span class="pt">${esc(d.title)}</span><span class="io">${ioDots(d.inputs)}${d.inputs.length && d.outputs.length ? "→" : ""}${ioDots(d.outputs)}</span></div>`;
+    }
+
+    function renderPalList() {
+      const list = palList();
+      S.pal.idx = clamp(S.pal.idx, 0, Math.max(0, list.length - 1));
+      if (!list.length) { $("#pal-list").innerHTML = `<div class="pal-empty">No matching nodes</div>`; return; }
+      let html = "";
+      let idx = 0;
+      CATS.forEach(([cat, name]) => {
+        const items = list.filter((t) => DEFS[t].cat === cat);
+        if (!items.length) return;
+        html += `<div class="pal-cat eyebrow">${name}</div>`;
+        items.forEach((t) => { html += palRow(t, idx++); });
+      });
+      $("#pal-list").innerHTML = html;
+      S.pal.order = CATS.flatMap(([cat]) => list.filter((t) => DEFS[t].cat === cat));
+      const on = $(".pal-row.is-on");
+      if (on) on.scrollIntoView({ block: "nearest" });
+    }
+
+    function onPalKey(e) {
+      if (!S.pal) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        S.pal.idx += e.key === "ArrowDown" ? 1 : -1;
+        renderPalList();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const t = S.pal.order && S.pal.order[S.pal.idx];
+        if (t) pickPalette(t);
+      } else if (e.key === "Escape") {
+        closePalette();
+        VP.focus();
+      }
+    }
+
+    function onPalInput() {
+      S.pal.idx = 0;
+      renderPalList();
+    }
+
+    function pickPalette(type) {
+      const pal = S.pal;
+      closePalette();
+      const d = DEFS[type];
+      const x = pal.pending && pal.pending.dir === "in" ? pal.wx - d.w - 20 : pal.wx;
+      const n = addNode(type, snapV(x), snapV(pal.wy - 20));
+      const p = pal.pending;
+      if (!p) return;
+      if (p.dir === "out") {
+        const i = firstCompat(d.inputs, p.t, () => false);
+        if (i >= 0) connect([p.n, p.i], [n.id, i]);
+      } else {
+        const i = firstCompat(d.outputs, p.t, () => false);
+        if (i >= 0) connect([n.id, i], [p.n, p.i]);
+      }
+    }
+
+    function addNode(type, x, y, over) {
+      const n = mkNode(type, x, y, over);
+      S.nodes.push(n);
+      renderNode(n);
+      markUnsaved();
+      selectOnly([n.id]);
+      updateStatus();
+      return n;
+    }
+
+    function refreshAfterUnlink(l, gone) {
+      const lostInput = gone.has(l.from[0]);
+      const keep = lostInput ? l.to[0] : l.from[0];
+      if (lostInput) markDirty(keep);
+      renderNode(node(keep));
+    }
+
+    function deleteSel() {
+      deleteNodes([...S.sel]);
+    }
+
+    function deleteNodes(ids) {
+      if (!ids.length) return;
+      if (S.run && ids.some((id) => S.run.order.includes(node(id)))) { toast("Stop the run before deleting nodes in it", "err"); return; }
+      const gone = new Set(ids);
+      const touched = S.links.filter((l) => gone.has(l.from[0]) !== gone.has(l.to[0]));
+      S.links = S.links.filter((l) => !gone.has(l.from[0]) && !gone.has(l.to[0]));
+      S.nodes = S.nodes.filter((n) => !gone.has(n.id));
+      S.groups.forEach((g) => { g.members = g.members.filter((m) => !gone.has(m)); });
+      gone.forEach((id) => { const el = nodeEl(id); if (el) el.remove(); });
+      touched.forEach((l) => refreshAfterUnlink(l, gone));
+      toast(`Deleted ${gone.size} node${gone.size > 1 ? "s" : ""}`, "info");
+      selectOnly([...S.sel].filter((id) => !gone.has(id)));
+      drawLinks();
+      markUnsaved();
+      updateStatus();
+    }
+
+    function snapshot(n) {
+      return { type: n.type, x: n.x, y: n.y, title: n.title, v: JSON.parse(JSON.stringify(n.v)), mode: n.mode, collapsed: n.collapsed, id: n.id };
+    }
+
+    function copySel() {
+      if (!S.sel.size) return;
+      const ids = new Set(S.sel);
+      S.clip = { nodes: [...ids].map(node).map(snapshot), links: S.links.filter((l) => ids.has(l.from[0]) && ids.has(l.to[0])).map((l) => ({ from: [...l.from], to: [...l.to] })) };
+      toast(`Copied ${ids.size} node${ids.size > 1 ? "s" : ""}`, "info");
+    }
+
+    function paste(at) {
+      if (!S.clip) return;
+      const minx = Math.min(...S.clip.nodes.map((c) => c.x));
+      const miny = Math.min(...S.clip.nodes.map((c) => c.y));
+      const map = {};
+      const made = S.clip.nodes.map((c) => {
+        const n = mkNode(c.type, snapV(at.x + c.x - minx), snapV(at.y + c.y - miny), { v: c.v, title: c.title });
+        n.mode = c.mode;
+        n.collapsed = c.collapsed;
+        map[c.id] = n.id;
+        S.nodes.push(n);
+        return n;
+      });
+      S.clip.links.forEach((l) => S.links.push({ id: `l${++S.lseq}`, from: [map[l.from[0]], l.from[1]], to: [map[l.to[0]], l.to[1]] }));
+      made.forEach((n) => NODES.insertAdjacentHTML("beforeend", nodeHtml(n)));
+      made.forEach(measure);
+      made.forEach((n) => { const el = nodeEl(n.id); el.outerHTML = nodeHtml(n); });
+      made.forEach(measure);
+      markUnsaved();
+      selectOnly(made.map((n) => n.id));
+      updateStatus();
+    }
+
+    function duplicateSel() {
+      if (!S.sel.size) return;
+      const keep = S.clip;
+      copySel();
+      const b = bounds([...S.sel].map(node));
+      paste({ x: b.x + 40, y: b.y + 40 });
+      S.clip = keep || S.clip;
+    }
+
+    function setMode(ids, mode) {
+      const list = ids.map(node).filter(Boolean);
+      const allOn = list.every((n) => n.mode === mode);
+      list.forEach((n) => { n.mode = allOn ? "normal" : mode; markDirty(n.id); renderNode(n); });
+      markUnsaved();
+      refreshInspector(true);
+    }
+
+    function toggleCollapse(ids) {
+      const list = ids.map(node).filter(Boolean);
+      const all = list.every((n) => n.collapsed);
+      list.forEach((n) => { n.collapsed = !all; renderNode(n); });
+      markUnsaved();
+    }
+
+    function addGroup() {
+      const ids = [...S.sel];
+      S.gseq += 1;
+      const g = { id: `g${S.gseq}`, title: ids.length ? "New group" : "Group", color: "primary", members: ids, auto: false };
+      if (ids.length) fitGroup(g);
+      else {
+        const at = S.menuAt || toWorld({ x: 120, y: 120 });
+        Object.assign(g, { x: snapV(at.x), y: snapV(at.y), w: 420, h: 260 });
+      }
+      S.groups.push(g);
+      renderGroups();
+      markUnsaved();
+      setTimeout(renameGroup, 0, g.id);
+    }
+
+    function align(axis) {
+      const list = [...S.sel].map(node);
+      if (list.length < 2) return;
+      const v = Math.min(...list.map((n) => n[axis]));
+      list.forEach((n) => placeNode(n, axis === "x" ? v : n.x, axis === "y" ? v : n.y));
+      drawLinks();
+      markUnsaved();
+    }
+
+    function toast(msg, kind = "ok") {
+      const t = $("#cv-toast");
+      const icon = kind === "err" ? "alert" : kind === "info" ? "info" : "check-circle";
+      t.className = `cv-toast is-${kind}`;
+      t.innerHTML = `${ic(icon)}<span>${esc(msg)}</span>`;
+      t.hidden = false;
+      clearTimeout(S.toastTimer);
+      S.toastTimer = setTimeout(hideToast, 2800);
+    }
+
+    function hideToast() {
+      $("#cv-toast").hidden = true;
+    }
+
+    function menuRow(it) {
+      if (it === "-") return `<hr class="divider">`;
+      return `<div class="menu-row ${it.off ? "is-disabled" : ""}" data-a="${it.off ? "" : it.a}" data-v="${it.v || ""}" ${it.danger ? 'style="color:var(--danger)"' : ""}>${ic(it.icon)}<span>${esc(it.label)}</span><span class="spacer"></span>${it.kbd ? `<span class="kbd">${it.kbd}</span>` : ""}</div>`;
+    }
+
+    function openMenu(items, x, y) {
+      const L = $("#layer");
+      L.innerHTML = `<div class="menu" id="cv-menu">${items.map(menuRow).join("")}</div>`;
+      const m = $("#cv-menu");
+      const r = m.getBoundingClientRect();
+      m.style.left = `${Math.min(x, innerWidth - r.width - 8)}px`;
+      m.style.top = `${Math.min(y, innerHeight - r.height - 8)}px`;
+    }
+
+    function closeMenu() {
+      $("#layer").innerHTML = "";
+    }
+
+    function onContext(e) {
+      e.preventDefault();
+      closePalette();
+      const p = local(e);
+      S.menuAt = toWorld(p);
+      S.menuPt = p;
+      const el = e.target.closest(".nd");
+      if (el) {
+        if (!S.sel.has(el.dataset.id)) selectOnly([el.dataset.id]);
+        const n = node(el.dataset.id);
+        const many = S.sel.size > 1;
+        openMenu([
+          { label: n.collapsed ? "Expand" : "Collapse", icon: "collapse", a: "m-collapse", kbd: "Alt C" },
+          { label: n.mode === "bypass" ? "Remove bypass" : "Bypass", icon: "bypass", a: "m-bypass", kbd: "Ctrl ⇧ B" },
+          { label: n.mode === "mute" ? "Unmute" : "Mute", icon: "eye-off", a: "m-mute", kbd: "Ctrl M" },
+          "-",
+          { label: many ? "Group selection" : "Add to new group", icon: "layers", a: "add-group" },
+          { label: "Duplicate", icon: "copy", a: "m-dup", kbd: "Ctrl D" },
+          { label: "Copy", icon: "copy", a: "m-copy", kbd: "Ctrl C" },
+          "-",
+          { label: many ? `Delete ${S.sel.size} nodes` : "Delete", icon: "trash", a: "m-del", kbd: "Del", danger: true },
+        ], e.clientX, e.clientY);
+        return;
+      }
+      const gp = e.target.closest(".gp");
+      if (gp) {
+        S.menuGroup = gp.dataset.g;
+        openMenu([
+          { label: "Rename group", icon: "pen", a: "g-rename" },
+          { label: "Fit group to nodes", icon: "fit", a: "g-fit" },
+          { label: "Select nodes in group", icon: "frames", a: "g-select" },
+          "-",
+          { label: "Remove group", icon: "trash", a: "g-del", danger: true },
+        ], e.clientX, e.clientY);
+        return;
+      }
+      openMenu([
+        { label: "Add node…", icon: "plus", a: "m-add", kbd: "Dbl-click" },
+        { label: "Add group", icon: "layers", a: "add-group" },
+        { label: "Paste", icon: "copy", a: "m-paste", kbd: "Ctrl V", off: !S.clip },
+        "-",
+        { label: "Select all", icon: "frames", a: "m-all", kbd: "Ctrl A" },
+        { label: "Fit view", icon: "fit", a: "fit", kbd: "F" },
+      ], e.clientX, e.clientY);
+    }
+
+    function runSet() {
+      const order = [];
+      const seen = new Set();
+      S.nodes.filter((n) => DEFS[n.type].cat === "output" && n.mode !== "mute").forEach((n) => collect(n.id, seen, order));
+      return order;
+    }
+
+    function collect(id, seen, order) {
+      if (seen.has(id)) return;
+      seen.add(id);
+      const n = node(id);
+      if (!n || n.mode === "mute") return;
+      S.links.filter((l) => l.to[0] === id).forEach((l) => collect(l.from[0], seen, order));
+      order.push(n);
+    }
+
+    function validate(order) {
+      const bad = [];
+      order.filter((n) => n.mode === "normal").forEach((n) => {
+        const miss = DEFS[n.type].inputs.findIndex((s, i) => !s[2] && !inLink(n.id, i));
+        if (miss >= 0) bad.push({ n, msg: `Required input “${DEFS[n.type].inputs[miss][0]}” is not connected` });
+      });
+      return bad;
+    }
+
+    function duration(n) {
+      if (n.type === "t2i") return n.v.steps * 90;
+      if (n.type === "i2v") return n.v.duration * 450;
+      return DEFS[n.type].ms;
+    }
+
+    function clock() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function queueRun() {
+      if (S.run) { toast("A run is already in progress", "info"); return; }
+      S.nodes.filter((n) => n.status === "error").forEach(clearError);
+      const order = runSet();
+      if (!order.length) { toast("Add an output node (Preview or Save) to run the workflow", "err"); return; }
+      const bad = validate(order);
+      if (bad.length) { failRun(bad); return; }
+      order.filter((n) => n.dirty).forEach(propagateDirty);
+      S.run = { no: S.runNo++, order, idx: 0, ran: 0, cached: 0, t0: performance.now(), at: clock(), left: S.batch - 1 };
+      order.forEach(queueNode);
+      S.tab = S.sel.size ? S.tab : "queue";
+      refreshInspector(true);
+      updateStatus();
+      S.run.timer = setTimeout(stepRun, 120);
+    }
+
+    function propagateDirty(n) {
+      markDirty(n.id);
+    }
+
+    function clearError(n) {
+      n.status = n.res ? "done" : "idle";
+      n.err = null;
+      renderNode(n);
+    }
+
+    function queueNode(n) {
+      if (n.dirty && n.mode === "normal") { n.status = "queued"; renderNode(n); }
+    }
+
+    function failRun(bad) {
+      bad.forEach((b) => { b.n.status = "error"; b.n.err = b.msg; renderNode(b.n); });
+      S.history.unshift({ no: S.runNo++, status: "error", at: clock(), dur: 0, ran: 0, cached: 0, note: `${bad[0].n.title}: ${bad[0].msg}` });
+      toast(`${bad.length} node${bad.length > 1 ? "s have" : " has"} missing inputs`, "err");
+      selectOnly([bad[0].n.id]);
+    }
+
+    function stepRun() {
+      const r = S.run;
+      if (!r) return;
+      const n = r.order[r.idx];
+      if (!n) { finishRun("success"); return; }
+      if (n.mode === "bypass") { r.idx++; r.timer = setTimeout(stepRun, 60); return; }
+      if (!n.dirty && n.status !== "queued") {
+        n.status = "cached";
+        r.cached++;
+        r.idx++;
+        renderNode(n);
+        refreshQueue();
+        r.timer = setTimeout(stepRun, 90);
+        return;
+      }
+      n.status = "running";
+      n.prog = 0;
+      r.nt0 = performance.now();
+      r.dur = duration(n);
+      setFlow(n.id, true);
+      renderNode(n);
+      refreshQueue();
+      updateStatus();
+      r.timer = setTimeout(tickRun, 50);
+    }
+
+    function tickRun() {
+      const r = S.run;
+      if (!r) return;
+      const n = r.order[r.idx];
+      n.prog = Math.min(1, (performance.now() - r.nt0) / r.dur);
+      const el = nodeEl(n.id);
+      if (el) {
+        el.querySelector(".nd-prog i").style.width = `${n.prog * 100}%`;
+        const pct = el.querySelector("[data-pct]");
+        if (pct) pct.textContent = `${Math.round(n.prog * 100)}%`;
+      }
+      const q = INS.querySelector(`[data-qp="${n.id}"]`);
+      if (q) q.textContent = `${Math.round(n.prog * 100)}%`;
+      const bar = INS.querySelector("[data-qbar]");
+      if (bar) bar.style.width = `${((r.idx + n.prog) / r.order.length) * 100}%`;
+      updateStatus();
+      if (n.prog < 1) { r.timer = setTimeout(tickRun, 50); return; }
+      completeNode(n);
+      r.ran++;
+      r.idx++;
+      r.timer = setTimeout(stepRun, 60);
+    }
+
+    function completeNode(n) {
+      n.res = produce(n);
+      n.status = "done";
+      n.dirty = false;
+      n.prog = 0;
+      setFlow(n.id, false);
+      afterRunControl(n);
+      renderNode(n);
+      if (S.sel.has(n.id)) refreshInspector();
+    }
+
+    function afterRunControl(n) {
+      if (n.type !== "t2i") return;
+      const c = n.v.control_after_run;
+      if (c === "fixed") return;
+      n.v.seed = c === "increment" ? n.v.seed + 1 : Math.floor(Math.random() * 999999);
+      markDirty(n.id);
+    }
+
+    function setFlow(id, on) {
+      S.links.filter((l) => l.to[0] === id).forEach((l) => { if (on) S.flow.add(l.id); else S.flow.delete(l.id); });
+      drawLinks();
+    }
+
+    function finishRun(status) {
+      const r = S.run;
+      clearTimeout(r.timer);
+      S.flow.clear();
+      const out = r.order.filter((n) => DEFS[n.type].cat === "output").map((n) => n.res).find((x) => x && x.img);
+      const dur = (performance.now() - r.t0) / 1000;
+      S.history.unshift({ no: r.no, status, at: r.at, dur, ran: r.ran, cached: r.cached, thumb: out && out.img });
+      r.order.filter((n) => n.status === "queued" || n.status === "running").forEach(resetNode);
+      S.run = null;
+      drawLinks();
+      if (status === "success") toast(`Run #${r.no} finished in ${dur.toFixed(1)}s · ${r.ran} ran, ${r.cached} cached`);
+      else toast(`Run #${r.no} cancelled`, "info");
+      refreshInspector(true);
+      updateStatus();
+      if (status === "success" && r.left > 0) { S.batch = r.left; queueRun(); S.batch = r.left + 1; }
+    }
+
+    function resetNode(n) {
+      n.status = n.res ? "done" : "idle";
+      n.prog = 0;
+      renderNode(n);
+    }
+
+    function stopRun() {
+      if (S.run) finishRun("cancelled");
+    }
+
+    function refreshQueue() {
+      if (S.tab === "queue") refreshInspector();
+    }
+
+    function updateStatus() {
+      const r = S.run;
+      const cur = r && r.order[r.idx];
+      let txt = `<span class="dot"></span>Idle`;
+      if (r && cur) txt = `<span class="dot dot-running"></span>${esc(cur.title)}${cur.status === "running" ? ` · ${Math.round(cur.prog * 100)}%` : ""} · ${Math.min(r.idx + 1, r.order.length)}/${r.order.length}`;
+      $("#cv-status").innerHTML = txt;
+      $("#sb-run").innerHTML = r ? `${ic("play")}Run #${r.no} · ${Math.round((r.idx / r.order.length) * 100)}%` : `${ic("clock")}Last run #${S.history[0] ? S.history[0].no : "—"}`;
+      $("#sb-graph").textContent = `${S.nodes.length} nodes · ${S.links.length} links`;
+      $("#cv-run").disabled = Boolean(r);
+      $("#cv-stop").disabled = !r;
+      $("#cv-batch").textContent = S.batch;
+      $("#tg-snap").classList.toggle("is-active", S.snap);
+    }
+
+    function insBusy() {
+      const a = document.activeElement;
+      return a && INS.contains(a) && a.matches("input, textarea, select");
+    }
+
+    function refreshInspector(force) {
+      if (!force && insBusy()) return;
+      $$(".ins-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.v === S.tab));
+      if (S.tab === "workflow") INS.innerHTML = insWorkflow();
+      else if (S.tab === "queue") INS.innerHTML = insQueue();
+      else INS.innerHTML = insNode();
+    }
+
+    function statusBadge(n) {
+      if (n.mode === "bypass") return `<span class="badge badge-primary">Bypassed</span>`;
+      if (n.mode === "mute") return `<span class="badge">Muted</span>`;
+      const map = { idle: ["Not run", ""], queued: ["Queued", ""], running: ["Running", "badge-running"], done: [n.dirty ? "Changed" : "Done", n.dirty ? "badge-warning" : "badge-success"], cached: ["Cached", "badge-success"], error: ["Error", "badge-danger"] };
+      const [t, c] = map[n.status];
+      return `<span class="badge ${c}">${t}</span>`;
+    }
+
+    function insField(n, w) {
+      const v = n.v[w.k];
+      const lab = `<label>${esc(label(w.k))}</label>`;
+      if (w.type === "num") return `<div class="field">${lab}<input class="input" type="number" data-k="${w.k}" value="${v}" min="${w.min}" max="${w.max}" step="${w.step}"></div>`;
+      if (w.type === "combo") return `<div class="field">${lab}<select class="input" data-k="${w.k}">${optsHtml(w, v)}</select></div>`;
+      if (w.type === "str") return `<div class="field">${lab}<input class="input" data-k="${w.k}" value="${esc(v)}"></div>`;
+      if (w.type === "bool") return `<label class="sw-row"><span>${esc(label(w.k))}</span><input type="checkbox" data-k="${w.k}" ${v ? "checked" : ""}></label>`;
+      return `<div class="field">${lab}<textarea class="input ins-ta" data-k="${w.k}" rows="3">${esc(v)}</textarea></div>`;
+    }
+
+    function insInput(n, s, i) {
+      const l = inLink(n.id, i);
+      const src = l && node(l.from[0]);
+      const right = src
+        ? `<a class="ins-src" data-a="focus" data-v="${src.id}">${esc(src.title)} · ${esc(DEFS[src.type].outputs[l.from[1]][0])}</a>`
+        : `<span class="ins-src ${s[2] ? "" : "is-err"}">${s[2] ? "Optional" : "Not connected"}</span>`;
+      return `<div class="ins-io t-${s[1]}"><span class="td ${src ? "is-on" : ""}"></span><span class="nm">${esc(s[0])}</span><span class="ty">${s[1]}</span>${right}</div>`;
+    }
+
+    function insOutput(n, s, i) {
+      const ls = outLinks(n.id).filter((l) => l.from[1] === i);
+      const right = ls.length ? `<span class="ins-src">${ls.map((l) => esc(node(l.to[0]).title)).join(", ")}</span>` : `<span class="ins-src">Unused</span>`;
+      return `<div class="ins-io t-${s[1]}"><span class="td ${ls.length ? "is-on" : ""}"></span><span class="nm">${esc(s[0])}</span><span class="ty">${s[1]}</span>${right}</div>`;
+    }
+
+    function insResult(n) {
+      const r = n.res || staticRes(n);
+      if (!r) return "";
+      let body = "";
+      if (r.video) body += `<div class="ins-prev"><video src="${r.video}" poster="${r.poster}" muted loop autoplay playsinline controls></video></div>`;
+      else if (r.img) body += `<div class="ins-prev"><img src="${r.img}" alt=""></div>`;
+      if (r.text) body += `<div class="ins-txt">${esc(r.text)}</div>`;
+      if (r.meta) body += `<div class="path t-mute">${esc(r.meta)}</div>`;
+      const acts = r.img || r.video ? `<div class="ins-acts"><button class="btn btn-sm">${ic("save")}Save to library</button><button class="btn btn-sm btn-ghost">${ic("copy")}Copy path</button></div>` : "";
+      return `<section class="ins-sec"><div class="ins-h"><span class="eyebrow">${n.res ? "Last output" : "Source"}</span></div>${body}${acts}</section>`;
+    }
+
+    function insNode() {
+      if (!S.sel.size) return insNothing();
+      if (S.sel.size > 1) return insMany();
+      const n = node([...S.sel][0]);
+      if (!n) return insNothing();
+      const d = DEFS[n.type];
+      const err = n.err ? `<div class="ins-err">${ic("alert")}<span>${esc(n.err)}</span></div>` : "";
+      const ins = d.inputs.length ? `<section class="ins-sec"><span class="eyebrow">Inputs</span>${d.inputs.map((s, i) => insInput(n, s, i)).join("")}</section>` : "";
+      const outs = d.outputs.length ? `<section class="ins-sec"><span class="eyebrow">Outputs</span>${d.outputs.map((s, i) => insOutput(n, s, i)).join("")}</section>` : "";
+      const ws = d.widgets.length ? `<section class="ins-sec"><span class="eyebrow">Parameters</span>${d.widgets.map((w) => insField(n, w)).join("")}</section>` : "";
+      const mode = ["normal", "bypass", "mute"].map((m) => `<button class="${n.mode === m ? "is-on" : ""}" data-a="mode" data-v="${m}">${m === "normal" ? "Always" : m === "bypass" ? "Bypass" : "Never"}</button>`).join("");
+      return `
+        <section class="ins-sec cat-${d.cat}">
+          <div class="ins-title"><span class="sw"></span><div style="flex:1;min-width:0;display:grid;gap:2px"><span class="eyebrow">${esc(CATS.find((c) => c[0] === d.cat)[1])} · ${n.type}</span><span class="t-sm t-mute">${esc(d.desc)}</span></div>${statusBadge(n)}</div>
+          <div class="field"><label>Title</label><input class="input" data-f="title" value="${esc(n.title)}"></div>
+          ${err}
+        </section>
+        ${ins}${ws}${outs}${insResult(n)}
+        <section class="ins-sec">
+          <span class="eyebrow">Run mode</span>
+          <div class="seg">${mode}</div>
+        </section>`;
+    }
+
+    function insMany() {
+      const list = [...S.sel].map(node).filter(Boolean);
+      const rows = list.map((n) => `<div class="tree-row cat-${DEFS[n.type].cat}" data-a="focus" data-v="${n.id}"><span class="sw" style="width:3px;height:14px;background:var(--cat);border-radius:2px"></span><span class="tree-label">${esc(n.title)}</span>${statusBadge(n)}</div>`).join("");
+      return `
+        <section class="ins-sec"><div class="ins-h"><span class="t-ink">${list.length} nodes selected</span></div><div>${rows}</div></section>
+        <section class="ins-sec"><span class="eyebrow">Arrange</span>
+          <div class="ins-acts">
+            <button class="btn btn-sm" data-a="align" data-v="x">${ic("align-l")}Align left</button>
+            <button class="btn btn-sm" data-a="align" data-v="y">${ic("align-t")}Align top</button>
+            <button class="btn btn-sm" data-a="add-group">${ic("layers")}Group</button>
+          </div>
+        </section>
+        <section class="ins-sec"><span class="eyebrow">Run mode</span>
+          <div class="ins-acts">
+            <button class="btn btn-sm" data-a="m-bypass">${ic("bypass")}Toggle bypass</button>
+            <button class="btn btn-sm" data-a="m-mute">${ic("eye-off")}Toggle mute</button>
+          </div>
+        </section>`;
+    }
+
+    function insNothing() {
+      return `
+        <div class="ins-empty">${ic("nodes")}<span class="t-ink">No node selected</span><span class="t-sm t-mute">Click a node to edit its parameters, or double-click the canvas to add one.</span></div>
+        <section class="ins-sec"><span class="eyebrow">Socket types</span>${legend()}</section>
+        <section class="ins-sec"><span class="eyebrow">Shortcuts</span>${keys()}</section>`;
+    }
+
+    function legend() {
+      return `<div class="legend">${TYPES.map((t) => `<span class="t-${t}"><i></i>${t}</span>`).join("")}</div>`;
+    }
+
+    function keys() {
+      const K = [["Run workflow", "Ctrl Enter"], ["Add node", "Double-click"], ["Box select", "Shift drag"], ["Pan", "Drag · Space · Middle"], ["Delete", "Del"], ["Duplicate", "Ctrl D"], ["Copy / Paste", "Ctrl C / V"], ["Bypass", "Ctrl ⇧ B"], ["Mute", "Ctrl M"], ["Collapse", "Alt C"], ["Fit view", "F"], ["Save", "Ctrl S"]];
+      return `<div class="keys">${K.map((k) => `<div><span>${k[0]}</span><span class="kbd">${k[1]}</span></div>`).join("")}</div>`;
+    }
+
+    function insWorkflow() {
+      const out = S.nodes.filter((n) => DEFS[n.type].cat === "output").length;
+      const ls = ["spline", "straight", "linear"].map((s) => `<button class="${S.linkStyle === s ? "is-on" : ""}" data-a="link-style" data-v="${s}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("");
+      return `
+        <section class="ins-sec">
+          <div class="field"><label>Name</label><input class="input" data-wf="name" value="${esc(S.wf.name)}"></div>
+          <div class="field"><label>Description</label><textarea class="input ins-ta" data-wf="desc" rows="3">${esc(S.wf.desc)}</textarea></div>
+          <dl class="kv"><dt>Project</dt><dd>The Lantern Keeper</dd><dt>Nodes</dt><dd>${S.nodes.length}</dd><dt>Links</dt><dd>${S.links.length}</dd><dt>Groups</dt><dd>${S.groups.length}</dd><dt>Output nodes</dt><dd>${out}</dd><dt>File</dt><dd class="path">canvas/scene-illustration.json</dd></dl>
+        </section>
+        <section class="ins-sec"><span class="eyebrow">Executor</span>
+          <dl class="kv"><dt>Device</dt><dd>Local GPU · 12 GB</dd><dt>Language model</dt><dd>Claude CLI</dd><dt>Cache</dt><dd>Reuse unchanged nodes</dd></dl>
+        </section>
+        <section class="ins-sec"><span class="eyebrow">Display</span>
+          <div class="field"><label>Link style</label><div class="seg">${ls}</div></div>
+          <label class="sw-row"><span>Snap to grid</span><input type="checkbox" data-a="toggle-snap" ${S.snap ? "checked" : ""}></label>
+        </section>
+        <section class="ins-sec"><span class="eyebrow">Socket types</span>${legend()}</section>`;
+    }
+
+    function qNode(n) {
+      const r = S.run;
+      const idx = r.order.indexOf(n);
+      let cls = "";
+      let icon = "clock";
+      let right = n.mode === "bypass" ? "bypass" : "queued";
+      if (n.status === "running") { cls = "is-run"; icon = "play"; right = `<span data-qp="${n.id}">${Math.round(n.prog * 100)}%</span>`; }
+      else if (idx < r.idx) { cls = "is-done"; icon = "check-circle"; right = n.status === "cached" ? "cached" : "done"; }
+      else if (!n.dirty) right = "cached";
+      return `<div class="q-node ${cls}">${ic(icon)}<span>${esc(n.title)}</span><span class="q-r">${right}</span></div>`;
+    }
+
+    function qItem(h) {
+      const st = { success: ["Success", "badge-success", "check-circle"], error: ["Error", "badge-danger", "x-circle"], cancelled: ["Cancelled", "", "stop"] }[h.status];
+      const thumb = h.thumb ? `<span class="q-thumb" style="background-image:url('${h.thumb}')"></span>` : `<span class="q-thumb">${ic(st[2])}</span>`;
+      const sub = h.note ? esc(h.note) : `${h.dur.toFixed(1)}s · ${h.ran} ran · ${h.cached} cached`;
+      return `<div class="q-item">${thumb}<div class="q-main"><div class="ins-h"><span class="t-ink t-sm">Run #${h.no}</span><span class="badge ${st[1]}">${st[0]}</span><span class="spacer"></span><span class="tree-meta">${h.at}</span></div><span class="t-sm t-mute" title="${esc(sub)}">${sub}</span></div></div>`;
+    }
+
+    function insQueue() {
+      const r = S.run;
+      const cur = r
+        ? `<section class="ins-sec"><div class="ins-h"><span class="t-ink">Run #${r.no}</span><span class="badge badge-running">Running</span><span class="spacer"></span><button class="btn btn-sm" data-a="stop">${ic("stop")}Stop</button></div>
+            <div class="progress"><i data-qbar style="width:${(r.idx / r.order.length) * 100}%"></i></div>
+            <div class="q-run">${r.order.map(qNode).join("")}</div></section>`
+        : `<section class="ins-sec"><div class="ins-h"><span class="t-ink">Queue is empty</span><span class="spacer"></span><button class="btn btn-sm btn-primary" data-a="run">${ic("play")}Run</button></div><span class="t-sm t-mute">Unchanged nodes are reused from the cache, so only edited branches run again.</span></section>`;
+      const hist = S.history.length ? `<div class="q-hist">${S.history.map(qItem).join("")}</div>` : `<span class="t-sm t-mute">No runs yet.</span>`;
+      return `${cur}<section class="ins-sec"><div class="ins-h"><span class="eyebrow">History</span><span class="spacer"></span><button class="btn btn-sm btn-ghost" data-a="clear-hist">Clear</button></div>${hist}</section>`;
+    }
+
+    function focusNode(id) {
+      const n = node(id);
+      if (!n) return;
+      selectOnly([id]);
+      const r = VP.getBoundingClientRect();
+      V.x = r.width / 2 - (n.x + n.cw / 2) * V.s;
+      V.y = r.height / 2 - (n.y + n.h / 2) * V.s;
+      applyView();
+    }
+
+    function viewCenter() {
+      const r = VP.getBoundingClientRect();
+      return { x: r.width / 2 - 140, y: r.height / 2 - 160 };
+    }
+
+    function selIds() {
+      return [...S.sel];
+    }
+
+    const ACTS = {
+      "add-node": togglePaletteAt,
+      "add-group": addGroup,
+      "toggle-snap": () => { S.snap = !S.snap; updateStatus(); refreshInspector(true); },
+      fit: () => fitView(false),
+      zoom: (el) => {
+        const r = VP.getBoundingClientRect();
+        const v = +el.dataset.v;
+        zoomAt(v === 0 ? 1 : V.s * (v > 0 ? 1.2 : 1 / 1.2), r.width / 2, r.height / 2);
+      },
+      batch: (el) => { S.batch = clamp(S.batch + +el.dataset.v, 1, 9); updateStatus(); },
+      run: queueRun,
+      stop: stopRun,
+      "ins-tab": (el) => { S.tab = el.dataset.v; refreshInspector(true); },
+      collapse: (el) => toggleCollapse([el.dataset.id]),
+      wstep: (el) => {
+        const n = node(el.dataset.id);
+        const w = wdef(n, el.dataset.k);
+        setValue(n, w.k, n.v[w.k] + w.step * +el.dataset.s, { ins: true });
+      },
+      unlink: (el) => removeLink(el.dataset.l),
+      "pal-pick": (el) => pickPalette(el.dataset.v),
+      mode: (el) => { selIds().map(node).forEach((n) => { n.mode = el.dataset.v; markDirty(n.id); renderNode(n); }); markUnsaved(); refreshInspector(true); },
+      "m-collapse": () => toggleCollapse(selIds()),
+      "m-bypass": () => setMode(selIds(), "bypass"),
+      "m-mute": () => setMode(selIds(), "mute"),
+      "m-dup": duplicateSel,
+      "m-copy": copySel,
+      "m-del": deleteSel,
+      "node-del": (el) => deleteNodes([el.dataset.id]),
+      "m-add": () => openPalette(S.menuPt || viewCenter(), null),
+      "m-paste": () => paste(S.menuAt || toWorld(viewCenter())),
+      "m-all": () => selectOnly(S.nodes.map((n) => n.id)),
+      "g-rename": () => renameGroup(S.menuGroup),
+      "g-fit": () => { const g = group(S.menuGroup); const inside = S.nodes.filter((n) => n.x >= g.x && n.y >= g.y && n.x <= g.x + g.w && n.y <= g.y + g.h).map((n) => n.id); g.members = inside; fitGroup(g); renderGroups(); },
+      "g-select": () => { const g = group(S.menuGroup); selectOnly(S.nodes.filter((n) => n.x >= g.x && n.y >= g.y && n.x <= g.x + g.w && n.y <= g.y + g.h).map((n) => n.id)); },
+      "g-del": () => { S.groups = S.groups.filter((g) => g.id !== S.menuGroup); renderGroups(); markUnsaved(); },
+      focus: (el) => focusNode(el.dataset.v),
+      align: (el) => align(el.dataset.v),
+      "link-style": (el) => { S.linkStyle = el.dataset.v; drawLinks(); refreshInspector(true); },
+      "clear-hist": () => { S.history = []; refreshInspector(true); updateStatus(); },
+    };
+
+    function onClick(e) {
+      const el = e.target.closest("[data-a]");
+      const inMenu = e.target.closest("#cv-menu");
+      if (el && el.dataset.a && ACTS[el.dataset.a]) {
+        if (el.type === "checkbox") e.preventDefault();
+        ACTS[el.dataset.a](el, e);
+      }
+      if (inMenu) closeMenu();
+    }
+
+    function onNodeChange(e) {
+      const el = e.target;
+      const nd = el.closest(".nd");
+      if (!nd || !el.dataset.k || el.classList.contains("w-inp")) return;
+      const n = node(nd.dataset.id);
+      setValue(n, el.dataset.k, el.type === "checkbox" ? el.checked : el.value, { ins: true });
+    }
+
+    function onNodeInput(e) {
+      const el = e.target;
+      const nd = el.closest(".nd");
+      if (!nd || !el.dataset.k || el.classList.contains("w-inp") || el.tagName === "SELECT" || el.type === "checkbox") return;
+      const n = node(nd.dataset.id);
+      n.v[el.dataset.k] = el.value;
+      markDirty(n.id);
+      markUnsaved();
+    }
+
+    function commitInline(el) {
+      if (el.dataset.g) {
+        const g = group(el.dataset.g);
+        if (g) g.title = el.value.trim() || g.title;
+        renderGroups();
+        markUnsaved();
+        return;
+      }
+      const nd = el.closest(".nd");
+      if (!nd) return;
+      setValue(node(nd.dataset.id), el.dataset.k, el.value, { ins: true });
+    }
+
+    function onFocusOut(e) {
+      if (e.target.classList && e.target.classList.contains("w-inp")) commitInline(e.target);
+    }
+
+    function onInlineKey(e) {
+      if (!e.target.classList || !e.target.classList.contains("w-inp")) return;
+      if (e.key === "Enter") e.target.blur();
+      if (e.key === "Escape") { e.target.value = e.target.defaultValue; e.target.blur(); }
+      e.stopPropagation();
+    }
+
+    function onInsInput(e) {
+      const el = e.target;
+      if (el.dataset.wf) {
+        S.wf[el.dataset.wf] = el.value;
+        if (el.dataset.wf === "name") { $("#cv-name").textContent = el.value; $("#tab-label").textContent = el.value; $("#crumb-cur").textContent = el.value; }
+        markUnsaved();
+        return;
+      }
+      const n = node([...S.sel][0]);
+      if (!n) return;
+      if (el.dataset.f === "title") { n.title = el.value; renderNode(n); markUnsaved(); return; }
+      if (!el.dataset.k || el.tagName === "SELECT" || el.type === "checkbox") return;
+      setValue(n, el.dataset.k, el.value);
+    }
+
+    function onInsChange(e) {
+      const el = e.target;
+      const n = node([...S.sel][0]);
+      if (!n || !el.dataset.k) return;
+      if (el.tagName === "SELECT" || el.type === "checkbox") setValue(n, el.dataset.k, el.type === "checkbox" ? el.checked : el.value, { ins: true });
+      else if (el.type === "number") { setValue(n, el.dataset.k, el.value); el.value = n.v[el.dataset.k]; }
+    }
+
+    function onKey(e) {
+      const typing = e.target.closest && e.target.closest("input, textarea, select");
+      const mod = e.ctrlKey || e.metaKey;
+      if (e.key === "Escape") { closeMenu(); closePalette(); if (!typing) selectOnly([]); return; }
+      if (mod && e.key === "Enter") { e.preventDefault(); queueRun(); return; }
+      if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); S.unsaved = false; $("#tab-dot").hidden = true; toast("Workflow saved"); return; }
+      if (typing) return;
+      const k = e.key.toLowerCase();
+      if (e.code === "Space") { e.preventDefault(); space = true; VP.classList.add("space"); return; }
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSel(); return; }
+      if (mod && k === "a") { e.preventDefault(); selectOnly(S.nodes.map((n) => n.id)); return; }
+      if (mod && k === "c") { copySel(); return; }
+      if (mod && k === "v") { e.preventDefault(); paste(toWorld(S.mouse)); return; }
+      if (mod && k === "d") { e.preventDefault(); duplicateSel(); return; }
+      if (mod && e.shiftKey && k === "b") { e.preventDefault(); setMode(selIds(), "bypass"); return; }
+      if (mod && k === "m") { e.preventDefault(); setMode(selIds(), "mute"); return; }
+      if (e.altKey && k === "c") { e.preventDefault(); toggleCollapse(selIds()); return; }
+      if (!mod && (k === "f" || k === ".")) fitView(S.sel.size > 0);
+    }
+
+    function onKeyUp(e) {
+      if (e.code === "Space") { space = false; VP.classList.remove("space"); }
+    }
+
+    function onMediaLoad(e) {
+      const nd = e.target.closest && e.target.closest(".nd");
+      if (!nd) return;
+      const n = node(nd.dataset.id);
+      if (!n) return;
+      measure(n);
+      const g = S.groups.filter((x) => x.auto && x.members.includes(n.id));
+      g.forEach(fitGroup);
+      if (g.length) renderGroups();
+    }
+
+    function onWindowLoad() {
+      S.nodes.forEach(measure);
+      S.groups.filter((g) => g.auto).forEach(fitGroup);
+      renderGroups();
+      drawLinks();
+      if (!S.touched) initialView();
+    }
+
+    function bind() {
+      VP.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      VP.addEventListener("wheel", onWheel, { passive: false });
+      VP.addEventListener("dblclick", onDbl);
+      VP.addEventListener("contextmenu", onContext);
+      document.addEventListener("click", onClick);
+      document.addEventListener("pointerdown", onDocDown);
+      NODES.addEventListener("change", onNodeChange);
+      NODES.addEventListener("input", onNodeInput);
+      WORLD.addEventListener("focusout", onFocusOut);
+      WORLD.addEventListener("keydown", onInlineKey);
+      NODES.addEventListener("load", onMediaLoad, true);
+      NODES.addEventListener("loadedmetadata", onMediaLoad, true);
+      INS.addEventListener("input", onInsInput);
+      INS.addEventListener("change", onInsChange);
+      $("#pal-q").addEventListener("keydown", onPalKey);
+      $("#pal-q").addEventListener("input", onPalInput);
+      window.addEventListener("keydown", onKey);
+      window.addEventListener("keyup", onKeyUp);
+      window.addEventListener("load", onWindowLoad);
+    }
+
+    function onDocDown(e) {
+      if (!e.target.closest("#cv-menu") && !e.target.closest("#cv-vp")) closeMenu();
+      if (!e.target.closest("#cv-pal, [data-a='add-node'], #cv-vp")) closePalette();
+    }
+
+    function init() {
+      seed();
+      applyView();
+      renderAll();
+      initialView();
+      refreshInspector(true);
+      bind();
+    }
+
+    init();
+  </script>
+</body>
+</html>

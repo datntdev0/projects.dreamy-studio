@@ -1,0 +1,315 @@
+.nd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--canvas-card);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float);
+  font-size: 12px;
+  color: var(--body);
+}
+.nd::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: -1px;
+  height: 3px;
+  background: var(--cat);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+}
+.nd.is-sel {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    var(--shadow-float);
+}
+.nd.st-running {
+  border-color: var(--secondary);
+  box-shadow:
+    0 0 0 1px var(--secondary),
+    0 0 24px var(--secondary-soft);
+}
+.nd.st-error {
+  border-color: var(--danger);
+  box-shadow:
+    0 0 0 1px var(--danger),
+    var(--shadow-float);
+}
+.nd.is-off {
+  opacity: 0.45;
+}
+.nd.is-col {
+  width: auto;
+  min-width: 170px;
+}
+
+.nd-head {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  padding: 3px var(--sp-md) 0 2px;
+  border-bottom: 1px solid var(--hairline);
+  cursor: grab;
+  background: var(--canvas-soft);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+}
+.nd.is-col .nd-head {
+  border-bottom: 0;
+  border-radius: var(--r-md);
+}
+.nd-col,
+.nd-retry,
+.nd-del {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  border-radius: var(--r-xs);
+  cursor: pointer;
+  padding: 0;
+}
+.nd-col:hover {
+  color: var(--ink);
+  background: var(--canvas-mid);
+}
+.nd-col .ic {
+  width: 14px;
+  height: 14px;
+}
+.nd-retry,
+.nd-del {
+  opacity: 0;
+  flex: none;
+}
+.nd-retry .ic,
+.nd-del .ic {
+  width: 13px;
+  height: 13px;
+}
+.nd:hover .nd-retry,
+.nd.is-sel .nd-retry,
+.nd-retry:focus-visible,
+.nd:hover .nd-del,
+.nd.is-sel .nd-del,
+.nd-del:focus-visible {
+  opacity: 1;
+}
+.nd-retry:hover:not(:disabled) {
+  color: var(--primary-text);
+  background: var(--primary-soft);
+}
+.nd-retry:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+.nd-del:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.nd-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nd-tag {
+  font: 400 10px/14px var(--font-mono);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 0 var(--sp-xs);
+  border-radius: var(--r-xs);
+  background: var(--canvas-mid);
+  color: var(--mute);
+}
+.nd-tag.is-run {
+  background: var(--secondary-soft);
+  color: var(--secondary-text);
+}
+.nd-tag.is-ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.nd-tag.is-err {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.nd-prog {
+  height: 2px;
+}
+.nd-prog i {
+  display: block;
+  height: 100%;
+  background: var(--secondary);
+}
+
+.nd-slots {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  padding: var(--sp-xs) 0;
+}
+.nd-in,
+.nd-out {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.nd-in {
+  grid-column: 1;
+  padding-left: 14px;
+}
+.nd-out {
+  grid-column: 2;
+  justify-content: flex-end;
+  padding-right: 14px;
+  color: var(--ink);
+}
+.nd-in.is-opt {
+  color: var(--mute);
+}
+.nd-sl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sk {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  border-radius: var(--r-full);
+  border: 2px solid var(--tc);
+  background: var(--canvas-card);
+  cursor: crosshair;
+  z-index: 1;
+}
+.sk.is-multi {
+  border-radius: var(--r-xs);
+}
+.nd-cnt {
+  margin-left: var(--sp-xs);
+  font: 400 10px/1 var(--font-mono);
+  color: var(--mute);
+}
+.sk::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.nd-in .sk {
+  left: -6px;
+}
+.nd-out .sk {
+  right: -6px;
+}
+.sk.is-linked {
+  background: var(--tc);
+}
+.sk:hover {
+  transform: scale(1.3);
+}
+.is-linking .sk {
+  opacity: 0.2;
+}
+.is-linking .sk.is-ok {
+  opacity: 1;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tc) 30%, transparent);
+}
+.is-linking .sk.is-hot {
+  transform: scale(1.5);
+}
+
+.nd-err {
+  margin: 0 var(--sp-md) var(--sp-md);
+  padding: var(--sp-xs) var(--sp-sm);
+  display: flex;
+  gap: var(--sp-sm);
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--r-sm);
+}
+.nd-err .ic {
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+}
+.nd-prev {
+  margin: 0 var(--sp-md) var(--sp-xs);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--canvas-soft);
+  border: 1px solid var(--hairline);
+  position: relative;
+}
+.nd-prev img,
+.nd-prev video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+  object-fit: cover;
+  pointer-events: none;
+}
+.nd-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 var(--sp-md) var(--sp-xs);
+  font: 400 11px/14px var(--font-mono);
+  color: var(--mute);
+}
+.nd-meta {
+  padding: 0 var(--sp-md) var(--sp-md);
+  font: 400 11px/14px var(--font-mono);
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nd-txt {
+  margin: 0 var(--sp-md) var(--sp-md);
+  padding: var(--sp-sm) var(--sp-md);
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--body);
+  background: var(--canvas-soft);
+  border-left: 2px solid var(--ty-text);
+  border-radius: var(--r-xs);
+  max-height: 98px;
+  overflow: hidden;
+}
+.nd-note {
+  margin: var(--sp-md);
+  padding: var(--sp-sm) var(--sp-md);
+  min-height: 64px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--body);
+  background: var(--warning-soft);
+  border-radius: var(--r-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nd.cat-input .nd-note {
+  min-height: 0;
+  background: var(--canvas-soft);
+  border-left: 2px solid var(--ty-text);
+}
+.nd-note.is-empty {
+  color: var(--mute);
+  font-style: italic;
+}

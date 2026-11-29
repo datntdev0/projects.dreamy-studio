@@ -1,0 +1,142 @@
+<div
+  #root
+  class="cv-vp"
+  tabindex="0"
+  [class.space]="surface.space()"
+  [class.is-panning]="interactions.panning()"
+  [class.is-linking]="!!surface.linking()"
+  [style.background-size]="gridSize()"
+  [style.background-position]="gridPosition()"
+  data-testid="cv-viewport"
+  (pointerdown)="interactions.down($event)"
+  (wheel)="onWheel($event)"
+  (dblclick)="onDoubleClick($event)"
+  (contextmenu)="onContextMenu($event)"
+>
+  <div class="cv-world" [style.transform]="worldTransform()" data-testid="cv-world">
+    <div class="cv-layer" data-testid="cv-groups">
+      @for (group of surface.groups(); track group.id) {
+        <div
+          class="gp"
+          [attr.data-g]="group.id"
+          [style.left.px]="group.x"
+          [style.top.px]="group.y"
+          [style.width.px]="group.w"
+          [style.height.px]="group.h"
+          [style.--gc]="'var(--' + group.color + ')'"
+          data-testid="cv-group"
+        >
+          <div class="gp-head" data-testid="cv-group-head">
+            @if (surface.renamingGroup() === group.id) {
+              <input
+                #rename
+                class="gp-inp"
+                [value]="group.title"
+                data-testid="cv-group-input"
+                (blur)="commitRename(group, $event)"
+                (keydown)="renameKey($event)"
+              />
+            } @else {
+              {{ group.title }}
+            }
+          </div>
+          <div class="gp-rs" data-testid="cv-group-resize"></div>
+        </div>
+      }
+    </div>
+    <svg class="cv-svg" data-testid="cv-links">
+      @for (link of links(); track link.id) {
+        <path [class]="link.classes" [attr.d]="link.d" />
+      }
+    </svg>
+    <svg class="cv-svg" data-testid="cv-temp-link">
+      @if (tempLink(); as temp) {
+        <path [class]="temp.classes" [attr.d]="temp.d" />
+      }
+    </svg>
+    <div class="cv-layer" data-testid="cv-link-handles">
+      @for (link of links(); track link.id) {
+        <button
+          type="button"
+          [class]="'lk-mid t-' + link.type"
+          [style.left.px]="link.mx"
+          [style.top.px]="link.my"
+          [attr.title]="'canvas.menu.removeLink' | t"
+          data-testid="cv-link-handle"
+          (click)="unlink(link)"
+        ></button>
+      }
+    </div>
+    <div class="cv-layer" data-testid="cv-nodes">
+      @for (node of surface.nodes(); track node.id) {
+        <app-canvas-node [node]="node" />
+      }
+    </div>
+  </div>
+  <div class="cv-hint" data-testid="cv-hint">{{ 'canvas.hint' | t }}</div>
+  @if (interactions.box(); as box) {
+    <div
+      class="cv-box"
+      [style.left.px]="box.x"
+      [style.top.px]="box.y"
+      [style.width.px]="box.w"
+      [style.height.px]="box.h"
+      data-testid="cv-box"
+    ></div>
+  }
+  @if (surface.palette(); as request) {
+    <app-canvas-palette [request]="request" />
+  }
+  <div class="cv-float cv-zoom" data-testid="cv-zoom">
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [attr.aria-label]="'canvas.zoom.out' | t"
+      data-testid="cv-zoom-out"
+      (click)="surface.zoomStep(-1)"
+    >
+      <ds-icon name="minus" [size]="16" />
+    </button>
+    <button
+      type="button"
+      class="zl"
+      [attr.data-tip-t]="'canvas.zoom.reset' | t"
+      data-testid="cv-zoom-reset"
+      (click)="surface.zoomStep(0)"
+    >
+      {{ zoomLabel() }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [attr.aria-label]="'canvas.zoom.in' | t"
+      data-testid="cv-zoom-in"
+      (click)="surface.zoomStep(1)"
+    >
+      <ds-icon name="plus" [size]="16" />
+    </button>
+    <span class="cv-sep"></span>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [class.is-active]="surface.snap()"
+      [attr.aria-pressed]="surface.snap()"
+      [attr.aria-label]="'canvas.toolbar.snap' | t"
+      [attr.data-tip-t]="'canvas.toolbar.snap' | t"
+      data-testid="cv-snap"
+      (click)="actions.toggleSnap()"
+    >
+      <ds-icon name="grid" [size]="16" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [attr.aria-label]="'canvas.toolbar.fit' | t"
+      [attr.data-tip-t]="'canvas.toolbar.fit' | t"
+      data-testid="cv-fit"
+      (click)="actions.fit(false)"
+    >
+      <ds-icon name="fit" [size]="16" />
+    </button>
+  </div>
+</div>

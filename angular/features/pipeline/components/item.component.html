@@ -40,7 +40,7 @@
         @for (task of active(); track task.id) {
           <span class="pipe-task" data-testid="pipeline-item-task">
             <span class="t-ink">
-              {{ taskLabelKey(task) | t: { seq: seqOf(task), n: task.passage ?? 0 } }}
+              {{ taskTag(task) }}
             </span>
             {{ task.progress }}%
           </span>

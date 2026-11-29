@@ -2,6 +2,8 @@
   <app-scripting [projectId]="projectId()" />
 } @else if (moduleId() === 'audiobook') {
   <app-audiobook [projectId]="projectId()" />
+} @else if (moduleId() === 'canvas') {
+  <app-canvas [projectId]="projectId()" />
 } @else {
   <app-project-module-frame [projectId]="projectId()" [moduleId]="moduleId()">
     <app-project-module-placeholder [projectId]="projectId()" [moduleId]="moduleId()" />

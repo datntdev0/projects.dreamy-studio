@@ -1,0 +1,83 @@
+@if (view(); as v) {
+<ds-dialog
+  size="xl"
+  [title]="v.node.title"
+  [eyebrow]="v.nav.count > 0 ? ('canvas.preview.position' | t: { no: v.no ?? 0, index: v.nav.index, count: v.nav.count }) : ''"
+  [closeLabel]="'canvas.preview.close' | t"
+  data-testid="cv-preview-dialog-panel"
+  (closed)="close()"
+>
+  <div class="lbp" data-testid="cv-preview-content">
+    <div class="lbp-stage" data-testid="cv-preview-stage">
+      @if (v.result.video) {
+      <video
+        class="lbp-img"
+        [src]="v.result.video"
+        [poster]="v.result.poster ?? ''"
+        controls
+        autoplay
+        loop
+        playsinline
+        data-testid="cv-preview-video"
+      ></video>
+      } @else if (v.result.image) {
+      <img
+        class="lbp-img"
+        [src]="v.result.image"
+        [alt]="v.node.title"
+        data-testid="cv-preview-image"
+      />
+      } @if (v.nav.count > 1) {
+      <button
+        type="button"
+        class="btn btn-icon lbp-nav is-prev"
+        [attr.aria-label]="'canvas.inspector.version.prev' | t"
+        [disabled]="v.nav.prev === null"
+        data-testid="cv-preview-previous"
+        (click)="show(v.nav.prev)"
+      >
+        <ds-icon name="chev-l" [size]="14" />
+      </button>
+      <button
+        type="button"
+        class="btn btn-icon lbp-nav is-next"
+        [attr.aria-label]="'canvas.inspector.version.next' | t"
+        [disabled]="v.nav.next === null"
+        data-testid="cv-preview-next"
+        (click)="show(v.nav.next)"
+      >
+        <ds-icon name="chev-r" [size]="14" />
+      </button>
+      }
+    </div>
+    <aside class="lbp-side" data-testid="cv-preview-side">
+      <dl class="kv" data-testid="cv-preview-info">
+        @if (v.no !== null) {
+        <dt>{{ 'canvas.preview.version' | t }}</dt>
+        <dd class="mono" data-testid="cv-preview-version">v{{ v.no }}</dd>
+        <dt>{{ 'canvas.preview.created' | t }}</dt>
+        <dd class="mono" data-testid="cv-preview-created">{{ v.at }}</dd>
+        } @if (v.result.meta) {
+        <dt>{{ 'canvas.preview.details' | t }}</dt>
+        <dd data-testid="cv-preview-meta">{{ v.result.meta }}</dd>
+        }
+      </dl>
+      @if (v.no !== null) { @if (v.active) {
+      <span class="t-sm t-mute" data-testid="cv-preview-in-use">
+        {{ 'canvas.preview.inUse' | t }}
+      </span>
+      } @else {
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        data-testid="cv-preview-use"
+        (click)="use()"
+      >
+        <ds-icon name="check" [size]="14" />
+        {{ 'canvas.preview.use' | t }}
+      </button>
+      } }
+    </aside>
+  </div>
+</ds-dialog>
+}

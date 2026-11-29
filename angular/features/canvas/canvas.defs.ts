@@ -38,6 +38,10 @@ function text(key: string, value: string): CanvasWidgetDef {
   return { key, type: 'text', value };
 }
 
+function promptText(key: string): CanvasWidgetDef {
+  return { key, type: 'text', value: '', source: 'prompt' };
+}
+
 function many(name: string, type: CanvasSocketType, limit: number): CanvasSlotDef {
   return { name, type, optional: true, limit };
 }
@@ -70,7 +74,7 @@ export const CANVAS_NODE_DEFS: CanvasNodeDef[] = [
   }),
   nodeDef('prompttext', 'input', {
     outputs: [required('text', 'TEXT')],
-    widgets: [text('text', '')],
+    widgets: [promptText('text')],
   }),
   nodeDef('character', 'input', {
     outputs: [required('character', 'IMAGE')],

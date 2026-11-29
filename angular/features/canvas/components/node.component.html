@@ -94,6 +94,20 @@
         }
       </div>
     }
+    @for (chip of resourceChips(); track chip.key) {
+      <div class="nd-res" [class.is-err]="chip.missing" data-testid="cv-node-resource">
+        <ds-icon [name]="chip.missing ? 'alert' : 'library'" [size]="12" />
+        <span>
+          @if (chip.label) {
+            {{ chip.label }}
+          } @else if (chip.missing) {
+            {{ 'canvas.resource.missing' | t }}
+          } @else {
+            {{ 'canvas.resource.none' | t }}
+          }
+        </span>
+      </div>
+    }
     @if (note(); as text) {
       <div class="nd-note" data-testid="cv-node-note">{{ text }}</div>
     } @else if (textBody()) {

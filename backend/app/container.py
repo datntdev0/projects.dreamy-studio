@@ -1,3 +1,4 @@
+from app.features.images.service import ImageService
 from app.features.models.service import ModelService
 from app.features.speeches.cache import TtsCache
 from app.features.speeches.service import SpeechService
@@ -14,6 +15,8 @@ class Container:
         cache = TtsCache(settings.tts_cache_dir)
         self.models = ModelService(settings, catalog, self.system.variant, cache.clear)
         self.speeches = SpeechService(settings, self.device, cache, self.models)
+        self.images = ImageService(settings, self.device)
 
     def close(self) -> None:
         self.speeches.close()
+        self.images.close()

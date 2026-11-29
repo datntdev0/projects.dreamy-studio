@@ -10,6 +10,16 @@ dependencies = [
 
 [project.optional-dependencies]
 package = ["pyinstaller>=6.21,<7"]
+image = [
+  "diffusers>=0.35",
+  "transformers>=4.56",
+  "accelerate>=1.10",
+  "safetensors>=0.6",
+  "peft>=0.17",
+  "pillow>=11",
+  "sentencepiece>=0.2",
+  "protobuf>=5",
+]
 dev = ["ruff>=0.17.4,<0.18", "coverage>=7.17,<8", "pytest>=9,<10"]
 
 [tool.ruff]
@@ -25,3 +35,4 @@ include = ["app*"]
 
 [tool.setuptools.package-data]
 "app.shared.resources" = ["catalog.json", "runtimes/*/*.json"]
+"app.features.images" = ["playground.html"]

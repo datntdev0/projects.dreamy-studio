@@ -16,15 +16,18 @@ def has_valid_key(request: Request, api_key: str) -> bool:
 
 
 class ApiKeyGuard:
-    def __init__(self, api_key: str) -> None:
+    def __init__(self, api_key: str, public_paths: frozenset[str] = frozenset()) -> None:
         self.api_key = api_key
+        self.public_paths = public_paths
 
     async def __call__(self, request: Request, call_next: NextHandler) -> Response:
-        if has_valid_key(request, self.api_key):
+        if request.url.path in self.public_paths or has_valid_key(request, self.api_key):
             return await call_next(request)
         return error_response(401, "UNAUTHORIZED", "Missing or invalid API key")
 
 
-def protect_with_api_key(app: FastAPI, api_key: str | None) -> None:
+def protect_with_api_key(
+    app: FastAPI, api_key: str | None, public_paths: frozenset[str] = frozenset()
+) -> None:
     if api_key:
-        app.middleware("http")(ApiKeyGuard(api_key))
+        app.middleware("http")(ApiKeyGuard(api_key, public_paths))

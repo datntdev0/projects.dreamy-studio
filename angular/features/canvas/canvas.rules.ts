@@ -245,6 +245,29 @@ export function missingInputs(graph: CanvasGraph, order: string[]): CanvasMissin
   return missing;
 }
 
+export interface CanvasResourceIssue {
+  node: string;
+  key: string;
+}
+
+function nodeResourceIssues(
+  node: CanvasNode,
+  resolves: (value: CanvasValue | undefined) => boolean,
+): CanvasResourceIssue[] {
+  return nodeDef(node.type)
+    .widgets.filter((widget) => widget.type === 'resource' && !resolves(node.values[widget.key]))
+    .map((widget) => ({ node: node.id, key: widget.key }));
+}
+
+export function unresolvedResources(
+  graph: CanvasGraph,
+  order: string[],
+  resolves: (value: CanvasValue | undefined) => boolean,
+): CanvasResourceIssue[] {
+  const nodes = order.map((id) => nodeOf(graph, id)).filter((node) => node !== undefined);
+  return nodes.flatMap((node) => nodeResourceIssues(node, resolves));
+}
+
 export function nextId(prefix: string, existing: string[]): string {
   let highest = 0;
   for (const id of existing) {

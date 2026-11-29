@@ -13,7 +13,7 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { CanvasNode, CanvasSocketType, CanvasWidgetDef } from '../canvas.models';
+import { CanvasNode, CanvasResult, CanvasSocketType, CanvasWidgetDef } from '../canvas.models';
 import { CanvasResourceService } from '../canvas.resources.service';
 import { compatible, hasTextBody, isRetryable, nodeDef } from '../canvas.rules';
 import { CanvasActions } from './canvas.actions';
@@ -64,6 +64,7 @@ export class CanvasNodeView {
   readonly linkedInputs = computed(this.buildLinkedInputs.bind(this));
   readonly linkedOutputs = computed(this.buildLinkedOutputs.bind(this));
   readonly resourceChips = computed(this.buildResourceChips.bind(this));
+  readonly result = computed(this.buildResult.bind(this));
 
   constructor() {
     afterNextRender(this.observe.bind(this));
@@ -188,6 +189,10 @@ export class CanvasNodeView {
     const id = this.node().id;
     const slots = this.surface.links().filter((link) => link.from.node === id);
     return new Set(slots.map((link) => link.from.slot));
+  }
+
+  private buildResult(): CanvasResult | null {
+    return this.node().result ?? this.resources.previewOf(this.node());
   }
 
   private buildResourceChips(): ResourceChip[] {

@@ -13,13 +13,20 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { CanvasNode, CanvasSocketType } from '../canvas.models';
+import { CanvasNode, CanvasSocketType, CanvasWidgetDef } from '../canvas.models';
+import { CanvasResourceService } from '../canvas.resources.service';
 import { compatible, hasTextBody, isRetryable, nodeDef } from '../canvas.rules';
 import { CanvasActions } from './canvas.actions';
 import { SocketDirection } from './canvas.geometry';
 import { DISABLED_TAG, STATUS_TAGS } from './canvas.labels';
 import { measureNode } from './canvas.measure';
 import { CanvasSurface } from './canvas.surface';
+
+interface ResourceChip {
+  key: string;
+  label: string | null;
+  missing: boolean;
+}
 
 interface TagView {
   classes: string;
@@ -38,6 +45,7 @@ const PERCENT = 100;
 export class CanvasNodeView {
   protected readonly actions = inject(CanvasActions);
   protected readonly surface = inject(CanvasSurface);
+  private readonly resources = inject(CanvasResourceService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
 
@@ -55,6 +63,7 @@ export class CanvasNodeView {
   readonly progress = computed(this.buildProgress.bind(this));
   readonly linkedInputs = computed(this.buildLinkedInputs.bind(this));
   readonly linkedOutputs = computed(this.buildLinkedOutputs.bind(this));
+  readonly resourceChips = computed(this.buildResourceChips.bind(this));
 
   constructor() {
     afterNextRender(this.observe.bind(this));
@@ -179,6 +188,18 @@ export class CanvasNodeView {
     const id = this.node().id;
     const slots = this.surface.links().filter((link) => link.from.node === id);
     return new Set(slots.map((link) => link.from.slot));
+  }
+
+  private buildResourceChips(): ResourceChip[] {
+    const widgets = this.def().widgets.filter((widget) => widget.type === 'resource');
+    return widgets.map(this.resourceChip.bind(this));
+  }
+
+  private resourceChip(widget: CanvasWidgetDef): ResourceChip {
+    const value = this.node().values[widget.key];
+    const found = this.resources.find(value);
+    const loaded = widget.source ? this.resources.loaded(widget.source) : false;
+    return { key: widget.key, label: found?.label ?? null, missing: !!value && !found && loaded };
   }
 
   private observe(): void {

@@ -1,5 +1,5 @@
 // prettier-ignore
-import { CanvasNodeCategory, CanvasNodeDef, CanvasSlotDef, CanvasSocketType, CanvasWidgetDef } from './canvas.models';
+import { CanvasNodeCategory, CanvasNodeDef, CanvasResourceSource, CanvasSlotDef, CanvasSocketType, CanvasWidgetDef } from './canvas.models';
 
 interface NodeShape {
   inputs?: CanvasSlotDef[];
@@ -28,6 +28,10 @@ function num(
   range: { min: number; max: number; step: number; precision: number },
 ): CanvasWidgetDef {
   return { key, type: 'num', value, ...range };
+}
+
+function resource(key: string, source: CanvasResourceSource): CanvasWidgetDef {
+  return { key, type: 'resource', value: '', source };
 }
 
 function text(key: string, value: string): CanvasWidgetDef {
@@ -77,19 +81,7 @@ export const CANVAS_NODE_DEFS: CanvasNodeDef[] = [
   }),
   nodeDef('libimage', 'input', {
     outputs: [required('image', 'IMAGE')],
-    widgets: [
-      combo(
-        'asset',
-        [
-          'harrowmere-harbor-dusk.png',
-          'sea-fog-texture.jpg',
-          'tide-chart-parchment.jpg',
-          'moonlit-pier.png',
-          'lamp-closeup.jpg',
-        ],
-        'harrowmere-harbor-dusk.png',
-      ),
-    ],
+    widgets: [resource('asset', 'image')],
   }),
   nodeDef('t2i', 'generate', {
     inputs: [
@@ -131,7 +123,7 @@ export const CANVAS_NODE_DEFS: CanvasNodeDef[] = [
     inputs: [required('text', 'TEXT')],
     outputs: [required('audio', 'AUDIO')],
     widgets: [
-      combo('voice', ['Warm narrator', 'Elias (cloned)', 'Maro (cloned)'], 'Warm narrator'),
+      resource('voice', 'voice'),
       num('speed', 1, { min: 0.5, max: 2, step: 0.05, precision: 2 }),
     ],
   }),

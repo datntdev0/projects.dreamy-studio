@@ -8,6 +8,7 @@ import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@fea
 
 // prettier-ignore
 import { CANVAS_DEMO_PROJECT, canvasDuration, canvasGraphFor, canvasHistory, canvasResultOf, CanvasRunGraph, CanvasVariant } from './canvas.fixtures';
+import { libraryAssetHandlers } from './library-management.mocks';
 import { IpcHandlers } from './screen.mocks';
 
 const TICK_MS = 100;
@@ -264,6 +265,7 @@ export function canvasHandlers(
     nextPipeline: FIRST_PIPELINE_ID,
   };
   return {
+    ...libraryAssetHandlers(),
     canvas_get: (args) => getCanvas(state, args),
     canvas_save: (args) => saveCanvas(state, args),
     canvas_node_result: (args) => nodeResult(state, args),

@@ -85,6 +85,24 @@
                 </select>
               </div>
             }
+            @case ('resource') {
+              <div class="field">
+                <label [for]="'cv-inspector-param-' + p.def.key">{{ p.label }}</label>
+                <select
+                  class="input"
+                  [id]="'cv-inspector-param-' + p.def.key"
+                  [attr.data-testid]="'cv-inspector-param-' + p.def.key"
+                  (change)="commitText(v.node.id, p.def, $event)"
+                >
+                  <option value="" [selected]="!p.text">{{ 'canvas.resource.none' | t }}</option>
+                  @for (option of resourceOptions(p.def); track option.ref) {
+                    <option [value]="option.ref" [selected]="option.ref === p.text">
+                      {{ option.label }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
             @case ('str') {
               <div class="field">
                 <label [for]="'cv-inspector-param-' + p.def.key">{{ p.label }}</label>

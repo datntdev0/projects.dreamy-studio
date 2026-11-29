@@ -20,9 +20,22 @@ import { aligned, createNode, groupPatched, markDirty, moved, newGroup, NodeMove
 // prettier-ignore
 import { CanvasClipboard, CanvasDocument, CanvasEndpoint, CanvasGraph, CanvasGroup, CanvasNode, CanvasNodeDef, CanvasResult, CanvasRunParams, CanvasState, CanvasValue, CanvasView } from './canvas.models';
 // prettier-ignore
-import { clampValue, inputLinks, linkRejection, missingInputs, nextId, nodeDef, nodeOf, normalizeGraph, runOrder } from './canvas.rules';
+import { CanvasResourceService } from './canvas.resources.service';
 // prettier-ignore
-import { applyTask, beginRun, CANVAS_KIND, finishRun, queuedGraph, queuedOrder, rejectRun, RunFailure, withoutStaleErrors, withPipeline, withResult } from './canvas.run';
+import { CanvasResourceIssue, clampValue, inputLinks, linkRejection, missingInputs, nextId, nodeDef, nodeOf, normalizeGraph, runOrder, unresolvedResources, widgetLabel } from './canvas.rules';
+import {
+  applyTask,
+  beginRun,
+  CANVAS_KIND,
+  finishRun,
+  queuedGraph,
+  queuedOrder,
+  rejectRun,
+  RunFailure,
+  withoutStaleErrors,
+  withPipeline,
+  withResult,
+} from './canvas.run';
 import { fromDocument, toDocument } from './canvas.storage';
 import { withoutVersion, withVersion } from './canvas.versions';
 
@@ -97,6 +110,7 @@ export class CanvasService {
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly workspace = inject(WorkspaceService);
+  private readonly resources = inject(CanvasResourceService);
   private readonly states = signal<Record<number, CanvasState>>({});
   private readonly clipboard = signal<CanvasClipboard | null>(null);
   private readonly loads = new Map<number, Promise<void>>();
@@ -477,6 +491,7 @@ export class CanvasService {
   }
 
   private async launch(projectId: number): Promise<void> {
+    await this.resources.ensureLoaded();
     const state = this.stateOf(projectId);
     if (!state) {
       return;
@@ -491,9 +506,9 @@ export class CanvasService {
       this.notify('canvas.toast.nothingToRun', {}, 'danger');
       return;
     }
-    const missing = missingInputs(graph, order);
-    if (missing.length > 0) {
-      this.rejectLaunch(projectId, { ...state, graph }, missing);
+    const failures = this.launchFailures(graph, order);
+    if (failures.length > 0) {
+      this.rejectLaunch(projectId, { ...state, graph }, failures);
       return;
     }
     const queued = queuedGraph(graph, order);
@@ -507,12 +522,16 @@ export class CanvasService {
     await this.dispatch(projectId, { order, nodes: queued.nodes, links: queued.links }, tasks);
   }
 
-  private rejectLaunch(
-    projectId: number,
-    state: CanvasState,
-    missing: { node: string; slot: number }[],
-  ): void {
-    const failures = missing.map((entry) => this.failureOf(state.graph, entry));
+  private launchFailures(graph: CanvasGraph, order: string[]): RunFailure[] {
+    const inputs = missingInputs(graph, order).map((entry) => this.failureOf(graph, entry));
+    const resolves = this.resources.resolves.bind(this.resources);
+    const resources = unresolvedResources(graph, order, resolves)
+      .filter((issue) => !inputs.some((failure) => failure.node === issue.node))
+      .map(this.resourceFailureOf.bind(this));
+    return [...inputs, ...resources];
+  }
+
+  private rejectLaunch(projectId: number, state: CanvasState, failures: RunFailure[]): void {
     this.store(projectId, rejectRun(state, failures));
     this.notifyCount(
       'canvas.toast.missingInputs.one',
@@ -520,6 +539,15 @@ export class CanvasService {
       failures.length,
       'danger',
     );
+  }
+
+  private resourceFailureOf(issue: CanvasResourceIssue): RunFailure {
+    return {
+      node: issue.node,
+      text: this.language.translate('canvas.error.missingResource', {
+        input: widgetLabel(issue.key),
+      }),
+    };
   }
 
   private failureOf(graph: CanvasGraph, entry: { node: string; slot: number }): RunFailure {

@@ -14,9 +14,10 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { CanvasNode, CanvasResult, CanvasSocketType, CanvasWidgetDef } from '../canvas.models';
+import { CanvasEngineLabels } from '../canvas.output';
 import { CanvasResourceService } from '../canvas.resources.service';
 // prettier-ignore
-import { compatible, hasTextBody, isRetryable, nodeDef, slotOptional, usesFlow, visibleWidgets } from '../canvas.rules';
+import { compatible, engineLabelsOf, hasTextBody, isRetryable, nodeDef, slotOptional, visibleWidgets } from '../canvas.rules';
 import { CanvasActions } from './canvas.actions';
 import { SocketDirection } from './canvas.geometry';
 import { DISABLED_TAG, STATUS_TAGS } from './canvas.labels';
@@ -66,7 +67,7 @@ export class CanvasNodeView {
   readonly linkedOutputs = computed(this.buildLinkedOutputs.bind(this));
   readonly resourceChips = computed(this.buildResourceChips.bind(this));
   readonly result = computed(this.buildResult.bind(this));
-  readonly flow = computed(this.buildFlow.bind(this));
+  readonly engine = computed(this.buildEngine.bind(this));
   readonly optionalSlots = computed(this.buildOptionalSlots.bind(this));
 
   constructor() {
@@ -198,8 +199,8 @@ export class CanvasNodeView {
     return this.node().result ?? this.resources.previewOf(this.node());
   }
 
-  private buildFlow(): boolean {
-    return usesFlow(this.node());
+  private buildEngine(): CanvasEngineLabels | null {
+    return engineLabelsOf(this.node());
   }
 
   private buildOptionalSlots(): boolean[] {

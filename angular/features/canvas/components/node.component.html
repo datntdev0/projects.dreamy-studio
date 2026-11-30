@@ -18,13 +18,9 @@
       <ds-icon [name]="node().collapsed ? 'chev-r' : 'chev-d'" [size]="14" />
     </button>
     <span class="nd-title" data-testid="cv-node-title">{{ node().title }}</span>
-    @if (flow()) {
-      <span
-        class="nd-tag is-engine"
-        [attr.title]="'canvas.engine.flow.title' | t"
-        data-testid="cv-node-engine"
-      >
-        {{ 'canvas.engine.flow.badge' | t }}
+    @if (engine(); as labels) {
+      <span class="nd-tag is-engine" [attr.title]="labels.title | t" data-testid="cv-node-engine">
+        {{ labels.badge | t }}
       </span>
     }
     @if (tag(); as chip) {

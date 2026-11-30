@@ -2,7 +2,7 @@ import { LanguageKey } from '@shared/language/language.models';
 
 // prettier-ignore
 import { CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef, CanvasNodeStatus, CanvasResult, CanvasSlotDef, CanvasWidgetDef } from '../canvas.models';
-import { flowProjectUrl, isFlowSource } from '../canvas.output';
+import { flowProjectUrl, isFlowSource, remoteEngineLabels } from '../canvas.output';
 // prettier-ignore
 import { hasTextBody, inputLinks, nodeDef, nodeOf, outputLinks, slotOptional, visibleWidgets, widgetLabel } from '../canvas.rules';
 
@@ -42,6 +42,7 @@ export interface InspectorParam {
 }
 
 export interface InspectorResultSource {
+  nameKey: LanguageKey;
   model: string;
   aspect: string;
   generatedAt: string;
@@ -139,13 +140,20 @@ export function resultSource(
   locale: string,
 ): InspectorResultSource | null {
   const source = result?.source;
-  if (!source || !isFlowSource(source)) {
+  const labels = remoteEngineLabels(source?.engine);
+  if (!source || !labels) {
     return null;
   }
   const generatedAt = source.generatedAt
     ? new Intl.DateTimeFormat(locale, GENERATED_FORMAT).format(source.generatedAt)
     : '';
-  return { model: source.model, aspect: source.aspect, generatedAt, url: flowProjectUrl(source) };
+  return {
+    nameKey: labels.name,
+    model: source.model,
+    aspect: source.aspect,
+    generatedAt,
+    url: isFlowSource(source) ? flowProjectUrl(source) : null,
+  };
 }
 
 export function selectionGroupRect(nodes: CanvasNode[]): InspectorGroupRect {

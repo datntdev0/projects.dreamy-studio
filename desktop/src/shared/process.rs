@@ -33,6 +33,29 @@ pub fn hide_window(command: &mut Command) {
 #[cfg(not(windows))]
 pub fn hide_window(_command: &mut Command) {}
 
+#[cfg(windows)]
+pub fn kill_tree(pid: u32) {
+    use std::os::windows::process::CommandExt;
+    let pid_text = pid.to_string();
+    let mut command = Command::new("taskkill");
+    command
+        .args(["/PID", pid_text.as_str(), "/T", "/F"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW);
+    let _ = command.status();
+}
+
+#[cfg(not(windows))]
+pub fn kill_tree(_pid: u32) {}
+
+pub fn terminate(child: &mut Child) {
+    kill_tree(child.id());
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 pub fn output_with_timeout(command: &mut Command, timeout: Duration) -> io::Result<Output> {
     let mut child = command
         .stdout(Stdio::piped())

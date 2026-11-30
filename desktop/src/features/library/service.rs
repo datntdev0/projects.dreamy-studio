@@ -261,6 +261,12 @@ impl LibraryWorkspace {
         Ok(images::data_url(format.mime(), &bytes))
     }
 
+    pub fn image_path(&self, id: i64) -> LibraryResult<PathBuf> {
+        let image = images::get(self.database()?.connection(), id)?;
+        let format = image_format_from_extension(&image.ext)?;
+        Ok(ImageFiles::new(self.dir.clone()).original_path(id, format))
+    }
+
     pub fn sound_inspect(&self, paths: &[String]) -> LibraryResult<Vec<AssetCheck>> {
         let db = self.database()?;
         paths
@@ -394,6 +400,14 @@ impl LibraryWorkspace {
         prompts::list(
             self.database()?.connection(),
             &PromptFiles::new(self.dir.clone()),
+        )
+    }
+
+    pub fn prompt_get(&self, id: i64) -> LibraryResult<LibraryPrompt> {
+        prompts::get(
+            self.database()?.connection(),
+            &PromptFiles::new(self.dir.clone()),
+            id,
         )
     }
 

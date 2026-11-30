@@ -162,7 +162,7 @@ impl ImageFiles {
         self.workspace_dir.join("library").join("images")
     }
 
-    fn original_path(&self, id: i64, format: ImageFormat) -> PathBuf {
+    pub fn original_path(&self, id: i64, format: ImageFormat) -> PathBuf {
         self.images_dir()
             .join(format!("{id}.{}", format.extension()))
     }

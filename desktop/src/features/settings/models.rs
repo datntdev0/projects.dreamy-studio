@@ -1,4 +1,5 @@
 use crate::features::settings::backend::BackendSettings;
+use crate::features::settings::browser::BrowserSettings;
 use crate::features::settings::cloud::CloudSettings;
 use crate::features::settings::llm::LlmSettings;
 use crate::features::settings::window::WindowSettings;
@@ -178,6 +179,12 @@ pub struct AppSettings {
         skip_serializing_if = "CloudSettings::is_empty"
     )]
     pub cloud: CloudSettings,
+    #[serde(
+        default,
+        deserialize_with = "lenient",
+        skip_serializing_if = "BrowserSettings::is_empty"
+    )]
+    pub browser: BrowserSettings,
     #[serde(
         default,
         deserialize_with = "lenient",

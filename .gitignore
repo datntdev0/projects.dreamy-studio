@@ -2,6 +2,7 @@
 
 # Compiled output
 /_output/
+/desktop/automation/dist/
 /storybook-static/
 /tmp
 /bazel-out

@@ -306,6 +306,21 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/node@24.19.2)(@vitest/coverage-v8@5.1.1)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(sass-embedded@1.104.1)(sass@1.108.2)(yaml@2.9.1))
 
+  desktop/automation:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.2
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      playwright-core:
+        specifier: 1.65.1
+        version: 1.65.1
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
   playwright:
     devDependencies:
       '@playwright/test':

@@ -27,6 +27,13 @@ impl SettingsRepository {
         &self.path
     }
 
+    pub fn data_dir(&self) -> PathBuf {
+        self.path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default()
+    }
+
     pub fn secrets(&self) -> &SecretStore {
         &self.secrets
     }

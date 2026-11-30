@@ -1,3 +1,4 @@
+use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::translator::TranslateError;
 use crate::features::pipeline::translator::TranslateJob;
@@ -14,19 +15,21 @@ use crate::features::settings::probe::installed;
 use crate::features::settings::probe::prepare;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::translation::service::TranslatedRun;
+use crate::shared::process::WaitError;
 use crate::shared::process::failure_snippet;
 use crate::shared::process::hide_window;
+use crate::shared::process::join_text;
+use crate::shared::process::spawn_reader;
+use crate::shared::process::wait_cancellable;
 use chrono::Utc;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
-use std::io::Read;
 use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Child;
 use std::process::Command;
-use std::process::ExitStatus;
 use std::process::Stdio;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
@@ -39,7 +42,6 @@ use uuid::Uuid;
 pub const FEATURE: &str = "translation";
 const ASSISTANT_FEATURE: &str = "assistant";
 const RUN_TIMEOUT: Duration = Duration::from_secs(900);
-const POLL_INTERVAL: Duration = Duration::from_millis(50);
 const WORK_DIR: &str = "work";
 const STARTED_PROGRESS: u8 = 10;
 const FINISHED_PROGRESS: u8 = 100;
@@ -331,11 +333,7 @@ impl LlmClient {
     }
 
     fn data_dir(&self) -> PathBuf {
-        self.repository
-            .path()
-            .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_default()
+        self.repository.data_dir()
     }
 
     fn select(&self) -> Result<Selection, ClientError> {
@@ -394,20 +392,7 @@ impl LlmClient {
     }
 
     fn launcher(&self, cli: &CliSpec, path: &Path) -> Result<Command, ClientError> {
-        let data_dir = self.data_dir();
-        prepare(cli, &data_dir).map_err(failed)?;
-        let work = self.work_dir();
-        std::fs::create_dir_all(&work)
-            .map_err(|error| failed(format!("Could not create {}: {error}", work.display())))?;
-        let mut command = Command::new(path);
-        command.current_dir(work);
-        cli.configure(&mut command, &data_dir);
-        hide_window(&mut command);
-        Ok(command)
-    }
-
-    fn work_dir(&self) -> PathBuf {
-        self.data_dir().join(LLM_DIR).join(WORK_DIR)
+        launcher(cli, path, &self.data_dir()).map_err(failed)
     }
 }
 
@@ -422,6 +407,15 @@ impl From<ClientError> for TranslateError {
         match error {
             ClientError::Cancelled => TranslateError::Cancelled,
             ClientError::Failed(message) => TranslateError::Failed(message),
+        }
+    }
+}
+
+impl From<ClientError> for TaskOutcome {
+    fn from(error: ClientError) -> Self {
+        match error {
+            ClientError::Cancelled => TaskOutcome::Cancelled,
+            ClientError::Failed(message) => TaskOutcome::Failed(message),
         }
     }
 }
@@ -469,11 +463,11 @@ struct Provider {
     streamed: bool,
 }
 
-struct Captured {
-    success: bool,
-    status: String,
-    stdout: String,
-    stderr: String,
+pub(crate) struct Captured {
+    pub success: bool,
+    pub status: String,
+    pub stdout: String,
+    pub stderr: String,
 }
 
 #[derive(Deserialize)]
@@ -483,8 +477,24 @@ struct Reply {
     paragraphs: Vec<String>,
 }
 
-fn failed(message: impl Into<String>) -> ClientError {
+pub(crate) fn failed(message: impl Into<String>) -> ClientError {
     ClientError::Failed(message.into())
+}
+
+pub(crate) fn work_dir(data_dir: &Path) -> PathBuf {
+    data_dir.join(LLM_DIR).join(WORK_DIR)
+}
+
+pub(crate) fn launcher(cli: &CliSpec, path: &Path, data_dir: &Path) -> Result<Command, String> {
+    prepare(cli, data_dir)?;
+    let work = work_dir(data_dir);
+    std::fs::create_dir_all(&work)
+        .map_err(|error| format!("Could not create {}: {error}", work.display()))?;
+    let mut command = Command::new(path);
+    command.current_dir(work);
+    cli.configure(&mut command, data_dir);
+    hide_window(&mut command);
+    Ok(command)
 }
 
 fn base_args(cli: &CliSpec, label: &str, mode: Mode, flags: Flags) -> Result<Vec<String>, String> {
@@ -595,7 +605,7 @@ fn plain(stdout: String) -> usage::StreamReply {
     }
 }
 
-fn codex_events(stdout: &str) -> usage::StreamReply {
+pub(crate) fn codex_events(stdout: &str) -> usage::StreamReply {
     let mut reply = usage::StreamReply::default();
     for line in stdout.lines() {
         let Ok(event) = serde_json::from_str::<Value>(line.trim()) else {
@@ -894,74 +904,41 @@ fn run(
     let mut child = command
         .spawn()
         .map_err(|error| failed(format!("Could not run the command: {error}")))?;
-    let writer = child.stdin.take().map(|mut stdin| {
-        thread::spawn(move || {
-            let _ = stdin.write_all(prompt.as_bytes());
-        })
-    });
-    let stdout = reader(child.stdout.take());
-    let stderr = reader(child.stderr.take());
-    let status = wait(&mut child, timeout, cancel)?;
+    let writer = feed_stdin(&mut child, prompt);
+    let stdout = spawn_reader(child.stdout.take());
+    let stderr = spawn_reader(child.stderr.take());
+    let status = wait_cancellable(&mut child, timeout, cancel, &mut || {}).map_err(wait_failure)?;
     if let Some(writer) = writer {
         let _ = writer.join();
     }
     Ok(Captured {
         success: status.success(),
         status: status.to_string(),
-        stdout: collect(stdout),
-        stderr: collect(stderr),
+        stdout: join_text(stdout),
+        stderr: join_text(stderr),
     })
 }
 
-fn reader<R: Read + Send + 'static>(stream: Option<R>) -> JoinHandle<Vec<u8>> {
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut stream) = stream {
-            let _ = stream.read_to_end(&mut bytes);
-        }
-        bytes
+pub(crate) fn feed_stdin(child: &mut Child, input: String) -> Option<JoinHandle<()>> {
+    child.stdin.take().map(|mut stdin| {
+        thread::spawn(move || {
+            let _ = stdin.write_all(input.as_bytes());
+        })
     })
 }
 
-fn collect(handle: JoinHandle<Vec<u8>>) -> String {
-    String::from_utf8_lossy(&handle.join().unwrap_or_default()).into_owned()
-}
-
-fn wait(
-    child: &mut Child,
-    timeout: Duration,
-    cancel: &AtomicBool,
-) -> Result<ExitStatus, ClientError> {
-    let deadline = Instant::now() + timeout;
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(status),
-            Ok(None) if cancel.load(Ordering::SeqCst) => {
-                stop(child);
-                return Err(ClientError::Cancelled);
-            }
-            Ok(None) if Instant::now() >= deadline => {
-                stop(child);
-                return Err(failed(format!(
-                    "The command did not finish within {} seconds.",
-                    timeout.as_secs()
-                )));
-            }
-            Ok(None) => thread::sleep(POLL_INTERVAL),
-            Err(error) => {
-                stop(child);
-                return Err(failed(format!("Could not run the command: {error}")));
-            }
-        }
+pub(crate) fn wait_failure(error: WaitError) -> ClientError {
+    match error {
+        WaitError::Cancelled => ClientError::Cancelled,
+        WaitError::TimedOut(timeout) => failed(format!(
+            "The command did not finish within {} seconds.",
+            timeout.as_secs()
+        )),
+        WaitError::Failed(error) => failed(format!("Could not run the command: {error}")),
     }
 }
 
-fn stop(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
-}
-
-fn failure_detail(cli: &CliSpec, output: &Captured) -> String {
+pub(crate) fn failure_detail(cli: &CliSpec, output: &Captured) -> String {
     let detail = failure_snippet(&output.stdout, &output.stderr);
     if detail.is_empty() {
         format!("{} exited with {}.", cli.name, output.status)

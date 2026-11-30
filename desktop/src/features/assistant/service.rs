@@ -46,7 +46,6 @@ use chrono::Local;
 use chrono::Utc;
 use serde_json::Value;
 use std::collections::HashSet;
-use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -85,11 +84,7 @@ impl CliAssistantLlm {
         logs: Option<PathBuf>,
         endpoint: McpEndpoint,
     ) -> Self {
-        let data_dir = repository
-            .path()
-            .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_default();
+        let data_dir = repository.data_dir();
         Self {
             client: LlmClient::new(repository, FEATURE, FEATURE),
             data_dir,

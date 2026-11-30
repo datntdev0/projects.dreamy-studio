@@ -5,6 +5,8 @@ use std::process::Command;
 use std::process::ExitStatus;
 use std::process::Output;
 use std::process::Stdio;
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
 use std::thread;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -14,6 +16,14 @@ use std::time::Instant;
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const DETAIL_LIMIT: usize = 400;
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
+const CANCEL_POLL_INTERVAL: Duration = Duration::from_millis(50);
+
+#[derive(Debug)]
+pub enum WaitError {
+    Cancelled,
+    TimedOut(Duration),
+    Failed(io::Error),
+}
 
 pub fn failure_snippet(stdout: &str, stderr: &str) -> String {
     let source = if stderr.trim().is_empty() {
@@ -94,7 +104,31 @@ fn wait_until(child: &mut Child, timeout: Duration) -> io::Result<ExitStatus> {
     }
 }
 
-fn spawn_reader<R: Read + Send + 'static>(stream: Option<R>) -> JoinHandle<Vec<u8>> {
+pub fn wait_cancellable(
+    child: &mut Child,
+    timeout: Duration,
+    cancel: &AtomicBool,
+    tick: &mut dyn FnMut(),
+) -> Result<ExitStatus, WaitError> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let error = match child.try_wait() {
+            Ok(Some(status)) => return Ok(status),
+            Ok(None) if cancel.load(Ordering::SeqCst) => WaitError::Cancelled,
+            Ok(None) if Instant::now() >= deadline => WaitError::TimedOut(timeout),
+            Ok(None) => {
+                tick();
+                thread::sleep(CANCEL_POLL_INTERVAL);
+                continue;
+            }
+            Err(error) => WaitError::Failed(error),
+        };
+        terminate(child);
+        return Err(error);
+    }
+}
+
+pub fn spawn_reader<R: Read + Send + 'static>(stream: Option<R>) -> JoinHandle<Vec<u8>> {
     thread::spawn(move || read_all(stream))
 }
 
@@ -106,6 +140,10 @@ fn read_all<R: Read>(stream: Option<R>) -> Vec<u8> {
     bytes
 }
 
-fn join_reader(reader: JoinHandle<Vec<u8>>) -> Vec<u8> {
+pub fn join_reader(reader: JoinHandle<Vec<u8>>) -> Vec<u8> {
     reader.join().unwrap_or_default()
+}
+
+pub fn join_text(reader: JoinHandle<Vec<u8>>) -> String {
+    String::from_utf8_lossy(&join_reader(reader)).into_owned()
 }

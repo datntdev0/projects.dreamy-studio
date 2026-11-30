@@ -205,10 +205,7 @@ impl SettingsService {
     }
 
     pub fn data_dir(&self) -> PathBuf {
-        match self.repository.path().parent() {
-            Some(parent) => parent.to_path_buf(),
-            None => PathBuf::new(),
-        }
+        self.repository.data_dir()
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, ()> {

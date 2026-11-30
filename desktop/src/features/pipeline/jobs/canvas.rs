@@ -13,6 +13,9 @@ use crate::features::canvas::service::CanvasWorkspace;
 use crate::features::library::models::LibraryError;
 use crate::features::library::service::LibraryService;
 use crate::features::library::service::LibraryWorkspace;
+use crate::features::pipeline::codex_image::CodexImageGenerator;
+use crate::features::pipeline::codex_image::CodexImageRequest;
+use crate::features::pipeline::codex_image::CodexImageResult;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
 use crate::features::pipeline::job::TaskOutcome;
@@ -45,6 +48,10 @@ const SCOPE: &str = "canvas";
 const ENGINE_KEY: &str = "engine";
 const ENGINE_FLOW: &str = "google-flow";
 const ENGINE_LOCAL: &str = "local";
+const ENGINE_CHATGPT: &str = "chatgpt";
+const CHATGPT_MODEL: &str = "gpt-image";
+const GPT_ASPECT_KEY: &str = "gptAspect";
+const DEFAULT_GPT_ASPECT: &str = "1:1";
 const FLOW_MODEL_KEY: &str = "flowModel";
 const DEFAULT_FLOW_MODEL: &str = "nb-2.1";
 const ASPECT_KEY: &str = "aspect";
@@ -186,6 +193,7 @@ pub struct CanvasJob {
     files: CanvasFiles,
     library: LibraryWorkspace,
     browser: Arc<BrowserSessionService>,
+    codex: CodexImageGenerator,
     graph: RunGraph,
     tracker: RunTracker,
     flow_gate: Mutex<()>,
@@ -213,6 +221,7 @@ impl CanvasJob {
         }
         match text_value(node, ENGINE_KEY).unwrap_or(ENGINE_FLOW) {
             ENGINE_FLOW => self.generate_flow(node, log, progress, cancel),
+            ENGINE_CHATGPT => self.generate_chatgpt(node, log, progress, cancel),
             ENGINE_LOCAL => Err(TaskOutcome::Failed(
                 "Local image engine is not available yet.".to_string(),
             )),
@@ -263,9 +272,61 @@ impl CanvasJob {
             .generate_image(&request, progress, cancel)
             .map_err(browser_failure)?;
         self.remember_flow_project(&request, &result)?;
-        let output = output_of(&request, result, generated_at);
+        self.publish(
+            node,
+            &output_of(&request, result, generated_at),
+            log,
+            progress,
+        )
+    }
+
+    fn generate_chatgpt(
+        &self,
+        node: &CanvasNode,
+        log: &TaskLog,
+        progress: &dyn Fn(u8),
+        cancel: &AtomicBool,
+    ) -> Result<(), TaskOutcome> {
+        let aspect = text_value(node, GPT_ASPECT_KEY).unwrap_or(DEFAULT_GPT_ASPECT);
+        let prompt = self.prompt_of(node)?;
+        let images = self.images_of(node, cancel)?;
+        let generated_at = Utc::now().timestamp_millis();
+        let request = CodexImageRequest {
+            prompt,
+            aspect: aspect.to_string(),
+            images,
+            out: self
+                .files
+                .output_path(&node.id, generated_at)
+                .map_err(project_failure)?,
+        };
+        log.line(&format!(
+            "generating image on ChatGPT through Codex CLI at {} and {} reference images",
+            request.aspect,
+            request.images.len()
+        ));
+        let result = self.codex.generate(&request, progress, cancel)?;
+        log.line(&format!(
+            "Codex thread {} replied: {}",
+            result.thread_id, result.message
+        ));
+        self.publish(
+            node,
+            &chatgpt_output_of(&request, result, generated_at),
+            log,
+            progress,
+        )
+    }
+
+    fn publish(
+        &self,
+        node: &CanvasNode,
+        output: &CanvasOutput,
+        log: &TaskLog,
+        progress: &dyn Fn(u8),
+    ) -> Result<(), TaskOutcome> {
         self.files
-            .write_latest(&node.id, &output)
+            .write_latest(&node.id, output)
             .map_err(project_failure)?;
         log.line(&format!("saved {}", output.image));
         progress(100);
@@ -431,6 +492,7 @@ pub struct CanvasJobFactory {
     projects: ProjectService,
     library: LibraryService,
     browser: Arc<BrowserSessionService>,
+    codex: CodexImageGenerator,
 }
 
 impl CanvasJobFactory {
@@ -438,11 +500,13 @@ impl CanvasJobFactory {
         projects: ProjectService,
         library: LibraryService,
         browser: Arc<BrowserSessionService>,
+        codex: CodexImageGenerator,
     ) -> Self {
         Self {
             projects,
             library,
             browser,
+            codex,
         }
     }
 }
@@ -471,6 +535,7 @@ impl JobFactory for CanvasJobFactory {
             files: CanvasFiles::new(&project_dir),
             library,
             browser: self.browser.clone(),
+            codex: self.codex.clone(),
             graph: RunGraph::new(run_params_of(params)?),
             tracker: RunTracker::default(),
             flow_gate: Mutex::new(()),
@@ -501,6 +566,29 @@ fn output_of(
             flow_project_id: result.flow_project_id,
             media_id: result.media_id,
             remote_url: result.remote_url,
+            generated_at,
+        },
+    }
+}
+
+fn chatgpt_output_of(
+    request: &CodexImageRequest,
+    result: CodexImageResult,
+    generated_at: i64,
+) -> CanvasOutput {
+    CanvasOutput {
+        image: request.out.to_string_lossy().into_owned(),
+        width: result.width,
+        height: result.height,
+        meta: CanvasOutputMeta {
+            engine: ENGINE_CHATGPT.to_string(),
+            model: CHATGPT_MODEL.to_string(),
+            aspect: request.aspect.clone(),
+            prompt: request.prompt.clone(),
+            remote_prompt: String::new(),
+            flow_project_id: String::new(),
+            media_id: result.thread_id,
+            remote_url: String::new(),
             generated_at,
         },
     }

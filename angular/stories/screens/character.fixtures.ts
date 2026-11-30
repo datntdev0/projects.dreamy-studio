@@ -1,10 +1,12 @@
 // prettier-ignore
 import { Character, CharacterBook, CharacterOutfit, CharacterRole, SheetVersion } from '@features/character/character.models';
-import { BASE_OUTFIT_TEXT, SHEET_LAYOUT } from '@features/character/character.rules';
+import { interpolatePrompt, styleDef } from '@features/character/character.rules';
 
 import { sheetArt } from './character.art';
 
 export const CHARACTER_PROJECT = 3;
+
+const STYLE_ID = '2D_chinese_guofeng';
 
 interface OutfitSeed {
   id: string;
@@ -76,8 +78,10 @@ const SEEDS: CharacterSeed[] = [
   },
 ];
 
-function promptOf(name: string, look: string, wear: string): string {
-  return `Character design sheet of ${name}. ${look} Wearing ${wear.charAt(0).toLowerCase()}${wear.slice(1)} ${SHEET_LAYOUT}`;
+function promptOf(seed: CharacterSeed, base: boolean, wear: string): string {
+  const style = styleDef(STYLE_ID);
+  const values = { name: seed.name, look: seed.look, outfit: base ? style.baseOutfit : wear };
+  return interpolatePrompt(values, base ? style.base : style.outfit);
 }
 
 const VERSION_DATES = ['2026-11-03T09:12:00Z', '2026-11-04T16:40:00Z', '2026-11-05T18:24:00Z'];
@@ -91,7 +95,7 @@ function versionOf(
 ): SheetVersion {
   const art = {
     look: seed.look,
-    outfit: base ? BASE_OUTFIT_TEXT : desc,
+    outfit: desc,
     base,
     seed: seed.id.length + desc.length + no * 7,
   };
@@ -99,8 +103,8 @@ function versionOf(
     no,
     path: sheetArt(art),
     source: 'generated',
-    provider: no % 2 === 0 ? 'comfy' : 'gemini',
-    prompt: `oil painting, heavy impasto, chiaroscuro. ${prompt}`,
+    engine: no % 2 === 0 ? 'codex' : 'flow',
+    prompt,
     reference: !base,
     at: VERSION_DATES[(no - 1) % VERSION_DATES.length],
   };
@@ -119,14 +123,13 @@ function versionsOf(
 }
 
 function outfitOf(seed: CharacterSeed, outfit: OutfitSeed, base: boolean): CharacterOutfit {
-  const wear = base ? `${BASE_OUTFIT_TEXT}.` : outfit.desc;
-  const prompt = outfit.prompt === false ? '' : promptOf(seed.name, seed.look, wear);
+  const prompt = outfit.prompt === false ? '' : promptOf(seed, base, outfit.desc);
   const versions = versionsOf(seed, outfit, base, prompt);
   return {
     id: outfit.id,
     name: outfit.name,
     base,
-    desc: base ? BASE_OUTFIT_TEXT : outfit.desc,
+    desc: outfit.desc,
     prompt,
     versions,
     active: versions.length > 0 ? versions[versions.length - 1].no : null,
@@ -156,7 +159,8 @@ function characterOf(seed: CharacterSeed): Character {
 
 export function seedCharacterBooks(): Record<number, CharacterBook> {
   const book: CharacterBook = {
-    provider: 'gemini',
+    engine: 'flow',
+    style: STYLE_ID,
     characters: SEEDS.map(characterOf),
     seq: 20,
   };

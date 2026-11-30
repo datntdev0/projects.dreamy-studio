@@ -142,7 +142,7 @@
   </div>
   @if (outfit().base) {
     <p class="t-sm t-mute" data-testid="cr-base-note">
-      {{ 'character.base.note' | t: { text: baseText } }}
+      {{ 'character.base.note' | t: { text: baseText() } }}
     </p>
   } @else {
     <div class="field" data-testid="character-outfit-desc">
@@ -162,6 +162,15 @@
     <div class="cr-field-h">
       <label [attr.for]="'cr-prompt-' + outfit().id">{{ 'character.prompt.label' | t }}</label>
       <span class="spacer"></span>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        [attr.data-testid]="'cr-build-btn-' + outfit().id"
+        (click)="buildPrompt()"
+      >
+        <ds-icon name="spark" [size]="14" />
+        {{ 'character.prompt.build' | t }}
+      </button>
       <button
         type="button"
         class="btn btn-sm btn-ghost"

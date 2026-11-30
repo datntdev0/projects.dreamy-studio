@@ -54,6 +54,10 @@ export class CharacterModule {
     this.dialogs.openGenerate(this.projectId(), this.ready());
   }
 
+  stop(): void {
+    void this.characters.cancel(this.projectId());
+  }
+
   addCharacter(): void {
     this.characters.addCharacter(this.projectId());
   }

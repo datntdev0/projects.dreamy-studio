@@ -13,6 +13,12 @@
       </div>
       <span class="spacer"></span>
       <div class="nv-bar-r" data-testid="character-bar-right">
+        @if (c.running.length > 0) {
+          <button type="button" class="btn btn-sm" data-testid="cr-stop-btn" (click)="stop()">
+            <ds-icon name="stop" [size]="14" />
+            {{ 'character.bar.stop' | t }}
+          </button>
+        }
         <button
           type="button"
           class="btn btn-sm btn-primary"

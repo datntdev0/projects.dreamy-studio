@@ -11,8 +11,9 @@ import { CharacterDialogsService } from '../character.dialogs.service';
 // prettier-ignore
 import { Character, CharacterBook, CharacterOutfit, CharacterStyleId, SheetRef } from '../character.models';
 // prettier-ignore
-import { CHARACTER_STYLES, findCharacter, interpolatePrompt, promptValues, selectedOutfit } from '../character.rules';
+import { findCharacter, promptOf, selectedOutfit } from '../character.rules';
 import { CharacterService } from '../character.service';
+import { CHARACTER_STYLES } from '../character.styles';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,7 +70,18 @@ export class CharacterTemplateDialog {
     const character = this.character();
     const outfit = this.outfit();
     if (character && outfit) {
-      this.text.set(interpolatePrompt(promptValues(character, outfit, this.style())));
+      this.text.set(promptOf(character, outfit, this.style()));
+    }
+  }
+
+  apply(): void {
+    const state = this.state();
+    const character = this.character();
+    const outfit = this.outfit();
+    if (state && character && outfit && this.text().trim()) {
+      const ref = { characterId: character.id, outfitId: outfit.id };
+      this.characters.setOutfitPrompt(state.projectId, ref, this.text().trim());
+      this.toasts.show(this.language.translate('character.template.applied'));
     }
   }
 
@@ -118,7 +130,7 @@ export class CharacterTemplateDialog {
   private prepare(ref: SheetRef | null): void {
     this.characterId.set(ref?.characterId ?? null);
     this.outfitId.set(ref?.outfitId ?? null);
-    this.style.set(CHARACTER_STYLES[0].id);
+    this.style.set(this.book()?.style ?? CHARACTER_STYLES[0].id);
     this.resetText();
   }
 }

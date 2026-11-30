@@ -2,9 +2,9 @@ import { LanguageKey } from '@shared/language/language.models';
 
 export type CharacterRole = 'main' | 'support' | 'extra';
 
-export type CharacterStyleId = 'oil' | 'concept' | 'anime' | 'storybook';
+export type CharacterStyleId = '2D_chinese_guofeng' | '3D_chinese_traditional';
 
-export type CharacterProviderId = 'gemini' | 'comfy' | 'codex';
+export type CharacterEngineId = 'flow' | 'codex';
 
 export type SheetSource = 'generated' | 'uploaded' | 'library';
 
@@ -13,7 +13,7 @@ export type CharacterRenameResult = 'ok' | 'empty' | 'duplicate';
 export interface SheetFile {
   path: string;
   source: SheetSource;
-  provider: CharacterProviderId | null;
+  engine: CharacterEngineId | null;
   prompt: string;
   reference: boolean;
   at: string;
@@ -43,7 +43,8 @@ export interface Character {
 }
 
 export interface CharacterBook {
-  provider: CharacterProviderId;
+  engine: CharacterEngineId;
+  style: CharacterStyleId;
   characters: Character[];
   seq: number;
 }
@@ -57,13 +58,14 @@ export interface CharacterView {
 export interface CharacterStyleDef {
   id: CharacterStyleId;
   labelKey: LanguageKey;
-  text: string;
+  baseOutfit: string;
+  base: string[];
+  outfit: string[];
 }
 
-export interface CharacterProviderDef {
-  id: CharacterProviderId;
+export interface CharacterEngineDef {
+  id: CharacterEngineId;
   labelKey: LanguageKey;
-  available: boolean;
 }
 
 export interface CharacterRoleDef {
@@ -121,13 +123,17 @@ export interface CharacterContext {
   candidates: KbCandidate[];
 }
 
-export interface GenerateSheetRequest {
-  projectId: number;
+export interface CharacterSheetTask {
+  key: string;
   characterId: string;
   outfitId: string;
+  engine: CharacterEngineId;
   prompt: string;
-  provider: CharacterProviderId;
   referencePath: string | null;
+}
+
+export interface CharacterRunParams {
+  sheets: CharacterSheetTask[];
 }
 
 export type SheetImportSource =

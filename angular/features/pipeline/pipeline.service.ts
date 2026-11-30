@@ -2,6 +2,8 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { AudiobookService } from '@features/audiobook/audiobook.service';
 import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import { CanvasService } from '@features/canvas/canvas.service';
+import { CHARACTER_KIND } from '@features/character/character.run';
+import { CharacterService } from '@features/character/character.service';
 import { NovelError, NovelSummary } from '@features/novel/novel.models';
 import { displayName, toNovelError } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
@@ -26,6 +28,7 @@ export class PipelineService {
   private readonly translation = inject(NovelTranslationService);
   private readonly audiobook = inject(AudiobookService);
   private readonly canvas = inject(CanvasService);
+  private readonly characters = inject(CharacterService);
   private readonly language = inject(LanguageService);
   private readonly projects = inject(ProjectService);
   private readonly scripting = inject(ScriptingService);
@@ -82,14 +85,14 @@ export class PipelineService {
   }
 
   taskTag(pipeline: PipelineSnapshot, task: PipelineTask): string {
-    return pipeline.kind === CANVAS_KIND
-      ? this.nodeTitle(pipeline, task)
+    return this.isUnitKind(pipeline.kind)
+      ? this.unitTitle(pipeline, task)
       : this.chapterTag(this.chapterOf(pipeline, task.chapterId), task);
   }
 
   taskLabel(pipeline: PipelineSnapshot, task: PipelineTask): string {
-    if (pipeline.kind === CANVAS_KIND) {
-      return this.nodeTitle(pipeline, task);
+    if (this.isUnitKind(pipeline.kind)) {
+      return this.unitTitle(pipeline, task);
     }
     const chapter = this.chapterOf(pipeline, task.chapterId);
     const tag = this.chapterTag(chapter, task);
@@ -192,6 +195,18 @@ export class PipelineService {
     return unit ? { seq: unit.no, title: unit.title } : undefined;
   }
 
+  private isUnitKind(kind: string): boolean {
+    return kind === CANVAS_KIND || kind === CHARACTER_KIND;
+  }
+
+  private unitTitle(pipeline: PipelineSnapshot, task: PipelineTask): string {
+    const projectId = pipeline.projectId;
+    if (projectId !== null && pipeline.kind === CHARACTER_KIND) {
+      return this.characters.taskLabel(projectId, task.chapterId);
+    }
+    return this.nodeTitle(pipeline, task);
+  }
+
   private nodeTitle(pipeline: PipelineSnapshot, task: PipelineTask): string {
     const projectId = pipeline.projectId;
     const node = projectId === null ? undefined : this.canvas.node(projectId, task.chapterId);
@@ -223,7 +238,12 @@ export class PipelineService {
   }
 
   private buildRunning(): PipelineSnapshot[] {
-    return [...this.translation.running(), ...this.audiobook.running(), ...this.canvas.running()];
+    return [
+      ...this.translation.running(),
+      ...this.audiobook.running(),
+      ...this.canvas.running(),
+      ...this.characters.activePipelines(),
+    ];
   }
 
   private buildTotals(): PipelineTotals {

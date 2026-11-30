@@ -43,19 +43,10 @@ export class CharacterGenerateDialog {
       return;
     }
     this.close();
-    const done = await this.characters.generate(state.projectId, ready);
-    this.announce(done, ready.length);
-  }
-
-  private announce(done: number, total: number): void {
-    if (done === total) {
-      this.toasts.show(this.language.translate('character.generate.done', { n: done }));
-      return;
+    const started = await this.characters.generate(state.projectId, ready);
+    if (started > 0) {
+      this.toasts.show(this.language.translate('character.generate.started', { n: started }));
     }
-    this.toasts.show(
-      this.language.translate('character.generate.failed', { n: total - done }),
-      'danger',
-    );
   }
 
   private buildState(): ReturnType<CharacterDialogsService['stateOf']> {

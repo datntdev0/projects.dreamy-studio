@@ -1,51 +1,15 @@
 import { LanguageKey } from '@shared/language/language.models';
 
 // prettier-ignore
-import { Character, CharacterBook, CharacterOutfit, CharacterProgress, CharacterProviderDef, CharacterRoleDef, CharacterRoleGroup, CharacterStyleDef, CharacterStyleId, CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget, SheetVersion } from './character.models';
-
-export const BASE_OUTFIT_TEXT =
-  'a plain short-sleeved white t-shirt and plain white shorts, barefoot, no accessories';
-
-export const SHEET_LAYOUT =
-  'Single wide character design sheet, four views side by side: front full body, back full body, side profile full body, three-quarter upper body. Plain grey background, no text.';
-
-export const PROMPT_TEMPLATE: string[] = [
-  '{style}',
-  'Character design sheet of {name}',
-  '{look}',
-  'Wearing {outfit}',
-  SHEET_LAYOUT,
-];
+import { Character, CharacterBook, CharacterEngineDef, CharacterOutfit, CharacterProgress, CharacterRoleDef, CharacterRoleGroup, CharacterStyleDef, CharacterStyleId, CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget, SheetVersion } from './character.models';
+import { CHARACTER_STYLES } from './character.styles';
 
 const PLACEHOLDER = /\{(\w+)\}/g;
+const TRAILING_STOP = /[.。]+$/;
 
-export const CHARACTER_STYLES: CharacterStyleDef[] = [
-  {
-    id: 'oil',
-    labelKey: 'character.style.oil',
-    text: 'oil painting, heavy impasto, chiaroscuro, desaturated blues, warm lamplight accents',
-  },
-  {
-    id: 'concept',
-    labelKey: 'character.style.concept',
-    text: 'semi-realistic character concept art, clean line, soft painterly shading, muted palette',
-  },
-  {
-    id: 'anime',
-    labelKey: 'character.style.anime',
-    text: 'anime character design, cel shading, clean line art, flat colors',
-  },
-  {
-    id: 'storybook',
-    labelKey: 'character.style.storybook',
-    text: 'watercolor storybook illustration, soft edges, paper texture, gentle colors',
-  },
-];
-
-export const CHARACTER_PROVIDERS: CharacterProviderDef[] = [
-  { id: 'gemini', labelKey: 'character.provider.gemini', available: true },
-  { id: 'comfy', labelKey: 'character.provider.comfy', available: true },
-  { id: 'codex', labelKey: 'character.provider.codex', available: false },
+export const CHARACTER_ENGINES: CharacterEngineDef[] = [
+  { id: 'flow', labelKey: 'character.engine.flow' },
+  { id: 'codex', labelKey: 'character.engine.codex' },
 ];
 
 export const CHARACTER_ROLES: CharacterRoleDef[] = [
@@ -64,13 +28,14 @@ export const CHARACTER_VIEWS: LanguageKey[] = [
 export const EMPTY_VIEW: CharacterView = { characterId: null, outfitId: null, focus: null };
 
 export function emptyBook(): CharacterBook {
-  return { provider: 'gemini', characters: [], seq: 0 };
+  return { engine: 'flow', style: CHARACTER_STYLES[0].id, characters: [], seq: 0 };
 }
 
 export function normalizedBook(book: Partial<CharacterBook> | null): CharacterBook {
   const base = emptyBook();
   return {
-    provider: book?.provider ?? base.provider,
+    engine: book?.engine ?? base.engine,
+    style: book?.style ?? base.style,
     characters: book?.characters ?? [],
     seq: book?.seq ?? base.seq,
   };
@@ -166,7 +131,7 @@ function blankOutfit(id: string, name: string, base: boolean): CharacterOutfit {
     id,
     name,
     base,
-    desc: base ? BASE_OUTFIT_TEXT : '',
+    desc: '',
     prompt: '',
     versions: [],
     active: null,
@@ -177,6 +142,7 @@ export interface NewCharacter {
   name: string;
   outfitName: string;
   kbId: string | null;
+  look: string;
 }
 
 export function addCharacter(book: CharacterBook, input: NewCharacter): [CharacterBook, Character] {
@@ -188,7 +154,7 @@ export function addCharacter(book: CharacterBook, input: NewCharacter): [Charact
     name: input.name,
     kbId: input.kbId,
     role: 'support',
-    look: '',
+    look: input.look,
     outfits: [blankOutfit(baseId, '', true), blankOutfit(mainId, input.outfitName, false)],
   };
   return [{ ...b3, characters: [...b3.characters, character] }, character];
@@ -289,15 +255,10 @@ export function selectedOutfit(
   );
 }
 
-export type PromptValues = Record<'style' | 'name' | 'look' | 'outfit', string>;
-
-function sentence(text: string): string {
-  const trimmed = text.trim().replace(/\.+$/, '');
-  return trimmed ? `${trimmed}.` : '';
-}
+export type PromptValues = Record<'name' | 'look' | 'outfit', string>;
 
 function valueOf(values: PromptValues, key: string): string {
-  return (values[key as keyof PromptValues] ?? '').trim().replace(/\.+$/, '');
+  return (values[key as keyof PromptValues] ?? '').trim().replace(TRAILING_STOP, '');
 }
 
 function replaceValue(values: PromptValues, _match: string, key: string): string {
@@ -309,28 +270,52 @@ function filled(line: string, values: PromptValues): string {
   if (keys.some((key) => !valueOf(values, key))) {
     return '';
   }
-  return sentence(line.replace(PLACEHOLDER, replaceValue.bind(null, values)));
+  return line.replace(PLACEHOLDER, replaceValue.bind(null, values));
 }
 
-export function interpolatePrompt(
-  values: PromptValues,
-  template: string[] = PROMPT_TEMPLATE,
-): string {
+export function interpolatePrompt(values: PromptValues, template: string[]): string {
   return template
     .map((line) => filled(line, values))
     .filter(Boolean)
-    .join(' ');
+    .join('\n');
 }
 
 export function promptValues(
   character: Character,
   outfit: CharacterOutfit,
-  style: CharacterStyleId,
+  style: CharacterStyleDef,
 ): PromptValues {
   return {
-    style: styleDef(style).text,
     name: character.name,
     look: character.look,
-    outfit: outfit.desc.charAt(0).toLowerCase() + outfit.desc.slice(1),
+    outfit: outfit.base ? style.baseOutfit : outfit.desc,
   };
+}
+
+export function promptOf(
+  character: Character,
+  outfit: CharacterOutfit,
+  styleId: CharacterStyleId,
+): string {
+  const style = styleDef(styleId);
+  const template = outfit.base ? style.base : style.outfit;
+  return interpolatePrompt(promptValues(character, outfit, style), template);
+}
+
+export function refOfKey(book: CharacterBook, key: string): SheetRef | null {
+  for (const character of book.characters) {
+    const outfit = character.outfits.find((item) => taskKey(character.id, item.id) === key);
+    if (outfit) {
+      return { characterId: character.id, outfitId: outfit.id };
+    }
+  }
+  return null;
+}
+
+export function taskKey(characterId: string, outfitId: string): string {
+  return `${characterId}-${outfitId}`;
+}
+
+export function hasSheetPath(outfit: CharacterOutfit, path: string): boolean {
+  return outfit.versions.some((version) => version.path === path);
 }

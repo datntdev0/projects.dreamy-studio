@@ -78,6 +78,15 @@
   </ds-button>
   <ds-button
     dialogFoot
+    data-testid="cr-tpl-apply-btn"
+    [disabled]="!text().trim()"
+    (pressed)="apply()"
+  >
+    <ds-icon name="check" [size]="14" />
+    {{ 'character.template.apply' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
     variant="primary"
     data-testid="cr-tpl-copy-btn"
     [disabled]="!text().trim()"

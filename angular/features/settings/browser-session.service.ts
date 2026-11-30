@@ -36,6 +36,12 @@ export class BrowserSessionService {
     }
   }
 
+  async isConnected(id: string): Promise<boolean> {
+    await this.load();
+    const session = this.find(id);
+    return session?.status === 'signedIn' && session.runtime.state === 'installed';
+  }
+
   async install(id: string): Promise<void> {
     const session = this.find(id);
     if (!session || session.runtime.state === 'downloading') {

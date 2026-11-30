@@ -10,10 +10,11 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue, setFieldValue } from '@shared/utils/dom';
 
 // prettier-ignore
-import { CharacterContext, CharacterProviderId, CharacterRenameResult, CharacterRole, SheetFile, SheetRef, SheetVersion } from '../character.models';
+import { CharacterContext, CharacterEngineId, CharacterRenameResult, CharacterRole, CharacterStyleId, SheetFile, SheetRef, SheetVersion } from '../character.models';
 // prettier-ignore
-import { activeSheet, CHARACTER_PROVIDERS, CHARACTER_ROLES, readyCount } from '../character.rules';
+import { activeSheet, CHARACTER_ENGINES, CHARACTER_ROLES, readyCount } from '../character.rules';
 import { CHARACTER_NAME_ID, CharacterService } from '../character.service';
+import { CHARACTER_STYLES } from '../character.styles';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,15 +35,20 @@ export class CharacterInspector {
   readonly sheet = computed(this.buildSheet.bind(this));
   readonly versions = computed(this.buildVersions.bind(this));
   readonly promptChanged = computed(this.buildPromptChanged.bind(this));
-  readonly providers = CHARACTER_PROVIDERS;
+  readonly engines = CHARACTER_ENGINES;
+  readonly styles = CHARACTER_STYLES;
   readonly nameId = CHARACTER_NAME_ID;
 
   constructor() {
     effect(this.ensureData.bind(this));
   }
 
-  setProvider(event: Event): void {
-    this.characters.setProvider(this.projectId(), fieldValue(event) as CharacterProviderId);
+  setEngine(event: Event): void {
+    this.characters.setEngine(this.projectId(), fieldValue(event) as CharacterEngineId);
+  }
+
+  setStyle(event: Event): void {
+    this.characters.setStyle(this.projectId(), fieldValue(event) as CharacterStyleId);
   }
 
   rename(event: Event): void {
@@ -90,8 +96,8 @@ export class CharacterInspector {
     if (sheet.source === 'uploaded') {
       return 'character.inspector.source.uploaded';
     }
-    const provider = this.providers.find((item) => item.id === sheet.provider);
-    return provider ? provider.labelKey : 'character.inspector.source.library';
+    const engine = this.engines.find((item) => item.id === sheet.engine);
+    return engine ? engine.labelKey : 'character.inspector.source.library';
   }
 
   private rejectRename(event: Event, result: CharacterRenameResult, name: string): void {

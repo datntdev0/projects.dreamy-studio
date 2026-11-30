@@ -2,23 +2,31 @@
   <section class="ins-sec cr-ins-form" data-testid="cr-ins-project">
     <span class="eyebrow">{{ 'character.inspector.project' | t }}</span>
     <div class="field">
-      <label for="cr-prov">{{ 'character.inspector.provider' | t }}</label>
+      <label for="cr-engine">{{ 'character.inspector.engine' | t }}</label>
       <select
-        id="cr-prov"
+        id="cr-engine"
         class="select"
-        data-testid="cr-prov-select"
-        (change)="setProvider($event)"
+        data-testid="cr-engine-select"
+        (change)="setEngine($event)"
       >
-        @for (provider of providers; track provider.id) {
-          <option
-            [value]="provider.id"
-            [disabled]="!provider.available"
-            [selected]="provider.id === c.book.provider"
-          >
-            {{ provider.labelKey | t }}
-            @if (!provider.available) {
-              {{ 'character.provider.missing' | t }}
-            }
+        @for (engine of engines; track engine.id) {
+          <option [value]="engine.id" [selected]="engine.id === c.book.engine">
+            {{ engine.labelKey | t }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="cr-style">{{ 'character.inspector.style' | t }}</label>
+      <select
+        id="cr-style"
+        class="select"
+        data-testid="cr-style-select"
+        (change)="setStyle($event)"
+      >
+        @for (style of styles; track style.id) {
+          <option [value]="style.id" [selected]="style.id === c.book.style">
+            {{ style.labelKey | t }}
           </option>
         }
       </select>

@@ -1,20 +1,33 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { FLOW_SESSION_ID } from '@features/canvas/canvas.defs';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
+// prettier-ignore
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@features/novel/novel.translation.models';
+import { trackPipeline, withoutPipeline, withStarted } from '@features/pipeline/pipeline.tracking';
 import { ProjectError, ProjectSummary } from '@features/project/project.models';
 import { toProjectError } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
+import { BrowserSessionService } from '@features/settings/browser-session.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { ToastTone } from '@shared/toast/toast.models';
+import { ToastService } from '@shared/toast/toast.service';
 
-import { knowledgeCandidates } from './character.knowledge';
+import { knowledgeCandidates, lookText } from './character.knowledge';
 // prettier-ignore
-import { CharacterBook, CharacterContext, CharacterOutfit, CharacterProviderId, CharacterRenameResult, CharacterRole, CharacterView, GenerateSheetRequest, ImportSheetRequest, KbCandidate, SheetFile, SheetImportSource, SheetRef } from './character.models';
+import { CharacterBook, CharacterContext, CharacterEngineId, CharacterOutfit, CharacterRenameResult, CharacterRole, CharacterRunParams, CharacterSheetTask, CharacterStyleId, CharacterView, ImportSheetRequest, KbCandidate, SheetFile, SheetImportSource, SheetRef, SheetTarget } from './character.models';
 // prettier-ignore
-import { activeSheet, addCharacter, addOutfit, baseOutfit, EMPTY_VIEW, findCharacter, findTarget, kbCandidates, missingSheets, nameTaken, normalizedBook, progressOf, removeCharacter, removeOutfit, roleGroups, selectedOutfit, sheetKey, uniqueName, updateCharacter, updateOutfit, withActive, withoutVersion, withVersion } from './character.rules';
+import { addCharacter, addOutfit, EMPTY_VIEW, findCharacter, findTarget, hasSheetPath, kbCandidates, missingSheets, nameTaken, normalizedBook, progressOf, promptOf, refOfKey, removeCharacter, removeOutfit, roleGroups, selectedOutfit, sheetKey, uniqueName, updateCharacter, updateOutfit, withActive, withoutVersion, withVersion } from './character.rules';
+import { CHARACTER_KIND, refsOfTasks, sheetTasks, taskRequestOf } from './character.run';
 
 export const CHARACTER_NAME_ID = 'cr-cname';
 
 export const CHARACTER_MEDIA_SCHEME = 'dreamy-character';
+
+function withGenerated(outfit: CharacterOutfit, file: SheetFile): CharacterOutfit {
+  return hasSheetPath(outfit, file.path) ? outfit : withVersion(outfit, file);
+}
 
 export function outfitNameId(outfitId: string): string {
   return `cr-oname-${outfitId}`;
@@ -26,13 +39,19 @@ export class CharacterService {
   private readonly projects = inject(ProjectService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly language = inject(LanguageService);
+  private readonly toasts = inject(ToastService);
+  private readonly browserSessions = inject(BrowserSessionService);
   private readonly books = signal<Record<number, CharacterBook>>({});
   private readonly views = signal<Record<number, CharacterView>>({});
   private readonly running = signal<Record<number, string[]>>({});
+  private readonly runs = signal<Record<number, number[]>>({});
+  private readonly pipelines = signal<PipelineSnapshot[]>([]);
+  private readonly finishedIds = new Set<number>();
   private readonly chains = new Map<number, Promise<void>>();
 
   readonly loading = signal(false);
   readonly error = signal<ProjectError | null>(null);
+  readonly activePipelines = this.pipelines.asReadonly();
 
   isLoaded(projectId: number): boolean {
     return this.books()[projectId] !== undefined;
@@ -65,6 +84,13 @@ export class CharacterService {
       running: this.running()[projectId] ?? [],
       candidates: kbCandidates(book, this.kbOf(projectId)),
     };
+  }
+
+  taskLabel(projectId: number, key: string): string {
+    const book = this.bookOf(projectId);
+    const ref = book ? refOfKey(book, key) : null;
+    const target = book && ref ? findTarget(book, ref) : null;
+    return target ? this.targetLabel(target) : key;
   }
 
   isRunning(projectId: number, ref: SheetRef): boolean {
@@ -110,8 +136,21 @@ export class CharacterService {
     }
   }
 
-  setProvider(projectId: number, provider: CharacterProviderId): void {
-    this.patchBook(projectId, { provider });
+  setEngine(projectId: number, engine: CharacterEngineId): void {
+    this.patchBook(projectId, { engine });
+  }
+
+  setStyle(projectId: number, style: CharacterStyleId): void {
+    this.patchBook(projectId, { style });
+  }
+
+  buildPrompt(projectId: number, ref: SheetRef): void {
+    const book = this.bookOf(projectId);
+    const target = book ? findTarget(book, ref) : null;
+    if (book && target) {
+      const prompt = promptOf(target.character, target.outfit, book.style);
+      this.editOutfit(projectId, ref, { prompt });
+    }
   }
 
   addCharacter(projectId: number): void {
@@ -124,6 +163,7 @@ export class CharacterService {
       name: uniqueName(taken, this.language.translate('character.newName')),
       outfitName: this.mainOutfitName(),
       kbId: null,
+      look: '',
     });
     this.commit(projectId, next);
     this.patchView(projectId, {
@@ -146,6 +186,7 @@ export class CharacterService {
         name: item.name,
         outfitName: this.mainOutfitName(),
         kbId: item.kbId,
+        look: lookText(item.looks),
       });
       next = updated;
       firstId ??= character.id;
@@ -255,66 +296,202 @@ export class CharacterService {
     return this.ipc.mediaUrl(CHARACTER_MEDIA_SCHEME, sheet.path);
   }
 
-  importSheet(projectId: number, ref: SheetRef, source: SheetImportSource): Promise<boolean> {
+  async importSheet(projectId: number, ref: SheetRef, source: SheetImportSource): Promise<boolean> {
     const request: ImportSheetRequest = { projectId, ...ref, source };
-    return this.addVersion(projectId, ref, 'character_sheet_import', request);
-  }
-
-  async generate(projectId: number, refs: SheetRef[]): Promise<number> {
-    let done = 0;
-    for (const ref of refs) {
-      if (await this.generateOne(projectId, ref)) {
-        done += 1;
-      }
-    }
-    return done;
-  }
-
-  private async generateOne(projectId: number, ref: SheetRef): Promise<boolean> {
-    const request = this.requestOf(projectId, ref);
-    return request ? this.addVersion(projectId, ref, 'character_sheet_generate', request) : false;
-  }
-
-  private async addVersion(
-    projectId: number,
-    ref: SheetRef,
-    command: string,
-    request: GenerateSheetRequest | ImportSheetRequest,
-  ): Promise<boolean> {
-    this.setRunning(projectId, ref, true);
+    this.setRunning(projectId, [ref], true);
     try {
-      const file = await this.ipc.invoke<SheetFile>(command, { request });
+      const file = await this.ipc.invoke<SheetFile>('character_sheet_import', { request });
       this.changeOutfit(projectId, ref, (outfit) => withVersion(outfit, file));
       return true;
     } catch (cause) {
       this.error.set(toProjectError(cause));
       return false;
     } finally {
-      this.setRunning(projectId, ref, false);
+      this.setRunning(projectId, [ref], false);
     }
   }
 
-  private requestOf(projectId: number, ref: SheetRef): GenerateSheetRequest | null {
+  async generate(projectId: number, refs: SheetRef[]): Promise<number> {
+    const book = this.bookOf(projectId);
+    const idle = refs.filter((ref) => !this.isRunning(projectId, ref));
+    const sheets = book ? sheetTasks(book, idle) : [];
+    if (!book || sheets.length === 0) {
+      return 0;
+    }
+    if (book.engine === 'flow' && !(await this.browserSessions.isConnected(FLOW_SESSION_ID))) {
+      this.notify('character.generate.flowNotConnected', {}, 'danger');
+      return 0;
+    }
+    return this.dispatch(projectId, sheets);
+  }
+
+  async cancel(projectId: number): Promise<void> {
+    const pipelineIds = this.runs()[projectId] ?? [];
+    await Promise.all(pipelineIds.map(this.stopPipeline.bind(this)));
+  }
+
+  private async dispatch(projectId: number, sheets: CharacterSheetTask[]): Promise<number> {
+    this.setRunning(projectId, sheets, true);
+    const params: CharacterRunParams = { sheets };
+    try {
+      const snapshot = await this.ipc.invoke<PipelineSnapshot>('pipeline_start', {
+        kind: CHARACTER_KIND,
+        projectId,
+        tasks: sheets.map(taskRequestOf),
+        params,
+        onEvent: this.ipc.channel<PipelineEvent>(this.handleEvent.bind(this, projectId)),
+      });
+      this.trackStarted(projectId, snapshot);
+      return sheets.length;
+    } catch (cause) {
+      this.setRunning(projectId, sheets, false);
+      this.notify(
+        'character.generate.startFailed',
+        { reason: toProjectError(cause).detail },
+        'danger',
+      );
+      return 0;
+    }
+  }
+
+  private async stopPipeline(pipelineId: number): Promise<void> {
+    try {
+      await this.ipc.invoke<boolean>('pipeline_cancel', { pipelineId });
+    } catch (cause) {
+      this.notify(
+        'character.generate.stopFailed',
+        { reason: toProjectError(cause).detail },
+        'danger',
+      );
+    }
+  }
+
+  private trackStarted(projectId: number, snapshot: PipelineSnapshot): void {
+    if (this.finishedIds.has(snapshot.id)) {
+      return;
+    }
+    this.addRun(projectId, snapshot.id);
+    if (!this.pipelines().some((pipeline) => pipeline.id === snapshot.id)) {
+      this.pipelines.set(withStarted(this.pipelines(), snapshot));
+    }
+  }
+
+  private handleEvent(projectId: number, event: PipelineEvent): void {
+    if (event.type === 'finished') {
+      this.finish(projectId, event.pipeline);
+      return;
+    }
+    if (event.type === 'started' && this.finishedIds.has(event.pipeline.id)) {
+      return;
+    }
+    if (event.type === 'started') {
+      this.addRun(projectId, event.pipeline.id);
+    }
+    this.pipelines.set(trackPipeline(this.pipelines(), event));
+    if (event.type === 'task') {
+      this.applyTask(projectId, event.task);
+    }
+  }
+
+  private applyTask(projectId: number, task: PipelineTask): void {
+    const book = this.bookOf(projectId);
+    const ref = book ? refOfKey(book, task.chapterId) : null;
+    if (!ref) {
+      return;
+    }
+    if (task.status === 'completed') {
+      void this.fetchResult(projectId, ref);
+    }
+    if (task.status === 'failed') {
+      this.notifyFailure(projectId, ref, task.error);
+    }
+    if (task.status === 'failed' || task.status === 'cancelled') {
+      this.setRunning(projectId, [ref], false);
+    }
+  }
+
+  private async fetchResult(projectId: number, ref: SheetRef): Promise<void> {
+    try {
+      const file = await this.ipc.invoke<SheetFile | null>('character_sheet_result', {
+        projectId,
+        ...ref,
+      });
+      if (file) {
+        this.changeOutfit(projectId, ref, (outfit) => withGenerated(outfit, file));
+      }
+    } catch (cause) {
+      this.notify(
+        'character.generate.resultFailed',
+        { reason: toProjectError(cause).detail },
+        'danger',
+      );
+    } finally {
+      this.setRunning(projectId, [ref], false);
+    }
+  }
+
+  private finish(projectId: number, pipeline: PipelineSnapshot): void {
+    this.finishedIds.add(pipeline.id);
+    this.pipelines.set(withoutPipeline(this.pipelines(), pipeline.id));
+    this.dropRun(projectId, pipeline.id);
+    this.releaseUnfinished(projectId, pipeline);
+    this.announce(pipeline);
+  }
+
+  private releaseUnfinished(projectId: number, pipeline: PipelineSnapshot): void {
+    const book = this.bookOf(projectId);
+    if (book) {
+      const pending = pipeline.tasks.filter((task) => task.status !== 'completed');
+      this.setRunning(projectId, refsOfTasks(book, pending), false);
+    }
+  }
+
+  private announce(pipeline: PipelineSnapshot): void {
+    if (pipeline.failed > 0) {
+      this.notify('character.generate.failed', { n: pipeline.failed }, 'danger');
+      return;
+    }
+    if (pipeline.status === 'cancelled') {
+      this.notify('character.generate.cancelled', {}, 'info');
+      return;
+    }
+    this.notify('character.generate.done', { n: pipeline.done }, 'success');
+  }
+
+  private notifyFailure(projectId: number, ref: SheetRef, reason: string): void {
     const book = this.bookOf(projectId);
     const target = book ? findTarget(book, ref) : null;
-    if (!book || !target || !target.outfit.prompt.trim()) {
-      return null;
+    if (target) {
+      const name = this.targetLabel(target);
+      this.notify('character.generate.sheetFailed', { name, reason }, 'danger');
     }
-    const base = baseOutfit(target.character);
-    return {
-      projectId,
-      characterId: ref.characterId,
-      outfitId: ref.outfitId,
-      prompt: target.outfit.prompt.trim(),
-      provider: book.provider,
-      referencePath: target.outfit.base ? null : (activeSheet(base)?.path ?? null),
-    };
   }
 
-  private setRunning(projectId: number, ref: SheetRef, on: boolean): void {
-    const key = sheetKey(ref);
-    const list = (this.running()[projectId] ?? []).filter((item) => item !== key);
-    this.running.set({ ...this.running(), [projectId]: on ? [...list, key] : list });
+  private targetLabel(target: SheetTarget): string {
+    const outfit = target.outfit.base
+      ? this.language.translate('character.base.title')
+      : target.outfit.name;
+    return `${target.character.name} · ${outfit}`;
+  }
+
+  private addRun(projectId: number, pipelineId: number): void {
+    const list = (this.runs()[projectId] ?? []).filter((id) => id !== pipelineId);
+    this.runs.set({ ...this.runs(), [projectId]: [...list, pipelineId] });
+  }
+
+  private dropRun(projectId: number, pipelineId: number): void {
+    const list = (this.runs()[projectId] ?? []).filter((id) => id !== pipelineId);
+    this.runs.set({ ...this.runs(), [projectId]: list });
+  }
+
+  private setRunning(projectId: number, refs: SheetRef[], on: boolean): void {
+    const keys = refs.map(sheetKey);
+    const list = (this.running()[projectId] ?? []).filter((item) => !keys.includes(item));
+    this.running.set({ ...this.running(), [projectId]: on ? [...list, ...keys] : list });
+  }
+
+  private notify(key: LanguageKey, params: LanguageParams, tone: ToastTone = 'info'): void {
+    this.toasts.show(this.language.translate(key, params), tone);
   }
 
   private mainOutfitName(): string {

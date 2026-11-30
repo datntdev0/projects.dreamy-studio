@@ -3,14 +3,10 @@ use crate::features::canvas::models::CANVAS_SCHEMA;
 use crate::features::canvas::models::CanvasFile;
 use crate::features::canvas::models::CanvasGraph;
 use crate::features::canvas::rules::require_valid_graph;
-use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::scripting::files::require_safe_id;
 use serde_json::Value;
-use std::fs;
-use std::path::Path;
-use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
 pub struct CanvasWorkspace {
@@ -48,20 +44,5 @@ impl CanvasWorkspace {
         self.projects.with_project(project_id, |_, dir| {
             CanvasFiles::new(dir).read_latest_value(node_id)
         })
-    }
-
-    pub fn project_dir(&self, project_id: i64) -> ProjectResult<PathBuf> {
-        self.projects
-            .with_project(project_id, |_, dir| Ok(dir.to_path_buf()))
-    }
-
-    pub fn dir(&self) -> &Path {
-        self.projects.dir()
-    }
-
-    pub fn media_file(&self, path: &Path) -> Option<PathBuf> {
-        let root = fs::canonicalize(self.projects.dir().join(PROJECTS_DIR)).ok()?;
-        let file = fs::canonicalize(path).ok()?;
-        (file.starts_with(&root) && file.is_file()).then_some(file)
     }
 }

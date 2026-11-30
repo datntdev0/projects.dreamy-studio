@@ -1,4 +1,5 @@
 use crate::features::audiobook::files::AudiobookFiles;
+use crate::features::character::files::CharacterFiles;
 use crate::features::project::models::ProjectError;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::models::ProjectResult;
@@ -55,7 +56,13 @@ impl ScriptingWorkspace {
             let chapters = project_chapters(&root, project)?;
             let script = read_script(&ScriptFiles::new(dir))?;
             let book = AudiobookFiles::new(dir).read_book()?.unwrap_or_default();
-            Ok(module_states(&chapters, script.as_ref(), &book))
+            let characters = CharacterFiles::new(dir).read_book()?.unwrap_or_default();
+            Ok(module_states(
+                &chapters,
+                script.as_ref(),
+                &book,
+                &characters,
+            ))
         })
     }
 }

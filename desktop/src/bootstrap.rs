@@ -36,6 +36,7 @@ use crate::features::pipeline::job::JobRegistry;
 use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
+use crate::features::pipeline::jobs::character::CharacterJobFactory;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::pipeline::llm::LlmTranslator;
 use crate::features::project::service::ProjectService;
@@ -66,7 +67,9 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         .plugin(tauri_plugin_dialog::init());
     let builder = register_stream(builder, "dreamy-sound", StreamKind::Sound);
     let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
-    register_canvas_media(builder).invoke_handler(tauri::generate_handler![
+    let builder = register_media(builder, commands::canvas::CANVAS_MEDIA_SCHEME);
+    let builder = register_media(builder, commands::character::CHARACTER_MEDIA_SCHEME);
+    builder.invoke_handler(tauri::generate_handler![
         commands::app::app_info,
         commands::app::app_quit,
         commands::setup::setup_run,
@@ -185,6 +188,11 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::canvas::canvas_get,
         commands::canvas::canvas_save,
         commands::canvas::canvas_node_result,
+        commands::character::character_get,
+        commands::character::character_save,
+        commands::character::character_sheet_pick,
+        commands::character::character_sheet_import,
+        commands::character::character_sheet_result,
         commands::scripting::scripting_get,
         commands::scripting::scripting_save,
         commands::scripting::scripting_unit_save,
@@ -250,16 +258,13 @@ fn register_stream<R: Runtime>(builder: Builder<R>, scheme: &str, kind: StreamKi
     })
 }
 
-fn register_canvas_media<R: Runtime>(builder: Builder<R>) -> Builder<R> {
-    builder.register_asynchronous_uri_scheme_protocol(
-        commands::canvas::CANVAS_MEDIA_SCHEME,
-        |context, request, responder| {
-            let app = context.app_handle().clone();
-            tauri::async_runtime::spawn_blocking(move || {
-                responder.respond(commands::canvas::respond_media(&app, request));
-            });
-        },
-    )
+fn register_media<R: Runtime>(builder: Builder<R>, scheme: &str) -> Builder<R> {
+    builder.register_asynchronous_uri_scheme_protocol(scheme, |context, request, responder| {
+        let app = context.app_handle().clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            responder.respond(commands::media::respond_media(&app, request));
+        });
+    })
 }
 
 pub fn serve_stream<R: Runtime>(
@@ -452,6 +457,11 @@ fn manage_pipeline<R: Runtime>(
             .register(Arc::new(CanvasJobFactory::new(
                 projects.clone(),
                 library.clone(),
+                browser.clone(),
+                CodexImageGenerator::new(container.settings_repository()),
+            )))
+            .register(Arc::new(CharacterJobFactory::new(
+                projects.clone(),
                 browser,
                 CodexImageGenerator::new(container.settings_repository()),
             ))),

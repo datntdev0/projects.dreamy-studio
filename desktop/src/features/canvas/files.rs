@@ -5,7 +5,9 @@ use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::features::project::models::ProjectResult;
 use serde_json::Value;
+use std::collections::HashSet;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -66,6 +68,26 @@ impl CanvasFiles {
 
     pub fn write_latest(&self, node_id: &str, output: &CanvasOutput) -> ProjectResult<()> {
         write_json(&self.latest_path(node_id), output)
+    }
+
+    pub fn prune_outputs<'a>(&self, keep: impl IntoIterator<Item = &'a str>) -> ProjectResult<()> {
+        let keep: HashSet<&str> = keep.into_iter().collect();
+        let entries = match fs::read_dir(self.dir.join(OUTPUTS_DIR)) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error.into()),
+        };
+        for entry in entries {
+            let entry = entry?;
+            let orphan = entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| !keep.contains(name));
+            if orphan && entry.file_type()?.is_dir() {
+                fs::remove_dir_all(entry.path())?;
+            }
+        }
+        Ok(())
     }
 
     fn graph_path(&self) -> PathBuf {

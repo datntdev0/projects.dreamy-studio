@@ -1,0 +1,185 @@
+<section
+  class="cr-osec"
+  [class.is-base]="outfit().base"
+  [class.is-sel]="selected()"
+  [attr.data-testid]="'cr-osec-' + outfit().id"
+>
+  <header class="cr-osec-h" data-testid="character-outfit-head">
+    <span class="cr-osec-i"><ds-icon [name]="outfit().base ? 'user' : 'shirt'" [size]="16" /></span>
+    @if (outfit().base) {
+      <div class="cr-osec-t">
+        <div class="t-ink">{{ 'character.base.title' | t }}</div>
+        <div class="t-sm t-mute">{{ 'character.base.hint' | t }}</div>
+      </div>
+    } @else {
+      <input
+        class="input cr-oname"
+        autocomplete="off"
+        [id]="nameId()"
+        [value]="outfit().name"
+        [attr.aria-label]="'character.outfit.name' | t"
+        [attr.data-testid]="'cr-oname-input-' + outfit().id"
+        (change)="rename($event)"
+      />
+      <span class="spacer"></span>
+    }
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="!sheet()"
+      [disabled]="running()"
+      [attr.data-testid]="'cr-gen-' + outfit().id"
+      (click)="generate()"
+    >
+      <ds-icon [name]="sheet() ? 'refresh' : 'spark'" [size]="14" />
+      @if (running()) {
+        {{ 'character.sheet.busy' | t }}
+      } @else if (sheet()) {
+        {{ 'character.sheet.regenerate' | t }}
+      } @else {
+        {{ 'character.sheet.generate' | t }}
+      }
+    </button>
+    @if (!outfit().base) {
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        [disabled]="!removable()"
+        [attr.title]="(removable() ? 'character.outfit.delete' : 'character.outfit.keepOne') | t"
+        [attr.aria-label]="'character.outfit.delete' | t"
+        [attr.data-testid]="'cr-odel-' + outfit().id"
+        (click)="remove()"
+      >
+        <ds-icon name="trash" [size]="16" />
+      </button>
+    }
+  </header>
+  <div
+    class="cr-sheetfr"
+    [class.is-none]="!sheet() && !running()"
+    [attr.data-testid]="'cr-sheetfr-' + outfit().id"
+  >
+    @if (running()) {
+      <div class="cr-ph is-run" [attr.data-testid]="'cr-run-' + outfit().id">
+        <span class="dot dot-running"></span>
+        <span class="t-sm">{{ 'character.sheet.busy' | t }}</span>
+      </div>
+    } @else if (sheet()) {
+      @if (thumb(); as src) {
+        <img class="cr-img" alt="" [src]="src" [attr.data-testid]="'cr-img-' + outfit().id" />
+      }
+      <div class="cr-sheet-tools" [attr.data-testid]="'cr-tools-' + outfit().id">
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'character.sheet.upload' | t"
+          [attr.aria-label]="'character.sheet.upload' | t"
+          [attr.data-testid]="'cr-up-' + outfit().id"
+          (click)="upload()"
+        >
+          <ds-icon name="upload" [size]="15" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'character.sheet.replace' | t"
+          [attr.aria-label]="'character.sheet.replace' | t"
+          [attr.data-testid]="'cr-pick-' + outfit().id"
+          (click)="pickLibrary()"
+        >
+          <ds-icon name="library" [size]="15" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'character.sheet.view' | t"
+          [attr.aria-label]="'character.sheet.view' | t"
+          [attr.data-testid]="'cr-zoom-' + outfit().id"
+          (click)="preview()"
+        >
+          <ds-icon name="eye" [size]="15" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.title]="'character.sheet.deleteVersion' | t: { no: sheet()?.no ?? 0 }"
+          [attr.aria-label]="'character.sheet.deleteVersion' | t: { no: sheet()?.no ?? 0 }"
+          [attr.data-testid]="'cr-sheet-del-' + outfit().id"
+          (click)="removeVersion()"
+        >
+          <ds-icon name="trash" [size]="15" />
+        </button>
+      </div>
+    } @else {
+      <div class="cr-ph" [attr.data-testid]="'cr-empty-' + outfit().id">
+        <div class="cr-ghost" aria-hidden="true">
+          @for (view of views; track view) {
+            <span class="mono">{{ view | t }}</span>
+          }
+        </div>
+        <div class="cr-ph-act">
+          <button
+            type="button"
+            class="btn"
+            [attr.data-testid]="'cr-up-' + outfit().id"
+            (click)="upload()"
+          >
+            <ds-icon name="upload" [size]="14" />
+            {{ 'character.sheet.upload' | t }}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [attr.data-testid]="'cr-pick-' + outfit().id"
+            (click)="pickLibrary()"
+          >
+            <ds-icon name="library" [size]="14" />
+            {{ 'character.sheet.library' | t }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+  @if (outfit().base) {
+    <p class="t-sm t-mute" data-testid="cr-base-note">
+      {{ 'character.base.note' | t: { text: baseText } }}
+    </p>
+  } @else {
+    <div class="field" data-testid="character-outfit-desc">
+      <label [attr.for]="'cr-desc-' + outfit().id">{{ 'character.outfit.desc' | t }}</label>
+      <textarea
+        class="textarea cr-desc"
+        rows="5"
+        [id]="'cr-desc-' + outfit().id"
+        [value]="outfit().desc"
+        [attr.placeholder]="'character.outfit.descHint' | t"
+        [attr.data-testid]="'cr-desc-input-' + outfit().id"
+        (change)="setDesc($event)"
+      ></textarea>
+    </div>
+  }
+  <div class="field" data-testid="character-outfit-prompt">
+    <div class="cr-field-h">
+      <label [attr.for]="'cr-prompt-' + outfit().id">{{ 'character.prompt.label' | t }}</label>
+      <span class="spacer"></span>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        [attr.data-testid]="'cr-copy-btn-' + outfit().id"
+        (click)="copyPrompt()"
+      >
+        <ds-icon name="copy" [size]="14" />
+        {{ 'character.prompt.copy' | t }}
+      </button>
+    </div>
+    <textarea
+      class="textarea cr-ta"
+      rows="5"
+      [id]="'cr-prompt-' + outfit().id"
+      [value]="outfit().prompt"
+      [attr.placeholder]="'character.prompt.hint' | t"
+      [attr.data-testid]="'cr-prompt-input-' + outfit().id"
+      (change)="setPrompt($event)"
+    ></textarea>
+  </div>
+</section>

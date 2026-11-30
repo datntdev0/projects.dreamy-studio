@@ -2,6 +2,10 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject, signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { CharacterDialogsService } from '@features/character/character.dialogs.service';
+import { CharacterService } from '@features/character/character.service';
+import { ProjectSummary } from '@features/project/project.models';
+import { ProjectService } from '@features/project/project.service';
 import { SettingsService } from '@features/settings/settings.service';
 import { WorkspaceService } from '@features/workspace/workspace.service';
 import { CoreModule } from '@shared/core.module';
@@ -10,6 +14,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { ThemeService } from '@shared/theme/theme.service';
 
 import { LayoutService } from '../layout.service';
+import { TabsService } from '../tabs.service';
 
 const LANGUAGE_NAMES: Record<Language, string> = {
   vi: 'Tiếng Việt',
@@ -27,10 +32,18 @@ export class Titlebar {
   private readonly themes = inject(ThemeService);
   private readonly workspaceService = inject(WorkspaceService);
   private readonly settings = inject(SettingsService);
+  private readonly tabs = inject(TabsService);
+  private readonly projects = inject(ProjectService);
+  private readonly characters = inject(CharacterService);
+  private readonly characterDialogs = inject(CharacterDialogsService);
 
   readonly layout = inject(LayoutService);
   readonly workspace = this.workspaceService.current;
   readonly viewOpen = signal(false);
+  readonly projectOpen = signal(false);
+  readonly activeProject = computed(this.findActiveProject.bind(this));
+  readonly canImport = computed(this.buildCanImport.bind(this));
+  readonly hasCharacters = computed(this.buildHasCharacters.bind(this));
   readonly languageName = computed(this.currentLanguageName.bind(this));
   readonly themeIcon = computed(this.currentThemeIcon.bind(this));
 
@@ -38,11 +51,25 @@ export class Titlebar {
   @HostListener('document:keydown.escape')
   closeMenus(): void {
     this.viewOpen.set(false);
+    this.projectOpen.set(false);
   }
 
   toggleViewMenu(event: Event): void {
     event.stopPropagation();
+    this.projectOpen.set(false);
     this.viewOpen.set(!this.viewOpen());
+  }
+
+  toggleProjectMenu(event: Event): void {
+    event.stopPropagation();
+    this.viewOpen.set(false);
+    this.projectOpen.set(!this.projectOpen());
+  }
+
+  async importCharacters(projectId: number): Promise<void> {
+    this.closeMenus();
+    await this.characters.ensureLoaded(projectId);
+    this.characterDialogs.openImport(projectId);
   }
 
   openSwitchDialog(): void {
@@ -55,6 +82,32 @@ export class Titlebar {
 
   toggleLanguage(): void {
     this.settings.setLanguage(this.languageService.language() === 'vi' ? 'en' : 'vi');
+  }
+
+  async openGeneratePrompt(projectId: number): Promise<void> {
+    this.closeMenus();
+    await this.characters.ensureLoaded(projectId);
+    const ctx = this.characters.contextOf(projectId);
+    const refs =
+      ctx?.character && ctx.outfit
+        ? [{ characterId: ctx.character.id, outfitId: ctx.outfit.id }]
+        : [];
+    this.characterDialogs.openTemplate(projectId, refs);
+  }
+
+  private buildHasCharacters(): boolean {
+    const project = this.activeProject();
+    return project !== null && project.modules.includes('character');
+  }
+
+  private findActiveProject(): ProjectSummary | null {
+    const projectId = this.tabs.active().projectId;
+    return projectId ? (this.projects.projectById(projectId) ?? null) : null;
+  }
+
+  private buildCanImport(): boolean {
+    const project = this.activeProject();
+    return project !== null && project.novelId !== null && project.modules.includes('character');
   }
 
   private currentLanguageName(): string {

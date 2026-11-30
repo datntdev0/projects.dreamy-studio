@@ -388,14 +388,23 @@
 
   /* ---------------- menus ---------------- */
   const closeMenu = () => $$("body > .menu").forEach((m) => m.remove());
+  const menuIcon = (it) => (it.icon ? ic(it.icon) : `<span class="ic"></span>`);
+  function menuRow(it) {
+    if (it === "-") return `<hr class="divider">`;
+    if (it.items) return `<div class="menu-row has-sub" role="menuitem" aria-haspopup="menu">${menuIcon(it)}<span>${esc(it.label)}</span><span class="spacer"></span>${ic("chev-r")}<div class="menu menu-sub" role="menu">${menuRows(it.items)}</div></div>`;
+    const act = it.disabled ? "" : `data-act="${it.act}" ${it.v ? `data-v="${it.v}"` : ""}`;
+    return `<div class="menu-row ${it.disabled ? "is-disabled" : ""}" role="menuitem" ${act} ${it.tip ? `title="${esc(it.tip)}"` : ""}>${menuIcon(it)}<span>${esc(it.label)}</span><span class="spacer"></span>${it.kbd ? `<span class="kbd">${it.kbd}</span>` : ""}</div>`;
+  }
+  function menuRows(items) {
+    return items.map(menuRow).join("");
+  }
   function openMenu(anchor, items) {
     closeMenu();
     const r = anchor.getBoundingClientRect();
     const el = document.createElement("div");
     el.className = "menu";
     el.setAttribute("role", "menu");
-    el.innerHTML = items.map((it) => it === "-" ? `<hr class="divider">`
-      : `<div class="menu-row ${it.disabled ? "is-disabled" : ""}" role="menuitem" ${it.disabled ? "" : `data-act="${it.act}" ${it.v ? `data-v="${it.v}"` : ""}`}>${it.icon ? ic(it.icon) : `<span class="ic"></span>`}<span>${esc(it.label)}</span><span class="spacer"></span>${it.kbd ? `<span class="kbd">${it.kbd}</span>` : ""}</div>`).join("");
+    el.innerHTML = menuRows(items);
     document.body.appendChild(el);
     el.style.left = `${Math.min(r.left, innerWidth - el.offsetWidth - 8)}px`;
     el.style.top = `${r.bottom + 2}px`;
@@ -417,6 +426,7 @@
       { label: "Switch light / dark theme", icon: "sun", act: "theme" },
       { label: "Change language", icon: "lang", act: "language", kbd: LANGUAGE_NAMES[store.get("lang", "en")] },
     ],
+    project: () => (window.PJ && window.PJ.menu ? window.PJ.menu() : []),
     help: () => [{ label: "About Dreamy Studio", icon: "info", act: "about" }],
   };
 
@@ -504,7 +514,9 @@
   /* ---------------- events ---------------- */
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-act]");
-    if (!a?.dataset.act.endsWith("menu") || !e.target.closest("body > .menu")) closeMenu();
+    const inMenu = e.target.closest("body > .menu");
+    const keep = inMenu && (a ? a.dataset.act.endsWith("menu") : !!e.target.closest(".has-sub"));
+    if (!keep) closeMenu();
     if (a && ACT[a.dataset.act]) {
       // do not block radio / checkbox (in a dialog or a list’s selection cell), otherwise the browser restores the checked state after the handler runs
       if (a.dataset.act !== "scrim" && !e.target.matches?.('input[type="checkbox"], input[type="radio"]')) e.preventDefault();

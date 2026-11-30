@@ -9,91 +9,73 @@
   const { esc, ic } = A;
   const provOf = (id) => CR.PROVIDERS.find((q) => q.id === id);
 
-  function outfitList(c) {
-    const { e, o, row } = c;
-    const rows = CR.all(e).map((q) => {
-      const sh = CR.sheetOf(c.p, e, q);
-      const use = row.req.find((x) => x.o.id === q.id);
-      return `<button type="button" class="cr-orow ${q.id === o.id ? "is-active" : ""}" data-testid="cr-orow-${q.id}" data-act="cr-outfit-goto" data-v="${q.id}">${ic(q.base ? "user" : "shirt")}<span class="ellip">${esc(q.base ? "Character sheet" : q.name)}</span><span class="t-sm t-mute">${q.base ? "original" : use ? `${use.cols.length} ${CRV.unitWord(c.an)}` : "unused"}</span>${CRV.badge(CR.SHEET[sh])}</button>`;
-    }).join("");
-    return `<section class="ins-sec" data-testid="cr-ins-outfits"><span class="eyebrow">Sheet · ${e.outfits.length + 1}</span><div class="cr-olist">${rows}</div>
-      <button class="btn btn-sm" data-testid="cr-ins-outfit-add-btn" data-act="cr-outfit-add">${ic("plus")}Add outfit</button></section>`;
+  const styleName = (s) => (s.lib && LB.state.assets.some((x) => x.type === "prompt" && x.name === s.lib) ? `${s.name} · from Prompts` : s.name);
+  function projectPanel(c) {
+    const { st } = c;
+    const free = CR.styleOf(st).id === CR.FREE;
+    return `<section class="ins-sec cr-ins-form" data-testid="cr-ins-project"><span class="eyebrow">Project</span>
+      <div class="field"><label for="cr-style">Art style</label><select id="cr-style" class="select" data-testid="cr-style-select" data-change="cr-style">${U.options(CR.STYLES.map((s) => [s.id, styleName(s)]), st.style)}</select><span class="field-hint" data-testid="cr-style-hint">${free ? "Nothing is added, the prompt is sent as you wrote it." : "Added in front of every prompt when generating."}</span></div>
+      <div class="field"><label for="cr-prov">Image generator</label><select id="cr-prov" class="select" data-testid="cr-prov-select" data-change="cr-prov">${U.options(CR.PROVIDERS.map((q) => [q.id, q.ok ? q.name : `${q.name} (not installed)`, !q.ok]), st.prov)}</select></div>
+      <div class="field"><label for="cr-neg">Negative prompt</label><textarea id="cr-neg" class="textarea" rows="3" data-testid="cr-neg-input" data-change="cr-neg">${esc(st.neg)}</textarea></div></section>`;
   }
 
-  function usageList(c) {
-    const { row, an, e } = c;
-    const cols = an.cols.filter((q) => row.cells[q.key]);
-    const rows = cols.slice(0, 12).map((q) => {
-      const x = row.cells[q.key];
-      const at = `data-col="${esc(q.key)}"`;
-      const ctrl = x.mode === "mention"
-        ? `<span class="t-sm t-mute ellip" title="${esc(x.why)}">Only mentioned, no sheet needed</span><button type="button" class="btn btn-sm" data-testid="cr-use-on-${q.key}" data-act="cr-use-mode" ${at} data-v="on">Present</button>`
-        : `<select class="select" data-testid="cr-use-outfit-${q.key}" data-change="cr-use-outfit" ${at} aria-label="Outfits in ${esc(q.label)}">${U.options([...e.outfits.map((t) => [t.id, t.name]), ["__new", "+ New outfit…"]], x.outfit.id)}</select>
-           <button type="button" class="btn btn-icon btn-sm" data-testid="cr-use-off-${q.key}" data-act="cr-use-mode" ${at} data-v="mention" data-tip="Only mentioned, no sheet needed" aria-label="Only mentioned">${ic("info")}</button>`;
-      return `<div class="cr-use" data-testid="cr-use-${q.key}"><div class="cr-use-h" title="${esc(`${x.how}${x.refs.length ? ` · ${x.refs.join(", ")}` : ""}`)}"><span class="mono">${esc(q.group ? `${q.group} · ${q.label}` : q.label)}</span>${q.sub ? `<span class="t-sm t-mute ellip">${esc(q.sub)}</span>` : ""}${x.over ? `<span class="badge badge-primary">SET BY YOU</span>` : ""}</div><div class="cr-use-c">${ctrl}</div></div>`;
-    }).join("");
-    return `<section class="ins-sec" data-testid="cr-ins-usage"><span class="eyebrow">Appears in the script · ${cols.length}</span>
-      ${rows || `<p class="t-sm t-mute">${an.known ? "No scene in the existing script mentions this character yet." : "No script yet."}</p>`}${cols.length > 12 ? `<span class="t-sm t-mute">and ${cols.length - 12} more.</span>` : ""}
-      <span class="field-hint">The AI reads Scripting to know whether a character is present or only mentioned. Choose an outfit for each ${CRV.unitWord(an)}; only present outfits need a sheet.</span></section>`;
+  function sourceOf(s) {
+    if (s.src === "gen") return `AI · ${esc((provOf(s.prov) || { name: s.prov }).name)}`;
+    if (s.src === "lib") {
+      const lib = LB.state.assets.find((a) => a.id === s.libId);
+      return `Library · ${esc(lib ? lib.name : s.libId)}`;
+    }
+    return `Upload · ${esc(s.name || "")}`;
   }
-
-  function sheetPanel(c) {
+  const histLabel = (h) => (h.src === "gen" ? `AI · ${esc((provOf(h.prov) || { name: h.prov }).name)}` : h.src === "lib" ? "Library" : "Upload");
+  function sheetInfo(c) {
     const { o } = c;
     const s = o.sheet;
-    const stt = CRV.sheetState(c);
-    const lib = s && s.src === "lib" ? LB.state.assets.find((a) => a.id === s.libId) : null;
-    const rows = [["Sheet", esc(o.base ? "Character sheet" : o.name)], ["Status", CRV.badge(CRV.STATE_BADGE[stt])]];
-    if (s) {
-      rows.push(["Source", s.src === "gen" ? `AI · ${esc((provOf(s.prov) || { name: s.prov }).name)}` : s.src === "lib" ? `Library · ${esc(lib ? lib.name : s.libId)}` : `Upload · ${esc(s.name || "")}`]);
-      rows.push(["Update", `<span class="mono">${esc(s.at)}</span>`]);
-      if (s.src === "gen") rows.push(["Seed", `<span class="mono">${s.seed}</span>`]);
-      if (s.ref) rows.push(["Reference", "Character sheet"]);
-    }
-    const act = s
-      ? `<section class="ins-sec ins-actions" data-testid="cr-ins-sheet-actions">
-          <button class="btn ${s.ok ? "" : "btn-primary"}" data-testid="cr-ins-approve" data-act="cr-approve">${ic(s.ok ? "unlock" : "check")}${s.ok ? "Unapprove" : "Approve sheet"}</button>
-          <button class="btn" data-testid="cr-ins-regen" data-act="cr-gen-open" data-scope="outfit">${ic("refresh")}Regenerate</button>
-          <button class="btn" data-testid="cr-ins-replace" data-act="cr-up-open">${ic("upload")}Replace image</button>
-          <button class="btn" data-testid="cr-ins-zoom" data-act="cr-zoom">${ic("eye")}View large</button>
-          <button class="btn btn-danger" data-testid="cr-ins-del" data-act="cr-sheet-del">${ic("trash")}Delete</button></section>`
-      : `<section class="ins-sec ins-actions" data-testid="cr-ins-sheet-actions"><button class="btn btn-primary" data-testid="cr-ins-gen" data-act="cr-gen-open" data-scope="outfit">${ic("spark")}Generate with AI</button>
-          <button class="btn" data-testid="cr-ins-up" data-act="cr-up-open">${ic("upload")}Upload</button><button class="btn" data-testid="cr-ins-lib" data-act="cr-up-open" data-tab="lib">${ic("library")}Choose from library</button></section>`;
-    const prompt = s && s.src === "gen" ? `<section class="ins-sec" data-testid="cr-ins-prompt"><span class="eyebrow">Prompt used</span><textarea class="textarea cr-ins-ta" rows="6" readonly data-testid="cr-ins-prompt-text" aria-label="Prompt used">${esc(s.prompt)}</textarea></section>` : "";
-    const hist = s && s.hist && s.hist.length ? `<section class="ins-sec" data-testid="cr-ins-hist"><span class="eyebrow">Previous versions · ${s.hist.length}</span>${s.hist.map((h, i) => `<div class="cr-hist" data-testid="cr-hist-${i}"><span class="mono t-mute">${esc(h.at)}</span><span class="t-sm">${h.src === "gen" ? `AI · seed ${h.seed}` : h.src === "lib" ? "Library" : "Upload"}${h.ok ? " · approved" : ""}</span><button class="btn btn-sm" data-testid="cr-hist-restore-${i}" data-act="cr-hist-restore" data-i="${i}">${ic("undo")}Restore</button></div>`).join("")}</section>` : "";
-    return `${U.insSec("Design sheet", U.kv(rows))}${act}${prompt}${hist}`;
+    const title = `<span class="eyebrow">Sheet · ${esc(o.base ? "Character sheet" : o.name)}</span>`;
+    if (!s) return `${title}<p class="t-sm t-mute" data-testid="cr-ins-nosheet">No sheet yet.</p>`;
+    const rows = [["Source", sourceOf(s)], ["Updated", `<span class="mono">${esc(s.at)}</span>`]];
+    if (s.ref) rows.push(["Reference", "Character sheet"]);
+    const old = s.src === "gen" && s.prompt && s.prompt !== CR.finalPrompt(c.st, o)
+      ? `<details class="cr-views" data-testid="cr-ins-prompt"><summary>Prompt used (differs from current)</summary><p class="t-sm cr-ins-ta">${esc(s.prompt)}</p></details>` : "";
+    const hist = s.hist && s.hist.length
+      ? `<span class="eyebrow">Previous versions · ${s.hist.length}</span>${s.hist.map((h, i) => `<div class="cr-hist" data-testid="cr-hist-${i}"><span class="mono t-mute">${esc(h.at)}</span><span class="t-sm">${histLabel(h)}</span><button class="btn btn-sm" data-testid="cr-hist-restore-${i}" data-act="cr-hist-restore" data-i="${i}">${ic("undo")}Restore</button></div>`).join("")}` : "";
+    return `${title}${U.kv(rows)}${old}${hist}`;
   }
-
   function charPanel(c) {
-    const { e, o, ch, p, row } = c;
-    const kb = !!CR.kbItem(ch.id);
-    const s = SC.scriptOf(p);
-    const used = s.units.some((u) => (u.blocks || []).some((b) => b.who === ch.id));
-    const rows = [["Source", kb ? `<span class="badge badge-info">KNOWLEDGEBASE</span>` : `<span class="badge">MANUAL</span>`], ["Outfit", e.outfits.length], ["Needed for the script", `${row.on.length} ${CRV.unitWord(c.an)}`], ["Only mentioned", row.mention.length]];
-    return `<section class="ins-sec cr-ins-top" data-testid="cr-ins-summary"><div class="cr-ins-thumb ${o.sheet ? "" : "is-ghost"}" data-testid="cr-ins-thumb">${CR.slotThumb(e, o, o.sheet)}</div>
-        <div class="ins-hero-t">${esc(ch.name)}</div>${U.kv(rows)}</section>
-      ${outfitList(c)}${sheetPanel(c)}${usageList(c)}
-      <section class="ins-sec ins-actions" data-testid="cr-ins-actions">
-        ${kb ? `<button class="btn" data-testid="cr-ins-kb-btn" data-act="cr-open-kb">${ic("graph")}Open Knowledgebase</button>` : `<button class="btn btn-danger" data-testid="cr-ins-del-btn" data-act="cr-char-del" ${used ? `disabled title="Has dialogue in Scripting"` : ""}>${ic("trash")}Delete character</button>`}</section>`;
+    const { e, ch, p } = c;
+    const roles = U.seg("cr-role", CR.ROLES.map((r) => [r.id, r.label]), e.role, "", "cr-role-seg");
+    const source = CR.kbItem(ch.id) ? "Knowledgebase" : "Manual";
+    const used = CR.usedInScript(p, ch.id);
+    const item = CR.kbItem(ch.id);
+    return `<section class="ins-sec cr-ins-form" data-testid="cr-ins-char"><span class="eyebrow">Character</span>
+      <div class="field"><label for="cr-cname">Name</label><input class="input" id="cr-cname" data-testid="cr-cname-input" value="${esc(ch.name)}" data-change="cr-cname" autocomplete="off"></div>
+      <div class="field"><label for="cr-look">Description</label><textarea class="textarea" id="cr-look" data-testid="cr-look-input" rows="5" data-change="cr-look" placeholder="Body, face, hair, age, personality…">${esc(e.look)}</textarea>
+        ${item ? `<details class="cr-kb" data-testid="cr-kb"><summary>Knowledgebase summary</summary><p class="t-sm">${esc(item.summary)}</p></details>` : ""}</div>
+      ${U.kv([["Role", roles], ["Source", source], ["Outfits", e.outfits.length], ["Sheets", `${CR.readyOf(e)}/${CR.all(e).length}`]])}
+      <div class="cr-ins-sheet" data-testid="cr-ins-sheet">${sheetInfo(c)}</div>
+      <button class="btn btn-danger" data-testid="cr-ins-del-btn" data-act="cr-char-del" ${used ? `disabled title="Has dialogue in Scripting"` : ""}>${ic("trash")}Remove character</button></section>`;
   }
-
-  function inspector(c) {
-    if (!c.ch) return "";
-    return charPanel(c);
-  }
+  const inspector = (c) => `${projectPanel(c)}${c.ch ? charPanel(c) : ""}`;
   CRV.inspector = inspector;
 
-  function openOutfitAdd(c) {
-    A.modal({ title: "Add outfit", eyebrow: `Character · ${c.ch.name}`, testid: "cr-outfit-modal",
-      body: `<div class="field"><label for="cr-oa-name">Outfit name</label><input id="cr-oa-name" class="input" data-testid="cr-oa-name" value="Outfit ${c.e.outfits.length + 1}" autocomplete="off"></div>
-        ${c.o.base ? "" : `<label class="check"><input type="checkbox" id="cr-oa-copy" data-testid="cr-oa-copy" checked><span>Copy the outfit and props from “${esc(c.o.name)}” to adjust</span></label>`}
-        <p class="t-sm t-mute">A new outfit is a separate card at the bottom of the page, with its own design sheet and prompt. Appearance (face, hair, build) comes from the Character sheet.</p>`,
-      foot: `<button class="btn" data-testid="cr-oa-cancel-btn" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-testid="cr-oa-ok-btn" data-act="cr-outfit-add-ok">${ic("plus")}Add</button>` });
+  function outfitName(e) {
+    const taken = new Set(e.outfits.map((q) => q.name.toLowerCase()));
+    let n = e.outfits.length + 1;
+    while (taken.has(`outfit ${n}`)) n++;
+    return `Outfit ${n}`;
   }
-  function openCharAdd(c) {
-    A.modal({ title: "Add character", eyebrow: "Character", testid: "cr-char-modal",
-      body: `<div class="field"><label for="cr-ca-name">Character name</label><input id="cr-ca-name" class="input" data-testid="cr-ca-name" placeholder="e.g. Captain Hale" autocomplete="off"><span class="field-hint">${SC.kbAvail(c.p) ? "Characters in the Knowledgebase are already available. Only add here if the character is not in the KB." : "The novel has no Knowledgebase yet, so you add characters manually."} The character also appears in the speaker list of Scripting.</span></div><p class="field-err" id="cr-ca-err" hidden></p>`,
-      foot: `<button class="btn" data-testid="cr-ca-cancel-btn" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-testid="cr-ca-ok-btn" data-act="cr-char-add-ok">${ic("plus")}Add</button>` });
+
+  function drawImport(p) {
+    const list = CR.kbCandidates(p);
+    const rows = list.map((x) => `<label class="check pj-chk-row" data-testid="cr-imp-row-${x.id}"><input type="checkbox" data-testid="cr-imp-input-${x.id}" data-v="${x.id}" checked><span>${esc(x.name)}</span><span class="t-sm t-mute ellip">${esc((CR.kbItem(x.id) || {}).summary || "")}</span></label>`).join("");
+    A.modal({ title: "Import characters from the Knowledgebase", eyebrow: p.name, cls: "modal-lg", testid: "cr-import-modal",
+      body: list.length ? `<div class="pj-chk-list" data-testid="cr-imp-list">${rows}</div>` : `<p class="t-sm t-mute" data-testid="cr-imp-empty">Every character in the Knowledgebase is already in this project.</p>`,
+      foot: `<button class="btn" data-testid="cr-imp-cancel-btn" data-act="close-modal">${list.length ? "Cancel" : "Close"}</button>${list.length ? `<button class="btn btn-primary" data-testid="cr-imp-ok-btn" data-act="cr-import-ok" data-v="${p.id}">${ic("download")}Import</button>` : ""}` });
   }
+  const kbReady = (p) => !!p.novel && SC.kbAvail(p);
+  PJ.modMenus.character = (p) => ({ label: "Characters", icon: "user", items: [
+    { label: "Import from knowledge base", icon: "graph", act: "cr-import", v: p.id, disabled: !kbReady(p), tip: kbReady(p) ? "" : "The novel has no Knowledgebase yet" },
+  ] });
 
   const UP = { tab: "file", files: [], pick: "", rights: "", save: true };
   const IMG = LB.TYPES.image;
@@ -149,85 +131,66 @@
   }
 
   Object.assign(A.ACT, {
-    "cr-use-mode": (el) => {
+    "cr-role": (el) => {
       const c = CRV.activeCtx();
-      if (!c) return;
-      const x = c.row.cells[el.dataset.col];
-      if (!x) return;
-      const over = c.st.over[c.ch.id] = c.st.over[c.ch.id] || {};
-      if (el.dataset.v === x.auto) delete over[el.dataset.col]; else over[el.dataset.col] = el.dataset.v;
-      CRV.sync(c);
+      if (!c || c.e.role === el.dataset.v) return;
+      c.e.role = el.dataset.v;
       CRV.refresh();
     },
-    "cr-outfit-add": () => { const c = CRV.activeCtx(); CRV.pendingCell = null; if (c) openOutfitAdd(c); },
-    "cr-outfit-add-ok": () => {
+    "cr-outfit-add": () => {
       const c = CRV.activeCtx();
       if (!c) return;
-      const name = A.$("#cr-oa-name").value.trim() || `Outfit ${c.e.outfits.length + 1}`;
-      if (c.e.outfits.some((q) => q.name.toLowerCase() === name.toLowerCase())) { A.toast("An outfit with this name already exists.", "warning"); return; }
-      const copy = !c.o.base && A.$("#cr-oa-copy").checked;
-      const o = CR.newOutfit(c.st, name, copy ? { garment: { ...c.o.garment, src: c.o.garment.v ? "user" : "" }, props: { ...c.o.props }, palette: c.o.palette.map((x) => ({ ...x })), palOk: c.o.palOk } : {});
+      const o = CR.newOutfit(c.st, outfitName(c.e));
       c.e.outfits.push(o);
       c.e.sel = o.id;
-      CR.recompose(c.p, c.e, o);
-      const pend = CRV.pendingCell;
-      CRV.pendingCell = null;
-      if (pend && pend.char === c.ch.id) {
-        c.st.assign[c.ch.id] = c.st.assign[c.ch.id] || {};
-        c.st.assign[c.ch.id][pend.col] = o.id;
-      }
       c.x.scrollTo = o.id;
-      CRV.log(c, `Add outfit “${name}” for ${c.ch.name}`);
+      c.x.focus = `#cr-oname-${o.id}`;
+      CRV.log(c, `Add outfit “${o.name}” for ${c.ch.name}`);
       CRV.sync(c);
-      A.closeModal();
       CRV.refresh();
-      A.toast(`Added outfit “${name}”.`);
     },
     "cr-outfit-del": (el) => {
       const c = CRV.activeCtx();
       const o = c && c.e.outfits.find((q) => q.id === el.dataset.v);
       if (!o || c.e.outfits.length < 2) return;
       c.e.outfits = c.e.outfits.filter((q) => q.id !== o.id);
-      Object.entries(c.st.assign[c.ch.id] || {}).forEach(([k, id]) => { if (id === o.id) delete c.st.assign[c.ch.id][k]; });
       if (c.e.sel === o.id) c.e.sel = c.e.outfits[0].id;
       CRV.sync(c);
       CRV.refresh();
       A.toast(`Deleted outfit “${o.name}”.`, "warning");
     },
-    "cr-char-add": () => { const c = CRV.activeCtx(); if (c) openCharAdd(c); },
-    "cr-char-add-ok": () => {
+    "cr-char-add": () => {
       const c = CRV.activeCtx();
       if (!c) return;
-      const name = A.$("#cr-ca-name").value.trim();
-      const err = A.$("#cr-ca-err");
-      const bad = !name ? "Enter a character name." : CR.castOf(c.p).some((x) => x.name.toLowerCase() === name.toLowerCase()) ? "A character with this name already exists." : "";
-      err.textContent = bad;
-      err.hidden = !bad;
-      if (bad) return;
-      const s = SC.scriptOf(c.p);
-      const id = `spk${Date.now().toString(36)}`;
-      s.extraCast.push({ id, name, c: s.cast.length });
-      SC.syncCast(c.p, s);
+      const id = CR.addChar(c.p);
       c.x.char = id;
-      c.x.view = "sheets";
-      CRV.log(c, `Add character ${name}`);
+      c.x.focus = "#cr-cname";
+      CRV.log(c, "Add a character");
       CRV.sync(c);
-      A.closeModal();
       CRV.refresh();
-      A.toast(`Added character “${name}”.`);
     },
     "cr-char-del": () => {
       const c = CRV.activeCtx();
-      if (!c || CR.kbItem(c.ch.id)) return;
-      const s = SC.scriptOf(c.p);
-      if (s.units.some((u) => (u.blocks || []).some((b) => b.who === c.ch.id))) return;
-      s.extraCast = s.extraCast.filter((x) => x.id !== c.ch.id);
-      delete c.st.chars[c.ch.id];
-      SC.syncCast(c.p, s);
+      if (!c || !c.ch || CR.usedInScript(c.p, c.ch.id)) return;
+      CR.removeChar(c.p, c.ch.id);
       c.x.char = null;
       CRV.sync(c);
       CRV.refresh();
-      A.toast(`Deleted character “${c.ch.name}”.`, "warning");
+      A.toast(`Removed character “${c.ch.name}”.`, "warning");
+    },
+    "cr-import": (el) => { const p = CRV.byP(el.dataset.v); if (p) drawImport(p); },
+    "cr-import-ok": (el) => {
+      const p = CRV.byP(el.dataset.v);
+      if (!p) return;
+      const ids = A.$$("[data-testid=cr-imp-list] input:checked").map((x) => x.dataset.v);
+      A.closeModal();
+      if (!ids.length) return;
+      CR.importKb(p, ids);
+      p.activity.unshift([A.stamp(), `Import ${CRV.plural(ids.length, "character")} from the Knowledgebase`]);
+      CR.ui[p.id] = { ...(CR.ui[p.id] || {}), char: ids[0] };
+      CRV.syncP(p);
+      A.ACT["pj-mod"]({ dataset: { id: p.id, m: "character" } });
+      A.toast(`Imported ${CRV.plural(ids.length, "character")}.`);
     },
     "cr-zoom": (el, ev) => {
       ev?.stopPropagation();
@@ -253,7 +216,7 @@
       const c = CRV.activeCtx();
       if (!c) return;
       const name = LB.api.uniqueName("prompt", `${c.ch.name} — ${c.o.name}`);
-      const text = c.o.prompt.text;
+      const text = c.o.prompt;
       LB.state.assets.push({ id: LB.api.nextId("prompt"), type: "prompt", name, kind: "image", text, size: new Blob([text]).size, tags: ["character", "reference"], collectionId: charCol(), rights: "own", origin: "Created in app", added: A.stamp(), seed: name });
       addTags();
       A.toast(`Saved prompt “${name}” to the library.`);
@@ -281,11 +244,11 @@
       const { p, ch, o } = c;
       if (UP.tab === "lib") {
         if (!UP.pick) return;
-        putSheet(o, { src: "lib", libId: UP.pick, at: A.stamp(), rev: Date.now(), ok: false });
+        putSheet(o, { src: "lib", libId: UP.pick, at: A.stamp() });
       } else {
         const f = UP.files.find((q) => !q.err);
         if (!UP.rights || !f) return;
-        const slot = { src: "upload", url: f.url, name: f.name, size: f.size, at: A.stamp(), rev: Date.now(), ok: false };
+        const slot = { src: "upload", url: f.url, name: f.name, size: f.size, at: A.stamp() };
         if (UP.save) {
           const [w, h] = await readSize(f.url);
           slot.saved = addLibImage(f.name, { size: f.size, w, h }, UP.rights).id;
@@ -297,32 +260,19 @@
       CRV.sync(c);
       A.closeModal();
       CRV.refresh();
-      A.toast("Updated the design sheet. Please review and approve.");
+      A.toast("Updated the design sheet.");
     },
   });
 
   Object.assign(A.ON, {
     "cr-oname": (el) => {
       const c = CRV.activeCtx();
-      if (!c) return;
+      const o = CRV.outfitOf(c, el.dataset.o);
+      if (!o) return;
       const v = el.value.trim();
-      if (!v) { el.value = c.o.name; return; }
-      if (c.e.outfits.some((q) => q.id !== c.o.id && q.name.toLowerCase() === v.toLowerCase())) { el.value = c.o.name; A.toast("An outfit with this name already exists.", "warning"); return; }
-      c.o.name = v;
-      CRV.refresh();
-    },
-    "cr-use-outfit": (el) => {
-      const c = CRV.activeCtx();
-      if (!c) return;
-      const sel = { char: c.ch.id, col: el.dataset.col };
-      if (el.value === "__new") {
-        CRV.pendingCell = sel;
-        openOutfitAdd(c);
-        return;
-      }
-      c.st.assign[sel.char] = c.st.assign[sel.char] || {};
-      c.st.assign[sel.char][sel.col] = el.value;
-      CRV.sync(c);
+      if (!v) { el.value = o.name; return; }
+      if (c.e.outfits.some((q) => q.id !== o.id && q.name.toLowerCase() === v.toLowerCase())) { el.value = o.name; A.toast("An outfit with this name already exists.", "warning"); return; }
+      o.name = v;
       CRV.refresh();
     },
     "cr-up-file": (el) => {

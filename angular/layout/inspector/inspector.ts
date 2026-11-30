@@ -4,6 +4,7 @@ import { Icon } from '@components/icon';
 import { AssistantPanel } from '@features/assistant/components/panel.component';
 import { AudiobookInspector } from '@features/audiobook/components/inspector.component';
 import { CanvasInspector } from '@features/canvas/components/inspector.component';
+import { CharacterInspector } from '@features/character/components/inspector.component';
 import { LibraryCollectionPanel } from '@features/library/components/collection.panel';
 import { LibraryImagePanel } from '@features/library/components/image.panel';
 import { LibraryPromptPanel } from '@features/library/components/prompt.panel';
@@ -49,6 +50,7 @@ import { TabsService } from '../tabs.service';
     NovelDisplayPanel,
     ProjectLibraryPanel,
     ProjectPanel,
+    CharacterInspector,
     ScriptingInspector,
     AudiobookInspector,
     CanvasInspector,

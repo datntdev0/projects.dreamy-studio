@@ -1,0 +1,61 @@
+app-character-inspector {
+  display: contents;
+}
+
+.cr-ins-form {
+  display: grid;
+  gap: var(--sp-md);
+}
+.cr-ins-form .select,
+.cr-ins-form .textarea {
+  width: 100%;
+}
+.cr-ins-sheet {
+  display: grid;
+  gap: var(--sp-sm);
+  padding-top: var(--sp-md);
+  border-top: 1px solid var(--hairline);
+}
+.cr-views summary {
+  cursor: pointer;
+  color: var(--mute);
+  font-size: 13px;
+}
+.cr-views p {
+  margin-top: var(--sp-sm);
+}
+.cr-ins-ta {
+  white-space: pre-wrap;
+  font: 400 12px/1.55 var(--font-mono);
+}
+.cr-vers {
+  display: grid;
+  gap: 2px;
+}
+.cr-ver {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: var(--sp-sm);
+  align-items: center;
+  height: 30px;
+  padding: 0 var(--sp-sm);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.cr-ver:hover {
+  background: var(--canvas-soft);
+}
+.cr-ver.is-active {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--hairline));
+  background: var(--primary-soft);
+}
+.cr-ver.is-active .cr-ver-no {
+  color: var(--primary-text);
+}
+.cr-ver .ellip {
+  max-width: none;
+}

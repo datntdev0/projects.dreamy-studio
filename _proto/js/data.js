@@ -42,17 +42,17 @@ window.DS = (function () {
           id: "pre", title: "Pre-Production", hidden: true,
           items: [
             {
+              id: "character", title: "Character", icon: "user", cap: CAP["07"],
+              blurb: "Create image references for characters to use consistently across scenes.",
+              reqs: [["REQ-07-003", "CHARACTER: create image references for characters"]],
+            },
+            {
               id: "scripting", title: "Scripting", icon: "pen", cap: CAP["07"],
               blurb: "Script audiobook and filmseries projects.",
               reqs: [
                 ["REQ-07-001", "SCRIPTING: script the audiobook project"],
                 ["REQ-07-002", "SCRIPTING: script the filmseries project"],
               ],
-            },
-            {
-              id: "character", title: "Character", icon: "user", cap: CAP["07"],
-              blurb: "Create image references for characters to use consistently across scenes.",
-              reqs: [["REQ-07-003", "CHARACTER: create image references for characters"]],
             },
             {
               id: "world", title: "World", icon: "cube", cap: CAP["07"],

@@ -121,6 +121,24 @@ button.menu-row {
   margin-left: auto;
   color: var(--mute);
 }
+.menu-row.has-sub {
+  position: relative;
+  cursor: default;
+}
+.menu-row > span {
+  white-space: nowrap;
+}
+.menu-sub {
+  display: none;
+  position: absolute;
+  top: calc(-1 * var(--sp-xs) - 1px);
+  left: 100%;
+  margin-left: 2px;
+}
+.menu-row.has-sub:hover > .menu-sub,
+.menu-row.has-sub:focus-within > .menu-sub {
+  display: block;
+}
 .menu .divider {
   height: 1px;
 }

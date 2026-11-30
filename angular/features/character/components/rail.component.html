@@ -1,0 +1,71 @@
+<aside
+  class="sc-rail"
+  [attr.aria-label]="'character.rail.label' | t"
+  data-testid="cr-rail"
+  [style.width.px]="rail.width()"
+>
+  <div class="sc-rail-h" data-testid="character-rail-head">
+    <span class="eyebrow">{{ 'character.rail.title' | t }}</span>
+    <span class="mono t-mute" data-testid="cr-rail-count">
+      {{ 'character.rail.ready' | t: { done: ctx().progress.done, total: ctx().progress.total } }}
+    </span>
+  </div>
+  <div class="progress is-done sc-rail-pg" data-testid="character-rail-progress">
+    <i [style.width.%]="ctx().progress.percent"></i>
+  </div>
+  <div class="sc-units" role="tree" data-testid="cr-chars">
+    @for (group of ctx().groups; track group.role.id) {
+      <div class="cr-rail-g" [attr.data-testid]="'cr-grp-' + group.role.id">
+        <span class="eyebrow">{{ group.role.labelKey | t }}</span>
+        <span class="mono t-mute">{{ group.characters.length }}</span>
+      </div>
+      @for (character of group.characters; track character.id) {
+        <div
+          class="sc-unit"
+          [class.is-active]="character.id === ctx().character?.id"
+          tabindex="0"
+          role="treeitem"
+          [attr.aria-selected]="character.id === ctx().character?.id"
+          [attr.data-testid]="'cr-char-' + character.id"
+          (click)="select(character)"
+          (keydown.enter)="select(character)"
+        >
+          <div class="sc-ub">
+            <div class="t-ink ellip">{{ character.name }}</div>
+            <div class="t-sm t-mute ellip">
+              {{
+                'character.rail.sheets'
+                  | t: { done: readyCount(character), total: character.outfits.length }
+              }}
+            </div>
+          </div>
+          @if (isReady(character)) {
+            <span class="sc-mk is-ok" [attr.title]="'character.rail.allReady' | t">
+              <ds-icon name="check-circle" [size]="15" />
+            </span>
+          } @else {
+            <span class="dot-o" [attr.title]="'character.rail.missing' | t"></span>
+          }
+        </div>
+      } @empty {
+        <div class="cr-rail-note t-sm t-mute">{{ 'character.rail.none' | t }}</div>
+      }
+    }
+  </div>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost sc-unit-add"
+    data-testid="cr-char-add-btn"
+    (click)="add()"
+  >
+    <ds-icon name="plus" [size]="14" />
+    {{ 'character.add' | t }}
+  </button>
+  <ds-resizer
+    [(size)]="rail.width"
+    [min]="rail.limits.min"
+    [max]="rail.limits.max"
+    [initial]="rail.limits.initial"
+    [label]="'character.rail.resize' | t"
+  />
+</aside>

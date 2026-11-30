@@ -1,0 +1,12 @@
+@if (target(); as t) { @if (source(); as src) {
+<ds-dialog
+  size="xl"
+  [title]="t.character.name + ' · ' + (t.outfit.base ? ('character.base.title' | t) : t.outfit.name)"
+  [eyebrow]="'project.module.character' | t"
+  [closeLabel]="'character.dialog.close' | t"
+  data-testid="cr-preview-modal"
+  (closed)="close()"
+>
+  <img class="cr-zoom" alt="" [src]="src" data-testid="cr-preview-img" />
+</ds-dialog>
+} }

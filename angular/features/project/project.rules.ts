@@ -15,7 +15,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'filmseries',
     icon: 'film',
-    modules: ['scripting', 'character', 'world', 'storyboard', 'canvas', 'video'],
+    modules: ['character', 'scripting', 'world', 'storyboard', 'canvas', 'video'],
     labelKey: 'project.template.filmseries',
     blurbKey: 'project.template.filmseries.blurb',
   },
@@ -45,8 +45,8 @@ function moduleDef(
 }
 
 export const PROJECT_MODULES: ProjectModule[] = [
+  moduleDef('character', 'pre', 'user', true),
   moduleDef('scripting', 'pre', 'pen', true),
-  moduleDef('character', 'pre', 'user', false),
   moduleDef('world', 'pre', 'cube', false),
   moduleDef('storyboard', 'pre', 'frames', false),
   moduleDef('audiobook', 'prod', 'mic', true),

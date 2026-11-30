@@ -1,0 +1,70 @@
+@if (state()) {
+<ds-dialog
+  [title]="'character.import.title' | t"
+  [eyebrow]="'project.module.character' | t"
+  [closeLabel]="'character.dialog.close' | t"
+  data-testid="cr-import-modal"
+  (closed)="close()"
+>
+  @if (candidates().length > 0) {
+  <div class="pj-chk-list" data-testid="cr-imp-list">
+    @for (candidate of candidates(); track candidate.kbId) {
+    <label class="check pj-chk-row cr-imp-row" [attr.data-testid]="'cr-imp-row-' + candidate.kbId">
+      <input
+        type="checkbox"
+        [checked]="isPicked(candidate)"
+        [attr.data-testid]="'cr-imp-input-' + candidate.kbId"
+        (change)="toggle(candidate)"
+      />
+      <div class="cr-imp-b">
+        <div class="cr-imp-h">
+          <span class="t-ink">{{ candidate.name }}</span>
+          @for (title of candidate.titles; track title) {
+          <span class="badge">{{ title }}</span>
+          }
+        </div>
+        @if (candidate.aliases.length > 0) {
+        <span class="t-sm t-mute">
+          {{ 'character.import.aliases' | t: { names: candidate.aliases.join(', ') } }}
+        </span>
+        }
+        <span class="t-sm t-mute" [attr.data-testid]="'cr-imp-meta-' + candidate.kbId">
+          {{ chaptersLabel(candidate) }} · {{ 'character.import.evidence' | t: { n:
+          candidate.evidence } }}
+        </span>
+        @if (candidate.looks.length > 0) {
+        <dl class="cr-imp-looks" [attr.data-testid]="'cr-imp-looks-' + candidate.kbId">
+          @for (look of candidate.looks; track look.id) {
+          <dt>{{ predKey(look) | t }}</dt>
+          <dd>
+            @for (quote of look.quotes; track $index) {
+            <q class="cr-imp-q">{{ quote }}</q>
+            }
+          </dd>
+          }
+        </dl>
+        } @else {
+        <span class="t-sm t-mute">{{ 'character.import.noLook' | t }}</span>
+        }
+      </div>
+    </label>
+    }
+  </div>
+  } @else {
+  <p class="t-sm t-mute" data-testid="cr-imp-empty">{{ 'character.import.empty' | t }}</p>
+  }
+  <ds-button dialogFoot data-testid="cr-imp-cancel-btn" (pressed)="close()">
+    {{ 'common.cancel' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    data-testid="cr-imp-ok-btn"
+    [disabled]="picked().length === 0"
+    (pressed)="confirm()"
+  >
+    <ds-icon name="download" [size]="14" />
+    {{ 'character.import.go' | t: { n: picked().length } }}
+  </ds-button>
+</ds-dialog>
+}

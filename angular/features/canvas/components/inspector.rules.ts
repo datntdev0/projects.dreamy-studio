@@ -1,22 +1,10 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-import {
-  CanvasGraph,
-  CanvasLink,
-  CanvasNode,
-  CanvasNodeDef,
-  CanvasNodeStatus,
-  CanvasSlotDef,
-  CanvasWidgetDef,
-} from '../canvas.models';
-import {
-  hasTextBody,
-  inputLinks,
-  nodeDef,
-  nodeOf,
-  outputLinks,
-  widgetLabel,
-} from '../canvas.rules';
+// prettier-ignore
+import { CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef, CanvasNodeStatus, CanvasResult, CanvasSlotDef, CanvasWidgetDef } from '../canvas.models';
+import { flowProjectUrl, isFlowSource } from '../canvas.output';
+// prettier-ignore
+import { hasTextBody, inputLinks, nodeDef, nodeOf, outputLinks, slotOptional, visibleWidgets, widgetLabel } from '../canvas.rules';
 
 export type InspectorTone =
   'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';
@@ -51,6 +39,13 @@ export interface InspectorParam {
   label: string;
   text: string;
   checked: boolean;
+}
+
+export interface InspectorResultSource {
+  model: string;
+  aspect: string;
+  generatedAt: string;
+  url: string | null;
 }
 
 export interface InspectorGroupRect {
@@ -98,6 +93,8 @@ const NOTE_OPTIONAL: LanguageKey = 'canvas.inspector.io.optional';
 const NOTE_NOT_CONNECTED: LanguageKey = 'canvas.inspector.io.notConnected';
 const NOTE_UNUSED: LanguageKey = 'canvas.inspector.io.unused';
 
+const GENERATED_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
+
 const GROUP_PAD_X = 20;
 const GROUP_PAD_TOP = 50;
 const GROUP_PAD_BOTTOM = 20;
@@ -133,8 +130,22 @@ export function outputRows(
   return def.outputs.map((slot, index) => outputRow(graph, node, slot, index));
 }
 
-export function paramRows(node: CanvasNode, def: CanvasNodeDef): InspectorParam[] {
-  return def.widgets.map((widget) => paramRow(node, widget));
+export function paramRows(node: CanvasNode): InspectorParam[] {
+  return visibleWidgets(node).map((widget) => paramRow(node, widget));
+}
+
+export function resultSource(
+  result: CanvasResult | null,
+  locale: string,
+): InspectorResultSource | null {
+  const source = result?.source;
+  if (!source || !isFlowSource(source)) {
+    return null;
+  }
+  const generatedAt = source.generatedAt
+    ? new Intl.DateTimeFormat(locale, GENERATED_FORMAT).format(source.generatedAt)
+    : '';
+  return { model: source.model, aspect: source.aspect, generatedAt, url: flowProjectUrl(source) };
 }
 
 export function selectionGroupRect(nodes: CanvasNode[]): InspectorGroupRect {
@@ -160,8 +171,9 @@ function inputRow(
   if (sources.length > 0) {
     return ioRow(slot, { text: null, sources, noteKey: NOTE_OPTIONAL, missing: false });
   }
-  const noteKey = slot.optional ? NOTE_OPTIONAL : NOTE_NOT_CONNECTED;
-  return ioRow(slot, { text: null, sources, noteKey, missing: !slot.optional });
+  const optional = slotOptional(slot, node);
+  const noteKey = optional ? NOTE_OPTIONAL : NOTE_NOT_CONNECTED;
+  return ioRow(slot, { text: null, sources, noteKey, missing: !optional });
 }
 
 function sourceOf(graph: CanvasGraph, link: CanvasLink): InspectorSource {

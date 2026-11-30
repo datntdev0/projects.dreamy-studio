@@ -13,12 +13,15 @@ import {
 } from '../novel/novel.translation.models';
 import { trackPipeline, withoutPipeline, withStarted } from '../pipeline/pipeline.tracking';
 import { toProjectError } from '../project/project.rules';
+import { BrowserSessionService } from '../settings/browser-session.service';
 import { WorkspaceService } from '../workspace/workspace.service';
 import { boundsOrigin, clipboardOf, pasteClipboard } from './canvas.clipboard';
+import { FLOW_SESSION_ID } from './canvas.defs';
 // prettier-ignore
 import { aligned, createNode, groupPatched, markDirty, moved, newGroup, NodeMove, patchNodes, snapValue, touched, withCollapsed, withEnabled, withLink, withoutLink, withoutNodes, withValue } from './canvas.edit';
 // prettier-ignore
-import { CanvasClipboard, CanvasDocument, CanvasEndpoint, CanvasGraph, CanvasGroup, CanvasNode, CanvasNodeDef, CanvasResult, CanvasRunParams, CanvasState, CanvasValue, CanvasView } from './canvas.models';
+import { CanvasClipboard, CanvasDocument, CanvasEndpoint, CanvasGraph, CanvasGroup, CanvasNode, CanvasNodeDef, CanvasNodeOutput, CanvasRunParams, CanvasState, CanvasValue, CanvasView } from './canvas.models';
+import { CANVAS_MEDIA_SCHEME, resultOfOutput } from './canvas.output';
 // prettier-ignore
 import { CanvasResourceService } from './canvas.resources.service';
 // prettier-ignore
@@ -28,6 +31,7 @@ import {
   beginRun,
   CANVAS_KIND,
   finishRun,
+  flowTasks,
   queuedGraph,
   queuedOrder,
   rejectRun,
@@ -111,6 +115,7 @@ export class CanvasService {
   private readonly toasts = inject(ToastService);
   private readonly workspace = inject(WorkspaceService);
   private readonly resources = inject(CanvasResourceService);
+  private readonly browserSessions = inject(BrowserSessionService);
   private readonly states = signal<Record<number, CanvasState>>({});
   private readonly clipboard = signal<CanvasClipboard | null>(null);
   private readonly loads = new Map<number, Promise<void>>();
@@ -518,6 +523,11 @@ export class CanvasService {
       this.notify('canvas.toast.upToDate', {}, 'info');
       return;
     }
+    const flow = flowTasks(queued, tasks);
+    if (flow.length > 0 && !(await this.flowConnected())) {
+      this.rejectFlow(projectId, { ...state, graph }, flow);
+      return;
+    }
     this.store(projectId, beginRun({ ...state, graph: queued }, tasks, Date.now()));
     await this.dispatch(projectId, { order, nodes: queued.nodes, links: queued.links }, tasks);
   }
@@ -529,6 +539,24 @@ export class CanvasService {
       .filter((issue) => !inputs.some((failure) => failure.node === issue.node))
       .map(this.resourceFailureOf.bind(this));
     return [...inputs, ...resources];
+  }
+
+  private async flowConnected(): Promise<boolean> {
+    await this.browserSessions.load();
+    const session = this.browserSessions.sessions().find((item) => item.id === FLOW_SESSION_ID);
+    return session?.status === 'signedIn' && session.runtime.state === 'installed';
+  }
+
+  private rejectFlow(projectId: number, state: CanvasState, nodes: string[]): void {
+    const text = this.language.translate('canvas.error.flowNotConnected');
+    this.store(
+      projectId,
+      rejectRun(
+        state,
+        nodes.map((node) => ({ node, text })),
+      ),
+    );
+    this.notify('canvas.toast.flowNotConnected', {}, 'danger');
   }
 
   private rejectLaunch(projectId: number, state: CanvasState, failures: RunFailure[]): void {
@@ -615,15 +643,20 @@ export class CanvasService {
 
   private async fetchResult(projectId: number, nodeId: string): Promise<void> {
     try {
-      const result = await this.ipc.invoke<CanvasResult | null>('canvas_node_result', {
+      const output = await this.ipc.invoke<CanvasNodeOutput | null>('canvas_node_result', {
         projectId,
         nodeId,
       });
+      const result = resultOfOutput(output, this.mediaUrlOf.bind(this));
       const at = new Date().toISOString();
       this.commit(projectId, (state) => withResult(state, nodeId, result, at));
     } catch (cause) {
       this.notify('canvas.toast.resultFailed', { reason: toProjectError(cause).detail }, 'danger');
     }
+  }
+
+  private mediaUrlOf(path: string): string {
+    return this.ipc.mediaUrl(CANVAS_MEDIA_SCHEME, path);
   }
 
   private finish(projectId: number, pipeline: PipelineSnapshot): void {

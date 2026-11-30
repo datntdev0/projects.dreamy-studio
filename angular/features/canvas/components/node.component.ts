@@ -15,7 +15,8 @@ import { LanguageKey } from '@shared/language/language.models';
 
 import { CanvasNode, CanvasResult, CanvasSocketType, CanvasWidgetDef } from '../canvas.models';
 import { CanvasResourceService } from '../canvas.resources.service';
-import { compatible, hasTextBody, isRetryable, nodeDef } from '../canvas.rules';
+// prettier-ignore
+import { compatible, hasTextBody, isRetryable, nodeDef, slotOptional, usesFlow, visibleWidgets } from '../canvas.rules';
 import { CanvasActions } from './canvas.actions';
 import { SocketDirection } from './canvas.geometry';
 import { DISABLED_TAG, STATUS_TAGS } from './canvas.labels';
@@ -65,6 +66,8 @@ export class CanvasNodeView {
   readonly linkedOutputs = computed(this.buildLinkedOutputs.bind(this));
   readonly resourceChips = computed(this.buildResourceChips.bind(this));
   readonly result = computed(this.buildResult.bind(this));
+  readonly flow = computed(this.buildFlow.bind(this));
+  readonly optionalSlots = computed(this.buildOptionalSlots.bind(this));
 
   constructor() {
     afterNextRender(this.observe.bind(this));
@@ -195,8 +198,17 @@ export class CanvasNodeView {
     return this.node().result ?? this.resources.previewOf(this.node());
   }
 
+  private buildFlow(): boolean {
+    return usesFlow(this.node());
+  }
+
+  private buildOptionalSlots(): boolean[] {
+    const node = this.node();
+    return this.def().inputs.map((slot) => slotOptional(slot, node));
+  }
+
   private buildResourceChips(): ResourceChip[] {
-    const widgets = this.def().widgets.filter((widget) => widget.type === 'resource');
+    const widgets = visibleWidgets(this.node()).filter((widget) => widget.type === 'resource');
     return widgets.map(this.resourceChip.bind(this));
   }
 

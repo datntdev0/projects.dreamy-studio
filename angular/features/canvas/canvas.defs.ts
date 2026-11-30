@@ -1,5 +1,5 @@
 // prettier-ignore
-import { CanvasNodeCategory, CanvasNodeDef, CanvasResourceSource, CanvasSlotDef, CanvasSocketType, CanvasWidgetDef } from './canvas.models';
+import { CanvasCondition, CanvasNodeCategory, CanvasNodeDef, CanvasResourceSource, CanvasSlotDef, CanvasSocketType, CanvasWidgetDef } from './canvas.models';
 
 interface NodeShape {
   inputs?: CanvasSlotDef[];
@@ -7,8 +7,15 @@ interface NodeShape {
   widgets?: CanvasWidgetDef[];
 }
 
+export const ENGINE_KEY = 'engine';
+export const FLOW_ENGINE = 'google-flow';
+export const LOCAL_ENGINE = 'local';
+export const FLOW_SESSION_ID = 'google-flow';
+
 const NODE_WIDTH = 280;
 const IMAGE_LIMIT = 5;
+const ON_FLOW: CanvasCondition = { key: ENGINE_KEY, values: [FLOW_ENGINE] };
+const ON_LOCAL: CanvasCondition = { key: ENGINE_KEY, values: [LOCAL_ENGINE] };
 
 function required(name: string, type: CanvasSocketType): CanvasSlotDef {
   return { name, type };
@@ -40,6 +47,10 @@ function text(key: string, value: string): CanvasWidgetDef {
 
 function promptText(key: string): CanvasWidgetDef {
   return { key, type: 'text', value: '', source: 'prompt' };
+}
+
+function visibleWhen(condition: CanvasCondition, widgets: CanvasWidgetDef[]): CanvasWidgetDef[] {
+  return widgets.map((widget) => ({ ...widget, visibleWhen: condition }));
 }
 
 function many(name: string, type: CanvasSocketType, limit: number): CanvasSlotDef {
@@ -89,20 +100,27 @@ export const CANVAS_NODE_DEFS: CanvasNodeDef[] = [
   }),
   nodeDef('t2i', 'generate', {
     inputs: [
-      required('model', 'MODEL'),
+      { ...required('model', 'MODEL'), optionalWhen: ON_FLOW },
       required('prompt', 'TEXT'),
       many('image', 'IMAGE', IMAGE_LIMIT),
     ],
     outputs: [required('image', 'IMAGE')],
     widgets: [
-      num('seed', 482117, { min: 0, max: 999999999, step: 1, precision: 0 }),
-      combo('control_after_run', ['fixed', 'increment', 'randomize'], 'fixed'),
-      num('steps', 28, { min: 1, max: 80, step: 1, precision: 0 }),
-      num('cfg', 6.5, { min: 1, max: 20, step: 0.5, precision: 1 }),
-      combo('sampler', ['euler', 'euler_ancestral', 'dpmpp_2m', 'dpmpp_sde'], 'dpmpp_2m'),
-      combo('scheduler', ['normal', 'karras', 'sgm_uniform'], 'karras'),
-      combo('size', ['1344×768', '1024×1024', '768×1344'], '1344×768'),
-      num('denoise', 1, { min: 0, max: 1, step: 0.05, precision: 2 }),
+      combo(ENGINE_KEY, [FLOW_ENGINE, LOCAL_ENGINE], FLOW_ENGINE),
+      ...visibleWhen(ON_FLOW, [
+        combo('flowModel', ['nb-2.1', 'nb-pro', 'nb-2-lite'], 'nb-2.1'),
+        combo('aspect', ['16:9', '4:3', '1:1', '3:4', '9:16'], '16:9'),
+      ]),
+      ...visibleWhen(ON_LOCAL, [
+        num('seed', 482117, { min: 0, max: 999999999, step: 1, precision: 0 }),
+        combo('control_after_run', ['fixed', 'increment', 'randomize'], 'fixed'),
+        num('steps', 28, { min: 1, max: 80, step: 1, precision: 0 }),
+        num('cfg', 6.5, { min: 1, max: 20, step: 0.5, precision: 1 }),
+        combo('sampler', ['euler', 'euler_ancestral', 'dpmpp_2m', 'dpmpp_sde'], 'dpmpp_2m'),
+        combo('scheduler', ['normal', 'karras', 'sgm_uniform'], 'karras'),
+        combo('size', ['1344×768', '1024×1024', '768×1344'], '1344×768'),
+        num('denoise', 1, { min: 0, max: 1, step: 0.05, precision: 2 }),
+      ]),
     ],
   }),
   nodeDef('upscale', 'transform', {

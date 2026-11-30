@@ -18,6 +18,15 @@
       <ds-icon [name]="node().collapsed ? 'chev-r' : 'chev-d'" [size]="14" />
     </button>
     <span class="nd-title" data-testid="cv-node-title">{{ node().title }}</span>
+    @if (flow()) {
+      <span
+        class="nd-tag is-engine"
+        [attr.title]="'canvas.engine.flow.title' | t"
+        data-testid="cv-node-engine"
+      >
+        {{ 'canvas.engine.flow.badge' | t }}
+      </span>
+    }
     @if (tag(); as chip) {
       <span [class]="chip.classes" data-testid="cv-node-tag">
         @if (chip.key) {
@@ -60,7 +69,7 @@
     @if (def().inputs.length || def().outputs.length) {
       <div class="nd-slots" data-testid="cv-node-slots">
         @for (slot of def().inputs; track $index) {
-          <div class="nd-in" [class.is-opt]="slot.optional" [style.grid-row]="$index + 1">
+          <div class="nd-in" [class.is-opt]="optionalSlots()[$index]" [style.grid-row]="$index + 1">
             <span
               [class]="socketClasses('in', $index, slot.type)"
               [attr.data-node]="node().id"
@@ -68,7 +77,9 @@
               [attr.data-slot]="$index"
               [attr.data-type]="slot.type"
               [attr.title]="
-                slot.optional ? slot.type + ' · ' + ('canvas.status.optional' | t) : slot.type
+                optionalSlots()[$index]
+                  ? slot.type + ' · ' + ('canvas.status.optional' | t)
+                  : slot.type
               "
             ></span>
             <span class="nd-sl">{{ slot.name }}</span>

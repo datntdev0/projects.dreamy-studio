@@ -1,6 +1,8 @@
+import { ENGINE_KEY, FLOW_ENGINE, LOCAL_ENGINE } from '@features/canvas/canvas.defs';
 // prettier-ignore
-import { CanvasGraph, CanvasGroup, CanvasLink, CanvasNode, CanvasResult, CanvasValue } from '@features/canvas/canvas.models';
-import { nodeDef } from '@features/canvas/canvas.rules';
+import { CanvasGraph, CanvasGroup, CanvasLink, CanvasNode, CanvasNodeOutput, CanvasResult, CanvasValue } from '@features/canvas/canvas.models';
+import { resultOfOutput } from '@features/canvas/canvas.output';
+import { nodeDef, usesFlow } from '@features/canvas/canvas.rules';
 import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import {
   PipelineSnapshot,
@@ -39,6 +41,17 @@ const HISTORY_NODES = ['n1', 'n2', 'n3', 'n5', 'n6', 'n7', 'n9'];
 const SEED_VERSIONS: Record<string, number> = { n6: 3, n7: 2 };
 const SEED_VERSION_TIMES = ['2026-11-28T21:20:41Z', '2026-11-28T21:42:38Z', '2026-11-29T08:15:12Z'];
 const MISSING_MODEL_ERROR = 'Required input “model” is not connected';
+const LOCAL_T2I_NODE = 'n6';
+const FLOW_MS = 2400;
+const FLOW_PROJECT_ID = '7c1e2f4a-5b8d-4e1f-9a3c-2d6b8e0f1a57';
+const FLOW_GENERATED_AT = Date.parse('2026-11-29T08:15:12Z');
+const FLOW_SIZES: Record<string, [number, number]> = {
+  '16:9': [1376, 768],
+  '4:3': [1184, 864],
+  '1:1': [1024, 1024],
+  '3:4': [864, 1184],
+  '9:16': [768, 1376],
+};
 
 const PORTRAIT_HUES: Record<string, number> = { 'Elias Wren': 32, 'Maro Quill': 196 };
 
@@ -153,7 +166,7 @@ function poolArt(index: number): string {
 
 export function canvasDuration(node: CanvasNode): number {
   if (node.type === 't2i') {
-    return Number(node.values['steps']) * 90;
+    return usesFlow(node) ? FLOW_MS : Number(node.values['steps']) * 90;
   }
   if (node.type === 'i2v') {
     return Number(node.values['duration']) * 450;
@@ -196,14 +209,59 @@ function passImage(graph: CanvasRunGraph, node: CanvasNode): string | undefined 
   return upstream?.image ?? upstream?.poster;
 }
 
+function flowOutput(graph: CanvasRunGraph, node: CanvasNode): CanvasNodeOutput {
+  const seed = Number(node.values['seed']);
+  const aspect = String(node.values['aspect']);
+  const [width, height] = FLOW_SIZES[aspect] ?? FLOW_SIZES['16:9'];
+  const prompt = String(inputSource(graph, node, 1)?.values['text'] ?? '');
+  return {
+    image: poolArt(seed),
+    width,
+    height,
+    meta: {
+      engine: FLOW_ENGINE,
+      model: String(node.values['flowModel']),
+      aspect,
+      prompt,
+      remotePrompt: prompt,
+      flowProjectId: FLOW_PROJECT_ID,
+      mediaId: `media-${node.id}-${seed}`,
+      remoteUrl: poolArt(seed),
+      generatedAt: FLOW_GENERATED_AT,
+    },
+  };
+}
+
+function sameUrl(path: string): string {
+  return path;
+}
+
+function imageResult(graph: CanvasRunGraph, node: CanvasNode): CanvasResult | null {
+  if (usesFlow(node)) {
+    return resultOfOutput(flowOutput(graph, node), sameUrl);
+  }
+  return {
+    image: poolArt(Number(node.values['seed'])),
+    meta: `${String(node.values['size'])} · seed ${String(node.values['seed'])} · ${String(node.values['steps'])} steps`,
+  };
+}
+
+export function canvasOutputOf(result: CanvasResult | null | undefined): CanvasNodeOutput | null {
+  return result?.image
+    ? {
+        image: result.image,
+        width: result.width ?? 0,
+        height: result.height ?? 0,
+        meta: result.source ?? null,
+      }
+    : null;
+}
+
 const PRODUCERS: Record<string, Producer> = {
   model: () => ({ meta: 'Loaded · 6.9 GB VRAM' }),
   character: (_graph, node) => staticResultOf(node),
   libimage: () => null,
-  t2i: (_graph, node) => ({
-    image: poolArt(Number(node.values['seed'])),
-    meta: `${String(node.values['size'])} · seed ${String(node.values['seed'])} · ${String(node.values['steps'])} steps`,
-  }),
+  t2i: imageResult,
   upscale: (graph, node) => ({
     image: passImage(graph, node),
     meta: node.values['factor'] === '4×' ? '5376×3072 · 4×' : '2688×1536 · 2×',
@@ -288,13 +346,17 @@ function sceneGraph(): CanvasGraph {
   return { nodes, links, groups: structuredClone(SEED_GROUPS) };
 }
 
+function afterModelLoss(node: CanvasNode): CanvasNode {
+  const values =
+    node.id === LOCAL_T2I_NODE ? { ...node.values, [ENGINE_KEY]: LOCAL_ENGINE } : node.values;
+  return DIRTY_AFTER_MODEL_LOSS.includes(node.id) ? { ...node, values, dirty: true } : node;
+}
+
 function withoutModelLink(graph: CanvasGraph): CanvasGraph {
   return {
     ...graph,
     links: graph.links.filter((link) => link.id !== MODEL_LINK_ID),
-    nodes: graph.nodes.map((node) =>
-      DIRTY_AFTER_MODEL_LOSS.includes(node.id) ? { ...node, dirty: true } : node,
-    ),
+    nodes: graph.nodes.map(afterModelLoss),
   };
 }
 

@@ -19,6 +19,7 @@ import { CLOUD_NOTE_KEYS, CLOUD_SERVICE_KINDS } from '../cloud.providers';
 import { CloudService } from '../cloud.service';
 import { KeyStoreView } from '../settings.models';
 import { SettingsService } from '../settings.service';
+import { SettingsBrowserSession } from './browser-session.component';
 
 type Tone = 'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';
 
@@ -107,7 +108,7 @@ function keyStoreNote(store: KeyStoreView): LanguageKey {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings-cloud',
-  imports: [Badge, Icon, CoreModule, Tabs],
+  imports: [Badge, Icon, CoreModule, SettingsBrowserSession, Tabs],
   templateUrl: './cloud.component.html',
   host: { 'data-testid': 'settings-cloud' },
 })

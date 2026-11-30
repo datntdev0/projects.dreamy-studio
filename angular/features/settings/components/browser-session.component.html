@@ -1,0 +1,201 @@
+@if (visible().length > 0) {
+  <div class="llm-list" data-testid="settings-browser-session-list">
+    <div class="field" data-testid="settings-browser-session-head">
+      <span class="t-ink">{{ 'settings.cloud.browser.title' | t }}</span>
+      <span class="field-hint">{{ 'settings.cloud.browser.intro' | t }}</span>
+    </div>
+    @for (s of visible(); track s.id) {
+      @let prefix = 'settings-browser-session-' + s.id;
+      <article class="llm-card" [class]="mode(s)" [attr.data-testid]="prefix">
+        <header class="llm-card-h">
+          <div class="llm-card-t">
+            <span class="t-ink llm-name" [attr.data-testid]="prefix + '-name'">{{ s.name }}</span>
+            <span class="t-sm t-mute" [attr.data-testid]="prefix + '-services'">
+              {{ services(s) }}
+            </span>
+            <ds-badge [tone]="tone(s)" [attr.data-testid]="prefix + '-badge'">
+              {{ statusKey(s) | t }}
+            </ds-badge>
+          </div>
+        </header>
+        <div class="llm-meta">
+          <span class="path t-mute" [attr.data-testid]="prefix + '-site'">{{ s.site }}</span>
+          @if (s.accountHint) {
+            <span class="t-sm t-mute" [attr.data-testid]="prefix + '-account'">
+              {{ 'settings.cloud.browser.account' | t: { account: s.accountHint } }}
+            </span>
+          }
+          @if (s.checkedAt !== null) {
+            <span class="t-sm t-mute" [attr.data-testid]="prefix + '-checked'">
+              {{ 'settings.cloud.browser.checked' | t: { time: checkedAgo(s) } }}
+            </span>
+          }
+        </div>
+        @if (s.models.length > 0) {
+          <p class="t-sm t-mute" [attr.data-testid]="prefix + '-models'">
+            {{ 'settings.cloud.browser.models' | t: { models: s.models.join(', ') } }}
+          </p>
+        }
+        @if (ready(s)) {
+          @if (isAwaiting(s)) {
+            <div class="llm-guide" [attr.data-testid]="prefix + '-guide'">
+              <span>{{ 'settings.cloud.browser.guide' | t }}</span>
+            </div>
+          }
+          @if (s.status === 'error' && s.error) {
+            <div class="llm-err" role="alert" [attr.data-testid]="prefix + '-error'">
+              <ds-icon name="alert" [size]="14" />
+              <span>{{ s.error }}</span>
+            </div>
+          }
+          <label class="check" [attr.data-testid]="prefix + '-show-window-field'">
+            <input
+              type="checkbox"
+              [checked]="s.showWindow"
+              [attr.data-testid]="prefix + '-show-window'"
+              (change)="onShowWindow(s, $event)"
+            />
+            <span>
+              <b>{{ 'settings.cloud.browser.showWindow' | t }}</b>
+              <br />
+              <span class="t-sm t-mute">{{ 'settings.cloud.browser.showWindow.hint' | t }}</span>
+            </span>
+          </label>
+          <footer class="llm-foot">
+            @let msg = message(s);
+            <div
+              class="llm-msg t-sm"
+              [class.is-ok]="msg.tone === 'ok'"
+              [class.is-warn]="msg.tone === 'warn'"
+              role="status"
+              [attr.data-testid]="prefix + '-status'"
+            >
+              @switch (msg.tone) {
+                @case ('ok') {
+                  <ds-icon name="check" [size]="14" />
+                }
+                @case ('warn') {
+                  <ds-icon name="alert" [size]="14" />
+                }
+                @default {
+                  @if (s.status === 'checking') {
+                    <span class="dot dot-running"></span>
+                  }
+                }
+              }
+              <span>{{ msg.key | t: msg.params }}</span>
+            </div>
+            @if (hasSession(s)) {
+              <button
+                type="button"
+                class="btn btn-sm"
+                [disabled]="isBusy(s)"
+                [attr.data-testid]="prefix + '-disconnect'"
+                (click)="disconnect(s)"
+              >
+                <ds-icon name="trash" [size]="16" />
+                {{ 'settings.cloud.browser.disconnect' | t }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                [disabled]="isBusy(s)"
+                [attr.data-testid]="prefix + '-open'"
+                (click)="openWindow(s)"
+              >
+                <ds-icon name="globe" [size]="16" />
+                {{ 'settings.cloud.browser.open' | t }}
+              </button>
+            }
+            @if (s.status !== 'signedIn') {
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-primary]="!isAwaiting(s)"
+                [disabled]="isBusy(s)"
+                [attr.data-testid]="prefix + '-connect'"
+                (click)="connect(s)"
+              >
+                <ds-icon name="link" [size]="16" />
+                {{ 'settings.cloud.browser.connect' | t }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-primary]="isAwaiting(s)"
+              [disabled]="isBusy(s)"
+              [attr.data-testid]="prefix + '-check'"
+              (click)="check(s)"
+            >
+              <ds-icon name="refresh" [size]="16" />
+              {{ 'settings.cloud.check' | t }}
+            </button>
+          </footer>
+        } @else {
+          <div class="llm-guide" [attr.data-testid]="prefix + '-install-guide'">
+            <span>{{ 'settings.cloud.browser.install.guide' | t: { name: s.name } }}</span>
+          </div>
+          @if (s.runtime.state === 'error') {
+            <div class="llm-err" role="alert" [attr.data-testid]="prefix + '-install-error'">
+              <ds-icon name="alert" [size]="14" />
+              <span>{{ s.runtime.error || ('settings.cloud.browser.install.failed' | t) }}</span>
+            </div>
+          }
+          <footer class="llm-foot">
+            @switch (s.runtime.state) {
+              @case ('downloading') {
+                <div class="be-dl llm-dl" [attr.data-testid]="prefix + '-install-progress'">
+                  <div
+                    class="be-progress"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="installPercent(s.runtime)"
+                    [attr.aria-label]="'settings.cloud.browser.install.progress' | t"
+                  >
+                    <i [style.width.%]="installPercent(s.runtime)"></i>
+                  </div>
+                  <span
+                    class="t-sm t-mute mono"
+                    [attr.data-testid]="prefix + '-install-progress-text'"
+                  >
+                    {{ 'settings.backend.progress' | t: installProgress(s.runtime) }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [attr.data-testid]="prefix + '-install-cancel'"
+                  (click)="cancelInstall(s)"
+                >
+                  {{ 'settings.backend.cancel' | t }}
+                </button>
+              }
+              @default {
+                <span class="spacer"></span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  [attr.data-testid]="prefix + '-install'"
+                  (click)="install(s)"
+                >
+                  <ds-icon
+                    [name]="s.runtime.state === 'error' ? 'refresh' : 'download'"
+                    [size]="16"
+                  />
+                  {{
+                    (s.runtime.state === 'error'
+                      ? 'settings.backend.retry'
+                      : 'settings.cloud.browser.install'
+                    ) | t
+                  }}
+                </button>
+              }
+            }
+          </footer>
+        }
+      </article>
+    }
+  </div>
+}

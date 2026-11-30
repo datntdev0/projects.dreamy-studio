@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { CURRENT_WORKSPACE, settingsProvider, withProviders, workspaceProvider } from './mocks';
 // prettier-ignore
 import { backendServiceProvider, COLAB_T4, remoteBackendServiceProvider, RemoteScenario } from './settings-backend.mocks';
+import { browserSessionServiceProvider } from './settings-browser.mocks';
 import { cloudServiceProvider } from './settings-cloud.mocks';
 import { LLM_FEATURES, llmProviders, LlmScenario, llmServiceProvider } from './settings-llm.mocks';
 
@@ -20,6 +21,7 @@ function settings(
     backendServiceProvider(),
     remoteBackendServiceProvider(remote),
     cloudServiceProvider(),
+    browserSessionServiceProvider(),
   ]);
 }
 
@@ -52,3 +54,5 @@ export const LocalBackend: Story = settings('backend');
 export const RemoteBackend: Story = settings('remote', {}, COLAB_T4);
 
 export const RemoteBackendSetup: Story = settings('remote');
+
+export const CloudServices: Story = settings('cloud');

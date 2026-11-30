@@ -9,6 +9,7 @@ import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
 import { APP_INFO, CURRENT_WORKSPACE } from '../features/mocks';
 import { backendServiceProvider } from '../features/settings-backend.mocks';
+import { browserSessionServiceProvider } from '../features/settings-browser.mocks';
 import { cloudServiceProvider } from '../features/settings-cloud.mocks';
 import { LLM_PROVIDERS, llmServiceProvider } from '../features/settings-llm.mocks';
 
@@ -58,6 +59,7 @@ export function screenProviders(
     llmServiceProvider(LLM_PROVIDERS),
     backendServiceProvider(),
     cloudServiceProvider(accounts),
+    browserSessionServiceProvider(),
     provideAppInitializer(startup),
   ];
 }

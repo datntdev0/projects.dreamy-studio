@@ -31,6 +31,7 @@ pub struct NewProject<'a> {
     pub src_kind: Option<&'a str>,
     pub src_lang: Option<&'a str>,
     pub now: &'a str,
+    pub created_ms: i64,
 }
 
 pub struct ProjectRepository<'a> {
@@ -81,11 +82,28 @@ impl<'a> ProjectRepository<'a> {
     }
 
     pub fn insert(&self, project: &NewProject) -> rusqlite::Result<i64> {
+        let id = self.free_id(project.created_ms)?;
         self.conn.execute(
-            "INSERT INTO ws_projects (name, template, description, novel_id, src_kind, src_lang, created_at, updated_at, opened_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?7)",
-            params![project.name, project.template, project.description, project.novel_id, project.src_kind, project.src_lang, project.now],
+            "INSERT INTO ws_projects (id, name, template, description, novel_id, src_kind, src_lang, created_at, updated_at, opened_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?8)",
+            params![id, project.name, project.template, project.description, project.novel_id, project.src_kind, project.src_lang, project.now],
         )?;
-        Ok(self.conn.last_insert_rowid())
+        Ok(id)
+    }
+
+    fn free_id(&self, seed: i64) -> rusqlite::Result<i64> {
+        let mut id = seed;
+        while self.id_taken(id)? {
+            id += 1;
+        }
+        Ok(id)
+    }
+
+    fn id_taken(&self, id: i64) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM ws_projects WHERE id = ?1)",
+            [id],
+            |row| row.get(0),
+        )
     }
 
     pub fn update(&self, row: &ProjectRow, now: &str) -> rusqlite::Result<()> {

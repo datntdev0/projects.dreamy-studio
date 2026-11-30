@@ -26,6 +26,13 @@ export function nodeOf(graph: CanvasGraph, nodeId: string): CanvasNode | undefin
   return graph.nodes.find((node) => node.id === nodeId);
 }
 
+const MEDIA_CATEGORIES = new Set(['generate', 'transform']);
+
+export function producesMedia(graph: CanvasGraph, nodeId: string): boolean {
+  const node = nodeOf(graph, nodeId);
+  return !!node && hasNodeDef(node.type) && MEDIA_CATEGORIES.has(nodeDef(node.type).category);
+}
+
 export function compatible(a: CanvasSocketType, b: CanvasSocketType): boolean {
   return a === b || a === 'ANY' || b === 'ANY';
 }

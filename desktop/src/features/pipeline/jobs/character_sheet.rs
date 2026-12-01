@@ -1,18 +1,12 @@
 use crate::features::browser::service::BrowserSessionService;
 use crate::features::canvas::files::CanvasFiles;
 use crate::features::character::files::CharacterFiles;
-use crate::features::character::models::CharacterEngine;
 use crate::features::character::models::CharacterSheetTask;
 use crate::features::character::models::SheetFile;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
-use crate::features::pipeline::codex_image::CodexImageRequest;
 use crate::features::pipeline::job::TaskOutcome;
-use crate::features::pipeline::jobs::image::DEFAULT_FLOW_MODEL;
-use crate::features::pipeline::jobs::image::FlowSettings;
-use crate::features::pipeline::jobs::image::flow_request;
-use crate::features::pipeline::jobs::image::generate_codex;
-use crate::features::pipeline::jobs::image::generate_flow;
-use crate::features::pipeline::jobs::image::lock;
+use crate::features::pipeline::jobs::image::WideImage;
+use crate::features::pipeline::jobs::image::WideImageEngines;
 use crate::features::pipeline::jobs::image::project_failure;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::project::models::ProjectError;
@@ -25,26 +19,15 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
-const FLOW_ASPECT: &str = "16:9";
-const CODEX_ASPECT: &str = "3:2";
 const SHEET_EXTENSION: &str = "png";
-
-struct SheetRender<'a> {
-    sheet: &'a CharacterSheetTask,
-    images: Vec<PathBuf>,
-    out: PathBuf,
-}
 
 #[derive(Clone)]
 pub struct CharacterSheetGenerator {
     projects: ProjectService,
-    browser: Arc<BrowserSessionService>,
-    codex: CodexImageGenerator,
-    flow_gate: Arc<Mutex<()>>,
+    engines: WideImageEngines,
 }
 
 impl CharacterSheetGenerator {
@@ -55,9 +38,7 @@ impl CharacterSheetGenerator {
     ) -> Self {
         Self {
             projects,
-            browser,
-            codex,
-            flow_gate: Arc::new(Mutex::new(())),
+            engines: WideImageEngines::new(browser, codex),
         }
     }
 
@@ -74,9 +55,7 @@ impl CharacterSheetGenerator {
             flow_files: CanvasFiles::new(&project_dir),
             project_dir,
             project_id,
-            browser: self.browser.clone(),
-            codex: self.codex.clone(),
-            flow_gate: self.flow_gate.clone(),
+            engines: self.engines.clone(),
         })
     }
 }
@@ -87,9 +66,7 @@ pub struct SheetRenderer {
     project_id: i64,
     files: CharacterFiles,
     flow_files: CanvasFiles,
-    browser: Arc<BrowserSessionService>,
-    codex: CodexImageGenerator,
-    flow_gate: Arc<Mutex<()>>,
+    engines: WideImageEngines,
 }
 
 impl SheetRenderer {
@@ -135,12 +112,20 @@ impl SheetRenderer {
             "running sheet {} of character {}",
             sheet.outfit_id, sheet.character_id
         ));
-        let render = SheetRender {
-            sheet,
+        let image = WideImage {
+            engine: sheet.engine,
+            prompt: sheet.prompt.clone(),
             images: reference.into_iter().collect(),
             out: out.clone(),
         };
-        self.render(render, log, progress, cancel)?;
+        self.engines.render(
+            &self.flow_files,
+            self.project_id,
+            image,
+            log,
+            progress,
+            cancel,
+        )?;
         self.publish(sheet, &out, log, progress)
     }
 
@@ -153,65 +138,6 @@ impl SheetRenderer {
             Ok(file) if file.starts_with(&root) && file.is_file() => Ok(Some(file)),
             _ => Err(format!("reference image {path} is missing")),
         }
-    }
-
-    fn render(
-        &self,
-        render: SheetRender,
-        log: &TaskLog,
-        progress: &dyn Fn(u8),
-        cancel: &AtomicBool,
-    ) -> Result<(), TaskOutcome> {
-        match render.sheet.engine {
-            CharacterEngine::Flow => self.render_flow(render, log, progress, cancel),
-            CharacterEngine::Codex => self.render_codex(render, log, progress, cancel),
-        }
-    }
-
-    fn render_flow(
-        &self,
-        render: SheetRender,
-        log: &TaskLog,
-        progress: &dyn Fn(u8),
-        cancel: &AtomicBool,
-    ) -> Result<(), TaskOutcome> {
-        let settings = FlowSettings {
-            model: DEFAULT_FLOW_MODEL,
-            aspect: FLOW_ASPECT,
-            prompt: render.sheet.prompt.clone(),
-            images: render.images,
-        };
-        let _gate = lock(&self.flow_gate);
-        if cancel.load(Ordering::SeqCst) {
-            return Err(TaskOutcome::Cancelled);
-        }
-        let request = flow_request(&self.flow_files, self.project_id, settings, render.out)?;
-        generate_flow(
-            &self.browser,
-            &self.flow_files,
-            &request,
-            log,
-            progress,
-            cancel,
-        )?;
-        Ok(())
-    }
-
-    fn render_codex(
-        &self,
-        render: SheetRender,
-        log: &TaskLog,
-        progress: &dyn Fn(u8),
-        cancel: &AtomicBool,
-    ) -> Result<(), TaskOutcome> {
-        let request = CodexImageRequest {
-            prompt: render.sheet.prompt.clone(),
-            aspect: CODEX_ASPECT.to_string(),
-            images: render.images,
-            out: render.out,
-        };
-        generate_codex(&self.codex, &request, log, progress, cancel)?;
-        Ok(())
     }
 
     fn publish(

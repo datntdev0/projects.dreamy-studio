@@ -13,6 +13,7 @@ use crate::features::scripting::models::ScriptFile;
 use crate::features::scripting::models::ScriptUnit;
 use crate::features::scripting::models::UnitHead;
 use crate::features::scripting::progress::module_states;
+use crate::features::storyboard::files::StoryboardFiles;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -57,11 +58,13 @@ impl ScriptingWorkspace {
             let script = read_script(&ScriptFiles::new(dir))?;
             let book = AudiobookFiles::new(dir).read_book()?.unwrap_or_default();
             let characters = CharacterFiles::new(dir).read_book()?.unwrap_or_default();
+            let board = StoryboardFiles::new(dir).read_board()?;
             Ok(module_states(
                 &chapters,
                 script.as_ref(),
                 &book,
                 &characters,
+                &board,
             ))
         })
     }

@@ -45,6 +45,7 @@ use crate::features::project::service::ProjectService;
 use crate::features::settings::install::CliInstaller;
 use crate::features::settings::models::Theme;
 use crate::features::settings::service::SettingsService;
+use crate::features::storyboard::render::StoryboardGenerator;
 use crate::features::workspace::loader::WorkspaceLoader;
 use crate::features::workspace::repository::WorkspaceRepository;
 use crate::features::workspace::service::WorkspaceService;
@@ -71,6 +72,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
     let builder = register_media(builder, commands::canvas::CANVAS_MEDIA_SCHEME);
     let builder = register_media(builder, commands::character::CHARACTER_MEDIA_SCHEME);
+    let builder = register_media(builder, commands::storyboard::STORYBOARD_MEDIA_SCHEME);
     builder.invoke_handler(tauri::generate_handler![
         commands::app::app_info,
         commands::app::app_quit,
@@ -202,6 +204,11 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::artstyle::art_style_import,
         commands::artstyle::art_style_export,
         commands::artstyle::art_style_generate,
+        commands::storyboard::storyboard_get,
+        commands::storyboard::storyboard_save,
+        commands::storyboard::storyboard_compose,
+        commands::storyboard::storyboard_render,
+        commands::storyboard::storyboard_cut,
         commands::scripting::scripting_get,
         commands::scripting::scripting_save,
         commands::scripting::scripting_unit_save,
@@ -478,6 +485,12 @@ fn manage_pipeline<R: Runtime>(
             .register(Arc::new(CharacterJobFactory::new(sheets.clone()))),
     );
     app.manage(sheets);
+    app.manage(StoryboardGenerator::new(
+        projects.clone(),
+        browser,
+        CodexImageGenerator::new(container.settings_repository()),
+        container.settings_repository(),
+    ));
 }
 
 fn log_startup<R: Runtime>(app: &App<R>, container: &AppContainer) {

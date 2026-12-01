@@ -1,8 +1,8 @@
+import { DEFAULT_ART_STYLE_ID } from '@features/artstyle/artstyle.rules';
 import { LanguageKey } from '@shared/language/language.models';
 
 // prettier-ignore
 import { Character, CharacterBook, CharacterEngineDef, CharacterOutfit, CharacterProgress, CharacterRoleDef, CharacterRoleGroup, CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget, SheetVersion } from './character.models';
-import { CHARACTER_STYLES } from './character.styles';
 
 export const CHARACTER_ENGINES: CharacterEngineDef[] = [
   { id: 'flow', labelKey: 'character.engine.flow' },
@@ -25,7 +25,7 @@ export const CHARACTER_VIEWS: LanguageKey[] = [
 export const EMPTY_VIEW: CharacterView = { characterId: null, outfitId: null, focus: null };
 
 export function emptyBook(): CharacterBook {
-  return { engine: 'flow', style: CHARACTER_STYLES[0].id, characters: [], seq: 0 };
+  return { engine: 'flow', style: DEFAULT_ART_STYLE_ID, characters: [], seq: 0 };
 }
 
 export function normalizedBook(book: Partial<CharacterBook> | null): CharacterBook {

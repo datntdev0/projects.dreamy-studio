@@ -37,7 +37,7 @@ export const SPEAKER_HINTS: Record<string, string> = {
   '2.4': TEA_WOMAN.id,
 };
 
-const ENGLISH_TITLES = [
+export const ENGLISH_TITLES = [
   'The Last Lamp',
   'A Clerk from the Quay',
   'What the Tide Returned',

@@ -1,0 +1,111 @@
+.sb-frames-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-sm);
+}
+
+.sb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-sm);
+}
+
+.sb-cell {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--canvas-soft);
+}
+.sb-cell.is-empty {
+  border-style: dashed;
+  background: transparent;
+}
+.sb-cell.is-unused {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--canvas-soft) 40%, transparent);
+}
+.sb-cell.is-unused .sb-cell-no {
+  opacity: 0.4;
+}
+.sb-cell.is-loading {
+  background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in srgb, var(--ink) 8%, transparent) 50%,
+      transparent 80%
+    )
+    var(--canvas-soft);
+  background-size: 200% 100%;
+  animation: sb-shimmer 1.4s linear infinite;
+}
+.sb-cell.is-frame {
+  cursor: pointer;
+}
+.sb-cell.is-frame:hover {
+  border-color: var(--hairline-strong);
+}
+.sb-cell.is-frame:focus-visible,
+.sb-cell.is-sel {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.sb-cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.sb-cell-no {
+  position: absolute;
+  left: var(--sp-xs);
+  top: var(--sp-xs);
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: var(--r-sm);
+  background: var(--scrim);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+}
+.sb-cell.is-empty .sb-cell-no,
+.sb-cell.is-loading .sb-cell-no {
+  background: transparent;
+  color: var(--mute);
+}
+
+@keyframes sb-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+app-storyboard-preview-dialog .modal-xl {
+  width: min(1080px, 96vw);
+}
+.sb-sheet {
+  position: relative;
+  justify-self: center;
+  max-width: 100%;
+}
+.sb-sheet .lbp-img {
+  aspect-ratio: auto;
+  max-height: 64vh;
+  width: auto;
+  max-width: 100%;
+}
+.sb-sheet-hl {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--primary);
+  border-radius: var(--r-sm);
+  pointer-events: none;
+}

@@ -1,0 +1,163 @@
+<section
+  class="sb-scene"
+  [class.is-stale]="scene().promptState === 'stale'"
+  [attr.data-scene-id]="scene().id"
+  [attr.aria-label]="'storyboard.scene.no' | t: { no: no() }"
+  data-testid="sb-scene"
+>
+  <header class="sb-scene-h" data-testid="sb-scene-head">
+    <span class="eyebrow mono sb-scene-no">{{ 'storyboard.scene.no' | t: { no: no() } }}</span>
+    <input
+      class="input sb-scene-title"
+      autocomplete="off"
+      [id]="titleId()"
+      [value]="scene().title"
+      [placeholder]="'storyboard.scene.titlePlaceholder' | t"
+      [attr.aria-label]="'storyboard.scene.title' | t"
+      data-testid="sb-scene-title"
+      (change)="editTitle($event)"
+    />
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [disabled]="composing() || rendering()"
+      [attr.aria-label]="'storyboard.scene.remove' | t"
+      [attr.title]="'storyboard.scene.remove' | t"
+      data-testid="sb-scene-remove-btn"
+      (click)="remove()"
+    >
+      <ds-icon name="trash" [size]="15" />
+    </button>
+  </header>
+  <textarea
+    class="textarea sb-desc"
+    rows="2"
+    [value]="scene().description"
+    [placeholder]="'storyboard.scene.descriptionPlaceholder' | t"
+    [attr.aria-label]="'storyboard.scene.description' | t"
+    data-testid="sb-scene-description"
+    (change)="editDescription($event)"
+  ></textarea>
+  @if (scene().promptState === 'stale') {
+    <div class="sb-banner" role="status" data-testid="sb-stale-banner">
+      <ds-icon name="alert" [size]="14" />
+      <span class="t-sm">{{ 'storyboard.scene.stale' | t }}</span>
+      <span class="spacer"></span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="!canRender()"
+        data-testid="sb-stale-render-btn"
+        (click)="render()"
+      >
+        <ds-icon name="refresh" [size]="14" />
+        {{ 'storyboard.scene.rerender' | t }}
+      </button>
+    </div>
+  }
+  <div class="sb-prompt" data-testid="sb-prompt">
+    <div class="sb-prompt-h">
+      <label class="eyebrow" [for]="promptId()">{{ 'storyboard.prompt.label' | t }}</label>
+      <span class="t-sm t-mute" data-testid="sb-prompt-panels">
+        {{ 'storyboard.prompt.panels' | t: { n: planned(), total: total } }}
+      </span>
+      <span class="spacer"></span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="composing() || rendering()"
+        data-testid="sb-compose-btn"
+        (click)="compose()"
+      >
+        <ds-icon name="spark" [size]="14" />
+        @if (composing()) {
+          {{ 'storyboard.prompt.composing' | t }}
+        } @else if (scene().prompt) {
+          {{ 'storyboard.prompt.recompose' | t }}
+        } @else {
+          {{ 'storyboard.prompt.compose' | t }}
+        }
+      </button>
+    </div>
+    <textarea
+      class="textarea sb-prompt-text"
+      rows="5"
+      [id]="promptId()"
+      [class.is-busy]="composing()"
+      [value]="scene().prompt"
+      [readOnly]="composing()"
+      [attr.aria-busy]="composing()"
+      [placeholder]="'storyboard.prompt.placeholder' | t"
+      data-testid="sb-prompt-input"
+      (change)="editPrompt($event)"
+    ></textarea>
+  </div>
+  <div class="sb-frames-h" data-testid="sb-frames-head">
+    <span class="eyebrow">
+      {{ 'storyboard.frames.title' | t: { n: scene().frames.length, total: total } }}
+    </span>
+    <span class="spacer"></span>
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      [disabled]="!canRender()"
+      data-testid="sb-render-btn"
+      (click)="render()"
+    >
+      <ds-icon name="image" [size]="14" />
+      @if (rendering()) {
+        {{ 'storyboard.frames.rendering' | t }}
+      } @else if (scene().sheet.state === 'done') {
+        {{ 'storyboard.frames.rerender' | t }}
+      } @else {
+        {{ 'storyboard.frames.render' | t }}
+      }
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="!scene().sheet.src || rendering()"
+      [attr.title]="'storyboard.frames.cutHint' | t"
+      data-testid="sb-cut-btn"
+      (click)="cut()"
+    >
+      <ds-icon name="scissors" [size]="14" />
+      {{ 'storyboard.frames.cut' | t }}
+    </button>
+  </div>
+  <div class="sb-grid" role="list" data-testid="sb-frames">
+    @for (cell of cells(); track trackCell($index, cell)) {
+      @if (cell.frame; as frame) {
+        <button
+          type="button"
+          class="sb-cell is-frame"
+          role="listitem"
+          [class.is-sel]="isSelected(frame)"
+          [attr.aria-pressed]="isSelected(frame)"
+          [attr.title]="'storyboard.frames.openHint' | t"
+          [attr.data-frame-index]="frame.index"
+          data-testid="sb-frame"
+          (click)="select(frame)"
+          (dblclick)="preview(frame)"
+          (keydown.enter)="preview(frame)"
+        >
+          <img [src]="frame.src" alt="" draggable="false" />
+          <span class="sb-cell-no mono">{{ frame.index + 1 }}</span>
+        </button>
+      } @else {
+        <div
+          class="sb-cell"
+          role="listitem"
+          [class.is-loading]="cell.state === 'loading'"
+          [class.is-empty]="cell.state === 'empty'"
+          [class.is-unused]="cell.state === 'unused'"
+          [attr.data-state]="cell.state"
+          [attr.title]="cell.state === 'unused' ? ('storyboard.frames.unused' | t) : null"
+          data-testid="sb-frame-cell"
+        >
+          <span class="sb-cell-no mono">{{ cell.index + 1 }}</span>
+        </div>
+      }
+    }
+  </div>
+</section>

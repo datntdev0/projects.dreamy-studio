@@ -1,0 +1,69 @@
+<aside
+  class="sc-rail"
+  [attr.aria-label]="'storyboard.rail.label' | t"
+  data-testid="sb-rail"
+  [style.width.px]="rail.width()"
+>
+  <div class="sc-rail-h" data-testid="storyboard-rail-head">
+    <span class="eyebrow">{{ 'storyboard.rail.title' | t }}</span>
+    <span class="mono t-mute" data-testid="sb-rail-count">
+      {{ 'storyboard.rail.count' | t: { done: doneCount(), total: ctx().rows.length } }}
+    </span>
+  </div>
+  <div class="progress is-done sc-rail-pg" data-testid="storyboard-rail-progress">
+    <i [style.width.%]="percent()"></i>
+  </div>
+  <div class="sc-units" role="listbox" data-testid="sb-chapters">
+    @for (row of ctx().rows; track row.chapter.id) {
+      <div
+        class="sc-unit"
+        role="option"
+        tabindex="0"
+        [class.is-active]="row.active"
+        [attr.aria-selected]="row.active"
+        [attr.data-chapter-id]="row.chapter.id"
+        data-testid="sb-chapter"
+        (click)="select(row)"
+        (keydown.enter)="select(row)"
+      >
+        <span class="sc-un mono">{{ pad(row.chapter.no) }}</span>
+        <div class="sc-ub">
+          <div class="t-ink ellip">{{ row.chapter.title }}</div>
+          <div class="t-sm t-mute ellip" data-testid="sb-chapter-meta">
+            {{
+              'storyboard.rail.meta'
+                | t
+                  : {
+                      scenes: row.progress.scenes,
+                      rendered: row.progress.rendered,
+                    }
+            }}
+          </div>
+        </div>
+        @if (row.progress.status === 'done') {
+          <span class="sc-mk is-ok" [attr.title]="'storyboard.status.done' | t">
+            <ds-icon name="check-circle" [size]="15" />
+          </span>
+        } @else {
+          <span
+            class="sb-dot"
+            [class.is-doing]="row.progress.status === 'doing'"
+            [attr.title]="
+              (row.progress.status === 'doing'
+                ? 'storyboard.status.doing'
+                : 'storyboard.status.idle'
+              ) | t
+            "
+          ></span>
+        }
+      </div>
+    }
+  </div>
+  <ds-resizer
+    [(size)]="rail.width"
+    [min]="rail.limits.min"
+    [max]="rail.limits.max"
+    [initial]="rail.limits.initial"
+    [label]="'storyboard.rail.resize' | t"
+  />
+</aside>

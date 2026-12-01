@@ -1,8 +1,12 @@
+import { LanguageKey } from '@shared/language/language.models';
+
 export type PromptState = 'empty' | 'composing' | 'ready' | 'stale';
 
 export type SheetState = 'none' | 'rendering' | 'done';
 
 export type ChapterStatus = 'idle' | 'doing' | 'done';
+
+export type StoryboardEngine = 'flow' | 'codex';
 
 export interface SheetLayout {
   rows: number;
@@ -11,14 +15,14 @@ export interface SheetLayout {
 
 export interface StoryboardSheet {
   state: SheetState;
-  src: string | null;
+  path: string | null;
 }
 
 export interface StoryboardFrame {
   index: number;
   row: number;
   col: number;
-  src: string;
+  path: string;
 }
 
 export interface StoryboardScene {
@@ -41,6 +45,7 @@ export interface StoryboardChapter {
 export interface Storyboard {
   projectId: number;
   style: string;
+  engine: StoryboardEngine;
   chapters: StoryboardChapter[];
 }
 
@@ -90,20 +95,33 @@ export interface StoryboardContext {
 export interface ComposeRequest {
   projectId: number;
   sceneId: string;
+  chapterTitle: string;
   title: string;
   description: string;
-  layout: SheetLayout;
 }
 
 export interface RenderRequest {
   projectId: number;
   sceneId: string;
   prompt: string;
-  layout: SheetLayout;
+  panels: number;
 }
 
 export interface RenderResult {
-  src: string;
+  sheet: string;
+  frames: StoryboardFrame[];
+}
+
+export interface CutRequest {
+  projectId: number;
+  sceneId: string;
+  sheet: string;
+  panels: number;
+}
+
+export interface EngineOption {
+  id: StoryboardEngine;
+  labelKey: LanguageKey;
 }
 
 export type FrameCellState = 'frame' | 'loading' | 'empty' | 'unused';

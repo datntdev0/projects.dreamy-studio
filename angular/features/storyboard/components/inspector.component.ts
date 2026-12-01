@@ -4,7 +4,8 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
 import { StoryboardDialogsService } from '../storyboard.dialogs.service';
-import { SelectedFrame, StoryboardContext } from '../storyboard.models';
+import { SelectedFrame, StoryboardContext, StoryboardEngine } from '../storyboard.models';
+import { STORYBOARD_ENGINES } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 
 @Component({
@@ -20,6 +21,7 @@ export class StoryboardInspector {
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
+  readonly engines = STORYBOARD_ENGINES;
 
   constructor() {
     effect(this.ensureData.bind(this));
@@ -30,6 +32,17 @@ export class StoryboardInspector {
       sceneId: selected.scene.id,
       index: selected.frame.index,
     });
+  }
+
+  frameUrl(selected: SelectedFrame): string {
+    return this.storyboards.mediaUrl(selected.frame.path);
+  }
+
+  setEngine(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLSelectElement) {
+      this.storyboards.setEngine(this.projectId(), target.value as StoryboardEngine);
+    }
   }
 
   deselect(): void {

@@ -461,13 +461,13 @@ export function composePrompt(input: ComposeInput, style: string): string {
   return [header, ...beats.map(panelPromptLine)].join('\n');
 }
 
-export function framesOf(input: StoryboardArtInput): StoryboardFrame[] {
+export function framesOf(input: StoryboardArtInput, panels: number): StoryboardFrame[] {
   const { cols } = input.layout;
-  return Array.from({ length: usedPanels(input.prompt) }, (_, index) => ({
+  return Array.from({ length: panels }, (_, index) => ({
     index,
     row: Math.floor(index / cols),
     col: index % cols,
-    src: panelArt(input, index),
+    path: panelArt(input, index),
   }));
 }
 
@@ -478,7 +478,7 @@ function blankScene(seed: SceneSeed): StoryboardScene {
     description: seed.description,
     prompt: '',
     promptState: 'empty',
-    sheet: { state: 'none', src: null },
+    sheet: { state: 'none', path: null },
     frames: [],
   };
 }
@@ -489,8 +489,8 @@ function renderedScene(scene: StoryboardScene, prompt: string, seed: number): St
     ...scene,
     prompt,
     promptState: 'ready',
-    sheet: { state: 'done', src: storyboardSheetArt(input) },
-    frames: framesOf(input),
+    sheet: { state: 'done', path: storyboardSheetArt(input) },
+    frames: framesOf(input, usedPanels(prompt)),
   };
 }
 
@@ -523,6 +523,7 @@ export function seedStoryboard(): Storyboard {
   seeded ??= {
     projectId: STORYBOARD_PROJECT,
     style: STORYBOARD_STYLE,
+    engine: 'flow',
     chapters: CHAPTER_SCENES.map(chapterOf),
   };
   return structuredClone(seeded);

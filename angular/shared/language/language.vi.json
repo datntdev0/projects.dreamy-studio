@@ -2696,7 +2696,7 @@
   "storyboard.chapter.meta": "{scenes} scene · {rendered} đã render · {frames} frame",
   "storyboard.chapter.no": "Chương {no}",
   "storyboard.empty.title": "Chưa có storyboard",
-  "storyboard.empty.text": "Project này chưa có dữ liệu storyboard.",
+  "storyboard.empty.text": "Hãy viết script trước: mỗi chương hoặc tập trong script sẽ thành một chương storyboard.",
   "storyboard.frames.cut": "Cắt",
   "storyboard.frames.cutHint": "Cắt lại sheet đã render thành các frame",
   "storyboard.frames.openHint": "Double-click để xem trước",
@@ -2756,5 +2756,7 @@
   "storyboard.remove.message": "Scene cùng prompt và các frame của nó sẽ bị xoá.",
   "storyboard.remove.confirm": "Xoá",
   "storyboard.prompt.panels": "{n}/{total} ô",
-  "storyboard.frames.unused": "Ô không dùng"
+  "storyboard.frames.unused": "Ô không dùng",
+  "storyboard.inspector.engine": "Engine sinh ảnh",
+  "storyboard.inspector.noStyle": "Chưa có art style — chọn trong Nhân vật"
 }

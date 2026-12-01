@@ -2696,7 +2696,7 @@
   "storyboard.chapter.meta": "{scenes} scenes · {rendered} rendered · {frames} frames",
   "storyboard.chapter.no": "Chapter {no}",
   "storyboard.empty.title": "No storyboard yet",
-  "storyboard.empty.text": "No storyboard data for this project yet.",
+  "storyboard.empty.text": "Write the script first: each script chapter or episode becomes a storyboard chapter.",
   "storyboard.frames.cut": "Cut",
   "storyboard.frames.cutHint": "Cut the rendered sheet into frames again",
   "storyboard.frames.openHint": "Double-click to preview",
@@ -2756,5 +2756,7 @@
   "storyboard.remove.message": "The scene, its prompt and its frames will be removed.",
   "storyboard.remove.confirm": "Remove",
   "storyboard.prompt.panels": "{n}/{total} panels",
-  "storyboard.frames.unused": "Unused panel"
+  "storyboard.frames.unused": "Unused panel",
+  "storyboard.inspector.engine": "Image engine",
+  "storyboard.inspector.noStyle": "No art style — pick one in Characters"
 }

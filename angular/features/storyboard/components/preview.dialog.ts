@@ -15,6 +15,8 @@ interface PreviewView {
   position: number;
   prompt: string;
   sheet: boolean;
+  sheetUrl: string | null;
+  frameUrl: string;
   prev: number | null;
   next: number | null;
 }
@@ -90,7 +92,9 @@ export class StoryboardPreviewDialog {
       frame,
       position: framePosition(scene.frames, frame),
       prompt: panelPrompt(scene.prompt, frame.index),
-      sheet: state.sheet && scene.sheet.src !== null,
+      sheet: state.sheet && scene.sheet.path !== null,
+      sheetUrl: scene.sheet.path ? this.storyboards.mediaUrl(scene.sheet.path) : null,
+      frameUrl: this.storyboards.mediaUrl(frame.path),
       prev: neighbourFrame(scene, frame.index, -1),
       next: neighbourFrame(scene, frame.index, 1),
     };

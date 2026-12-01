@@ -24,7 +24,7 @@
         data-testid="sb-ins-image"
         (dblclick)="open(s)"
       >
-        <img [src]="s.frame.src" alt="" />
+        <img [src]="frameUrl(s)" alt="" />
       </button>
       <dl class="kv" data-testid="sb-ins-info">
         <dt>{{ 'storyboard.inspector.scene' | t }}</dt>
@@ -57,10 +57,25 @@
     <section class="ins-sec sb-ins" data-testid="sb-ins-chapter">
       <span class="eyebrow">{{ 'storyboard.chapter.no' | t: { no: chapter.no } }}</span>
       <h3 class="t-ink">{{ chapter.title }}</h3>
+      <div class="field">
+        <label for="sb-engine">{{ 'storyboard.inspector.engine' | t }}</label>
+        <select
+          id="sb-engine"
+          class="select"
+          data-testid="sb-engine-select"
+          (change)="setEngine($event)"
+        >
+          @for (engine of engines; track engine.id) {
+            <option [value]="engine.id" [selected]="engine.id === c.board.engine">
+              {{ engine.labelKey | t }}
+            </option>
+          }
+        </select>
+      </div>
       @if (c.progress; as p) {
         <dl class="kv" data-testid="sb-ins-progress">
           <dt>{{ 'storyboard.inspector.style' | t }}</dt>
-          <dd>{{ c.board.style }}</dd>
+          <dd>{{ c.board.style || ('storyboard.inspector.noStyle' | t) }}</dd>
           <dt>{{ 'storyboard.inspector.scenes' | t }}</dt>
           <dd class="mono">{{ p.scenes }}</dd>
           <dt>{{ 'storyboard.inspector.prompted' | t }}</dt>

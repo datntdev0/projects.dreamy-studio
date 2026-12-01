@@ -5,7 +5,7 @@ export const DEFAULT_ART_STYLE_ID = '2D_chinese_guofeng';
 
 export const ART_STYLE_NAME_MAX = 60;
 
-const PROMPT_TRAILING = /[\s,]+$/;
+const PROMPT_TRAILING = /[\s,.;]+$/;
 
 const VARIABLE_PATTERN = /\{\{\s*([\w.]+)\s*\}\}/g;
 
@@ -15,21 +15,21 @@ export const ART_RECIPE_KINDS: ArtRecipeKindDef[] = [
     icon: 'user',
     labelKey: 'artstyle.kind.sheet',
     hintKey: 'artstyle.kind.sheet.hint',
-    variables: ['name', 'gender', 'age', 'role', 'appearance', 'personality'],
+    variables: ['name', 'role', 'gender', 'age', 'occupation', 'appearance'],
   },
   {
     kind: 'outfit',
     icon: 'shirt',
     labelKey: 'artstyle.kind.outfit',
     hintKey: 'artstyle.kind.outfit.hint',
-    variables: ['name', 'gender', 'age', 'appearance', 'outfit', 'occasion'],
+    variables: ['name', 'gender', 'age', 'appearance', 'outfit'],
   },
   {
     kind: 'artifact',
     icon: 'cube',
     labelKey: 'artstyle.kind.artifact',
     hintKey: 'artstyle.kind.artifact.hint',
-    variables: ['name', 'category', 'material', 'appearance', 'lore'],
+    variables: ['name', 'appearance', 'meaning'],
   },
 ];
 
@@ -121,12 +121,9 @@ const SAMPLE_VALUES: Record<string, string> = {
   age: '19',
   role: 'main',
   appearance: 'long black hair tied with a jade pin, sharp phoenix eyes, slender build',
-  personality: 'calm, proud, quietly protective',
-  outfit: 'white layered hanfu with silver cloud embroidery, light blue sash',
-  occasion: 'sect ceremony',
-  category: 'sword',
-  material: 'cold iron and white jade',
-  lore: 'an heirloom blade that hums near spirit beasts',
+  occupation: 'sword disciple of Thanh Vân sect',
+  outfit: 'white layered hanfu with silver cloud embroidery and a light blue sash',
+  meaning: 'an heirloom blade that hums near spirit beasts',
 };
 
 export function sampleInput(kind: ArtRecipeKind): Record<string, string> {

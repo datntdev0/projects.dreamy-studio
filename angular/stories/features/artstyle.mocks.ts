@@ -1,4 +1,8 @@
-import { ArtPreviewRequest, ArtPreviewResult, ArtStyle } from '@features/artstyle/artstyle.models';
+import {
+  ArtGenerateRequest,
+  ArtGenerateResult,
+  ArtStyle,
+} from '@features/artstyle/artstyle.models';
 import { composePrompt, recipeOf } from '@features/artstyle/artstyle.rules';
 
 import { IpcHandlers } from '../screens/screen.mocks';
@@ -52,14 +56,14 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function preview(
+async function generate(
   state: ArtStyleMockState,
   args: Record<string, unknown>,
-): Promise<ArtPreviewResult> {
-  const request = args['request'] as ArtPreviewRequest;
+): Promise<ArtGenerateResult> {
+  const request = args['request'] as ArtGenerateRequest;
   await delay(PREVIEW_MS);
   if (state.scenario.previewFails) {
-    throw new Error(PREVIEW_ERROR);
+    throw { code: 'backendFailed', detail: PREVIEW_ERROR };
   }
   const style = state.styles.find((item) => item.id === request.styleId);
   const recipe = style ? recipeOf(style, request.kind) : null;
@@ -77,6 +81,6 @@ export function artStyleHandlers(scenario: ArtStyleScenario = {}): IpcHandlers {
     art_style_delete: (args) => deleteStyle(state, args),
     art_style_import: () => importStyle(state),
     art_style_export: (args) => exportPath(state, args),
-    art_style_preview: (args) => preview(state, args),
+    art_style_generate: (args) => generate(state, args),
   };
 }

@@ -36,13 +36,13 @@ export interface ArtRecipeKindDef {
   variables: string[];
 }
 
-export interface ArtPreviewRequest {
+export interface ArtGenerateRequest {
   styleId: string;
   kind: ArtRecipeKind;
   input: Record<string, string>;
 }
 
-export interface ArtPreviewResult {
+export interface ArtGenerateResult {
   prompt: string;
   provider: string;
 }
@@ -51,6 +51,6 @@ export type ArtPreviewState = 'idle' | 'running' | 'done' | 'error';
 
 export interface ArtPreview {
   state: ArtPreviewState;
-  result: ArtPreviewResult | null;
+  result: ArtGenerateResult | null;
   error: string;
 }

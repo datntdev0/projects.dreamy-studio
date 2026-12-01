@@ -41,9 +41,7 @@ impl ArtStyleService {
     }
 
     pub fn list(&self, dir: &Path) -> ProjectResult<Vec<ArtStyle>> {
-        let mut styles = presets().to_vec();
-        styles.extend(read_customs(dir)?);
-        Ok(styles)
+        all_styles(dir)
     }
 
     pub fn find(&self, dir: &Path, id: &str) -> ProjectResult<ArtStyle> {
@@ -113,6 +111,12 @@ impl ArtStyleService {
                 .compose(&style, request.kind, recipe, &request.input)?;
         Ok(ArtGenerateResult { prompt, provider })
     }
+}
+
+pub fn all_styles(dir: &Path) -> ProjectResult<Vec<ArtStyle>> {
+    let mut styles = presets().to_vec();
+    styles.extend(read_customs(dir)?);
+    Ok(styles)
 }
 
 fn require_custom_id(id: &str) -> ProjectResult<()> {

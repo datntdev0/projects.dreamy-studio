@@ -14,6 +14,7 @@ use crate::commands;
 use crate::commands::assistant::AppMcpHost;
 use crate::commands::audiobook::AppSynthesizer;
 use crate::container::AppContainer;
+use crate::features::artstyle::service::ArtStyleService;
 use crate::features::assistant::grants::McpGrants;
 use crate::features::assistant::server::McpServer;
 use crate::features::assistant::service::AssistantService;
@@ -193,6 +194,12 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::character::character_sheet_pick,
         commands::character::character_sheet_import,
         commands::character::character_sheet_result,
+        commands::artstyle::art_style_list,
+        commands::artstyle::art_style_save,
+        commands::artstyle::art_style_delete,
+        commands::artstyle::art_style_import,
+        commands::artstyle::art_style_export,
+        commands::artstyle::art_style_generate,
         commands::scripting::scripting_get,
         commands::scripting::scripting_save,
         commands::scripting::scripting_unit_save,
@@ -338,6 +345,7 @@ fn manage_workspace<R: Runtime>(
     app.manage(service);
     app.manage(loader);
     app.manage(NovelService::new());
+    app.manage(ArtStyleService::new(container.settings_repository()));
     let projects = ProjectService::new();
     let library = LibraryService::new();
     manage_pipeline(app, container, &projects, &library, browser);

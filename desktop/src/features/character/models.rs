@@ -1,13 +1,12 @@
+use crate::features::artstyle::presets::DEFAULT_ART_STYLE_ID;
 use chrono::SecondsFormat;
 use chrono::Utc;
 use serde::Deserialize;
 use serde::Serialize;
 use std::path::Path;
 
-pub const DEFAULT_STYLE: &str = "2D_chinese_guofeng";
-
 fn default_style() -> String {
-    DEFAULT_STYLE.to_string()
+    DEFAULT_ART_STYLE_ID.to_string()
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

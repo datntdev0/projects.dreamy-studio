@@ -11,7 +11,7 @@ import { CharacterDialogsService } from '../character.dialogs.service';
 // prettier-ignore
 import { Character, CharacterBook, CharacterOutfit, CharacterStyleId, SheetRef } from '../character.models';
 // prettier-ignore
-import { findCharacter, promptOf, selectedOutfit } from '../character.rules';
+import { findCharacter, selectedOutfit } from '../character.rules';
 import { CharacterService } from '../character.service';
 import { CHARACTER_STYLES } from '../character.styles';
 
@@ -64,14 +64,6 @@ export class CharacterTemplateDialog {
 
   edit(event: Event): void {
     this.text.set(fieldValue(event));
-  }
-
-  generate(): void {
-    const character = this.character();
-    const outfit = this.outfit();
-    if (character && outfit) {
-      this.text.set(promptOf(character, outfit, this.style()));
-    }
   }
 
   apply(): void {

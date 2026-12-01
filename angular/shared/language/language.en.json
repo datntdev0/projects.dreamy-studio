@@ -2534,7 +2534,7 @@
   "character.view.upper": "3/4 upper",
   "character.base.title": "Character sheet",
   "character.base.hint": "Base body in plain period clothes, the reference for every outfit",
-  "character.base.note": "Wears {text}, so the body and face read clearly.",
+  "character.base.note": "Bare face in plain period clothes of one basic color, so the body and face read clearly.",
   "character.outfit.main": "Main outfit",
   "character.outfit.newName": "Outfit",
   "character.outfit.add": "Add outfit",

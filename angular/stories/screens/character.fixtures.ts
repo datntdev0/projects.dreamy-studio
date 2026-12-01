@@ -1,6 +1,5 @@
 // prettier-ignore
 import { Character, CharacterBook, CharacterOutfit, CharacterRole, SheetVersion } from '@features/character/character.models';
-import { interpolatePrompt, styleDef } from '@features/character/character.rules';
 
 import { sheetArt } from './character.art';
 
@@ -78,10 +77,18 @@ const SEEDS: CharacterSeed[] = [
   },
 ];
 
-function promptOf(seed: CharacterSeed, base: boolean, wear: string): string {
-  const style = styleDef(STYLE_ID);
-  const values = { name: seed.name, look: seed.look, outfit: base ? style.baseOutfit : wear };
-  return interpolatePrompt(values, base ? style.base : style.outfit);
+const BASE_WEAR = 'bare face, plain long traditional robe in one basic color, no patterns';
+
+function fixturePrompt(name: string, look: string, base: boolean, wear: string): string {
+  return [
+    base
+      ? 'character design sheet, character turnaround, Chinese guofeng anime style, cel shading,'
+      : 'use the reference image as the base character, keep the face, body and pose the same,',
+    `${name}, ${look || 'calm temperament'},`,
+    `${base ? BASE_WEAR : wear || 'traditional costume'},`,
+    'four views side by side: portrait close-up, front view, side view, back view,',
+    'natural standing pose, solid moon-white background, even soft light, no text in the image',
+  ].join('\n');
 }
 
 const VERSION_DATES = ['2026-11-03T09:12:00Z', '2026-11-04T16:40:00Z', '2026-11-05T18:24:00Z'];
@@ -123,7 +130,8 @@ function versionsOf(
 }
 
 function outfitOf(seed: CharacterSeed, outfit: OutfitSeed, base: boolean): CharacterOutfit {
-  const prompt = outfit.prompt === false ? '' : promptOf(seed, base, outfit.desc);
+  const prompt =
+    outfit.prompt === false ? '' : fixturePrompt(seed.name, seed.look, base, outfit.desc);
   const versions = versionsOf(seed, outfit, base, prompt);
   return {
     id: outfit.id,

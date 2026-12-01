@@ -58,9 +58,6 @@ export interface CharacterView {
 export interface CharacterStyleDef {
   id: CharacterStyleId;
   labelKey: LanguageKey;
-  baseOutfit: string;
-  base: string[];
-  outfit: string[];
 }
 
 export interface CharacterEngineDef {

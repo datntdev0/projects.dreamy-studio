@@ -37,14 +37,26 @@
       <span class="eyebrow">{{ 'character.inspector.character' | t }}</span>
       <div class="field">
         <label [attr.for]="nameId">{{ 'character.inspector.name' | t }}</label>
-        <input
-          class="input"
-          autocomplete="off"
-          data-testid="cr-cname-input"
-          [id]="nameId"
-          [value]="character.name"
-          (change)="rename($event)"
-        />
+        <div class="cr-ins-name" data-testid="cr-ins-name">
+          <input
+            class="input"
+            autocomplete="off"
+            data-testid="cr-cname-input"
+            [id]="nameId"
+            [value]="character.name"
+            (change)="rename($event)"
+          />
+          <button
+            type="button"
+            class="btn btn-icon cr-ins-del"
+            [attr.title]="'character.inspector.remove' | t"
+            [attr.aria-label]="'character.inspector.remove' | t"
+            data-testid="cr-ins-del-btn"
+            (click)="remove()"
+          >
+            <ds-icon name="trash" [size]="16" />
+          </button>
+        </div>
       </div>
       <div class="field">
         <label for="cr-look">{{ 'character.inspector.look' | t }}</label>
@@ -132,10 +144,6 @@
           }
         </div>
       }
-      <button type="button" class="btn btn-danger" data-testid="cr-ins-del-btn" (click)="remove()">
-        <ds-icon name="trash" [size]="14" />
-        {{ 'character.inspector.remove' | t }}
-      </button>
     </section>
   }
 }

@@ -18,7 +18,7 @@ import { knowledgeCandidates, lookText } from './character.knowledge';
 // prettier-ignore
 import { CharacterBook, CharacterContext, CharacterEngineId, CharacterOutfit, CharacterRenameResult, CharacterRole, CharacterRunParams, CharacterSheetTask, CharacterStyleId, CharacterView, ImportSheetRequest, KbCandidate, SheetFile, SheetImportSource, SheetRef, SheetTarget } from './character.models';
 // prettier-ignore
-import { addCharacter, addOutfit, EMPTY_VIEW, findCharacter, findTarget, hasSheetPath, kbCandidates, missingSheets, nameTaken, normalizedBook, progressOf, promptOf, refOfKey, removeCharacter, removeOutfit, roleGroups, selectedOutfit, sheetKey, uniqueName, updateCharacter, updateOutfit, withActive, withoutVersion, withVersion } from './character.rules';
+import { addCharacter, addOutfit, EMPTY_VIEW, findCharacter, findTarget, hasSheetPath, kbCandidates, missingSheets, nameTaken, normalizedBook, progressOf, refOfKey, removeCharacter, removeOutfit, roleGroups, selectedOutfit, sheetKey, uniqueName, updateCharacter, updateOutfit, withActive, withoutVersion, withVersion } from './character.rules';
 import { CHARACTER_KIND, refsOfTasks, sheetTasks, taskRequestOf } from './character.run';
 
 export const CHARACTER_NAME_ID = 'cr-cname';
@@ -142,15 +142,6 @@ export class CharacterService {
 
   setStyle(projectId: number, style: CharacterStyleId): void {
     this.patchBook(projectId, { style });
-  }
-
-  buildPrompt(projectId: number, ref: SheetRef): void {
-    const book = this.bookOf(projectId);
-    const target = book ? findTarget(book, ref) : null;
-    if (book && target) {
-      const prompt = promptOf(target.character, target.outfit, book.style);
-      this.editOutfit(projectId, ref, { prompt });
-    }
   }
 
   addCharacter(projectId: number): void {

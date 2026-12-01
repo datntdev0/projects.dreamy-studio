@@ -149,7 +149,7 @@ export type FracState = '' | 'is-part' | 'is-full';
 
 export type NovelScreen = 'chapters' | 'reading';
 
-export type ReaderMode = 'read' | 'edit' | 'write';
+export type ReaderMode = 'read' | 'write';
 
 export type TargetLang = 'EN' | 'VI';
 
@@ -166,7 +166,7 @@ export interface ReaderView {
 
 export type ReaderFont = 'serif' | 'sans' | 'mono';
 
-export type ReaderPaper = 'default' | 'sepia' | 'night';
+export type ReaderPaper = 'default' | 'sepia';
 
 export interface ReaderPrefs {
   font: ReaderFont;
@@ -176,6 +176,13 @@ export interface ReaderPrefs {
   paper: ReaderPaper;
   nums: boolean;
   justify: boolean;
+  freeze: boolean;
 }
+
+export type ReaderFlag = 'nums' | 'justify' | 'freeze';
+
+export type WriteSaver = (texts: string[]) => Promise<ParagraphSaveResult>;
+
+export type WriteState = 'idle' | 'dirty' | 'saving' | 'saved' | 'failed';
 
 export type ParagraphSaveResult = 'saved' | 'empty' | 'unchanged' | 'idle';

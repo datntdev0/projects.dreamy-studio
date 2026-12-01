@@ -12,7 +12,6 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { NovelConfirmService } from '../novel.confirm.service';
-import { NovelDialogsService } from '../novel.dialogs.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 // prettier-ignore
 import { AnalysisStatus, ChapterRow, NovelSummary, TargetLang, TranslationStatus } from '../novel.models';
@@ -20,6 +19,7 @@ import { NovelReaderService } from '../novel.reader.service';
 // prettier-ignore
 import { displayName, formatCount, matchesChapter, toNovelError } from '../novel.rules';
 import { NovelService } from '../novel.service';
+import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 import { NovelLangSwitch } from './lang-switch.component';
 import { NovelProgressFrac } from './progress-frac.component';
@@ -71,7 +71,6 @@ export class NovelChapters implements OnDestroy {
   private readonly languageService = inject(LanguageService);
   private readonly translation = inject(NovelTranslationService);
   private readonly knowledge = inject(NovelKnowledgeService);
-  private readonly dialogs = inject(NovelDialogsService);
   private readonly confirms = inject(NovelConfirmService);
   private readonly toasts = inject(ToastService);
 
@@ -113,7 +112,7 @@ export class NovelChapters implements OnDestroy {
         key: 'add',
         label: this.languageService.translate('novel.chapters.add'),
         icon: 'plus',
-        handler: this.add.bind(this),
+        handler: this.addAfter.bind(this),
       },
       {
         key: 'delete',
@@ -186,12 +185,25 @@ export class NovelChapters implements OnDestroy {
     );
   }
 
+  wordsOf(row: ChapterRow): string {
+    if (!this.translated()) {
+      return formatCount(row.wordCount);
+    }
+    const target = this.reader.readerTarget(this.novelId());
+    const chapter = this.translation.of(this.novelId(), target).chapters[row.id];
+    return chapter ? formatCount(translationWords(chapter)) : '—';
+  }
+
   open(seq: number): void {
     void this.reader.openReader(this.novelId(), seq);
   }
 
   add(): void {
-    this.dialogs.openAddChapter(this.novelId());
+    void this.insert(null);
+  }
+
+  addAfter(row: object): void {
+    void this.insert(this.chapterOf(row).seq);
   }
 
   canMove(): boolean {
@@ -240,6 +252,24 @@ export class NovelChapters implements OnDestroy {
 
   onTableEnter(event: DatatableRowEvent): void {
     this.open(this.chapterOf(event.row).seq);
+  }
+
+  private async insert(afterSeq: number | null): Promise<void> {
+    const novelId = this.novelId();
+    const n = (afterSeq ?? this.all().length) + 1;
+    const title = this.languageService.translate('novel.chapters.add.defaultTitle', { n });
+    try {
+      const row = await this.reader.addChapter(novelId, title, afterSeq);
+      this.toasts.show(
+        this.languageService.translate('novel.toast.chapterAdded', {
+          n: row.seq,
+          title: row.title,
+        }),
+      );
+    } catch (cause) {
+      const detail = toNovelError(cause).detail;
+      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+    }
   }
 
   private draggedRow(): ChapterRow | null {

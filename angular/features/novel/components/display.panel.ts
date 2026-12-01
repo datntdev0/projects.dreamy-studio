@@ -2,12 +2,22 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Slider } from '@components/slider';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
+import { LanguageService } from '@shared/language/language.service';
+import { ToastTone } from '@shared/toast/toast.models';
+import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
 
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { ChapterRow, ReaderFont, ReaderPaper } from '../novel.models';
+import {
+  ChapterRow,
+  ParagraphSaveResult,
+  ReaderFlag,
+  ReaderFont,
+  ReaderPaper,
+} from '../novel.models';
 import { NovelReaderService } from '../novel.reader.service';
-import { formatCount, READER_SIZE_RANGE } from '../novel.rules';
+import { formatCount, NOVEL_LANG_KEYS, READER_SIZE_RANGE, toNovelError } from '../novel.rules';
+import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 interface DisplayOption<T> {
@@ -33,10 +43,15 @@ const WIDTH_OPTIONS: DisplayOption<number>[] = [
   { value: 820, label: 'novel.display.width.wide' },
 ];
 
+const FLAG_OPTIONS: DisplayOption<ReaderFlag>[] = [
+  { value: 'nums', label: 'novel.display.nums' },
+  { value: 'justify', label: 'novel.display.justify' },
+  { value: 'freeze', label: 'novel.display.freeze' },
+];
+
 const PAPER_OPTIONS: DisplayOption<ReaderPaper>[] = [
   { value: 'default', label: 'novel.display.paper.default' },
   { value: 'sepia', label: 'novel.display.paper.sepia' },
-  { value: 'night', label: 'novel.display.paper.night' },
 ];
 
 @Component({
@@ -49,17 +64,20 @@ export class NovelDisplayPanel {
   readonly reader = inject(NovelReaderService);
   private readonly translation = inject(NovelTranslationService);
   private readonly knowledge = inject(NovelKnowledgeService);
+  private readonly languageService = inject(LanguageService);
+  private readonly toasts = inject(ToastService);
   readonly count = formatCount;
   readonly prefs = this.reader.prefs;
   readonly fonts = FONT_OPTIONS;
   readonly lineHeights = LH_OPTIONS;
   readonly widths = WIDTH_OPTIONS;
   readonly papers = PAPER_OPTIONS;
+  readonly flags = FLAG_OPTIONS;
   readonly sizeRange = READER_SIZE_RANGE;
 
   isTranslated(chapter: ChapterRow): boolean {
     const target = this.reader.readerTarget(chapter.novelId);
-    return this.translation.statusOf(chapter.novelId, chapter.id, target) !== 'none';
+    return this.translation.of(chapter.novelId, target).chapters[chapter.id] !== undefined;
   }
 
   isAnalyzed(chapter: ChapterRow): boolean {
@@ -86,15 +104,60 @@ export class NovelDisplayPanel {
     this.reader.setPref('size', value);
   }
 
-  onNums(event: Event): void {
-    this.reader.setPref('nums', fieldChecked(event));
-  }
-
-  onJustify(event: Event): void {
-    this.reader.setPref('justify', fieldChecked(event));
+  onFlag(flag: ReaderFlag, event: Event): void {
+    this.reader.setPref(flag, fieldChecked(event));
   }
 
   reset(): void {
     this.reader.resetPrefs();
+  }
+
+  targetKey(chapter: ChapterRow): LanguageKey {
+    return NOVEL_LANG_KEYS[this.reader.readerTarget(chapter.novelId)];
+  }
+
+  translatedWords(chapter: ChapterRow): string {
+    const target = this.reader.readerTarget(chapter.novelId);
+    return formatCount(
+      translationWords(this.translation.of(chapter.novelId, target).chapters[chapter.id]),
+    );
+  }
+
+  translatedTitle(chapter: ChapterRow): string {
+    const target = this.reader.readerTarget(chapter.novelId);
+    return this.translation.titleOf(chapter.novelId, chapter.id, target) ?? '';
+  }
+
+  async rename(event: Event, fallback: string): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    await this.applyRename(input, this.reader.renameChapter(input.value), fallback);
+  }
+
+  async renameTranslation(event: Event, fallback: string): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    await this.applyRename(input, this.reader.renameTranslation(input.value), fallback);
+  }
+
+  private async applyRename(
+    input: HTMLInputElement,
+    pending: Promise<ParagraphSaveResult>,
+    fallback: string,
+  ): Promise<void> {
+    try {
+      const result = await pending;
+      if (result === 'empty') {
+        input.value = fallback;
+        this.notify(this.languageService.translate('novel.error.titleEmpty'), 'warning');
+      } else if (result === 'saved') {
+        this.notify(this.languageService.translate('novel.toast.chapterRenamed'), 'success');
+      }
+    } catch (cause) {
+      const detail = toNovelError(cause).detail;
+      this.notify(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+    }
+  }
+
+  private notify(message: string, tone: ToastTone): void {
+    this.toasts.show(message, tone);
   }
 }

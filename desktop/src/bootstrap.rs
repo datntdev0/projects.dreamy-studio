@@ -164,6 +164,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::translation::translation_dict_delete,
         commands::translation::translation_passage_save,
         commands::translation::translation_note_save,
+        commands::translation::translation_chapter_write,
         commands::knowledge::knowledge_get,
         commands::knowledge::knowledge_edit,
         commands::knowledge::knowledge_stale_accept,

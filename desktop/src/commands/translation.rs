@@ -5,6 +5,7 @@ use crate::features::translation::models::TranslationError;
 use crate::features::translation::models::TranslationErrorCode;
 use crate::features::translation::models::TranslationResult;
 use crate::features::translation::service::ChapterTranslation;
+use crate::features::translation::service::ChapterWrite;
 use crate::features::translation::service::DictChange;
 use crate::features::translation::service::NovelTranslation;
 use crate::features::translation::service::TranslationService;
@@ -99,6 +100,19 @@ pub fn note_save(
     service
         .open(session)?
         .note_save(novel_id, target, chapter_id, n, text)
+}
+
+pub fn chapter_write(
+    service: &TranslationService,
+    session: &WorkspaceSession,
+    novel_id: i64,
+    target: &str,
+    chapter_id: &str,
+    input: ChapterWrite,
+) -> TranslationResult<Option<ChapterTranslation>> {
+    service
+        .open(session)?
+        .chapter_write(novel_id, target, chapter_id, input)
 }
 
 fn task_failure(error: tauri::Error) -> TranslationError {
@@ -219,6 +233,20 @@ pub async fn translation_note_save<R: Runtime>(
 ) -> TranslationResult<ChapterTranslation> {
     run_blocking(app, move |service, session| {
         note_save(service, session, novel_id, &target, &chapter_id, n, &text)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn translation_chapter_write<R: Runtime>(
+    app: AppHandle<R>,
+    novel_id: i64,
+    target: String,
+    chapter_id: String,
+    input: ChapterWrite,
+) -> TranslationResult<Option<ChapterTranslation>> {
+    run_blocking(app, move |service, session| {
+        chapter_write(service, session, novel_id, &target, &chapter_id, input)
     })
     .await
 }

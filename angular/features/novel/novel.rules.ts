@@ -2,7 +2,7 @@ import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 import { LanguageKey } from '@shared/language/language.models';
 
 // prettier-ignore
-import { ChapterRow, FracState, InspectCheck, InspectEvent, InspectStep, KnowledgeLang, LangCount, NovelError, NovelField, NovelFilters, NovelFormValue, NovelInput, NovelLang, NovelPatch, NovelProgress, NovelSummary, NovelTotals, ReaderFont, ReaderPaper, ReaderPrefs, TagCheck, TagCount, TargetLang } from './novel.models';
+import { ChapterRow, FracState, InspectCheck, InspectEvent, InspectStep, KnowledgeLang, LangCount, NovelError, NovelField, NovelFilters, NovelFormValue, NovelInput, NovelLang, NovelPatch, NovelProgress, NovelSummary, NovelTotals, ParagraphRow, ReaderFont, ReaderPaper, ReaderPrefs, TagCheck, TagCount, TargetLang } from './novel.models';
 
 export const MAX_TAGS = 12;
 
@@ -37,7 +37,7 @@ export const INSPECT_STEPS: InspectStep[] = [
 
 export const READER_FONTS: ReaderFont[] = ['serif', 'sans', 'mono'];
 
-export const READER_PAPERS: ReaderPaper[] = ['default', 'sepia', 'night'];
+export const READER_PAPERS: ReaderPaper[] = ['default', 'sepia'];
 
 export const READER_LINE_HEIGHTS: number[] = [1.5, 1.75, 2];
 
@@ -53,18 +53,7 @@ export const READER_PREF_DEFAULT: ReaderPrefs = {
   paper: 'default',
   nums: true,
   justify: false,
-};
-
-const READER_FONT_FAMILIES: Record<ReaderFont, string> = {
-  serif: 'var(--font-serif)',
-  sans: 'var(--font)',
-  mono: 'var(--font-mono)',
-};
-
-const READER_PAPER_VARS: Record<ReaderPaper, string> = {
-  default: '',
-  sepia: '--rd-bg:#f3ead7;--rd-fg:#3b3226;--rd-mute:#8a7d68;',
-  night: '--rd-bg:#14161c;--rd-fg:#cfd3dc;--rd-mute:#7c8493;',
+  freeze: false,
 };
 
 export function normTag(value: string): string {
@@ -325,6 +314,26 @@ export function matchesChapter(chapter: ChapterRow, query: string): boolean {
   return `${chapter.seq} ${chapter.title}`.toLowerCase().includes(needle);
 }
 
+export function insertChapter(rows: ChapterRow[], added: ChapterRow): ChapterRow[] {
+  const shifted = rows.map((row) => (row.seq >= added.seq ? { ...row, seq: row.seq + 1 } : row));
+  return [...shifted, added].sort((a, b) => a.seq - b.seq);
+}
+
+export function paragraphTexts(rows: ParagraphRow[]): string[] {
+  return rows.map((row) => row.text);
+}
+
+export function sameTexts(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((text, index) => text === right[index]);
+}
+
+export function splitWrittenText(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map(normalizeParagraphText)
+    .filter((line) => line !== '');
+}
+
 export function filterChapters(chapters: ChapterRow[], query: string): ChapterRow[] {
   const out: ChapterRow[] = [];
   for (const chapter of chapters) {
@@ -373,17 +382,13 @@ export function sanitizePrefs(stored: unknown): ReaderPrefs {
     paper: pickEnum(stored['paper'], READER_PAPERS, base.paper),
     nums: pickBoolean(stored['nums'], base.nums),
     justify: pickBoolean(stored['justify'], base.justify),
+    freeze: pickBoolean(stored['freeze'], base.freeze),
   };
 }
 
 export function readerPageStyle(prefs: ReaderPrefs): string {
-  const vars = [
-    `--rd-fs:${prefs.size}px`,
-    `--rd-lh:${prefs.lh}`,
-    `--rd-w:${prefs.width}px`,
-    `--rd-font:${READER_FONT_FAMILIES[prefs.font]};`,
-  ];
-  return `${vars.join(';')}${READER_PAPER_VARS[prefs.paper]}`;
+  const vars = [`--rd-fs:${prefs.size}px`, `--rd-lh:${prefs.lh}`, `--rd-w:${prefs.width}px`];
+  return vars.join(';');
 }
 
 function isNovelError(value: unknown): value is NovelError {

@@ -1,28 +1,23 @@
 import { NgTemplateOutlet } from '@angular/common';
 // prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, input, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { ToastTone } from '@shared/toast/toast.models';
-import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
 // prettier-ignore
-import { ChapterRow, NovelSummary, ParagraphRow, ParagraphSaveResult, ReaderLayout, ReaderMode } from '../novel.models';
+import { ChapterRow, NovelSummary, ParagraphRow, ReaderLayout, ReaderMode, WriteSaver, WriteState } from '../novel.models';
 import { NovelReaderService } from '../novel.reader.service';
-import { formatCount, NOVEL_LANG_KEYS, toNovelError } from '../novel.rules';
+import { formatCount, NOVEL_LANG_KEYS, paragraphTexts } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { ChapterTranslation, PassageTranslation } from '../novel.translation.models';
-import { passageState } from '../novel.translation.rules';
+import { passageState, passageTexts, translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
+import { alignDocs } from '../novel.write.align';
 import { NovelLangSwitch } from './lang-switch.component';
-
-interface ResultNotice {
-  key: LanguageKey;
-  tone: ToastTone;
-}
+import { NovelWriteDoc } from './write-doc.component';
 
 interface ReaderRow {
   index: number;
@@ -33,8 +28,15 @@ interface ReaderRow {
 
 const MODE_KEYS: Record<ReaderMode, LanguageKey> = {
   read: 'novel.reader.mode.read',
-  edit: 'novel.reader.mode.edit',
   write: 'novel.reader.mode.write',
+};
+
+const WRITE_STATE_KEYS: Record<WriteState, LanguageKey | null> = {
+  idle: null,
+  dirty: 'novel.reader.write.state.dirty',
+  saving: 'novel.reader.write.state.saving',
+  saved: 'novel.reader.write.state.saved',
+  failed: 'novel.reader.write.state.failed',
 };
 
 function SOURCE_ROW(paragraph: ParagraphRow): ReaderRow {
@@ -45,39 +47,24 @@ function BY_NUMBER(left: number, right: number): number {
   return left - right;
 }
 
-const WRITE_NOTICES: Record<ParagraphSaveResult, ResultNotice | null> = {
-  saved: { key: 'novel.reader.write.saved', tone: 'success' },
-  empty: { key: 'novel.reader.write.empty', tone: 'warning' },
-  unchanged: { key: 'novel.reader.unchanged', tone: 'warning' },
-  idle: null,
-};
-
-const RESULT_NOTICES: Record<ParagraphSaveResult, ResultNotice | null> = {
-  saved: { key: 'novel.reader.saved', tone: 'success' },
-  empty: { key: 'novel.reader.empty', tone: 'warning' },
-  unchanged: { key: 'novel.reader.unchanged', tone: 'warning' },
-  idle: null,
-};
-
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-reader',
-  imports: [NgTemplateOutlet, Icon, CoreModule, NovelLangSwitch],
+  imports: [NgTemplateOutlet, Icon, CoreModule, NovelLangSwitch, NovelWriteDoc],
   templateUrl: './reader.component.html',
 })
 export class NovelReader {
   private readonly novels = inject(NovelService);
   private readonly languageService = inject(LanguageService);
-  private readonly toasts = inject(ToastService);
   private readonly translation = inject(NovelTranslationService);
 
   readonly reader = inject(NovelReaderService);
   readonly novelId = input.required<number>();
   readonly count = formatCount;
   readonly flash = signal<number | null>(null);
-  readonly modes: ReaderMode[] = ['read', 'edit', 'write'];
+  readonly modes: ReaderMode[] = ['read', 'write'];
   readonly page = viewChild<ElementRef<HTMLElement>>('page');
-  readonly editorRef = viewChild<ElementRef<HTMLTextAreaElement>>('editor');
+  readonly writeDocs = viewChildren(NovelWriteDoc);
 
   readonly novel = computed(this.findNovel.bind(this));
   readonly langName = computed(this.buildLangName.bind(this));
@@ -89,31 +76,53 @@ export class NovelReader {
   readonly layoutOn = computed(this.buildLayoutOn.bind(this));
   readonly heading = computed(this.buildHeading.bind(this));
   readonly label = computed(this.buildLabel.bind(this));
+  readonly writeStateKey = computed(this.buildWriteStateKey.bind(this));
+  readonly metaWords = computed(this.buildMetaWords.bind(this));
+  readonly sourceTexts = computed(this.buildSourceTexts.bind(this));
+  readonly translationTexts = computed(this.buildTranslationTexts.bind(this));
+  readonly sourceKey = computed(this.buildSourceKey.bind(this));
+  readonly translationKey = computed(this.buildTranslationKey.bind(this));
+  readonly sourceSaver = computed(this.buildSourceSaver.bind(this));
+  readonly translationSaver = computed(this.buildTranslationSaver.bind(this));
 
   constructor() {
     effect(this.syncFocus.bind(this));
     effect(this.syncScroll.bind(this));
-    effect(this.syncEditor.bind(this));
+    afterRenderEffect(this.alignAfterRender.bind(this));
   }
 
-  back(): void {
+  @HostListener('window:resize')
+  align(): void {
+    const docs = this.writeDocs();
+    const left = docs[0]?.element();
+    const right = docs[1]?.element();
+    if (this.parallel() && left && right) {
+      alignDocs(left, right);
+    }
+  }
+
+  async back(): Promise<void> {
+    await this.flushWriting();
     this.reader.backToChapters(this.novelId());
   }
 
-  prev(): void {
+  async prev(): Promise<void> {
+    await this.flushWriting();
     this.flash.set(null);
-    void this.reader.prev();
+    await this.reader.prev();
   }
 
-  next(): void {
+  async next(): Promise<void> {
+    await this.flushWriting();
     this.flash.set(null);
-    void this.reader.next();
+    await this.reader.next();
   }
 
-  onJump(event: Event): void {
+  async onJump(event: Event): Promise<void> {
     const value = Number(fieldValue(event));
+    await this.flushWriting();
     this.flash.set(null);
-    void this.reader.gotoChapter(Math.floor(value) || 1);
+    await this.reader.gotoChapter(Math.floor(value) || 1);
   }
 
   setLayout(layout: ReaderLayout): void {
@@ -136,7 +145,8 @@ export class NovelReader {
     return chapter ? passageState(warnings, chapter.id, n) === 'review' : false;
   }
 
-  setMode(mode: ReaderMode): void {
+  async setMode(mode: ReaderMode): Promise<void> {
+    await this.flushWriting();
     this.reader.setMode(mode);
   }
 
@@ -144,69 +154,62 @@ export class NovelReader {
     return MODE_KEYS[mode];
   }
 
-  stopWriting(): void {
-    this.reader.setMode('read');
+  private alignAfterRender(): void {
+    this.reader.prefs();
+    this.reader.writing();
+    this.parallel();
+    this.writeDocs();
+    untracked(this.align.bind(this));
   }
 
-  async saveWrite(text: string): Promise<void> {
-    try {
-      const result = await this.reader.saveChapter(text);
-      const entry = WRITE_NOTICES[result];
-      if (entry) {
-        this.notify(this.languageService.translate(entry.key), entry.tone);
-      }
-    } catch (cause) {
-      const detail = toNovelError(cause).detail;
-      this.notify(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+  private async flushWriting(): Promise<void> {
+    await Promise.all(this.writeDocs().map(this.flushDoc.bind(this)));
+  }
+
+  private flushDoc(doc: NovelWriteDoc): Promise<void> {
+    return doc.flush();
+  }
+
+  private buildMetaWords(): string {
+    const source = this.reader.current()?.wordCount ?? 0;
+    const translated = translationWords(this.chapterTranslation());
+    if (this.parallel()) {
+      return `${formatCount(source)} / ${formatCount(translated)}`;
     }
+    return formatCount(this.showTranslation() ? translated : source);
   }
 
-  edit(n: number): void {
-    this.reader.startEdit(n);
+  private buildSourceTexts(): string[] {
+    return paragraphTexts(this.reader.paragraphs());
   }
 
-  cancel(): void {
-    this.reader.cancelEdit();
+  private buildTranslationTexts(): string[] {
+    return passageTexts(this.chapterTranslation());
   }
 
-  addPassage(): void {
-    this.reader.startAddPassage();
+  private buildSourceKey(): string {
+    return `src:${this.reader.current()?.id ?? ''}`;
   }
 
-  async rename(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    try {
-      const result = await this.reader.renameChapter(input.value);
-      if (result === 'empty') {
-        input.value = this.reader.current()?.title ?? '';
-        this.notify(this.languageService.translate('novel.error.titleEmpty'), 'warning');
-      } else if (result === 'saved') {
-        this.notify(this.languageService.translate('novel.toast.chapterRenamed'), 'success');
-      }
-    } catch (cause) {
-      const detail = toNovelError(cause).detail;
-      this.notify(this.languageService.translate('novel.error.generic', { detail }), 'danger');
-    }
+  private buildTranslationKey(): string {
+    return `${this.reader.readerTarget(this.novelId())}:${this.reader.current()?.id ?? ''}`;
   }
 
-  async save(text: string): Promise<void> {
-    try {
-      this.announce(await this.reader.saveParagraph(text));
-    } catch (cause) {
-      const detail = toNovelError(cause).detail;
-      this.notify(this.languageService.translate('novel.error.generic', { detail }), 'danger');
-    }
+  private buildSourceSaver(): WriteSaver | null {
+    const chapter = this.reader.current();
+    return chapter ? this.reader.saveChapter.bind(this.reader, chapter.novelId, chapter.id) : null;
   }
 
-  private announce(result: ParagraphSaveResult): void {
-    const entry = RESULT_NOTICES[result];
-    if (entry) {
-      this.notify(this.languageService.translate(entry.key), entry.tone);
-    }
+  private buildTranslationSaver(): WriteSaver | null {
+    const chapter = this.reader.current();
+    const target = this.reader.readerTarget(this.novelId());
+    return chapter
+      ? this.reader.saveTranslation.bind(this.reader, chapter.novelId, chapter.id, target)
+      : null;
   }
 
-  private notify(message: string, tone: ToastTone): void {
-    this.toasts.show(message, tone);
+  private buildWriteStateKey(): LanguageKey | null {
+    return this.reader.writing() ? WRITE_STATE_KEYS[this.reader.writeState()] : null;
   }
 
   private findNovel(): NovelSummary | null {
@@ -307,15 +310,6 @@ export class NovelReader {
     const page = untracked(this.page);
     if (page && untracked(this.reader.focus) === null) {
       page.nativeElement.scrollTop = 0;
-    }
-  }
-
-  private syncEditor(): void {
-    const area = this.editorRef();
-    if (area) {
-      const element = area.nativeElement;
-      element.focus();
-      element.setSelectionRange(element.value.length, element.value.length);
     }
   }
 }

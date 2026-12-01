@@ -7,7 +7,7 @@ import { NovelError, ParagraphSaveResult, TargetLang, TranslationStatus } from '
 import { clampSeq, normalizeParagraphText, toNovelError } from './novel.rules';
 import { NovelService } from './novel.service';
 // prettier-ignore
-import { DictChange, DictDraft, NovelTranslation, PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest, TranslationStep, TranslationView, TranslationWarning, WireChapter, WireTranslation, WireWarning } from './novel.translation.models';
+import { DictChange, DictDraft, NovelTranslation, PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest, TranslationStep, TranslationView, TranslationWarning, TranslationWrite, WireChapter, WireTranslation, WireWarning } from './novel.translation.models';
 // prettier-ignore
 import { chapterStatus, EMPTY_VIEW, emptyTranslation, fromWireChapter, fromWireTranslation, fromWireWarnings, replaceEntry, reviewCount, targetsOf, translatedCount, withoutEntry } from './novel.translation.rules';
 
@@ -204,6 +204,30 @@ export class NovelTranslationService {
       this.storeTranslation(novelId, target, { ...current, guidelines: text.trim() });
     }
     return changed;
+  }
+
+  async writeChapter(
+    novelId: number,
+    target: TargetLang,
+    chapterId: string,
+    input: TranslationWrite,
+  ): Promise<void> {
+    const existed = this.of(novelId, target).chapters[chapterId] !== undefined;
+    const chapter = await this.ipc.invoke<WireChapter | null>('translation_chapter_write', {
+      novelId,
+      target,
+      chapterId,
+      input,
+    });
+    if (chapter === null) {
+      this.dropChapter(novelId, target, chapterId);
+    } else {
+      this.storeChapter(novelId, target, chapterId, chapter);
+    }
+    await this.refreshWarnings(novelId, target);
+    if (existed !== (chapter !== null)) {
+      void this.novels.load();
+    }
   }
 
   async addEntry(novelId: number, draft: DictDraft): Promise<DictChange> {
@@ -465,6 +489,13 @@ export class NovelTranslationService {
       ...current,
       chapters: { ...current.chapters, [chapterId]: fromWireChapter(wire) },
     });
+  }
+
+  private dropChapter(novelId: number, target: TargetLang, chapterId: string): void {
+    const current = this.of(novelId, target);
+    const chapters = { ...current.chapters };
+    delete chapters[chapterId];
+    this.storeTranslation(novelId, target, { ...current, chapters });
   }
 
   private storeTranslation(

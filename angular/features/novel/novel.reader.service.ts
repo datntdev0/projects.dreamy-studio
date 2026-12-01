@@ -3,20 +3,16 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
-import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang } from './novel.models';
+import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang, WriteState } from './novel.models';
 // prettier-ignore
-import { clampSeq, normalizeParagraphText, READER_PREF_DEFAULT, readerPageStyle, sanitizePrefs, toNovelError } from './novel.rules';
+import { clampSeq, paragraphTexts, READER_PREF_DEFAULT, readerPageStyle, sameTexts, sanitizePrefs, toNovelError } from './novel.rules';
 import { NovelService } from './novel.service';
-import { targetsOf } from './novel.translation.rules';
+import { passageTexts, targetsOf } from './novel.translation.rules';
 import { NovelTranslationService } from './novel.translation.service';
 
 const PREFS_STORAGE_KEY = 'ds.rd.prefs';
 
 const DEFAULT_VIEW: ReaderView = { lang: 'src', layout: 'single' };
-
-function WRITE_TEXT_OF(row: ParagraphRow): string {
-  return row.text;
-}
 
 function readPrefs(): ReaderPrefs {
   try {
@@ -53,15 +49,6 @@ function findChapterById(rows: ChapterRow[], id: string | null): ChapterRow | nu
   return null;
 }
 
-function findParagraph(rows: ParagraphRow[], n: number): ParagraphRow | null {
-  for (const row of rows) {
-    if (row.n === n) {
-      return row;
-    }
-  }
-  return null;
-}
-
 @Injectable({ providedIn: 'root' })
 export class NovelReaderService {
   private readonly ipc = inject(DesktopIpcService);
@@ -77,11 +64,11 @@ export class NovelReaderService {
   readonly novelId = signal<number | null>(null);
   readonly seq = signal(1);
   readonly mode = signal<ReaderMode>('read');
-  readonly editing = signal<number | null>(null);
   readonly focus = signal<number | null>(null);
   readonly paragraphs = signal<ParagraphRow[]>([]);
   readonly loading = signal(false);
   readonly saving = signal(false);
+  readonly writeState = signal<WriteState>('idle');
   readonly error = signal<NovelError | null>(null);
   readonly prefs = signal<ReaderPrefs>(readPrefs());
 
@@ -93,11 +80,7 @@ export class NovelReaderService {
   readonly hasNext = computed(this.buildHasNext.bind(this));
   readonly view = computed(this.buildView.bind(this));
   readonly showSource = computed(this.buildShowSource.bind(this));
-  readonly canEdit = computed(this.buildCanEdit.bind(this));
   readonly writing = computed(this.buildWriting.bind(this));
-  readonly fullText = computed(this.buildFullText.bind(this));
-  readonly canAdd = computed(this.buildCanAdd.bind(this));
-  readonly adding = computed(this.buildAdding.bind(this));
   readonly pageStyle = computed(this.buildPageStyle.bind(this));
 
   constructor() {
@@ -141,14 +124,12 @@ export class NovelReaderService {
   async openNovel(novelId: number): Promise<void> {
     this.activate(novelId);
     this.setScreen(novelId, 'chapters');
-    this.editing.set(null);
     await this.novels.loadChapters(novelId);
   }
 
   async openReader(novelId: number, seq?: number, paragraph?: number): Promise<void> {
     const token = this.activate(novelId);
     this.setScreen(novelId, 'reading');
-    this.editing.set(null);
     this.focus.set(paragraph ?? null);
     const rows = await this.novels.loadChapters(novelId);
     if (token === this.token) {
@@ -157,14 +138,12 @@ export class NovelReaderService {
   }
 
   backToChapters(novelId: number): void {
-    this.editing.set(null);
     this.setScreen(novelId, 'chapters');
   }
 
   async gotoChapter(seq: number): Promise<void> {
     const novelId = this.novelId();
     if (novelId !== null) {
-      this.editing.set(null);
       this.focus.set(null);
       await this.showChapter(novelId, seq, this.total());
     }
@@ -180,23 +159,7 @@ export class NovelReaderService {
 
   setMode(mode: ReaderMode): void {
     this.mode.set(mode);
-    this.editing.set(null);
-  }
-
-  startEdit(n: number): void {
-    if (this.canEdit()) {
-      this.editing.set(n);
-    }
-  }
-
-  cancelEdit(): void {
-    this.editing.set(null);
-  }
-
-  startAddPassage(): void {
-    if (this.canAdd()) {
-      this.editing.set(this.paragraphs().length + 1);
-    }
+    this.writeState.set('idle');
   }
 
   async renameChapter(title: string): Promise<ParagraphSaveResult> {
@@ -219,6 +182,13 @@ export class NovelReaderService {
     });
     this.novels.applyChapterUpdate(row);
     return 'saved';
+  }
+
+  async addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
+    const resume = this.resumeChapterId(novelId);
+    const row = await this.novels.addChapter(novelId, title, afterSeq);
+    this.followChapter(novelId, resume, this.novels.chaptersOf(novelId));
+    return row;
   }
 
   async moveChapter(novelId: number, chapterId: string, toSeq: number): Promise<void> {
@@ -250,53 +220,63 @@ export class NovelReaderService {
     return target;
   }
 
-  async saveParagraph(text: string): Promise<ParagraphSaveResult> {
-    const n = this.editing();
-    const novelId = this.novelId();
-    const chapter = this.current();
-    if (n === null || novelId === null || chapter === null) {
-      return 'idle';
-    }
-    const value = normalizeParagraphText(text);
-    if (!value) {
-      return 'empty';
-    }
-    if (this.adding()) {
-      await this.appendParagraph(novelId, chapter.id, value);
-      return 'saved';
-    }
-    if (findParagraph(this.paragraphs(), n)?.text === value) {
-      this.editing.set(null);
-      return 'unchanged';
-    }
-    await this.writeParagraph(novelId, chapter.id, n, value);
-    return 'saved';
-  }
-
-  async saveChapter(text: string): Promise<ParagraphSaveResult> {
-    const novelId = this.novelId();
-    const chapter = this.current();
-    if (novelId === null || chapter === null || !this.writing()) {
-      return 'idle';
-    }
-    if (!text.trim()) {
-      return 'empty';
-    }
-    if (text === this.fullText()) {
+  async saveChapter(
+    novelId: number,
+    chapterId: string,
+    texts: string[],
+  ): Promise<ParagraphSaveResult> {
+    if (this.isOpen(chapterId) && sameTexts(texts, paragraphTexts(this.paragraphs()))) {
       return 'unchanged';
     }
     this.saving.set(true);
     try {
       const row = await this.ipc.invoke<ChapterRow>('novel_chapter_write', {
         novelId,
-        chapterId: chapter.id,
-        text,
+        chapterId,
+        text: texts.join('\n'),
       });
       this.novels.applyChapterUpdate(row);
-      await this.readParagraphs(novelId, chapter.id);
+      if (this.isOpen(chapterId)) {
+        await this.reloadQuietly(novelId, chapterId);
+      }
     } finally {
       this.saving.set(false);
     }
+    return 'saved';
+  }
+
+  async saveTranslation(
+    novelId: number,
+    chapterId: string,
+    target: TargetLang,
+    texts: string[],
+  ): Promise<ParagraphSaveResult> {
+    const current = this.translation.of(novelId, target).chapters[chapterId] ?? null;
+    if (sameTexts(texts, passageTexts(current))) {
+      return 'unchanged';
+    }
+    await this.translation.writeChapter(novelId, target, chapterId, { paragraphs: texts });
+    return 'saved';
+  }
+
+  async renameTranslation(title: string): Promise<ParagraphSaveResult> {
+    const novelId = this.novelId();
+    const chapter = this.current();
+    const value = title.trim();
+    if (novelId === null || chapter === null) {
+      return 'idle';
+    }
+    if (!value) {
+      return 'empty';
+    }
+    const target = this.readerTarget(novelId);
+    if (this.translation.of(novelId, target).chapters[chapter.id] === undefined) {
+      return 'idle';
+    }
+    if (value === this.translation.titleOf(novelId, chapter.id, target)) {
+      return 'unchanged';
+    }
+    await this.translation.writeChapter(novelId, target, chapter.id, { title: value });
     return 'saved';
   }
 
@@ -351,9 +331,6 @@ export class NovelReaderService {
     if (next.lang !== 'src' || next.layout === 'parallel') {
       void this.translation.ensure(novelId, this.readerTarget(novelId));
     }
-    if (this.novelId() === novelId && !this.buildShowSource()) {
-      this.editing.set(null);
-    }
   }
 
   private activate(novelId: number): number {
@@ -370,7 +347,6 @@ export class NovelReaderService {
     this.token += 1;
     this.novelId.set(null);
     this.seq.set(1);
-    this.editing.set(null);
     this.focus.set(null);
     this.paragraphs.set([]);
     this.loading.set(false);
@@ -434,7 +410,6 @@ export class NovelReaderService {
   }
 
   private async syncOpenChapter(novelId: number, total: number): Promise<void> {
-    this.editing.set(null);
     if (total === 0) {
       this.setScreen(novelId, 'chapters');
       this.paragraphs.set([]);
@@ -443,41 +418,18 @@ export class NovelReaderService {
     await this.showChapter(novelId, this.resumeSeq(novelId), total);
   }
 
-  private async appendParagraph(novelId: number, chapterId: string, text: string): Promise<void> {
-    this.saving.set(true);
-    try {
-      const row = await this.ipc.invoke<ChapterRow>('novel_paragraph_add', {
-        novelId,
-        chapterId,
-        text,
-      });
-      this.novels.applyChapterUpdate(row);
-      this.editing.set(null);
-      await this.readParagraphs(novelId, chapterId);
-    } finally {
-      this.saving.set(false);
-    }
+  private isOpen(chapterId: string): boolean {
+    return this.current()?.id === chapterId && !this.loading();
   }
 
-  private async writeParagraph(
-    novelId: number,
-    chapterId: string,
-    n: number,
-    text: string,
-  ): Promise<void> {
-    this.saving.set(true);
-    try {
-      const row = await this.ipc.invoke<ChapterRow>('novel_paragraph_update', {
-        novelId,
-        chapterId,
-        n,
-        text,
-      });
-      this.novels.applyChapterUpdate(row);
-      this.editing.set(null);
-      await this.readParagraphs(novelId, chapterId);
-    } finally {
-      this.saving.set(false);
+  private async reloadQuietly(novelId: number, chapterId: string): Promise<void> {
+    const token = this.token;
+    const rows = await this.ipc.invoke<ParagraphRow[]>('novel_chapter_read', {
+      novelId,
+      chapterId,
+    });
+    if (token === this.token) {
+      this.paragraphs.set(rows);
     }
   }
 
@@ -527,26 +479,8 @@ export class NovelReaderService {
     return this.view().lang === 'src';
   }
 
-  private buildCanEdit(): boolean {
-    return this.mode() === 'edit' && this.showSource();
-  }
-
   private buildWriting(): boolean {
-    const chapter = this.current();
-    return this.mode() === 'write' && this.showSource() && chapter !== null && !this.loading();
-  }
-
-  private buildFullText(): string {
-    return this.paragraphs().map(WRITE_TEXT_OF).join('\n\n');
-  }
-
-  private buildCanAdd(): boolean {
-    return this.canEdit() && this.current() !== null;
-  }
-
-  private buildAdding(): boolean {
-    const n = this.editing();
-    return n !== null && n === this.paragraphs().length + 1;
+    return this.mode() === 'write' && this.current() !== null && !this.loading();
   }
 
   private buildPageStyle(): string {

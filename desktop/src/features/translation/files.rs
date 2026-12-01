@@ -98,6 +98,19 @@ impl TranslationFiles {
         Ok(())
     }
 
+    pub fn remove_chapter(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        chapter_id: &str,
+    ) -> TranslationResult<()> {
+        match fs::remove_file(self.chapter_path(novel_id, target, chapter_id)?) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error.into()),
+        }
+    }
+
     pub fn list_chapters(
         &self,
         novel_id: i64,

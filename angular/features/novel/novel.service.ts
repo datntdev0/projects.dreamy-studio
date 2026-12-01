@@ -5,7 +5,7 @@ import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
 import { ChapterRow, CoverEntry, ExportSummary, InspectEvent, LangCount, NovelError, NovelFilters, NovelInput, NovelLang, NovelPatch, NovelSummary, NovelTotals, NovelViewMode, PackageSummary, ParagraphRow, TagAddResult, TagCount } from './novel.models';
 // prettier-ignore
-import { checkTag, compareNewestFirst, filterNovels, isDuplicateTitle, langCounts, normTag, novelTotals, pruneLangs, pruneTags, RECENT_LIMIT, recentNovels, tagCounts, toggled, toNovelError, withoutTag } from './novel.rules';
+import { checkTag, compareNewestFirst, filterNovels, insertChapter, isDuplicateTitle, langCounts, normTag, novelTotals, pruneLangs, pruneTags, RECENT_LIMIT, recentNovels, tagCounts, toggled, toNovelError, withoutTag } from './novel.rules';
 
 const VIEW_STORAGE_KEY = 'ds.nm.view';
 
@@ -247,9 +247,13 @@ export class NovelService {
     }
   }
 
-  async addChapter(novelId: number, title: string): Promise<ChapterRow> {
-    const row = await this.ipc.invoke<ChapterRow>('novel_chapter_add', { novelId, title });
-    this.storeChapters(novelId, [...this.chaptersOf(novelId), row], row.updatedAt);
+  async addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
+    const row = await this.ipc.invoke<ChapterRow>('novel_chapter_add', {
+      novelId,
+      title,
+      afterSeq,
+    });
+    this.storeChapters(novelId, insertChapter(this.chaptersOf(novelId), row), row.updatedAt);
     return row;
   }
 

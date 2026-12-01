@@ -72,6 +72,11 @@ function setShowWindow(list: SessionList, id: string, show: boolean): Promise<vo
   return Promise.resolve();
 }
 
+function isConnected(list: SessionList, id: string): Promise<boolean> {
+  const session = list().find((item) => item.id === id);
+  return Promise.resolve(session?.status === 'signedIn' && session.runtime.state === 'installed');
+}
+
 export function browserSessionServiceProvider(
   sessions: BrowserSessionView[] = [GOOGLE_FLOW_SESSION],
 ): Provider {
@@ -86,6 +91,7 @@ export function browserSessionServiceProvider(
     cancelInstall: () => Promise.resolve(),
     connect: connectSession.bind(null, awaiting, list),
     check: checkSession.bind(null, list),
+    isConnected: isConnected.bind(null, list),
     openWindow: () => Promise.resolve(),
     disconnect: disconnectSession.bind(null, list),
     setShowWindow: setShowWindow.bind(null, list),

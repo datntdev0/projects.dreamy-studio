@@ -35,6 +35,7 @@ export class CharacterTemplateDialog {
   readonly outfitId = signal<string | null>(null);
   readonly style = signal<CharacterStyleId>(DEFAULT_ART_STYLE_ID);
   readonly text = signal('');
+  readonly generating = signal(false);
   readonly state = computed(this.buildState.bind(this));
   readonly book = computed(this.buildBook.bind(this));
   readonly character = computed(this.buildCharacter.bind(this));
@@ -77,6 +78,25 @@ export class CharacterTemplateDialog {
       const ref = { characterId: character.id, outfitId: outfit.id };
       this.characters.setOutfitPrompt(state.projectId, ref, this.text().trim());
       this.toasts.show(this.language.translate('character.template.applied'));
+    }
+  }
+
+  async generate(): Promise<void> {
+    const state = this.state();
+    const character = this.character();
+    const outfit = this.outfit();
+    if (!state || !character || !outfit || this.generating()) {
+      return;
+    }
+    const ref = { characterId: character.id, outfitId: outfit.id };
+    this.generating.set(true);
+    try {
+      const prompt = await this.characters.generatePrompt(state.projectId, ref, this.style());
+      if (prompt !== null) {
+        this.text.set(prompt);
+      }
+    } finally {
+      this.generating.set(false);
     }
   }
 
@@ -131,5 +151,6 @@ export class CharacterTemplateDialog {
     this.outfitId.set(ref?.outfitId ?? null);
     this.style.set(this.book()?.style ?? DEFAULT_ART_STYLE_ID);
     this.resetText();
+    void this.artStyles.ensureLoaded();
   }
 }

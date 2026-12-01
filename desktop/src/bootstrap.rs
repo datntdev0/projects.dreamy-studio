@@ -38,6 +38,7 @@ use crate::features::pipeline::jobs::analysis::AnalysisJobFactory;
 use crate::features::pipeline::jobs::audio::AudioJobFactory;
 use crate::features::pipeline::jobs::canvas::CanvasJobFactory;
 use crate::features::pipeline::jobs::character::CharacterJobFactory;
+use crate::features::pipeline::jobs::character_sheet::CharacterSheetGenerator;
 use crate::features::pipeline::jobs::translation::TranslationJobFactory;
 use crate::features::pipeline::llm::LlmTranslator;
 use crate::features::project::service::ProjectService;
@@ -194,6 +195,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::character::character_sheet_pick,
         commands::character::character_sheet_import,
         commands::character::character_sheet_result,
+        commands::character::character_sheet_generate,
         commands::artstyle::art_style_list,
         commands::artstyle::art_style_save,
         commands::artstyle::art_style_delete,
@@ -443,6 +445,11 @@ fn manage_pipeline<R: Runtime>(
     let translator = std::sync::Arc::new(LlmTranslator::new(container.settings_repository()));
     let knowledge = KnowledgeService::new();
     let analyzer = std::sync::Arc::new(LlmAnalyzer::new(container.settings_repository()));
+    let sheets = CharacterSheetGenerator::new(
+        projects.clone(),
+        browser.clone(),
+        CodexImageGenerator::new(container.settings_repository()),
+    );
     app.manage(translation.clone());
     app.manage(knowledge.clone());
     app.manage(PipelineExecutor::with_logs(
@@ -468,12 +475,9 @@ fn manage_pipeline<R: Runtime>(
                 browser.clone(),
                 CodexImageGenerator::new(container.settings_repository()),
             )))
-            .register(Arc::new(CharacterJobFactory::new(
-                projects.clone(),
-                browser,
-                CodexImageGenerator::new(container.settings_repository()),
-            ))),
+            .register(Arc::new(CharacterJobFactory::new(sheets.clone()))),
     );
+    app.manage(sheets);
 }
 
 fn log_startup<R: Runtime>(app: &App<R>, container: &AppContainer) {

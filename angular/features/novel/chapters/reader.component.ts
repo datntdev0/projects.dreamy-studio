@@ -5,19 +5,16 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { fieldValue } from '@shared/utils/dom';
 
 // prettier-ignore
-import { ChapterRow, NovelSummary, ParagraphRow, ReaderLayout, ReaderMode, WriteSaver, WriteState } from '../novel.models';
-import { NovelReaderService } from '../novel.reader.service';
+import { ChapterRow, NovelSummary, ParagraphRow, ReaderMode, WriteSaver, WriteState } from '../novel.models';
 import { formatCount, NOVEL_LANG_KEYS, paragraphTexts } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { ChapterTranslation, PassageTranslation } from '../novel.translation.models';
 import { passageState, passageTexts, translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { alignDocs } from '../novel.write.align';
-import { NovelLangSwitch } from './lang-switch.component';
-import { NovelWriteDoc } from './write-doc.component';
+import { NovelChaptersService } from './novel.chapters.service';
+import { NovelWriter } from './writer.component';
 
 interface ReaderRow {
   index: number;
@@ -47,10 +44,34 @@ function BY_NUMBER(left: number, right: number): number {
   return left - right;
 }
 
+function blocksOf(writer: HTMLElement): HTMLElement[] {
+  return Array.from(writer.children) as HTMLElement[];
+}
+
+function clearHeight(block: HTMLElement): void {
+  block.style.minHeight = '';
+}
+
+function alignWriters(left: HTMLElement, right: HTMLElement): void {
+  const leftBlocks = blocksOf(left);
+  const rightBlocks = blocksOf(right);
+  leftBlocks.forEach(clearHeight);
+  rightBlocks.forEach(clearHeight);
+  const count = Math.min(leftBlocks.length, rightBlocks.length);
+  const heights: number[] = [];
+  for (let index = 0; index < count; index += 1) {
+    heights.push(Math.max(leftBlocks[index].offsetHeight, rightBlocks[index].offsetHeight));
+  }
+  for (let index = 0; index < count; index += 1) {
+    leftBlocks[index].style.minHeight = `${heights[index]}px`;
+    rightBlocks[index].style.minHeight = `${heights[index]}px`;
+  }
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-reader',
-  imports: [NgTemplateOutlet, Icon, CoreModule, NovelLangSwitch, NovelWriteDoc],
+  imports: [NgTemplateOutlet, Icon, CoreModule, NovelWriter],
   templateUrl: './reader.component.html',
 })
 export class NovelReader {
@@ -58,13 +79,13 @@ export class NovelReader {
   private readonly languageService = inject(LanguageService);
   private readonly translation = inject(NovelTranslationService);
 
-  readonly reader = inject(NovelReaderService);
+  readonly reader = inject(NovelChaptersService);
   readonly novelId = input.required<number>();
   readonly count = formatCount;
   readonly flash = signal<number | null>(null);
   readonly modes: ReaderMode[] = ['read', 'write'];
   readonly page = viewChild<ElementRef<HTMLElement>>('page');
-  readonly writeDocs = viewChildren(NovelWriteDoc);
+  readonly writers = viewChildren(NovelWriter);
 
   readonly novel = computed(this.findNovel.bind(this));
   readonly langName = computed(this.buildLangName.bind(this));
@@ -73,7 +94,6 @@ export class NovelReader {
   readonly showTranslation = computed(this.buildShowTranslation.bind(this));
   readonly chapterTranslation = computed(this.buildChapterTranslation.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
-  readonly layoutOn = computed(this.buildLayoutOn.bind(this));
   readonly heading = computed(this.buildHeading.bind(this));
   readonly label = computed(this.buildLabel.bind(this));
   readonly writeStateKey = computed(this.buildWriteStateKey.bind(this));
@@ -93,40 +113,22 @@ export class NovelReader {
 
   @HostListener('window:resize')
   align(): void {
-    const docs = this.writeDocs();
-    const left = docs[0]?.element();
-    const right = docs[1]?.element();
+    const writers = this.writers();
+    const left = writers[0]?.element();
+    const right = writers[1]?.element();
     if (this.parallel() && left && right) {
-      alignDocs(left, right);
+      alignWriters(left, right);
     }
   }
 
-  async back(): Promise<void> {
-    await this.flushWriting();
-    this.reader.backToChapters(this.novelId());
-  }
-
-  async prev(): Promise<void> {
+  async goto(seq: number): Promise<void> {
     await this.flushWriting();
     this.flash.set(null);
-    await this.reader.prev();
+    await this.reader.gotoChapter(seq);
   }
 
   async next(): Promise<void> {
-    await this.flushWriting();
-    this.flash.set(null);
-    await this.reader.next();
-  }
-
-  async onJump(event: Event): Promise<void> {
-    const value = Number(fieldValue(event));
-    await this.flushWriting();
-    this.flash.set(null);
-    await this.reader.gotoChapter(Math.floor(value) || 1);
-  }
-
-  setLayout(layout: ReaderLayout): void {
-    this.reader.setLayout(this.novelId(), layout);
+    await this.goto(this.reader.seq() + 1);
   }
 
   titleOf(chapter: ChapterRow): string {
@@ -158,16 +160,16 @@ export class NovelReader {
     this.reader.prefs();
     this.reader.writing();
     this.parallel();
-    this.writeDocs();
+    this.writers();
     untracked(this.align.bind(this));
   }
 
-  private async flushWriting(): Promise<void> {
-    await Promise.all(this.writeDocs().map(this.flushDoc.bind(this)));
+  async flushWriting(): Promise<void> {
+    await Promise.all(this.writers().map(this.flushWriter.bind(this)));
   }
 
-  private flushDoc(doc: NovelWriteDoc): Promise<void> {
-    return doc.flush();
+  private flushWriter(writer: NovelWriter): Promise<void> {
+    return writer.flush();
   }
 
   private buildMetaWords(): string {
@@ -242,10 +244,6 @@ export class NovelReader {
           chapter.id
         ] ?? null)
       : null;
-  }
-
-  private buildLayoutOn(): boolean {
-    return this.reader.view().lang !== 'src';
   }
 
   private buildRows(): ReaderRow[] {

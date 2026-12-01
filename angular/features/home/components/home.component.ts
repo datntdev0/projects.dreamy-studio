@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { LibraryService } from '@features/library/library.service';
+import { NovelChaptersService } from '@features/novel/chapters/novel.chapters.service';
 import { NovelSummary } from '@features/novel/novel.models';
-import { NovelReaderService } from '@features/novel/novel.reader.service';
 import { displayName } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
 import { PipelineSnapshot } from '@features/novel/novel.translation.models';
@@ -41,7 +41,7 @@ export class Home {
   private readonly workspaceService = inject(WorkspaceService);
   private readonly projects = inject(ProjectService);
   private readonly novels = inject(NovelService);
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
   private readonly library = inject(LibraryService);
   private readonly pipelines = inject(PipelineService);
   private readonly tabs = inject(TabsService);

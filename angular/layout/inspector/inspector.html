@@ -95,7 +95,7 @@
     } @case ("novel") {
     <div [attr.data-novel-id]="editorTabs.active().novelId" data-testid="inspector-novel-host">
       @if (editorTabs.active().novelId; as novelId) { @if (reader.screenOf(novelId) === "reading") {
-      <app-novel-display-panel />
+      <app-novel-inspector-panel />
       } @else {
       <app-novel-panel [novelId]="novelId" />
       } }

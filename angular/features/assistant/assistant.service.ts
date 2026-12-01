@@ -1,9 +1,9 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
+import { NovelChaptersService } from '@features/novel/chapters/novel.chapters.service';
 import { KnowledgeLang } from '@features/novel/novel.knowledge.models';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
 import { TargetLang } from '@features/novel/novel.models';
-import { NovelReaderService } from '@features/novel/novel.reader.service';
 import { displayName, toNovelError } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
 import { NovelTranslationService } from '@features/novel/novel.translation.service';
@@ -78,7 +78,7 @@ export class AssistantService {
   private readonly toasts = inject(ToastService);
   private readonly novels = inject(NovelService);
   private readonly projects = inject(ProjectService);
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly translation = inject(NovelTranslationService);
   private readonly audiobook = inject(AudiobookService);

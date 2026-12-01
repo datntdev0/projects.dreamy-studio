@@ -20,7 +20,7 @@ async function openChapters(root: HTMLElement): Promise<void> {
 async function openReader(root: HTMLElement, chapterId: string): Promise<void> {
   await openChapters(root);
   await click(root, `[data-testid="novel-chapter-row"][data-row-key="${chapterId}"]`);
-  await choose(root, '[data-testid="novel-lang-switch"]', 'src');
+  await choose(root, '[data-testid="novel-toolbar-lang"]', 'src');
 }
 
 const meta: Meta<MainPage> = {

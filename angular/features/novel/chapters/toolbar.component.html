@@ -1,0 +1,134 @@
+<div class="nv-bar" data-testid="novel-toolbar">
+  <div class="nv-bar-l" data-testid="novel-toolbar-left">
+    @if (reading()) {
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        data-testid="novel-toolbar-back"
+        [attr.aria-label]="'novel.reader.back' | t"
+        [attr.data-tip]="'novel.reader.back' | t"
+        (click)="back.emit()"
+      >
+        <ds-icon name="arrow-left" [size]="17" />
+      </button>
+      <span class="bar-sep"></span>
+    }
+    <select
+      class="select"
+      [attr.aria-label]="'novel.reader.lang.group' | t"
+      data-testid="novel-toolbar-lang"
+      (change)="onLang($event)"
+    >
+      @if (novel()) {
+        <option value="src" [selected]="view().lang === 'src'" data-testid="novel-toolbar-lang-src">
+          {{ 'novel.reader.lang.source' | t }}
+        </option>
+      }
+      @for (lang of targets(); track lang) {
+        <option
+          [value]="lang"
+          [selected]="view().lang === lang"
+          [attr.data-testid]="'novel-toolbar-lang-' + lang"
+        >
+          {{ lang }} · {{ nameKey(lang) | t }}
+        </option>
+      }
+    </select>
+    @if (reading()) {
+      @if (translated()) {
+        <div class="seg" role="group" data-testid="novel-toolbar-layout">
+          <button
+            type="button"
+            [class.is-active]="!parallel()"
+            [attr.aria-pressed]="!parallel()"
+            [attr.aria-label]="'novel.reader.layout.single' | t"
+            [attr.data-tip]="'novel.reader.layout.single' | t"
+            data-testid="novel-toolbar-layout-single"
+            (click)="setLayout('single')"
+          >
+            <ds-icon name="page" [size]="14" />
+          </button>
+          <button
+            type="button"
+            [class.is-active]="parallel()"
+            [attr.aria-pressed]="parallel()"
+            [attr.aria-label]="'novel.reader.layout.parallel' | t"
+            [attr.data-tip]="'novel.reader.layout.parallel' | t"
+            data-testid="novel-toolbar-layout-parallel"
+            (click)="setLayout('parallel')"
+          >
+            <ds-icon name="columns" [size]="14" />
+          </button>
+        </div>
+      }
+    } @else {
+      <label class="search">
+        <span class="sr-only">{{ 'novel.chapters.search.label' | t }}</span>
+        <input
+          class="input"
+          type="search"
+          data-testid="novel-toolbar-search"
+          [value]="query()"
+          [attr.placeholder]="'novel.chapters.search.placeholder' | t"
+          (input)="onQuery($event)"
+        />
+      </label>
+      <span class="t-sm t-mute" data-testid="novel-toolbar-count">
+        {{ 'novel.chapters.count' | t: { shown: shown(), total: all().length } }}
+      </span>
+    }
+  </div>
+  <div class="nv-bar-r" data-testid="novel-toolbar-right">
+    @if (reading()) {
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        data-testid="novel-toolbar-prev"
+        [disabled]="!reader.hasPrev()"
+        [attr.aria-label]="'novel.reader.prev' | t"
+        [attr.data-tip]="'novel.reader.prev' | t"
+        (click)="prev()"
+      >
+        <ds-icon name="chev-l" [size]="17" />
+      </button>
+      <select
+        class="select ch-select"
+        data-testid="novel-toolbar-jump"
+        [attr.aria-label]="'novel.reader.jump' | t"
+        (change)="onJump($event)"
+      >
+        @for (chapter of reader.chapters(); track chapter.id) {
+          <option [value]="chapter.seq" [selected]="chapter.seq === reader.seq()">
+            {{ 'novel.reader.jumpOption' | t: { n: chapter.seq, title: titleOf(chapter) } }}
+          </option>
+        }
+      </select>
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        data-testid="novel-toolbar-next"
+        [disabled]="!reader.hasNext()"
+        [attr.aria-label]="'novel.reader.next' | t"
+        [attr.data-tip]="'novel.reader.next' | t"
+        (click)="next()"
+      >
+        <ds-icon name="chev-r" [size]="17" />
+      </button>
+    } @else {
+      <span class="legend-dots" data-testid="novel-toolbar-legend">
+        <app-novel-progress-frac
+          icon="lang"
+          [done]="translatedCount()"
+          [total]="novel()?.chapterCount ?? 0"
+          [label]="'novel.frac.translated' | t"
+        />
+        <app-novel-progress-frac
+          icon="graph"
+          [done]="analyzedCount()"
+          [total]="novel()?.chapterCount ?? 0"
+          [label]="'novel.frac.analyzed' | t"
+        />
+      </span>
+    }
+  </div>
+</div>

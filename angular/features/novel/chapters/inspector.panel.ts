@@ -8,17 +8,12 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
 
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import {
-  ChapterRow,
-  ParagraphSaveResult,
-  ReaderFlag,
-  ReaderFont,
-  ReaderPaper,
-} from '../novel.models';
-import { NovelReaderService } from '../novel.reader.service';
+// prettier-ignore
+import { ChapterRow, ParagraphSaveResult, ReaderFlag, ReaderFont, ReaderPaper } from '../novel.models';
 import { formatCount, NOVEL_LANG_KEYS, READER_SIZE_RANGE, toNovelError } from '../novel.rules';
 import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
+import { NovelChaptersService } from './novel.chapters.service';
 
 interface DisplayOption<T> {
   value: T;
@@ -56,12 +51,12 @@ const PAPER_OPTIONS: DisplayOption<ReaderPaper>[] = [
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-display-panel',
+  selector: 'app-novel-inspector-panel',
   imports: [CoreModule, Slider],
-  templateUrl: './display.panel.html',
+  templateUrl: './inspector.panel.html',
 })
-export class NovelDisplayPanel {
-  readonly reader = inject(NovelReaderService);
+export class NovelInspectorPanel {
+  readonly reader = inject(NovelChaptersService);
   private readonly translation = inject(NovelTranslationService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly languageService = inject(LanguageService);

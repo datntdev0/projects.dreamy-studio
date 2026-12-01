@@ -5,7 +5,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { NovelReaderService } from '../novel.reader.service';
+import { NovelChaptersService } from '../chapters/novel.chapters.service';
 import { toNovelError } from '../novel.rules';
 import { TranslationWarning, WarningFilter, WarningKind } from '../novel.translation.models';
 // prettier-ignore
@@ -22,7 +22,7 @@ import { NovelTranslationService } from '../novel.translation.service';
 export class NovelTranslationWarnings {
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
   private readonly translation = inject(NovelTranslationService);
 
   readonly novelId = input.required<number>();

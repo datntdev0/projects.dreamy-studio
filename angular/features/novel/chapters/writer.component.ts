@@ -6,8 +6,8 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { WriteSaver } from '../novel.models';
-import { NovelReaderService } from '../novel.reader.service';
 import { sameTexts, splitWrittenText, toNovelError } from '../novel.rules';
+import { NovelChaptersService } from './novel.chapters.service';
 
 const AUTOSAVE_DELAY = 1200;
 const BLOCKED_SHORTCUTS = ['b', 'i', 'u'];
@@ -36,7 +36,7 @@ function collectText(node: Node, parts: string[]): void {
 
 function createParagraph(text: string): HTMLParagraphElement {
   const paragraph = document.createElement('p');
-  paragraph.setAttribute('data-testid', 'novel-write-doc-para');
+  paragraph.setAttribute('data-testid', 'novel-writer-para');
   if (text) {
     paragraph.textContent = text;
   } else {
@@ -47,13 +47,13 @@ function createParagraph(text: string): HTMLParagraphElement {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-write-doc',
+  selector: 'app-novel-writer',
   imports: [CoreModule],
-  templateUrl: './write-doc.component.html',
-  host: { 'data-testid': 'novel-write-doc' },
+  templateUrl: './writer.component.html',
+  host: { 'data-testid': 'novel-writer' },
 })
-export class NovelWriteDoc implements OnDestroy {
-  private readonly reader = inject(NovelReaderService);
+export class NovelWriter implements OnDestroy {
+  private readonly reader = inject(NovelChaptersService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly doc = viewChild<ElementRef<HTMLDivElement>>('doc');

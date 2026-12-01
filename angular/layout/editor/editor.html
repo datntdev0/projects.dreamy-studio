@@ -88,7 +88,7 @@
       data-testid="editor-novel-host"
     >
       @if (tabs.active().novelId; as novelId) {
-      <app-novel-view [novelId]="novelId" data-testid="novel-view" />
+      <app-novel-container-panel [novelId]="novelId" />
       }
     </div>
     } @case ("translation") {

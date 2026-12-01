@@ -8,8 +8,8 @@ import { LibraryService } from '@features/library/library.service';
 import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
+import { NovelChaptersService } from '@features/novel/chapters/novel.chapters.service';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
-import { NovelReaderService } from '@features/novel/novel.reader.service';
 import { NovelService } from '@features/novel/novel.service';
 import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { ProjectService } from '@features/project/project.service';
@@ -27,7 +27,7 @@ interface ListSource {
 export class TabsRefreshService {
   private readonly tabs = inject(TabsService);
   private readonly novels = inject(NovelService);
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
   private readonly translation = inject(NovelTranslationService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly projects = inject(ProjectService);

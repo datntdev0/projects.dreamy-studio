@@ -5,8 +5,8 @@ import { DialogService } from '@shared/dialog/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
+import { NovelChaptersService } from './chapters/novel.chapters.service';
 import { NovelSummary } from './novel.models';
-import { NovelReaderService } from './novel.reader.service';
 import { displayName, formatCount, toNovelError } from './novel.rules';
 import { NovelService } from './novel.service';
 
@@ -17,7 +17,7 @@ export class NovelConfirmService {
   private readonly toasts = inject(ToastService);
   private readonly tabs = inject(TabsService);
   private readonly novels = inject(NovelService);
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
 
   deleteNovels(ids: number[]): Promise<boolean> {
     const known = this.novels.byId();

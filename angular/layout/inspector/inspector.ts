@@ -21,10 +21,10 @@ import { LibraryService } from '@features/library/library.service';
 import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
-import { NovelDisplayPanel } from '@features/novel/components/display.panel';
+import { NovelInspectorPanel } from '@features/novel/chapters/inspector.panel';
+import { NovelChaptersService } from '@features/novel/chapters/novel.chapters.service';
 import { NovelKnowledgeInspector } from '@features/novel/components/knowledge-inspector.component';
 import { NovelPanel } from '@features/novel/components/novel.panel';
-import { NovelReaderService } from '@features/novel/novel.reader.service';
 import { NovelService } from '@features/novel/novel.service';
 import { ProjectLibraryPanel } from '@features/project/components/library.panel';
 import { ProjectPanel } from '@features/project/components/project.panel';
@@ -48,7 +48,7 @@ import { TabsService } from '../tabs.service';
     AssistantPanel,
     NovelKnowledgeInspector,
     NovelPanel,
-    NovelDisplayPanel,
+    NovelInspectorPanel,
     ProjectLibraryPanel,
     ProjectPanel,
     CharacterInspector,
@@ -80,6 +80,6 @@ export class Inspector {
   readonly videos = inject(LibraryVideoService);
   readonly prompts = inject(LibraryPromptService);
   readonly voices = inject(LibraryVoiceService);
-  readonly reader = inject(NovelReaderService);
+  readonly reader = inject(NovelChaptersService);
   readonly tabs = RIGHT_TABS;
 }

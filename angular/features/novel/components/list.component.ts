@@ -8,10 +8,10 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
+import { NovelChaptersService } from '../chapters/novel.chapters.service';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { NovelLang, NovelSummary, NovelViewMode } from '../novel.models';
-import { NovelReaderService } from '../novel.reader.service';
 import { analyzedOf, displayName, formatCount, hasCustomName, translatedOf } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { NovelProgressFrac } from './progress-frac.component';
@@ -31,7 +31,7 @@ function isInside(target: EventTarget | null, selector: string): boolean {
 export class NovelList {
   private readonly languageService = inject(LanguageService);
   private readonly tabs = inject(TabsService);
-  private readonly reader = inject(NovelReaderService);
+  private readonly reader = inject(NovelChaptersService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly confirms = inject(NovelConfirmService);
 

@@ -1,6 +1,8 @@
+use crate::features::knowledge::text::text_hash;
 use crate::features::novel::models::Paragraph;
 use crate::features::translation::models::ChapterFile;
 use crate::features::translation::models::DictEntry;
+use crate::features::translation::models::TranslatedParagraph;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -8,6 +10,7 @@ use serde::Serialize;
 pub enum WarningKind {
     Source,
     Dict,
+    Note,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -44,13 +47,35 @@ pub fn chapter_warnings(
             if !src.is_empty()
                 && original_text.contains(&src.to_lowercase())
                 && !translated_text.contains(&entry.dst.to_lowercase())
+                && !is_dismissed(translated, entry)
             {
                 warnings.push(warning(WarningKind::Dict, chapter_id, n, Some(entry.id)));
             }
         }
+
+        if !translated.note.trim().is_empty() {
+            warnings.push(warning(WarningKind::Note, chapter_id, n, None));
+        }
     }
 
     warnings
+}
+
+pub fn entry_check(entry: &DictEntry, paragraph: &TranslatedParagraph) -> String {
+    text_hash(&[
+        entry.src.clone(),
+        entry.dst.clone(),
+        paragraph.original_hashcheck.clone(),
+        paragraph.text.clone(),
+    ])
+}
+
+fn is_dismissed(paragraph: &TranslatedParagraph, entry: &DictEntry) -> bool {
+    let check = entry_check(entry, paragraph);
+    paragraph
+        .dismissed
+        .iter()
+        .any(|item| item.entry_id == entry.id && item.check == check)
 }
 
 fn warning(

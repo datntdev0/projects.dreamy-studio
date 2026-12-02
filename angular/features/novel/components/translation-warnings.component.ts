@@ -49,7 +49,7 @@ export class NovelTranslationWarnings {
   }
 
   reasonOf(warning: TranslationWarning): string {
-    const reason = warningReason(warning, this.translation.of(this.novelId()).dict);
+    const reason = warningReason(warning, this.translation.of(this.novelId()));
     return this.languageService.translate(reason.key, reason.params);
   }
 
@@ -61,16 +61,12 @@ export class NovelTranslationWarnings {
     void this.reader.openReader(this.novelId(), warning.seq, warning.n);
   }
 
-  openDictionary(): void {
-    this.translation.setStep(this.novelId(), 'dict');
-  }
-
   view(warning: TranslationWarning): void {
     this.translation.focusPassage(this.novelId(), warning.seq, warning.n);
   }
 
-  async retranslate(warning: TranslationWarning): Promise<void> {
-    await this.run(this.translation.retranslate(this.novelId(), warning.id));
+  async dismiss(warning: TranslationWarning): Promise<void> {
+    await this.run(this.translation.dismissWarning(this.novelId(), warning.id));
   }
 
   private async run(work: Promise<void>): Promise<void> {

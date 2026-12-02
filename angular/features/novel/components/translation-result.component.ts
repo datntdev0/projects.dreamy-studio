@@ -83,12 +83,14 @@ export class NovelTranslationResult {
   warningsOf(n: number): TranslationWarning[] {
     const chapter = this.chapter();
     return chapter
-      ? warningsOfPassage(this.translation.warningsOf(this.novelId()), chapter.id, n)
+      ? warningsOfPassage(this.translation.warningsOf(this.novelId()), chapter.id, n).filter(
+          (warning) => warning.kind !== 'note',
+        )
       : [];
   }
 
   reasonOf(warning: TranslationWarning): string {
-    const reason = warningReason(warning, this.translation.of(this.novelId()).dict);
+    const reason = warningReason(warning, this.translation.of(this.novelId()));
     return this.languageService.translate(reason.key, reason.params);
   }
 
@@ -163,10 +165,6 @@ export class NovelTranslationResult {
     } catch (cause) {
       this.fail(cause);
     }
-  }
-
-  addToDictionary(): void {
-    this.translation.startEntry(this.novelId());
   }
 
   private go(seq: number): void {

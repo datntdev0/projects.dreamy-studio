@@ -3,8 +3,8 @@ import { TargetLang } from './novel.models';
 export type TranslationStep = 'dict' | 'guide' | 'trans' | 'result' | 'warn';
 export type DictEntryType = 'name' | 'place' | 'org' | 'title' | 'term';
 export type PassageState = 'ok' | 'review';
-export type WarningKind = 'source' | 'dict';
-export type WarningFilter = 'all' | 'source' | 'dict';
+export type WarningKind = 'source' | 'dict' | 'note';
+export type WarningFilter = 'all' | WarningKind;
 export type ChapterFilter = 'all' | 'none' | 'done';
 export type TranslateMode = 'missing' | 'range' | 'all';
 

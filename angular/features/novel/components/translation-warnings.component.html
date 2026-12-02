@@ -1,19 +1,20 @@
-<div class="tl-sub" data-testid="novel-translation-warn-sub">
-  <div class="seg" role="group" data-testid="novel-translation-warn-filter">
-    @for (item of filters; track item) {
-      <button
-        type="button"
-        [class.is-active]="filter() === item"
-        [attr.aria-pressed]="filter() === item"
-        [attr.data-testid]="'novel-translation-warn-filter-' + item"
-        (click)="setFilter(item)"
-      >
-        {{ filterKey(item) | t }} {{ filterCount(item) }}
-      </button>
-    }
-  </div>
-</div>
+
 <div class="tl-list" data-testid="novel-translation-warn-list">
+  <div data-testid="novel-translation-warn-sub">
+    <div class="seg" role="group" data-testid="novel-translation-warn-filter">
+      @for (item of filters; track item) {
+        <button
+          type="button"
+          [class.is-active]="filter() === item"
+          [attr.aria-pressed]="filter() === item"
+          [attr.data-testid]="'novel-translation-warn-filter-' + item"
+          (click)="setFilter(item)"
+        >
+          {{ filterKey(item) | t }} {{ filterCount(item) }}
+        </button>
+      }
+    </div>
+  </div>
   @for (warning of rows(); track warning.id) {
     <div class="card w-card" data-testid="novel-translation-warn-card">
       <div class="w-top">
@@ -36,17 +37,6 @@
       </div>
       <p>{{ reasonOf(warning) }}</p>
       <div class="w-act">
-        @if (warning.kind === 'dict') {
-          <button
-            type="button"
-            class="btn btn-sm"
-            data-testid="novel-translation-warn-dict"
-            (click)="openDictionary()"
-          >
-            <ds-icon name="book" [size]="16" />
-            {{ 'novel.translation.warn.openDict' | t }}
-          </button>
-        }
         <button
           type="button"
           class="btn btn-sm"
@@ -58,11 +48,11 @@
         <button
           type="button"
           class="btn btn-sm"
-          data-testid="novel-translation-warn-retranslate"
-          (click)="retranslate(warning)"
+          data-testid="novel-translation-warn-dismiss"
+          (click)="dismiss(warning)"
         >
-          <ds-icon name="refresh" [size]="16" />
-          {{ 'novel.translation.warn.retranslatePassage' | t }}
+          <ds-icon name="check" [size]="16" />
+          {{ 'novel.translation.warn.dismiss' | t }}
         </button>
       </div>
     </div>

@@ -97,6 +97,15 @@ pub struct TranslatedParagraph {
     pub text: String,
     #[serde(default)]
     pub note: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dismissed: Vec<DismissedEntry>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DismissedEntry {
+    pub entry_id: i64,
+    pub check: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

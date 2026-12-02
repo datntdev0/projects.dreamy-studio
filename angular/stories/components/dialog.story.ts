@@ -1,8 +1,8 @@
 import { Component, inject, Input } from '@angular/core';
 import { Button } from '@components/button';
 import { CoreModule } from '@shared/core.module';
-import { DialogItem, DialogOptions } from '@shared/dialog/dialog.models';
-import { DialogService } from '@shared/dialog/dialog.service';
+import { DialogItem, DialogOptions } from '@shared/dialogs/dialog.models';
+import { DialogService } from '@shared/dialogs/dialog.service';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 const SAMPLE_ITEMS: DialogItem[] = [

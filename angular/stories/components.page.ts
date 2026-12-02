@@ -11,7 +11,7 @@ import { SegmentOption, Segments } from '@components/segments';
 import { Slider } from '@components/slider';
 import { TabOption, Tabs } from '@components/tabs';
 import { Tooltip } from '@components/tooltip';
-import { Dialog } from '@shared/dialog/dialog.component';
+import { Dialog } from '@shared/dialogs/dialog.component';
 import { Toast } from '@shared/toast/toast.component';
 
 @Component({

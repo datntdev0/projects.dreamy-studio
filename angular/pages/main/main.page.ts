@@ -32,6 +32,7 @@ import { WorkspaceService } from '@features/workspace/workspace.service';
 import { LayoutModule } from '@layout/layout.module';
 import { LayoutService } from '@layout/layout.service';
 import { CoreModule } from '@shared/core.module';
+import { LibraryPicker } from '@shared/dialogs/library-picker.component';
 
 const APP_TITLE = 'Dreamy Studio';
 
@@ -40,6 +41,7 @@ const APP_TITLE = 'Dreamy Studio';
   selector: 'app-main-page',
   imports: [
     CoreModule,
+    LibraryPicker,
     LayoutModule,
     SettingsDialog,
     SwitchWorkspaceDialog,

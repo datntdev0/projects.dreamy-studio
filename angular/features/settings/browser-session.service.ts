@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
-import { DialogService } from '@shared/dialog/dialog.service';
+import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 

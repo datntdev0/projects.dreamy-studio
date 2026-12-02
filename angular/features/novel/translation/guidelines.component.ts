@@ -1,7 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+// prettier-ignore
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
+import { LibraryPickerItem } from '@shared/dialogs/library-picker.models';
+import { LibraryPickerService } from '@shared/dialogs/library-picker.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { fieldValue } from '@shared/utils/dom';
 
 import { toNovelError } from '../novel.rules';
 import { NovelTranslationService } from '../novel.translation.service';
@@ -9,16 +14,31 @@ import { NovelTranslationService } from '../novel.translation.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-guidelines',
-  imports: [CoreModule],
+  imports: [CoreModule, Icon],
   templateUrl: './guidelines.component.html',
 })
 export class NovelGuidelines {
   private readonly languageService = inject(LanguageService);
-  private readonly toasts = inject(ToastService);
   private readonly translation = inject(NovelTranslationService);
+  private readonly toasts = inject(ToastService);
+  private readonly picker = inject(LibraryPickerService);
 
   readonly novelId = input.required<number>();
   readonly guidelines = computed(this.buildGuidelines.bind(this));
+  readonly draft = linkedSignal(this.guidelines);
+
+  onDraft(event: Event): void {
+    this.draft.set(fieldValue(event));
+  }
+
+  pickPrompt(): void {
+    this.picker.open({
+      kind: 'prompt',
+      locked: true,
+      eyebrow: this.languageService.translate('novel.translation.guide.title'),
+      onPick: this.applyPrompt.bind(this),
+    });
+  }
 
   async save(prompt: string): Promise<void> {
     try {
@@ -43,6 +63,13 @@ export class NovelGuidelines {
       this.languageService.translate('novel.translation.guide.saved', { count }),
       'warning',
     );
+  }
+
+  private applyPrompt(item: LibraryPickerItem): void {
+    const text = item.prompt?.text.trim();
+    if (text) {
+      this.draft.set(text);
+    }
   }
 
   private buildGuidelines(): string {

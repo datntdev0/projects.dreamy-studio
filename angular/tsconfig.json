@@ -20,7 +20,8 @@
       "@features/*": ["./features/*"],
       "@pages/*": ["./pages/*"],
       "@components/*": ["./components/*"],
-      "@layout/*": ["./layout/*"]
+      "@layout/*": ["./layout/*"],
+      "@services/*": ["./services/*"]
     }
   },
   "angularCompilerOptions": {

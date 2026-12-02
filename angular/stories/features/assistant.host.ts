@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { AssistantPanel } from '@features/assistant/components/panel.component';
-import { DialogHost } from '@shared/dialog/dialog-host.component';
+import { DialogHost } from '@shared/dialogs/dialog-host.component';
 import { ToastHost } from '@shared/toast/toast-host.component';
 import type { StoryObj } from '@storybook/angular-vite';
 

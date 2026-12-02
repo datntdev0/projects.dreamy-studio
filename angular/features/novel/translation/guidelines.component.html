@@ -6,15 +6,26 @@
       </span>
     </div>
     <div class="field">
-      <label for="ntg-prompt">{{ 'novel.translation.guide.prompt' | t }}</label>
+      <div class="tl-field-head" data-testid="novel-translation-guide-prompt-head">
+        <label for="ntg-prompt">{{ 'novel.translation.guide.prompt' | t }}</label>
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost"
+          data-testid="novel-translation-guide-pick"
+          (click)="pickPrompt()"
+        >
+          <ds-icon name="prompt" [size]="14" />
+          {{ 'novel.translation.guide.pick' | t }}
+        </button>
+      </div>
       <textarea
-        #prompt
         id="ntg-prompt"
         class="textarea"
         rows="5"
         data-testid="novel-translation-guide-prompt"
         [attr.placeholder]="'novel.translation.guide.placeholder' | t"
-        [value]="guidelines()"
+        [value]="draft()"
+        (input)="onDraft($event)"
       ></textarea>
     </div>
     <p class="t-sm t-mute">{{ 'novel.translation.guide.note' | t }}</p>
@@ -23,7 +34,7 @@
         type="button"
         class="btn btn-primary"
         data-testid="novel-translation-guide-save"
-        (click)="save(prompt.value)"
+        (click)="save(draft())"
       >
         {{ 'novel.translation.guide.save' | t }}
       </button>

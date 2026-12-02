@@ -1,0 +1,119 @@
+@if (request(); as current) {
+  <ds-dialog
+    size="large"
+    [title]="current.options.title ?? ('library.picker.title' | t)"
+    [eyebrow]="current.options.eyebrow ?? ''"
+    [closeLabel]="'common.cancel' | t"
+    data-testid="library-picker-dialog"
+    (closed)="close()"
+  >
+    <div class="lp" data-testid="library-picker-body">
+      <div class="lp-bar" data-testid="library-picker-toolbar">
+        <ds-segments
+          data-testid="library-picker-kinds"
+          [label]="'library.picker.kinds' | t"
+          [options]="kindOptions()"
+          [value]="kind()"
+          (valueChange)="onKind($event)"
+        />
+        <label class="search lp-search" data-testid="library-picker-search-label">
+          <span class="sr-only">{{ 'library.picker.search' | t }}</span>
+          <input
+            class="input"
+            type="search"
+            [value]="query()"
+            [attr.placeholder]="'library.picker.search' | t"
+            data-testid="library-picker-search"
+            (input)="onQuery($event)"
+          />
+        </label>
+      </div>
+      <div class="lp-main" data-testid="library-picker-main">
+        <div class="lp-list" role="listbox" data-testid="library-picker-list">
+          @if (loading()) {
+            <p class="t-sm t-mute lp-note" data-testid="library-picker-loading">
+              {{ 'library.picker.loading' | t }}
+            </p>
+          } @else {
+            @for (item of visible(); track item.id) {
+              <button
+                type="button"
+                class="lp-item"
+                role="option"
+                [class.is-on]="selectedId() === item.id"
+                [attr.aria-selected]="selectedId() === item.id"
+                data-testid="library-picker-item"
+                [attr.data-id]="item.id"
+                (click)="select(item)"
+                (dblclick)="choose(item)"
+              >
+                <span class="lp-ic" data-testid="library-picker-item-icon">
+                  <ds-icon [name]="kindIcon(item.ref.kind)" [size]="16" />
+                </span>
+                <span class="lp-tx">
+                  <span class="t-ink ellip" data-testid="library-picker-item-name">
+                    {{ item.name }}
+                  </span>
+                  <span class="t-sm t-mute ellip" data-testid="library-picker-item-meta">
+                    {{ meta(item) }}
+                  </span>
+                </span>
+              </button>
+            } @empty {
+              <p class="t-sm t-mute lp-note" data-testid="library-picker-empty">
+                {{ 'library.picker.empty' | t }}
+              </p>
+            }
+          }
+        </div>
+        <div class="lp-preview" data-testid="library-picker-preview">
+          @if (selected(); as item) {
+            @if (previewSrc(); as src) {
+              <img class="lp-media" alt="" [src]="src" data-testid="library-picker-preview-media" />
+            } @else if (!item.prompt) {
+              <span class="lp-media is-ic" data-testid="library-picker-preview-icon">
+                <ds-icon [name]="kindIcon(item.ref.kind)" [size]="28" />
+              </span>
+            }
+            <div class="t-ink" data-testid="library-picker-preview-name">{{ item.name }}</div>
+            <div class="t-sm t-mute" data-testid="library-picker-preview-meta">
+              {{ meta(item) }}
+            </div>
+            @if (item.prompt) {
+              <pre class="lp-text" data-testid="library-picker-preview-text">{{
+                item.prompt.text
+              }}</pre>
+            }
+            @if (item.voice?.sampleText; as sample) {
+              <p class="t-sm lp-text" data-testid="library-picker-preview-sample">{{ sample }}</p>
+            }
+            @if (item.tags.length) {
+              <span class="nm-chips" data-testid="library-picker-preview-tags">
+                @for (tag of item.tags; track tag) {
+                  <span class="tag" data-testid="library-picker-preview-tag">{{ tag }}</span>
+                }
+              </span>
+            }
+          } @else {
+            <p class="t-sm t-mute lp-note" data-testid="library-picker-preview-empty">
+              {{ 'library.picker.preview' | t }}
+            </p>
+          }
+        </div>
+      </div>
+    </div>
+    <ds-button dialogFoot data-testid="library-picker-cancel" (pressed)="close()">
+      {{ 'common.cancel' | t }}
+    </ds-button>
+    <ds-button
+      dialogFoot
+      variant="primary"
+      [disabled]="!selected()"
+      data-testid="library-picker-choose"
+      (pressed)="confirm()"
+    >
+      <ds-icon name="check" [size]="14" />
+      {{ 'library.picker.choose' | t }}
+    </ds-button>
+  </ds-dialog>
+}

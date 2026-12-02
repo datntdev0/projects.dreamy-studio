@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { TabsService } from '@layout/tabs.service';
-import { DialogItem } from '@shared/dialog/dialog.models';
-import { DialogService } from '@shared/dialog/dialog.service';
+import { DialogItem } from '@shared/dialogs/dialog.models';
+import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 

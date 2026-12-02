@@ -4,12 +4,12 @@ import { compareNewest, hasAllTags, matchesNameOrTags, sortTags } from './librar
 
 export interface AssetFilters {
   query: string;
-  collection: number;
+  collection: number | null;
   tags: string[];
 }
 
-function inCollection(collection: number, row: AssetRow): boolean {
-  return row.collectionId === collection;
+function inCollection(collection: number | null, row: AssetRow): boolean {
+  return collection === null || row.collectionId === collection;
 }
 function matchesQuery(needle: string, row: AssetRow): boolean {
   return (

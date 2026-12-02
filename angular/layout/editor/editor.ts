@@ -11,7 +11,7 @@ import { LibraryVoices } from '@features/library/components/voices.component';
 import { NovelContainerPanel } from '@features/novel/chapters/container.panel';
 import { NovelKnowledge } from '@features/novel/components/knowledge.component';
 import { NovelList } from '@features/novel/components/list.component';
-import { NovelTranslation } from '@features/novel/components/translation.component';
+import { NovelTranslationPanel } from '@features/novel/translation/container.panel';
 import { PipelineHistory } from '@features/pipeline/components/history.component';
 import { ProjectList } from '@features/project/components/list.component';
 import { ProjectModuleHost } from '@features/project/components/module-host.component';
@@ -35,7 +35,7 @@ import { TabsService } from '../tabs.service';
     Bottom,
     NovelContainerPanel,
     NovelKnowledge,
-    NovelTranslation,
+    NovelTranslationPanel,
     NovelList,
     ProjectList,
     ProjectView,

@@ -1,11 +1,12 @@
 // prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldChecked, fieldValue } from '@shared/utils/dom';
+import { fieldChecked } from '@shared/utils/dom';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { ChapterRow, NovelSummary, ParagraphRow, ParagraphSaveResult } from '../novel.models';
@@ -25,12 +26,12 @@ const SAVE_NOTICES: Record<ParagraphSaveResult, LanguageKey | null> = {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-translation-result',
-  imports: [Icon, CoreModule],
-  templateUrl: './translation-result.component.html',
+  selector: 'app-novel-result',
+  imports: [Icon, Picker, CoreModule],
+  templateUrl: './result.component.html',
   host: { 'data-testid': 'novel-translation-result' },
 })
-export class NovelTranslationResult {
+export class NovelResult {
   private readonly novels = inject(NovelService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly languageService = inject(LanguageService);
@@ -51,6 +52,8 @@ export class NovelTranslationResult {
   readonly targetKey = computed(this.buildTargetKey.bind(this));
   readonly view = computed(this.buildView.bind(this));
   readonly chapters = computed(this.buildChapters.bind(this));
+  readonly chapterOptions = computed(this.buildChapterOptions.bind(this));
+  readonly currentSeq = computed(this.buildCurrentSeq.bind(this));
   readonly chapter = computed(this.buildChapter.bind(this));
   readonly translated = computed(this.buildTranslated.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
@@ -60,13 +63,6 @@ export class NovelTranslationResult {
     effect(this.syncFocus.bind(this));
     effect(this.syncEditor.bind(this));
     effect(this.syncNote.bind(this));
-  }
-
-  jumpLabel(row: ChapterRow): string {
-    const note = this.translation.of(this.novelId()).chapters[row.id]
-      ? ''
-      : this.languageService.translate('novel.translation.result.untranslated');
-    return `${this.languageService.translate('novel.translation.result.chapterOption', { n: row.seq, title: row.title })}${note}`;
   }
 
   passageOf(n: number): PassageTranslation | null {
@@ -106,8 +102,8 @@ export class NovelTranslationResult {
     this.go(this.view().seq + 1);
   }
 
-  onJump(event: Event): void {
-    this.go(Number(fieldValue(event)));
+  onJump(seq: string): void {
+    this.go(Number(seq));
   }
 
   onOnly(event: Event): void {
@@ -192,6 +188,25 @@ export class NovelTranslationResult {
 
   private buildChapters(): ChapterRow[] {
     return this.novels.chaptersOf(this.novelId());
+  }
+
+  private buildChapterOptions(): PickerOption[] {
+    return this.chapters().map(this.toChapterOption.bind(this));
+  }
+
+  private toChapterOption(row: ChapterRow): PickerOption {
+    const note = this.translation.of(this.novelId()).chapters[row.id]
+      ? ''
+      : this.languageService.translate('novel.translation.result.untranslated');
+    const label = this.languageService.translate('novel.translation.result.chapterOption', {
+      n: row.seq,
+      title: row.title,
+    });
+    return { value: String(row.seq), label: `${label}${note}` };
+  }
+
+  private buildCurrentSeq(): string {
+    return String(this.view().seq);
   }
 
   private buildChapter(): ChapterRow | null {

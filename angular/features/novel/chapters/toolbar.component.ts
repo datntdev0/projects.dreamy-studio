@@ -7,6 +7,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { NovelProgressFrac } from '../components/progress-frac.component';
+import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 // prettier-ignore
 import { ChapterRow, NovelLang, NovelSummary, ReaderLang, ReaderLayout, ReaderView } from '../novel.models';
@@ -14,7 +15,6 @@ import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { targetsOf } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelChaptersService } from './novel.chapters.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

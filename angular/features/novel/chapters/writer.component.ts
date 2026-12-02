@@ -5,9 +5,9 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
+import { NovelChaptersService } from '../novel.chapters.service';
 import { WriteSaver } from '../novel.models';
 import { sameTexts, splitWrittenText, toNovelError } from '../novel.rules';
-import { NovelChaptersService } from './novel.chapters.service';
 
 const AUTOSAVE_DELAY = 1200;
 const BLOCKED_SHORTCUTS = ['b', 'i', 'u'];

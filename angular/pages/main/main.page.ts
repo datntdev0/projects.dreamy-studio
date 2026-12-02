@@ -19,7 +19,7 @@ import { NovelCreateDialog } from '@features/novel/components/create.dialog';
 import { NovelImportDialog } from '@features/novel/components/import.dialog';
 import { NovelKnowledgeAnalyzeDialog } from '@features/novel/components/knowledge-analyze.dialog';
 import { NovelKnowledgeEditDialog } from '@features/novel/components/knowledge-edit.dialog';
-import { NovelTranslationRunDialog } from '@features/novel/components/translation-run.dialog';
+import { NovelTranslateDialog } from '@features/novel/components/translate.dialog';
 import { ProjectCreateDialog } from '@features/project/components/create.dialog';
 import { ScriptingDefaultDialog } from '@features/scripting/components/default.dialog';
 import { ScriptingResetDialog } from '@features/scripting/components/reset.dialog';
@@ -46,7 +46,7 @@ const APP_TITLE = 'Dreamy Studio';
     NovelCreateDialog,
     NovelImportDialog,
     NovelKnowledgeAnalyzeDialog,
-    NovelTranslationRunDialog,
+    NovelTranslateDialog,
     NovelKnowledgeEditDialog,
     ProjectCreateDialog,
     CharacterGenerateDialog,

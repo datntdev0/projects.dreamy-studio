@@ -2,40 +2,41 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { fieldValue } from '@shared/utils/dom';
 
-import { NovelLang, NovelSummary, TargetLang } from '../novel.models';
-import { displayName, NOVEL_LANG_KEYS } from '../novel.rules';
+import { NovelSummary, TargetLang } from '../novel.models';
+import { displayName, langPickerOptions } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { TranslationStep, TranslationView } from '../novel.translation.models';
 // prettier-ignore
 import { STEP_HINT_KEYS, STEP_ICONS, STEP_LABEL_KEYS, stepIndex, targetsOf, TRANSLATION_STEPS } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelTranslationDictionary } from './translation-dictionary.component';
-import { NovelTranslationGuidelines } from './translation-guidelines.component';
-import { NovelTranslationPipeline } from './translation-pipeline.component';
-import { NovelTranslationResult } from './translation-result.component';
-import { NovelTranslationWarnings } from './translation-warnings.component';
+import { NovelTranslationChapters } from './chapters.component';
+import { NovelDictionary } from './dictionary.component';
+import { NovelGuidelines } from './guidelines.component';
+import { NovelResult } from './result.component';
+import { NovelWarnings } from './warnings.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-translation',
+  selector: 'app-novel-translation-panel',
   imports: [
     Cover,
     Icon,
+    Picker,
     CoreModule,
-    NovelTranslationDictionary,
-    NovelTranslationGuidelines,
-    NovelTranslationPipeline,
-    NovelTranslationResult,
-    NovelTranslationWarnings,
+    NovelDictionary,
+    NovelGuidelines,
+    NovelTranslationChapters,
+    NovelResult,
+    NovelWarnings,
   ],
-  templateUrl: './translation.component.html',
+  templateUrl: './container.panel.html',
 })
-export class NovelTranslation {
+export class NovelTranslationPanel {
   private readonly novels = inject(NovelService);
   private readonly languageService = inject(LanguageService);
 
@@ -48,6 +49,7 @@ export class NovelTranslation {
   readonly cover = computed(this.buildCover.bind(this));
   readonly target = computed(this.buildTarget.bind(this));
   readonly targets = computed(this.buildTargets.bind(this));
+  readonly targetOptions = computed(this.buildTargetOptions.bind(this));
   readonly view = computed(this.buildView.bind(this));
   readonly index = computed(this.buildIndex.bind(this));
   readonly hasChapters = computed(this.buildHasChapters.bind(this));
@@ -61,12 +63,8 @@ export class NovelTranslation {
     return displayName(novel);
   }
 
-  langKey(lang: NovelLang): LanguageKey {
-    return NOVEL_LANG_KEYS[lang];
-  }
-
-  onTarget(event: Event): void {
-    this.translation.setTarget(this.novelId(), fieldValue(event) as TargetLang);
+  onTarget(target: string): void {
+    this.translation.setTarget(this.novelId(), target as TargetLang);
   }
 
   labelKey(step: TranslationStep): LanguageKey {
@@ -150,6 +148,10 @@ export class NovelTranslation {
 
   private buildTargets(): TargetLang[] {
     return targetsOf(this.novel()?.lang);
+  }
+
+  private buildTargetOptions(): PickerOption[] {
+    return langPickerOptions(this.targets(), this.languageService);
   }
 
   private buildView(): TranslationView {

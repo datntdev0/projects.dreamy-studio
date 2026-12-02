@@ -8,7 +8,7 @@ import { LibraryService } from '@features/library/library.service';
 import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
-import { NovelChaptersService } from '@features/novel/chapters/novel.chapters.service';
+import { NovelChaptersService } from '@features/novel/novel.chapters.service';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
 import { NovelService } from '@features/novel/novel.service';
 import { NovelTranslationService } from '@features/novel/novel.translation.service';

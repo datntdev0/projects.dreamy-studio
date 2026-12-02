@@ -8,11 +8,11 @@ import { NovelTranslationService } from '../novel.translation.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-translation-guidelines',
+  selector: 'app-novel-guidelines',
   imports: [CoreModule],
-  templateUrl: './translation-guidelines.component.html',
+  templateUrl: './guidelines.component.html',
 })
-export class NovelTranslationGuidelines {
+export class NovelGuidelines {
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly translation = inject(NovelTranslationService);

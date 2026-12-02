@@ -12,6 +12,17 @@ const PICKER_GAP = 4;
 
 let pickerId = 0;
 
+export function toPickerOptions<T extends string>(
+  values: readonly T[],
+  labelOf: (value: T) => string,
+): PickerOption[] {
+  const options: PickerOption[] = [];
+  for (const value of values) {
+    options.push({ value, label: labelOf(value) });
+  }
+  return options;
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-picker',

@@ -8,7 +8,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
-import { NovelChaptersService } from '../chapters/novel.chapters.service';
+import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { NovelLang, NovelSummary, NovelViewMode } from '../novel.models';

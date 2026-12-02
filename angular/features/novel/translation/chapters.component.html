@@ -10,16 +10,13 @@
       (input)="onQuery($event)"
     />
   </label>
-  <select
-    class="select"
+  <ds-picker
     data-testid="novel-translation-pipeline-filter"
-    [attr.aria-label]="'novel.translation.trans.filter.label' | t"
-    (change)="onFilter($event)"
-  >
-    @for (item of filters; track item) {
-      <option [value]="item" [selected]="filter() === item">{{ filterKey(item) | t }}</option>
-    }
-  </select>
+    [label]="'novel.translation.trans.filter.label' | t"
+    [options]="filterOptions()"
+    [value]="filter()"
+    (valueChange)="onFilter($event)"
+  />
   <span class="t-sm t-mute" data-testid="novel-translation-pipeline-count">
     {{ 'novel.translation.trans.count' | t: { count: count(matching().length) } }}
   </span>

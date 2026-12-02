@@ -2,8 +2,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 // prettier-ignore
 import { Datatable, DatatableAction, DatatableCell, DatatableCellEdit, DatatableColumn, DatatableEmpty } from '@components/datatable';
-import { FormOption } from '@components/form';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -21,12 +21,12 @@ type DraftField = 'src' | 'dst' | 'note';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-translation-dictionary',
-  imports: [Datatable, DatatableCell, DatatableEmpty, Icon, CoreModule],
-  templateUrl: './translation-dictionary.component.html',
+  selector: 'app-novel-dictionary',
+  imports: [Datatable, DatatableCell, DatatableEmpty, Icon, Picker, CoreModule],
+  templateUrl: './dictionary.component.html',
   host: { 'data-testid': 'novel-translation-dictionary' },
 })
-export class NovelTranslationDictionary {
+export class NovelDictionary {
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly translation = inject(NovelTranslationService);
@@ -40,6 +40,7 @@ export class NovelTranslationDictionary {
   readonly all = computed(this.buildAll.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
   readonly tableRows = computed(this.buildTableRows.bind(this));
+  readonly typeOptions = computed(this.buildTypeOptions.bind(this));
 
   readonly tableActions = (row: object): DatatableAction[] => {
     if (this.isDraft(row)) {
@@ -126,13 +127,18 @@ export class NovelTranslationDictionary {
     }
   }
 
-  onDraftType(event: Event): void {
+  onDraftType(type: string): void {
     const draft = this.draft();
     if (draft) {
-      this.draft.set({
-        ...draft,
-        type: fieldValue(event) as DictEntryType,
-      });
+      this.draft.set({ ...draft, type: type as DictEntryType });
+    }
+  }
+
+  onDraftTypeKeydown(event: KeyboardEvent): void {
+    event.stopPropagation();
+    const fromMenu = (event.target as HTMLElement).closest('[popover]') !== null;
+    if (event.key === 'Escape' && !fromMenu) {
+      this.cancelDraft();
     }
   }
 
@@ -248,12 +254,12 @@ export class NovelTranslationDictionary {
     return draft ? [{ id: DRAFT_ID, ...draft }, ...this.rows()] : this.rows();
   }
 
-  private typeOptions(): FormOption[] {
-    const options: FormOption[] = [];
-    for (const type of this.types) {
-      options.push({ value: type, label: this.languageService.translate(DICT_TYPE_KEYS[type]) });
-    }
-    return options;
+  private buildTypeOptions(): PickerOption[] {
+    return toPickerOptions(this.types, this.typeLabel.bind(this));
+  }
+
+  private typeLabel(type: DictEntryType): string {
+    return this.languageService.translate(DICT_TYPE_KEYS[type]);
   }
 
   private syncNewEntry(): void {

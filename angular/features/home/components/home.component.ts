@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { LibraryService } from '@features/library/library.service';
-import { NovelChaptersService } from '@features/novel/chapters/novel.chapters.service';
+import { NovelChaptersService } from '@features/novel/novel.chapters.service';
 import { NovelSummary } from '@features/novel/novel.models';
 import { displayName } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';

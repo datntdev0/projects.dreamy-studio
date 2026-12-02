@@ -5,7 +5,7 @@ import { DialogService } from '@shared/dialog/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { NovelChaptersService } from './chapters/novel.chapters.service';
+import { NovelChaptersService } from './novel.chapters.service';
 import { NovelSummary } from './novel.models';
 import { displayName, formatCount, toNovelError } from './novel.rules';
 import { NovelService } from './novel.service';

@@ -6,6 +6,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
+import { NovelChaptersService } from '../novel.chapters.service';
 // prettier-ignore
 import { ChapterRow, NovelSummary, ParagraphRow, ReaderMode, WriteSaver, WriteState } from '../novel.models';
 import { formatCount, NOVEL_LANG_KEYS, paragraphTexts } from '../novel.rules';
@@ -13,7 +14,6 @@ import { NovelService } from '../novel.service';
 import { ChapterTranslation, PassageTranslation } from '../novel.translation.models';
 import { passageState, passageTexts, translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelChaptersService } from './novel.chapters.service';
 import { NovelWriter } from './writer.component';
 
 interface ReaderRow {

@@ -1,5 +1,7 @@
+import { PickerOption, toPickerOptions } from '@components/picker';
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 import { LanguageKey } from '@shared/language/language.models';
+import { LanguageService } from '@shared/language/language.service';
 
 // prettier-ignore
 import { ChapterRow, FracState, InspectCheck, InspectEvent, InspectStep, KnowledgeLang, LangCount, NovelError, NovelField, NovelFilters, NovelFormValue, NovelInput, NovelLang, NovelPatch, NovelProgress, NovelSummary, NovelTotals, ParagraphRow, ReaderFont, ReaderPaper, ReaderPrefs, TagCheck, TagCount, TargetLang } from './novel.models';
@@ -25,6 +27,17 @@ export const NOVEL_LANG_KEYS: Record<NovelLang, LanguageKey> = {
   JA: 'novel.lang.JA',
   KO: 'novel.lang.KO',
 };
+
+export function langPickerOptions(
+  langs: readonly NovelLang[],
+  language: LanguageService,
+): PickerOption[] {
+  return toPickerOptions(langs, langLabel.bind(null, language));
+}
+
+function langLabel(language: LanguageService, lang: NovelLang): string {
+  return language.translate(NOVEL_LANG_KEYS[lang]);
+}
 
 export const INSPECT_STEPS: InspectStep[] = [
   'format',

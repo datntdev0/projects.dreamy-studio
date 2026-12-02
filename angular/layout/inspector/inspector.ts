@@ -22,7 +22,7 @@ import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelInspectorPanel } from '@features/novel/chapters/inspector.panel';
-import { NovelKnowledgeInspector } from '@features/novel/components/knowledge-inspector.component';
+import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
 import { NovelService } from '@features/novel/novel.service';

@@ -9,6 +9,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
 
+import { NovelKnowledgeType } from '../knowledgebase/type.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
 // prettier-ignore
 import { applyEdits, blankEntity, blankFact, cloneItem, createdItems, describeEdit, isIncomplete, isPresent, ItemDraftPatch, itemState, previewOf, scopeOf, typeRefused, withCreated, withDelete, withoutDelete, withPatch } from '../novel.knowledge.draft';
@@ -21,7 +22,6 @@ import { toNovelError } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { rangeText } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
-import { NovelKnowledgeType } from './knowledge-type.component';
 
 export type ListField = 'titles' | 'aliases';
 
@@ -101,12 +101,12 @@ const OPEN_LIMIT = 2;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-knowledge-edit-dialog',
+  selector: 'app-novel-editor-dialog',
   imports: [NgTemplateOutlet, Button, Icon, CoreModule, NovelKnowledgeType],
-  templateUrl: './knowledge-edit.dialog.html',
-  host: { class: 'ed-dialog', 'data-testid': 'novel-knowledge-edit-dialog' },
+  templateUrl: './editor.dialog.html',
+  host: { class: 'ed-dialog', 'data-testid': 'novel-editor-dialog' },
 })
-export class NovelKnowledgeEditDialog {
+export class NovelEditorDialog {
   private readonly dialogs = inject(NovelDialogsService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly novels = inject(NovelService);

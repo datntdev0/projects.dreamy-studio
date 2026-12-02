@@ -4,7 +4,7 @@
   [eyebrow]="'novel.cap' | t"
   size="large"
   [closeLabel]="'novel.dialog.close' | t"
-  data-testid="novel-knowledge-analyze-panel"
+  data-testid="novel-analyze-panel"
   (closed)="close()"
 >
   <ds-tabs
@@ -12,18 +12,18 @@
     idPrefix="knowledge-analyze"
     [options]="tabs()"
     [value]="tab()"
-    data-testid="novel-knowledge-analyze-tabs"
+    data-testid="novel-analyze-tabs"
     (valueChange)="onTab($event)"
   />
   @if (tab() === "analyze") {
-  <div class="an-pane" data-testid="novel-knowledge-analyze-pane">
+  <div class="an-pane" data-testid="novel-analyze-pane">
     <div class="form-2 an-fields">
       <div class="field">
         <label for="knowledge-analyze-lang">{{ "novel.knowledge.analyze.lang" | t }}</label>
         <select
           id="knowledge-analyze-lang"
           class="select"
-          data-testid="novel-knowledge-analyze-lang"
+          data-testid="novel-analyze-lang"
           (change)="onLang($event)"
         >
           @for (item of langs(); track item.value) {
@@ -51,7 +51,7 @@
       class="opts"
       role="radiogroup"
       [attr.aria-label]="'novel.knowledge.analyze.scope' | t"
-      data-testid="novel-knowledge-analyze-modes"
+      data-testid="novel-analyze-modes"
     >
       @for (item of modes; track item) {
       <app-novel-mode-option
@@ -59,7 +59,7 @@
         [active]="mode() === item"
         [titleKey]="modeKey(item)"
         groupName="knowledge-analyze-mode"
-        testid="novel-knowledge-analyze-mode"
+        testid="novel-analyze-mode"
         (picked)="onMode(item)"
       >
         @switch (item) { @case ("missing") {
@@ -91,10 +91,10 @@
       }
     </div>
     @if (mode() !== "missing") {
-    <label class="check" data-testid="novel-knowledge-analyze-overwrite-field">
+    <label class="check" data-testid="novel-analyze-overwrite-field">
       <input
         type="checkbox"
-        data-testid="novel-knowledge-analyze-overwrite"
+        data-testid="novel-analyze-overwrite"
         [checked]="overwrite()"
         (change)="onOverwrite($event)"
       />
@@ -105,10 +105,10 @@
       </span>
     </label>
     }
-    <div class="card side-card an-sum" data-testid="novel-knowledge-analyze-summary">
+    <div class="card side-card an-sum" data-testid="novel-analyze-summary">
       <dl class="kv">
         <dt>{{ "novel.knowledge.analyze.sum.run" | t }}</dt>
-        <dd data-testid="novel-knowledge-analyze-run">
+        <dd data-testid="novel-analyze-run">
           @if (summary().run.length > 0) {
           <b class="t-ink">
             {{ "novel.knowledge.analyze.sum.chapters" | t: { count: summary().run.length } }}
@@ -119,7 +119,7 @@
           }
         </dd>
         <dt>{{ "novel.knowledge.analyze.sum.pipeline" | t }}</dt>
-        <dd data-testid="novel-knowledge-analyze-pipeline">
+        <dd data-testid="novel-analyze-pipeline">
           {{ "novel.knowledge.analyze.sum.batches" | t: { batches: summary().batches.length, size:
           batchSize } }}
         </dd>
@@ -132,7 +132,7 @@
         <dd>{{ count(words()) }}</dd>
       </dl>
       @if (summary().noSource.length > 0) {
-      <div class="ld-warn" data-testid="novel-knowledge-analyze-nosource">
+      <div class="ld-warn" data-testid="novel-analyze-nosource">
         <ds-icon name="alert" [size]="15" />
         <span>
           {{ "novel.knowledge.analyze.warn.noSource" | t: { count: summary().noSource.length, range:
@@ -140,7 +140,7 @@
         </span>
       </div>
       } @if (effectiveOverwrite() && summary().overwrite.length > 0) {
-      <div class="ld-warn" data-testid="novel-knowledge-analyze-overwrite-warn">
+      <div class="ld-warn" data-testid="novel-analyze-overwrite-warn">
         <ds-icon name="alert" [size]="15" />
         <span>
           {{ "novel.knowledge.analyze.warn.overwrite" | t: { count: summary().overwrite.length } }}
@@ -151,7 +151,7 @@
     <ol
       class="an-flow"
       [attr.aria-label]="'novel.knowledge.analyze.flow' | t"
-      data-testid="novel-knowledge-analyze-flow"
+      data-testid="novel-analyze-flow"
     >
       <li>
         <span class="an-n">1</span>
@@ -177,8 +177,8 @@
     </ol>
   </div>
   } @else {
-  <div class="an-pane" data-testid="novel-knowledge-ontology-pane">
-    <div class="onto-sum" data-testid="novel-knowledge-ontology-summary">
+  <div class="an-pane" data-testid="novel-analyze-ontology-pane">
+    <div class="onto-sum" data-testid="novel-analyze-ontology-summary">
       <div>
         <b>{{ ontology().types }}</b>
         <span>{{ "novel.knowledge.ontology.sum.types" | t }}</span>
@@ -196,25 +196,25 @@
         <span>{{ "novel.knowledge.ontology.sum.rules" | t }}</span>
       </div>
     </div>
-    <p class="t-sm t-mute" data-testid="novel-knowledge-ontology-note">
+    <p class="t-sm t-mute" data-testid="novel-analyze-ontology-note">
       {{ "novel.knowledge.ontology.note" | t }}
       <span class="path">novels\{{ novel.id }}\ontology.yml</span>
     </p>
     <pre
       class="yaml"
       tabindex="0"
-      data-testid="novel-knowledge-ontology-yaml"
+      data-testid="novel-analyze-ontology-yaml"
     >@for (line of lines(); track $index) {<span [class.y-c]="line.comment">{{ line.text }}</span>
 }</pre>
   </div>
   } @if (tab() === "ontology") {
-  <ds-button dialogFoot data-testid="novel-knowledge-ontology-copy" (pressed)="copy()">
+  <ds-button dialogFoot data-testid="novel-analyze-ontology-copy" (pressed)="copy()">
     <ds-icon name="copy" [size]="16" />
     {{ "novel.knowledge.ontology.copy" | t }}
   </ds-button>
   }
   <span class="spacer" dialogFoot></span>
-  <ds-button dialogFoot data-testid="novel-knowledge-analyze-cancel" (pressed)="close()">
+  <ds-button dialogFoot data-testid="novel-analyze-cancel" (pressed)="close()">
     {{ (tab() === "analyze" ? "common.cancel" : "novel.knowledge.ontology.close") | t }}
   </ds-button>
   @if (tab() === "analyze") {
@@ -222,7 +222,7 @@
     dialogFoot
     variant="primary"
     [disabled]="!canStart() || busy()"
-    data-testid="novel-knowledge-analyze-start"
+    data-testid="novel-analyze-start"
     (pressed)="start()"
   >
     <ds-icon name="graph" [size]="16" />

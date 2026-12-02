@@ -12,7 +12,7 @@ import { KnowledgeEntity, KnowledgeFact, KnowledgeIssue, KnowledgeItem } from '.
 import { characterOf, factsAbout, factText, isEntity, isFact, issuesOfItem, mapOf, nameOf, personasOf, predicateLabel } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { toNovelError } from '../novel.rules';
-import { NovelKnowledgeType } from './knowledge-type.component';
+import { NovelKnowledgeType } from './type.component';
 
 export interface DetailLine {
   id: string;
@@ -26,7 +26,7 @@ export interface DetailLine {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-detail',
   imports: [Icon, CoreModule, NovelKnowledgeType],
-  templateUrl: './knowledge-detail.component.html',
+  templateUrl: './detail.component.html',
 })
 export class NovelKnowledgeDetail {
   private readonly knowledge = inject(NovelKnowledgeService);

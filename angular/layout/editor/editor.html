@@ -108,7 +108,7 @@
       data-testid="editor-knowledge-host"
     >
       @if (tabs.active().novelId; as novelId) {
-      <app-novel-knowledge [novelId]="novelId" />
+      <app-novel-knowledge-panel [novelId]="novelId" />
       }
     </div>
     } @case ("collections") {

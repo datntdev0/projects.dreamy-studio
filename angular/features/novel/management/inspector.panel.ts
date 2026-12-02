@@ -8,7 +8,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { NovelProgressFrac } from '../components/progress-frac.component';
+import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { checkCoverFile, prepareCover } from '../novel.cover';
 import { NovelExportService } from '../novel.export.service';

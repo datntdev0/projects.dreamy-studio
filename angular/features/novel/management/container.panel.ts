@@ -8,13 +8,14 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
+import { NovelProgressFrac } from '../components/progress-frac.component';
 import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
+import { NovelExportService } from '../novel.export.service';
 import { NovelLang, NovelSummary, NovelViewMode } from '../novel.models';
 import { analyzedOf, displayName, formatCount, hasCustomName, translatedOf } from '../novel.rules';
 import { NovelService } from '../novel.service';
-import { NovelProgressFrac } from './progress-frac.component';
 
 const INTERACTIVE_SELECTOR = 'button';
 
@@ -24,16 +25,17 @@ function isInside(target: EventTarget | null, selector: string): boolean {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-list',
+  selector: 'app-novel-management-panel',
   imports: [Datatable, DatatableCell, Icon, CoreModule, Cover, NovelProgressFrac],
-  templateUrl: './list.component.html',
+  templateUrl: './container.panel.html',
 })
-export class NovelList {
+export class NovelManagementPanel {
   private readonly languageService = inject(LanguageService);
   private readonly tabs = inject(TabsService);
   private readonly reader = inject(NovelChaptersService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly confirms = inject(NovelConfirmService);
+  private readonly exports = inject(NovelExportService);
 
   readonly novels = inject(NovelService);
 
@@ -41,7 +43,14 @@ export class NovelList {
     'is-selected': this.novels.selectedId() === this.novelOf(row).id,
   });
 
-  readonly tableActions = (): DatatableAction[] => [
+  readonly tableActions = (row: object): DatatableAction[] => [
+    {
+      key: 'export',
+      label: this.languageService.translate('novel.list.export'),
+      icon: 'download',
+      disabled: !this.exports.canExport(this.novelOf(row)),
+      handler: this.exportRow.bind(this),
+    },
     {
       key: 'delete',
       label: this.languageService.translate('novel.list.delete'),
@@ -147,6 +156,10 @@ export class NovelList {
 
   novelOf(row: object): NovelSummary {
     return row as NovelSummary;
+  }
+
+  exportRow(row: object): void {
+    void this.exports.exportNovel(this.novelOf(row));
   }
 
   removeRow(row: object): void {

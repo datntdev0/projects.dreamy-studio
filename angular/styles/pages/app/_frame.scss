@@ -135,6 +135,14 @@ button.menu-row {
   left: 100%;
   margin-left: 2px;
 }
+.menu-sub::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--sp-xs) - 1px);
+  bottom: calc(-1 * var(--sp-xs) - 1px);
+  right: 100%;
+  width: calc(var(--sp-xs) + 4px);
+}
 .menu-row.has-sub:hover > .menu-sub,
 .menu-row.has-sub:focus-within > .menu-sub {
   display: block;

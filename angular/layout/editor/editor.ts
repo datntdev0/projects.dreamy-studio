@@ -10,7 +10,7 @@ import { LibraryVideos } from '@features/library/components/videos.component';
 import { LibraryVoices } from '@features/library/components/voices.component';
 import { NovelContainerPanel } from '@features/novel/chapters/container.panel';
 import { NovelKnowledge } from '@features/novel/components/knowledge.component';
-import { NovelList } from '@features/novel/components/list.component';
+import { NovelManagementPanel } from '@features/novel/management/container.panel';
 import { NovelTranslationPanel } from '@features/novel/translation/container.panel';
 import { PipelineHistory } from '@features/pipeline/components/history.component';
 import { ProjectList } from '@features/project/components/list.component';
@@ -36,7 +36,7 @@ import { TabsService } from '../tabs.service';
     NovelContainerPanel,
     NovelKnowledge,
     NovelTranslationPanel,
-    NovelList,
+    NovelManagementPanel,
     ProjectList,
     ProjectView,
     ProjectModuleHost,

@@ -89,7 +89,7 @@
         </p>
       </div>
       } @else {
-      <app-novel-panel [novelId]="novels.selectedId()!" [showOpen]="true" />
+      <app-novel-management-inspector [novelId]="novels.selectedId()!" [showOpen]="true" />
       }
     </div>
     } @case ("novel") {
@@ -97,7 +97,7 @@
       @if (editorTabs.active().novelId; as novelId) { @if (reader.screenOf(novelId) === "reading") {
       <app-novel-inspector-panel />
       } @else {
-      <app-novel-panel [novelId]="novelId" />
+      <app-novel-management-inspector [novelId]="novelId" />
       } }
     </div>
     } @case ("knowledge") {

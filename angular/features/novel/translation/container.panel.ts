@@ -7,6 +7,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
+import { NovelTranslateDialog } from '../_dialogs/translate.dialog';
 import { NovelSummary, TargetLang } from '../novel.models';
 import { displayName, langPickerOptions } from '../novel.rules';
 import { NovelService } from '../novel.service';
@@ -33,6 +34,7 @@ import { NovelWarnings } from './warnings.component';
     NovelTranslationChapters,
     NovelResult,
     NovelWarnings,
+    NovelTranslateDialog,
   ],
   templateUrl: './container.panel.html',
 })

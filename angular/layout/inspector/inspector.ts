@@ -23,7 +23,7 @@ import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelInspectorPanel } from '@features/novel/chapters/inspector.panel';
 import { NovelKnowledgeInspector } from '@features/novel/components/knowledge-inspector.component';
-import { NovelPanel } from '@features/novel/components/novel.panel';
+import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
 import { NovelService } from '@features/novel/novel.service';
 import { ProjectLibraryPanel } from '@features/project/components/library.panel';
@@ -47,7 +47,7 @@ import { TabsService } from '../tabs.service';
     CoreModule,
     AssistantPanel,
     NovelKnowledgeInspector,
-    NovelPanel,
+    NovelManagementInspector,
     NovelInspectorPanel,
     ProjectLibraryPanel,
     ProjectPanel,

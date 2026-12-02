@@ -77,6 +77,11 @@ export class Titlebar {
     this.characterDialogs.openImport(projectId);
   }
 
+  openNovelManagement(): void {
+    this.closeMenus();
+    this.tabs.openNovels();
+  }
+
   openTranslation(): void {
     const novel = this.activeNovel();
     if (!novel) {

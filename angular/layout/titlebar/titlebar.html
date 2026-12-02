@@ -104,6 +104,16 @@
                 type="button"
                 class="menu-row"
                 role="menuitem"
+                data-testid="titlebar-view-novel-home"
+                (click)="openNovelManagement()"
+              >
+                <ds-icon name="home" [size]="16" />
+                <span>{{ "main.menu.viewMenu.home" | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
                 [disabled]="!activeNovel()"
                 [class.is-disabled]="!activeNovel()"
                 [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"

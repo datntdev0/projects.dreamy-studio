@@ -111,6 +111,14 @@
   align-items: center;
   min-width: 0;
 }
+.nv-bar .search.nm-search {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.nv-bar .search.nm-search .input {
+  width: 280px;
+  max-width: 100%;
+}
 
 .ins-cover {
   flex-direction: column;

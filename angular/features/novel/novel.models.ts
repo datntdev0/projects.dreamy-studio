@@ -78,6 +78,8 @@ export interface PackageSummary {
   name: string;
   author: string;
   lang: NovelLang;
+  description: string;
+  tags: string[];
   chapterCount: number;
   wordCount: number;
   hasCover: boolean;

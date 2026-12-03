@@ -133,7 +133,7 @@ impl DictionaryFiles {
         Ok(max + 1)
     }
 
-    fn path(&self, novel_id: i64, target: TranslationTarget) -> PathBuf {
+    pub(crate) fn path(&self, novel_id: i64, target: TranslationTarget) -> PathBuf {
         TranslationFiles::new(self.root.clone())
             .translation_dir(novel_id, target)
             .join(DICTIONARY_FILE)

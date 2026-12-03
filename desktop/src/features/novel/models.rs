@@ -112,6 +112,8 @@ pub struct PackageSummary {
     pub name: String,
     pub author: String,
     pub lang: String,
+    pub description: String,
+    pub tags: Vec<String>,
     pub chapter_count: usize,
     pub word_count: i64,
     pub has_cover: bool,

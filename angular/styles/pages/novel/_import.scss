@@ -42,9 +42,8 @@
 }
 
 .imw-drop {
-  justify-items: center;
-  min-height: 170px;
-  padding: var(--sp-xl);
+  align-self: start;
+  padding: var(--sp-md) var(--sp-lg);
   background: var(--canvas-soft);
   border: 1.5px dashed var(--hairline-strong);
   border-radius: var(--r-lg);
@@ -59,17 +58,18 @@
 }
 .imw-drop.has-file {
   border-style: solid;
-  justify-items: stretch;
-  min-height: 0;
-  padding: var(--sp-md) var(--sp-lg);
+}
+.imw-drop.has-file > .imw-file {
+  flex: 1;
 }
 .imw-drop.has-file:hover {
   background: var(--canvas-soft);
   border-color: var(--hairline-strong);
 }
 .imw-up {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
+  flex: none;
 }
 .imw-drop-t {
   font: 500 15px/20px var(--font);
@@ -85,7 +85,8 @@
 }
 
 .imw-checks {
-  gap: 2px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px var(--sp-lg);
 }
 .imw-checks .ld-step {
   min-height: 30px;
@@ -108,7 +109,8 @@
   .imw-form {
     grid-template-columns: 1fr;
   }
-  .imw-steps {
+  .imw-steps,
+  .imw-checks {
     grid-template-columns: 1fr;
   }
 }

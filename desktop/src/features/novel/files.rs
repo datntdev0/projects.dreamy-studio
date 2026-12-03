@@ -89,6 +89,10 @@ impl NovelFiles {
         Self { root }
     }
 
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     pub fn novel_dir(&self, novel_id: i64) -> PathBuf {
         self.root.join(NOVELS_DIR).join(novel_id.to_string())
     }

@@ -1,5 +1,6 @@
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::NovelSummary;
+use chrono::Utc;
 use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 use rusqlite::Row;
@@ -57,10 +58,12 @@ impl<'a> NovelRepository<'a> {
     }
 
     pub fn insert_novel(&self, novel: &NewNovel) -> rusqlite::Result<i64> {
+        let id = self.next_novel_id()?;
         self.conn.execute(
-            "INSERT INTO ws_novels (title, name, author, lang, description, origin, created_at, \
-             updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+            "INSERT INTO ws_novels (id, title, name, author, lang, description, origin, \
+             created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)",
             params![
+                id,
                 novel.title,
                 novel.name,
                 novel.author,
@@ -70,7 +73,15 @@ impl<'a> NovelRepository<'a> {
                 novel.now
             ],
         )?;
-        Ok(self.conn.last_insert_rowid())
+        Ok(id)
+    }
+
+    fn next_novel_id(&self) -> rusqlite::Result<i64> {
+        self.conn.query_row(
+            "SELECT MAX(?1, COALESCE(MAX(id), 0) + 1) FROM ws_novels",
+            [Utc::now().timestamp_millis()],
+            |row| row.get(0),
+        )
     }
 
     pub fn find_novel(&self, id: i64) -> rusqlite::Result<Option<NovelRow>> {

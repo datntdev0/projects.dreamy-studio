@@ -4,7 +4,7 @@ import { FLOW_SESSION_ID } from '@features/canvas/canvas.defs';
 import { ProjectError, ProjectSummary } from '@features/project/project.models';
 import { toProjectError } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
-import { BrowserSessionService } from '@features/settings/browser-session.service';
+import { IntegrationContextService } from '@services/integration-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { NovelContextService } from '@services/novel-context.service';
@@ -50,7 +50,7 @@ export class CharacterService {
   private readonly knowledge = inject(NovelContextService).knowledge;
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  private readonly browserSessions = inject(BrowserSessionService);
+  private readonly integration = inject(IntegrationContextService);
   private readonly artStyles = inject(ArtStyleService);
   private readonly books = signal<Record<number, CharacterBook>>({});
   private readonly views = signal<Record<number, CharacterView>>({});
@@ -409,7 +409,7 @@ export class CharacterService {
   }
 
   private async engineReady(book: CharacterBook): Promise<boolean> {
-    if (book.engine !== 'flow' || (await this.browserSessions.isConnected(FLOW_SESSION_ID))) {
+    if (book.engine !== 'flow' || (await this.integration.isBrowserConnected(FLOW_SESSION_ID))) {
       return true;
     }
     this.notify('character.generate.flowNotConnected', {}, 'danger');

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
 import { LibraryVoice, VoicePatch } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -26,7 +26,7 @@ import { LibraryVoicesFields } from './fields.component';
 export class LibraryVoicesInspectorPanel {
   readonly voiceId = input<number | undefined>();
   readonly voices = inject(LibraryVoiceService);
-  private readonly settingsDialog = inject(SettingsDialogService);
+  private readonly settingsDialog = inject(SettingsDialogsService);
   private readonly confirms = inject(LibraryConfirmService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);

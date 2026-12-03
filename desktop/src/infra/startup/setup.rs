@@ -10,7 +10,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
 
-use crate::features::settings::check::LlmChecker;
+use crate::features::settings::check::AgentChecker;
 use crate::infra::logging::Logger;
 use crate::infra::startup::download::Fetch;
 use crate::infra::startup::download::FetchStop;
@@ -37,7 +37,7 @@ const RUNTIME_LIBRARIES_ITEM: &str = "python";
 pub struct SetupService {
     config: AppConfig,
     manifest: SetupManifest,
-    llm: Arc<dyn LlmChecker>,
+    agent: Arc<dyn AgentChecker>,
     runtime_libraries: Option<PathBuf>,
     logger: Logger,
     cancel: AtomicBool,
@@ -47,7 +47,7 @@ pub struct SetupService {
 pub struct SetupDeps {
     pub config: AppConfig,
     pub manifest: SetupManifest,
-    pub llm: Arc<dyn LlmChecker>,
+    pub agent: Arc<dyn AgentChecker>,
     pub runtime_libraries: Option<PathBuf>,
     pub logger: Logger,
 }
@@ -57,7 +57,7 @@ impl SetupService {
         Self {
             config: deps.config,
             manifest: deps.manifest,
-            llm: deps.llm,
+            agent: deps.agent,
             runtime_libraries: deps.runtime_libraries,
             logger: deps.logger,
             cancel: AtomicBool::new(false),
@@ -84,7 +84,7 @@ impl SetupService {
         if let Some(outcome) = self.provide_pending(sink)? {
             return Ok(outcome);
         }
-        if !self.llm.check(&self.cancel) {
+        if !self.agent.check(&self.cancel) {
             return Ok(SetupOutcome::Paused);
         }
         Ok(SetupOutcome::Ready)

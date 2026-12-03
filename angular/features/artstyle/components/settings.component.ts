@@ -3,8 +3,9 @@ import { OnInit, signal, untracked } from '@angular/core';
 import { Badge } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
-import { LlmService } from '@features/settings/llm.service';
-import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
+import { IntegrationContextService } from '@services/integration-context.service';
+import { agentAssignmentOf } from '@services/models/integration.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
@@ -31,8 +32,8 @@ const TAB_VALUES: ArtStyleTab[] = ['overview', ...ART_RECIPE_KINDS.map((item) =>
 })
 export class ArtStyleSettings implements OnInit {
   private readonly artStyles = inject(ArtStyleService);
-  private readonly llm = inject(LlmService);
-  private readonly settingsDialog = inject(SettingsDialogService);
+  private readonly integration = inject(IntegrationContextService);
+  private readonly settingsDialog = inject(SettingsDialogsService);
   private readonly language = inject(LanguageService);
 
   readonly kinds = ART_RECIPE_KINDS;
@@ -130,7 +131,7 @@ export class ArtStyleSettings implements OnInit {
   }
 
   openAssistantSettings(): void {
-    this.settingsDialog.selectSection('llm');
+    this.settingsDialog.selectSection('agents');
   }
 
   private patchSelected(patch: Partial<Pick<ArtStyle, 'name' | 'description' | 'tags'>>): void {
@@ -173,9 +174,12 @@ export class ArtStyleSettings implements OnInit {
   }
 
   private buildAssistant(): AssistantProviderInfo | null {
-    const feature = this.llm.features().find((item) => item.id === 'assistant');
-    const provider = this.llm.providers().find((item) => item.id === feature?.provider);
-    return provider && feature ? { name: provider.name, model: feature.model } : null;
+    const assignment = agentAssignmentOf(
+      this.integration.agentFeatures(),
+      this.integration.agentProviders(),
+      'assistant',
+    );
+    return assignment ? { name: assignment.provider.name, model: assignment.feature.model } : null;
   }
 
   private ensureSelection(): void {

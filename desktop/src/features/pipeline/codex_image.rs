@@ -1,17 +1,17 @@
 use crate::features::library::images::ImageFormat;
 use crate::features::library::images::probe;
-use crate::features::pipeline::llm::Captured;
-use crate::features::pipeline::llm::ClientError;
-use crate::features::pipeline::llm::codex_events;
-use crate::features::pipeline::llm::failed;
-use crate::features::pipeline::llm::failure_detail;
-use crate::features::pipeline::llm::feed_stdin;
-use crate::features::pipeline::llm::launcher;
-use crate::features::pipeline::llm::wait_failure;
-use crate::features::pipeline::llm::work_dir;
+use crate::features::pipeline::agent::Captured;
+use crate::features::pipeline::agent::ClientError;
+use crate::features::pipeline::agent::codex_events;
+use crate::features::pipeline::agent::failed;
+use crate::features::pipeline::agent::failure_detail;
+use crate::features::pipeline::agent::feed_stdin;
+use crate::features::pipeline::agent::launcher;
+use crate::features::pipeline::agent::wait_failure;
+use crate::features::pipeline::agent::work_dir;
 use crate::features::pipeline::usage::StreamReply;
-use crate::features::settings::llm::CliSpec;
-use crate::features::settings::llm::spec;
+use crate::features::settings::agent::CliSpec;
+use crate::features::settings::agent::spec;
 use crate::features::settings::probe::installed;
 use crate::features::settings::repository::SettingsRepository;
 use crate::shared::process::WaitError;
@@ -49,8 +49,7 @@ const FINISHED_PROGRESS: u8 = 100;
 const IMAGES_DIR: &str = "generated_images";
 const IMAGE_EXTENSION: &str = "png";
 const THREAD_STARTED: &str = "\"thread.started\"";
-const SIGN_IN_HINT: &str =
-    "Sign in Codex CLI with a ChatGPT Plus account in Settings > LLM providers.";
+const SIGN_IN_HINT: &str = "Sign in Codex CLI with a ChatGPT Plus account in Settings > Agents.";
 const BASE_ARGS: [&str; 6] = [
     "exec",
     "--json",

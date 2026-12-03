@@ -20,15 +20,15 @@ use crate::features::assistant::sources::NovelSource;
 use crate::features::assistant::sources::ProjectSource;
 use crate::features::assistant::sources::Sources;
 use crate::features::assistant::sources::linked_novel;
-use crate::features::pipeline::llm::ClientError;
-use crate::features::pipeline::llm::Extras;
-use crate::features::pipeline::llm::LlmClient;
-use crate::features::pipeline::llm::Turn;
+use crate::features::pipeline::agent::AgentClient;
+use crate::features::pipeline::agent::ClientError;
+use crate::features::pipeline::agent::Extras;
+use crate::features::pipeline::agent::Turn;
 use crate::features::pipeline::log::RunLog;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::usage::QuotaSnapshot;
+use crate::features::settings::agent::spec;
 use crate::features::settings::home;
-use crate::features::settings::llm::spec;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::session::WorkspaceSession;
@@ -51,7 +51,7 @@ const SERVER_DOWN: &str = "assistant server is not running";
 
 pub type McpEndpoint = Arc<Mutex<Option<String>>>;
 
-pub trait AssistantLlm: Send + Sync {
+pub trait AssistantAgent: Send + Sync {
     fn provider(&self) -> Result<String, String>;
     fn start(&self, prompt: String, token: &str) -> Result<Turn, String>;
     fn resume(&self, session: &str, prompt: String, token: &str) -> Result<Turn, String>;
@@ -61,14 +61,14 @@ pub trait AssistantLlm: Send + Sync {
     }
 }
 
-pub struct CliAssistantLlm {
-    client: LlmClient,
+pub struct CliAssistantAgent {
+    client: AgentClient,
     data_dir: PathBuf,
     logs: Option<PathBuf>,
     endpoint: McpEndpoint,
 }
 
-impl CliAssistantLlm {
+impl CliAssistantAgent {
     pub fn new(
         repository: SettingsRepository,
         logs: Option<PathBuf>,
@@ -76,7 +76,7 @@ impl CliAssistantLlm {
     ) -> Self {
         let data_dir = repository.data_dir();
         Self {
-            client: LlmClient::new(repository, FEATURE, FEATURE),
+            client: AgentClient::new(repository, FEATURE, FEATURE),
             data_dir,
             logs,
             endpoint,
@@ -104,7 +104,7 @@ impl CliAssistantLlm {
     }
 }
 
-impl AssistantLlm for CliAssistantLlm {
+impl AssistantAgent for CliAssistantAgent {
     fn provider(&self) -> Result<String, String> {
         self.client.provider().map_err(client_message)
     }
@@ -149,16 +149,16 @@ impl AssistantLlm for CliAssistantLlm {
 
 #[derive(Clone)]
 pub struct AssistantService {
-    llm: Arc<dyn AssistantLlm>,
+    agent: Arc<dyn AssistantAgent>,
     grants: McpGrants,
     busy: Arc<Mutex<HashSet<String>>>,
     gate: Arc<Mutex<()>>,
 }
 
 impl AssistantService {
-    pub fn new(llm: Arc<dyn AssistantLlm>, grants: McpGrants) -> Self {
+    pub fn new(agent: Arc<dyn AssistantAgent>, grants: McpGrants) -> Self {
         Self {
-            llm,
+            agent,
             grants,
             busy: Arc::new(Mutex::new(HashSet::new())),
             gate: Arc::new(Mutex::new(())),
@@ -166,7 +166,7 @@ impl AssistantService {
     }
 
     pub fn quota(&self) -> Option<QuotaSnapshot> {
-        self.llm.quota()
+        self.agent.quota()
     }
 
     pub fn open(&self, session: &WorkspaceSession) -> AssistantResult<AssistantWorkspace> {
@@ -244,9 +244,9 @@ impl AssistantWorkspace {
         let record = find(&repo, id)?;
         repo.delete(id)?;
         if let Some(cli_session) = &record.cli_session {
-            let current = self.service.llm.provider().ok();
+            let current = self.service.agent.provider().ok();
             if current.is_some() && current == record.provider {
-                self.service.llm.forget(cli_session);
+                self.service.agent.forget(cli_session);
             }
         }
         Ok(())
@@ -286,8 +286,8 @@ impl AssistantWorkspace {
         sink: Arc<dyn AssistantEventSink>,
         sources: &Sources,
     ) -> AssistantResult<Exchange> {
-        let llm = &self.service.llm;
-        let provider = llm.provider().map_err(AssistantError::llm)?;
+        let agent = &self.service.agent;
+        let provider = agent.provider().map_err(AssistantError::agent)?;
         let collector = Arc::new(Collector {
             labels: Mutex::new(Vec::new()),
             sink,
@@ -302,7 +302,7 @@ impl AssistantWorkspace {
             _ => None,
         };
         let turn = match resumable {
-            Some(session) => llm.resume(session, prompt::follow_up(text), &token),
+            Some(session) => agent.resume(session, prompt::follow_up(text), &token),
             None => {
                 let start = history.len().saturating_sub(HISTORY_LIMIT);
                 let novels = sources.novels.list().unwrap_or_default();
@@ -310,11 +310,11 @@ impl AssistantWorkspace {
                 let linked = linked_novel(scope, sources.projects.as_ref())
                     .map_err(AssistantError::not_found)?;
                 let opening = prompt::opening(scope, &history[start..], text, &novels, linked);
-                llm.start(opening, &token)
+                agent.start(opening, &token)
             }
         };
         self.service.grants.revoke(&token);
-        let turn = turn.map_err(AssistantError::llm)?;
+        let turn = turn.map_err(AssistantError::agent)?;
         let (answer, citations) = reply::parse(&turn.text);
         Ok(Exchange {
             provider,

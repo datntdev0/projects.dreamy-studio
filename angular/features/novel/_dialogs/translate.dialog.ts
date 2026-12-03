@@ -3,7 +3,8 @@ import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
-import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
+import { IntegrationContextService } from '@services/integration-context.service';
 import { ChapterRow, displayName, NovelSummary, TargetLang } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { targetsOf } from '@services/models/novel.models';
@@ -14,7 +15,6 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
 import { formatCount } from '@shared/utils/format';
 
-import { LlmService } from '../../settings/llm.service';
 import { NovelModeOption } from '../_components/mode-option.component';
 import { AnalyzeProvider, NovelProviderStatus } from '../_components/provider-status.component';
 import { NovelRangeFields } from '../_components/range-fields.component';
@@ -40,8 +40,8 @@ export class NovelTranslateDialog {
   private readonly novels = inject(NovelService);
   private readonly dialogs = inject(NovelDialogsService);
   private readonly translation = inject(NovelTranslationService);
-  private readonly llm = inject(LlmService);
-  private readonly settingsDialog = inject(SettingsDialogService);
+  private readonly integration = inject(IntegrationContextService);
+  private readonly settingsDialog = inject(SettingsDialogsService);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
 
@@ -122,7 +122,7 @@ export class NovelTranslateDialog {
 
   openSettings(): void {
     this.close();
-    this.settingsDialog.openDialog('llm');
+    this.settingsDialog.openDialog('agents');
   }
 
   async start(): Promise<void> {
@@ -230,7 +230,7 @@ export class NovelTranslateDialog {
   }
 
   private buildProvider(): AnalyzeProvider {
-    return buildFeatureProvider(this.llm, 'translation');
+    return buildFeatureProvider(this.integration, 'translation');
   }
 
   private buildCanStart(): boolean {

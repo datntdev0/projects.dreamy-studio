@@ -1,4 +1,5 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { IntegrationContextService } from '@services/integration-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
@@ -11,7 +12,6 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { toProjectError } from '../project/project.rules';
-import { BrowserSessionService } from '../settings/browser-session.service';
 import { boundsOrigin, clipboardOf, pasteClipboard } from './canvas.clipboard';
 import { FLOW_SESSION_ID } from './canvas.defs';
 import { aligned, createNode, groupPatched, markDirty, moved, newGroup } from './canvas.edit';
@@ -104,7 +104,7 @@ export class CanvasService {
   private readonly toasts = inject(ToastService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly resources = inject(CanvasResourceService);
-  private readonly browserSessions = inject(BrowserSessionService);
+  private readonly integration = inject(IntegrationContextService);
   private readonly states = signal<Record<number, CanvasState>>({});
   private readonly clipboard = signal<CanvasClipboard | null>(null);
   private readonly loads = new Map<number, Promise<void>>();
@@ -513,7 +513,7 @@ export class CanvasService {
       return;
     }
     const flow = flowTasks(queued, tasks);
-    if (flow.length > 0 && !(await this.browserSessions.isConnected(FLOW_SESSION_ID))) {
+    if (flow.length > 0 && !(await this.integration.isBrowserConnected(FLOW_SESSION_ID))) {
       this.rejectFlow(projectId, { ...state, graph }, flow);
       return;
     }

@@ -2,10 +2,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::features::backend::supervisor::BackendSupervisor;
-use crate::features::settings::check::LlmCheck;
-use crate::features::settings::check::LlmChecker;
-use crate::features::settings::check::LlmStatus;
-use crate::features::settings::check::NoLlmCheck;
+use crate::features::settings::check::AgentCheck;
+use crate::features::settings::check::AgentChecker;
+use crate::features::settings::check::AgentStatus;
+use crate::features::settings::check::NoAgentCheck;
 use crate::features::settings::repository::SETTINGS_FILE;
 use crate::features::settings::repository::SettingsRepository;
 use crate::infra::backend::BackendHost;
@@ -49,8 +49,8 @@ pub struct AppContainer {
     pub secrets: SecretStore,
     pub backend: Arc<dyn BackendHost>,
     pub supervisor: Arc<BackendSupervisor>,
-    pub llm_status: LlmStatus,
-    pub llm: Arc<dyn LlmChecker>,
+    pub agent_status: AgentStatus,
+    pub agent: Arc<dyn AgentChecker>,
 }
 
 impl AppContainer {
@@ -65,7 +65,7 @@ impl AppContainer {
         let backend = BackendProcess::new(BackendLaunch::resolve(data_dir, logs, python));
         let mut container = Self::assemble(config, Arc::new(backend));
         let data_dir = container.directories.root.clone();
-        container.llm = Arc::new(LlmCheck::new(data_dir, container.llm_status.clone()));
+        container.agent = Arc::new(AgentCheck::new(data_dir, container.agent_status.clone()));
         container
     }
 
@@ -101,8 +101,8 @@ impl AppContainer {
             secrets,
             backend: supervisor.clone(),
             supervisor,
-            llm_status: LlmStatus::default(),
-            llm: Arc::new(NoLlmCheck),
+            agent_status: AgentStatus::default(),
+            agent: Arc::new(NoAgentCheck),
         }
     }
 }

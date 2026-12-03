@@ -8,11 +8,12 @@ import { LanguageService } from '@shared/language/language.service';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
 import { artStyleHandlers } from '../features/artstyle.mocks';
+import { integrationContextProvider } from '../features/integration.mocks';
 import { APP_INFO, CURRENT_WORKSPACE } from '../features/mocks';
+import { agentsServiceProvider } from '../features/settings-agents.mocks';
 import { backendServiceProvider } from '../features/settings-backend.mocks';
 import { browserSessionServiceProvider } from '../features/settings-browser.mocks';
 import { cloudServiceProvider } from '../features/settings-cloud.mocks';
-import { LLM_PROVIDERS, llmServiceProvider } from '../features/settings-llm.mocks';
 
 export type IpcHandlers = Record<string, (args: Record<string, unknown>) => unknown>;
 
@@ -59,9 +60,10 @@ export function screenProviders(
 ): Array<Provider | EnvironmentProviders> {
   return [
     ipcProvider(handlers),
-    llmServiceProvider(LLM_PROVIDERS),
+    integrationContextProvider({ cloudAccounts: accounts }),
+    agentsServiceProvider(),
     backendServiceProvider(),
-    cloudServiceProvider(accounts),
+    cloudServiceProvider(),
     browserSessionServiceProvider(),
     provideAppInitializer(startup),
   ];

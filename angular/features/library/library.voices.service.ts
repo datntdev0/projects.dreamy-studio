@@ -1,7 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { BackendService } from '@features/settings/backend.service';
-import { CloudService } from '@features/settings/cloud.service';
-import { RemoteBackendService } from '@features/settings/remote.service';
+import { BackendContextService } from '@services/backend-context.service';
+import { IntegrationContextService } from '@services/integration-context.service';
 import { LibraryContextService } from '@services/library-context.service';
 import { LibraryStoreService } from '@services/library-store.service';
 import { toLibraryError } from '@services/models/library.models';
@@ -38,9 +37,8 @@ export class LibraryVoiceService {
   private readonly context = inject(LibraryContextService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly library = inject(LibraryService);
-  private readonly backend = inject(BackendService);
-  private readonly remote = inject(RemoteBackendService);
-  private readonly cloud = inject(CloudService);
+  private readonly backend = inject(BackendContextService);
+  private readonly integration = inject(IntegrationContextService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly player = inject(LibraryVoicePlayer);
@@ -170,8 +168,7 @@ export class LibraryVoiceService {
   }
 
   private buildEngines(): VoiceEngine[] {
-    const models = this.remote.active() ? this.remote.models() : this.backend.models();
-    return buildVoiceEngines(models, this.cloud.accounts());
+    return buildVoiceEngines(this.backend.activeModels(), this.integration.cloudAccounts());
   }
 
   private findSelected(): LibraryVoice | null {

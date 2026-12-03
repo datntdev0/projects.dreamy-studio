@@ -1,4 +1,4 @@
-use crate::features::settings::llm::CliSpec;
+use crate::features::settings::agent::CliSpec;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::Value;

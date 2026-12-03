@@ -69,68 +69,68 @@ export interface BrowserSessionView {
   showWindow: boolean;
 }
 
-export type LlmCapability = 'translation' | 'knowledge' | 'assistant';
+export type AgentCapability = 'translation' | 'knowledge' | 'assistant';
 
-export type LlmCheckStatus = 'none' | 'checking' | 'ok' | 'error';
+export type AgentCheckStatus = 'none' | 'checking' | 'ok' | 'error';
 
-export interface LlmInstall extends BackendDownload {
+export interface AgentInstall extends BackendDownload {
   version: string;
 }
 
-export type LlmUsageWindowId = 'session' | 'weekly';
+export type AgentUsageWindowId = 'session' | 'weekly';
 
-export interface LlmUsageWindow {
-  window: LlmUsageWindowId;
+export interface AgentUsageWindow {
+  window: AgentUsageWindowId;
   group: string | null;
   usedPercent: number | null;
   resetsAt: string | null;
   resetsNote: string | null;
 }
 
-export interface LlmUsage {
+export interface AgentUsage {
   plan: string | null;
-  windows: LlmUsageWindow[];
+  windows: AgentUsageWindow[];
   checkedAtMs: number;
 }
 
-export interface LlmInstallProgress {
+export interface AgentInstallProgress {
   receivedBytes: number;
   totalBytes: number;
 }
 
-export interface LlmCliView {
+export interface AgentCliView {
   id: string;
   name: string;
   command: string;
-  caps: LlmCapability[];
+  caps: AgentCapability[];
   profileEnv: string | null;
   profileDir: string | null;
   loginCommand: string;
   canLogout: boolean;
   canDetectLogin: boolean;
-  install: LlmInstall;
-  probe: LlmProbe | null;
+  install: AgentInstall;
+  probe: AgentProbe | null;
 }
 
-export type LlmEffort = 'low' | 'medium' | 'high';
+export type AgentEffort = 'low' | 'medium' | 'high';
 
-export interface LlmFeatureSettings {
+export interface AgentFeatureSettings {
   provider: string | null;
   model: string;
-  effort: LlmEffort | null;
+  effort: AgentEffort | null;
   args: string;
 }
 
-export interface LlmFeature extends LlmFeatureSettings {
-  id: LlmCapability;
+export interface AgentFeature extends AgentFeatureSettings {
+  id: AgentCapability;
 }
 
-export interface LlmView {
-  providers: LlmCliView[];
-  features: LlmFeature[];
+export interface AgentView {
+  providers: AgentCliView[];
+  features: AgentFeature[];
 }
 
-export interface LlmProbe {
+export interface AgentProbe {
   id: string;
   version: string;
   ok: boolean;
@@ -141,16 +141,16 @@ export interface LlmProbe {
   checkedAtMs: number;
 }
 
-export interface LlmProvider extends Omit<LlmCliView, 'probe'> {
+export interface AgentProvider extends Omit<AgentCliView, 'probe'> {
   version: string;
   signedIn: boolean | null;
   account: string;
   signing: boolean;
-  status: LlmCheckStatus;
+  status: AgentCheckStatus;
   error: string;
   latencyMs: number;
   checkedAt: string;
-  usage: LlmUsage | null;
+  usage: AgentUsage | null;
   usageLoading: boolean;
   usageError: string;
 }
@@ -216,15 +216,15 @@ export function mergeCloudCatalogue(list: BackendCloudAccount[]): CloudAccount[]
   );
 }
 
-export function isInstalled(provider: LlmProvider): boolean {
+export function isInstalled(provider: AgentProvider): boolean {
   return provider.install.state === 'installed';
 }
 
-export function isReady(provider: LlmProvider): boolean {
+export function isReady(provider: AgentProvider): boolean {
   return isInstalled(provider) && provider.status === 'ok' && provider.signedIn !== false;
 }
 
-export function uncheckedLlmProvider(view: Omit<LlmCliView, 'probe'>): LlmProvider {
+export function uncheckedAgentProvider(view: Omit<AgentCliView, 'probe'>): AgentProvider {
   return {
     ...view,
     version: '',
@@ -239,4 +239,23 @@ export function uncheckedLlmProvider(view: Omit<LlmCliView, 'probe'>): LlmProvid
     usageLoading: false,
     usageError: '',
   };
+}
+
+export interface AgentAssignment {
+  feature: AgentFeature;
+  provider: AgentProvider;
+}
+
+export function agentAssignmentOf(
+  features: AgentFeature[],
+  providers: AgentProvider[],
+  id: AgentCapability,
+): AgentAssignment | null {
+  const feature = features.find((item) => item.id === id);
+  const provider = providers.find((item) => item.id === feature?.provider);
+  return feature && provider ? { feature, provider } : null;
+}
+
+export function isBrowserConnected(view: BrowserSessionView): boolean {
+  return view.status === 'signedIn' && view.runtime.state === 'installed';
 }

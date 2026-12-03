@@ -1,37 +1,47 @@
-import { SettingsDialog } from '@features/settings/components/settings.dialog';
+import { SettingsDialog } from '@features/settings/_dialogs/settings.dialog';
 import { SettingsSectionId } from '@features/settings/settings.models';
-import { LlmFeature } from '@services/models/integration.models';
+import { AgentFeature } from '@services/models/integration.models';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 import { click, waitFor } from '../screens/novel-screen.helpers';
 import { ipcProvider } from '../screens/screen.mocks';
 import { artStyleHandlers, ArtStyleScenario } from './artstyle.mocks';
+import { integrationContextProvider } from './integration.mocks';
 import { CURRENT_WORKSPACE, settingsProvider, withProviders, workspaceProvider } from './mocks';
+import {
+  AGENT_FEATURES,
+  agentProviders,
+  AgentsScenario,
+  agentsServiceProvider,
+} from './settings-agents.mocks';
 import { backendServiceProvider, remoteBackendServiceProvider } from './settings-backend.mocks';
 import { browserSessionServiceProvider } from './settings-browser.mocks';
 import { cloudServiceProvider } from './settings-cloud.mocks';
-import { LLM_FEATURES, llmProviders, LlmScenario, llmServiceProvider } from './settings-llm.mocks';
 
-const ASSISTANT_FEATURES: LlmFeature[] = LLM_FEATURES.map((item) =>
+const ASSISTANT_FEATURES: AgentFeature[] = AGENT_FEATURES.map((item) =>
   item.id === 'assistant' ? { ...item, provider: 'claude', model: 'opus', effort: 'high' } : item,
 );
 
 interface SettingsStoryOptions {
-  llm?: LlmScenario;
+  agents?: AgentsScenario;
   artStyles?: ArtStyleScenario;
-  features?: LlmFeature[];
+  features?: AgentFeature[];
 }
 
 function settings(
   section: SettingsSectionId,
   options: SettingsStoryOptions = {},
 ): StoryObj<SettingsDialog> {
-  const llm = options.llm ?? {};
+  const agents = options.agents ?? {};
   return withProviders([
     ipcProvider(artStyleHandlers(options.artStyles)),
     settingsProvider({ section }),
     workspaceProvider({ current: CURRENT_WORKSPACE }),
-    llmServiceProvider(llmProviders(llm.install), options.features ?? LLM_FEATURES, llm),
+    integrationContextProvider({
+      agentProviders: agentProviders(agents.install),
+      agentFeatures: options.features ?? AGENT_FEATURES,
+    }),
+    agentsServiceProvider(agents),
     backendServiceProvider(),
     remoteBackendServiceProvider(),
     cloudServiceProvider(),
@@ -51,13 +61,13 @@ type Story = StoryObj<SettingsDialog>;
 
 export const Default: Story = settings('general', { features: ASSISTANT_FEATURES });
 
-export const LlmNotInstalled: Story = settings('llm', { llm: { install: 'missing' } });
+export const AgentsNotInstalled: Story = settings('agents', { agents: { install: 'missing' } });
 
-export const LlmDownloadFailed: Story = settings('llm', { llm: { install: 'failed' } });
+export const AgentsDownloadFailed: Story = settings('agents', { agents: { install: 'failed' } });
 
-export const LlmUsageLimited: Story = settings('llm', { llm: { usage: 'limited' } });
+export const AgentsUsageLimited: Story = settings('agents', { agents: { usage: 'limited' } });
 
-export const LlmUsageFailed: Story = settings('llm', { llm: { usage: 'failed' } });
+export const AgentsUsageFailed: Story = settings('agents', { agents: { usage: 'failed' } });
 
 export const ArtStylePreviewFailed: Story = {
   ...settings('artStyles', { features: ASSISTANT_FEATURES, artStyles: { previewFails: true } }),

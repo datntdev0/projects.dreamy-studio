@@ -225,7 +225,7 @@ function replyFor(text: string, scope: AssistantScope): Turn {
   }
   return {
     role: 'assistant',
-    text: 'Mình đã đọc các chương liên quan trong phạm vi novel này.\n\nĐây là câu trả lời mẫu trong Storybook. Khi nối backend, nội dung sẽ được sinh bởi provider đã cấu hình trong Settings > LLM > Assistant.',
+    text: 'Mình đã đọc các chương liên quan trong phạm vi novel này.\n\nĐây là câu trả lời mẫu trong Storybook. Khi nối backend, nội dung sẽ được sinh bởi provider đã cấu hình trong Settings > Agents > Assistant.',
     activities: ['novel_outline', 'search_text("' + titleOf(text).slice(0, 24) + '")'],
     citations: [{ novelId: NOVEL_ID, chapter: 1, p: 2, quote: 'Ngọn đèn cuối cùng vẫn còn cháy.' }],
   };

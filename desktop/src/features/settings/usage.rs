@@ -1,5 +1,5 @@
-use crate::features::settings::llm::CliSpec;
-use crate::features::settings::llm::LLM_DIR;
+use crate::features::settings::agent::AGENTS_DIR;
+use crate::features::settings::agent::CliSpec;
 use crate::features::settings::probe::capture;
 use crate::features::settings::probe::command;
 use crate::features::settings::probe::failure_detail;
@@ -57,16 +57,16 @@ pub struct UsageWindow {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LlmUsage {
+pub struct AgentUsage {
     pub plan: Option<String>,
     pub windows: Vec<UsageWindow>,
     pub checked_at_ms: u64,
 }
 
-pub fn read_usage(spec: &CliSpec, data_dir: &Path) -> Result<Option<LlmUsage>, String> {
+pub fn read_usage(spec: &CliSpec, data_dir: &Path) -> Result<Option<AgentUsage>, String> {
     let path = installed(spec)?;
     prepare(spec, data_dir)?;
-    let work = data_dir.join(LLM_DIR).join(WORK_DIR);
+    let work = data_dir.join(AGENTS_DIR).join(WORK_DIR);
     std::fs::create_dir_all(&work)
         .map_err(|error| format!("Could not create {}: {error}", work.display()))?;
     let mut usage = match spec.id {
@@ -95,12 +95,12 @@ fn run(
         .map_err(|error| format!("{} returned unreadable usage: {error}", spec.name))
 }
 
-pub fn claude_usage(reply: &Value) -> Result<LlmUsage, String> {
+pub fn claude_usage(reply: &Value) -> Result<AgentUsage, String> {
     if reply["is_error"].as_bool() == Some(true) {
         return Err(text(&reply["result"]).unwrap_or_default());
     }
     let result = text(&reply["result"]).unwrap_or_default();
-    Ok(LlmUsage {
+    Ok(AgentUsage {
         plan: None,
         windows: result.lines().filter_map(claude_window).collect(),
         checked_at_ms: 0,
@@ -133,9 +133,9 @@ fn claude_window(line: &str) -> Option<UsageWindow> {
     })
 }
 
-pub fn codex_usage(result: &Value) -> LlmUsage {
+pub fn codex_usage(result: &Value) -> AgentUsage {
     let limits = &result["rateLimits"];
-    LlmUsage {
+    AgentUsage {
         plan: text(&limits["planType"]).map(|plan| title_case(&plan)),
         windows: ["primary", "secondary"]
             .iter()

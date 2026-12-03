@@ -1,12 +1,13 @@
 import { stampNow } from '@features/audiobook/audiobook.rules';
-// prettier-ignore
-import { CharacterBook, CharacterRunParams, CharacterSheetTask, ImportSheetRequest, SheetFile } from '@features/character/character.models';
+import { CharacterBook, CharacterRunParams } from '@features/character/character.models';
+import { CharacterSheetTask, ImportSheetRequest } from '@features/character/character.models';
+import { SheetFile } from '@features/character/character.models';
 import { progressOf } from '@features/character/character.rules';
 import { CHARACTER_KIND } from '@features/character/character.run';
-import { KnowledgeFact, WireKnowledge } from '@features/novel/novel.knowledge.models';
-// prettier-ignore
-import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
 import { ProjectModuleState } from '@features/project/project.models';
+import { KnowledgeFact, WireKnowledge } from '@services/models/novel.models';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { TaskRequest } from '@services/models/pipeline.models';
 
 import { GOOGLE_FLOW_SESSION } from '../features/settings-browser.mocks';
 import { sheetArt } from './character.art';

@@ -1,5 +1,5 @@
-// prettier-ignore
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, Input, input, OnDestroy, output, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef } from '@angular/core';
+import { HostListener, Input, input, OnDestroy, output, ViewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 

@@ -10,8 +10,8 @@ import { fieldValue } from '@shared/utils/dom';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { formatIsoMinute } from '../library.rules';
 import { LibraryVoice, VoicePatch } from '../library.voices.models';
-// prettier-ignore
-import { engineSection, voiceById, voiceGenderKey, voiceLanguageText, voiceSourceDetail, voiceSourceNameKey } from '../library.voices.rules';
+import { engineSection, voiceById, voiceGenderKey } from '../library.voices.rules';
+import { voiceLanguageText, voiceSourceDetail, voiceSourceNameKey } from '../library.voices.rules';
 import { LibraryVoiceService } from '../library.voices.service';
 import { LibraryAssetFields } from './asset-fields.component';
 import { LibraryVoiceEngine } from './voice-engine.component';

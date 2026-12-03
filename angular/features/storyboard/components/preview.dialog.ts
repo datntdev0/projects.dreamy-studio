@@ -4,8 +4,8 @@ import { CoreModule } from '@shared/core.module';
 
 import { StoryboardDialogsService } from '../storyboard.dialogs.service';
 import { StoryboardFrame, StoryboardScene } from '../storyboard.models';
-// prettier-ignore
-import { framePosition, neighbourFrame, panelPrompt, sceneNoIn, SHEET_LAYOUT } from '../storyboard.rules';
+import { framePosition, neighbourFrame, panelPrompt, sceneNoIn } from '../storyboard.rules';
+import { SHEET_LAYOUT } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 
 interface PreviewView {

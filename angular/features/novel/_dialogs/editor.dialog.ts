@@ -1,8 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { EntityType, EvidenceRef, KnowledgeEdit } from '@services/models/novel.models';
+import { KnowledgeEntity, KnowledgeFact, KnowledgeItem } from '@services/models/novel.models';
+import { KnowledgeLang, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -11,14 +14,16 @@ import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
 
 import { NovelKnowledgeType } from '../knowledgebase/type.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
-// prettier-ignore
-import { applyEdits, blankEntity, blankFact, cloneItem, createdItems, describeEdit, isIncomplete, isPresent, ItemDraftPatch, itemState, mergeScopeOf, previewOf, scopeOf, typeRefused, withCreated, withDelete, withoutDelete, withPatch } from '../novel.knowledge.draft';
-// prettier-ignore
-import { DraftPreview, EntityType, EntityTypeDef, EvidenceRef, ItemState, KnowledgeEdit, KnowledgeEntity, KnowledgeFact, KnowledgeIssue, KnowledgeItem, KnowledgeLang, KnowledgeListKind, PredicateDef } from '../novel.knowledge.models';
-// prettier-ignore
-import { chaptersOfItem, entitiesOf, factText, isEntity, isFact, mapOf } from '../novel.knowledge.rules';
+import { applyEdits, blankEntity, blankFact, cloneItem } from '../novel.knowledge.draft';
+import { createdItems, describeEdit, isIncomplete, isPresent } from '../novel.knowledge.draft';
+import { ItemDraftPatch, itemState, mergeScopeOf, previewOf } from '../novel.knowledge.draft';
+import { scopeOf, typeRefused, withCreated, withDelete } from '../novel.knowledge.draft';
+import { withoutDelete, withPatch } from '../novel.knowledge.draft';
+import { DraftPreview, EntityTypeDef, ItemState, KnowledgeIssue } from '../novel.knowledge.models';
+import { KnowledgeListKind, PredicateDef } from '../novel.knowledge.models';
+import { chaptersOfItem, entitiesOf, factText, isEntity, isFact } from '../novel.knowledge.rules';
+import { mapOf } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { toNovelError } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { rangeText } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';

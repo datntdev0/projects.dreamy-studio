@@ -1,10 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { KnowledgeLang } from '@features/novel/novel.knowledge.models';
 import { NovelKnowledgeService } from '@features/novel/novel.knowledge.service';
-import { TargetLang } from '@features/novel/novel.models';
-import { displayName, toNovelError } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
 import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { PipelineService } from '@features/pipeline/pipeline.service';
@@ -12,6 +9,8 @@ import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
 import { LayoutService } from '@layout/layout.service';
 import { TabsService } from '@layout/tabs.service';
+import { displayName, KnowledgeLang, TargetLang } from '@services/models/novel.models';
+import { toNovelError } from '@services/models/novel.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
@@ -19,11 +18,12 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-// prettier-ignore
-import { AssistantChange, AssistantEvent, AssistantScope, AssistantSession, AssistantSessionSummary, AssistantView, PipelineRun, ProposalResolution, ScriptDraft } from './assistant.models';
+import { AssistantChange, AssistantEvent, AssistantScope } from './assistant.models';
+import { AssistantSession, AssistantSessionSummary, AssistantView } from './assistant.models';
+import { PipelineRun, ProposalResolution, ScriptDraft } from './assistant.models';
 import { overwritesAudio, runItemIds } from './assistant.proposals';
-// prettier-ignore
-import { compareRecentFirst, isProjectChange, NOVEL_SCOPES, novelScope, projectScope, RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';
+import { compareRecentFirst, isProjectChange, NOVEL_SCOPES, novelScope } from './assistant.rules';
+import { projectScope, RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';
 
 const SCOPE_ICONS: Record<AssistantScope['kind'], string> = {
   workspace: 'globe',

@@ -1,19 +1,19 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
+import { displayName, NovelSummary, TargetLang } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { NovelTranslateDialog } from '../_dialogs/translate.dialog';
-import { NovelSummary, TargetLang } from '../novel.models';
-import { displayName, langPickerOptions } from '../novel.rules';
+import { langPickerOptions } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { TranslationStep, TranslationView } from '../novel.translation.models';
-// prettier-ignore
-import { STEP_HINT_KEYS, STEP_ICONS, STEP_LABEL_KEYS, stepIndex, targetsOf, TRANSLATION_STEPS } from '../novel.translation.rules';
+import { STEP_HINT_KEYS, STEP_ICONS, STEP_LABEL_KEYS, stepIndex } from '../novel.translation.rules';
+import { targetsOf, TRANSLATION_STEPS } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 import { NovelTranslationChapters } from './chapters.component';
 import { NovelDictionary } from './dictionary.component';

@@ -7,8 +7,8 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { BackendService } from '../backend.service';
-// prettier-ignore
-import { BackendMessage, healthMessage, message, MISSING, orMissing, serverMode, serverTone, serverUptime } from '../backend.status';
+import { BackendMessage, healthMessage, message, MISSING, orMissing } from '../backend.status';
+import { serverMode, serverTone, serverUptime } from '../backend.status';
 import { BackendPanel } from './backend-panel.component';
 import { BackendStatusLine } from './backend-status.component';
 

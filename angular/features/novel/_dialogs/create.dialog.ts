@@ -1,6 +1,7 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject } from '@angular/core';
+import { signal, untracked, viewChild } from '@angular/core';
 import { Button } from '@components/button';
+import { NovelLang, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -8,9 +9,8 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
-import { NovelFormValue, NovelLang } from '../novel.models';
-// prettier-ignore
-import { NOVEL_LANG_KEYS, NOVEL_LANGS, titleTooLong, toNovelError, toNovelInput } from '../novel.rules';
+import { NovelFormValue } from '../novel.models';
+import { NOVEL_LANG_KEYS, NOVEL_LANGS, titleTooLong, toNovelInput } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
 type CreateField = keyof NovelFormValue;

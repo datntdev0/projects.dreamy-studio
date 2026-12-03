@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
-// prettier-ignore
-import { Graph, GraphEdge, GraphForces, GraphGroup, GraphLabels, GraphNode } from '@components/graph';
+import { Graph, GraphEdge, GraphForces, GraphGroup, GraphLabels } from '@components/graph';
+import { GraphNode } from '@components/graph';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 
 const GROUPS: GraphGroup[] = [

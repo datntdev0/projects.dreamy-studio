@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener } from '@angular/core';
+import { inject, signal, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';

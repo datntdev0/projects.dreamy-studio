@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, ElementRef, input, output, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, input } from '@angular/core';
+import { output, signal, ViewChild } from '@angular/core';
 import { moveMenuFocus } from '@shared/utils/dom';
 
 import { Icon } from './icon';

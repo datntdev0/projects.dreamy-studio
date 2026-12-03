@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Slider } from '@components/slider';
+import { ChapterRow, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
+import { formatCount } from '@shared/utils/format';
 
 import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-// prettier-ignore
-import { ChapterRow, ParagraphSaveResult, ReaderFlag, ReaderFont, ReaderPaper } from '../novel.models';
-import { formatCount, NOVEL_LANG_KEYS, READER_SIZE_RANGE, toNovelError } from '../novel.rules';
+import { ParagraphSaveResult, ReaderFlag, ReaderFont, ReaderPaper } from '../novel.models';
+import { NOVEL_LANG_KEYS, READER_SIZE_RANGE } from '../novel.rules';
 import { translationWords } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 

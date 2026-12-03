@@ -1,6 +1,7 @@
 import { CANVAS_NODE_DEFS, ENGINE_KEY, FLOW_ENGINE } from './canvas.defs';
-// prettier-ignore
-import { CanvasCondition, CanvasEndpoint, CanvasGraph, CanvasLink, CanvasNode, CanvasNodeDef, CanvasPendingLink, CanvasSlotDef, CanvasSocketType, CanvasValue, CanvasWidgetDef } from './canvas.models';
+import { CanvasCondition, CanvasEndpoint, CanvasGraph, CanvasLink } from './canvas.models';
+import { CanvasNode, CanvasNodeDef, CanvasPendingLink, CanvasSlotDef } from './canvas.models';
+import { CanvasSocketType, CanvasValue, CanvasWidgetDef } from './canvas.models';
 import { CanvasEngineLabels, remoteEngineLabels } from './canvas.output';
 
 export interface CanvasMissingInput {

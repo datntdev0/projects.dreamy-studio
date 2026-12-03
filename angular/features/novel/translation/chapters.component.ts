@@ -1,19 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption, toPickerOptions } from '@components/picker';
+import { ChapterRow, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
+import { formatCount } from '@shared/utils/format';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
-import { ChapterRow, TranslationStatus } from '../novel.models';
-import { formatCount, matchesChapter, toNovelError } from '../novel.rules';
+import { TranslationStatus } from '../novel.models';
+import { matchesChapter } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { ChapterFilter } from '../novel.translation.models';
-// prettier-ignore
-import { CHAPTER_FILTER_KEYS, CHAPTER_FILTERS, CHAPTER_ROW_LIMIT, matchesChapterFilter, STATUS_BADGES, STATUS_KEYS } from '../novel.translation.rules';
+import { CHAPTER_FILTER_KEYS, CHAPTER_FILTERS } from '../novel.translation.rules';
+import { CHAPTER_ROW_LIMIT, matchesChapterFilter, STATUS_BADGES } from '../novel.translation.rules';
+import { STATUS_KEYS } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 @Component({

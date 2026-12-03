@@ -1,14 +1,14 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { NovelSummary } from './novel.models';
-import { displayName, exportFileName, fileNameOf, toNovelError } from './novel.rules';
-import { NovelService } from './novel.service';
+import { exportFileName, fileNameOf } from './novel.rules';
 
 @Injectable({ providedIn: 'root' })
 export class NovelExportService {
-  private readonly novels = inject(NovelService);
+  private readonly store = inject(NovelStoreService);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
 
@@ -33,11 +33,11 @@ export class NovelExportService {
   }
 
   private async saveExport(novel: NovelSummary): Promise<void> {
-    const path = await this.novels.packageSavePick(exportFileName(novel));
+    const path = await this.store.packageSavePick(exportFileName(novel));
     if (path === null) {
       return;
     }
-    const result = await this.novels.packageExport(novel.id, path);
+    const result = await this.store.packageExport(novel.id, path);
     const file = fileNameOf(result.path);
     this.toasts.show(
       this.languageService.translate('novel.toast.exported', { title: displayName(novel), file }),

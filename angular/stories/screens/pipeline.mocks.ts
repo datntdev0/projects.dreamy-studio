@@ -1,6 +1,6 @@
 import { computed, Injectable } from '@angular/core';
-import { PipelineSnapshot } from '@features/novel/novel.translation.models';
 import { PipelineService } from '@features/pipeline/pipeline.service';
+import { PipelineSnapshot } from '@services/models/pipeline.models';
 
 function isRunning(pipeline: PipelineSnapshot): boolean {
   return pipeline.status === 'running';

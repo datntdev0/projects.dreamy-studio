@@ -1,9 +1,9 @@
-// prettier-ignore
-import { ComposeRequest, Storyboard, StoryboardChapter, StoryboardFrame, StoryboardScene } from '@features/storyboard/storyboard.models';
+import { ComposeRequest, Storyboard } from '@features/storyboard/storyboard.models';
+import { StoryboardChapter, StoryboardFrame } from '@features/storyboard/storyboard.models';
+import { StoryboardScene } from '@features/storyboard/storyboard.models';
 import { SHEET_LAYOUT, usedPanels } from '@features/storyboard/storyboard.rules';
 
 import { ENGLISH_TITLES } from './scripting.fixtures';
-// prettier-ignore
 import { panelArt, StoryboardArtInput, storyboardSheetArt } from './storyboard.art';
 
 export const STORYBOARD_PROJECT = 3;

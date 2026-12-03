@@ -1,7 +1,7 @@
 import { inject, signal } from '@angular/core';
 import { BackendStoreService, BackendTarget } from '@services/backend-store.service';
-// prettier-ignore
-import { BackendDevice, BackendGpu, BackendServer, BackendView, NO_GPU, NO_SERVER, TtsModel } from '@services/models/backend.models';
+import { BackendDevice, BackendGpu, BackendServer } from '@services/models/backend.models';
+import { BackendView, NO_GPU, NO_SERVER, TtsModel } from '@services/models/backend.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';

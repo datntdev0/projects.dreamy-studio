@@ -1,9 +1,9 @@
-// prettier-ignore
-import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta, PipelineLogEntry, PipelineLogKind, PipelineLogLevel, PipelineTotals } from './pipeline.models';
+import { PipelineBar, PipelineCounts, PipelineFilter, PipelineKindMeta } from './pipeline.models';
+import { PipelineLogEntry, PipelineLogKind, PipelineLogLevel } from './pipeline.models';
+import { PipelineTotals } from './pipeline.models';
 
 export const HISTORY_LIMIT = 50;
 

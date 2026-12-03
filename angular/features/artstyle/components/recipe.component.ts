@@ -1,15 +1,15 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
-// prettier-ignore
-import { ArtPreview, ArtRecipe, ArtRecipeKind, ArtRecipeKindDef, ArtRecipePatch, ArtStyle } from '../artstyle.models';
-// prettier-ignore
-import { ART_RECIPE_KINDS, emptyRecipe, isRecipeConfigured, kindDef, recipeOf, sampleInput, unknownVariables, variableToken } from '../artstyle.rules';
+import { ArtPreview, ArtRecipe, ArtRecipeKind, ArtRecipeKindDef } from '../artstyle.models';
+import { ArtRecipePatch, ArtStyle } from '../artstyle.models';
+import { ART_RECIPE_KINDS, emptyRecipe, isRecipeConfigured, kindDef } from '../artstyle.rules';
+import { recipeOf, sampleInput, unknownVariables, variableToken } from '../artstyle.rules';
 import { ArtStyleService } from '../artstyle.service';
 
 type RecipeField = keyof ArtRecipePatch;

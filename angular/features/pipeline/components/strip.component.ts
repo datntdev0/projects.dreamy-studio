@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { PipelineSnapshot } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { PipelineBar } from '../pipeline.models';

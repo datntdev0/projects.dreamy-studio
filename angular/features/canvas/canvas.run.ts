@@ -1,4 +1,5 @@
-import { PipelineTask } from '../novel/novel.translation.models';
+import { PipelineTask } from '@services/models/pipeline.models';
+
 import { clearedError, markDirty, patchNodes } from './canvas.edit';
 import { CanvasGraph, CanvasNode, CanvasResult, CanvasState } from './canvas.models';
 import { nodeOf, usesFlow, usesRemote } from './canvas.rules';

@@ -1,16 +1,15 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, HostListener, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from '@angular/core';
+import { signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CharacterDialogsService } from '@features/character/character.dialogs.service';
 import { CharacterService } from '@features/character/character.service';
-import { NovelSummary } from '@features/novel/novel.models';
-import { displayName } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { SettingsService } from '@features/settings/settings.service';
 import { WorkspaceSwitchService } from '@features/workspace/workspace-switch.service';
+import { displayName, NovelSummary } from '@services/models/novel.models';
 import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 import { Language } from '@shared/language/language.models';

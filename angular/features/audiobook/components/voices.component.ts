@@ -14,8 +14,8 @@ import { AudiobookContext, SpeakerRow } from '../audiobook.models';
 import { AudiobookPlayerService } from '../audiobook.player.service';
 import { clampSpeed, SPEED_MAX, SPEED_MIN } from '../audiobook.rules';
 import { AudiobookService } from '../audiobook.service';
-// prettier-ignore
-import { speakerDeleteKey, speakerStatusKey, VoiceChoiceGroup,voiceChoiceGroups } from './voices-view';
+import { speakerDeleteKey, speakerStatusKey, VoiceChoiceGroup } from './voices-view';
+import { voiceChoiceGroups } from './voices-view';
 
 const SPEED_STEP = 0.05;
 

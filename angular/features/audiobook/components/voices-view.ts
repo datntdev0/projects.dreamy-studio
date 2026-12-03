@@ -1,10 +1,10 @@
 import { LanguageKey } from '@shared/language/language.models';
 
 import { VoiceEngineKind } from '../../library/library.voices.models';
-// prettier-ignore
-import { voiceGenderKey, voiceLanguageText, VoiceTranslate } from '../../library/library.voices.rules';
-// prettier-ignore
-import { SpeakerDeleteBlock, SpeakerRow, VoiceIssue, VoiceOption, VoiceOptionGroup } from '../audiobook.models';
+import { voiceGenderKey, voiceLanguageText } from '../../library/library.voices.rules';
+import { VoiceTranslate } from '../../library/library.voices.rules';
+import { SpeakerDeleteBlock, SpeakerRow, VoiceIssue, VoiceOption } from '../audiobook.models';
+import { VoiceOptionGroup } from '../audiobook.models';
 
 export interface VoiceChoice {
   id: number;

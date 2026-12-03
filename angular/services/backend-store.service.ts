@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-// prettier-ignore
-import { BackendView, RemoteView, toModels, toRemoteView, TtsModel } from '@services/models/backend.models';
+import { BackendView, RemoteView, toModels, toRemoteView } from '@services/models/backend.models';
+import { TtsModel } from '@services/models/backend.models';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 export type BackendTarget = 'local' | 'remote';

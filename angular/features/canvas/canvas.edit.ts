@@ -1,5 +1,5 @@
-// prettier-ignore
-import { CanvasEndpoint, CanvasGraph,CanvasGroup, CanvasNode, CanvasNodeDef, CanvasState, CanvasValue } from './canvas.models';
+import { CanvasEndpoint, CanvasGraph, CanvasGroup, CanvasNode } from './canvas.models';
+import { CanvasNodeDef, CanvasState, CanvasValue } from './canvas.models';
 import { affected, defaultValues, inputLimit, inputLinks, nextId, nodeOf } from './canvas.rules';
 
 export interface NodeMove {

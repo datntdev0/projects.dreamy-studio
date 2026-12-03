@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { OnInit, signal, untracked } from '@angular/core';
 import { Badge } from '@components/badge';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';

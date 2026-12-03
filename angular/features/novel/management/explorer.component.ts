@@ -3,11 +3,11 @@ import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { novelTabId, NovelToolKind, novelToolTabId } from '@layout/layout.models';
 import { TabsService } from '@layout/tabs.service';
+import { analyzedOf, displayName, NovelSummary, translatedOf } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 
 import { NovelChaptersService } from '../novel.chapters.service';
-import { NovelSummary } from '../novel.models';
-import { analyzedOf, displayName, passesFilters, translatedOf } from '../novel.rules';
+import { passesFilters } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
 @Component({

@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from '@angular/core';
+import { inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
@@ -14,11 +14,18 @@ import { durationText, formatBytes } from '../library.rules';
 import { LibrarySound } from '../library.sounds.models';
 import { LibrarySoundService } from '../library.sounds.service';
 import { LibraryVoiceCloudSearch } from '../library.voices.cloud';
-// prettier-ignore
-import { VOICE_LANGUAGES, VOICE_REFERENCE_MODES, VOICE_SOURCES, VoiceEngine, VoiceEngineGroup, VoiceGender, VoicePreset, VoicePresetFilter, VoiceReference, VoiceReferenceFile, VoiceReferenceMode, VoiceSource } from '../library.voices.models';
+import { VOICE_LANGUAGES, VOICE_REFERENCE_MODES, VOICE_SOURCES } from '../library.voices.models';
+import { VoiceEngine, VoiceEngineGroup, VoiceGender, VoicePreset } from '../library.voices.models';
+import { VoicePresetFilter, VoiceReference, VoiceReferenceFile } from '../library.voices.models';
+import { VoiceReferenceMode, VoiceSource } from '../library.voices.models';
 import { VOICE_RECORDING_MAX_MS, VoiceRecorder } from '../library.voices.recorder';
-// prettier-ignore
-import { buildVoiceReference, engineGroupKey, engineOptionText, engineSupportsSource, filterPresets, findEngine, firstReadyEngine, groupVoiceEngines, hasReadyEngine, isVoiceDraftValid, presetFilterOptions, presetMetaText, presetPreviewUrl, soundOptionText, supportedPreset, supportedVoiceSource, toVoiceInput, VoiceDraft, voiceGenderOptions, voiceLanguageText, voiceSourceKey } from '../library.voices.rules';
+import { buildVoiceReference, engineGroupKey, engineOptionText } from '../library.voices.rules';
+import { engineSupportsSource, filterPresets, findEngine } from '../library.voices.rules';
+import { firstReadyEngine, groupVoiceEngines, hasReadyEngine } from '../library.voices.rules';
+import { isVoiceDraftValid, presetFilterOptions, presetMetaText } from '../library.voices.rules';
+import { presetPreviewUrl, soundOptionText, supportedPreset } from '../library.voices.rules';
+import { supportedVoiceSource, toVoiceInput, VoiceDraft } from '../library.voices.rules';
+import { voiceGenderOptions, voiceLanguageText, voiceSourceKey } from '../library.voices.rules';
 import { LibraryVoiceSamples } from '../library.voices.samples';
 import { LibraryVoiceService } from '../library.voices.service';
 import { LibraryVoiceNotice } from './voice-notice.component';

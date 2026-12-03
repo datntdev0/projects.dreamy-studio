@@ -1,11 +1,13 @@
-// prettier-ignore
-import { Audiobook, AudiobookConfig, AudioRecord, ExportReply, MixField, MixSettings, SegmentRequest, UnitAudio } from '@features/audiobook/audiobook.models';
-// prettier-ignore
-import { audiobookProgress, clampMix, DEFAULT_MIX, emptyUnitAudio, estimateDuration, MIX_LIMITS, stampNow } from '@features/audiobook/audiobook.rules';
-// prettier-ignore
-import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
+import { Audiobook, AudiobookConfig, AudioRecord } from '@features/audiobook/audiobook.models';
+import { ExportReply, MixField, MixSettings } from '@features/audiobook/audiobook.models';
+import { SegmentRequest, UnitAudio } from '@features/audiobook/audiobook.models';
+import { audiobookProgress, clampMix, DEFAULT_MIX } from '@features/audiobook/audiobook.rules';
+import { emptyUnitAudio, estimateDuration, MIX_LIMITS } from '@features/audiobook/audiobook.rules';
+import { stampNow } from '@features/audiobook/audiobook.rules';
 import { ProjectModuleState } from '@features/project/project.models';
 import { findBlock, findUnit } from '@features/scripting/scripting.rules';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { TaskRequest } from '@services/models/pipeline.models';
 import { silenceWav } from '@shared/audio/wav';
 
 import { audiobookEnvOf, audiobookVoices, seedAudiobooks } from './audiobook.fixtures';

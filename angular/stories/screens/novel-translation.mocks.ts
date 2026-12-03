@@ -1,8 +1,9 @@
-// prettier-ignore
-import { ChapterRow, NovelSummary, ParagraphRow, TargetLang } from '@features/novel/novel.models';
-// prettier-ignore
-import { DictEntry, PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest, WireChapter, WirePassage, WireTranslation, WireWarning } from '@features/novel/novel.translation.models';
 import { PipelineService } from '@features/pipeline/pipeline.service';
+import { ChapterRow, DictEntry, NovelSummary, ParagraphRow } from '@services/models/novel.models';
+import { TargetLang, WireChapter, WirePassage } from '@services/models/novel.models';
+import { WireTranslation, WireWarning } from '@services/models/novel.models';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { TaskRequest } from '@services/models/pipeline.models';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
 import { mixedHistory, runningAnalysis, runningPipeline } from '../features/pipeline.fixtures';

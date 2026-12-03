@@ -1,5 +1,5 @@
-// prettier-ignore
-import { AnalyzedChapter, EntityType, KnowledgeEntity, KnowledgeEvidence, KnowledgeFact, KnowledgeItem } from '@features/novel/novel.knowledge.models';
+import { AnalyzedChapter, EntityType, KnowledgeEntity } from '@services/models/novel.models';
+import { KnowledgeEvidence, KnowledgeFact, KnowledgeItem } from '@services/models/novel.models';
 
 const STAMP = '2026-11-09T09:15:00Z';
 const STALE_CHAPTER = 2;

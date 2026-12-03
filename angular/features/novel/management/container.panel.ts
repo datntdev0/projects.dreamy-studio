@@ -1,20 +1,22 @@
 import { ChangeDetectionStrategy, Component, effect, HostListener, inject } from '@angular/core';
 import { Cover, coverBackground } from '@components/cover';
-// prettier-ignore
-import { Datatable, DatatableAction, DatatableCell, DatatableColumn, DatatableRowEvent } from '@components/datatable';
+import { Datatable, DatatableAction, DatatableCell, DatatableColumn } from '@components/datatable';
+import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
+import { analyzedOf, displayName, hasCustomName, NovelLang } from '@services/models/novel.models';
+import { NovelSummary, translatedOf } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
+import { formatCount } from '@shared/utils/format';
 
 import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { NovelExportService } from '../novel.export.service';
-import { NovelLang, NovelSummary, NovelViewMode } from '../novel.models';
-import { analyzedOf, displayName, formatCount, hasCustomName, translatedOf } from '../novel.rules';
+import { NovelViewMode } from '../novel.models';
 import { NovelService } from '../novel.service';
 
 const INTERACTIVE_SELECTOR = 'button';

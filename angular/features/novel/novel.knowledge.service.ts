@@ -1,16 +1,17 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
-import { DialogService } from '@shared/dialogs/dialog.service';
+import { KnowledgeEdit, KnowledgeEditResult, KnowledgeLang } from '@services/models/novel.models';
+import { NovelError, NovelKnowledge, OntologyView } from '@services/models/novel.models';
+import { toNovelError, WireKnowledge } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
-// prettier-ignore
-import { KnowledgeEdit, KnowledgeEditResult, KnowledgeIssue, KnowledgeLang, KnowledgeTab, KnowledgeView, KnowledgeVisibility, NovelKnowledge, OntologyView, WireKnowledge } from './novel.knowledge.models';
+import { KnowledgeIssue, KnowledgeTab, KnowledgeView } from './novel.knowledge.models';
+import { KnowledgeVisibility } from './novel.knowledge.models';
 import { buildOntology, EMPTY_ONTOLOGY, Ontology } from './novel.knowledge.ontology';
 import { checkKnowledge, EMPTY_KNOWLEDGE, emptyView, visibilityOf } from './novel.knowledge.rules';
-import { AnalysisStatus, NovelError } from './novel.models';
-import { toNovelError } from './novel.rules';
+import { AnalysisStatus } from './novel.models';
 import { NovelService } from './novel.service';
 import { targetsOf } from './novel.translation.rules';
 import { ANALYSIS_KIND, NovelTranslationService } from './novel.translation.service';
@@ -21,22 +22,20 @@ function storeKey(novelId: number, lang: KnowledgeLang): string {
 
 @Injectable({ providedIn: 'root' })
 export class NovelKnowledgeService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly novelStore = inject(NovelStoreService);
   private readonly novels = inject(NovelService);
   private readonly translation = inject(NovelTranslationService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly languageService = inject(LanguageService);
-  private readonly dialogs = inject(DialogService);
   private readonly store = signal<Record<string, NovelKnowledge>>({});
   private readonly views = signal<Record<number, KnowledgeView>>({});
-  private workspacePath: string | null | undefined = undefined;
 
   readonly ontology = signal<Ontology>(EMPTY_ONTOLOGY);
   readonly loading = signal(false);
   readonly error = signal<NovelError | null>(null);
 
   constructor() {
-    effect(this.syncWorkspace.bind(this));
+    watchWorkspacePath(this.workspace.current, this.applyWorkspace.bind(this));
     effect(this.syncFinished.bind(this));
   }
 
@@ -132,7 +131,7 @@ export class NovelKnowledgeService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const wire = await this.ipc.invoke<WireKnowledge>('knowledge_get', { novelId, lang });
+      const wire = await this.novelStore.knowledgeGet(novelId, lang);
       await this.novels.loadChapters(novelId);
       this.storeKnowledge(novelId, lang, wire);
     } catch (cause) {
@@ -144,11 +143,7 @@ export class NovelKnowledgeService {
 
   async apply(novelId: number, edits: KnowledgeEdit[]): Promise<KnowledgeEditResult> {
     const lang = this.viewOf(novelId).lang;
-    const result = await this.ipc.invoke<KnowledgeEditResult>('knowledge_edit', {
-      novelId,
-      lang,
-      edits,
-    });
+    const result = await this.novelStore.knowledgeEdit(novelId, lang, edits);
     this.storeKnowledge(novelId, lang, result.knowledge);
     this.followRemap(novelId, lang, result);
     return result;
@@ -161,28 +156,9 @@ export class NovelKnowledgeService {
     );
   }
 
-  async confirmRemove(novelId: number, ids: string[], name: string): Promise<void> {
-    await this.dialogs.ask({
-      title: this.translate('novel.knowledge.remove.title'),
-      eyebrow: this.translate('novel.knowledge.edit.eyebrow'),
-      message: this.translate('novel.knowledge.remove.message', { name }),
-      warning: this.translate('novel.knowledge.remove.warning'),
-      confirmLabel: this.translate('novel.knowledge.remove.confirm'),
-      confirmIcon: 'trash',
-      cancelLabel: this.translate('common.cancel'),
-      closeLabel: this.translate('novel.dialog.close'),
-      tone: 'danger',
-      onConfirm: this.remove.bind(this, novelId, ids),
-    });
-  }
-
   async staleAccept(novelId: number, chapters: number[]): Promise<void> {
     const lang = this.viewOf(novelId).lang;
-    const wire = await this.ipc.invoke<WireKnowledge>('knowledge_stale_accept', {
-      novelId,
-      lang,
-      chapters,
-    });
+    const wire = await this.novelStore.knowledgeStaleAccept(novelId, lang, chapters);
     this.storeKnowledge(novelId, lang, wire);
   }
 
@@ -246,15 +222,7 @@ export class NovelKnowledgeService {
     }
   }
 
-  private syncWorkspace(): void {
-    const path = this.workspace.current()?.path ?? null;
-    untracked(this.applyWorkspace.bind(this, path));
-  }
-
-  private applyWorkspace(path: string | null): void {
-    if (path !== this.workspacePath) {
-      this.workspacePath = path;
-      this.reset();
-    }
+  private applyWorkspace(): void {
+    this.reset();
   }
 }

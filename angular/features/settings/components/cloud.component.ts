@@ -1,11 +1,11 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { signal } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
 import { formatBytes } from '@features/library/library.rules';
-// prettier-ignore
-import { CLOUD_SERVICE_KINDS, CloudAccount, CloudServiceKind } from '@services/models/integration.models';
+import { CLOUD_SERVICE_KINDS, CloudAccount } from '@services/models/integration.models';
+import { CloudServiceKind } from '@services/models/integration.models';
 import { KeyStoreView } from '@services/models/settings.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';

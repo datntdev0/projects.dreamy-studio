@@ -1,5 +1,5 @@
-// prettier-ignore
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, input, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { effect, ElementRef, inject, Injector, input, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
 import { ProjectSummary } from '@features/project/project.models';

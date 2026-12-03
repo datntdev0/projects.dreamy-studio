@@ -5,15 +5,14 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
-// prettier-ignore
-import { BlockPatch, BlockType, BlockTypeDef, CastMember, MoveDirection, ScriptBlock, ScriptContext } from '../scripting.models';
-// prettier-ignore
+import { BlockPatch, BlockType, BlockTypeDef, CastMember } from '../scripting.models';
+import { MoveDirection, ScriptBlock, ScriptContext } from '../scripting.models';
 import { BLOCK_TYPES, findBlock, SCENE_TIMES, speakerClass, speakerOf } from '../scripting.rules';
 import { ScriptingService } from '../scripting.service';
 import { arrowTarget, placeCaret, textFieldsIn } from './scripting.caret';
 import { ScriptingLabels } from './scripting.labels';
-// prettier-ignore
-import { MENU_DIVIDER, menuItem, ScriptingMenuRow, ScriptingMenuService } from './scripting.menu.service';
+import { MENU_DIVIDER, menuItem, ScriptingMenuRow } from './scripting.menu.service';
+import { ScriptingMenuService } from './scripting.menu.service';
 import { ScriptingText } from './scripting.text.directive';
 
 const SCROLL_SELECTOR = '[data-testid="sc-scroll"]';

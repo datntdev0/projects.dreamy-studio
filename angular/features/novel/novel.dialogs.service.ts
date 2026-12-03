@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-// prettier-ignore
-import { AnalyzeRequest, KnowledgeAnalyzeRequest, KnowledgeEditRequest, KnowledgeListKind } from './novel.knowledge.models';
+import { AnalyzeRequest, KnowledgeAnalyzeRequest } from './novel.knowledge.models';
+import { KnowledgeEditRequest, KnowledgeListKind } from './novel.knowledge.models';
 import { TranslateDialogRequest, TranslateRequest } from './novel.translation.models';
 
 @Injectable({ providedIn: 'root' })

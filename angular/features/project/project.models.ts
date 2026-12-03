@@ -1,4 +1,4 @@
-import { TargetLang } from '@features/novel/novel.models';
+import { TargetLang } from '@services/models/novel.models';
 
 export type ProjectTemplateId = 'audiobook' | 'filmseries' | 'blank';
 

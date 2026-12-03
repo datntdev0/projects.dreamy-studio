@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
+import { ChapterRow, NovelLang, NovelSummary } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -9,8 +10,7 @@ import { fieldValue } from '@shared/utils/dom';
 import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelChaptersService } from '../novel.chapters.service';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-// prettier-ignore
-import { ChapterRow, NovelLang, NovelSummary, ReaderLang, ReaderLayout, ReaderView } from '../novel.models';
+import { ReaderLang, ReaderLayout, ReaderView } from '../novel.models';
 import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { targetsOf } from '../novel.translation.rules';

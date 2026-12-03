@@ -2,10 +2,10 @@ import { inject, Injectable, signal } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 
-// prettier-ignore
 import { SetupEvent, SetupOutcome, SetupState, StartupEvent, StepsView } from './setup.models';
-// prettier-ignore
-import { applySetupEvent, applyStartupEvent, canContinue, failedSetupState, failedStartupView, initialSetupState, initialStartupView, isSetupFailure, isStartupFailure } from './setup.rules';
+import { applySetupEvent, applyStartupEvent, canContinue, failedSetupState } from './setup.rules';
+import { failedStartupView, initialSetupState, initialStartupView } from './setup.rules';
+import { isSetupFailure, isStartupFailure } from './setup.rules';
 
 export type SplashStage = 'setup' | 'startup' | 'workspace';
 

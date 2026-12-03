@@ -1,12 +1,12 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
+import { inject, signal, untracked, viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { NovelSummary } from '@features/novel/novel.models';
 import { NovelService } from '@features/novel/novel.service';
 import { targetsOf, translatedCount } from '@features/novel/novel.translation.rules';
 import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { TabsService } from '@layout/tabs.service';
+import { NovelSummary } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -15,7 +15,6 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { ProjectDialogsService } from '../project.dialogs.service';
 import { ProjectInput, ProjectTemplateId, ProjectTextVersion } from '../project.models';
-// prettier-ignore
 import { PROJECT_TEMPLATES, toProjectError, validateProjectName } from '../project.rules';
 import { ProjectService } from '../project.service';
 

@@ -1,5 +1,6 @@
-// prettier-ignore
-import { CanvasCondition, CanvasNodeCategory, CanvasNodeDef, CanvasResourceSource, CanvasSlotDef, CanvasSocketType, CanvasWidgetDef } from './canvas.models';
+import { CanvasCondition, CanvasNodeCategory, CanvasNodeDef } from './canvas.models';
+import { CanvasResourceSource, CanvasSlotDef, CanvasSocketType } from './canvas.models';
+import { CanvasWidgetDef } from './canvas.models';
 
 interface NodeShape {
   inputs?: CanvasSlotDef[];

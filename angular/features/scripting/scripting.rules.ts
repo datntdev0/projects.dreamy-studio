@@ -1,6 +1,8 @@
 import { ProjectModuleState, ProjectTemplateId } from '../project/project.models';
-// prettier-ignore
-import { BlockIds, BlockType, BlockTypeDef, CastMember, ChapterRange, Script, ScriptBlock, ScriptConfig, ScriptMetrics, ScriptPreset, ScriptPresetDef, ScriptScene, ScriptSource, ScriptUnit, ScriptView, SourceParagraph, SpeakerClass, UnitMeta } from './scripting.models';
+import { BlockIds, BlockType, BlockTypeDef, CastMember, ChapterRange } from './scripting.models';
+import { Script, ScriptBlock, ScriptConfig, ScriptMetrics, ScriptPreset } from './scripting.models';
+import { ScriptPresetDef, ScriptScene, ScriptSource, ScriptUnit } from './scripting.models';
+import { ScriptView, SourceParagraph, SpeakerClass, UnitMeta } from './scripting.models';
 
 export const SCRIPT_PRESETS: ScriptPresetDef[] = [
   {

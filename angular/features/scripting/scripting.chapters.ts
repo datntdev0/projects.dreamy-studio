@@ -1,5 +1,5 @@
-import { ChapterRow } from '../novel/novel.models';
-import { ChapterTranslation, NovelTranslation } from '../novel/novel.translation.models';
+import { ChapterRow, ChapterTranslation, NovelTranslation } from '@services/models/novel.models';
+
 import { Script, ScriptUnit } from './scripting.models';
 import { chapterTitleOf } from './scripting.source';
 

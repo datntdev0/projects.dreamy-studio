@@ -1,17 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { NovelSummary } from '@features/novel/novel.models';
-import { displayName } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
 import { ProjectService } from '@features/project/project.service';
+import { displayName, NovelSummary } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue } from '@shared/utils/dom';
 
 import { AssistantScopeFilter, AssistantSessionSummary } from '../assistant.models';
-// prettier-ignore
-import { dayKey, matchesScopeFilter, matchesSessionQuery, parseScopeFilter, scopeFilterValue, shortStamp } from '../assistant.rules';
+import { dayKey, matchesScopeFilter, matchesSessionQuery } from '../assistant.rules';
+import { parseScopeFilter, scopeFilterValue, shortStamp } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
 import { AssistantPaneHeader } from './pane-header.component';
 

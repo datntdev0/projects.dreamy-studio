@@ -1,6 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
-// prettier-ignore
-import { clampLimit, DEFAULT_KEY_STORE, DEFAULT_MAX_PIPELINES, DEFAULT_MAX_TASKS, GeneralSettings, KeyStoreView, LayoutSettings, MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT, SettingsFolderTarget } from '@services/models/settings.models';
+import { clampLimit, DEFAULT_KEY_STORE } from '@services/models/settings.models';
+import { DEFAULT_MAX_PIPELINES, DEFAULT_MAX_TASKS } from '@services/models/settings.models';
+import { GeneralSettings, KeyStoreView, LayoutSettings } from '@services/models/settings.models';
+import { MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT } from '@services/models/settings.models';
+import { SettingsFolderTarget } from '@services/models/settings.models';
 import { SettingsStoreService } from '@services/settings-store.service';
 import { Language } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';

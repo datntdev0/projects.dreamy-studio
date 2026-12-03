@@ -1,9 +1,7 @@
-import { WireKnowledge } from '@features/novel/novel.knowledge.models';
-import { WireChapter, WireTranslation } from '@features/novel/novel.translation.models';
 import { ProjectModuleState } from '@features/project/project.models';
-// prettier-ignore
 import { CastMember, Script, ScriptUnit } from '@features/scripting/scripting.models';
 import { findUnit, replaceUnit, scriptProgress } from '@features/scripting/scripting.rules';
+import { WireChapter, WireKnowledge, WireTranslation } from '@services/models/novel.models';
 
 import { LANTERN_CHAPTERS, LANTERN_VI, LANTERN_VI_TITLES } from './novel-translation.fixtures';
 import { projectModuleStatesFor } from './project-management.fixtures';

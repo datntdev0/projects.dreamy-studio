@@ -1,6 +1,5 @@
-// prettier-ignore
-import { KnowledgeEntity, KnowledgeEvidence, NovelKnowledge } from '../novel/novel.knowledge.models';
-// prettier-ignore
+import { KnowledgeEntity, KnowledgeEvidence, NovelKnowledge } from '@services/models/novel.models';
+
 import { KbCharacter, KbPlace, KbSnapshot, KbStatus } from './scripting.models';
 
 export const KB_TYPE_CHARACTER = 'character';

@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { IntegrationStoreService } from '@services/integration-store.service';
-// prettier-ignore
-import { BrowserInstallProgress, BrowserRuntime, BrowserSessionView } from '@services/models/integration.models';
+import { BrowserInstallProgress, BrowserRuntime } from '@services/models/integration.models';
+import { BrowserSessionView } from '@services/models/integration.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';

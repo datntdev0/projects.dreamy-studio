@@ -2,10 +2,13 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-// prettier-ignore
-import { ProjectError, ProjectFilters, ProjectInput, ProjectModuleId, ProjectModuleState, ProjectPatch, ProjectStatus, ProjectStatusCount, ProjectSummary, ProjectTemplateCount, ProjectTemplateId, ProjectTotals, ProjectViewMode } from './project.models';
-// prettier-ignore
-import { completeModuleStates, filterProjects, idleModuleState, PROJECT_TEMPLATES, sortProjects, toggled, toProjectError, withModuleEnabled } from './project.rules';
+import { ProjectError, ProjectFilters, ProjectInput, ProjectModuleId } from './project.models';
+import { ProjectModuleState, ProjectPatch, ProjectStatus } from './project.models';
+import { ProjectStatusCount, ProjectSummary, ProjectTemplateCount } from './project.models';
+import { ProjectTemplateId, ProjectTotals, ProjectViewMode } from './project.models';
+import { completeModuleStates, filterProjects, idleModuleState } from './project.rules';
+import { PROJECT_TEMPLATES, sortProjects, toggled, toProjectError } from './project.rules';
+import { withModuleEnabled } from './project.rules';
 
 const VIEW_STORAGE_KEY = 'ds.pj.view';
 

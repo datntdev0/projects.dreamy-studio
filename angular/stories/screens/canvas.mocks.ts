@@ -1,13 +1,15 @@
 import { stampNow } from '@features/audiobook/audiobook.rules';
-// prettier-ignore
-import { CanvasDocument, CanvasGraph, CanvasNode, CanvasNodeOutput, CanvasResult, CanvasRunParams, CanvasView } from '@features/canvas/canvas.models';
+import { CanvasDocument, CanvasGraph, CanvasNode } from '@features/canvas/canvas.models';
+import { CanvasNodeOutput, CanvasResult, CanvasRunParams } from '@features/canvas/canvas.models';
+import { CanvasView } from '@features/canvas/canvas.models';
 import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import { fromDocument, toDocument } from '@features/canvas/canvas.storage';
-// prettier-ignore
-import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { TaskRequest } from '@services/models/pipeline.models';
 
-// prettier-ignore
-import { CANVAS_DEMO_PROJECT, canvasDuration, canvasGraphFor, canvasHistory, canvasOutputOf, canvasResultOf, CanvasRunGraph, CanvasVariant } from './canvas.fixtures';
+import { CANVAS_DEMO_PROJECT, canvasDuration, canvasGraphFor } from './canvas.fixtures';
+import { canvasHistory, canvasOutputOf, canvasResultOf, CanvasRunGraph } from './canvas.fixtures';
+import { CanvasVariant } from './canvas.fixtures';
 import { libraryAssetHandlers } from './library-management.mocks';
 import { IpcHandlers } from './screen.mocks';
 

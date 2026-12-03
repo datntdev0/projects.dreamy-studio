@@ -1,8 +1,10 @@
 import { DEFAULT_ART_STYLE_ID } from '@features/artstyle/artstyle.rules';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { Character, CharacterBook, CharacterEngineDef, CharacterOutfit, CharacterProgress, CharacterRoleDef, CharacterRoleGroup, CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget, SheetVersion } from './character.models';
+import { Character, CharacterBook, CharacterEngineDef, CharacterOutfit } from './character.models';
+import { CharacterProgress, CharacterRoleDef, CharacterRoleGroup } from './character.models';
+import { CharacterView, KbCandidate, SheetFile, SheetRef, SheetTarget } from './character.models';
+import { SheetVersion } from './character.models';
 
 export const CHARACTER_ENGINES: CharacterEngineDef[] = [
   { id: 'flow', labelKey: 'character.engine.flow' },

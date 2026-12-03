@@ -1,9 +1,9 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
+import { inject, input, viewChild } from '@angular/core';
 import { CoreModule } from '@shared/core.module';
 
-// prettier-ignore
-import { overviewLevel, pageStart, peakLevel, PeakScale, peakScale, slideStart } from '../library.sounds.audio';
+import { overviewLevel, pageStart, peakLevel, PeakScale, peakScale } from '../library.sounds.audio';
+import { slideStart } from '../library.sounds.audio';
 import { LibrarySound } from '../library.sounds.models';
 import { LibrarySoundPlayer } from '../library.sounds.player';
 import { LibrarySoundService } from '../library.sounds.service';

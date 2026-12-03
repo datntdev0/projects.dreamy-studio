@@ -1,9 +1,14 @@
+import { ChapterRow, ChapterTranslation, DictDraft } from '@services/models/novel.models';
+import { DictEntry, DictEntryType, NovelLang } from '@services/models/novel.models';
+import { NovelTranslation, TargetLang, TranslationWarning } from '@services/models/novel.models';
+import { WarningKind } from '@services/models/novel.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { countWords } from '@shared/utils/words';
 
-import { ChapterRow, NovelLang, TargetLang, TranslationStatus } from './novel.models';
-// prettier-ignore
-import { ChapterFilter, ChapterTranslation, DictDraft, DictEntry, DictEntryType, NovelTranslation, PassageState, TranslateRequest, TranslateSummary, TranslationStep, TranslationView, TranslationWarning, WarningFilter, WarningKind, WireChapter, WireTranslation, WireWarning } from './novel.translation.models';
+import { TranslationStatus } from './novel.models';
+import { ChapterFilter, PassageState, TranslateRequest } from './novel.translation.models';
+import { TranslateSummary, TranslationStep, TranslationView } from './novel.translation.models';
+import { WarningFilter } from './novel.translation.models';
 
 export const TARGET_LANGS: TargetLang[] = ['VI', 'EN'];
 export const TRANSLATION_STEPS: TranslationStep[] = ['dict', 'guide', 'trans', 'result', 'warn'];
@@ -70,11 +75,6 @@ export const WARNING_KIND_BADGES: Record<WarningKind, string> = {
   note: 'badge-primary',
 };
 
-export const DISMISS_COMMANDS: Record<Exclude<WarningKind, 'note'>, string> = {
-  source: 'translation_passage_dismiss',
-  dict: 'translation_entry_dismiss',
-};
-
 export const STATUS_KEYS: Record<TranslationStatus, LanguageKey> = {
   none: 'novel.translation.status.none',
   done: 'novel.translation.status.done',
@@ -112,49 +112,6 @@ export function emptyDraft(): DictDraft {
 
 export function stepIndex(step: TranslationStep): number {
   return TRANSLATION_STEPS.indexOf(step);
-}
-
-export function fromWireChapter(wire: WireChapter): ChapterTranslation {
-  const passages: Record<number, { text: string; note: string }> = {};
-  for (const paragraph of wire.paragraphs) {
-    passages[paragraph.n] = { text: paragraph.text, note: paragraph.note };
-  }
-  return { title: wire.title, passages };
-}
-
-export function fromWireWarnings(
-  list: WireWarning[],
-  chapters: ChapterRow[],
-): TranslationWarning[] {
-  const out: TranslationWarning[] = [];
-  for (const warning of list) {
-    const chapter = chapters.find((item) => item.id === warning.chapterId);
-    out.push({
-      id: `${warning.kind}:${warning.chapterId}:${warning.n}:${warning.entryId ?? 0}`,
-      kind: warning.kind,
-      chapterId: warning.chapterId,
-      seq: chapter?.seq ?? 0,
-      n: warning.n,
-      entryId: warning.entryId,
-    });
-  }
-  return out;
-}
-
-export function fromWireTranslation(
-  wire: WireTranslation,
-  chapters: ChapterRow[],
-): NovelTranslation {
-  const translated: Record<string, ChapterTranslation> = {};
-  for (const [chapterId, chapter] of Object.entries(wire.chapters)) {
-    translated[chapterId] = fromWireChapter(chapter);
-  }
-  return {
-    guidelines: wire.guidelines,
-    dict: wire.dict,
-    chapters: translated,
-    warnings: fromWireWarnings(wire.warnings, chapters),
-  };
 }
 
 export function warningsOfPassage(

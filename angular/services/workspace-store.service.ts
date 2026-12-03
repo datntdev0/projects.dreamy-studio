@@ -2,8 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { Channel } from '@tauri-apps/api/core';
 
-// prettier-ignore
-import { AppInfo, CancelOutcome, LoadEvent, LoadOutcome, RecentWorkspace } from './models/workspace.models';
+import { AppInfo, CancelOutcome, LoadEvent, LoadOutcome } from './models/workspace.models';
+import { RecentWorkspace } from './models/workspace.models';
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceStoreService {

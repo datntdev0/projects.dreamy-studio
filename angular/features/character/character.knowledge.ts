@@ -1,6 +1,6 @@
-// prettier-ignore
-import { KnowledgeEntity, KnowledgeFact, KnowledgeItem, NovelKnowledge } from '@features/novel/novel.knowledge.models';
 import { kbSnapshotOf } from '@features/scripting/scripting.knowledge';
+import { KnowledgeEntity, KnowledgeFact, KnowledgeItem } from '@services/models/novel.models';
+import { NovelKnowledge } from '@services/models/novel.models';
 
 import { KbCandidate, KbLookFact } from './character.models';
 

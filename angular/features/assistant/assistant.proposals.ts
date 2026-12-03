@@ -1,7 +1,9 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { DictProposal, FindingCategory, FindingSeverity, InlineDiff, KnowledgeChangeOp, MarkedText, PipelineJobKind, PipelineRun, ProposalStatus, ScriptDraft, TranslationFinding, TranslationReview } from './assistant.models';
+import { DictProposal, FindingCategory, FindingSeverity, InlineDiff } from './assistant.models';
+import { KnowledgeChangeOp, MarkedText, PipelineJobKind, PipelineRun } from './assistant.models';
+import { ProposalStatus, ScriptDraft, TranslationFinding } from './assistant.models';
+import { TranslationReview } from './assistant.models';
 
 export const SEVERITY_KEYS: Record<FindingSeverity, LanguageKey> = {
   error: 'assistant.review.severity.error',

@@ -1,19 +1,19 @@
-// prettier-ignore
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { NovelSummary } from '@features/novel/novel.models';
-import { analyzedOf, displayName, formatCount, translatedOf } from '@features/novel/novel.rules';
 import { NovelService } from '@features/novel/novel.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
+import { analyzedOf, displayName, NovelSummary, translatedOf } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
+import { formatCount } from '@shared/utils/format';
 
 import { AssistantScope, AssistantSessionSummary } from '../assistant.models';
-// prettier-ignore
-import { NOVEL_SCOPES, novelScope, projectScope, sameScope, scopeNovels, scopeProjects, shortStamp, WORKSPACE_SCOPE } from '../assistant.rules';
+import { NOVEL_SCOPES, novelScope, projectScope, sameScope, scopeNovels } from '../assistant.rules';
+import { scopeProjects, shortStamp, WORKSPACE_SCOPE } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
 import { AssistantComposer } from './composer.component';
 

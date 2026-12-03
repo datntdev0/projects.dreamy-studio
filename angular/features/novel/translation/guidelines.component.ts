@@ -1,6 +1,7 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { linkedSignal } from '@angular/core';
 import { Icon } from '@components/icon';
+import { toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LibraryPickerItem } from '@shared/dialogs/library-picker.models';
 import { LibraryPickerService } from '@shared/dialogs/library-picker.service';
@@ -8,7 +9,6 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue } from '@shared/utils/dom';
 
-import { toNovelError } from '../novel.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 @Component({

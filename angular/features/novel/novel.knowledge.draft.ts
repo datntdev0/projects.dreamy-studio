@@ -1,10 +1,12 @@
+import { EntityType, EvidenceRef, KnowledgeEdit } from '@services/models/novel.models';
+import { KnowledgeEntity, KnowledgeEvidence, KnowledgeFact } from '@services/models/novel.models';
+import { KnowledgeItem } from '@services/models/novel.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { DraftPreview, EntityType, EvidenceRef, ItemState, KnowledgeEdit, KnowledgeEntity, KnowledgeEvidence, KnowledgeFact, KnowledgeIssue, KnowledgeItem } from './novel.knowledge.models';
+import { DraftPreview, ItemState, KnowledgeIssue } from './novel.knowledge.models';
 import { Ontology, PERSONA_PREDICATE } from './novel.knowledge.ontology';
-// prettier-ignore
-import { checkKnowledge, entitiesOf, factsOf, factText, isEntity, isFact, mapOf, Translate } from './novel.knowledge.rules';
+import { checkKnowledge, entitiesOf, factsOf, factText, isEntity } from './novel.knowledge.rules';
+import { isFact, mapOf, Translate } from './novel.knowledge.rules';
 
 type EntityEdit = Extract<KnowledgeEdit, { k: 'add_entity' }>;
 type FactEdit = Extract<KnowledgeEdit, { k: 'add_fact' }>;

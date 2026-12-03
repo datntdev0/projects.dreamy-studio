@@ -1,13 +1,14 @@
-import { KnowledgeEntity, KnowledgeItem } from '@features/novel/novel.knowledge.models';
 import { ProjectSummary } from '@features/project/project.models';
 import { castFor } from '@features/scripting/scripting.context';
 import { defaultAudioBlocks, titleBlocks } from '@features/scripting/scripting.default';
 import { kbSnapshotOf } from '@features/scripting/scripting.knowledge';
-// prettier-ignore
-import { BlockIds, CastMember, Script, ScriptBlock, ScriptUnit, SourceParagraph } from '@features/scripting/scripting.models';
-// prettier-ignore
-import { appendUnit, chaptersOf, firstSpeaker, makeBlock, makeUnit, newScript, placeholderMeta, presetOfTemplate } from '@features/scripting/scripting.rules';
+import { BlockIds, CastMember, Script, ScriptBlock } from '@features/scripting/scripting.models';
+import { ScriptUnit, SourceParagraph } from '@features/scripting/scripting.models';
+import { appendUnit, chaptersOf, firstSpeaker } from '@features/scripting/scripting.rules';
+import { makeBlock, makeUnit, newScript } from '@features/scripting/scripting.rules';
+import { placeholderMeta, presetOfTemplate } from '@features/scripting/scripting.rules';
 import { unitSource } from '@features/scripting/scripting.source';
+import { KnowledgeEntity, KnowledgeItem } from '@services/models/novel.models';
 
 import { evidence, KNOWLEDGE_ANALYZED, KNOWLEDGE_ITEMS } from './novel-knowledge.fixtures';
 import { LANTERN_CHAPTERS, LANTERN_VI, LANTERN_VI_TITLES } from './novel-translation.fixtures';

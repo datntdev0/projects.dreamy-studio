@@ -1,4 +1,3 @@
-// prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
@@ -7,9 +6,8 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue, setFieldValue } from '@shared/utils/dom';
 
 import { CharacterDialogsService } from '../character.dialogs.service';
-// prettier-ignore
-import { Character, CharacterContext, CharacterOutfit, CharacterRenameResult, SheetRef, SheetVersion } from '../character.models';
-// prettier-ignore
+import { Character, CharacterContext, CharacterOutfit } from '../character.models';
+import { CharacterRenameResult, SheetRef, SheetVersion } from '../character.models';
 import { activeSheet, canRemoveOutfit, CHARACTER_VIEWS, sheetKey } from '../character.rules';
 import { CharacterService, outfitNameId } from '../character.service';
 

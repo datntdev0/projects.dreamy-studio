@@ -6,10 +6,11 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-// prettier-ignore
-import { ArtGenerateRequest, ArtGenerateResult, ArtPreview, ArtRecipeKind, ArtRecipePatch, ArtStyle, ArtStylePatch } from './artstyle.models';
-// prettier-ignore
-import { blankStyle, byName, copyRecipe, duplicateOf, findStyle, kindDef, previewKey, recipeOf, uniqueName, withoutRecipe, withPatch, withRecipe } from './artstyle.rules';
+import { ArtGenerateRequest, ArtGenerateResult, ArtPreview } from './artstyle.models';
+import { ArtRecipeKind, ArtRecipePatch, ArtStyle, ArtStylePatch } from './artstyle.models';
+import { blankStyle, byName, copyRecipe, duplicateOf, findStyle, kindDef } from './artstyle.rules';
+import { previewKey, recipeOf, uniqueName, withoutRecipe, withPatch } from './artstyle.rules';
+import { withRecipe } from './artstyle.rules';
 
 const SAVE_DELAY_MS = 400;
 

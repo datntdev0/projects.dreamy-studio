@@ -1,5 +1,6 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, OnDestroy, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject } from '@angular/core';
+import { input, OnDestroy, output, signal, untracked, viewChild } from '@angular/core';
+import { toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -7,7 +8,7 @@ import { ToastService } from '@shared/toast/toast.service';
 
 import { NovelChaptersService } from '../novel.chapters.service';
 import { WriteSaver } from '../novel.models';
-import { sameTexts, splitWrittenText, toNovelError } from '../novel.rules';
+import { sameTexts, splitWrittenText } from '../novel.rules';
 
 const AUTOSAVE_DELAY = 1200;
 const BLOCKED_SHORTCUTS = ['b', 'i', 'u'];

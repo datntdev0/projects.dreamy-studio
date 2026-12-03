@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
 import { ArtStyle } from '@features/artstyle/artstyle.models';
@@ -12,9 +12,9 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue, setFieldValue } from '@shared/utils/dom';
 
-// prettier-ignore
-import { CharacterContext, CharacterEngineId, CharacterRenameResult, CharacterRole, CharacterStyleId, SheetFile, SheetRef, SheetVersion } from '../character.models';
-// prettier-ignore
+import { CharacterContext, CharacterEngineId, CharacterRenameResult } from '../character.models';
+import { CharacterRole, CharacterStyleId, SheetFile, SheetRef } from '../character.models';
+import { SheetVersion } from '../character.models';
 import { activeSheet, CHARACTER_ENGINES, CHARACTER_ROLES, readyCount } from '../character.rules';
 import { CHARACTER_NAME_ID, CharacterService } from '../character.service';
 

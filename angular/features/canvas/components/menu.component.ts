@@ -1,5 +1,5 @@
-// prettier-ignore
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ElementRef, HostListener, inject, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';

@@ -3,10 +3,11 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { DictProposal, InlineDiff, ProposalDecision, ProposalResolution, ProposalStatus, TranslationFinding, TranslationReview } from '../assistant.models';
-// prettier-ignore
-import { CATEGORY_KEYS, countResolved, countSeverity, inlineDiff, pendingIds, SEVERITY_KEYS, STATUS_KEYS } from '../assistant.proposals';
+import { DictProposal, InlineDiff, ProposalDecision } from '../assistant.models';
+import { ProposalResolution, ProposalStatus, TranslationFinding } from '../assistant.models';
+import { TranslationReview } from '../assistant.models';
+import { CATEGORY_KEYS, countResolved, countSeverity, inlineDiff } from '../assistant.proposals';
+import { pendingIds, SEVERITY_KEYS, STATUS_KEYS } from '../assistant.proposals';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

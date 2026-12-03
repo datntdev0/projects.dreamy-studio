@@ -1,14 +1,14 @@
 import { applyEdits } from '@features/novel/novel.knowledge.draft';
-// prettier-ignore
-import { AnalyzedChapter, KnowledgeEdit, KnowledgeEditResult, KnowledgeItem, KnowledgeLang, WireKnowledge } from '@features/novel/novel.knowledge.models';
 import { batchesOf } from '@features/novel/novel.knowledge.rules';
-import { NovelSummary } from '@features/novel/novel.models';
-// prettier-ignore
-import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '@features/novel/novel.translation.models';
+import { AnalyzedChapter, KnowledgeEdit, KnowledgeEditResult } from '@services/models/novel.models';
+import { KnowledgeItem, KnowledgeLang, NovelSummary } from '@services/models/novel.models';
+import { WireKnowledge } from '@services/models/novel.models';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { TaskRequest } from '@services/models/pipeline.models';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
-// prettier-ignore
-import { chapterItems, CHARACTER_PREDICATE_FACT, KNOWLEDGE_ANALYZED, KNOWLEDGE_ITEMS } from './novel-knowledge.fixtures';
+import { chapterItems, CHARACTER_PREDICATE_FACT } from './novel-knowledge.fixtures';
+import { KNOWLEDGE_ANALYZED, KNOWLEDGE_ITEMS } from './novel-knowledge.fixtures';
 import { ONTOLOGY_VIEW } from './novel-knowledge.ontology';
 import { handlersFor as translationHandlers, TranslationScenario } from './novel-translation.mocks';
 import { IpcHandlers, screenProviders } from './screen.mocks';

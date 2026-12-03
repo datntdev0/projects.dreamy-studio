@@ -1,8 +1,9 @@
 import { kbCharactersOf, kbPlaceNames, kbStatusOf } from './scripting.knowledge';
-// prettier-ignore
-import { CastMember, KbSnapshot, RailRow, RailSummary, Script, ScriptContext, ScriptSource, ScriptUnit, ScriptView, SourceParagraph } from './scripting.models';
-// prettier-ignore
-import { activeUnit, castOf, chaptersOf, DEFAULT_CHAPTER_MAX, hasContent, hasDefaultFor, metricsOf, scenesOf } from './scripting.rules';
+import { CastMember, KbSnapshot, RailRow, RailSummary, Script } from './scripting.models';
+import { ScriptContext, ScriptSource, ScriptUnit, ScriptView } from './scripting.models';
+import { SourceParagraph } from './scripting.models';
+import { activeUnit, castOf, chaptersOf, DEFAULT_CHAPTER_MAX, hasContent } from './scripting.rules';
+import { hasDefaultFor, metricsOf, scenesOf } from './scripting.rules';
 import { unitSource } from './scripting.source';
 
 export interface ContextInput {

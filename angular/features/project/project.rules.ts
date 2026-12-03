@@ -1,8 +1,10 @@
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 import { LanguageKey } from '@shared/language/language.models';
 
-// prettier-ignore
-import { ProjectError, ProjectFilters, ProjectModule, ProjectModuleId, ProjectModuleRow, ProjectModuleStage, ProjectModuleState, ProjectModuleStatus, ProjectStatus, ProjectSummary, ProjectTemplate, ProjectTemplateId } from './project.models';
+import { ProjectError, ProjectFilters, ProjectModule, ProjectModuleId } from './project.models';
+import { ProjectModuleRow, ProjectModuleStage, ProjectModuleState } from './project.models';
+import { ProjectModuleStatus, ProjectStatus, ProjectSummary } from './project.models';
+import { ProjectTemplate, ProjectTemplateId } from './project.models';
 
 export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {

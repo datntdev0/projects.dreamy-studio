@@ -1,8 +1,11 @@
 import { defaultAudioBlocks } from './scripting.default';
-// prettier-ignore
-import { BlockIds, BlockPatch, BlockType, CastAddResult, CastMember, ChapterRange, MoveDirection, ResetResult, Script, ScriptBlock, ScriptChange, ScriptConfig, ScriptPreset, ScriptSource, ScriptUnit } from './scripting.models';
-// prettier-ignore
-import { appendUnit, BLOCK_TYPES, configOf, DEFAULT_PAUSE_MS, findBlock, findUnit, firstSpeaker, makeBlock, MAX_PAUSE_MS, NEXT_BLOCK_TYPE, replaceUnit } from './scripting.rules';
+import { BlockIds, BlockPatch, BlockType, CastAddResult, CastMember } from './scripting.models';
+import { ChapterRange, MoveDirection, ResetResult, Script, ScriptBlock } from './scripting.models';
+import { ScriptChange, ScriptConfig, ScriptPreset, ScriptSource } from './scripting.models';
+import { ScriptUnit } from './scripting.models';
+import { appendUnit, BLOCK_TYPES, configOf, DEFAULT_PAUSE_MS, findBlock } from './scripting.rules';
+import { findUnit, firstSpeaker, makeBlock, MAX_PAUSE_MS } from './scripting.rules';
+import { NEXT_BLOCK_TYPE, replaceUnit } from './scripting.rules';
 
 const NO_VIEW = {};
 

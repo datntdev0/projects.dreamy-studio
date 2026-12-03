@@ -9,8 +9,8 @@ import { fieldValue } from '@shared/utils/dom';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { ASSET_RIGHTS, AssetPatch, AssetRights } from '../library.models';
-// prettier-ignore
-import { clearTagField, enteredTag, formatBytes, formatIsoMinute, libraryErrorKey, rightsKey } from '../library.rules';
+import { clearTagField, enteredTag, formatBytes, formatIsoMinute } from '../library.rules';
+import { libraryErrorKey, rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
 import { LibrarySound } from '../library.sounds.models';
 import { audioText, durationText, soundCode } from '../library.sounds.rules';

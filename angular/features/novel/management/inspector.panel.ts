@@ -1,20 +1,22 @@
-// prettier-ignore
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
+import { analyzedOf, displayName, hasCustomName, NovelLang } from '@services/models/novel.models';
+import { NovelOrigin, NovelPatch, NovelSummary, toNovelError } from '@services/models/novel.models';
+import { translatedOf } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { formatCount, formatStamp } from '@shared/utils/format';
 
 import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelConfirmService } from '../novel.confirm.service';
 import { checkCoverFile, prepareCover } from '../novel.cover';
 import { NovelExportService } from '../novel.export.service';
-import { NovelField, NovelLang, NovelOrigin, NovelPatch, NovelSummary } from '../novel.models';
-// prettier-ignore
-import { analyzedOf, displayName, fieldPatch, formatCount, formatStamp, hasCustomName, MAX_TAGS, normTag, NOVEL_LANG_KEYS, NOVEL_LANGS, toNovelError, translatedOf } from '../novel.rules';
+import { NovelField } from '../novel.models';
+import { fieldPatch, MAX_TAGS, normTag, NOVEL_LANG_KEYS, NOVEL_LANGS } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
 type EditableElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;

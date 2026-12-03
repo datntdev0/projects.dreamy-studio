@@ -1,5 +1,5 @@
-// prettier-ignore
-import { OntologyPredicateView, OntologyRuleView, OntologyTypeView, OntologyView, Severity } from '@features/novel/novel.knowledge.models';
+import { OntologyPredicateView, OntologyRuleView } from '@services/models/novel.models';
+import { OntologyTypeView, OntologyView, Severity } from '@services/models/novel.models';
 import { parse } from 'yaml';
 
 import source from '../../../desktop/src/features/knowledge/ontology.yml?raw';

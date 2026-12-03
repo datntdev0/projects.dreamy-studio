@@ -1,5 +1,4 @@
 import { CollectionFilter } from './library.models';
-// prettier-ignore
 import { LibraryPrompt, PROMPT_MAX_BYTES, PROMPT_NAME_MAX } from './library.prompts.models';
 import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
 

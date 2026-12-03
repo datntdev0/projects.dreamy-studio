@@ -1,10 +1,10 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from '@angular/core';
+import { inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
-// prettier-ignore
-import { DesktopDragDropEvent, DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
+import { DesktopDragDropEvent, DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
@@ -15,8 +15,8 @@ import { LibraryDialogsService } from '../library.dialogs.service';
 import { IMAGE_RIGHTS, ImageCheck, ImageRights, ImageUploadInput } from '../library.images.models';
 import { fileNameOf, formatBytes } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-// prettier-ignore
-import { PROMPT_KINDS, PROMPT_NAME_MAX, PromptCreateInput, PromptKind } from '../library.prompts.models';
+import { PROMPT_KINDS, PROMPT_NAME_MAX, PromptCreateInput } from '../library.prompts.models';
+import { PromptKind } from '../library.prompts.models';
 import { promptNameTooLong, promptTextTooLarge, promptVariables } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
 import { libraryErrorKey, normalizeTag } from '../library.rules';

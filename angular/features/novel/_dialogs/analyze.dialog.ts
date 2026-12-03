@@ -1,28 +1,30 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { Picker } from '@components/picker';
 import { TabOption, Tabs } from '@components/tabs';
 import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { ChapterRow, displayName, KnowledgeLang, NovelLang } from '@services/models/novel.models';
+import { NovelSummary, TargetLang, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
+import { formatCount } from '@shared/utils/format';
 
 import { LlmService } from '../../settings/llm.service';
 import { NovelModeOption } from '../_components/mode-option.component';
 import { AnalyzeProvider, NovelProviderStatus } from '../_components/provider-status.component';
 import { NovelRangeFields } from '../_components/range-fields.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
-import { AnalyzeMode, AnalyzeSummary, KnowledgeLang } from '../novel.knowledge.models';
+import { AnalyzeMode, AnalyzeSummary } from '../novel.knowledge.models';
 import { BATCH_SIZE } from '../novel.knowledge.ontology';
 import { planAnalysis } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { ChapterRow, NovelLang, NovelSummary, TargetLang } from '../novel.models';
 import { buildFeatureProvider } from '../novel.provider';
-import { displayName, formatCount, NOVEL_LANG_KEYS, toNovelError } from '../novel.rules';
+import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { rangeText, targetsOf } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';

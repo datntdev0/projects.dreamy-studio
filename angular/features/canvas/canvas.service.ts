@@ -1,4 +1,7 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { TaskRequest } from '@services/models/pipeline.models';
+import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
@@ -6,24 +9,25 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
-// prettier-ignore
-import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '../novel/novel.translation.models';
 import { trackPipeline, withoutPipeline, withStarted } from '../pipeline/pipeline.tracking';
 import { toProjectError } from '../project/project.rules';
 import { BrowserSessionService } from '../settings/browser-session.service';
 import { boundsOrigin, clipboardOf, pasteClipboard } from './canvas.clipboard';
 import { FLOW_SESSION_ID } from './canvas.defs';
-// prettier-ignore
-import { aligned, createNode, groupPatched, markDirty, moved, newGroup, NodeMove, patchNodes, snapValue, touched, withCollapsed, withEnabled, withLink, withoutLink, withoutNodes, withValue } from './canvas.edit';
-// prettier-ignore
-import { CanvasClipboard, CanvasDocument, CanvasEndpoint, CanvasGraph, CanvasGroup, CanvasNode, CanvasNodeDef, CanvasNodeOutput, CanvasRunParams, CanvasState, CanvasValue, CanvasView } from './canvas.models';
+import { aligned, createNode, groupPatched, markDirty, moved, newGroup } from './canvas.edit';
+import { NodeMove, patchNodes, snapValue, touched, withCollapsed } from './canvas.edit';
+import { withEnabled, withLink, withoutLink, withoutNodes, withValue } from './canvas.edit';
+import { CanvasClipboard, CanvasDocument, CanvasEndpoint, CanvasGraph } from './canvas.models';
+import { CanvasGroup, CanvasNode, CanvasNodeDef, CanvasNodeOutput } from './canvas.models';
+import { CanvasRunParams, CanvasState, CanvasValue, CanvasView } from './canvas.models';
 import { CANVAS_MEDIA_SCHEME, resultOfOutput } from './canvas.output';
-// prettier-ignore
 import { CanvasResourceService } from './canvas.resources.service';
-// prettier-ignore
-import { CanvasResourceIssue, clampValue, inputLinks, linkRejection, missingInputs, nextId, nodeDef, nodeOf, normalizeGraph, producesMedia, runOrder, unresolvedResources, widgetLabel } from './canvas.rules';
-// prettier-ignore
-import { applyTask, beginRun, CANVAS_KIND, finishRun, flowTasks, queuedGraph, queuedOrder, rejectRun, RunFailure, withoutStaleErrors, withPipeline, withResult } from './canvas.run';
+import { CanvasResourceIssue, clampValue, inputLinks, linkRejection } from './canvas.rules';
+import { missingInputs, nextId, nodeDef, nodeOf, normalizeGraph } from './canvas.rules';
+import { producesMedia, runOrder, unresolvedResources, widgetLabel } from './canvas.rules';
+import { applyTask, beginRun, CANVAS_KIND, finishRun, flowTasks, queuedGraph } from './canvas.run';
+import { queuedOrder, rejectRun, RunFailure, withoutStaleErrors, withPipeline } from './canvas.run';
+import { withResult } from './canvas.run';
 import { fromDocument, toDocument } from './canvas.storage';
 import { withoutVersion, withVersion } from './canvas.versions';
 
@@ -95,6 +99,7 @@ function existingIds(graph: CanvasGraph, ids: string[]): string[] {
 @Injectable({ providedIn: 'root' })
 export class CanvasService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly pipelineStore = inject(PipelineStoreService);
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly workspace = inject(WorkspaceContextService);
@@ -387,7 +392,7 @@ export class CanvasService {
       return;
     }
     try {
-      await this.ipc.invoke<boolean>('pipeline_cancel', { pipelineId });
+      await this.pipelineStore.cancel(pipelineId);
     } catch (cause) {
       this.notify('canvas.toast.stopFailed', { reason: toProjectError(cause).detail }, 'danger');
     }
@@ -571,13 +576,10 @@ export class CanvasService {
     tasks: string[],
   ): Promise<void> {
     try {
-      const snapshot = await this.ipc.invoke<PipelineSnapshot>('pipeline_start', {
-        kind: CANVAS_KIND,
-        projectId,
-        tasks: tasks.map(taskRequestOf),
-        params,
-        onEvent: this.ipc.channel<PipelineEvent>(this.handleEvent.bind(this, projectId)),
-      });
+      const snapshot = await this.pipelineStore.start(
+        { kind: CANVAS_KIND, projectId, tasks: tasks.map(taskRequestOf), params },
+        this.handleEvent.bind(this, projectId),
+      );
       this.trackStarted(projectId, snapshot);
     } catch (cause) {
       this.commit(projectId, finishRun);

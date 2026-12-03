@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { OnInit, signal, untracked } from '@angular/core';
 import { Badge } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
@@ -10,8 +10,8 @@ import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
 
 import { ArtRecipeKind, ArtRecipeKindDef, ArtStyle, ArtStyleTab } from '../artstyle.models';
-// prettier-ignore
-import { ART_RECIPE_KINDS, ART_STYLE_NAME_MAX, configuredCount, isEditable, isRecipeConfigured, parseTags, recipeOf } from '../artstyle.rules';
+import { ART_RECIPE_KINDS, ART_STYLE_NAME_MAX, configuredCount } from '../artstyle.rules';
+import { isEditable, isRecipeConfigured, parseTags, recipeOf } from '../artstyle.rules';
 import { ArtStyleService } from '../artstyle.service';
 import { ArtRecipeEditor } from './recipe.component';
 

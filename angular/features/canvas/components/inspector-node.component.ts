@@ -14,8 +14,9 @@ import { CanvasResourceOption } from '../canvas.resources';
 import { CanvasResourceService } from '../canvas.resources.service';
 import { nodeDef } from '../canvas.rules';
 import { CanvasService } from '../canvas.service';
-// prettier-ignore
-import { inputRows, InspectorBadge, InspectorIoRow, InspectorParam, InspectorResultSource, nodeBadge, outputRows, paramRows, resultSource, selectionGroupRect, SHORTCUTS } from './inspector.rules';
+import { inputRows, InspectorBadge, InspectorIoRow, InspectorParam } from './inspector.rules';
+import { InspectorResultSource, nodeBadge, outputRows, paramRows } from './inspector.rules';
+import { resultSource, selectionGroupRect, SHORTCUTS } from './inspector.rules';
 import { CanvasInspectorLegend } from './inspector-legend.component';
 import { OutputItem, thumbStyle, versionItems, VersionNav, versionNav } from './outputs.rules';
 import { CanvasResourcePicker } from './resource-picker.component';

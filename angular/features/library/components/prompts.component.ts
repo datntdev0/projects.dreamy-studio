@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
-// prettier-ignore
-import { Datatable, DatatableCell, DatatableColumn, DatatableRowEvent } from '@components/datatable';
+import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
+import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';

@@ -1,4 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -7,7 +9,6 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { LibraryVoiceService } from '../library/library.voices.service';
-import { PipelineEvent, PipelineSnapshot, PipelineTask } from '../novel/novel.translation.models';
 import { trackPipeline, withoutPipeline, withStarted } from '../pipeline/pipeline.tracking';
 import { ProjectError } from '../project/project.models';
 import { toProjectError } from '../project/project.rules';
@@ -18,12 +19,16 @@ import { ScriptingService } from '../scripting/scripting.service';
 import { CloudService } from '../settings/cloud.service';
 import { buildContext } from './audiobook.context';
 import * as edit from './audiobook.edit';
-// prettier-ignore
-import { AUDIO_KIND, audioJobsOf, audioStartOf, generateChaptersOf, generatePlanOf, pipelineUnits, segmentRequestOf } from './audiobook.generate';
-// prettier-ignore
-import { Audiobook, AudiobookConfig, AudiobookContext, AudiobookMessage, AudiobookMode, AudiobookView, AudioEnv, AudioRecord, AudioStart, ExportReply, GenerateChapter, GenerateOptions, GeneratePlan, GenerationJob, MixField, MixSettings, RegenerateResult, StaleReason, UnitAudio, VoiceAvailability, VoiceIssue } from './audiobook.models';
-// prettier-ignore
-import { blockersOf, DEFAULT_MIX, emptyBook, emptyView, isInProgress, REASON_KEYS, unitAudioOf } from './audiobook.rules';
+import { AUDIO_KIND, audioJobsOf, audioStartOf, generateChaptersOf } from './audiobook.generate';
+import { generatePlanOf, pipelineUnits, segmentRequestOf } from './audiobook.generate';
+import { Audiobook, AudiobookConfig, AudiobookContext, AudiobookMessage } from './audiobook.models';
+import { AudiobookMode, AudiobookView, AudioEnv, AudioRecord } from './audiobook.models';
+import { AudioStart, ExportReply, GenerateChapter, GenerateOptions } from './audiobook.models';
+import { GeneratePlan, GenerationJob, MixField, MixSettings } from './audiobook.models';
+import { RegenerateResult, StaleReason, UnitAudio, VoiceAvailability } from './audiobook.models';
+import { VoiceIssue } from './audiobook.models';
+import { blockersOf, DEFAULT_MIX, emptyBook, emptyView, isInProgress } from './audiobook.rules';
+import { REASON_KEYS, unitAudioOf } from './audiobook.rules';
 
 type Persist =
   { kind: 'config' } | { kind: 'mix' } | { kind: 'flag'; unitId: string; blockId: string };
@@ -58,6 +63,7 @@ function unitsIn(ctx: AudiobookContext, unitIds: string[]): ScriptUnit[] {
 @Injectable({ providedIn: 'root' })
 export class AudiobookService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly pipelineStore = inject(PipelineStoreService);
   private readonly projects = inject(ProjectService);
   private readonly scripting = inject(ScriptingService);
   private readonly voices = inject(LibraryVoiceService);
@@ -494,13 +500,10 @@ export class AudiobookService {
   }
 
   private async launch(projectId: number, start: AudioStart): Promise<PipelineSnapshot> {
-    const snapshot = await this.ipc.invoke<PipelineSnapshot>('pipeline_start', {
-      kind: AUDIO_KIND,
-      projectId,
-      tasks: start.tasks,
-      params: { requests: start.requests },
-      onEvent: this.ipc.channel<PipelineEvent>(this.handleAudioEvent.bind(this, projectId)),
-    });
+    const snapshot = await this.pipelineStore.start(
+      { kind: AUDIO_KIND, projectId, tasks: start.tasks, params: { requests: start.requests } },
+      this.handleAudioEvent.bind(this, projectId),
+    );
     this.trackStarted(snapshot);
     return snapshot;
   }

@@ -12,8 +12,8 @@ import { ASSET_RIGHTS, AssetRights } from '../library.models';
 import { LibraryPrompt, PromptKind } from '../library.prompts.models';
 import { charCount, promptCode, promptVariables } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
-// prettier-ignore
-import { clearTagField, enteredTag, formatBytes, formatIsoMinute, libraryErrorKey, rightsKey } from '../library.rules';
+import { clearTagField, enteredTag, formatBytes, formatIsoMinute } from '../library.rules';
+import { libraryErrorKey, rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
 const MAX_TAGS = 12;
 @Component({

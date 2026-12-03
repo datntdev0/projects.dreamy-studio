@@ -1,8 +1,8 @@
 import type { Meta } from '@storybook/angular-vite';
 
 import { click, waitFor } from '../screens/novel-screen.helpers';
-// prettier-ignore
-import { AssistantPanelStory, AssistantStory, openSession, openStart, panel, send } from './assistant.host';
+import { AssistantPanelStory, AssistantStory, openSession, openStart } from './assistant.host';
+import { panel, send } from './assistant.host';
 
 const meta: Meta<AssistantPanelStory> = {
   title: 'Features/Assistant',

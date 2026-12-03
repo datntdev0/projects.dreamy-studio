@@ -1,19 +1,16 @@
-// prettier-ignore
-import { AssistantAttachment, AssistantMessage, AssistantScope, AssistantSession, AssistantSessionSummary, ProposalDecision } from '@features/assistant/assistant.models';
+import { AssistantAttachment, AssistantMessage } from '@features/assistant/assistant.models';
+import { AssistantScope, AssistantSession } from '@features/assistant/assistant.models';
+import { AssistantSessionSummary, ProposalDecision } from '@features/assistant/assistant.models';
 import { novelScope, projectScope, WORKSPACE_SCOPE } from '@features/assistant/assistant.rules';
-import { NovelSummary } from '@features/novel/novel.models';
+import { NovelSummary } from '@services/models/novel.models';
 import type { Decorator } from '@storybook/angular-vite';
 
 import { knowledgeScreenHandlers } from '../screens/novel-knowledge.mocks';
 import { LANTERN_VI_TITLES } from '../screens/novel-translation.fixtures';
 import { NOVEL_ID } from '../screens/novel-translation.mocks';
 import { IpcHandlers, withScreen } from '../screens/screen.mocks';
-import {
-  knowledgeChanges,
-  pipelineRun,
-  scriptDraft,
-  translationReview,
-} from './assistant.fixtures';
+import { knowledgeChanges, pipelineRun, scriptDraft } from './assistant.fixtures';
+import { translationReview } from './assistant.fixtures';
 
 export const SECOND_NOVEL_ID = 2;
 

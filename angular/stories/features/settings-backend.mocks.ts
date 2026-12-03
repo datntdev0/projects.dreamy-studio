@@ -2,8 +2,8 @@ import { computed, Provider, signal, WritableSignal } from '@angular/core';
 import { BackendHost } from '@features/settings/backend.host';
 import { BackendService } from '@features/settings/backend.service';
 import { RemoteBackendService } from '@features/settings/remote.service';
-// prettier-ignore
-import { BackendDevice, BackendDownload, BackendGpu, BackendServer, NO_GPU, NO_SERVER, TtsModel } from '@services/models/backend.models';
+import { BackendDevice, BackendDownload, BackendGpu } from '@services/models/backend.models';
+import { BackendServer, NO_GPU, NO_SERVER, TtsModel } from '@services/models/backend.models';
 import { keyHintOf } from '@services/models/integration.models';
 
 const GIB = 1024 * 1024 * 1024;

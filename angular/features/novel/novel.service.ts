@@ -1,29 +1,21 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { ChapterRow, NovelError, NovelInput, NovelLang } from '@services/models/novel.models';
+import { NovelPatch, NovelSummary, toNovelError } from '@services/models/novel.models';
+import { NovelStoreService } from '@services/novel-store.service';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
+import { readStored, writeStored } from '@shared/utils/storage';
 
-// prettier-ignore
-import { ChapterRow, CoverEntry, ExportSummary, InspectEvent, LangCount, NovelError, NovelFilters, NovelInput, NovelLang, NovelPatch, NovelSummary, NovelTotals, NovelViewMode, PackageSummary, ParagraphRow, TagAddResult, TagCount } from './novel.models';
-// prettier-ignore
-import { checkTag, compareNewestFirst, filterNovels, insertChapter, isDuplicateTitle, langCounts, normTag, novelTotals, pruneLangs, pruneTags, RECENT_LIMIT, recentNovels, tagCounts, toggled, toNovelError, withoutTag } from './novel.rules';
+import { CoverEntry, LangCount, NovelFilters, NovelTotals, NovelViewMode } from './novel.models';
+import { TagAddResult, TagCount } from './novel.models';
+import { checkTag, compareNewestFirst, filterNovels, insertChapter } from './novel.rules';
+import { isDuplicateTitle, langCounts, normTag, novelTotals, pruneLangs } from './novel.rules';
+import { pruneTags, RECENT_LIMIT, recentNovels, tagCounts, toggled } from './novel.rules';
+import { withoutTag } from './novel.rules';
 
 const VIEW_STORAGE_KEY = 'ds.nm.view';
 
 function readViewMode(): NovelViewMode {
-  try {
-    const raw = localStorage.getItem(VIEW_STORAGE_KEY);
-    return raw !== null && JSON.parse(raw) === 'list' ? 'list' : 'grid';
-  } catch {
-    return 'grid';
-  }
-}
-
-function storeViewMode(mode: NovelViewMode): void {
-  try {
-    localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify(mode));
-  } catch {
-    return;
-  }
+  return readStored(VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
 }
 
 function coverKey(novel: NovelSummary): string {
@@ -77,7 +69,7 @@ function replaceChapter(rows: ChapterRow[], next: ChapterRow): ChapterRow[] {
 
 @Injectable({ providedIn: 'root' })
 export class NovelService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(NovelStoreService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<NovelSummary[]>([]);
   private readonly selectedNovelId = signal<number | null>(null);
@@ -87,7 +79,6 @@ export class NovelService {
   private readonly chapterCache = signal<Record<number, ChapterRow[]>>({});
   private readonly pendingCovers = new Set<string>();
   private epoch = 0;
-  private workspacePath: string | null | undefined = undefined;
 
   readonly novels = this.items.asReadonly();
   readonly loaded = signal(false);
@@ -110,7 +101,7 @@ export class NovelService {
   readonly isEmpty = computed(this.buildIsEmpty.bind(this));
 
   constructor() {
-    effect(this.syncWorkspace.bind(this));
+    watchWorkspacePath(this.workspace.current, this.applyWorkspace.bind(this));
   }
 
   async load(): Promise<void> {
@@ -118,7 +109,7 @@ export class NovelService {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const rows = await this.ipc.invoke<NovelSummary[]>('novel_list');
+      const rows = await this.store.novelList();
       if (epoch === this.epoch) {
         this.items.set([...rows].sort(compareNewestFirst));
         this.loaded.set(true);
@@ -145,14 +136,14 @@ export class NovelService {
   }
 
   async create(input: NovelInput): Promise<NovelSummary> {
-    const created = await this.ipc.invoke<NovelSummary>('novel_create', { input });
+    const created = await this.store.novelCreate(input);
     this.items.set([created, ...this.items()]);
     return created;
   }
 
   async update(id: number, patch: NovelPatch): Promise<NovelSummary> {
     const before = this.novelById(id);
-    const next = await this.ipc.invoke<NovelSummary>('novel_update', { id, patch });
+    const next = await this.store.novelUpdate(id, patch);
     this.items.set(replaceById(this.items(), next));
     if (before) {
       this.carryCover(before, next.updatedAt);
@@ -161,7 +152,7 @@ export class NovelService {
   }
 
   async remove(ids: number[]): Promise<number> {
-    const count = await this.ipc.invoke<number>('novel_delete', { ids });
+    const count = await this.store.novelDelete(ids);
     this.dropNovels(ids);
     return count;
   }
@@ -209,14 +200,14 @@ export class NovelService {
   }
 
   async setCover(id: number, dataUrl: string): Promise<NovelSummary> {
-    const next = await this.ipc.invoke<NovelSummary>('novel_cover_set', { id, dataUrl });
+    const next = await this.store.novelCoverSet(id, dataUrl);
     this.items.set(replaceById(this.items(), next));
     this.storeCover(next, dataUrl);
     return next;
   }
 
   async clearCover(id: number): Promise<NovelSummary> {
-    const next = await this.ipc.invoke<NovelSummary>('novel_cover_clear', { id });
+    const next = await this.store.novelCoverClear(id);
     this.items.set(replaceById(this.items(), next));
     this.storeCover(next, null);
     return next;
@@ -228,7 +219,7 @@ export class NovelService {
 
   async loadChapters(novelId: number): Promise<ChapterRow[]> {
     const epoch = this.epoch;
-    const rows = await this.ipc.invoke<ChapterRow[]>('novel_chapters', { novelId });
+    const rows = await this.store.chapterList(novelId);
     if (epoch === this.epoch) {
       this.chapterCache.set({ ...this.chapterCache(), [novelId]: rows });
     }
@@ -248,75 +239,37 @@ export class NovelService {
   }
 
   async addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
-    const row = await this.ipc.invoke<ChapterRow>('novel_chapter_add', {
-      novelId,
-      title,
-      afterSeq,
-    });
+    const row = await this.store.chapterAdd(novelId, title, afterSeq);
     this.storeChapters(novelId, insertChapter(this.chaptersOf(novelId), row), row.updatedAt);
     return row;
   }
 
   async deleteChapter(novelId: number, chapterId: string): Promise<ChapterRow[]> {
-    const rows = await this.ipc.invoke<ChapterRow[]>('novel_chapter_delete', {
-      novelId,
-      chapterId,
-    });
+    const rows = await this.store.chapterDelete(novelId, chapterId);
     this.storeChapters(novelId, rows, new Date().toISOString());
     return rows;
   }
 
   async moveChapter(novelId: number, chapterId: string, toSeq: number): Promise<ChapterRow[]> {
-    const rows = await this.ipc.invoke<ChapterRow[]>('novel_chapter_move', {
-      novelId,
-      chapterId,
-      toSeq,
-    });
+    const rows = await this.store.chapterMove(novelId, chapterId, toSeq);
     this.storeChapters(novelId, rows, new Date().toISOString());
     return rows;
   }
 
-  readChapter(novelId: number, chapterId: string): Promise<ParagraphRow[]> {
-    return this.ipc.invoke<ParagraphRow[]>('novel_chapter_read', { novelId, chapterId });
-  }
-
   async paragraphCount(novelId: number, chapterId: string): Promise<number> {
-    const rows = await this.readChapter(novelId, chapterId);
+    const rows = await this.store.chapterRead(novelId, chapterId);
     return rows.length;
   }
 
-  packagePick(): Promise<string | null> {
-    return this.ipc.invoke<string | null>('novel_package_pick');
-  }
-
-  packageInspect(path: string, onEvent: (event: InspectEvent) => void): Promise<PackageSummary> {
-    const channel = this.ipc.channel<InspectEvent>(onEvent);
-    return this.ipc.invoke<PackageSummary>('novel_package_inspect', {
-      path,
-      onEvent: channel,
-    });
-  }
-
   async packageImport(path: string, meta: NovelInput): Promise<NovelSummary> {
-    const created = await this.ipc.invoke<NovelSummary>('novel_package_import', {
-      path,
-      meta,
-    });
+    const created = await this.store.packageImport(path, meta);
     this.items.set([created, ...this.items()]);
     return created;
   }
 
-  packageSavePick(fileName: string): Promise<string | null> {
-    return this.ipc.invoke<string | null>('novel_package_save_pick', { fileName });
-  }
-
-  packageExport(id: number, path: string): Promise<ExportSummary> {
-    return this.ipc.invoke<ExportSummary>('novel_package_export', { id, path });
-  }
-
   setView(mode: NovelViewMode): void {
     this.view.set(mode);
-    storeViewMode(mode);
+    writeStored(VIEW_STORAGE_KEY, mode);
   }
 
   setQuery(text: string): void {
@@ -370,16 +323,7 @@ export class NovelService {
     this.error.set(null);
   }
 
-  private syncWorkspace(): void {
-    const path = this.workspace.current()?.path ?? null;
-    untracked(this.applyWorkspace.bind(this, path));
-  }
-
   private applyWorkspace(path: string | null): void {
-    if (path === this.workspacePath) {
-      return;
-    }
-    this.workspacePath = path;
     this.reset();
     if (path !== null) {
       void this.load();
@@ -390,7 +334,7 @@ export class NovelService {
     const epoch = this.epoch;
     let url: string | null = null;
     try {
-      url = await this.ipc.invoke<string | null>('novel_cover_get', { id: novel.id });
+      url = await this.store.novelCoverGet(novel.id);
     } catch {
       url = null;
     }

@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
-// prettier-ignore
-import { Datatable, DatatableAction, DatatableCell, DatatableCellEdit, DatatableColumn, DatatableEmpty, DatatableRow, DatatableVariant } from '@components/datatable';
+import { Datatable, DatatableAction, DatatableCell } from '@components/datatable';
+import { DatatableCellEdit, DatatableColumn, DatatableEmpty } from '@components/datatable';
+import { DatatableRow, DatatableVariant } from '@components/datatable';
 import type { FormOption } from '@components/form';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 

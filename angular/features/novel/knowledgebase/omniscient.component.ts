@@ -4,13 +4,12 @@ import { Picker, PickerOption } from '@components/picker';
 import { SegmentOption, Segments } from '@components/segments';
 import { Slider } from '@components/slider';
 import { TabsService } from '@layout/tabs.service';
+import { ChapterRow, displayName, NovelSummary } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
 import { KnowledgeView } from '../novel.knowledge.models';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
-import { ChapterRow, NovelSummary } from '../novel.models';
-import { displayName } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { NovelTranslationService } from '../novel.translation.service';
 

@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ASSET_RATIOS, ASSET_RIGHTS, AssetCheck, AssetCheckStatus, AssetPatch, AssetRights, AssetUploadInput } from './library.models';
+import { ASSET_RATIOS, ASSET_RIGHTS, AssetCheck, AssetCheckStatus } from './library.models';
+import { AssetPatch, AssetRights, AssetUploadInput } from './library.models';
 
 export type ImageRights = AssetRights;
 export type ImageViewMode = 'grid' | 'list';

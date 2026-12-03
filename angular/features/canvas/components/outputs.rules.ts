@@ -1,4 +1,4 @@
-import { formatStamp } from '@features/novel/novel.rules';
+import { formatStamp } from '@shared/utils/format';
 
 import { CanvasGraph, CanvasNode, CanvasSocketType, CanvasVersion } from '../canvas.models';
 import { nodeDef } from '../canvas.rules';

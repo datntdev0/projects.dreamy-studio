@@ -1,5 +1,5 @@
-// prettier-ignore
-import { EnvironmentProviders, inject, Injectable, provideAppInitializer, Signal } from '@angular/core';
+import { EnvironmentProviders, inject, Injectable, provideAppInitializer } from '@angular/core';
+import { Signal } from '@angular/core';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
 import { CanvasService } from '@features/canvas/canvas.service';
 import { LibraryImageService } from '@features/library/library.images.service';

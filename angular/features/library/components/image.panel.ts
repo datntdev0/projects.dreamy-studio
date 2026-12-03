@@ -9,11 +9,11 @@ import { fieldValue } from '@shared/utils/dom';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { IMAGE_RIGHTS, ImagePatch, ImageRights, LibraryImage } from '../library.images.models';
-// prettier-ignore
-import { formatBytes, imageCode, imageInspectorDimensionsText, imageInspectorFormatText } from '../library.images.rules';
+import { formatBytes, imageCode, imageInspectorDimensionsText } from '../library.images.rules';
+import { imageInspectorFormatText } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-// prettier-ignore
-import { clearTagField, enteredTag, formatIsoMinute, libraryErrorKey, rightsKey } from '../library.rules';
+import { clearTagField, enteredTag, formatIsoMinute, libraryErrorKey } from '../library.rules';
+import { rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 const MAX_TAGS = 12;

@@ -1,5 +1,5 @@
-// prettier-ignore
-import { ArtRecipe, ArtRecipeKind, ArtRecipeKindDef, ArtRecipePatch, ArtStyle, ArtStylePatch } from './artstyle.models';
+import { ArtRecipe, ArtRecipeKind, ArtRecipeKindDef, ArtRecipePatch } from './artstyle.models';
+import { ArtStyle, ArtStylePatch } from './artstyle.models';
 
 export const DEFAULT_ART_STYLE_ID = '2D_chinese_guofeng';
 

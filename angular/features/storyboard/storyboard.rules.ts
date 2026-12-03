@@ -1,5 +1,7 @@
-// prettier-ignore
-import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption, FrameCell, PromptState, SelectedFrame, SheetLayout, Storyboard, StoryboardChapter, StoryboardFrame, StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
+import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption } from './storyboard.models';
+import { FrameCell, PromptState, SelectedFrame, SheetLayout } from './storyboard.models';
+import { Storyboard, StoryboardChapter, StoryboardFrame } from './storyboard.models';
+import { StoryboardFrameRef, StoryboardScene, StoryboardView } from './storyboard.models';
 
 const PANEL_LINE = /^\s*panel\s+(\d+)\s*:\s*(.+)$/i;
 

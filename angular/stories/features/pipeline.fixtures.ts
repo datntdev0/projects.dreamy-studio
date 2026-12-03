@@ -1,5 +1,5 @@
-// prettier-ignore
-import { PipelineSnapshot, PipelineStatus, PipelineTask, TaskStatus } from '@features/novel/novel.translation.models';
+import { PipelineSnapshot, PipelineStatus, PipelineTask } from '@services/models/pipeline.models';
+import { TaskStatus } from '@services/models/pipeline.models';
 
 export const NOVEL_NAMES: Record<number, string> = {
   1: 'Người giữ đèn Harrowmere',

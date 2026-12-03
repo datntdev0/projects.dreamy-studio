@@ -5,7 +5,6 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { replaceById, withoutIds } from '@shared/utils/collection';
 
 import { LibraryError } from './library.models';
-// prettier-ignore
 import { LibraryPrompt, PromptCreateInput, PromptPatch } from './library.prompts.models';
 import { filterPrompts } from './library.prompts.rules';
 import { toLibraryError } from './library.rules';

@@ -1,7 +1,8 @@
 import { Provider, signal, WritableSignal } from '@angular/core';
 import { LlmService } from '@features/settings/llm.service';
-// prettier-ignore
-import { LlmCapability, LlmFeature, LlmFeatureSettings, LlmInstall, LlmProvider, LlmUsage, LlmUsageWindow } from '@services/models/integration.models';
+import { LlmCapability, LlmFeature, LlmFeatureSettings } from '@services/models/integration.models';
+import { LlmInstall, LlmProvider, LlmUsage } from '@services/models/integration.models';
+import { LlmUsageWindow } from '@services/models/integration.models';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;

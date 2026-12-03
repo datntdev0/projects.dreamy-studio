@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
+import { displayName } from '@services/models/novel.models';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { formatMonthDay, formatStamp } from '@shared/utils/format';
 
-import { displayName, formatMonthDay, formatStamp } from '../novel/novel.rules';
 import { NovelService } from '../novel/novel.service';
 import { ProjectSummary, ProjectTemplateId } from './project.models';
 import { templateIcon } from './project.rules';

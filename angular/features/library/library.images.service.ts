@@ -6,8 +6,8 @@ import { replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
 import { noop } from '@shared/utils/noop';
 
 import { LibraryGrid } from './library.grid';
-// prettier-ignore
-import { ImageCheck, ImagePatch, ImageUploadInput, ImageViewMode, LibraryImage } from './library.images.models';
+import { ImageCheck, ImagePatch, ImageUploadInput, ImageViewMode } from './library.images.models';
+import { LibraryImage } from './library.images.models';
 import { filterImages } from './library.images.rules';
 import { LibraryError } from './library.models';
 import { toLibraryError } from './library.rules';

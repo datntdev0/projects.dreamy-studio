@@ -1,6 +1,7 @@
-// prettier-ignore
-import { ChapterMatch, ChapterRow, ReaderLang, SearchHit, SearchSnippet, SearchState, VersionMatch } from './novel.models';
-import { ChapterTranslation, NovelTranslation } from './novel.translation.models';
+import { ChapterMatch, ChapterRow, ChapterTranslation } from '@services/models/novel.models';
+import { NovelTranslation, SearchHit } from '@services/models/novel.models';
+
+import { ReaderLang, SearchSnippet, SearchState, VersionMatch } from './novel.models';
 import { passageTexts } from './novel.translation.rules';
 
 export const MAX_SEARCH_HITS = 500;

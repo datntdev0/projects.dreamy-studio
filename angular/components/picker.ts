@@ -4,7 +4,7 @@ import { moveMenuFocus } from '@shared/utils/dom';
 
 import { Icon } from './icon';
 
-export type PickerOption = { value: string; label: string; disabled?: boolean };
+export type PickerOption = { value: string; label: string; disabled?: boolean; group?: string };
 
 export type PickerAlign = 'start' | 'end';
 
@@ -37,6 +37,8 @@ export class Picker {
   readonly options = input<PickerOption[]>([]);
   readonly value = input('');
   readonly align = input<PickerAlign>('start');
+  readonly placeholder = input('');
+  readonly disabled = input(false);
   readonly valueChange = output<string>();
   readonly menuId = `ds-picker-${++pickerId}`;
   readonly open = signal(false);
@@ -70,6 +72,12 @@ export class Picker {
     if (value !== this.value()) {
       this.valueChange.emit(value);
     }
+  }
+
+  startsGroup(index: number): boolean {
+    const options = this.options();
+    const group = options[index].group;
+    return group !== undefined && (index === 0 || options[index - 1].group !== group);
   }
 
   private findCurrent(): PickerOption | null {

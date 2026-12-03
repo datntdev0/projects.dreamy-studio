@@ -1,8 +1,8 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { trackPipeline, withoutPipeline } from '../pipeline/pipeline.tracking';
-import { WorkspaceService } from '../workspace/workspace.service';
 import { NovelError, ParagraphSaveResult, TargetLang, TranslationStatus } from './novel.models';
 import { clampSeq, normalizeParagraphText, toNovelError } from './novel.rules';
 import { NovelService } from './novel.service';
@@ -23,7 +23,7 @@ function storeKey(novelId: number, target: TargetLang): string {
 export class NovelTranslationService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly novels = inject(NovelService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly store = signal<Record<string, NovelTranslation>>({});
   private readonly views = signal<Record<number, TranslationView>>({});
   private readonly activePipelines = signal<PipelineSnapshot[]>([]);

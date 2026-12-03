@@ -10,9 +10,9 @@ import { NovelTranslationService } from '@features/novel/novel.translation.servi
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
-import { WorkspaceService } from '@features/workspace/workspace.service';
 import { LayoutService } from '@layout/layout.service';
 import { TabsService } from '@layout/tabs.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -86,7 +86,7 @@ export class AssistantService {
   private readonly pipelines = inject(PipelineService);
   private readonly tabs = inject(TabsService);
   private readonly layout = inject(LayoutService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<AssistantSessionSummary[]>([]);
   private readonly launched = new Map<string, number>();
   private epoch = 0;

@@ -1,10 +1,10 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
 import { KnowledgeEdit, KnowledgeEditResult, KnowledgeIssue, KnowledgeLang, KnowledgeTab, KnowledgeView, KnowledgeVisibility, NovelKnowledge, OntologyView, WireKnowledge } from './novel.knowledge.models';
 import { buildOntology, EMPTY_ONTOLOGY, Ontology } from './novel.knowledge.ontology';
@@ -24,7 +24,7 @@ export class NovelKnowledgeService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly novels = inject(NovelService);
   private readonly translation = inject(NovelTranslationService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly languageService = inject(LanguageService);
   private readonly dialogs = inject(DialogService);
   private readonly store = signal<Record<string, NovelKnowledge>>({});

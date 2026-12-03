@@ -5,11 +5,14 @@ import { Icon } from '@components/icon';
 import { SetupCard } from '@features/setup/components/setup-card.component';
 import { StepsCard } from '@features/setup/components/steps-card.component';
 import { SetupService, SplashStage } from '@features/setup/setup.service';
-// prettier-ignore
-import { AppInfo, CurrentWorkspace, LoadRequest, LoadState, RecentWorkspace } from '@features/workspace/workspace.models';
+import { LoadRequest, LoadState } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
 import { SplashPage } from '@pages/splash/splash.page';
 import { SplashTools } from '@pages/splash/splash-tools.component';
+// prettier-ignore
+import { AppInfo, CurrentWorkspace, RecentWorkspace } from '@services/models/workspace.models';
+import { WorkspaceContextService } from '@services/workspace-context.service';
+import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 
 import { APP_INFO, RECENT_WORKSPACES } from './mocks';
@@ -85,7 +88,6 @@ function openingScenario(path: string, created: boolean, failure: FlowFailure): 
 export class FlowWorkspace {
   readonly state = signal<LoadState | null>(null);
   readonly notice = signal<string | null>(null);
-  readonly switchNotice = signal<string | null>(null);
   readonly current = signal<CurrentWorkspace | null>(null);
   readonly requested = signal<string | null>(null);
   readonly recent = signal<RecentWorkspace[]>([]);
@@ -102,7 +104,7 @@ export class FlowWorkspace {
     return Promise.resolve(48_234_496);
   }
 
-  workspaceDelete(): Promise<void> {
+  delete(): Promise<void> {
     return Promise.resolve();
   }
 
@@ -118,6 +120,10 @@ export class FlowWorkspace {
   cancel(): Promise<void> {
     return Promise.resolve();
   }
+
+  restore(): Promise<CurrentWorkspace | null> {
+    return Promise.resolve(this.current());
+  }
 }
 
 const STARTED_SETUP: Partial<SetupService> = {
@@ -129,6 +135,8 @@ export function flowProviders(): Provider[] {
   return [
     FlowWorkspace,
     { provide: WorkspaceService, useExisting: FlowWorkspace },
+    { provide: WorkspaceStoreService, useExisting: FlowWorkspace },
+    { provide: WorkspaceContextService, useExisting: FlowWorkspace },
     { provide: SetupService, useValue: STARTED_SETUP },
   ];
 }

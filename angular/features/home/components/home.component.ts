@@ -16,8 +16,8 @@ import { ProjectLabels } from '@features/project/project.labels';
 import { ProjectModuleId, ProjectModuleState, ProjectSummary, ProjectTemplate, ProjectTemplateId } from '@features/project/project.models';
 import { moduleStateKey, PROJECT_TEMPLATES, projectModule } from '@features/project/project.rules';
 import { ProjectService } from '@features/project/project.service';
-import { WorkspaceService } from '@features/workspace/workspace.service';
 import { TabsService } from '@layout/tabs.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -38,7 +38,7 @@ const HOME_LIST_LIMIT = 5;
   host: { 'data-testid': 'home' },
 })
 export class Home {
-  private readonly workspaceService = inject(WorkspaceService);
+  private readonly workspaceService = inject(WorkspaceContextService);
   private readonly projects = inject(ProjectService);
   private readonly novels = inject(NovelService);
   private readonly reader = inject(NovelChaptersService);

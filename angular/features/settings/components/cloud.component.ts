@@ -1,27 +1,21 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  OnInit,
-  signal,
-} from '@angular/core';
-import { Badge } from '@components/badge';
+// prettier-ignore
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
 import { formatBytes } from '@features/library/library.rules';
+// prettier-ignore
+import { CLOUD_SERVICE_KINDS, CloudAccount, CloudServiceKind } from '@services/models/integration.models';
+import { KeyStoreView } from '@services/models/settings.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { toggleValue, withoutValue, withValueLast } from '@shared/utils/collection';
 
-import { CloudAccount, CloudServiceKind } from '../cloud.models';
-import { CLOUD_NOTE_KEYS, CLOUD_SERVICE_KINDS } from '../cloud.providers';
+import { CLOUD_NOTE_KEYS } from '../cloud.providers';
 import { CloudService } from '../cloud.service';
-import { KeyStoreView } from '../settings.models';
 import { SettingsService } from '../settings.service';
 import { SettingsBrowserSession } from './browser-session.component';
-
-type Tone = 'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';
 
 export interface CloudMessage {
   key: LanguageKey;
@@ -39,7 +33,7 @@ const TAB_ICONS: Record<CloudServiceKind, string> = {
   image: 'image',
 };
 
-const STATUS_TONES: Record<string, Tone> = {
+const STATUS_TONES: Record<string, BadgeTone> = {
   none: 'default',
   checking: 'running',
   ok: 'success',
@@ -53,7 +47,7 @@ const STATUS_KEYS: Record<string, LanguageKey> = {
   error: 'settings.cloud.status.error',
 };
 
-const KEYLESS_TONES: Record<string, Tone> = {
+const KEYLESS_TONES: Record<string, BadgeTone> = {
   none: 'info',
   checking: 'running',
   ok: 'success',
@@ -88,14 +82,6 @@ function keylessMessage(account: CloudAccount): CloudMessage {
     error: { key: 'settings.cloud.msg.failed', tone: 'warn' },
   };
   return messages[account.status];
-}
-
-function withoutId(ids: string[], id: string): string[] {
-  return ids.filter((item) => item !== id);
-}
-
-function toggled(ids: string[], id: string): string[] {
-  return ids.includes(id) ? withoutId(ids, id) : [...ids, id];
 }
 
 function keyStoreNote(store: KeyStoreView): LanguageKey {
@@ -170,16 +156,16 @@ export class SettingsCloud implements OnInit {
   }
 
   toggleReveal(account: CloudAccount): void {
-    this.revealed.update((ids) => toggled(ids, account.id));
+    this.revealed.update((ids) => toggleValue(ids, account.id));
   }
 
   startReplace(account: CloudAccount): void {
-    this.replacing.update((ids) => [...withoutId(ids, account.id), account.id]);
+    this.replacing.update((ids) => withValueLast(ids, account.id));
   }
 
   cancelReplace(account: CloudAccount): void {
     this.onDraft(account, '');
-    this.replacing.update((ids) => withoutId(ids, account.id));
+    this.replacing.update((ids) => withoutValue(ids, account.id));
   }
 
   async save(account: CloudAccount): Promise<void> {
@@ -223,7 +209,7 @@ export class SettingsCloud implements OnInit {
     return !account.requiresKey;
   }
 
-  statusTone(account: CloudAccount): Tone {
+  statusTone(account: CloudAccount): BadgeTone {
     if (this.isKeyless(account)) {
       return KEYLESS_TONES[account.status];
     }

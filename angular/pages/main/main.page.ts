@@ -21,13 +21,14 @@ import { ProjectCreateDialog } from '@features/project/components/create.dialog'
 import { ScriptingDefaultDialog } from '@features/scripting/components/default.dialog';
 import { ScriptingResetDialog } from '@features/scripting/components/reset.dialog';
 import { SettingsDialog } from '@features/settings/components/settings.dialog';
-import { SettingsService } from '@features/settings/settings.service';
+import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { StoryboardPreviewDialog } from '@features/storyboard/components/preview.dialog';
 import { SwitchWorkspaceDialog } from '@features/workspace/components/switch.dialog';
-import { CurrentWorkspace } from '@features/workspace/workspace.models';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { WorkspaceSwitchService } from '@features/workspace/workspace-switch.service';
 import { LayoutModule } from '@layout/layout.module';
 import { LayoutService } from '@layout/layout.service';
+import { CurrentWorkspace } from '@services/models/workspace.models';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LibraryPicker } from '@shared/dialogs/library-picker.component';
 
@@ -68,25 +69,25 @@ const APP_TITLE = 'Dreamy Studio';
 })
 export class MainPage {
   private readonly title = inject(Title);
-  private readonly workspaceService = inject(WorkspaceService);
-  private readonly settings = inject(SettingsService);
+  private readonly workspaceSwitch = inject(WorkspaceSwitchService);
+  private readonly settingsDialog = inject(SettingsDialogService);
 
   readonly layout = inject(LayoutService);
-  readonly workspace = this.workspaceService.current;
-  readonly switchNotice = this.workspaceService.switchNotice;
+  readonly workspace = inject(WorkspaceContextService).current;
+  readonly switchNotice = this.workspaceSwitch.switchNotice;
 
   constructor() {
     effect(this.syncTitle.bind(this));
   }
 
   dismissSwitchNotice(): void {
-    this.workspaceService.switchNotice.set(null);
+    this.workspaceSwitch.switchNotice.set(null);
   }
 
   @HostListener('window:keydown.control.,', ['$event'])
   openSettings(event: Event): void {
     event.preventDefault();
-    this.settings.openDialog();
+    this.settingsDialog.openDialog();
   }
 
   @HostListener('window:pointermove', ['$event'])

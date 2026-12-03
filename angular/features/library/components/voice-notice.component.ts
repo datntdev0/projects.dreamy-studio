@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Icon } from '@components/icon';
-import { SettingsService } from '@features/settings/settings.service';
+import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { CoreModule } from '@shared/core.module';
 
 import { engineSection } from '../library.voices.rules';
@@ -13,11 +13,11 @@ import { engineSection } from '../library.voices.rules';
   host: { 'data-testid': 'library-voice-notice' },
 })
 export class LibraryVoiceNotice {
-  private readonly settings = inject(SettingsService);
+  private readonly settingsDialog = inject(SettingsDialogService);
   openLocal(): void {
-    this.settings.openDialog(engineSection('local'));
+    this.settingsDialog.openDialog(engineSection('local'));
   }
   openCloud(): void {
-    this.settings.openDialog(engineSection('cloud'));
+    this.settingsDialog.openDialog(engineSection('cloud'));
   }
 }

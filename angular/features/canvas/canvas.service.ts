@@ -1,20 +1,16 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
-import {
-  PipelineEvent,
-  PipelineSnapshot,
-  PipelineTask,
-  TaskRequest,
-} from '../novel/novel.translation.models';
+// prettier-ignore
+import { PipelineEvent, PipelineSnapshot, PipelineTask, TaskRequest } from '../novel/novel.translation.models';
 import { trackPipeline, withoutPipeline, withStarted } from '../pipeline/pipeline.tracking';
 import { toProjectError } from '../project/project.rules';
 import { BrowserSessionService } from '../settings/browser-session.service';
-import { WorkspaceService } from '../workspace/workspace.service';
 import { boundsOrigin, clipboardOf, pasteClipboard } from './canvas.clipboard';
 import { FLOW_SESSION_ID } from './canvas.defs';
 // prettier-ignore
@@ -26,20 +22,8 @@ import { CANVAS_MEDIA_SCHEME, resultOfOutput } from './canvas.output';
 import { CanvasResourceService } from './canvas.resources.service';
 // prettier-ignore
 import { CanvasResourceIssue, clampValue, inputLinks, linkRejection, missingInputs, nextId, nodeDef, nodeOf, normalizeGraph, producesMedia, runOrder, unresolvedResources, widgetLabel } from './canvas.rules';
-import {
-  applyTask,
-  beginRun,
-  CANVAS_KIND,
-  finishRun,
-  flowTasks,
-  queuedGraph,
-  queuedOrder,
-  rejectRun,
-  RunFailure,
-  withoutStaleErrors,
-  withPipeline,
-  withResult,
-} from './canvas.run';
+// prettier-ignore
+import { applyTask, beginRun, CANVAS_KIND, finishRun, flowTasks, queuedGraph, queuedOrder, rejectRun, RunFailure, withoutStaleErrors, withPipeline, withResult } from './canvas.run';
 import { fromDocument, toDocument } from './canvas.storage';
 import { withoutVersion, withVersion } from './canvas.versions';
 
@@ -113,7 +97,7 @@ export class CanvasService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly resources = inject(CanvasResourceService);
   private readonly browserSessions = inject(BrowserSessionService);
   private readonly states = signal<Record<number, CanvasState>>({});

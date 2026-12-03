@@ -1,4 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { NovelKnowledge } from '../novel/novel.knowledge.models';
@@ -9,7 +10,6 @@ import { NovelTranslationService } from '../novel/novel.translation.service';
 import { ProjectError, ProjectSummary } from '../project/project.models';
 import { toProjectError } from '../project/project.rules';
 import { ProjectService } from '../project/project.service';
-import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
 import { DerivedChapter, derivedChapters, normalizedScript, storedScript, wireScript, wireUnit, withChapterUnits } from './scripting.chapters';
 import { buildContext, castFor, unitSources } from './scripting.context';
@@ -71,7 +71,7 @@ export class ScriptingService {
   private readonly novels = inject(NovelService);
   private readonly translation = inject(NovelTranslationService);
   private readonly knowledge = inject(NovelKnowledgeService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly stored = signal<Record<number, Script>>({});
   private readonly scripts = computed(this.buildScripts.bind(this));
   private readonly views = signal<Record<number, ScriptView>>({});

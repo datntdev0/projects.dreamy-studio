@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+export type BadgeTone =
+  'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -6,7 +8,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   templateUrl: './badge.html',
 })
 export class Badge {
-  readonly tone = input<
-    'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info'
-  >('default');
+  readonly tone = input<BadgeTone>('default');
 }

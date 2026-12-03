@@ -1,36 +1,26 @@
 import { Injectable } from '@angular/core';
+import { BackendView, toView } from '@services/models/backend.models';
 
-import { BackendView } from './backend.models';
-import { BackendCommands, BackendStore, toView } from './backend.store';
-
-export { NO_GPU, NO_SERVER } from './backend.store';
-
-const LOCAL_COMMANDS: BackendCommands = {
-  status: 'backend_status',
-  models: 'backend_model_list',
-  modelDownload: 'backend_model_download',
-  modelCancel: 'backend_model_cancel',
-  modelRemove: 'backend_model_remove',
-};
+import { BackendStore } from './backend.store';
 
 @Injectable({ providedIn: 'root' })
 export class BackendService extends BackendStore {
-  protected readonly commands = LOCAL_COMMANDS;
+  protected readonly target = 'local';
 
   async restart(): Promise<void> {
     if (this.server().status === 'starting') {
       return;
     }
     this.markStarting();
-    await this.run('backend_restart');
+    await this.run(this.store.restart());
   }
 
   async openLogs(): Promise<void> {
-    await this.open('backend_logs_open');
+    await this.open(this.store.openLogs());
   }
 
   async openModelsDir(): Promise<void> {
-    await this.open('backend_models_open');
+    await this.open(this.store.openModelsDir());
   }
 
   protected toView(raw: Partial<BackendView> | null | undefined): BackendView {
@@ -42,9 +32,9 @@ export class BackendService extends BackendStore {
     this.pollWhileBusy();
   }
 
-  private async open(command: string): Promise<void> {
+  private async open(task: Promise<void>): Promise<void> {
     try {
-      await this.ipc.invoke<void>(command);
+      await task;
     } catch {
       this.toasts.show(this.languageService.translate('settings.general.openFailed'), 'danger');
     }

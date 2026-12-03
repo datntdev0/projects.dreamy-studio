@@ -3,16 +3,9 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { formatBytes } from '@features/library/library.rules';
 import { CoreModule } from '@shared/core.module';
-import { LanguageKey } from '@shared/language/language.models';
+import { LanguageKey, Translatable } from '@shared/language/language.models';
 
-import {
-  SetupGroupId,
-  SetupItem,
-  SetupItemId,
-  SetupItemState,
-  SetupState,
-  Translatable,
-} from '../setup.models';
+import { SetupGroupId, SetupItem, SetupItemId, SetupItemState, SetupState } from '../setup.models';
 // prettier-ignore
 import { durationText, errorKey, groupKey, groupsOf, isBusy, itemIcon, itemNameKey, itemPercent, itemRoleKey, receivedBytes, receivedOf, remainingSeconds, setupPercent, stateIcon, stateKey, titleKey, totalBytes } from '../setup.rules';
 

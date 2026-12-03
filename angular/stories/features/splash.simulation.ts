@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 // prettier-ignore
-import { SetupErrorCode, SetupItem, SetupState, StepItem, StepsView, Translatable } from '@features/setup/setup.models';
+import { SetupErrorCode, SetupItem, SetupState, StepItem, StepsView } from '@features/setup/setup.models';
 import { receivedBytes } from '@features/setup/setup.rules';
-import { LanguageKey } from '@shared/language/language.models';
+import { LanguageKey, Translatable } from '@shared/language/language.models';
 
 export const MB = 1024 * 1024;
 export const TICK_MS = 200;

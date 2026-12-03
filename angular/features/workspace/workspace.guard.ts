@@ -1,20 +1,19 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-
-import { WorkspaceService } from './workspace.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 
 export const homeGuard: CanActivateFn = async () => {
-  const workspace = inject(WorkspaceService);
+  const context = inject(WorkspaceContextService);
   const router = inject(Router);
-  return (await hasCurrentWorkspace(workspace)) || router.createUrlTree(['/']);
+  return (await hasCurrentWorkspace(context)) || router.createUrlTree(['/']);
 };
 
-async function hasCurrentWorkspace(workspace: WorkspaceService): Promise<boolean> {
-  if (workspace.current() !== null) {
+async function hasCurrentWorkspace(context: WorkspaceContextService): Promise<boolean> {
+  if (context.current() !== null) {
     return true;
   }
   try {
-    return (await workspace.restoreCurrent()) !== null;
+    return (await context.restore()) !== null;
   } catch {
     return false;
   }

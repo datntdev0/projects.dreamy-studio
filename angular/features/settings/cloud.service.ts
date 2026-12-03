@@ -1,27 +1,16 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { IntegrationStoreService } from '@services/integration-store.service';
+// prettier-ignore
+import { CLOUD_DISCONNECTED, CloudAccount, CloudCacheStatus, CloudCheckResult, DEFAULT_CLOUD_ACCOUNTS, keyHintOf, mergeCloudCatalogue } from '@services/models/integration.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-
-import { CloudAccount, CloudCacheStatus, CloudCheckResult } from './cloud.models';
-import {
-  BackendCloudAccount,
-  CLOUD_DISCONNECTED,
-  DEFAULT_CLOUD_ACCOUNTS,
-  mergeCloudCatalogue,
-} from './cloud.providers';
-
-const KEY_HINT_MASK = '••••';
-const KEY_HINT_LENGTH = 4;
-
-export function keyHintOf(key: string): string {
-  return `${KEY_HINT_MASK}${key.slice(-KEY_HINT_LENGTH)}`;
-}
+import { patchById } from '@shared/utils/collection';
+import { localeTimeOf } from '@shared/utils/time';
 
 @Injectable({ providedIn: 'root' })
 export class CloudService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(IntegrationStoreService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
 
@@ -31,7 +20,7 @@ export class CloudService {
 
   async load(): Promise<void> {
     try {
-      const list = await this.ipc.invoke<BackendCloudAccount[] | undefined>('cloud_account_list');
+      const list = await this.store.cloudAccountList();
       this.accounts.set(mergeCloudCatalogue(Array.isArray(list) ? list : []));
     } catch {
       this.accounts.set(DEFAULT_CLOUD_ACCOUNTS);
@@ -44,7 +33,7 @@ export class CloudService {
       return false;
     }
     try {
-      await this.ipc.invoke<unknown>('cloud_account_key_set', { id, key: value });
+      await this.store.cloudAccountKeySet(id, value);
     } catch {
       this.toasts.show(this.languageService.translate('settings.cloud.saveFailed'), 'danger');
       return false;
@@ -58,7 +47,7 @@ export class CloudService {
       return;
     }
     try {
-      await this.ipc.invoke<unknown>('cloud_account_key_remove', { id });
+      await this.store.cloudAccountKeyRemove(id);
     } catch {
       this.toasts.show(this.languageService.translate('settings.cloud.removeFailed'), 'danger');
       return;
@@ -73,9 +62,7 @@ export class CloudService {
     }
     this.patch(id, { status: 'checking', error: '' });
     try {
-      const result = await this.ipc.invoke<CloudCheckResult | undefined>('cloud_account_check', {
-        id,
-      });
+      const result = await this.store.cloudAccountCheck(id);
       this.patch(id, this.fromCheck(result));
     } catch (error) {
       this.patch(id, { status: 'error', error: this.describe(error) });
@@ -84,7 +71,7 @@ export class CloudService {
 
   async loadCache(): Promise<void> {
     try {
-      this.cache.set((await this.ipc.invoke<CloudCacheStatus>('cloud_cache_status')) ?? null);
+      this.cache.set((await this.store.cloudCacheStatus()) ?? null);
     } catch {
       this.cache.set(null);
     }
@@ -96,7 +83,7 @@ export class CloudService {
     }
     this.clearingCache.set(true);
     try {
-      this.cache.set((await this.ipc.invoke<CloudCacheStatus>('cloud_cache_clear')) ?? null);
+      this.cache.set((await this.store.cloudCacheClear()) ?? null);
       this.toasts.show(this.languageService.translate('settings.cloud.cache.cleared'), 'success');
     } catch {
       this.toasts.show(
@@ -110,7 +97,7 @@ export class CloudService {
 
   async openCache(): Promise<void> {
     try {
-      await this.ipc.invoke<void>('cloud_cache_open');
+      await this.store.cloudCacheOpen();
     } catch {
       this.toasts.show(this.languageService.translate('settings.cloud.cache.openFailed'), 'danger');
     }
@@ -121,9 +108,7 @@ export class CloudService {
   }
 
   private patch(id: string, change: Partial<CloudAccount>): void {
-    this.accounts.update((list) =>
-      list.map((item) => (item.id === id ? { ...item, ...change } : item)),
-    );
+    this.accounts.update((list) => patchById(list, id, change));
   }
 
   private fromCheck(result: CloudCheckResult | undefined): Partial<CloudAccount> {
@@ -133,13 +118,8 @@ export class CloudService {
     return {
       status: result.ok ? 'ok' : 'error',
       error: result.ok ? '' : result.error,
-      checkedAt: this.timeOf(result.checkedAtMs),
+      checkedAt: localeTimeOf(result.checkedAtMs, this.languageService.locale()),
     };
-  }
-
-  private timeOf(ms: number): string {
-    const date = ms > 0 ? new Date(ms) : new Date();
-    return date.toLocaleTimeString(this.languageService.locale());
   }
 
   private describe(error: unknown): string {

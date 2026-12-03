@@ -1,65 +1,23 @@
 import { inject, signal } from '@angular/core';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { BackendStoreService, BackendTarget } from '@services/backend-store.service';
+// prettier-ignore
+import { BackendDevice, BackendGpu, BackendServer, BackendView, NO_GPU, NO_SERVER, TtsModel } from '@services/models/backend.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { patchById } from '@shared/utils/collection';
+import { delay } from '@shared/utils/time';
 
 import { BackendHost } from './backend.host';
-import { BackendDevice, BackendGpu, BackendServer, BackendView, TtsModel } from './backend.models';
 
 const POLL_MS = 1000;
 
-export const NO_SERVER: BackendServer = {
-  status: 'stopped',
-  port: null,
-  version: '',
-  pythonVersion: '',
-  startedAt: null,
-  latencyMs: null,
-  checkedAt: '',
-  error: '',
-};
-
-export const NO_GPU: BackendGpu = {
-  found: false,
-  name: '',
-  vramMb: 0,
-  driver: '',
-  computeCapability: '',
-  cudaSupported: false,
-};
-
-export interface BackendCommands {
-  status: string;
-  models: string;
-  modelDownload: string;
-  modelCancel: string;
-  modelRemove: string;
-}
-
-function pause(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export function toView(raw: Partial<BackendView> | null | undefined): BackendView {
-  return {
-    server: { ...NO_SERVER, ...raw?.server },
-    gpu: { ...NO_GPU, ...raw?.gpu },
-    device: raw?.device === 'cuda' ? 'cuda' : 'cpu',
-    modelsDir: raw?.modelsDir ?? '',
-  };
-}
-
-function toModels(raw: TtsModel[] | null | undefined): TtsModel[] {
-  return Array.isArray(raw) ? raw : [];
-}
-
 export abstract class BackendStore<V extends BackendView = BackendView> implements BackendHost {
-  protected readonly ipc = inject(DesktopIpcService);
+  protected readonly store = inject(BackendStoreService);
   protected readonly languageService = inject(LanguageService);
   protected readonly toasts = inject(ToastService);
-  protected abstract readonly commands: BackendCommands;
+  protected abstract readonly target: BackendTarget;
   private polling = false;
 
   readonly server = signal<BackendServer>(NO_SERVER);
@@ -86,21 +44,21 @@ export abstract class BackendStore<V extends BackendView = BackendView> implemen
   async downloadModel(id: string): Promise<void> {
     this.patchModel(id, { state: 'downloading', receivedBytes: 0, error: '' });
     this.pollWhileBusy();
-    await this.run(this.commands.modelDownload, { id });
+    await this.run(this.store.downloadModel(this.target, id));
   }
 
   async cancelModel(id: string): Promise<void> {
-    await this.run(this.commands.modelCancel, { id });
+    await this.run(this.store.cancelModel(this.target, id));
   }
 
   async removeModel(id: string): Promise<void> {
-    await this.run(this.commands.modelRemove, { id });
+    await this.run(this.store.removeModel(this.target, id));
   }
 
-  protected async run(command: string, args?: Record<string, unknown>): Promise<boolean> {
+  protected async run(task: Promise<void>): Promise<boolean> {
     let succeeded = true;
     try {
-      await this.ipc.invoke<void>(command, args);
+      await task;
     } catch (error) {
       succeeded = false;
       this.fail(error, 'settings.backend.failed');
@@ -131,7 +89,7 @@ export abstract class BackendStore<V extends BackendView = BackendView> implemen
     let succeeded = true;
     let raw: Partial<V> | null | undefined;
     try {
-      raw = await this.ipc.invoke<Partial<V> | null | undefined>(this.commands.status);
+      raw = await this.store.status<V>(this.target);
     } catch {
       succeeded = false;
     }
@@ -141,7 +99,7 @@ export abstract class BackendStore<V extends BackendView = BackendView> implemen
 
   private async refreshModels(): Promise<boolean> {
     try {
-      this.models.set(toModels(await this.ipc.invoke<TtsModel[] | null>(this.commands.models)));
+      this.models.set(await this.store.listModels(this.target));
       return true;
     } catch {
       this.models.set([]);
@@ -150,9 +108,7 @@ export abstract class BackendStore<V extends BackendView = BackendView> implemen
   }
 
   private patchModel(id: string, change: Partial<TtsModel>): void {
-    this.models.update((models) =>
-      models.map((model) => (model.id === id ? { ...model, ...change } : model)),
-    );
+    this.models.update((models) => patchById(models, id, change));
   }
 
   private isBusy(): boolean {
@@ -173,7 +129,7 @@ export abstract class BackendStore<V extends BackendView = BackendView> implemen
   private async pollLoop(): Promise<void> {
     let healthy = true;
     while (healthy && this.isBusy()) {
-      await pause(POLL_MS);
+      await delay(POLL_MS);
       healthy = await this.refresh();
     }
     this.polling = false;

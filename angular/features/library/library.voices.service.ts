@@ -3,31 +3,21 @@ import { BackendService } from '@features/settings/backend.service';
 import { CloudService } from '@features/settings/cloud.service';
 import { RemoteBackendService } from '@features/settings/remote.service';
 import { LibraryStoreService } from '@services/library-store.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { replaceById, withoutIds } from '@shared/utils/collection';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 import { fileNameOf, libraryErrorKey, toLibraryError } from './library.rules';
 import { LibraryService } from './library.service';
 import { LibrarySoundService } from './library.sounds.service';
-import {
-  LibraryVoice,
-  VoiceEngine,
-  VoiceInput,
-  VoicePatch,
-  VoiceReferenceFile,
-} from './library.voices.models';
+// prettier-ignore
+import { LibraryVoice, VoiceEngine, VoiceInput, VoicePatch, VoiceReferenceFile } from './library.voices.models';
 import { LibraryVoicePlayer } from './library.voices.player';
-import {
-  buildVoiceEngines,
-  engineName,
-  engineReady,
-  filterVoices,
-  voiceById,
-} from './library.voices.rules';
+// prettier-ignore
+import { buildVoiceEngines, engineName, engineReady, filterVoices, voiceById } from './library.voices.rules';
 import { LibraryWorkspaceSync } from './library.workspace-sync';
 
 function requireVoice(voice: LibraryVoice | null | undefined): LibraryVoice {
@@ -47,7 +37,7 @@ function touchesTaxonomy(patch: VoicePatch): boolean {
 export class LibraryVoiceService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly libraryStore = inject(LibraryStoreService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly library = inject(LibraryService);
   private readonly sounds = inject(LibrarySoundService);
   private readonly backend = inject(BackendService);

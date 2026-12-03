@@ -1,7 +1,7 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 import { NovelChaptersService } from './novel.chapters.service';
 import { ChapterMatch, ReaderLang, SearchFilter, SearchState, VersionMatch } from './novel.models';
 import { toNovelError } from './novel.rules';
@@ -16,7 +16,7 @@ export class NovelSearchService {
   private readonly novels = inject(NovelService);
   private readonly reader = inject(NovelChaptersService);
   private readonly translation = inject(NovelTranslationService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly states = signal<Record<number, SearchState>>({});
   private tickets: Record<number, number> = {};
   private workspacePath: string | null | undefined = undefined;

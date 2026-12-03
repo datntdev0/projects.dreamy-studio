@@ -1,4 +1,4 @@
-import { BackendDownload } from './backend.models';
+import { BackendDownload } from '@services/models/backend.models';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;

@@ -1,24 +1,23 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { IntegrationStoreService } from '@services/integration-store.service';
+// prettier-ignore
+import { BrowserInstallProgress, BrowserRuntime, BrowserSessionView } from '@services/models/integration.models';
 import { ipcErrorMessage } from '@shared/desktop/desktop-ipc-error';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { patchById, updateById, withoutValue, withValueLast } from '@shared/utils/collection';
 
-// prettier-ignore
-import { BrowserInstallProgress, BrowserRuntime, BrowserSessionView } from './browser-session.models';
-
-function withoutId(ids: string[], id: string): string[] {
-  return ids.filter((item) => item !== id);
-}
-
-function withId(ids: string[], id: string): string[] {
-  return [...withoutId(ids, id), id];
+function mergeRuntime(
+  change: Partial<BrowserRuntime>,
+  view: BrowserSessionView,
+): BrowserSessionView {
+  return { ...view, runtime: { ...view.runtime, ...change } };
 }
 
 @Injectable({ providedIn: 'root' })
 export class BrowserSessionService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(IntegrationStoreService);
   private readonly dialogs = inject(DialogService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -29,7 +28,7 @@ export class BrowserSessionService {
 
   async load(): Promise<void> {
     try {
-      const list = await this.ipc.invoke<BrowserSessionView[] | undefined>('browser_session_list');
+      const list = await this.store.browserSessionList();
       this.sessions.set(Array.isArray(list) ? list : []);
     } catch {
       this.sessions.set([]);
@@ -48,12 +47,9 @@ export class BrowserSessionService {
       return;
     }
     this.patchRuntime(id, { state: 'downloading', receivedBytes: 0, error: '' });
-    const onProgress = this.ipc.channel<BrowserInstallProgress>(
-      this.onInstallProgress.bind(this, id),
-    );
     try {
       this.replace(
-        await this.ipc.invoke<BrowserSessionView>('browser_session_install', { id, onProgress }),
+        await this.store.browserSessionInstall(id, this.onInstallProgress.bind(this, id)),
       );
     } catch (error) {
       this.patchRuntime(id, { state: 'error', error: this.describe(error) });
@@ -62,17 +58,17 @@ export class BrowserSessionService {
 
   async cancelInstall(id: string): Promise<void> {
     try {
-      await this.ipc.invoke<void>('browser_session_install_cancel', { id });
+      await this.store.browserSessionInstallCancel(id);
     } catch (error) {
       this.fail(error);
     }
   }
 
   async connect(id: string): Promise<void> {
-    const view = await this.run<BrowserSessionView>(id, 'browser_session_connect');
+    const view = await this.run(id, this.store.browserSessionConnect.bind(this.store));
     if (view) {
       this.replace(view);
-      this.awaitingSignIn.update((ids) => withId(ids, id));
+      this.awaitingSignIn.update((ids) => withValueLast(ids, id));
     }
   }
 
@@ -82,15 +78,15 @@ export class BrowserSessionService {
       return;
     }
     this.patch(id, { status: 'checking', error: '' });
-    const view = await this.run<BrowserSessionView>(id, 'browser_session_check');
+    const view = await this.run(id, this.store.browserSessionCheck.bind(this.store));
     this.replace(view ?? previous);
     if (view?.status === 'signedIn') {
-      this.awaitingSignIn.update((ids) => withoutId(ids, id));
+      this.awaitingSignIn.update((ids) => withoutValue(ids, id));
     }
   }
 
   async openWindow(id: string): Promise<void> {
-    await this.run<void>(id, 'browser_session_open_window');
+    await this.run(id, this.store.browserSessionOpenWindow.bind(this.store));
   }
 
   async disconnect(id: string): Promise<void> {
@@ -120,9 +116,7 @@ export class BrowserSessionService {
     }
     this.patch(id, { showWindow: show });
     try {
-      this.replace(
-        await this.ipc.invoke<BrowserSessionView>('browser_session_show_window_set', { id, show }),
-      );
+      this.replace(await this.store.browserSessionShowWindowSet(id, show));
     } catch (error) {
       this.patch(id, { showWindow: previous.showWindow });
       this.fail(error);
@@ -131,22 +125,25 @@ export class BrowserSessionService {
 
   private async performDisconnect(id: string): Promise<void> {
     try {
-      this.replace(await this.ipc.invoke<BrowserSessionView>('browser_session_disconnect', { id }));
-      this.awaitingSignIn.update((ids) => withoutId(ids, id));
+      this.replace(await this.store.browserSessionDisconnect(id));
+      this.awaitingSignIn.update((ids) => withoutValue(ids, id));
     } catch (error) {
       throw new Error(this.describe(error), { cause: error });
     }
   }
 
-  private async run<TResult>(id: string, command: string): Promise<TResult | null> {
-    this.busy.update((ids) => withId(ids, id));
+  private async run<TResult>(
+    id: string,
+    request: (id: string) => Promise<TResult>,
+  ): Promise<TResult | null> {
+    this.busy.update((ids) => withValueLast(ids, id));
     try {
-      return await this.ipc.invoke<TResult>(command, { id });
+      return await request(id);
     } catch (error) {
       this.fail(error);
       return null;
     } finally {
-      this.busy.update((ids) => withoutId(ids, id));
+      this.busy.update((ids) => withoutValue(ids, id));
     }
   }
 
@@ -161,17 +158,11 @@ export class BrowserSessionService {
   }
 
   private patch(id: string, change: Partial<BrowserSessionView>): void {
-    this.sessions.update((list) =>
-      list.map((item) => (item.id === id ? { ...item, ...change } : item)),
-    );
+    this.sessions.update((list) => patchById(list, id, change));
   }
 
   private patchRuntime(id: string, change: Partial<BrowserRuntime>): void {
-    this.sessions.update((list) =>
-      list.map((item) =>
-        item.id === id ? { ...item, runtime: { ...item.runtime, ...change } } : item,
-      ),
-    );
+    this.sessions.update((list) => updateById(list, id, mergeRuntime.bind(null, change)));
   }
 
   private onInstallProgress(id: string, progress: BrowserInstallProgress): void {

@@ -8,8 +8,9 @@ import { StepsCard } from '@features/setup/components/steps-card.component';
 import { SetupService } from '@features/setup/setup.service';
 import { WorkspaceLoading } from '@features/workspace/components/loading.component';
 import { RecentWorkspaceList } from '@features/workspace/components/recent.component';
-import { AppInfo, RecentWorkspace } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
+import { AppInfo, RecentWorkspace } from '@services/models/workspace.models';
+import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
@@ -24,6 +25,7 @@ import { SplashTools } from './splash-tools.component';
 })
 export class SplashPage implements OnInit {
   private readonly workspace = inject(WorkspaceService);
+  private readonly store = inject(WorkspaceStoreService);
   private readonly ipc = inject(DesktopIpcService);
   readonly setup = inject(SetupService);
 
@@ -71,7 +73,7 @@ export class SplashPage implements OnInit {
   }
 
   async openWorkspace(): Promise<void> {
-    const path = await this.workspace.folderPick();
+    const path = await this.store.folderPick();
     if (path) {
       await this.workspace.start({ path });
     }
@@ -82,7 +84,7 @@ export class SplashPage implements OnInit {
   }
 
   async relocate(row: RecentWorkspace): Promise<void> {
-    const path = await this.workspace.folderPick();
+    const path = await this.store.folderPick();
     if (path) {
       await this.workspace.start({ path, relocateFrom: row.path });
     }
@@ -113,7 +115,7 @@ export class SplashPage implements OnInit {
 
   private async loadInfo(): Promise<AppInfo | null> {
     try {
-      const info = await this.workspace.appInfo();
+      const info = await this.store.appInfo();
       this.info.set(info);
       return info;
     } catch {
@@ -124,7 +126,7 @@ export class SplashPage implements OnInit {
 
   private async fetchRecent(): Promise<RecentWorkspace[]> {
     try {
-      return await this.workspace.recentList();
+      return await this.store.recentList();
     } catch {
       return [];
     }

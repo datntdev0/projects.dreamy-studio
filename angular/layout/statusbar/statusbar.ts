@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { PipelineService } from '@features/pipeline/pipeline.service';
-import { AppInfo } from '@features/workspace/workspace.models';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { AppInfo } from '@services/models/workspace.models';
+import { WorkspaceContextService } from '@services/workspace-context.service';
+import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 
 import { LayoutService } from '../layout.service';
@@ -14,11 +15,11 @@ import { LayoutService } from '../layout.service';
   templateUrl: './statusbar.html',
 })
 export class Statusbar implements OnInit {
-  private readonly service = inject(WorkspaceService);
+  private readonly store = inject(WorkspaceStoreService);
 
   readonly layout = inject(LayoutService);
   readonly pipelines = inject(PipelineService);
-  readonly workspace = this.service.current;
+  readonly workspace = inject(WorkspaceContextService).current;
   readonly info = signal<AppInfo | null>(null);
 
   ngOnInit(): void {
@@ -27,7 +28,7 @@ export class Statusbar implements OnInit {
 
   private async loadInfo(): Promise<void> {
     try {
-      this.info.set(await this.service.appInfo());
+      this.info.set(await this.store.appInfo());
     } catch {
       this.info.set(null);
     }

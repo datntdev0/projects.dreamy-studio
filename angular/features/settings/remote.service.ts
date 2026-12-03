@@ -1,28 +1,11 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { RemoteView, toRemoteView } from '@services/models/backend.models';
 
-import { RemoteView } from './backend.models';
-import { BackendCommands, BackendStore, toView } from './backend.store';
-
-const REMOTE_COMMANDS: BackendCommands = {
-  status: 'backend_remote_status',
-  models: 'backend_remote_model_list',
-  modelDownload: 'backend_remote_model_download',
-  modelCancel: 'backend_remote_model_cancel',
-  modelRemove: 'backend_remote_model_remove',
-};
-
-function toRemoteView(raw: Partial<RemoteView> | null | undefined): RemoteView {
-  return {
-    ...toView(raw),
-    url: raw?.url ?? '',
-    keyHint: raw?.keyHint ?? '',
-    active: raw?.active === true,
-  };
-}
+import { BackendStore } from './backend.store';
 
 @Injectable({ providedIn: 'root' })
 export class RemoteBackendService extends BackendStore<RemoteView> {
-  protected readonly commands = REMOTE_COMMANDS;
+  protected readonly target = 'remote';
 
   readonly url = signal('');
   readonly keyHint = signal('');
@@ -33,11 +16,7 @@ export class RemoteBackendService extends BackendStore<RemoteView> {
     this.server.update((server) => ({ ...server, status: 'starting', error: '' }));
     let succeeded = true;
     try {
-      const view = await this.ipc.invoke<Partial<RemoteView>>('backend_remote_connect', {
-        url,
-        apiKey,
-      });
-      this.applyView(toRemoteView(view));
+      this.applyView(await this.store.connectRemote(url, apiKey));
     } catch (error) {
       succeeded = false;
       this.fail(error, 'settings.remote.msg.failed');
@@ -47,7 +26,7 @@ export class RemoteBackendService extends BackendStore<RemoteView> {
   }
 
   async disconnect(): Promise<void> {
-    await this.run('backend_remote_disconnect');
+    await this.run(this.store.disconnectRemote());
   }
 
   async setActive(active: boolean): Promise<void> {
@@ -55,7 +34,7 @@ export class RemoteBackendService extends BackendStore<RemoteView> {
       return;
     }
     this.active.set(active);
-    await this.run('backend_remote_active_set', { active });
+    await this.run(this.store.setRemoteActive(active));
   }
 
   protected toView(raw: Partial<RemoteView> | null | undefined): RemoteView {

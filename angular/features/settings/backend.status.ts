@@ -1,9 +1,8 @@
+import { BadgeTone } from '@components/badge';
+import { BackendServer, BackendStatus } from '@services/models/backend.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 
-import { BackendServer, BackendStatus } from './backend.models';
 import { formatUptime } from './backend.rules';
-
-export type Tone = 'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';
 
 export type BackendKind = 'local' | 'remote';
 
@@ -50,7 +49,7 @@ export const BACKEND_COPY: Record<BackendKind, BackendCopy> = {
 
 export const MISSING = '—';
 
-const SERVER_TONES: Record<BackendStatus, Tone> = {
+const SERVER_TONES: Record<BackendStatus, BadgeTone> = {
   running: 'success',
   starting: 'running',
   stopped: 'default',
@@ -77,7 +76,7 @@ export function orMissing(value: string): string {
   return value || MISSING;
 }
 
-export function serverTone(server: BackendServer): Tone {
+export function serverTone(server: BackendServer): BadgeTone {
   return SERVER_TONES[server.status];
 }
 

@@ -1,5 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+// prettier-ignore
+import { clampLimit, DEFAULT_KEY_STORE, DEFAULT_MAX_PIPELINES, DEFAULT_MAX_TASKS, GeneralSettings, KeyStoreView, LayoutSettings, MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT, SettingsFolderTarget } from '@services/models/settings.models';
+import { SettingsStoreService } from '@services/settings-store.service';
 import { Language } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { Theme } from '@shared/theme/theme.models';
@@ -10,23 +12,10 @@ import { BackendService } from './backend.service';
 import { CloudService } from './cloud.service';
 import { LlmService } from './llm.service';
 import { RemoteBackendService } from './remote.service';
-// prettier-ignore
-import { GeneralSettings, KeyStoreView, LayoutSettings, MAX_PIPELINES_LIMIT, MAX_TASKS_LIMIT, SettingsFolderTarget, SettingsSectionId, SettingsView } from './settings.models';
-
-const DEFAULT_MAX_PIPELINES = 1;
-const DEFAULT_MAX_TASKS = 5;
-const DEFAULT_KEY_STORE: KeyStoreView = { secure: true, portable: false };
-
-function clampLimit(value: number | undefined, max: number, fallback: number): number {
-  if (value === undefined || !Number.isFinite(value)) {
-    return fallback;
-  }
-  return Math.min(max, Math.max(1, Math.round(value)));
-}
 
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly store = inject(SettingsStoreService);
   private readonly languageService = inject(LanguageService);
   private readonly themes = inject(ThemeService);
   private readonly toasts = inject(ToastService);
@@ -34,10 +23,7 @@ export class SettingsService {
   private readonly backend = inject(BackendService);
   private readonly remote = inject(RemoteBackendService);
   private readonly cloud = inject(CloudService);
-  private writes: Promise<void> = Promise.resolve();
 
-  readonly open = signal(false);
-  readonly section = signal<SettingsSectionId>('general');
   readonly dataDir = signal('');
   readonly file = signal('');
   readonly layout = signal<LayoutSettings>({});
@@ -46,7 +32,7 @@ export class SettingsService {
   readonly maxTasks = signal(DEFAULT_MAX_TASKS);
 
   async load(): Promise<void> {
-    await this.writes;
+    await this.store.whenWritten();
     await Promise.all([
       this.loadGeneral(),
       this.llm.load(),
@@ -58,7 +44,7 @@ export class SettingsService {
 
   private async loadGeneral(): Promise<void> {
     try {
-      const view = await this.ipc.invoke<SettingsView>('settings_get');
+      const view = await this.store.get();
       this.dataDir.set(view.dataDir);
       this.file.set(view.file);
       this.layout.set(view.layout ?? {});
@@ -68,19 +54,6 @@ export class SettingsService {
     } catch {
       return;
     }
-  }
-
-  openDialog(section: SettingsSectionId = 'general'): void {
-    this.section.set(section);
-    this.open.set(true);
-  }
-
-  closeDialog(): void {
-    this.open.set(false);
-  }
-
-  selectSection(section: SettingsSectionId): void {
-    this.section.set(section);
   }
 
   setLanguage(language: Language): void {
@@ -105,12 +78,12 @@ export class SettingsService {
 
   saveLayout(layout: LayoutSettings): void {
     this.layout.set(layout);
-    this.writes = this.writes.then(this.writeLayout.bind(this, layout));
+    void this.writeLayout(layout);
   }
 
   async openFolder(target: SettingsFolderTarget): Promise<void> {
     try {
-      await this.ipc.invoke<void>('settings_folder_open', { target });
+      await this.store.openFolder(target);
     } catch {
       this.toasts.show(this.languageService.translate('settings.general.openFailed'), 'danger');
     }
@@ -131,7 +104,7 @@ export class SettingsService {
 
   private async syncBackground(): Promise<void> {
     try {
-      await this.ipc.invoke<void>('window_background_set', { theme: this.themes.theme() });
+      await this.store.setWindowBackground(this.themes.theme());
     } catch {
       return;
     }
@@ -139,27 +112,30 @@ export class SettingsService {
 
   private persistGeneral(): void {
     void this.syncBackground();
-    this.writes = this.writes.then(this.writeGeneral.bind(this));
+    void this.writeGeneral();
   }
 
   private async writeLayout(layout: LayoutSettings): Promise<void> {
     try {
-      await this.ipc.invoke<LayoutSettings>('settings_layout_save', { layout });
+      await this.store.saveLayout(layout);
     } catch {
       return;
     }
   }
 
   private async writeGeneral(): Promise<void> {
-    const general: GeneralSettings = {
+    try {
+      await this.store.saveGeneral(this.currentGeneral());
+    } catch {
+      this.toasts.show(this.languageService.translate('settings.general.saveFailed'), 'danger');
+    }
+  }
+
+  private currentGeneral(): GeneralSettings {
+    return {
       language: this.languageService.language(),
       theme: this.themes.theme(),
       pipelines: { maxPipelines: this.maxPipelines(), maxTasks: this.maxTasks() },
     };
-    try {
-      await this.ipc.invoke<GeneralSettings>('settings_general_save', { general });
-    } catch {
-      this.toasts.show(this.languageService.translate('settings.general.saveFailed'), 'danger');
-    }
   }
 }

@@ -4,7 +4,7 @@ import { Badge } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
 import { LlmService } from '@features/settings/llm.service';
-import { SettingsService } from '@features/settings/settings.service';
+import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
@@ -32,7 +32,7 @@ const TAB_VALUES: ArtStyleTab[] = ['overview', ...ART_RECIPE_KINDS.map((item) =>
 export class ArtStyleSettings implements OnInit {
   private readonly artStyles = inject(ArtStyleService);
   private readonly llm = inject(LlmService);
-  private readonly settings = inject(SettingsService);
+  private readonly settingsDialog = inject(SettingsDialogService);
   private readonly language = inject(LanguageService);
 
   readonly kinds = ART_RECIPE_KINDS;
@@ -130,7 +130,7 @@ export class ArtStyleSettings implements OnInit {
   }
 
   openAssistantSettings(): void {
-    this.settings.selectSection('llm');
+    this.settingsDialog.selectSection('llm');
   }
 
   private patchSelected(patch: Partial<Pick<ArtStyle, 'name' | 'description' | 'tags'>>): void {

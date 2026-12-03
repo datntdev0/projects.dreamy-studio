@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 // prettier-ignore
 import { ChapterRow, NovelError, NovelScreen, ParagraphRow, ParagraphSaveResult, ReaderLang, ReaderLayout, ReaderMode, ReaderPrefs, ReaderView, TargetLang, WriteState } from './novel.models';
 // prettier-ignore
@@ -44,7 +44,7 @@ function findChapter(rows: ChapterRow[], seq: number): ChapterRow | null {
 export class NovelChaptersService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly novels = inject(NovelService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly translation = inject(NovelTranslationService);
   private readonly views = signal<Record<number, ReaderView>>({});
   private readonly screens = signal<Record<number, NovelScreen>>({});

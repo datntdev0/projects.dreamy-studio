@@ -1,12 +1,9 @@
+import { BadgeTone } from '@components/badge';
+import { DownloadState } from '@services/models/backend.models';
+import { BrowserSessionStatus, BrowserSessionView } from '@services/models/integration.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { DownloadState } from './backend.models';
-import { BrowserSessionStatus, BrowserSessionView } from './browser-session.models';
-
-export type BrowserSessionTone =
-  'default' | 'primary' | 'running' | 'success' | 'warning' | 'danger' | 'info';
-
-type BadgeSpec = [BrowserSessionTone, LanguageKey];
+type BadgeSpec = [BadgeTone, LanguageKey];
 
 const RUNTIME_BADGES: Record<Exclude<DownloadState, 'installed'>, BadgeSpec> = {
   none: ['warning', 'settings.cloud.browser.status.runtimeMissing'],
@@ -49,7 +46,7 @@ function badgeOf(view: BrowserSessionView): BadgeSpec {
   return state === 'installed' ? STATUS_BADGES[view.status] : RUNTIME_BADGES[state];
 }
 
-export function sessionTone(view: BrowserSessionView): BrowserSessionTone {
+export function sessionTone(view: BrowserSessionView): BadgeTone {
   return badgeOf(view)[0];
 }
 

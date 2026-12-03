@@ -1,10 +1,10 @@
 import { computed, effect, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 
-import { WorkspaceService } from '../workspace/workspace.service';
 import { LibraryService } from './library.service';
 
 export interface LibraryWorkspaceSyncOptions {
-  workspace: WorkspaceService;
+  workspace: WorkspaceContextService;
   library: LibraryService;
   reset: () => void;
   load: () => Promise<void>;

@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ArtStyleSettings } from '@features/artstyle/components/settings.component';
-import { WorkspaceService } from '@features/workspace/workspace.service';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { SettingsScope, SettingsSection, SettingsSectionId } from '../settings.models';
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../settings.sections';
-import { SettingsService } from '../settings.service';
+import { SettingsDialogService } from '../settings-dialog.service';
 import { SettingsBackend } from './backend.component';
 import { SettingsCloud } from './cloud.component';
 import { SettingsGeneral } from './general.component';
@@ -36,22 +36,22 @@ const GROUP_KEYS: Record<SettingsScope, LanguageKey> = {
   host: { 'data-testid': 'settings-dialog' },
 })
 export class SettingsDialog {
-  private readonly settings = inject(SettingsService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly dialog = inject(SettingsDialogService);
+  private readonly workspace = inject(WorkspaceContextService);
 
-  readonly open = this.settings.open;
-  readonly section = this.settings.section;
+  readonly open = this.dialog.open;
+  readonly section = this.dialog.section;
   readonly sections = SETTINGS_SECTIONS;
   readonly groups = SETTINGS_GROUPS;
   readonly workspaceName = computed(this.buildWorkspaceName.bind(this));
   readonly current = computed(this.currentSection.bind(this));
 
   close(): void {
-    this.settings.closeDialog();
+    this.dialog.closeDialog();
   }
 
   select(id: SettingsSectionId): void {
-    this.settings.selectSection(id);
+    this.dialog.selectSection(id);
   }
 
   groupKey(scope: SettingsScope): LanguageKey {

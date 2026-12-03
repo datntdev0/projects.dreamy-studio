@@ -1,4 +1,5 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -15,22 +16,14 @@ import { CastAddResult, ScriptUnit } from '../scripting/scripting.models';
 import { findBlock, findUnit } from '../scripting/scripting.rules';
 import { ScriptingService } from '../scripting/scripting.service';
 import { CloudService } from '../settings/cloud.service';
-import { WorkspaceService } from '../workspace/workspace.service';
 import { buildContext } from './audiobook.context';
 import * as edit from './audiobook.edit';
 // prettier-ignore
 import { AUDIO_KIND, audioJobsOf, audioStartOf, generateChaptersOf, generatePlanOf, pipelineUnits, segmentRequestOf } from './audiobook.generate';
 // prettier-ignore
 import { Audiobook, AudiobookConfig, AudiobookContext, AudiobookMessage, AudiobookMode, AudiobookView, AudioEnv, AudioRecord, AudioStart, ExportReply, GenerateChapter, GenerateOptions, GeneratePlan, GenerationJob, MixField, MixSettings, RegenerateResult, StaleReason, UnitAudio, VoiceAvailability, VoiceIssue } from './audiobook.models';
-import {
-  blockersOf,
-  DEFAULT_MIX,
-  emptyBook,
-  emptyView,
-  isInProgress,
-  REASON_KEYS,
-  unitAudioOf,
-} from './audiobook.rules';
+// prettier-ignore
+import { blockersOf, DEFAULT_MIX, emptyBook, emptyView, isInProgress, REASON_KEYS, unitAudioOf } from './audiobook.rules';
 
 type Persist =
   { kind: 'config' } | { kind: 'mix' } | { kind: 'flag'; unitId: string; blockId: string };
@@ -69,7 +62,7 @@ export class AudiobookService {
   private readonly scripting = inject(ScriptingService);
   private readonly voices = inject(LibraryVoiceService);
   private readonly cloud = inject(CloudService);
-  private readonly workspace = inject(WorkspaceService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly books = signal<Record<number, Audiobook>>({});

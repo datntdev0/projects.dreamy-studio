@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { AssetRef, LibraryPrompt } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { AssetRef } from '../library.models';
-import { LibraryPrompt } from '../library.prompts.models';
 import { promptCode, promptMeta, promptSegments } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
 import { formatBytes, rightsKey } from '../library.rules';

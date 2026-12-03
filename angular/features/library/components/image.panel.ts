@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LibraryImage } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -8,7 +9,7 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { IMAGE_RIGHTS, ImagePatch, ImageRights, LibraryImage } from '../library.images.models';
+import { IMAGE_RIGHTS, ImagePatch, ImageRights } from '../library.images.models';
 import { formatBytes, imageCode, imageInspectorDimensionsText } from '../library.images.rules';
 import { imageInspectorFormatText } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';

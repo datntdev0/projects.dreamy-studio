@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from '@angular/core';
 import { input, OnInit, signal } from '@angular/core';
 import { Icon } from '@components/icon';
+import { AssetRef, AssetRow, LibraryKind } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
-import { AssetRow } from '../library.assets.models';
 import { LibraryCollectionAssetsService } from '../library.collection-assets.service';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { dimensionsText } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-import { AssetRef, LIBRARY_KINDS, LibraryKind } from '../library.models';
+import { LIBRARY_KINDS } from '../library.models';
 import { charCount } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
 import { formatBytes } from '../library.rules';

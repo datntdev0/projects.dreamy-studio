@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { AssetPatch, AssetRights, LibraryVideo } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -8,11 +9,10 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ASSET_RIGHTS, AssetPatch, AssetRights } from '../library.models';
+import { ASSET_RIGHTS } from '../library.models';
 import { clearTagField, durationText, enteredTag, formatBytes } from '../library.rules';
 import { formatIsoMinute, libraryErrorKey, rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
-import { LibraryVideo } from '../library.videos.models';
 import { frameText, videoCode } from '../library.videos.rules';
 import { LibraryVideoService } from '../library.videos.service';
 

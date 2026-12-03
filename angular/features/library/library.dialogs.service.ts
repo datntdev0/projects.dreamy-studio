@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
+import { AssetRef } from '@services/models/library.models';
 
-import { AssetRef, UploadKind } from './library.models';
+import { UploadKind } from './library.models';
 
 @Injectable({ providedIn: 'root' })
 export class LibraryDialogsService {

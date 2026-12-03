@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon, IconSize } from '@components/icon';
+import { LibrarySound } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { PlayButtonSize, playIconSize } from '../library.rules';
-import { LibrarySound } from '../library.sounds.models';
 import { LibrarySoundPlayer } from '../library.sounds.player';
 
 @Component({

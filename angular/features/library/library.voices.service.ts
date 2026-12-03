@@ -2,23 +2,22 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { BackendService } from '@features/settings/backend.service';
 import { CloudService } from '@features/settings/cloud.service';
 import { RemoteBackendService } from '@features/settings/remote.service';
+import { LibraryContextService } from '@services/library-context.service';
 import { LibraryStoreService } from '@services/library-store.service';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { toLibraryError } from '@services/models/library.models';
+import { LibraryVoice, VoiceInput, VoicePatch } from '@services/models/library.models';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { replaceById, withoutIds } from '@shared/utils/collection';
 
-import { fileNameOf, libraryErrorKey, toLibraryError } from './library.rules';
+import { fileNameOf, libraryErrorKey } from './library.rules';
 import { LibraryService } from './library.service';
-import { LibrarySoundService } from './library.sounds.service';
-import { LibraryVoice, VoiceEngine, VoiceInput, VoicePatch } from './library.voices.models';
+import { VoiceEngine } from './library.voices.models';
 import { VoiceReferenceFile } from './library.voices.models';
 import { LibraryVoicePlayer } from './library.voices.player';
 import { buildVoiceEngines, engineName, engineReady, filterVoices } from './library.voices.rules';
 import { voiceById } from './library.voices.rules';
-import { LibraryWorkspaceSync } from './library.workspace-sync';
 
 function requireVoice(voice: LibraryVoice | null | undefined): LibraryVoice {
   if (!voice) throw new Error('voice_unavailable');
@@ -35,23 +34,22 @@ function touchesTaxonomy(patch: VoicePatch): boolean {
 
 @Injectable({ providedIn: 'root' })
 export class LibraryVoiceService {
-  private readonly ipc = inject(DesktopIpcService);
-  private readonly libraryStore = inject(LibraryStoreService);
+  private readonly store = inject(LibraryStoreService);
+  private readonly context = inject(LibraryContextService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly library = inject(LibraryService);
-  private readonly sounds = inject(LibrarySoundService);
   private readonly backend = inject(BackendService);
   private readonly remote = inject(RemoteBackendService);
   private readonly cloud = inject(CloudService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly player = inject(LibraryVoicePlayer);
+  private readonly cache = this.context.voices;
   private previewToken = 0;
-  private epoch = 0;
 
-  readonly items = signal<LibraryVoice[]>([]);
-  readonly loaded = signal(false);
-  readonly loading = signal(false);
+  readonly items = this.cache.items;
+  readonly loaded = this.cache.loaded;
+  readonly loading = this.cache.loading;
   readonly selectedId = signal<number | null>(null);
   readonly playingId = signal<number | null>(null);
   readonly preparingId = signal<number | null>(null);
@@ -61,17 +59,16 @@ export class LibraryVoiceService {
   readonly visible = computed(this.buildVisible.bind(this));
 
   constructor() {
-    new LibraryWorkspaceSync({
-      workspace: this.workspace,
-      library: this.library,
-      reset: this.reset.bind(this),
-      load: this.load.bind(this),
-      isLoaded: this.loaded,
-    }).start();
+    void this.cache.ensureLoaded();
+    watchWorkspacePath(this.workspace.current, this.resetView.bind(this));
   }
 
-  async ensureLoaded(): Promise<void> {
-    if (!this.loaded() && !this.loading()) await this.load();
+  ensureLoaded(): Promise<void> {
+    return this.cache.ensureLoaded();
+  }
+
+  load(): Promise<void> {
+    return this.cache.load();
   }
 
   select(id: number | null): void {
@@ -87,18 +84,16 @@ export class LibraryVoiceService {
   }
 
   async create(input: VoiceInput): Promise<LibraryVoice> {
-    const voice = requireVoice(
-      await this.ipc.invoke<LibraryVoice>('library_voice_create', { input }),
-    );
-    this.items.set([voice, ...this.items()]);
+    const voice = requireVoice(await this.store.voiceCreate(input));
+    this.cache.prepend(voice);
     return voice;
   }
 
   async pickReferenceFile(): Promise<VoiceReferenceFile | null> {
     try {
-      const path = (await this.sounds.pick())?.[0];
+      const path = (await this.store.pick('sound'))?.[0];
       if (!path) return null;
-      const check = (await this.sounds.inspect([path]))?.[0];
+      const check = (await this.store.inspect('sound', [path]))?.[0];
       if (check?.status === 'error') return null;
       return { path, name: check?.name ?? fileNameOf(path), size: check?.size ?? null };
     } catch {
@@ -107,19 +102,17 @@ export class LibraryVoiceService {
   }
 
   async update(id: number, patch: VoicePatch): Promise<LibraryVoice> {
-    const voice = requireVoice(
-      await this.ipc.invoke<LibraryVoice>('library_voice_update', { id, patch }),
-    );
-    this.items.set(replaceById(this.items(), voice));
+    const voice = requireVoice(await this.store.voiceUpdate(id, patch));
+    this.cache.replace(voice);
     if (touchesTaxonomy(patch)) await this.library.refreshTaxonomy();
     return voice;
   }
 
   async remove(ids: number | number[]): Promise<number> {
     const list = Array.isArray(ids) ? ids : [ids];
-    const count = await this.ipc.invoke<number>('library_voice_delete', { ids: list });
+    const count = await this.store.remove('voice', list);
     const deleted = new Set(list);
-    this.items.set(withoutIds(this.items(), deleted));
+    this.cache.removeIds(deleted);
     if (this.selectedId() !== null && deleted.has(this.selectedId() as number)) {
       this.selectedId.set(null);
     }
@@ -142,7 +135,7 @@ export class LibraryVoiceService {
     const token = this.previewToken;
     this.preparingId.set(id);
     try {
-      const data = await this.ipc.invoke<ArrayBuffer>('library_voice_preview', { id });
+      const data = await this.store.voicePreview(id);
       if (token !== this.previewToken) return;
       this.preparingId.set(null);
       this.playingId.set(id);
@@ -170,30 +163,10 @@ export class LibraryVoiceService {
     this.playingId.set(null);
   }
 
-  async load(): Promise<void> {
-    const epoch = this.epoch;
-    this.loading.set(true);
-    let voices: LibraryVoice[] = [];
-    try {
-      voices = await this.libraryStore.listVoices();
-    } catch {
-      voices = [];
-    }
-    if (epoch === this.epoch) {
-      this.items.set(voices);
-      this.loaded.set(true);
-      this.loading.set(false);
-    }
-  }
-
-  private reset(): void {
-    this.epoch += 1;
+  private resetView(): void {
     this.stopPreview();
-    this.items.set([]);
     this.selectedId.set(null);
     this.query.set('');
-    this.loaded.set(false);
-    this.loading.set(false);
   }
 
   private buildEngines(): VoiceEngine[] {

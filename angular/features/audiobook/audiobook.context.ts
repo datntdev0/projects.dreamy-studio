@@ -1,4 +1,5 @@
-import { LibraryVoice, VoiceEngineKind } from '../library/library.voices.models';
+import { LibraryVoice, VoiceEngineKind } from '@services/models/library.models';
+
 import { engineName, voiceById } from '../library/library.voices.rules';
 import { CastMember, Script, ScriptBlock, ScriptUnit } from '../scripting/scripting.models';
 import { findUnit, speakerClass } from '../scripting/scripting.rules';

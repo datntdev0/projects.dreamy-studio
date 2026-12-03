@@ -4,6 +4,7 @@ import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable
 import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { Slider } from '@components/slider';
+import { LibraryImage } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -13,7 +14,7 @@ import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { listenForLibraryDrops } from '../library.drag-drop';
-import { IMAGE_RATIOS, ImageViewMode, LibraryImage } from '../library.images.models';
+import { IMAGE_RATIOS, ImageViewMode } from '../library.images.models';
 import { dimensionsText, formatBytes } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
 import { LibraryService } from '../library.service';

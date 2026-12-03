@@ -1,7 +1,7 @@
-import { LibrarySummary } from '@features/library/library.models';
 import { compareNewestFirst } from '@features/pipeline/pipeline.rules';
 import { ProjectModuleState, ProjectSummary } from '@features/project/project.models';
 import { enabledModuleStates, projectPercent } from '@features/project/project.rules';
+import { LibrarySummary } from '@services/models/library.models';
 import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 

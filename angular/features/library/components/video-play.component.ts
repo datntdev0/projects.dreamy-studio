@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon, IconSize } from '@components/icon';
+import { LibraryVideo } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { PlayButtonSize, playIconSize } from '../library.rules';
-import { LibraryVideo } from '../library.videos.models';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

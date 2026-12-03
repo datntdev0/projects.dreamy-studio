@@ -1,11 +1,7 @@
 import { computed, inject, Injectable, Signal } from '@angular/core';
+import { LibraryContextService } from '@services/library-context.service';
+import { LibraryImage, LibraryPrompt, LibraryVoice } from '@services/models/library.models';
 
-import { LibraryImage } from '../library/library.images.models';
-import { LibraryImageService } from '../library/library.images.service';
-import { LibraryPrompt } from '../library/library.prompts.models';
-import { LibraryPromptService } from '../library/library.prompts.service';
-import { LibraryVoice } from '../library/library.voices.models';
-import { LibraryVoiceService } from '../library/library.voices.service';
 import { CanvasNode, CanvasResourceSource, CanvasResult, CanvasValue } from './canvas.models';
 import { CanvasResourceOption, parseResourceRef, resourceOption } from './canvas.resources';
 
@@ -23,9 +19,10 @@ function promptOption(prompt: LibraryPrompt): CanvasResourceOption {
 
 @Injectable({ providedIn: 'root' })
 export class CanvasResourceService {
-  private readonly images = inject(LibraryImageService);
-  private readonly voices = inject(LibraryVoiceService);
-  private readonly prompts = inject(LibraryPromptService);
+  private readonly library = inject(LibraryContextService);
+  private readonly images = this.library.images;
+  private readonly voices = this.library.voices;
+  private readonly prompts = this.library.prompts;
 
   private readonly imageOptions = computed(this.buildImageOptions.bind(this));
   private readonly voiceOptions = computed(this.buildVoiceOptions.bind(this));
@@ -69,7 +66,7 @@ export class CanvasResourceService {
 
   thumb(value: CanvasValue | undefined): string | null {
     const ref = parseResourceRef(value);
-    return ref?.source === 'image' ? this.images.thumb(ref.id) : null;
+    return ref?.source === 'image' ? this.library.imageThumbs.get(ref.id) : null;
   }
 
   private optionsOf(source: CanvasResourceSource): Signal<CanvasResourceOption[]> {

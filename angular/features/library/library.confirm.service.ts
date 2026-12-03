@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { TabsService } from '@layout/tabs.service';
+import { LibraryImage, LibraryVoice } from '@services/models/library.models';
 import { DialogItem } from '@shared/dialogs/dialog.models';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -7,7 +8,6 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { Identified, pickByIds } from '@shared/utils/collection';
 
-import { LibraryImage } from './library.images.models';
 import { imageCode } from './library.images.rules';
 import { LibraryImageService } from './library.images.service';
 import { LibraryPromptService } from './library.prompts.service';
@@ -15,7 +15,6 @@ import { formatBytes, libraryErrorKey, sumCounts } from './library.rules';
 import { LibraryService } from './library.service';
 import { LibrarySoundService } from './library.sounds.service';
 import { LibraryVideoService } from './library.videos.service';
-import { LibraryVoice } from './library.voices.models';
 import { LibraryVoiceService } from './library.voices.service';
 
 const IMAGE_LIMIT = 8;

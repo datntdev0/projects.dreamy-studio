@@ -1,38 +1,32 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { LibraryContextService } from '@services/library-context.service';
 import { LibraryStoreService } from '@services/library-store.service';
-import { WorkspaceContextService } from '@services/workspace-context.service';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
-import { replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
+import { LibraryImage } from '@services/models/library.models';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { noop } from '@shared/utils/noop';
 
 import { LibraryGrid } from './library.grid';
 import { ImageCheck, ImagePatch, ImageUploadInput, ImageViewMode } from './library.images.models';
-import { LibraryImage } from './library.images.models';
 import { filterImages } from './library.images.rules';
-import { LibraryError } from './library.models';
-import { toLibraryError } from './library.rules';
 import { LibraryService } from './library.service';
-import { LibraryWorkspaceSync } from './library.workspace-sync';
 
 const GRID_SIZE_STORAGE_KEY = 'ds.lb.images.grid-size';
 const GRID_RATIO_STORAGE_KEY = 'ds.lb.images.grid-ratio';
 
 @Injectable({ providedIn: 'root' })
 export class LibraryImageService {
-  private readonly ipc = inject(DesktopIpcService);
-  private readonly libraryStore = inject(LibraryStoreService);
+  private readonly store = inject(LibraryStoreService);
+  private readonly context = inject(LibraryContextService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly library = inject(LibraryService);
+  private readonly cache = this.context.images;
   private readonly grid = new LibraryGrid(GRID_SIZE_STORAGE_KEY, GRID_RATIO_STORAGE_KEY);
-  private readonly thumbnails = signal<Record<number, string>>({});
-  private readonly pendingThumbnails = new Set<number>();
   private uploadQueue: Promise<void> = Promise.resolve();
-  private epoch = 0;
 
-  readonly items = signal<LibraryImage[]>([]);
-  readonly loaded = signal(false);
-  readonly loading = signal(false);
-  readonly error = signal<LibraryError | null>(null);
+  readonly items = this.cache.items;
+  readonly loaded = this.cache.loaded;
+  readonly loading = this.cache.loading;
+  readonly error = this.cache.error;
   readonly selectedId = signal<number | null>(null);
   readonly query = signal('');
   readonly viewMode = this.library.viewMode;
@@ -42,27 +36,24 @@ export class LibraryImageService {
   readonly visible = computed(this.buildVisible.bind(this));
 
   constructor() {
-    new LibraryWorkspaceSync({
-      workspace: this.workspace,
-      library: this.library,
-      reset: this.reset.bind(this),
-      load: this.load.bind(this),
-      isLoaded: this.loaded,
-    }).start();
+    void this.cache.ensureLoaded();
+    watchWorkspacePath(this.workspace.current, this.resetView.bind(this));
   }
 
-  async ensureLoaded(): Promise<void> {
-    if (!this.loaded() && !this.loading()) {
-      await this.load();
-    }
+  ensureLoaded(): Promise<void> {
+    return this.cache.ensureLoaded();
   }
 
-  async pick(): Promise<string[]> {
-    return this.ipc.invoke<string[]>('library_image_pick');
+  load(): Promise<void> {
+    return this.cache.load();
+  }
+
+  pick(): Promise<string[]> {
+    return this.store.pick('image');
   }
 
   inspect(paths: string[]): Promise<ImageCheck[]> {
-    return this.ipc.invoke<ImageCheck[]>('library_image_inspect', { paths });
+    return this.store.inspect('image', paths);
   }
 
   upload(path: string, input: ImageUploadInput): Promise<LibraryImage> {
@@ -72,17 +63,17 @@ export class LibraryImageService {
   }
 
   async update(id: number, patch: ImagePatch): Promise<LibraryImage> {
-    const image = await this.ipc.invoke<LibraryImage>('library_image_update', { id, patch });
-    this.items.set(replaceById(this.items(), image));
+    const image = await this.store.update<LibraryImage>('image', id, patch);
+    this.cache.replace(image);
     await this.library.refreshTaxonomy();
     return image;
   }
 
   async remove(ids: number[]): Promise<number> {
-    const count = await this.ipc.invoke<number>('library_image_delete', { ids });
+    const count = await this.store.remove('image', ids);
     const deleted = new Set(ids);
-    this.items.set(withoutIds(this.items(), deleted));
-    this.thumbnails.set(withoutKeys(this.thumbnails(), deleted));
+    this.cache.removeIds(deleted);
+    this.context.imageThumbs.drop(deleted);
     const selected = this.selectedId();
     if (selected !== null && deleted.has(selected)) {
       this.selectedId.set(null);
@@ -92,19 +83,11 @@ export class LibraryImageService {
   }
 
   thumb(id: number): string | null {
-    const value = this.thumbnails()[id];
-    if (value !== undefined) {
-      return value;
-    }
-    if (!this.pendingThumbnails.has(id)) {
-      this.pendingThumbnails.add(id);
-      void this.fetchThumbnail(id);
-    }
-    return null;
+    return this.context.imageThumbs.get(id);
   }
 
   read(id: number): Promise<string> {
-    return this.ipc.invoke<string>('library_image_read', { id });
+    return this.store.imageRead(id);
   }
 
   select(id: number | null): void {
@@ -123,63 +106,21 @@ export class LibraryImageService {
     this.grid.setRatio(value);
   }
 
-  async load(): Promise<void> {
-    const epoch = this.epoch;
-    this.loading.set(true);
-    this.error.set(null);
-    try {
-      const images = await this.libraryStore.listImages();
-      if (epoch === this.epoch) {
-        this.items.set(images);
-        this.loaded.set(true);
-      }
-    } catch (cause) {
-      if (epoch === this.epoch) {
-        this.error.set(toLibraryError(cause));
-      }
-    } finally {
-      if (epoch === this.epoch) {
-        this.loading.set(false);
-      }
-    }
-  }
-
   private async uploadOne(path: string, input: ImageUploadInput): Promise<LibraryImage> {
-    const image = await this.ipc.invoke<LibraryImage>('library_image_upload', { path, input });
-    this.items.set([image, ...this.items()]);
+    const image = await this.store.upload<LibraryImage>('image', path, input);
+    this.cache.prepend(image);
     await this.library.refreshTaxonomy();
     return image;
   }
 
-  private async fetchThumbnail(id: number): Promise<void> {
-    const epoch = this.epoch;
-    try {
-      const dataUrl = await this.libraryStore.imageThumb(id);
-      if (epoch === this.epoch) {
-        this.thumbnails.set({ ...this.thumbnails(), [id]: dataUrl });
-      }
-    } catch {
-      return;
-    } finally {
-      this.pendingThumbnails.delete(id);
-    }
-  }
-
-  private reset(): void {
-    this.epoch += 1;
-    this.items.set([]);
-    this.thumbnails.set({});
-    this.pendingThumbnails.clear();
+  private resetView(): void {
     this.selectedId.set(null);
     this.query.set('');
-    this.loaded.set(false);
-    this.loading.set(false);
-    this.error.set(null);
   }
 
   private findSelected(): LibraryImage | null {
     const id = this.selectedId();
-    return id === null ? null : (this.items().find(this.hasId.bind(null, id)) ?? null);
+    return id === null ? null : (this.cache.find(id) ?? null);
   }
 
   private buildVisible(): LibraryImage[] {
@@ -188,9 +129,5 @@ export class LibraryImageService {
       collection: this.library.filterCollection(),
       tags: this.library.filterTags(),
     });
-  }
-
-  private hasId(id: number, image: LibraryImage): boolean {
-    return image.id === id;
   }
 }

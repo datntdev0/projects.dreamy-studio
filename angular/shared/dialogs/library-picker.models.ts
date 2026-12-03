@@ -1,5 +1,4 @@
-import { AssetRow } from '@features/library/library.assets.models';
-import { LibraryKind } from '@features/library/library.models';
+import { AssetRow, LibraryKind } from '@services/models/library.models';
 
 export type LibraryPickerItem = AssetRow;
 

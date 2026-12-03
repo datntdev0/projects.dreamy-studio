@@ -1,7 +1,8 @@
+import { LibraryVoice, VoiceEngineKind } from '@services/models/library.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { LibraryVoice, VoiceEngine, VoiceEngineKind } from '../library/library.voices.models';
+import { VoiceEngine } from '../library/library.voices.models';
 import { CastMember, Script, ScriptBlock, ScriptConfig } from '../scripting/scripting.models';
 import { ScriptUnit, ScriptUnitKind, SpeakerClass } from '../scripting/scripting.models';
 

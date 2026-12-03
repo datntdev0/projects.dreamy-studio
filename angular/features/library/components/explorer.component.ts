@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Icon } from '@components/icon';
 import { collectionTabId } from '@layout/layout.models';
 import { TabsService } from '@layout/tabs.service';
+import { LibraryKind, LibraryTag } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryCollectionAssetsService } from '../library.collection-assets.service';
-import { LibraryKind, LibraryTag } from '../library.models';
 import { sumCounts, tagsForKind } from '../library.rules';
 import { LibraryService } from '../library.service';
 

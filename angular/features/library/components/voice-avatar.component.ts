@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { LibraryVoice } from '@services/models/library.models';
 import { nameTone } from '@shared/utils/monogram';
 
-import { LibraryVoice } from '../library.voices.models';
 import { voiceMonogram } from '../library.voices.rules';
 
 @Component({

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { AssetRights, LibraryPrompt, PromptKind } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -8,8 +9,7 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ASSET_RIGHTS, AssetRights } from '../library.models';
-import { LibraryPrompt, PromptKind } from '../library.prompts.models';
+import { ASSET_RIGHTS } from '../library.models';
 import { charCount, promptCode, promptVariables } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
 import { clearTagField, enteredTag, formatBytes, formatIsoMinute } from '../library.rules';

@@ -18,7 +18,7 @@
       [attr.data-testid]="'cr-lib-' + image.id"
       (click)="pick(image)"
     >
-      @if (images.thumb(image.id); as src) {
+      @if (thumb(image.id); as src) {
       <img class="cr-lib-th block w-full rounded-xs bg-soft" alt="" [src]="src" />
       } @else {
       <span class="cr-lib-th block w-full rounded-xs bg-soft"></span>

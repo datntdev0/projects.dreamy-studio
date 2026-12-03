@@ -1,10 +1,8 @@
-import { LibraryImage } from '@features/library/library.images.models';
-import { AssetRights, KindCounts, LibraryCollection } from '@features/library/library.models';
-import { LibraryKind, LibrarySummary, LibraryTag } from '@features/library/library.models';
-import { LibraryPrompt, PromptKind } from '@features/library/library.prompts.models';
-import { LibrarySound } from '@features/library/library.sounds.models';
-import { LibraryVideo } from '@features/library/library.videos.models';
-import { LibraryVoice, VoiceInput, VoiceReference } from '@features/library/library.voices.models';
+import { AssetRights, KindCounts, LibraryCollection } from '@services/models/library.models';
+import { LibraryImage, LibraryKind, LibraryPrompt } from '@services/models/library.models';
+import { LibrarySound, LibrarySummary, LibraryTag } from '@services/models/library.models';
+import { LibraryVideo, LibraryVoice, PromptKind } from '@services/models/library.models';
+import { VoiceInput, VoiceReference } from '@services/models/library.models';
 import type { Decorator } from '@storybook/angular-vite';
 
 import { baseHandlers, IpcHandlers, withScreen } from './screen.mocks';

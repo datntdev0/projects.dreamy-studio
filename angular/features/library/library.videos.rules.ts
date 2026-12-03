@@ -1,6 +1,7 @@
+import { LibraryVideo } from '@services/models/library.models';
+
 import { CollectionFilter } from './library.models';
 import { durationText, hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-import { LibraryVideo } from './library.videos.models';
 
 export interface VideoFilters {
   query: string;

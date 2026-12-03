@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { LibrarySound } from '@services/models/library.models';
 
-import { LibrarySound } from '../library.sounds.models';
 import { LibrarySoundTime } from './sound-time.component';
 import { LibrarySoundWave } from './sound-wave.component';
 

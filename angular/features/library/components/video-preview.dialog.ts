@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject } from '@angular/core';
 import { QueryList, signal, ViewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
+import { AssetRef, AssetRights, LibraryVideo } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { AssetRef, AssetRights } from '../library.models';
 import { formatBytes, formatIsoMinute, rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
-import { LibraryVideo } from '../library.videos.models';
 import { videoCode, videoMeta } from '../library.videos.rules';
 import { LibraryVideoService } from '../library.videos.service';
 

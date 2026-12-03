@@ -1,5 +1,7 @@
+import { LibraryPrompt } from '@services/models/library.models';
+
 import { CollectionFilter } from './library.models';
-import { LibraryPrompt, PROMPT_MAX_BYTES, PROMPT_NAME_MAX } from './library.prompts.models';
+import { PROMPT_MAX_BYTES, PROMPT_NAME_MAX } from './library.prompts.models';
 import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
 
 export interface PromptFilters {

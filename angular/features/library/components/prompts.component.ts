@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from
 import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
 import { DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
+import { AssetRef, LibraryPrompt } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -9,8 +10,6 @@ import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { AssetRef } from '../library.models';
-import { LibraryPrompt } from '../library.prompts.models';
 import { promptMeta } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
 import { formatBytes } from '../library.rules';

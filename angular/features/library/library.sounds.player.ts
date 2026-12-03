@@ -1,9 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
+import { LibraryStoreService } from '@services/library-store.service';
+import { LibrarySound } from '@services/models/library.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { spectrumBands } from './library.sounds.audio';
-import { LibrarySound, SOUND_STREAM_SCHEME } from './library.sounds.models';
 
 function roundedPosition(value: number): number {
   return Math.round(value * 10) / 10;
@@ -11,7 +11,7 @@ function roundedPosition(value: number): number {
 
 @Injectable({ providedIn: 'root' })
 export class LibrarySoundPlayer {
-  private readonly ipc = inject(DesktopIpcService);
+  private readonly libraryStore = inject(LibraryStoreService);
   private readonly toasts = inject(ToastService);
   private audio: HTMLAudioElement | null = null;
   private context: AudioContext | null = null;
@@ -35,7 +35,7 @@ export class LibrarySoundPlayer {
     audio.pause();
     this.currentId.set(sound.id);
     this.position.set(0);
-    audio.src = this.ipc.mediaUrl(SOUND_STREAM_SCHEME, String(sound.id));
+    audio.src = this.libraryStore.soundSource(sound.id);
     await this.play(sound);
   }
 
@@ -44,7 +44,7 @@ export class LibrarySoundPlayer {
     if (this.currentId() !== sound.id) {
       audio.pause();
       this.currentId.set(sound.id);
-      audio.src = this.ipc.mediaUrl(SOUND_STREAM_SCHEME, String(sound.id));
+      audio.src = this.libraryStore.soundSource(sound.id);
     }
     const duration = audio.duration || sound.durationMs / 1000;
     audio.currentTime = Math.max(0, Math.min(duration, duration * fraction));

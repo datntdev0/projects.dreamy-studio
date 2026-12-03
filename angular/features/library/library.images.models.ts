@@ -1,25 +1,11 @@
-import { ASSET_RATIOS, ASSET_RIGHTS, AssetCheck, AssetCheckStatus } from './library.models';
-import { AssetPatch, AssetRights, AssetUploadInput } from './library.models';
+import { AssetCheck, AssetCheckStatus, AssetPatch } from '@services/models/library.models';
+import { AssetRights, AssetUploadInput } from '@services/models/library.models';
+
+import { ASSET_RATIOS, ASSET_RIGHTS } from './library.models';
 
 export type ImageRights = AssetRights;
 export type ImageViewMode = 'grid' | 'list';
 export type ImageCheckStatus = AssetCheckStatus;
-
-export interface LibraryImage {
-  id: number;
-  name: string;
-  ext: string;
-  size: number;
-  width: number;
-  height: number;
-  rights: ImageRights;
-  origin: string;
-  collectionId: number | null;
-  tags: string[];
-  createdAt: string;
-  updatedAt: string;
-}
-
 export type ImageCheck = AssetCheck;
 export type ImagePatch = AssetPatch;
 export type ImageUploadInput = AssetUploadInput;

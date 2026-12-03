@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from
 import { inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { PromptCreateInput, PromptKind } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { DesktopDragDropEvent, DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DesktopUnlisten } from '@shared/desktop/desktop-ipc.service';
@@ -15,8 +16,7 @@ import { LibraryDialogsService } from '../library.dialogs.service';
 import { IMAGE_RIGHTS, ImageCheck, ImageRights, ImageUploadInput } from '../library.images.models';
 import { fileNameOf, formatBytes } from '../library.images.rules';
 import { LibraryImageService } from '../library.images.service';
-import { PROMPT_KINDS, PROMPT_NAME_MAX, PromptCreateInput } from '../library.prompts.models';
-import { PromptKind } from '../library.prompts.models';
+import { PROMPT_KINDS, PROMPT_NAME_MAX } from '../library.prompts.models';
 import { promptNameTooLong, promptTextTooLarge, promptVariables } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
 import { libraryErrorKey, normalizeTag } from '../library.rules';

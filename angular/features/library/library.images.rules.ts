@@ -1,4 +1,5 @@
-import { LibraryImage } from './library.images.models';
+import { LibraryImage } from '@services/models/library.models';
+
 import { CollectionFilter } from './library.models';
 import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
 export { fileNameOf, formatBytes } from './library.rules';

@@ -23,9 +23,9 @@ function mixDef(
 }
 
 export const MIX_FIELDS: MixFieldDef[] = [
-  mixDef('gap', 'audiobook.inspector.mix.gap', 'audiobook.inspector.mix.seconds', 0.1),
-  mixDef('intro', 'audiobook.inspector.mix.intro', 'audiobook.inspector.mix.seconds', 0.1),
-  mixDef('outro', 'audiobook.inspector.mix.outro', 'audiobook.inspector.mix.seconds', 0.1),
-  mixDef('sentence', 'audiobook.inspector.mix.sentence', 'audiobook.inspector.mix.seconds', 0.05),
+  mixDef('gap', 'audiobook.inspector.mix.gap', 'common.seconds', 0.1),
+  mixDef('intro', 'audiobook.inspector.mix.intro', 'common.seconds', 0.1),
+  mixDef('outro', 'audiobook.inspector.mix.outro', 'common.seconds', 0.1),
+  mixDef('sentence', 'audiobook.inspector.mix.sentence', 'common.seconds', 0.05),
   mixDef('vol', 'audiobook.inspector.mix.vol', 'audiobook.inspector.mix.db', 1),
 ];

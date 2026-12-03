@@ -14,7 +14,7 @@
       <span class="bar-sep flex-none"></span>
     }
     <ds-picker
-      [label]="'novel.reader.lang.group' | t"
+      [label]="'common.language' | t"
       [options]="langOptions()"
       [value]="view().lang"
       data-testid="novel-toolbar-lang"
@@ -80,7 +80,7 @@
       <ds-picker
         align="end"
         data-testid="novel-toolbar-jump"
-        [label]="'novel.reader.jump' | t"
+        [label]="'common.chapters' | t"
         [options]="chapterOptions()"
         [value]="currentSeq()"
         (valueChange)="onJump($event)"

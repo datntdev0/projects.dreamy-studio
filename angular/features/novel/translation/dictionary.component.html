@@ -35,7 +35,7 @@
     variant="fill"
     rowTestId="novel-translation-dict-row"
     [actions]="tableActions"
-    [actionsLabel]="'novel.translation.dict.actions' | t"
+    [actionsLabel]="'novel.list.actions' | t"
     [canEdit]="canEditCell"
     data-testid="novel-translation-dict-table"
     (cellEdit)="onCellEdit($event)"
@@ -62,8 +62,8 @@
         <input
           class="input is-inline"
           [value]="entryOf(row).dst"
-          [attr.placeholder]="'novel.translation.dict.col.dst' | t"
-          [attr.aria-label]="'novel.translation.dict.col.dst' | t"
+          [attr.placeholder]="'common.translation' | t"
+          [attr.aria-label]="'common.translation' | t"
           autocomplete="off"
           data-testid="novel-translation-dict-draft-dst"
           (input)="onDraft('dst', $event)"
@@ -78,7 +78,7 @@
         <ds-picker
           class="is-inline"
           data-testid="novel-translation-dict-draft-type"
-          [label]="'novel.translation.dict.col.type' | t"
+          [label]="'common.type' | t"
           [options]="typeOptions()"
           [value]="entryOf(row).type"
           (valueChange)="onDraftType($event)"
@@ -94,8 +94,8 @@
           <input
             class="input is-inline flex-1 min-w-0"
             [value]="entryOf(row).note"
-            [attr.placeholder]="'novel.translation.dict.col.note' | t"
-            [attr.aria-label]="'novel.translation.dict.col.note' | t"
+            [attr.placeholder]="'common.note' | t"
+            [attr.aria-label]="'common.note' | t"
             autocomplete="off"
             data-testid="novel-translation-dict-draft-note"
             (input)="onDraft('note', $event)"
@@ -104,7 +104,7 @@
           <button
             type="button"
             class="btn btn-icon btn-sm"
-            [attr.aria-label]="'novel.translation.dict.add' | t"
+            [attr.aria-label]="'common.add' | t"
             [attr.data-tip]="'novel.translation.dict.addTip' | t"
             data-testid="novel-translation-dict-add"
             (click)="addDraft()"
@@ -114,8 +114,8 @@
           <button
             type="button"
             class="btn btn-icon btn-sm"
-            [attr.aria-label]="'novel.translation.dict.cancel' | t"
-            [attr.data-tip]="'novel.translation.dict.cancel' | t"
+            [attr.aria-label]="'common.cancel' | t"
+            [attr.data-tip]="'common.cancel' | t"
             data-testid="novel-translation-dict-cancel"
             (click)="cancelDraft()"
           >
@@ -135,21 +135,10 @@
             {{
               (all().length === 0
                 ? 'novel.translation.dict.empty.none.description'
-                : 'novel.translation.dict.empty.description'
+                : 'novel.chapters.empty.description'
               ) | t
             }}
           </p>
-          @if (all().length === 0) {
-            <button
-              type="button"
-              class="btn btn-primary"
-              data-testid="novel-translation-dict-empty-add"
-              (click)="startDraft()"
-            >
-              <ds-icon name="plus" />
-              {{ 'novel.translation.dict.new' | t }}
-            </button>
-          }
         </div>
       </div>
     </ng-template>

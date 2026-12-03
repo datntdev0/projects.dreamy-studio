@@ -187,8 +187,7 @@ export class PipelineService {
   }
 
   private chapterTag(chapter: PipelineChapter | undefined, task: PipelineTask): string {
-    const key: LanguageKey =
-      task.passage === null ? 'pipeline.task.chapter' : 'pipeline.task.passage';
+    const key: LanguageKey = task.passage === null ? 'pipeline.task.chapter' : 'common.passageRef';
     return this.language.translate(key, { seq: chapter?.seq ?? 0, n: task.passage ?? 0 });
   }
 

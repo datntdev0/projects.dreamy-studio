@@ -69,7 +69,7 @@ export class NovelSearchPanel implements OnDestroy {
         ? this.languageService.translate('novel.reader.lang.original', {
             lang: this.langName(lang),
           })
-        : this.languageService.translate('novel.reader.lang.source');
+        : this.languageService.translate('common.original');
     }
     return this.languageService.translate('novel.reader.lang.translation', {
       lang: this.langName(version),
@@ -113,7 +113,7 @@ export class NovelSearchPanel implements OnDestroy {
     const options: FilterOption[] = [
       {
         value: 'all',
-        label: this.languageService.translate('novel.search.filter.all'),
+        label: this.languageService.translate('common.all'),
         count: totalMatches(results),
       },
     ];
@@ -124,7 +124,7 @@ export class NovelSearchPanel implements OnDestroy {
   }
 
   private filterLabel(version: ReaderLang): string {
-    return version === 'src' ? this.languageService.translate('novel.reader.lang.source') : version;
+    return version === 'src' ? this.languageService.translate('common.original') : version;
   }
 
   private buildVisible(): VersionMatch[] {

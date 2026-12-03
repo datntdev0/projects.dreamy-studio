@@ -1,7 +1,7 @@
 @if (open()) {
 <ds-dialog
   size="large"
-  [title]="isWrite() ? ('library.promptWrite.title' | t) : ('library.upload.title' | t: { noun: config().nounKey | t })"
+  [title]="isWrite() ? ('library.prompt.writeNew' | t) : ('library.upload.title' | t: { noun: config().nounKey | t })"
   [eyebrow]="'library.cap' | t"
   [closeLabel]="isWrite() ? ('library.promptWrite.close' | t) : ('library.upload.close' | t: { noun: config().nounKey | t })"
   data-testid="library-upload-dialog-panel"
@@ -145,7 +145,7 @@
   </div>
   <div class="field" data-testid="library-upload-dialog-write-text-field">
     <label for="library-upload-write-text" data-testid="library-upload-dialog-write-text-label">
-      {{ "library.promptWrite.text" | t }}
+      {{ "library.content.title" | t }}
     </label>
     <textarea
       id="library-upload-write-text"
@@ -173,12 +173,12 @@
   <div class="form-2 grid gap-md" data-testid="library-upload-dialog-collection-fields">
     <div class="field" data-testid="library-upload-dialog-collection-field">
       <label data-testid="library-upload-dialog-collection-label">
-        {{ "library.upload.collection" | t }}
+        {{ "library.collection" | t }}
       </label>
       <ds-picker
         class="is-block"
         data-testid="library-upload-dialog-collection"
-        [label]="'library.upload.collection' | t"
+        [label]="'library.collection' | t"
         [options]="collectionOptions()"
         [value]="collectionValue()"
         (valueChange)="setCollection($event)"
@@ -205,7 +205,7 @@
   <div class="form-2 grid gap-md" data-testid="library-upload-dialog-image-fields">
     <div class="field" data-testid="library-upload-dialog-tags-field">
       <label for="library-upload-tags" data-testid="library-upload-dialog-tags-label">
-        {{ "library.upload.tags" | t }}
+        {{ "common.tags" | t }}
       </label>
       <input
         id="library-upload-tags"
@@ -226,7 +226,7 @@
         }
       </datalist>
       <span class="field-hint" data-testid="library-upload-dialog-tags-hint">
-        {{ "library.upload.tagsHint" | t }}
+        {{ "common.tagsHint" | t }}
       </span>
     </div>
     <div class="field" data-testid="library-upload-dialog-rights-field">
@@ -253,7 +253,7 @@
       data-testid="library-upload-dialog-cancel"
       (pressed)="close()"
     >
-      {{ "library.upload.cancel" | t }}
+      {{ "common.cancel" | t }}
     </ds-button>
     <span class="spacer" data-testid="library-upload-dialog-spacer"></span>
     <ds-button

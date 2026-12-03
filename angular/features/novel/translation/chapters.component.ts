@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { ChapterRow, toNovelError } from '@services/models/novel.models';
@@ -22,7 +23,7 @@ import { NovelTranslationService } from '../novel.translation.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-translation-chapters',
-  imports: [Icon, Picker, CoreModule],
+  imports: [Datatable, DatatableCell, Icon, Picker, CoreModule],
   templateUrl: './chapters.component.html',
   host: { 'data-testid': 'novel-translation-pipeline' },
 })
@@ -45,6 +46,33 @@ export class NovelTranslationChapters {
   readonly ready = computed(this.buildReady.bind(this));
   readonly filterOptions = computed(this.buildFilterOptions.bind(this));
 
+  get tableColumns(): DatatableColumn[] {
+    return [
+      { key: 'seq', label: '#', width: '64px' },
+      {
+        key: 'title',
+        label: this.languageService.translate('common.chapters'),
+        ellipsis: true,
+      },
+      {
+        key: 'wordCount',
+        label: this.languageService.translate('novel.list.col.words'),
+        align: 'right',
+        width: '120px',
+      },
+      {
+        key: 'status',
+        label: this.languageService.translate('common.status'),
+        width: '160px',
+      },
+      { key: 'read', label: '', align: 'right', width: '96px' },
+    ];
+  }
+
+  chapterOf(row: object): ChapterRow {
+    return row as ChapterRow;
+  }
+
   statusKey(status: TranslationStatus): LanguageKey {
     return STATUS_KEYS[status];
   }
@@ -53,16 +81,16 @@ export class NovelTranslationChapters {
     return STATUS_BADGES[status];
   }
 
-  numberOf(row: ChapterRow): string {
-    return String(row.seq).padStart(2, '0');
+  numberOf(row: object): string {
+    return String(this.chapterOf(row).seq).padStart(2, '0');
   }
 
-  statusOf(row: ChapterRow): TranslationStatus {
-    return this.translation.statusOf(this.novelId(), row.id);
+  statusOf(row: object): TranslationStatus {
+    return this.translation.statusOf(this.novelId(), this.chapterOf(row).id);
   }
 
-  hasTranslation(row: ChapterRow): boolean {
-    return this.translation.of(this.novelId()).chapters[row.id] !== undefined;
+  hasTranslation(row: object): boolean {
+    return this.translation.of(this.novelId()).chapters[this.chapterOf(row).id] !== undefined;
   }
 
   onQuery(event: Event): void {
@@ -73,8 +101,8 @@ export class NovelTranslationChapters {
     this.filter.set(filter as ChapterFilter);
   }
 
-  read(row: ChapterRow): void {
-    this.translation.focusPassage(this.novelId(), row.seq, null);
+  read(row: object): void {
+    this.translation.focusPassage(this.novelId(), this.chapterOf(row).seq, null);
   }
 
   start(): void {
@@ -86,7 +114,7 @@ export class NovelTranslationChapters {
       await this.translation.cancelNovel(this.novelId());
     } catch (cause) {
       const detail = toNovelError(cause).detail;
-      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 

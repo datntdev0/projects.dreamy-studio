@@ -115,7 +115,7 @@ export class Editor {
       tab.kind === 'prompts' ||
       tab.kind === 'voices'
     ) {
-      return this.languageService.translate('library.crumb');
+      return this.languageService.translate('common.library');
     }
     return tab.kind === 'novel' ||
       tab.kind === 'translation' ||
@@ -134,10 +134,10 @@ export class Editor {
       return this.languageService.translate(projectModule(tab.moduleId).labelKey);
     }
     if (tab.kind === 'translation') {
-      return this.languageService.translate('novel.tool.translation.title');
+      return this.languageService.translate('common.translate');
     }
     if (tab.kind === 'knowledge') {
-      return this.languageService.translate('novel.tool.knowledge.title');
+      return this.languageService.translate('novel.explorer.knowledge');
     }
     return tab.kind === 'novel'
       ? this.languageService.translate('tabs.novel.title')

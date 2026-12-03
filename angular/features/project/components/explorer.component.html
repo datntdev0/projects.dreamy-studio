@@ -15,7 +15,9 @@
       (keydown.enter)="openCatalog()"
     >
       <ds-icon name="folder" />
-      <span class="tree-label flex-1 overflow-hidden min-w-0">{{ 'tabs.projects.title' | t }}</span>
+      <span class="tree-label flex-1 overflow-hidden min-w-0">
+        {{ 'common.projectCatalog' | t }}
+      </span>
     </div>
     @if (projects.isEmpty()) {
       <div class="nx-sep"></div>
@@ -74,12 +76,12 @@
   </header>
   @if (filtersOpen()) {
     <div class="px-xs pb-sm min-w-0" role="tree" data-testid="project-explorer-filters-body">
-      <div class="nf-label">{{ 'project.explorer.filters.template' | t }}</div>
+      <div class="nf-label">{{ 'common.type' | t }}</div>
       <div class="nf-sel" data-testid="project-explorer-templates">
         <select
           class="select"
           [value]="selectedTemplate()"
-          [attr.aria-label]="'project.explorer.filters.template' | t"
+          [attr.aria-label]="'common.type' | t"
           data-testid="project-explorer-template-select"
           (change)="setTemplateFilter($event)"
         >
@@ -97,7 +99,7 @@
           }
         </select>
       </div>
-      <div class="nf-label">{{ 'project.explorer.filters.status' | t }}</div>
+      <div class="nf-label">{{ 'common.status' | t }}</div>
       <div class="nf-pills" data-testid="project-explorer-statuses">
         @for (entry of projects.statusCounts(); track entry.status) {
           <button
@@ -127,7 +129,7 @@
         >
           <ds-icon name="x" />
           <span class="tree-label flex-1 overflow-hidden min-w-0">
-            {{ 'project.catalog.clearFilters' | t }}
+            {{ 'common.clearFilters' | t }}
           </span>
         </div>
       }

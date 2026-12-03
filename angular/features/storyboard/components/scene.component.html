@@ -12,7 +12,7 @@
       autocomplete="off"
       [id]="titleId()"
       [value]="scene().title"
-      [placeholder]="'storyboard.scene.titlePlaceholder' | t"
+      [placeholder]="'storyboard.scene.untitled' | t"
       [attr.aria-label]="'storyboard.scene.title' | t"
       data-testid="sb-scene-title"
       (change)="editTitle($event)"
@@ -112,7 +112,7 @@
       @if (rendering()) {
         {{ 'storyboard.frames.rendering' | t }}
       } @else if (scene().sheet.state === 'done') {
-        {{ 'storyboard.frames.rerender' | t }}
+        {{ 'storyboard.scene.rerender' | t }}
       } @else {
         {{ 'storyboard.frames.render' | t }}
       }

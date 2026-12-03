@@ -68,7 +68,7 @@
             >
               <ds-icon name="lang" />
               <span class="tree-label flex-1 overflow-hidden min-w-0">
-                {{ 'novel.explorer.translation' | t }}
+                {{ 'common.translationFeature' | t }}
               </span>
               <span class="nx-n text-caps fs-xs">
                 {{ translatedOf(novel) }}/{{ novel.chapterCount }}
@@ -99,7 +99,7 @@
 </section>
 <section class="ex-sec" data-testid="novel-explorer-filters">
   <div class="px-xs pb-sm min-w-0" role="tree" data-testid="novel-explorer-filters-body">
-    <div class="nf-label">{{ 'novel.explorer.filters.tags' | t }}</div>
+    <div class="nf-label">{{ 'common.tags' | t }}</div>
     <div class="nf-pills" data-testid="novel-explorer-tags">
       @for (entry of novels.allTags(); track entry.tag) {
         <button
@@ -115,10 +115,10 @@
           <span class="nf-n text-uppercase ls-wide">{{ entry.count }}</span>
         </button>
       } @empty {
-        <span class="nx-empty">{{ 'novel.explorer.filters.noTags' | t }}</span>
+        <span class="nx-empty">{{ 'common.noTags' | t }}</span>
       }
     </div>
-    <div class="nf-label">{{ 'novel.explorer.filters.langs' | t }}</div>
+    <div class="nf-label">{{ 'common.language' | t }}</div>
     <div class="nf-pills" data-testid="novel-explorer-langs">
       @for (entry of novels.langCounts(); track entry.lang) {
         <button
@@ -147,7 +147,7 @@
       >
         <ds-icon name="x" />
         <span class="tree-label flex-1 overflow-hidden min-w-0">
-          {{ 'novel.explorer.filters.clear' | t }}
+          {{ 'common.clearFilters' | t }}
         </span>
       </div>
     }

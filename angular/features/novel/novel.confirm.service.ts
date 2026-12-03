@@ -48,17 +48,17 @@ export class NovelConfirmService {
     const one = rows.length === 1;
     return this.dialogs.ask({
       title: this.languageService.translate(
-        one ? 'novel.delete.title.one' : 'novel.delete.title.other',
+        one ? 'novel.list.delete' : 'novel.delete.title.other',
         { count: rows.length },
       ),
       eyebrow: this.languageService.translate('novel.cap'),
-      closeLabel: this.languageService.translate('novel.dialog.close'),
+      closeLabel: this.languageService.translate('common.closeEsc'),
       items: rows.map(this.toItem.bind(this)),
       warning: this.languageService.translate(
         one ? 'novel.delete.warn.one' : 'novel.delete.warn.other',
       ),
       confirmLabel: this.languageService.translate(
-        one ? 'novel.delete.confirm.one' : 'novel.delete.confirm.other',
+        one ? 'common.delete' : 'novel.delete.title.other',
         { count: rows.length },
       ),
       confirmIcon: 'trash',
@@ -78,12 +78,12 @@ export class NovelConfirmService {
       passages = 0;
     }
     return this.dialogs.ask({
-      title: this.languageService.translate('novel.chapters.delete.title'),
+      title: this.languageService.translate('novel.chapters.delete'),
       eyebrow: this.languageService.translate('novel.cap'),
-      closeLabel: this.languageService.translate('novel.dialog.close'),
+      closeLabel: this.languageService.translate('common.closeEsc'),
       items: [
         {
-          name: this.languageService.translate('novel.chapters.delete.heading', {
+          name: this.languageService.translate('novel.reader.jumpOption', {
             n: row.seq,
             title: row.title,
           }),
@@ -94,7 +94,7 @@ export class NovelConfirmService {
         },
       ],
       warning: this.languageService.translate('novel.chapters.delete.warn'),
-      confirmLabel: this.languageService.translate('novel.chapters.delete.submit'),
+      confirmLabel: this.languageService.translate('novel.chapters.delete'),
       confirmIcon: 'trash',
       onConfirm: this.removeChapter.bind(this, novelId, row.id, row.title),
     });
@@ -103,13 +103,13 @@ export class NovelConfirmService {
   deleteKnowledge(novelId: number, ids: string[], name: string): Promise<boolean> {
     return this.dialogs.ask({
       title: this.languageService.translate('novel.knowledge.remove.title'),
-      eyebrow: this.languageService.translate('novel.knowledge.edit.eyebrow'),
+      eyebrow: this.languageService.translate('novel.explorer.knowledge'),
       message: this.languageService.translate('novel.knowledge.remove.message', { name }),
       warning: this.languageService.translate('novel.knowledge.remove.warning'),
-      confirmLabel: this.languageService.translate('novel.knowledge.remove.confirm'),
+      confirmLabel: this.languageService.translate('common.delete'),
       confirmIcon: 'trash',
       cancelLabel: this.languageService.translate('common.cancel'),
-      closeLabel: this.languageService.translate('novel.dialog.close'),
+      closeLabel: this.languageService.translate('common.closeEsc'),
       tone: 'danger',
       onConfirm: this.knowledge.remove.bind(this.knowledge, novelId, ids),
     });
@@ -120,7 +120,7 @@ export class NovelConfirmService {
       title: 'novel.clearTranslation.title',
       message: 'novel.clearTranslation.message',
       warning: 'novel.clearTranslation.warning',
-      confirm: 'novel.clearTranslation.confirm',
+      confirm: 'novel.clearTranslation.title',
       done: 'novel.toast.translationCleared',
       run: this.translation.clear.bind(this.translation, novelId),
     });
@@ -131,7 +131,7 @@ export class NovelConfirmService {
       title: 'novel.clearKnowledge.title',
       message: 'novel.clearKnowledge.message',
       warning: 'novel.clearKnowledge.warning',
-      confirm: 'novel.clearKnowledge.confirm',
+      confirm: 'novel.clearKnowledge.title',
       done: 'novel.toast.knowledgeCleared',
       run: this.knowledge.clear.bind(this.knowledge, novelId),
     });
@@ -151,7 +151,7 @@ export class NovelConfirmService {
       confirmLabel: this.languageService.translate(spec.confirm),
       confirmIcon: 'trash',
       cancelLabel: this.languageService.translate('common.cancel'),
-      closeLabel: this.languageService.translate('novel.dialog.close'),
+      closeLabel: this.languageService.translate('common.closeEsc'),
       tone: 'danger',
       onConfirm: this.runClear.bind(
         this,
@@ -213,7 +213,7 @@ export class NovelConfirmService {
 
   private failure(cause: unknown): Error {
     return new Error(
-      this.languageService.translate('novel.error.generic', { detail: toNovelError(cause).detail }),
+      this.languageService.translate('common.errorGeneric', { detail: toNovelError(cause).detail }),
     );
   }
 }

@@ -75,7 +75,7 @@ export class NovelWarnings {
     } catch (cause) {
       const error = toNovelError(cause);
       const detail = error.detail;
-      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 

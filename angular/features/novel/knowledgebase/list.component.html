@@ -1,6 +1,6 @@
 <div class="tl-sub is-wrap is-col" data-testid="novel-knowledge-list-sub">
   <label class="search">
-    <span class="sr-only">{{ 'novel.knowledge.list.search' | t }}</span>
+    <span class="sr-only">{{ 'common.search' | t }}</span>
     <input
       class="input"
       type="search"
@@ -19,7 +19,7 @@
   />
   <ds-picker
     data-testid="novel-knowledge-list-chapter"
-    [label]="'novel.knowledge.list.chapter' | t"
+    [label]="'novel.chapters.col.title' | t"
     [options]="chapterOptions()"
     [value]="'' + view().chapter"
     (valueChange)="onChapter($event)"

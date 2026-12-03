@@ -245,7 +245,7 @@ export class CharacterService {
       return;
     }
     const taken = character.outfits.map((outfit) => outfit.name);
-    const name = uniqueName(taken, this.language.translate('character.outfit.newName'));
+    const name = uniqueName(taken, this.language.translate('character.outfit.desc'));
     const [next, outfit] = addOutfit(book, characterId, name);
     if (outfit) {
       this.commit(projectId, next);
@@ -536,7 +536,7 @@ export class CharacterService {
 
   private targetLabel(target: SheetTarget): string {
     const outfit = target.outfit.base
-      ? this.language.translate('character.base.title')
+      ? this.language.translate('common.characterSheet')
       : target.outfit.name;
     return `${target.character.name} · ${outfit}`;
   }

@@ -2,7 +2,7 @@
 <ds-dialog
   [title]="'character.generate.title' | t"
   [eyebrow]="'project.module.character' | t"
-  [closeLabel]="'character.dialog.close' | t"
+  [closeLabel]="'common.close' | t"
   data-testid="cr-gen-modal"
   (closed)="close()"
 >
@@ -14,7 +14,7 @@
       [attr.data-testid]="'cr-gen-item-' + target.outfitId"
     >
       <span>
-        {{ target.character.name }} · {{ target.outfit.base ? ('character.base.title' | t) :
+        {{ target.character.name }} · {{ target.outfit.base ? ('common.characterSheet' | t) :
         target.outfit.name }}
       </span>
       <span class="ml-auto text-body-sm text-end text-truncate text-muted">

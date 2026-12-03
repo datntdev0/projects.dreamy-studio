@@ -54,7 +54,7 @@ export class AudiobookVoices {
   }
 
   previewKey(row: SpeakerRow): LanguageKey {
-    return this.isPreparing(row) ? 'audiobook.voices.previewPreparing' : 'audiobook.voices.preview';
+    return this.isPreparing(row) ? 'common.generating' : 'common.preview';
   }
 
   setVoice(row: SpeakerRow, event: Event): void {

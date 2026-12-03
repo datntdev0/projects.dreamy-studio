@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@a
 import { signal } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { TabOption, Tabs } from '@components/tabs';
 import { DownloadState } from '@services/models/backend.models';
 import { AgentCapability, AgentEffort, isInstalled } from '@services/models/integration.models';
@@ -12,7 +13,6 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { formatBytes } from '@shared/utils/format';
 
-import { MODEL_SUGGESTIONS } from '../settings.agents.rules';
 import { AgentsService } from '../settings.agents.service';
 import { downloadPercent } from '../settings.rules';
 
@@ -21,7 +21,7 @@ type AgentsTab = 'cli' | 'features';
 const AGENTS_TABS: AgentsTab[] = ['cli', 'features'];
 
 const FEATURE_NAME_KEYS: Record<AgentCapability, LanguageKey> = {
-  translation: 'settings.agents.feature.translation',
+  translation: 'common.translationFeature',
   knowledge: 'settings.agents.feature.knowledge',
   assistant: 'settings.agents.feature.assistant',
 };
@@ -38,15 +38,15 @@ export interface EffortOption {
 }
 
 const EFFORT_OPTIONS: EffortOption[] = [
-  { value: '', key: 'settings.agents.feature.effort.default' },
+  { value: '', key: 'common.default' },
   { value: 'low', key: 'settings.agents.feature.effort.low' },
   { value: 'medium', key: 'settings.agents.feature.effort.medium' },
   { value: 'high', key: 'settings.agents.feature.effort.high' },
 ];
 
 const INSTALL_STATUS: Record<Exclude<DownloadState, 'installed'>, [BadgeTone, LanguageKey]> = {
-  none: ['default', 'settings.agents.status.notInstalled'],
-  downloading: ['running', 'settings.agents.status.installing'],
+  none: ['default', 'common.notInstalled'],
+  downloading: ['running', 'common.downloading'],
   error: ['danger', 'settings.agents.status.installFailed'],
 };
 
@@ -80,7 +80,7 @@ export interface AgentsMessage {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings-agents-panel',
-  imports: [Badge, Icon, CoreModule, Tabs],
+  imports: [Badge, Icon, Picker, CoreModule, Tabs],
   templateUrl: './container.panel.html',
   host: { 'data-testid': 'settings-agents-panel' },
 })
@@ -90,9 +90,10 @@ export class SettingsAgentsPanel implements OnInit {
 
   readonly providers = this.agents.providers;
   readonly features = this.agents.features;
-  readonly efforts = EFFORT_OPTIONS;
   readonly tab = signal<AgentsTab>('cli');
   readonly tabOptions = computed(this.buildTabOptions.bind(this));
+  readonly providerOptions = computed(this.buildProviderOptions.bind(this));
+  readonly effortOptions = computed(this.buildEffortOptions.bind(this));
 
   ngOnInit(): void {
     void this.agents.refreshUsage();
@@ -176,10 +177,10 @@ export class SettingsAgentsPanel implements OnInit {
       return 'settings.agents.status.notSignedIn';
     }
     const keys: Record<string, LanguageKey> = {
-      none: 'settings.agents.status.notChecked',
-      checking: 'settings.agents.status.checking',
-      ok: 'settings.agents.status.ready',
-      error: 'settings.agents.status.error',
+      none: 'settings.cloud.status.notChecked',
+      checking: 'settings.cloud.status.checking',
+      ok: 'common.ready',
+      error: 'common.error',
     };
     return keys[provider.status];
   }
@@ -255,10 +256,6 @@ export class SettingsAgentsPanel implements OnInit {
     return this.providers().filter((provider) => provider.caps.includes(feature.id));
   }
 
-  modelsFor(feature: AgentFeature): string[] {
-    return MODEL_SUGGESTIONS[feature.provider ?? ''] ?? [];
-  }
-
   onFeatureProvider(feature: AgentFeature, value: string): void {
     const provider = value || null;
     if (provider !== feature.provider) {
@@ -292,6 +289,30 @@ export class SettingsAgentsPanel implements OnInit {
   private installStatus(provider: AgentProvider): [BadgeTone, LanguageKey] | null {
     const state = provider.install.state;
     return state === 'installed' ? null : INSTALL_STATUS[state];
+  }
+
+  private buildProviderOptions(): Partial<Record<AgentCapability, PickerOption[]>> {
+    const none = this.languageService.translate('settings.agents.feature.provider.none');
+    const options: Partial<Record<AgentCapability, PickerOption[]>> = {};
+    for (const feature of this.features()) {
+      options[feature.id] = [
+        { value: '', label: none },
+        ...this.providersFor(feature).map(this.toProviderOption.bind(this)),
+      ];
+    }
+    return options;
+  }
+
+  private toProviderOption(provider: AgentProvider): PickerOption {
+    return { value: provider.id, label: provider.name };
+  }
+
+  private buildEffortOptions(): PickerOption[] {
+    return EFFORT_OPTIONS.map(this.toEffortOption.bind(this));
+  }
+
+  private toEffortOption(option: EffortOption): PickerOption {
+    return { value: option.value, label: this.languageService.translate(option.key) };
   }
 
   private buildTabOptions(): TabOption[] {

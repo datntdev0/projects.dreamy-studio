@@ -64,7 +64,7 @@ export class AssistantChatScopePicker {
       value: WORKSPACE_VALUE,
       label: this.languageService.translate('assistant.scope.workspace'),
       icon: 'globe',
-      meta: this.languageService.translate('assistant.scope.workspaceShort', {
+      meta: this.languageService.translate('common.countNovels', {
         count: this.novels.novels().length,
       }),
     };
@@ -76,7 +76,7 @@ export class AssistantChatScopePicker {
       label: displayName(novel),
       group: this.languageService.translate('assistant.scope.novels'),
       icon: 'book',
-      meta: this.languageService.translate('assistant.scope.novelShort', {
+      meta: this.languageService.translate('common.countChapters', {
         count: formatCount(novel.chapterCount),
       }),
       keywords: novel.title,
@@ -87,7 +87,7 @@ export class AssistantChatScopePicker {
     return {
       value: `project-${project.id}`,
       label: project.name,
-      group: this.languageService.translate('assistant.scope.projects'),
+      group: this.languageService.translate('common.projects'),
       icon: 'folder',
       meta: this.languageService.translate('assistant.scope.projectShort', {
         count: project.modules.length,

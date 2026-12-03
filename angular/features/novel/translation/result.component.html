@@ -12,7 +12,7 @@
   <ds-picker
     class="ch-select min-w-0"
     data-testid="novel-translation-result-jump"
-    [label]="'novel.reader.jump' | t"
+    [label]="'common.chapters' | t"
     [options]="chapterOptions()"
     [value]="currentSeq()"
     (valueChange)="onJump($event)"
@@ -39,16 +39,16 @@
 </div>
 @if (chapter(); as chapter) {
   @if (translated(); as translated) {
-    <div class="flex-1 min-h-0 flex" data-testid="novel-translation-result-reader">
-      <div class="flex-1 overflow-auto min-w-0">
-        <div class="tl-head sticky top-0 grid bg-card border-b text-caps-sm text-muted">
-          <span class="py-sm px-lg">
-            {{ 'novel.translation.result.original' | t: { lang: novel()?.lang ?? '' } }}
-          </span>
-          <span class="border-l py-sm px-lg">
-            {{ 'novel.translation.result.translation' | t: { lang: (targetKey() | t) } }}
-          </span>
-        </div>
+    <div class="flex-1 min-h-0 flex flex-col" data-testid="novel-translation-result-reader">
+      <div class="tl-head flex-none grid bg-card border-b text-caps-sm text-muted">
+        <span class="py-sm px-lg">
+          {{ 'novel.reader.lang.original' | t: { lang: novel()?.lang ?? '' } }}
+        </span>
+        <span class="border-l py-sm px-lg">
+          {{ 'novel.reader.lang.translation' | t: { lang: (targetKey() | t) } }}
+        </span>
+      </div>
+      <div class="tl-scroll flex-1 overflow-auto min-w-0 min-h-0">
         @for (paragraph of rows(); track paragraph.n) {
           @let passage = passageOf(paragraph.n);
           @if (passage) {
@@ -59,7 +59,7 @@
               [class.is-flash]="flash() === paragraph.n"
               [attr.id]="'ntp-' + novelId() + '-' + paragraph.n"
             >
-              <div class="flex gap-lg p-lg text-body text-body-md lh-relaxed">
+              <div class="flex gap-lg p-lg bg-canvas text-body text-body-md lh-relaxed">
                 <span class="rd-no flex-none w-20 select-none fs-xs font-mono lh-none text-end">
                   {{ indexOf(paragraph) }}
                 </span>
@@ -93,7 +93,7 @@
                       data-testid="novel-translation-result-cancel"
                       (click)="cancelEdit()"
                     >
-                      {{ 'novel.reader.cancel' | t }}
+                      {{ 'common.cancel' | t }}
                     </button>
                     <button
                       type="button"
@@ -141,8 +141,8 @@
                       type="button"
                       class="btn btn-icon btn-sm"
                       data-testid="novel-translation-result-note-cancel"
-                      [attr.aria-label]="'novel.reader.cancel' | t"
-                      [attr.data-tip]="'novel.reader.cancel' | t"
+                      [attr.aria-label]="'common.cancel' | t"
+                      [attr.data-tip]="'common.cancel' | t"
                       (click)="closeNote()"
                     >
                       <ds-icon name="x" />
@@ -176,7 +176,7 @@
                       (click)="openNote(paragraph.n)"
                     >
                       <ds-icon name="plus" />
-                      {{ 'novel.translation.result.note' | t }}
+                      {{ 'common.note' | t }}
                     </button>
                   }
                 </div>

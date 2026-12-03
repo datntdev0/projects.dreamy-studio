@@ -44,7 +44,7 @@ const STATUS_KEYS: Record<string, LanguageKey> = {
   none: 'settings.cloud.status.notChecked',
   checking: 'settings.cloud.status.checking',
   ok: 'settings.cloud.status.connected',
-  error: 'settings.cloud.status.error',
+  error: 'common.error',
 };
 
 const KEYLESS_TONES: Record<string, BadgeTone> = {
@@ -58,7 +58,7 @@ const KEYLESS_STATUS_KEYS: Record<string, LanguageKey> = {
   none: 'settings.cloud.status.noKey',
   checking: 'settings.cloud.status.checking',
   ok: 'settings.cloud.status.available',
-  error: 'settings.cloud.status.error',
+  error: 'common.error',
 };
 
 function keyedMessage(account: CloudAccount): CloudMessage {
@@ -220,7 +220,7 @@ export class SettingsCloudPanel implements OnInit {
     if (this.isKeyless(account)) {
       return KEYLESS_STATUS_KEYS[account.status];
     }
-    return account.connected ? STATUS_KEYS[account.status] : 'settings.cloud.status.notConnected';
+    return account.connected ? STATUS_KEYS[account.status] : 'common.notConnected';
   }
 
   message(account: CloudAccount): CloudMessage {

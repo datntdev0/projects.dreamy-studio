@@ -56,9 +56,9 @@
   </section>
   @if (c.character; as character) {
     <section class="ins-sec grid gap-md p-md border-b" data-testid="cr-ins-char">
-      <span class="eyebrow">{{ 'character.inspector.character' | t }}</span>
+      <span class="eyebrow">{{ 'common.character' | t }}</span>
       <div class="field">
-        <label [attr.for]="nameId">{{ 'character.inspector.name' | t }}</label>
+        <label [attr.for]="nameId">{{ 'common.name' | t }}</label>
         <div class="flex items-center gap-xs" data-testid="cr-ins-name">
           <input
             class="input flex-1 min-w-0"
@@ -81,7 +81,7 @@
         </div>
       </div>
       <div class="field">
-        <label for="cr-look">{{ 'character.inspector.look' | t }}</label>
+        <label for="cr-look">{{ 'common.description' | t }}</label>
         <textarea
           id="cr-look"
           class="textarea w-full"
@@ -103,7 +103,7 @@
             (valueChange)="setRole($event)"
           />
         </dd>
-        <dt>{{ 'character.inspector.source' | t }}</dt>
+        <dt>{{ 'common.source' | t }}</dt>
         <dd>
           {{ (character.kbId ? 'character.inspector.fromKb' : 'character.inspector.manual') | t }}
         </dd>
@@ -117,18 +117,18 @@
           <span class="eyebrow">
             {{
               'character.inspector.sheet'
-                | t: { name: outfit.base ? ('character.base.title' | t) : outfit.name }
+                | t: { name: outfit.base ? ('common.characterSheet' | t) : outfit.name }
             }}
           </span>
           @if (sheet(); as sheet) {
             <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
-              <dt>{{ 'character.inspector.sheetSource' | t }}</dt>
+              <dt>{{ 'common.source' | t }}</dt>
               <dd>{{ sourceKey(sheet) | t }}</dd>
-              <dt>{{ 'character.inspector.updated' | t }}</dt>
+              <dt>{{ 'common.updated' | t }}</dt>
               <dd class="text-caps">{{ sheet.at | date: 'yyyy-MM-dd HH:mm' }}</dd>
               @if (sheet.reference) {
                 <dt>{{ 'character.inspector.reference' | t }}</dt>
-                <dd>{{ 'character.base.title' | t }}</dd>
+                <dd>{{ 'common.characterSheet' | t }}</dd>
               }
             </dl>
             @if (promptChanged()) {

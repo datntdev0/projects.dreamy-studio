@@ -85,10 +85,7 @@ export class NovelToolbar {
     if (!this.novel()) {
       return targets;
     }
-    return [
-      { value: 'src', label: this.language.translate('novel.reader.lang.source') },
-      ...targets,
-    ];
+    return [{ value: 'src', label: this.language.translate('common.original') }, ...targets];
   }
 
   private toLangOption(lang: NovelLang): PickerOption {

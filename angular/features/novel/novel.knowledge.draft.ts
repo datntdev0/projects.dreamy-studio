@@ -32,9 +32,9 @@ const REF_PREFIX = 'new';
 const ITEM_KINDS: KnowledgeEdit['k'][] = ['rename', 'retype', 'props', 'fact', 'evidence'];
 
 const FIELD_KEYS: Record<string, LanguageKey> = {
-  name: 'novel.knowledge.edit.field.name',
-  type: 'novel.knowledge.edit.field.type',
-  titles: 'novel.knowledge.edit.field.titles',
+  name: 'common.name',
+  type: 'novel.knowledge.list.type',
+  titles: 'novel.knowledge.detail.titles',
   aliases: 'novel.knowledge.edit.field.aliases',
   ev: 'novel.knowledge.edit.field.ev',
   subject: 'novel.knowledge.edit.field.subject',

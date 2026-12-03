@@ -2,8 +2,8 @@
 <ds-dialog
   size="xl"
   [title]="item.name"
-  [eyebrow]="'library.preview.position' | t: { kind: 'library.kind.image' | t, current: position().index + 1, total: position().total }"
-  [closeLabel]="'library.preview.close' | t"
+  [eyebrow]="'library.preview.position' | t: { kind: 'common.images' | t, current: position().index + 1, total: position().total }"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="library-image-preview-dialog-panel"
   (closed)="close()"
 >
@@ -64,9 +64,7 @@
           {{ "library.image.info.added" | t }}
         </dt>
         <dd class="text-caps" data-testid="library-image-preview-added">{{ added(item) }}</dd>
-        <dt data-testid="library-image-preview-origin-label">
-          {{ "library.image.info.origin" | t }}
-        </dt>
+        <dt data-testid="library-image-preview-origin-label">{{ "common.source" | t }}</dt>
         <dd data-testid="library-image-preview-origin">{{ originKey(item) | t }}</dd>
         <dt data-testid="library-image-preview-rights-label">
           {{ "library.image.info.rights" | t }}
@@ -75,7 +73,7 @@
       </dl>
       <div data-testid="library-image-preview-tags-section">
         <span class="eyebrow" data-testid="library-image-preview-tags-label">
-          {{ "library.preview.tags" | t }}
+          {{ "common.tags" | t }}
         </span>
         <div class="tags mt-xs" data-testid="library-image-preview-tags">
           @for (tag of item.tags; track tag) {
@@ -85,7 +83,7 @@
       </div>
       <div data-testid="library-image-preview-collection-section">
         <span class="eyebrow" data-testid="library-image-preview-collection-label">
-          {{ "library.preview.collection" | t }}
+          {{ "library.collection" | t }}
         </span>
         @if (hasCollection(item)) {
         <div class="tags mt-xs" data-testid="library-image-preview-collection-tags">

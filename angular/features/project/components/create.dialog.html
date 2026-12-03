@@ -42,7 +42,7 @@
     </div>
     <div class="grid gap-lg min-w-0">
       <div class="field" data-testid="project-create-name-field">
-        <label for="pj-create-name">{{ "project.create.name" | t }}</label>
+        <label for="pj-create-name">{{ "project.view.name" | t }}</label>
         <input
           #nameInput
           id="pj-create-name"
@@ -63,7 +63,7 @@
       </div>
       <div class="form-2 grid gap-md" data-testid="project-create-source-row">
         <div class="field" data-testid="project-create-novel-field">
-          <label for="pj-create-novel">{{ "project.create.sourceNovel" | t }}</label>
+          <label for="pj-create-novel">{{ "project.view.sourceTitle" | t }}</label>
           <select
             id="pj-create-novel"
             class="select"
@@ -114,7 +114,7 @@
     (pressed)="submit()"
   >
     <ds-icon name="plus" [size]="14" />
-    {{ "project.action.create" | t }}
+    {{ "common.create" | t }}
   </ds-button>
 </ds-dialog>
 }

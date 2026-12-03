@@ -3,7 +3,7 @@
   size="xl"
   [title]="item.name"
   [eyebrow]="'library.preview.position' | t: { kind: 'library.kind.video' | t, current: position().index + 1, total: position().total }"
-  [closeLabel]="'library.preview.close' | t"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="library-video-preview-dialog-panel"
   (closed)="close()"
 >
@@ -72,14 +72,12 @@
           {{ "library.image.info.added" | t }}
         </dt>
         <dd class="text-caps" data-testid="library-video-preview-added">{{ added(item) }}</dd>
-        <dt data-testid="library-video-preview-rights-label">
-          {{ "library.video.field.rights" | t }}
-        </dt>
+        <dt data-testid="library-video-preview-rights-label">{{ "library.upload.rights" | t }}</dt>
         <dd data-testid="library-video-preview-rights">{{ rightsKey(item.rights) | t }}</dd>
       </dl>
       <div data-testid="library-video-preview-tags-section">
         <span class="eyebrow" data-testid="library-video-preview-tags-label">
-          {{ "library.preview.tags" | t }}
+          {{ "common.tags" | t }}
         </span>
         <div class="tags mt-xs" data-testid="library-video-preview-tags">
           @for (tag of item.tags; track tag) {
@@ -89,7 +87,7 @@
       </div>
       <div data-testid="library-video-preview-collection-section">
         <span class="eyebrow" data-testid="library-video-preview-collection-label">
-          {{ "library.preview.collection" | t }}
+          {{ "library.collection" | t }}
         </span>
         @if (hasCollection(item)) {
         <div class="tags mt-xs" data-testid="library-video-preview-collection-tags">
@@ -100,7 +98,7 @@
         </div>
         } @else {
         <span class="text-body-sm text-muted" data-testid="library-video-preview-collection-none">
-          {{ "library.video.field.collectionNone" | t }}
+          {{ "library.sound.panel.unfiled" | t }}
         </span>
         }
       </div>

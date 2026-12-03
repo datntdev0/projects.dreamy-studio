@@ -194,7 +194,7 @@ export class NovelAnalyzeDialog {
       );
     } catch (cause) {
       this.toasts.show(
-        this.languageService.translate('novel.error.generic', {
+        this.languageService.translate('common.errorGeneric', {
           detail: toNovelError(cause).detail,
         }),
         'danger',
@@ -208,7 +208,7 @@ export class NovelAnalyzeDialog {
     return [
       {
         value: 'analyze',
-        label: this.languageService.translate('novel.knowledge.analyze.tab.run'),
+        label: this.languageService.translate('common.analysis'),
         icon: 'graph',
       },
       { value: 'ontology', label: 'ontology.yml', icon: 'file-code' },

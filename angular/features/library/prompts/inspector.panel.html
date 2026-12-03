@@ -4,12 +4,12 @@
     <div class="flex" data-testid="library-prompt-panel-type">
       <span class="type-tag" data-testid="library-prompt-panel-type-tag">
         <ds-icon name="prompt" [size]="14" data-testid="library-prompt-panel-type-icon" />
-        {{ "library.prompt.title" | t }}
+        {{ "common.prompts" | t }}
       </span>
     </div>
     <div class="field" data-testid="library-prompt-panel-name-field">
       <label for="library-prompt-panel-name" data-testid="library-prompt-panel-name-label">
-        {{ "library.prompt.field.name" | t }}
+        {{ "common.name" | t }}
       </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-prompt-panel-name-row">
         <input
@@ -24,8 +24,8 @@
         <button
           type="button"
           class="btn btn-icon lb-ins-del flex-none text-danger"
-          [attr.aria-label]="'library.prompt.delete' | t"
-          [attr.title]="'library.prompt.delete' | t"
+          [attr.aria-label]="'common.delete' | t"
+          [attr.title]="'common.delete' | t"
           data-testid="library-prompt-panel-delete"
           (click)="remove(item)"
         >
@@ -48,7 +48,7 @@
     </div>
     <div class="field" data-testid="library-prompt-panel-text-field">
       <label for="library-prompt-panel-text" data-testid="library-prompt-panel-text-label">
-        {{ "library.prompt.field.text" | t }}
+        {{ "library.content.title" | t }}
       </label>
       <textarea
         id="library-prompt-panel-text"
@@ -66,7 +66,7 @@
   <section class="ins-sec ins-form p-md border-b" data-testid="library-prompt-panel-fields">
     <div class="field" data-testid="library-prompt-panel-tags-field">
       <label for="library-prompt-panel-tags" data-testid="library-prompt-panel-tags-label">
-        {{ "library.prompt.field.tags" | t }}
+        {{ "common.tags" | t }}
         <span class="text-muted text-caps" data-testid="library-prompt-panel-tags-count">
           {{ item.tags.length }}/12
         </span>
@@ -78,7 +78,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.prompt.field.tagRemove' | t: { tag }"
+            [attr.aria-label]="'common.removeTagTag' | t: { tag }"
             data-testid="library-prompt-panel-tag-remove"
             (click)="removeTag(item, tag)"
           >
@@ -87,7 +87,7 @@
         </span>
         } } @else {
         <span class="text-body-sm text-muted" data-testid="library-prompt-panel-tags-empty">
-          {{ "library.prompt.field.tagsEmpty" | t }}
+          {{ "common.noTags" | t }}
         </span>
         }
       </div>
@@ -96,7 +96,7 @@
         class="input tag-in"
         list="library-prompt-panel-tag-suggestions"
         [disabled]="item.tags.length >= 12"
-        [attr.placeholder]="'library.prompt.field.tagsPlaceholder' | t"
+        [attr.placeholder]="'common.tagsPlaceholder' | t"
         autocomplete="off"
         data-testid="library-prompt-panel-tag-input"
         (keydown)="addTag(item, $event)"
@@ -112,12 +112,12 @@
     </div>
     <div class="field" data-testid="library-prompt-panel-collection-field">
       <label data-testid="library-prompt-panel-collection-label">
-        {{ "library.prompt.field.collection" | t }}
+        {{ "library.collection" | t }}
       </label>
       <ds-picker
         class="is-block"
         data-testid="library-prompt-panel-collection"
-        [label]="'library.prompt.field.collection' | t"
+        [label]="'library.collection' | t"
         [options]="collectionOptions()"
         [value]="collectionValue(item)"
         (valueChange)="setCollection(item, $event)"
@@ -125,24 +125,24 @@
     </div>
     <div class="field" data-testid="library-prompt-panel-rights-field">
       <label data-testid="library-prompt-panel-rights-label">
-        {{ "library.prompt.field.rights" | t }}
+        {{ "library.upload.rights" | t }}
       </label>
       <ds-picker
         class="is-block"
         data-testid="library-prompt-panel-rights"
-        [label]="'library.prompt.field.rights' | t"
+        [label]="'library.upload.rights' | t"
         [options]="rightsOptions()"
         [value]="item.rights"
         (valueChange)="setRights(item, $event)"
       />
       <span class="field-hint" data-testid="library-prompt-panel-rights-hint">
-        {{ "library.prompt.field.rightsHint" | t }}
+        {{ "library.asset.field.rightsHint" | t }}
       </span>
     </div>
   </section>
   <section class="ins-sec p-md border-b" data-testid="library-prompt-panel-info">
     <span class="eyebrow" data-testid="library-prompt-panel-info-title">
-      {{ "library.prompt.info" | t }}
+      {{ "common.information" | t }}
     </span>
     <dl
       class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
@@ -154,7 +154,7 @@
         {{ "library.prompt.info.length" | t }}
       </dt>
       <dd data-testid="library-prompt-panel-length">
-        {{ "library.prompt.chars" | t: { count: length(item) } }}
+        {{ "common.countCharacters" | t: { count: length(item) } }}
       </dd>
       <dt data-testid="library-prompt-panel-variables-label">
         {{ "library.prompt.info.variables" | t }}
@@ -166,7 +166,7 @@
         </span>
         } } @else {
         <span data-testid="library-prompt-panel-variables-empty">
-          {{ "library.prompt.info.variablesEmpty" | t }}
+          {{ "common.emptyValue" | t }}
         </span>
         }
       </dd>
@@ -174,7 +174,7 @@
       <dd data-testid="library-prompt-panel-size">{{ size(item) }}</dd>
       <dt data-testid="library-prompt-panel-added-label">{{ "library.image.info.added" | t }}</dt>
       <dd class="text-caps" data-testid="library-prompt-panel-added">{{ addedAt(item) }}</dd>
-      <dt data-testid="library-prompt-panel-origin-label">{{ "library.image.info.origin" | t }}</dt>
+      <dt data-testid="library-prompt-panel-origin-label">{{ "common.source" | t }}</dt>
       <dd data-testid="library-prompt-panel-origin">{{ originKey(item) | t }}</dd>
     </dl>
   </section>

@@ -93,7 +93,7 @@ export class SettingsCloudBrowserSession implements OnInit {
       none: { key: 'settings.cloud.browser.msg.connect', tone: 'mute' },
       signedIn: { key: 'settings.cloud.browser.msg.signedIn', tone: 'ok' },
       signedOut: { key: 'settings.cloud.browser.msg.signedOut', tone: 'warn' },
-      error: { key: 'settings.cloud.browser.msg.failed', tone: 'warn' },
+      error: { key: 'settings.agents.msg.failed', tone: 'warn' },
     };
     return messages[view.status];
   }

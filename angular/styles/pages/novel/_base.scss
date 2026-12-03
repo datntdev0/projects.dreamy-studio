@@ -24,8 +24,13 @@ app-novel-range-fields {
   min-height: 220px;
 }
 .tl-head {
-  z-index: 2;
   grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.tl-scroll {
+  scrollbar-gutter: stable;
+  background: var(--canvas-card);
 }
 .tl-pair {
   display: grid;

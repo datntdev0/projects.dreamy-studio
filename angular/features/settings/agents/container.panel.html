@@ -153,7 +153,7 @@
           </b>
           } @else {
           <span class="agents-usage-gap"></span>
-          <b class="text-caps text-body-sm text-end">{{ 'settings.agents.usage.unknown' | t }}</b>
+          <b class="text-caps text-body-sm text-end">{{ 'common.emptyValue' | t }}</b>
           }
           <span
             class="text-body-sm text-muted agents-usage-reset"
@@ -236,7 +236,7 @@
           (click)="check(p)"
         >
           <ds-icon name="refresh" />
-          {{ 'settings.agents.check' | t }}
+          {{ 'common.check' | t }}
         </button>
       </footer>
       } @else {
@@ -288,7 +288,7 @@
           [attr.data-testid]="'settings-agents-' + p.id + '-install-cancel'"
           (click)="cancelInstall(p)"
         >
-          {{ 'settings.backend.cancel' | t }}
+          {{ 'common.cancel' | t }}
         </button>
         } @case ('error') {
         <span class="spacer"></span>
@@ -299,7 +299,7 @@
           (click)="install(p)"
         >
           <ds-icon name="refresh" />
-          {{ 'settings.backend.retry' | t }}
+          {{ 'common.retry' | t }}
         </button>
         } @default {
         <span
@@ -357,23 +357,15 @@
       </header>
       <div class="agents-fields grid gap-md">
         <div class="field">
-          <label [attr.for]="'settings-agents-feature-' + f.id + '-provider'">
-            {{ 'settings.agents.feature.provider' | t }}
-          </label>
-          <select
-            #provider
-            [id]="'settings-agents-feature-' + f.id + '-provider'"
-            class="select"
+          <label>{{ 'common.provider' | t }}</label>
+          <ds-picker
+            class="is-block"
             [attr.data-testid]="'settings-agents-feature-' + f.id + '-provider'"
-            (change)="onFeatureProvider(f, provider.value)"
-          >
-            <option value="" [selected]="!f.provider">
-              {{ 'settings.agents.feature.provider.none' | t }}
-            </option>
-            @for (p of providersFor(f); track p.id) {
-            <option [value]="p.id" [selected]="p.id === f.provider">{{ p.name }}</option>
-            }
-          </select>
+            [label]="'common.provider' | t"
+            [options]="providerOptions()[f.id] ?? []"
+            [value]="f.provider ?? ''"
+            (valueChange)="onFeatureProvider(f, $event)"
+          />
           @if (!providersFor(f).length) {
           <span
             class="field-hint"
@@ -391,7 +383,6 @@
             #model
             [id]="'settings-agents-feature-' + f.id + '-model'"
             class="input mono-in"
-            [attr.list]="'settings-agents-feature-' + f.id + '-models'"
             [attr.data-testid]="'settings-agents-feature-' + f.id + '-model'"
             [value]="f.model"
             [placeholder]="'settings.agents.feature.model.placeholder' | t"
@@ -399,29 +390,17 @@
             spellcheck="false"
             (change)="onFeatureModel(f, model.value)"
           />
-          <datalist [id]="'settings-agents-feature-' + f.id + '-models'">
-            @for (m of modelsFor(f); track m) {
-            <option [value]="m"></option>
-            }
-          </datalist>
         </div>
         <div class="field">
-          <label [attr.for]="'settings-agents-feature-' + f.id + '-effort'">
-            {{ 'settings.agents.feature.effort' | t }}
-          </label>
-          <select
-            #effort
-            [id]="'settings-agents-feature-' + f.id + '-effort'"
-            class="select"
+          <label>{{ 'settings.agents.feature.effort' | t }}</label>
+          <ds-picker
+            class="is-block"
             [attr.data-testid]="'settings-agents-feature-' + f.id + '-effort'"
-            (change)="onFeatureEffort(f, effort.value)"
-          >
-            @for (option of efforts; track option.value) {
-            <option [value]="option.value" [selected]="option.value === (f.effort ?? '')">
-              {{ option.key | t }}
-            </option>
-            }
-          </select>
+            [label]="'settings.agents.feature.effort' | t"
+            [options]="effortOptions()"
+            [value]="f.effort ?? ''"
+            (valueChange)="onFeatureEffort(f, $event)"
+          />
         </div>
         <div class="field agents-field-wide">
           <label [attr.for]="'settings-agents-feature-' + f.id + '-args'">

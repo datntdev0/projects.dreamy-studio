@@ -4,12 +4,12 @@
     <div class="flex" data-testid="library-sound-panel-type">
       <span class="type-tag" data-testid="library-sound-panel-type-tag">
         <ds-icon name="music" [size]="14" data-testid="library-sound-panel-type-icon" />
-        {{ "library.kind.sound" | t }}
+        {{ "common.sounds" | t }}
       </span>
     </div>
     <div class="field" data-testid="library-sound-panel-name-field">
       <label for="library-sound-panel-name" data-testid="library-sound-panel-name-label">
-        {{ "library.sound.field.name" | t }}
+        {{ "common.name" | t }}
       </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-sound-panel-name-row">
         <input
@@ -25,8 +25,8 @@
         <button
           type="button"
           class="btn btn-icon lb-ins-del flex-none text-danger"
-          [attr.aria-label]="'library.sound.delete' | t"
-          [attr.title]="'library.sound.delete' | t"
+          [attr.aria-label]="'common.delete' | t"
+          [attr.title]="'common.delete' | t"
           data-testid="library-sound-panel-delete"
           (click)="remove(item)"
         >
@@ -38,7 +38,7 @@
   <section class="ins-sec ins-form p-md border-b" data-testid="library-sound-panel-fields">
     <div class="field" data-testid="library-sound-panel-tags-field">
       <label for="library-sound-panel-tags" data-testid="library-sound-panel-tags-label">
-        {{ "library.image.field.tags" | t }}
+        {{ "common.tags" | t }}
         <span class="text-muted text-caps" data-testid="library-sound-panel-tags-count">
           {{ item.tags.length }}/12
         </span>
@@ -50,7 +50,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.image.field.tagRemove' | t: { tag }"
+            [attr.aria-label]="'common.removeTagTag' | t: { tag }"
             data-testid="library-sound-panel-tag-remove"
             (click)="removeTag(item, tag)"
           >
@@ -59,7 +59,7 @@
         </span>
         } } @else {
         <span class="text-body-sm text-muted" data-testid="library-sound-panel-tags-empty">
-          {{ "library.image.field.tagsEmpty" | t }}
+          {{ "common.noTags" | t }}
         </span>
         }
       </div>
@@ -68,7 +68,7 @@
         class="input tag-in"
         list="library-sound-panel-tag-suggestions"
         [disabled]="item.tags.length >= 12"
-        [attr.placeholder]="'library.image.field.tagsPlaceholder' | t"
+        [attr.placeholder]="'common.tagsPlaceholder' | t"
         autocomplete="off"
         data-testid="library-sound-panel-tags-input"
         (keydown)="addTag(item, $event)"
@@ -84,12 +84,12 @@
     </div>
     <div class="field" data-testid="library-sound-panel-collection-field">
       <label data-testid="library-sound-panel-collection-label">
-        {{ "library.image.field.collection" | t }}
+        {{ "library.collection" | t }}
       </label>
       <ds-picker
         class="is-block"
         data-testid="library-sound-panel-collection"
-        [label]="'library.image.field.collection' | t"
+        [label]="'library.collection' | t"
         [options]="collectionOptions()"
         [value]="collectionValue(item)"
         (valueChange)="setCollection(item, $event)"
@@ -97,12 +97,12 @@
     </div>
     <div class="field" data-testid="library-sound-panel-rights-field">
       <label data-testid="library-sound-panel-rights-label">
-        {{ "library.image.field.rights" | t }}
+        {{ "library.upload.rights" | t }}
       </label>
       <ds-picker
         class="is-block"
         data-testid="library-sound-panel-rights"
-        [label]="'library.image.field.rights' | t"
+        [label]="'library.upload.rights' | t"
         [options]="rightsOptions()"
         [value]="item.rights"
         (valueChange)="setRights(item, $event)"
@@ -114,7 +114,7 @@
   </section>
   <section class="ins-sec p-md border-b" data-testid="library-sound-panel-info">
     <span class="eyebrow" data-testid="library-sound-panel-info-title">
-      {{ "library.sound.info" | t }}
+      {{ "common.information" | t }}
     </span>
     <dl
       class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
@@ -124,17 +124,15 @@
       <dd class="text-caps" data-testid="library-sound-panel-code">{{ code(item) }}</dd>
       <dt data-testid="library-sound-panel-format-label">{{ "library.image.info.format" | t }}</dt>
       <dd data-testid="library-sound-panel-format">{{ item.ext.toUpperCase() }}</dd>
-      <dt data-testid="library-sound-panel-duration-label">
-        {{ "library.sound.info.duration" | t }}
-      </dt>
+      <dt data-testid="library-sound-panel-duration-label">{{ "common.duration" | t }}</dt>
       <dd data-testid="library-sound-panel-duration">{{ duration(item) }}</dd>
-      <dt data-testid="library-sound-panel-audio-label">{{ "library.sound.info.audio" | t }}</dt>
+      <dt data-testid="library-sound-panel-audio-label">{{ "common.audio" | t }}</dt>
       <dd data-testid="library-sound-panel-audio">{{ audio(item) }}</dd>
       <dt data-testid="library-sound-panel-size-label">{{ "library.image.info.size" | t }}</dt>
       <dd data-testid="library-sound-panel-size">{{ size(item) }}</dd>
       <dt data-testid="library-sound-panel-added-label">{{ "library.image.info.added" | t }}</dt>
       <dd class="text-caps" data-testid="library-sound-panel-added">{{ addedAt(item) }}</dd>
-      <dt data-testid="library-sound-panel-origin-label">{{ "library.image.info.origin" | t }}</dt>
+      <dt data-testid="library-sound-panel-origin-label">{{ "common.source" | t }}</dt>
       <dd data-testid="library-sound-panel-origin">{{ originKey(item) | t }}</dd>
     </dl>
   </section>

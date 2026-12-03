@@ -49,7 +49,7 @@ export class ScriptingInspectorCast {
     }
     const result = this.scripting.addCastMember(this.ctx().projectId, name);
     if (result === 'duplicate') {
-      this.toasts.show(this.language.translate('scripting.inspector.cast.duplicate'), 'warning');
+      this.toasts.show(this.language.translate('common.characterDuplicate'), 'warning');
       return;
     }
     field.value = '';

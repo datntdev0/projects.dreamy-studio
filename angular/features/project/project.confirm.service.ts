@@ -31,7 +31,7 @@ export class ProjectConfirmService {
     const hidden = Math.max(0, rows.length - ITEM_LIMIT);
     return this.dialogs.ask({
       title: this.languageService.translate(
-        one ? 'project.delete.title.one' : 'project.delete.title.other',
+        one ? 'project.view.deleteTitle' : 'project.delete.title.other',
         { count: rows.length },
       ),
       eyebrow: this.languageService.translate('project.cap'),
@@ -49,7 +49,7 @@ export class ProjectConfirmService {
         { count: rows.length },
       ),
       confirmLabel:
-        this.languageService.translate('project.action.delete') + (one ? '' : ` ${rows.length}`),
+        this.languageService.translate('common.delete') + (one ? '' : ` ${rows.length}`),
       confirmIcon: 'trash',
       onConfirm: this.removeProjects.bind(this, rows),
     });
@@ -72,7 +72,7 @@ export class ProjectConfirmService {
       this.tabs.closeProjects(ids);
     } catch (cause) {
       throw new Error(
-        this.languageService.translate('project.error.generic', {
+        this.languageService.translate('common.errorGeneric', {
           detail: toProjectError(cause).detail,
         }),
       );

@@ -2,8 +2,8 @@
 <ds-dialog
   size="large"
   [title]="'switch.title' | t"
-  [eyebrow]="'switch.eyebrow' | t"
-  [closeLabel]="'switch.close' | t"
+  [eyebrow]="'common.workspace' | t"
+  [closeLabel]="'common.close' | t"
   data-testid="switch-dialog"
   (closed)="close()"
 >
@@ -27,7 +27,7 @@
     (deleted)="refresh()"
   />
   <ds-button dialogFoot variant="ghost" data-testid="switch-close" (pressed)="close()">
-    {{ "switch.close" | t }}
+    {{ "common.close" | t }}
   </ds-button>
   <ds-button dialogFoot data-testid="switch-open-folder" (pressed)="openFolder()">
     <ds-icon name="folder-open" />

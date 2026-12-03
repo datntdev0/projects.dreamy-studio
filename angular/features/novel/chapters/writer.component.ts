@@ -143,7 +143,7 @@ export class NovelWriter implements OnDestroy {
       this.dirty = true;
       this.reader.writeState.set('failed');
       const detail = toNovelError(cause).detail;
-      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 

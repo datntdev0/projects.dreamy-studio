@@ -10,7 +10,7 @@
     </span>
     @if (outfit().base) {
       <div class="grid flex-1 gap-xxs min-w-0">
-        <div class="text-ink">{{ 'character.base.title' | t }}</div>
+        <div class="text-ink">{{ 'common.characterSheet' | t }}</div>
         <div class="text-body-sm text-muted">{{ 'character.base.hint' | t }}</div>
       </div>
     } @else {
@@ -37,7 +37,7 @@
       @if (running()) {
         {{ 'character.sheet.busy' | t }}
       } @else if (sheet()) {
-        {{ 'character.sheet.regenerate' | t }}
+        {{ 'common.regenerate' | t }}
       } @else {
         {{ 'character.sheet.generate' | t }}
       }
@@ -150,7 +150,7 @@
             (click)="pickLibrary()"
           >
             <ds-icon name="library" [size]="14" />
-            {{ 'character.sheet.library' | t }}
+            {{ 'common.library' | t }}
           </button>
         </div>
       </div>
@@ -176,7 +176,7 @@
   }
   <div class="field" data-testid="character-outfit-prompt">
     <div class="cr-field-h flex flex-wrap items-center gap-sm">
-      <label [attr.for]="'cr-prompt-' + outfit().id">{{ 'character.prompt.label' | t }}</label>
+      <label [attr.for]="'cr-prompt-' + outfit().id">{{ 'common.prompt' | t }}</label>
       <span class="spacer"></span>
       <button
         type="button"

@@ -154,7 +154,7 @@ export class LibraryCollectionAssets implements OnInit {
       return videoMeta(row.video);
     }
     if (row.prompt) {
-      return this.languageService.translate('library.prompt.chars', {
+      return this.languageService.translate('common.countCharacters', {
         count: charCount(row.prompt.text),
       });
     }

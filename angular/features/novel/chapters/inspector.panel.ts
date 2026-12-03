@@ -24,7 +24,7 @@ interface DisplayOption<T> {
 const FONT_OPTIONS: DisplayOption<ReaderFont>[] = [
   { value: 'serif', label: 'novel.display.font.serif' },
   { value: 'sans', label: 'novel.display.font.sans' },
-  { value: 'mono', label: 'novel.display.font.mono' },
+  { value: 'mono', label: 'common.mono' },
 ];
 
 const LH_OPTIONS: DisplayOption<number>[] = [
@@ -35,7 +35,7 @@ const LH_OPTIONS: DisplayOption<number>[] = [
 
 const WIDTH_OPTIONS: DisplayOption<number>[] = [
   { value: 560, label: 'novel.display.width.narrow' },
-  { value: 680, label: 'novel.display.width.medium' },
+  { value: 680, label: 'novel.display.lh.normal' },
   { value: 820, label: 'novel.display.width.wide' },
 ];
 
@@ -46,7 +46,7 @@ const FLAG_OPTIONS: DisplayOption<ReaderFlag>[] = [
 ];
 
 const PAPER_OPTIONS: DisplayOption<ReaderPaper>[] = [
-  { value: 'default', label: 'novel.display.paper.default' },
+  { value: 'default', label: 'common.default' },
   { value: 'sepia', label: 'novel.display.paper.sepia' },
 ];
 
@@ -149,7 +149,7 @@ export class NovelInspectorPanel {
       }
     } catch (cause) {
       const detail = toNovelError(cause).detail;
-      this.notify(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.notify(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 

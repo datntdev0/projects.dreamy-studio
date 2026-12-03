@@ -95,7 +95,7 @@ export class NovelCreateDialog {
       );
     } catch (cause) {
       const detail = toNovelError(cause).detail;
-      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     } finally {
       this.busy.set(false);
     }

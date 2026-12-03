@@ -102,14 +102,14 @@ export class CharacterTemplateDialog {
   async copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.text());
-      this.toasts.show(this.language.translate('character.prompt.copied'));
+      this.toasts.show(this.language.translate('common.promptCopied'));
     } catch {
       this.toasts.show(this.language.translate('character.prompt.copyFailed'), 'warning');
     }
   }
 
   outfitLabel(outfit: CharacterOutfit): string {
-    return outfit.base ? this.language.translate('character.base.title') : outfit.name;
+    return outfit.base ? this.language.translate('common.characterSheet') : outfit.name;
   }
 
   private resetText(): void {

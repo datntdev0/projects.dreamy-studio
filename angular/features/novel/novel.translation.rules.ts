@@ -48,7 +48,7 @@ export const DICT_TYPE_KEYS: Record<DictEntryType, LanguageKey> = {
 export const CHAPTER_FILTERS: ChapterFilter[] = ['all', 'none', 'done'];
 
 export const CHAPTER_FILTER_KEYS: Record<ChapterFilter, LanguageKey> = {
-  all: 'novel.translation.trans.filter.all',
+  all: 'common.allStatuses',
   none: 'novel.translation.status.none',
   done: 'novel.translation.status.done',
 };
@@ -56,16 +56,16 @@ export const CHAPTER_FILTER_KEYS: Record<ChapterFilter, LanguageKey> = {
 export const WARNING_FILTERS: WarningFilter[] = ['all', 'source', 'dict', 'note'];
 
 export const WARNING_FILTER_KEYS: Record<WarningFilter, LanguageKey> = {
-  all: 'novel.translation.warn.filter.all',
+  all: 'common.all',
   source: 'novel.translation.warn.filter.source',
-  dict: 'novel.translation.warn.filter.dict',
-  note: 'novel.translation.warn.filter.note',
+  dict: 'novel.translation.warn.kind.dict',
+  note: 'common.note',
 };
 
 export const WARNING_KIND_KEYS: Record<WarningKind, LanguageKey> = {
-  source: 'novel.translation.warn.kind.source',
+  source: 'novel.knowledge.rule.source_stale',
   dict: 'novel.translation.warn.kind.dict',
-  note: 'novel.translation.warn.kind.note',
+  note: 'common.note',
 };
 
 export const WARNING_KIND_BADGES: Record<WarningKind, string> = {

@@ -44,7 +44,7 @@ export class NovelOmniscient {
   }
 
   titleOf(row: ChapterRow): string {
-    return this.languageService.translate('novel.knowledge.omniscient.chapter', {
+    return this.languageService.translate('novel.reader.jumpOption', {
       n: row.seq,
       title: this.localTitleOf(row),
     });
@@ -133,7 +133,7 @@ export class NovelOmniscient {
     return [
       {
         value: 'omniscient',
-        label: this.languageService.translate('novel.knowledge.omniscient.mode.omniscient'),
+        label: this.languageService.translate('common.omniscient'),
       },
       {
         value: 'chapter',

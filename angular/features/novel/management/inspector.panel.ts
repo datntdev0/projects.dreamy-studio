@@ -111,7 +111,7 @@ export class NovelManagementInspector {
   }
 
   coverKey(): LanguageKey {
-    return this.hasCover() ? 'novel.panel.coverChange' : 'novel.panel.coverChoose';
+    return this.hasCover() ? 'common.changeCover' : 'common.chooseCover';
   }
 
   openNovel(novel: NovelSummary): void {
@@ -224,7 +224,10 @@ export class NovelManagementInspector {
 
   private notifyTag(result: string, tag: string): void {
     if (result === 'duplicate') {
-      this.toasts.show(this.languageService.translate('novel.toast.tagExists', { tag }), 'warning');
+      this.toasts.show(
+        this.languageService.translate('common.tagTagAlreadyExists', { tag }),
+        'warning',
+      );
     } else if (result === 'limit') {
       this.toasts.show(
         this.languageService.translate('novel.toast.tagLimit', { count: MAX_TAGS }),
@@ -243,7 +246,7 @@ export class NovelManagementInspector {
     }
     try {
       await this.novels.setCover(id, dataUrl);
-      this.toasts.show(this.languageService.translate('novel.toast.coverChanged'));
+      this.toasts.show(this.languageService.translate('common.coverChanged'));
     } catch (cause) {
       this.fail(cause);
     }
@@ -251,7 +254,7 @@ export class NovelManagementInspector {
 
   private fail(cause: unknown): void {
     const detail = toNovelError(cause).detail;
-    this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+    this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
   }
 
   private loadCover(): void {

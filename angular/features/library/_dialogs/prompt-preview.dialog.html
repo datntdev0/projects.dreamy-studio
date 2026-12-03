@@ -2,8 +2,8 @@
 <ds-dialog
   size="xl"
   [title]="item.name"
-  [eyebrow]="'library.preview.position' | t: { kind: 'library.prompt.title' | t, current: position().index + 1, total: position().total }"
-  [closeLabel]="'library.preview.close' | t"
+  [eyebrow]="'library.preview.position' | t: { kind: 'common.prompts' | t, current: position().index + 1, total: position().total }"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="library-prompt-preview-dialog-panel"
   (closed)="close()"
 >
@@ -16,7 +16,7 @@
         <span class="spacer" data-testid="library-prompt-preview-spacer"></span>
         <ds-button size="small" data-testid="library-prompt-preview-copy" (pressed)="copy(item)">
           <ds-icon name="copy" [size]="14" data-testid="library-prompt-preview-copy-icon" />
-          {{ 'library.prompt.copy' | t }}
+          {{ 'common.copy' | t }}
         </ds-button>
       </div>
       <pre
@@ -59,13 +59,11 @@
           {{ 'library.prompt.info.length' | t }}
         </dt>
         <dd data-testid="library-prompt-preview-length">
-          {{ 'library.prompt.chars' | t: { count: meta(item) } }}
+          {{ 'common.countCharacters' | t: { count: meta(item) } }}
         </dd>
-        <dt data-testid="library-prompt-preview-size-label">{{ 'library.video.info.size' | t }}</dt>
+        <dt data-testid="library-prompt-preview-size-label">{{ 'library.sound.info.size' | t }}</dt>
         <dd data-testid="library-prompt-preview-size">{{ size(item) }}</dd>
-        <dt data-testid="library-prompt-preview-rights-label">
-          {{ 'library.video.field.rights' | t }}
-        </dt>
+        <dt data-testid="library-prompt-preview-rights-label">{{ 'library.upload.rights' | t }}</dt>
         <dd data-testid="library-prompt-preview-rights">{{ rights(item) | t }}</dd>
       </dl>
       <div data-testid="library-prompt-preview-tags">

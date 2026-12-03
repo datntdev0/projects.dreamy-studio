@@ -1,4 +1,4 @@
-<section class="nv" [attr.aria-label]="'pipeline.history.label' | t" data-testid="pipeline-history">
+<section class="nv" [attr.aria-label]="'common.pipelineHistory' | t" data-testid="pipeline-history">
   <div class="nv-bar" data-testid="pipeline-history-bar">
     <div class="nv-bar-l" data-testid="pipeline-history-bar-left">
       <label class="search">
@@ -12,16 +12,13 @@
           (input)="onQuery($event)"
         />
       </label>
-      <select
-        class="select"
-        [attr.aria-label]="'pipeline.filter.label' | t"
+      <ds-picker
         data-testid="pipeline-history-filter"
-        (change)="onFilter($event)"
-      >
-        @for (item of filters; track item) {
-        <option [value]="item" [selected]="filter() === item">{{ filterKey(item) | t }}</option>
-        }
-      </select>
+        [label]="'pipeline.filter.label' | t"
+        [options]="filterOptions()"
+        [value]="filter()"
+        (valueChange)="onFilter($event)"
+      />
       <span class="text-body-sm text-muted" data-testid="pipeline-history-count">
         {{ 'pipeline.count' | t: { count: visible().length } }}
       </span>
@@ -32,7 +29,7 @@
         data-testid="pipeline-history-clear"
         (click)="clearFilters()"
       >
-        {{ 'pipeline.filter.clear' | t }}
+        {{ 'common.clearFilters' | t }}
       </button>
       }
     </div>
@@ -56,7 +53,7 @@
         data-testid="pipeline-history-clear-all-cancel"
         (click)="cancelClear()"
       >
-        {{ 'pipeline.clearAll.cancel' | t }}
+        {{ 'common.cancel' | t }}
       </button>
       } @else {
       <button
@@ -139,7 +136,7 @@
             data-testid="pipeline-history-nomatch-clear"
             (click)="clearFilters()"
           >
-            {{ 'pipeline.filter.clear' | t }}
+            {{ 'common.clearFilters' | t }}
           </button>
         </div>
       </div>

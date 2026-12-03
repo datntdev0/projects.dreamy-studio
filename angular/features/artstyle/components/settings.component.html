@@ -42,7 +42,7 @@
           </option>
         }
       </optgroup>
-      <optgroup [label]="'artstyle.group.custom' | t">
+      <optgroup [label]="'artstyle.badge.custom' | t">
         @for (style of customs(); track style.id) {
           <option [value]="style.id" [selected]="style.id === selected()?.id">
             {{ optionLabel(style) }}
@@ -143,7 +143,7 @@
             data-testid="art-style-delete-accept"
             (click)="confirmDelete()"
           >
-            {{ 'artstyle.delete.confirm' | t }}
+            {{ 'common.delete' | t }}
           </button>
         </div>
       }
@@ -183,7 +183,7 @@
           data-testid="art-style-overview"
         >
           <div class="field">
-            <label for="art-style-name-input">{{ 'artstyle.field.name' | t }}</label>
+            <label for="art-style-name-input">{{ 'common.name' | t }}</label>
             <input
               id="art-style-name-input"
               class="input"
@@ -195,7 +195,7 @@
             />
           </div>
           <div class="field">
-            <label for="art-style-desc">{{ 'artstyle.field.description' | t }}</label>
+            <label for="art-style-desc">{{ 'common.description' | t }}</label>
             <textarea
               id="art-style-desc"
               class="textarea"
@@ -208,7 +208,7 @@
             ></textarea>
           </div>
           <div class="field">
-            <label for="art-style-tags">{{ 'artstyle.field.tags' | t }}</label>
+            <label for="art-style-tags">{{ 'common.tags' | t }}</label>
             <input
               id="art-style-tags"
               class="input"

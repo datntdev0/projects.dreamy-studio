@@ -10,7 +10,7 @@ export const SHEET_LAYOUT: SheetLayout = { rows: 3, cols: 3 };
 export const SHEET_PANELS = SHEET_LAYOUT.rows * SHEET_LAYOUT.cols;
 
 export const STORYBOARD_ENGINES: EngineOption[] = [
-  { id: 'flow', labelKey: 'character.engine.flow' },
+  { id: 'flow', labelKey: 'common.googleFlow' },
   { id: 'codex', labelKey: 'character.engine.codex' },
 ];
 

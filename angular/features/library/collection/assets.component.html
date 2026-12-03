@@ -9,13 +9,13 @@
       </span>
       <label class="search" data-testid="library-collection-assets-search-label">
         <span class="sr-only" data-testid="library-collection-assets-search-label-text">
-          {{ 'library.collection.search' | t }}
+          {{ 'library.image.search' | t }}
         </span>
         <input
           class="input"
           type="search"
           [value]="assets.query()"
-          [attr.placeholder]="'library.collection.searchPlaceholder' | t"
+          [attr.placeholder]="'library.image.searchPlaceholder' | t"
           data-testid="library-collection-assets-search"
           (input)="onQuery($event)"
         />
@@ -28,7 +28,7 @@
               <button
                 type="button"
                 class="tag-x"
-                [attr.aria-label]="'library.explorer.filters.clear' | t"
+                [attr.aria-label]="'common.clearFilters' | t"
                 data-testid="library-collection-assets-tag-chip-remove"
                 (click)="removeTagFilter(tag)"
               >
@@ -42,7 +42,7 @@
             data-testid="library-collection-assets-clear-filters"
             (click)="clearAllFilters()"
           >
-            {{ 'library.explorer.filters.clear' | t }}
+            {{ 'common.clearFilters' | t }}
           </button>
         </span>
       }
@@ -52,13 +52,13 @@
       <div
         class="seg"
         role="group"
-        [attr.aria-label]="'library.sound.viewMode' | t"
+        [attr.aria-label]="'common.viewMode' | t"
         data-testid="library-collection-assets-view"
       >
         <button
           type="button"
           [class.is-active]="library.viewMode() === 'grid'"
-          [attr.aria-label]="'library.sound.view.grid' | t"
+          [attr.aria-label]="'common.gridView' | t"
           [attr.aria-pressed]="library.viewMode() === 'grid'"
           data-testid="library-collection-assets-view-grid"
           (click)="setView('grid')"
@@ -72,7 +72,7 @@
         <button
           type="button"
           [class.is-active]="library.viewMode() === 'list'"
-          [attr.aria-label]="'library.sound.view.list' | t"
+          [attr.aria-label]="'common.listView' | t"
           [attr.aria-pressed]="library.viewMode() === 'list'"
           data-testid="library-collection-assets-view-list"
           (click)="setView('list')"
@@ -112,7 +112,7 @@
               (click)="openUpload('sound')"
             >
               <ds-icon name="music" data-testid="library-collection-assets-upload-sound-icon" />
-              {{ 'library.collection.uploadSound' | t }}
+              {{ 'library.sound.uploadSounds' | t }}
             </button>
             <button
               type="button"
@@ -158,7 +158,7 @@
               {{
                 (total() === 0 && !hasActiveFilters()
                   ? 'library.collection.empty.description'
-                  : 'library.collection.emptyFiltered.description'
+                  : 'library.sound.emptyFiltered.description'
                 ) | t
               }}
             </p>
@@ -168,12 +168,7 @@
               data-testid="library-collection-assets-empty-action"
               (click)="total() === 0 ? toggleUploadMenu() : clearAllFilters()"
             >
-              {{
-                (total() === 0
-                  ? 'library.collection.upload'
-                  : 'library.collection.emptyFiltered.clear'
-                ) | t
-              }}
+              {{ (total() === 0 ? 'library.collection.upload' : 'common.clearFilters') | t }}
             </button>
           </div>
         </div>
@@ -264,19 +259,19 @@
           <thead data-testid="library-collection-assets-table-head">
             <tr data-testid="library-collection-assets-table-head-row">
               <th data-testid="library-collection-assets-table-head-name">
-                {{ 'library.sound.column.name' | t }}
+                {{ 'common.name' | t }}
               </th>
               <th data-testid="library-collection-assets-table-head-spec">
                 {{ 'library.collection.column.spec' | t }}
               </th>
               <th data-testid="library-collection-assets-table-head-size">
-                {{ 'library.sound.column.size' | t }}
+                {{ 'library.sound.info.size' | t }}
               </th>
               <th data-testid="library-collection-assets-table-head-tags">
-                {{ 'library.sound.column.tags' | t }}
+                {{ 'common.tags' | t }}
               </th>
               <th data-testid="library-collection-assets-table-head-collection">
-                {{ 'library.sound.column.collection' | t }}
+                {{ 'library.collection' | t }}
               </th>
             </tr>
           </thead>

@@ -24,10 +24,10 @@ const DRAG_THRESHOLD = 5;
 type StatusView = { tone: string; title: LanguageKey };
 
 const TRANSLATION_VIEWS: Record<TranslationStatus, StatusView> = {
-  none: { tone: 'none', title: 'novel.chapters.translation.none' },
-  done: { tone: 'success', title: 'novel.chapters.translation.done' },
-  queued: { tone: 'queued', title: 'novel.chapters.translation.queued' },
-  running: { tone: 'running', title: 'novel.chapters.translation.running' },
+  none: { tone: 'none', title: 'novel.translation.status.none' },
+  done: { tone: 'success', title: 'novel.translation.status.done' },
+  queued: { tone: 'queued', title: 'novel.translation.status.queued' },
+  running: { tone: 'running', title: 'novel.translation.status.running' },
 };
 
 const ANALYSIS_VIEWS: Record<AnalysisStatus, StatusView> = {
@@ -117,13 +117,13 @@ export class NovelChapters implements OnDestroy {
       },
       {
         key: 'wordCount',
-        label: this.languageService.translate('novel.chapters.col.words'),
+        label: this.languageService.translate('novel.list.col.words'),
         align: 'right',
         width: '80px',
       },
       {
         key: 'status',
-        label: this.languageService.translate('novel.chapters.col.status'),
+        label: this.languageService.translate('common.status'),
         align: 'center',
         width: '96px',
       },
@@ -234,7 +234,7 @@ export class NovelChapters implements OnDestroy {
       );
     } catch (cause) {
       const detail = toNovelError(cause).detail;
-      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 
@@ -248,7 +248,7 @@ export class NovelChapters implements OnDestroy {
       await this.reader.moveChapter(this.novelId(), row.id, toSeq);
     } catch (cause) {
       const detail = toNovelError(cause).detail;
-      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 

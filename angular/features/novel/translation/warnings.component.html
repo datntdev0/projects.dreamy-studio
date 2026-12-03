@@ -1,22 +1,22 @@
+<div class="tl-sub is-wrap" data-testid="novel-translation-warn-sub">
+  <div class="seg" role="group" data-testid="novel-translation-warn-filter">
+    @for (item of filters; track item) {
+      <button
+        type="button"
+        [class.is-active]="filter() === item"
+        [attr.aria-pressed]="filter() === item"
+        [attr.data-testid]="'novel-translation-warn-filter-' + item"
+        (click)="setFilter(item)"
+      >
+        {{ filterKey(item) | t }} {{ filterCount(item) }}
+      </button>
+    }
+  </div>
+</div>
 <div
-  class="flex-1 overflow-auto p-md grid gap-md content-start"
+  class="flex-1 overflow-auto min-h-0 p-md grid gap-md content-start"
   data-testid="novel-translation-warn-list"
 >
-  <div data-testid="novel-translation-warn-sub">
-    <div class="seg" role="group" data-testid="novel-translation-warn-filter">
-      @for (item of filters; track item) {
-        <button
-          type="button"
-          [class.is-active]="filter() === item"
-          [attr.aria-pressed]="filter() === item"
-          [attr.data-testid]="'novel-translation-warn-filter-' + item"
-          (click)="setFilter(item)"
-        >
-          {{ filterKey(item) | t }} {{ filterCount(item) }}
-        </button>
-      }
-    </div>
-  </div>
   @for (warning of rows(); track warning.id) {
     <div class="card grid gap-sm" data-testid="novel-translation-warn-card">
       <div class="flex items-center gap-md flex-wrap">
@@ -28,11 +28,11 @@
             data-testid="novel-translation-warn-source"
             (click)="openSource(warning)"
           >
-            {{ 'novel.translation.warn.passage' | t: { seq: warning.seq, n: warning.n } }}
+            {{ 'common.passageRef' | t: { seq: warning.seq, n: warning.n } }}
           </button>
         } @else {
           <span class="chip is-static" data-testid="novel-translation-warn-passage">
-            {{ 'novel.translation.warn.passage' | t: { seq: warning.seq, n: warning.n } }}
+            {{ 'common.passageRef' | t: { seq: warning.seq, n: warning.n } }}
           </span>
         }
         <span class="spacer"></span>

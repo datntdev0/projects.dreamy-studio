@@ -40,10 +40,10 @@ const STATE_ICONS: Record<SetupItemState, string> = {
 
 const STATE_KEYS: Record<SetupItemState, LanguageKey> = {
   pending: 'setup.state.pending',
-  downloading: 'setup.state.downloading',
+  downloading: 'common.downloading',
   verifying: 'setup.state.verifying',
   extracting: 'setup.state.extracting',
-  ready: 'setup.state.ready',
+  ready: 'common.ready',
   error: 'setup.state.error',
 };
 

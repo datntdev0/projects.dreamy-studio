@@ -155,7 +155,7 @@
           (pressed)="paused.emit()"
         >
           <ds-icon name="pause" [size]="14" />
-          {{ 'setup.pause' | t }}
+          {{ 'common.pause' | t }}
         </ds-button>
       }
       @case ('paused') {
@@ -223,7 +223,7 @@
           (pressed)="retried.emit()"
         >
           <ds-icon name="refresh" [size]="14" />
-          {{ 'setup.retry' | t }}
+          {{ 'common.retry' | t }}
         </ds-button>
       }
     }

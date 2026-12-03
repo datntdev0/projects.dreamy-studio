@@ -35,7 +35,7 @@
         (pressed)="startup().retry()"
       >
         <ds-icon name="refresh" [size]="14" />
-        {{ 'setup.retry' | t }}
+        {{ 'common.retry' | t }}
       </ds-button>
       }
     </app-workspace-steps-card>
@@ -61,7 +61,7 @@
         (pressed)="simulation.retry()"
       >
         <ds-icon name="refresh" [size]="14" />
-        {{ 'setup.retry' | t }}
+        {{ 'common.retry' | t }}
       </ds-button>
       } @else if (simulation.view().status === 'running') {
       <ds-button

@@ -14,7 +14,7 @@
         class="tree-label flex-1 overflow-hidden min-w-0"
         data-testid="library-explorer-images-label"
       >
-        {{ 'library.explorer.images' | t }}
+        {{ 'common.images' | t }}
       </span>
       <span class="nx-n text-caps fs-xs" data-testid="library-explorer-images-count">
         {{ assetCount('image') }}
@@ -34,7 +34,7 @@
         class="tree-label flex-1 overflow-hidden min-w-0"
         data-testid="library-explorer-sounds-label"
       >
-        {{ 'library.explorer.sounds' | t }}
+        {{ 'common.sounds' | t }}
       </span>
       <span class="nx-n text-caps fs-xs" data-testid="library-explorer-sounds-count">
         {{ assetCount('sound') }}
@@ -54,7 +54,7 @@
         class="tree-label flex-1 overflow-hidden min-w-0"
         data-testid="library-explorer-videos-label"
       >
-        {{ 'library.explorer.videos' | t }}
+        {{ 'library.kind.video' | t }}
       </span>
       <span class="nx-n text-caps fs-xs" data-testid="library-explorer-videos-count">
         {{ assetCount('video') }}
@@ -74,7 +74,7 @@
         class="tree-label flex-1 overflow-hidden min-w-0"
         data-testid="library-explorer-prompts-label"
       >
-        {{ 'library.explorer.prompts' | t }}
+        {{ 'common.prompts' | t }}
       </span>
       <span class="nx-n text-caps fs-xs" data-testid="library-explorer-prompts-count">
         {{ assetCount('prompt') }}
@@ -94,7 +94,7 @@
         class="tree-label flex-1 overflow-hidden min-w-0"
         data-testid="library-explorer-voices-label"
       >
-        {{ 'library.explorer.voices' | t }}
+        {{ 'library.kind.voice' | t }}
       </span>
       <span class="nx-n text-caps fs-xs" data-testid="library-explorer-voices-count">
         {{ assetCount('voice') }}
@@ -133,7 +133,7 @@
           class="tree-label flex-1 overflow-hidden min-w-0"
           data-testid="library-explorer-taxonomy-label"
         >
-          {{ 'library.explorer.collectionsTags' | t }}
+          {{ 'common.collectionsTags' | t }}
         </span>
       </div>
       <div class="nx-sep" data-testid="library-explorer-separator"></div>
@@ -180,13 +180,13 @@
       data-testid="library-explorer-filters-icon"
     />
     <span data-testid="library-explorer-filters-label">
-      {{ 'library.explorer.filters.title' | t }}
+      {{ 'common.filters' | t }}
     </span>
   </header>
   @if (filtersOpen()) {
     <div class="px-xs pb-sm min-w-0" role="tree" data-testid="library-explorer-filters-body">
       <div class="nf-label" data-testid="library-explorer-filter-collection-label">
-        {{ 'library.explorer.filters.collection' | t }}
+        {{ 'library.collection' | t }}
       </div>
       <div class="nf-sel" data-testid="library-explorer-filter-collection">
         <ds-picker
@@ -199,7 +199,7 @@
         />
       </div>
       <div class="nf-label" data-testid="library-explorer-filter-tags-label">
-        {{ 'library.explorer.filters.tags' | t }}
+        {{ 'common.tags' | t }}
       </div>
       <div class="nf-pills" data-testid="library-explorer-filter-tags">
         @for (tag of filterTags(); track tag.tag) {
@@ -221,7 +221,7 @@
           </button>
         } @empty {
           <span class="nx-empty" data-testid="library-explorer-filter-tags-empty">
-            {{ 'library.explorer.filters.noTags' | t }}
+            {{ 'library.tagsEmpty.title' | t }}
           </span>
         }
       </div>
@@ -238,7 +238,7 @@
             class="tree-label flex-1 overflow-hidden min-w-0"
             data-testid="library-explorer-filter-clear-label"
           >
-            {{ 'library.explorer.filters.clear' | t }}
+            {{ 'common.clearFilters' | t }}
           </span>
         </div>
       }

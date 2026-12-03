@@ -2,8 +2,8 @@
 <ds-dialog
   size="xl"
   [title]="item.name"
-  [eyebrow]="'library.preview.position' | t: { kind: 'library.kind.sound' | t, current: position().index + 1, total: position().total }"
-  [closeLabel]="'library.preview.close' | t"
+  [eyebrow]="'library.preview.position' | t: { kind: 'common.sounds' | t, current: position().index + 1, total: position().total }"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="library-sound-preview-dialog-panel"
   (closed)="close()"
 >
@@ -92,7 +92,7 @@
       </dl>
       <div data-testid="library-sound-preview-tags-section">
         <span class="eyebrow" data-testid="library-sound-preview-tags-label">
-          {{ "library.preview.tags" | t }}
+          {{ "common.tags" | t }}
         </span>
         <div class="tags mt-xs" data-testid="library-sound-preview-tags">
           @for (tag of item.tags; track tag) {
@@ -102,7 +102,7 @@
       </div>
       <div data-testid="library-sound-preview-collection-section">
         <span class="eyebrow" data-testid="library-sound-preview-collection-label">
-          {{ "library.preview.collection" | t }}
+          {{ "library.collection" | t }}
         </span>
         @if (item.collectionId !== null) {
         <div class="tags mt-xs" data-testid="library-sound-preview-collection-tags">

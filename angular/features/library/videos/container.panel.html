@@ -24,7 +24,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.explorer.filters.clear' | t"
+            [attr.aria-label]="'common.clearFilters' | t"
             data-testid="library-videos-collection-chip-remove"
             (click)="removeCollectionFilter()"
           >
@@ -37,7 +37,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.explorer.filters.clear' | t"
+            [attr.aria-label]="'common.clearFilters' | t"
             data-testid="library-videos-tag-chip-remove"
             (click)="removeTagFilter(tag)"
           >
@@ -51,7 +51,7 @@
           data-testid="library-videos-clear-filters"
           (click)="clearAllFilters()"
         >
-          {{ 'library.explorer.filters.clear' | t }}
+          {{ 'common.clearFilters' | t }}
         </button>
       </span>
       }
@@ -96,14 +96,14 @@
       <div
         class="seg"
         role="group"
-        [attr.aria-label]="'library.video.viewMode' | t"
+        [attr.aria-label]="'common.viewMode' | t"
         data-testid="library-videos-view"
       >
         <button
           type="button"
           [class.is-active]="library.viewMode() === 'grid'"
           [attr.aria-pressed]="library.viewMode() === 'grid'"
-          [attr.aria-label]="'library.image.view.grid' | t"
+          [attr.aria-label]="'common.gridView' | t"
           data-testid="library-videos-view-grid"
           (click)="setView('grid')"
         >
@@ -113,7 +113,7 @@
           type="button"
           [class.is-active]="library.viewMode() === 'list'"
           [attr.aria-pressed]="library.viewMode() === 'list'"
-          [attr.aria-label]="'library.image.view.list' | t"
+          [attr.aria-label]="'common.listView' | t"
           data-testid="library-videos-view-list"
           (click)="setView('list')"
         >
@@ -172,7 +172,7 @@
             class="text-body-sm text-muted"
             data-testid="library-videos-empty-filtered-description"
           >
-            {{ 'library.video.emptyFiltered.description' | t }}
+            {{ 'library.sound.emptyFiltered.description' | t }}
           </p>
           <button
             type="button"
@@ -180,7 +180,7 @@
             data-testid="library-videos-empty-filtered-clear"
             (click)="clearAllFilters()"
           >
-            {{ 'library.video.emptyFiltered.clear' | t }}
+            {{ 'common.clearFilters' | t }}
           </button>
         </div>
       </div>

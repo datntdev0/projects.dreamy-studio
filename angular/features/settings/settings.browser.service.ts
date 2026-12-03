@@ -94,7 +94,7 @@ export class BrowserSessionService {
       warning: this.languageService.translate('settings.cloud.browser.disconnect.warning'),
       confirmLabel: this.languageService.translate('settings.cloud.browser.disconnect'),
       confirmIcon: 'trash',
-      cancelLabel: this.languageService.translate('settings.cloud.cancel'),
+      cancelLabel: this.languageService.translate('common.cancel'),
       tone: 'danger',
       onConfirm: this.performDisconnect.bind(this, id),
     });

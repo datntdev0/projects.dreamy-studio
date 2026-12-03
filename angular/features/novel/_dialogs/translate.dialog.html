@@ -3,7 +3,7 @@
   [title]="'novel.translation.run.title' | t"
   [eyebrow]="'novel.cap' | t"
   size="large"
-  [closeLabel]="'novel.dialog.close' | t"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="novel-translation-run-panel"
   (closed)="close()"
 >
@@ -21,7 +21,7 @@
         <span class="field-hint">{{ "novel.translation.run.target.hint" | t }}</span>
       </div>
       <div class="field">
-        <span class="text-body text-label">{{ "novel.translation.run.provider" | t }}</span>
+        <span class="text-body text-label">{{ "common.provider" | t }}</span>
         <app-novel-provider-status
           class="grid gap-xs min-w-0"
           [provider]="provider()"
@@ -35,7 +35,7 @@
     <div
       class="opts opts-3 items-stretch"
       role="radiogroup"
-      [attr.aria-label]="'novel.translation.run.scope' | t"
+      [attr.aria-label]="'common.scope' | t"
       data-testid="novel-translation-run-modes"
     >
       @for (item of modes; track item) {
@@ -64,9 +64,9 @@
           [min]="firstSeq()"
           [max]="lastSeq()"
           testidPrefix="novel-translation-run"
-          fromKey="novel.translation.run.from"
+          fromKey="common.fromChapter"
           joinKey="novel.translation.run.to"
-          toKey="novel.translation.run.toLabel"
+          toKey="common.toChapter"
           (fromChanged)="onFrom($event)"
           (toChanged)="onTo($event)"
         />
@@ -100,10 +100,8 @@
         <dt>{{ "novel.translation.run.sum.run" | t }}</dt>
         <dd data-testid="novel-translation-run-run">
           @if (summary().run.length > 0) {
-          <b class="text-ink">
-            {{ "novel.translation.run.sum.chapters" | t: { count: summary().run.length } }}
-          </b>
-          · {{ "novel.translation.run.sum.range" | t: { range: rangeOf(summary().run) } }} } @else {
+          <b class="text-ink">{{ "common.countChapters" | t: { count: summary().run.length } }}</b>
+          · {{ "novel.knowledge.edit.chapters" | t: { range: rangeOf(summary().run) } }} } @else {
           <span class="text-muted">{{ "novel.translation.run.sum.none" | t }}</span>
           }
         </dd>
@@ -112,7 +110,7 @@
           @if (summary().keep.length > 0) { {{ "novel.translation.run.sum.keep.count" | t: { count:
           summary().keep.length, range: rangeOf(summary().keep) } }} } @else { — }
         </dd>
-        <dt>{{ "novel.translation.run.sum.words" | t }}</dt>
+        <dt>{{ "novel.list.col.words" | t }}</dt>
         <dd data-testid="novel-translation-run-words">{{ count(words()) }}</dd>
       </dl>
       @if (summary().noSource.length > 0) {

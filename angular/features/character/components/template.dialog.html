@@ -1,16 +1,16 @@
 @if (state() && book(); as book) {
 <ds-dialog
   size="large"
-  [title]="'character.template.title' | t"
+  [title]="'common.generatePrompt' | t"
   [eyebrow]="'project.module.character' | t"
-  [closeLabel]="'character.dialog.close' | t"
+  [closeLabel]="'common.close' | t"
   data-testid="cr-template-modal"
   (closed)="close()"
 >
   @if (character(); as character) {
   <div class="cr-tpl-g grid gap-md" data-testid="cr-tpl-fields">
     <div class="field">
-      <label for="cr-tpl-char">{{ 'character.template.character' | t }}</label>
+      <label for="cr-tpl-char">{{ 'common.character' | t }}</label>
       <select
         id="cr-tpl-char"
         class="select w-full"
@@ -53,7 +53,7 @@
   </div>
   <div class="field" data-testid="cr-tpl-result">
     <div class="cr-field-h flex flex-wrap items-center gap-sm">
-      <label for="cr-tpl-text">{{ 'character.template.prompt' | t }}</label>
+      <label for="cr-tpl-text">{{ 'common.prompt' | t }}</label>
       <span class="spacer"></span>
       <button
         type="button"
@@ -83,7 +83,7 @@
   </p>
   }
   <ds-button dialogFoot data-testid="cr-tpl-close-btn" (pressed)="close()">
-    {{ 'character.dialog.close' | t }}
+    {{ 'common.close' | t }}
   </ds-button>
   <ds-button
     dialogFoot
@@ -102,7 +102,7 @@
     (pressed)="copy()"
   >
     <ds-icon name="copy" [size]="14" />
-    {{ 'character.prompt.copy' | t }}
+    {{ 'common.copy' | t }}
   </ds-button>
 </ds-dialog>
 }

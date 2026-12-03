@@ -9,7 +9,7 @@
     </div>
     <div class="field" data-testid="library-voice-panel-name-field">
       <label for="library-voice-panel-name" data-testid="library-voice-panel-name-label">
-        {{ 'library.voice.field.name' | t }}
+        {{ 'common.name' | t }}
       </label>
       <div class="lb-name-row flex items-center gap-xs" data-testid="library-voice-panel-name-row">
         <input
@@ -25,8 +25,8 @@
         <button
           type="button"
           class="btn btn-icon lb-ins-del flex-none text-danger"
-          [attr.aria-label]="'library.voice.delete' | t"
-          [attr.title]="'library.voice.delete' | t"
+          [attr.aria-label]="'common.delete' | t"
+          [attr.title]="'common.delete' | t"
           data-testid="library-voice-panel-delete"
           (click)="remove(item)"
         >
@@ -90,15 +90,15 @@
   </section>
   <section class="ins-sec p-md border-b" data-testid="library-voice-panel-info">
     <span class="eyebrow" data-testid="library-voice-panel-info-title">
-      {{ 'library.voice.info' | t }}
+      {{ 'common.information' | t }}
     </span>
     <dl
       class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
       data-testid="library-voice-panel-info-list"
     >
-      <dt data-testid="library-voice-panel-engine-label">{{ 'library.voice.field.engine' | t }}</dt>
+      <dt data-testid="library-voice-panel-engine-label">{{ 'common.engine' | t }}</dt>
       <dd data-testid="library-voice-panel-engine-name">{{ engineName(item) }}</dd>
-      <dt data-testid="library-voice-panel-source-label">{{ 'library.voice.info.source' | t }}</dt>
+      <dt data-testid="library-voice-panel-source-label">{{ 'common.source' | t }}</dt>
       <dd data-testid="library-voice-panel-source">
         <span data-testid="library-voice-panel-source-name">{{ sourceName(item) | t }}</span>
         <span
@@ -108,19 +108,13 @@
           {{ sourceDetail(item) }}
         </span>
       </dd>
-      <dt data-testid="library-voice-panel-language-label">
-        {{ 'library.voice.field.language' | t }}
-      </dt>
+      <dt data-testid="library-voice-panel-language-label">{{ 'common.language' | t }}</dt>
       <dd data-testid="library-voice-panel-language">{{ languageText(item) }}</dd>
       <dt data-testid="library-voice-panel-gender-label">{{ 'library.voice.field.gender' | t }}</dt>
       <dd data-testid="library-voice-panel-gender">{{ genderKey(item) | t }}</dd>
-      <dt data-testid="library-voice-panel-created-label">
-        {{ 'library.voice.info.created' | t }}
-      </dt>
+      <dt data-testid="library-voice-panel-created-label">{{ 'common.created' | t }}</dt>
       <dd class="text-caps" data-testid="library-voice-panel-created">{{ createdAt(item) }}</dd>
-      <dt data-testid="library-voice-panel-updated-label">
-        {{ 'library.voice.info.updated' | t }}
-      </dt>
+      <dt data-testid="library-voice-panel-updated-label">{{ 'common.updated' | t }}</dt>
       <dd class="text-caps" data-testid="library-voice-panel-updated">{{ updatedAt(item) }}</dd>
     </dl>
   </section>

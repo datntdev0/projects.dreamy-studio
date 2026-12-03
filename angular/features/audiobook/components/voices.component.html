@@ -36,10 +36,10 @@
           <thead data-testid="audiobook-voices-head-row">
             <tr>
               <th>{{ 'audiobook.voices.col.speaker' | t }}</th>
-              <th>{{ 'audiobook.voices.col.voice' | t }}</th>
-              <th>{{ 'audiobook.voices.col.speed' | t }}</th>
+              <th>{{ 'audiobook.voices.voiceLabel' | t }}</th>
+              <th>{{ 'audiobook.voices.speedLabel' | t }}</th>
               <th class="num">{{ 'audiobook.voices.col.blocks' | t }}</th>
-              <th>{{ 'audiobook.voices.col.status' | t }}</th>
+              <th>{{ 'common.status' | t }}</th>
               <th></th>
             </tr>
           </thead>
@@ -70,7 +70,7 @@
                         [attr.title]="'audiobook.voices.badge.kbTitle' | t"
                         data-testid="audiobook-voices-kb"
                       >
-                        {{ 'audiobook.voices.badge.kb' | t }}
+                        {{ 'common.kb' | t }}
                       </span>
                     }
                   </div>
@@ -116,9 +116,7 @@
                   @switch (row.status) {
                     @case ('ready') {
                       <span class="dot dot-success"></span>
-                      <span class="text-body-sm">
-                        &ngsp;{{ 'audiobook.voices.status.ready' | t }}
-                      </span>
+                      <span class="text-body-sm">&ngsp;{{ 'common.ready' | t }}</span>
                     }
                     @case ('engine') {
                       <span class="badge badge-warning" [attr.title]="issueText(row)">
@@ -151,7 +149,7 @@
                     class="btn btn-icon btn-sm"
                     [disabled]="row.deleteBlock !== null"
                     [attr.title]="deleteKey(row) | t"
-                    [attr.aria-label]="'audiobook.voices.delete' | t"
+                    [attr.aria-label]="'common.delete' | t"
                     [attr.data-testid]="'ab-spk-del-' + row.member.id"
                     (click)="remove(row)"
                   >

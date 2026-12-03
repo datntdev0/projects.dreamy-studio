@@ -175,7 +175,7 @@ export class NovelResult {
 
   private fail(cause: unknown): void {
     const detail = toNovelError(cause).detail;
-    this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+    this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
   }
 
   private buildTargetKey(): LanguageKey {
@@ -202,7 +202,7 @@ export class NovelResult {
     const note = this.translation.of(this.novelId()).chapters[row.id]
       ? ''
       : this.languageService.translate('novel.translation.result.untranslated');
-    const label = this.languageService.translate('novel.translation.result.chapterOption', {
+    const label = this.languageService.translate('novel.reader.jumpOption', {
       n: row.seq,
       title: row.title,
     });

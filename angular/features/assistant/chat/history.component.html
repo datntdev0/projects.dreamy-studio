@@ -8,8 +8,8 @@
       variant="ghost"
       size="small"
       [iconOnly]="true"
-      [label]="'assistant.back' | t"
-      [attr.title]="'assistant.back' | t"
+      [label]="'common.back' | t"
+      [attr.title]="'common.back' | t"
       data-testid="assistant-sessions-back"
       (pressed)="assistant.back()"
     >
@@ -19,7 +19,7 @@
       class="asst-bar-title inline-flex items-center gap-sm min-w-0 text-label lh-none text-truncate text-ink"
       data-testid="assistant-sessions-title"
     >
-      {{ 'assistant.history.title' | t }}
+      {{ 'assistant.history.open' | t }}
       <span class="text-caps fs-xs text-muted" data-testid="assistant-sessions-count">
         {{ assistant.sessions().length }}
       </span>
@@ -64,7 +64,7 @@
           data-testid="assistant-sessions-retry"
           (click)="assistant.load()"
         >
-          {{ 'assistant.error.retry' | t }}
+          {{ 'common.retry' | t }}
         </button>
       </div>
     } @else if (!assistant.loaded()) {
@@ -110,7 +110,7 @@
           data-testid="assistant-sessions-clear"
           (click)="clearFilters()"
         >
-          {{ 'assistant.history.clear' | t }}
+          {{ 'common.clearFilters' | t }}
         </button>
       </div>
     } @else {

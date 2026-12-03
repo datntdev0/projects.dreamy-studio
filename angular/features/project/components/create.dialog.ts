@@ -66,9 +66,9 @@ export class ProjectCreateDialog {
 
   versionLabel(version: ProjectTextVersion): string {
     if (version === 'original') {
-      return this.languageService.translate('project.source.original');
+      return this.languageService.translate('common.original');
     }
-    return `${this.languageService.translate('project.source.translation')} ${version}`;
+    return `${this.languageService.translate('common.translation')} ${version}`;
   }
 
   onVersion(event: Event): void {
@@ -184,7 +184,7 @@ export class ProjectCreateDialog {
     }
     const error = toProjectError(cause);
     this.formError.set(
-      this.languageService.translate('project.error.generic', { detail: error.detail }),
+      this.languageService.translate('common.errorGeneric', { detail: error.detail }),
     );
   }
 

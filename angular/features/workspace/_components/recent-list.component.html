@@ -71,7 +71,7 @@
             </span>
           </div>
         </div>
-        <ds-button size="small" data-testid="recent-open">{{ 'splash.recent.open' | t }}</ds-button>
+        <ds-button size="small" data-testid="recent-open">{{ 'common.open' | t }}</ds-button>
         @if (!row.isCurrent) {
           <span (click)="$event.stopPropagation()">
             <ds-button
@@ -80,7 +80,7 @@
               data-testid="recent-delete"
               (pressed)="delete(row)"
             >
-              {{ 'splash.recent.delete' | t }}
+              {{ 'common.delete' | t }}
             </ds-button>
           </span>
         }
@@ -111,7 +111,7 @@
           data-testid="recent-delete"
           (pressed)="delete(row)"
         >
-          {{ 'splash.recent.delete' | t }}
+          {{ 'common.delete' | t }}
         </ds-button>
       </div>
     }

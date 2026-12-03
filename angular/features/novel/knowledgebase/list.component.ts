@@ -103,7 +103,7 @@ export class NovelKnowledgeList {
       await this.confirms.deleteKnowledge(this.novelId(), [target.id], target.name);
     } catch (cause) {
       this.toasts.show(
-        this.languageService.translate('novel.error.generic', {
+        this.languageService.translate('common.errorGeneric', {
           detail: toNovelError(cause).detail,
         }),
         'danger',
@@ -160,9 +160,9 @@ export class NovelKnowledgeList {
 
   private buildColumns(): DatatableColumn[] {
     return [
-      { key: 'type', label: this.text('novel.knowledge.list.col.type'), width: '128px' },
+      { key: 'type', label: this.text('novel.knowledge.list.type'), width: '128px' },
       { key: 'name', label: this.text('novel.knowledge.list.col.entity') },
-      { key: 'chapters', label: this.text('novel.knowledge.list.col.chapters'), width: '240px' },
+      { key: 'chapters', label: this.text('common.chapters'), width: '240px' },
     ];
   }
 
@@ -182,7 +182,7 @@ export class NovelKnowledgeList {
       },
       {
         key: 'delete',
-        label: this.text('novel.knowledge.action.delete'),
+        label: this.text('common.delete'),
         icon: 'trash',
         danger: true,
         handler: this.remove.bind(this),
@@ -201,7 +201,7 @@ export class NovelKnowledgeList {
       { value: '0', label: this.text('novel.knowledge.list.chapter.all') },
     ];
     for (const seq of [...seqs].sort((a, b) => a - b)) {
-      const label = this.languageService.translate('novel.knowledge.list.chapter.n', { n: seq });
+      const label = this.languageService.translate('novel.chapters.add.defaultTitle', { n: seq });
       options.push({ value: String(seq), label });
     }
     return options;

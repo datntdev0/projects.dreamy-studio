@@ -162,7 +162,7 @@ export class ArtStyleSettings implements OnInit {
   private buildTabOptions(): TabOption[] {
     const overview: TabOption = {
       value: 'overview',
-      label: this.language.translate('artstyle.tab.overview'),
+      label: this.language.translate('common.overview'),
       icon: 'info',
     };
     const recipes = this.kinds.map((def) => ({

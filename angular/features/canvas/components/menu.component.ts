@@ -118,17 +118,17 @@ export class CanvasMenu {
       DIVIDER,
       row(
         'layers',
-        many ? 'canvas.menu.groupSelection' : 'canvas.menu.addToGroup',
+        many ? 'canvas.toolbar.groupTip' : 'canvas.menu.addToGroup',
         actions.groupSelection.bind(actions),
       ),
       row('copy', 'canvas.menu.duplicate', actions.duplicateSelection.bind(actions), {
         kbd: 'Ctrl D',
       }),
-      row('copy', 'canvas.menu.copy', actions.copySelection.bind(actions), { kbd: 'Ctrl C' }),
+      row('copy', 'common.copy', actions.copySelection.bind(actions), { kbd: 'Ctrl C' }),
       DIVIDER,
       row(
         'trash',
-        many ? 'canvas.menu.deleteMany' : 'canvas.menu.delete',
+        many ? 'canvas.menu.deleteMany' : 'common.delete',
         actions.deleteSelection.bind(actions),
         { kbd: 'Del', danger: true, params: { count } },
       ),
@@ -160,7 +160,7 @@ export class CanvasMenu {
         disabled: !this.service.hasClipboard(),
       }),
       DIVIDER,
-      row('frames', 'canvas.menu.selectAll', actions.selectAll.bind(actions), { kbd: 'Ctrl A' }),
+      row('frames', 'common.selectAll', actions.selectAll.bind(actions), { kbd: 'Ctrl A' }),
       row('fit', 'canvas.menu.fitView', actions.fit.bind(actions, false), { kbd: 'F' }),
     ];
   }
@@ -184,5 +184,5 @@ export class CanvasMenu {
 }
 
 function collapseKey(node: CanvasNode | undefined): LanguageKey {
-  return node?.collapsed ? 'canvas.menu.expand' : 'canvas.menu.collapse';
+  return node?.collapsed ? 'canvas.menu.expand' : 'common.collapse';
 }

@@ -46,6 +46,6 @@ export class NovelExportService {
 
   private fail(cause: unknown): void {
     const detail = toNovelError(cause).detail;
-    this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+    this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
   }
 }

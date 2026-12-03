@@ -2,12 +2,12 @@
 <ds-dialog
   [title]="'audiobook.dialog.generate.title' | t"
   [eyebrow]="'audiobook.dialog.cap' | t"
-  [closeLabel]="'audiobook.dialog.close' | t"
+  [closeLabel]="'common.close' | t"
   data-testid="ab-gen-modal"
   (closed)="close()"
 >
   <div class="flex items-center justify-between gap-md" data-testid="ab-gen-chapters-head">
-    <span class="eyebrow">{{ "audiobook.dialog.generate.chapters" | t }}</span>
+    <span class="eyebrow">{{ "common.chapters" | t }}</span>
     <label class="check" data-testid="ab-gen-all-field">
       <input
         type="checkbox"
@@ -15,7 +15,7 @@
         [checked]="allSelected()"
         (change)="toggleAll($event)"
       />
-      <span class="text-body-sm">{{ "audiobook.dialog.generate.selectAll" | t }}</span>
+      <span class="text-body-sm">{{ "common.selectAll" | t }}</span>
     </label>
   </div>
   <div class="ab-gen-list grid overflow-y-auto border rounded-md" data-testid="ab-gen-chapters">
@@ -69,7 +69,7 @@
       <ds-icon name="hdd" />
       <span class="flex-1 min-w-0">{{ "audiobook.dialog.generate.local" | t }}</span>
       <span class="text-caps">
-        {{ "audiobook.dialog.generate.chars" | t: { count: labels.count(group.chars) } }}
+        {{ "common.countCharacters" | t: { count: labels.count(group.chars) } }}
       </span>
     </div>
     } @else {
@@ -82,7 +82,7 @@
         {{ groupKey(group) | t: { name: group.name, cost: labels.money(group.cost) } }}
       </span>
       <span class="text-caps">
-        {{ "audiobook.dialog.generate.chars" | t: { count: labels.count(group.chars) } }}
+        {{ "common.countCharacters" | t: { count: labels.count(group.chars) } }}
       </span>
     </div>
     } }
@@ -133,7 +133,7 @@
     <ds-icon name="spark" [size]="14" />
     {{ "audiobook.dialog.generate.go" | t: { count: plan.segments } }} } @else {
     <ds-icon name="download" [size]="14" />
-    {{ "audiobook.dialog.generate.exportOnly" | t }} }
+    {{ "common.export" | t }} }
   </ds-button>
 </ds-dialog>
 }

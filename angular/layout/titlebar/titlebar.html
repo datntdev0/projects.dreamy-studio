@@ -130,7 +130,7 @@
             (keydown.enter)="$event.stopPropagation()"
           >
             <ds-icon name="book" />
-            <span>{{ "main.menu.viewMenu.novel" | t }}</span>
+            <span>{{ "main.menu.editMenu.novel" | t }}</span>
             <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
             <div
               class="menu menu-sub absolute ml-xxs"
@@ -250,7 +250,7 @@
           data-testid="titlebar-menu-project"
           (click)="toggleMenu('project', $event)"
         >
-          {{ "main.menu.project" | t }}
+          {{ "common.project" | t }}
         </button>
         @if (openMenu() === 'project') {
         <div class="menu tb-dropdown absolute" role="menu" data-testid="titlebar-project-menu">
@@ -265,7 +265,7 @@
             (keydown.enter)="$event.stopPropagation()"
           >
             <ds-icon name="user" />
-            <span>{{ "main.menu.projectMenu.characters" | t }}</span>
+            <span>{{ "common.characters" | t }}</span>
             <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
             <div
               class="menu menu-sub absolute ml-xxs"
@@ -293,7 +293,7 @@
                 data-testid="titlebar-project-generate-prompt"
                 (click)="openGeneratePrompt(project.id)"
               >
-                <span>{{ "main.menu.projectMenu.generatePrompt" | t }}</span>
+                <span>{{ "common.generatePrompt" | t }}</span>
               </button>
             </div>
           </div>
@@ -322,8 +322,8 @@
         size="small"
         [iconOnly]="true"
         [active]="layout.explorerOpen()"
-        [label]="'main.titlebar.toggleExplorer' | t"
-        [attr.title]="'main.titlebar.toggleExplorer' | t"
+        [label]="'main.explorer.label' | t"
+        [attr.title]="'main.explorer.label' | t"
         data-testid="titlebar-toggle-explorer"
         (pressed)="layout.toggleExplorer()"
       >
@@ -333,8 +333,8 @@
         size="small"
         [iconOnly]="true"
         [active]="layout.bottomOpen()"
-        [label]="'main.titlebar.toggleBottom' | t"
-        [attr.title]="'main.titlebar.toggleBottom' | t"
+        [label]="'common.pipelines' | t"
+        [attr.title]="'common.pipelines' | t"
         data-testid="titlebar-toggle-bottom"
         (pressed)="layout.toggleBottom()"
       >
@@ -344,8 +344,8 @@
         size="small"
         [iconOnly]="true"
         [active]="layout.inspectorOpen()"
-        [label]="'main.titlebar.toggleInspector' | t"
-        [attr.title]="'main.titlebar.toggleInspector' | t"
+        [label]="'main.inspector.landmark' | t"
+        [attr.title]="'main.inspector.landmark' | t"
         data-testid="titlebar-toggle-inspector"
         (pressed)="layout.toggleInspector()"
       >

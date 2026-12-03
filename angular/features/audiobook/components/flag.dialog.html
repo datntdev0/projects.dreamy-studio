@@ -2,7 +2,7 @@
 <ds-dialog
   [title]="'audiobook.dialog.flag.title' | t"
   [eyebrow]="'audiobook.dialog.cap' | t"
-  [closeLabel]="'audiobook.dialog.close' | t"
+  [closeLabel]="'common.close' | t"
   data-testid="ab-flag-modal"
   (closed)="close()"
 >
@@ -10,7 +10,7 @@
     {{ "audiobook.dialog.flag.intro" | t }}
   </p>
   <div class="field" data-testid="audiobook-flag-field">
-    <label for="ab-flag-note">{{ "audiobook.dialog.flag.note" | t }}</label>
+    <label for="ab-flag-note">{{ "common.note" | t }}</label>
     <textarea
       id="ab-flag-note"
       class="textarea"

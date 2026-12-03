@@ -14,10 +14,10 @@ import { serverMode, serverTone, serverUptime } from '../settings.backend.rules'
 import { BackendService } from '../settings.backend.service';
 
 const SERVER_KEYS: Record<BackendStatus, LanguageKey> = {
-  running: 'settings.backend.status.running',
+  running: 'common.running',
   starting: 'settings.backend.status.starting',
   stopped: 'settings.backend.status.stopped',
-  error: 'settings.backend.status.error',
+  error: 'common.error',
 };
 
 @Component({

@@ -115,7 +115,7 @@ export class LibraryManagementExplorer {
   private buildCollectionFilterOptions(): PickerOption[] {
     const summary = this.library.summary();
     const all = this.filterLabel('library.explorer.filters.allCollections', summary.assets);
-    const unfiled = this.filterLabel('library.explorer.filters.unfiled', summary.unfiled);
+    const unfiled = this.filterLabel('library.unfiled', summary.unfiled);
     return [
       { value: '', label: all },
       { value: 'none', label: unfiled },

@@ -66,7 +66,7 @@ export class NovelManagementPanel {
     return [
       {
         key: 'title',
-        label: this.languageService.translate('novel.list.col.novel'),
+        label: this.languageService.translate('common.novel'),
         ellipsis: true,
       },
       {
@@ -76,7 +76,7 @@ export class NovelManagementPanel {
       },
       {
         key: 'chapters',
-        label: this.languageService.translate('novel.list.col.chapters'),
+        label: this.languageService.translate('common.chapters'),
         align: 'right',
         width: '80px',
       },
@@ -88,7 +88,7 @@ export class NovelManagementPanel {
       },
       {
         key: 'progress',
-        label: this.languageService.translate('novel.list.col.progress'),
+        label: this.languageService.translate('common.progress'),
         width: '96px',
       },
     ];

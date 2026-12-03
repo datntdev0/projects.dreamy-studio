@@ -75,7 +75,7 @@ export interface EvidenceDraft {
 const STATE_KEYS: Record<ItemState, LanguageKey> = {
   same: 'novel.knowledge.edit.state.same',
   edited: 'novel.knowledge.edit.state.edited',
-  new: 'novel.knowledge.edit.state.new',
+  new: 'novel.list.create',
   deleted: 'novel.knowledge.edit.state.deleted',
   merged: 'novel.knowledge.edit.state.merged',
   removed: 'novel.knowledge.edit.state.removed',
@@ -97,7 +97,7 @@ const PREVIEW_ICONS: Record<DraftPreview['state'], string> = {
   warn: 'alert',
 };
 const LIST_LABELS: Record<ListField, LanguageKey> = {
-  titles: 'novel.knowledge.edit.field.titles',
+  titles: 'novel.knowledge.detail.titles',
   aliases: 'novel.knowledge.edit.field.aliases',
 };
 const LIST_FIELDS: ListField[] = ['titles', 'aliases'];
@@ -400,7 +400,7 @@ export class NovelEditorDialog {
       );
     } catch (cause) {
       this.toasts.show(
-        this.languageService.translate('novel.error.generic', {
+        this.languageService.translate('common.errorGeneric', {
           detail: toNovelError(cause).detail,
         }),
         'danger',
@@ -737,10 +737,7 @@ export class NovelEditorDialog {
   }
 
   private buildEvidenceChapterOptions(): PickerOption[] {
-    return [
-      { value: '', label: this.text('novel.knowledge.edit.evidence.chapter') },
-      ...this.chapterOptions(),
-    ];
+    return [{ value: '', label: this.text('novel.chapters.col.title') }, ...this.chapterOptions()];
   }
 
   private buildCanAddFact(): boolean {

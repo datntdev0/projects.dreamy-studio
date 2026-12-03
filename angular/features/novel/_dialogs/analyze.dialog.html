@@ -3,7 +3,7 @@
   [title]="'novel.knowledge.analyze.title' | t"
   [eyebrow]="'novel.cap' | t"
   size="large"
-  [closeLabel]="'novel.dialog.close' | t"
+  [closeLabel]="'common.closeEsc' | t"
   data-testid="novel-analyze-panel"
   (closed)="close()"
 >
@@ -19,10 +19,10 @@
   <div class="an-pane grid gap-lg min-w-0" data-testid="novel-analyze-pane">
     <div class="form-2 an-fields items-start grid gap-md">
       <div class="field">
-        <label>{{ "novel.knowledge.analyze.lang" | t }}</label>
+        <label>{{ "novel.knowledge.lang" | t }}</label>
         <ds-picker
           data-testid="novel-analyze-lang"
-          [label]="'novel.knowledge.analyze.lang' | t"
+          [label]="'novel.knowledge.lang' | t"
           [options]="langs()"
           [value]="lang()"
           (valueChange)="onLang($event)"
@@ -30,13 +30,13 @@
         <span class="field-hint">{{ "novel.knowledge.analyze.lang.hint" | t }}</span>
       </div>
       <div class="field">
-        <span class="text-body text-label">{{ "novel.knowledge.analyze.provider" | t }}</span>
+        <span class="text-body text-label">{{ "common.provider" | t }}</span>
         <app-novel-provider-status
           class="grid gap-xs min-w-0"
           [provider]="provider()"
           testidPrefix="novel-knowledge-analyze"
           unsetKey="novel.knowledge.analyze.provider.unset"
-          changeKey="novel.knowledge.analyze.provider.change"
+          changeKey="novel.translation.run.provider.change"
           (changeRequested)="openSettings()"
         />
       </div>
@@ -44,7 +44,7 @@
     <div
       class="opts opts-3 items-stretch"
       role="radiogroup"
-      [attr.aria-label]="'novel.knowledge.analyze.scope' | t"
+      [attr.aria-label]="'common.scope' | t"
       data-testid="novel-analyze-modes"
     >
       @for (item of modes; track item) {
@@ -73,9 +73,9 @@
           [min]="firstSeq()"
           [max]="lastSeq()"
           testidPrefix="novel-knowledge-analyze"
-          fromKey="novel.knowledge.analyze.from"
-          joinKey="novel.knowledge.analyze.to"
-          toKey="novel.knowledge.analyze.toLabel"
+          fromKey="common.fromChapter"
+          joinKey="novel.translation.run.to"
+          toKey="common.toChapter"
           (fromChanged)="onFrom($event)"
           (toChanged)="onTo($event)"
         />
@@ -109,12 +109,9 @@
         <dt>{{ "novel.knowledge.analyze.sum.run" | t }}</dt>
         <dd data-testid="novel-analyze-run">
           @if (summary().run.length > 0) {
-          <b class="text-ink">
-            {{ "novel.knowledge.analyze.sum.chapters" | t: { count: summary().run.length } }}
-          </b>
-          · {{ "novel.knowledge.analyze.sum.range" | t: { range: rangeOf(summary().run) } }} } @else
-          {
-          <span class="text-muted">{{ "novel.knowledge.analyze.sum.none" | t }}</span>
+          <b class="text-ink">{{ "common.countChapters" | t: { count: summary().run.length } }}</b>
+          · {{ "novel.knowledge.edit.chapters" | t: { range: rangeOf(summary().run) } }} } @else {
+          <span class="text-muted">{{ "novel.translation.run.sum.none" | t }}</span>
           }
         </dd>
         <dt>{{ "novel.knowledge.analyze.sum.pipeline" | t }}</dt>
@@ -122,12 +119,12 @@
           {{ "novel.knowledge.analyze.sum.batches" | t: { batches: summary().batches.length, size:
           batchSize } }}
         </dd>
-        <dt>{{ "novel.knowledge.analyze.sum.keep" | t }}</dt>
+        <dt>{{ "novel.translation.run.sum.keep" | t }}</dt>
         <dd>
           @if (summary().keep.length > 0) { {{ "novel.knowledge.analyze.sum.keep.count" | t: {
           count: summary().keep.length, range: rangeOf(summary().keep) } }} } @else { — }
         </dd>
-        <dt>{{ "novel.knowledge.analyze.sum.words" | t }}</dt>
+        <dt>{{ "novel.list.col.words" | t }}</dt>
         <dd>{{ count(words()) }}</dd>
       </dl>
       @if (summary().noSource.length > 0) {
@@ -204,11 +201,11 @@
       </div>
       <div class="grid gap-xxs py-sm px-md border rounded-md bg-soft">
         <b class="fs-xl fw-medium text-ink">{{ ontology().scalars }}</b>
-        <span class="fs-sm text-muted">{{ "novel.knowledge.ontology.sum.scalars" | t }}</span>
+        <span class="fs-sm text-muted">{{ "novel.knowledge.detail.scalars" | t }}</span>
       </div>
       <div class="grid gap-xxs py-sm px-md border rounded-md bg-soft">
         <b class="fs-xl fw-medium text-ink">{{ ontology().relationships }}</b>
-        <span class="fs-sm text-muted">{{ "novel.knowledge.ontology.sum.relationships" | t }}</span>
+        <span class="fs-sm text-muted">{{ "novel.knowledge.detail.relations" | t }}</span>
       </div>
       <div class="grid gap-xxs py-sm px-md border rounded-md bg-soft">
         <b class="fs-xl fw-medium text-ink">{{ ontology().rules }}</b>
@@ -229,12 +226,12 @@
   } @if (tab() === "ontology") {
   <ds-button dialogFoot data-testid="novel-analyze-ontology-copy" (pressed)="copy()">
     <ds-icon name="copy" />
-    {{ "novel.knowledge.ontology.copy" | t }}
+    {{ "common.copy" | t }}
   </ds-button>
   }
   <span class="spacer" dialogFoot></span>
   <ds-button dialogFoot data-testid="novel-analyze-cancel" (pressed)="close()">
-    {{ (tab() === "analyze" ? "common.cancel" : "novel.knowledge.ontology.close") | t }}
+    {{ (tab() === "analyze" ? "common.cancel" : "common.close") | t }}
   </ds-button>
   @if (tab() === "analyze") {
   <ds-button

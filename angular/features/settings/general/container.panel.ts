@@ -85,7 +85,7 @@ export class SettingsGeneralPanel {
       },
       {
         value: 'pipelines',
-        label: this.languageService.translate('settings.general.pipelines'),
+        label: this.languageService.translate('common.pipelines'),
         icon: 'layers',
       },
       {

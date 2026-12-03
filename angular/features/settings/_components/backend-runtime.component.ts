@@ -38,9 +38,9 @@ const MODEL_MODES: Record<DownloadState, string> = {
 
 const MODEL_KEYS: Record<DownloadState, LanguageKey> = {
   none: 'settings.backend.model.status.none',
-  downloading: 'settings.backend.model.status.downloading',
+  downloading: 'common.downloading',
   installed: 'settings.backend.model.status.installed',
-  error: 'settings.backend.model.status.error',
+  error: 'common.error',
 };
 
 const MODEL_MESSAGES: Record<DownloadState, BackendMessage> = {
@@ -51,7 +51,7 @@ const MODEL_MESSAGES: Record<DownloadState, BackendMessage> = {
 };
 
 const LANGUAGE_KEYS: Record<string, LanguageKey> = {
-  mul: 'settings.backend.model.lang.mul',
+  mul: 'common.multilingual',
 };
 
 @Component({

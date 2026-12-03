@@ -171,7 +171,7 @@
                   [attr.data-testid]="item + '-cancel'"
                   (click)="cancelModel(m)"
                 >
-                  {{ 'settings.backend.cancel' | t }}
+                  {{ 'common.cancel' | t }}
                 </button>
               }
               @case ('installed') {
@@ -193,7 +193,7 @@
                   (click)="downloadModel(m)"
                 >
                   <ds-icon name="refresh" />
-                  {{ 'settings.backend.retry' | t }}
+                  {{ 'common.retry' | t }}
                 </button>
               }
               @default {
@@ -242,7 +242,7 @@
             (click)="openFolder.emit()"
           >
             <ds-icon name="folder-open" />
-            {{ 'settings.general.open' | t }}
+            {{ 'common.open' | t }}
           </button>
         }
       </div>

@@ -11,7 +11,7 @@
     <button
       type="button"
       class="nd-col grid place-center size-20 p-0 border-0 rounded-xs bg-none cursor-pointer text-muted"
-      [attr.aria-label]="(node().collapsed ? 'canvas.menu.expand' : 'canvas.menu.collapse') | t"
+      [attr.aria-label]="(node().collapsed ? 'canvas.menu.expand' : 'common.collapse') | t"
       data-testid="cv-node-collapse"
       (click)="actions.collapse([node().id])"
     >

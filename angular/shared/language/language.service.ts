@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-import EN from './language.en.json';
 import { Language, LanguageDictionary, LanguageKey, LanguageParams } from './language.models';
-import VI from './language.vi.json';
+import EN from './locale.en.json';
+import VI from './locale.vi.json';
 
 const STORAGE_KEY = 'dreamy-studio.language';
 

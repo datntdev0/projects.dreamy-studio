@@ -46,16 +46,13 @@ export class NovelGuidelines {
       this.announce(changed);
     } catch (cause) {
       const detail = toNovelError(cause).detail;
-      this.toasts.show(this.languageService.translate('novel.error.generic', { detail }), 'danger');
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
     }
   }
 
   private announce(changed: boolean): void {
     if (!changed) {
-      this.toasts.show(
-        this.languageService.translate('novel.translation.guide.unchanged'),
-        'warning',
-      );
+      this.toasts.show(this.languageService.translate('novel.reader.unchanged'), 'warning');
       return;
     }
     const count = this.translation.translatedCountOf(this.novelId());

@@ -115,7 +115,7 @@ export class CharacterInspector {
     }
     setFieldValue(event, name);
     if (result === 'duplicate') {
-      this.toasts.show(this.language.translate('character.duplicate'), 'warning');
+      this.toasts.show(this.language.translate('common.characterDuplicate'), 'warning');
     }
   }
 

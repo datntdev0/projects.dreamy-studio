@@ -1,6 +1,6 @@
 @if (open()) {
 <ds-dialog
-  [title]="'library.voice.dialog.title' | t"
+  [title]="'library.voice.new' | t"
   [eyebrow]="'library.cap' | t"
   [closeLabel]="'library.voice.dialog.close' | t"
   size="large"
@@ -13,7 +13,7 @@
   <div class="lb-vo-row grid gap-lg" data-testid="library-voice-dialog-identity">
     <div class="field" data-testid="library-voice-dialog-name-field">
       <label for="library-voice-dialog-name" data-testid="library-voice-dialog-name-label">
-        {{ 'library.voice.field.name' | t }}
+        {{ 'common.name' | t }}
         <span aria-hidden="true">*</span>
       </label>
       <input
@@ -28,13 +28,11 @@
       />
     </div>
     <div class="field" data-testid="library-voice-dialog-engine-field">
-      <label data-testid="library-voice-dialog-engine-label">
-        {{ 'library.voice.field.engine' | t }}
-      </label>
+      <label data-testid="library-voice-dialog-engine-label">{{ 'common.engine' | t }}</label>
       <ds-picker
         class="is-block"
         data-testid="library-voice-dialog-engine"
-        [label]="'library.voice.field.engine' | t"
+        [label]="'common.engine' | t"
         [options]="engineOptions()"
         [value]="engineValue()"
         [placeholder]="'library.voice.dialog.enginePlaceholder' | t"
@@ -46,13 +44,11 @@
   @if (source() !== 'preset') {
   <div class="lb-vo-row grid gap-lg" data-testid="library-voice-dialog-traits">
     <div class="field" data-testid="library-voice-dialog-language-field">
-      <label data-testid="library-voice-dialog-language-label">
-        {{ 'library.voice.field.language' | t }}
-      </label>
+      <label data-testid="library-voice-dialog-language-label">{{ 'common.language' | t }}</label>
       <ds-picker
         class="is-block"
         data-testid="library-voice-dialog-language"
-        [label]="'library.voice.field.language' | t"
+        [label]="'common.language' | t"
         [options]="languageOptions()"
         [value]="language()"
         (valueChange)="onLanguage($event)"
@@ -73,11 +69,9 @@
   </div>
   }
   <div class="field" data-testid="library-voice-dialog-source-field">
-    <label data-testid="library-voice-dialog-source-label">
-      {{ 'library.voice.field.source' | t }}
-    </label>
+    <label data-testid="library-voice-dialog-source-label">{{ 'common.source' | t }}</label>
     <ds-segments
-      [label]="'library.voice.field.source' | t"
+      [label]="'common.source' | t"
       [options]="sourceOptions()"
       [value]="source()"
       data-testid="library-voice-dialog-source"
@@ -284,7 +278,7 @@
       </span>
       <ds-button data-testid="library-voice-dialog-record-stop" (pressed)="stopRecording()">
         <ds-icon name="stop" data-testid="library-voice-dialog-record-stop-icon" />
-        {{ 'library.voice.dialog.record.stop' | t }}
+        {{ 'common.stop' | t }}
       </ds-button>
       } @case ('recorded') {
       <button
@@ -354,7 +348,7 @@
     data-testid="library-voice-dialog-submit"
     (pressed)="submit()"
   >
-    {{ 'library.voice.dialog.submit' | t }}
+    {{ 'common.create' | t }}
   </ds-button>
 </ds-dialog>
 }

@@ -85,7 +85,7 @@ export class LibraryPromptsPanel implements OnInit {
     return this.library.filterCollection() === 'none';
   }
   unfiledKey(): LanguageKey {
-    return 'library.explorer.filters.unfiled';
+    return 'library.unfiled';
   }
 
   readonly tableRowClass = (row: object): Record<string, boolean> => ({
@@ -94,21 +94,21 @@ export class LibraryPromptsPanel implements OnInit {
 
   get tableColumns(): DatatableColumn[] {
     return [
-      { key: 'name', label: this.languageService.translate('library.video.column.name') },
+      { key: 'name', label: this.languageService.translate('common.name') },
       {
         key: 'length',
-        label: this.languageService.translate('library.prompt.column.length'),
+        label: this.languageService.translate('library.prompt.info.length'),
         width: '120px',
       },
       {
         key: 'size',
-        label: this.languageService.translate('library.prompt.column.size'),
+        label: this.languageService.translate('library.image.info.size'),
         align: 'right',
         width: '110px',
       },
       {
         key: 'collection',
-        label: this.languageService.translate('library.video.column.collection'),
+        label: this.languageService.translate('library.collection'),
         width: '180px',
         ellipsis: true,
       },

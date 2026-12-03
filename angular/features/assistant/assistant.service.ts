@@ -213,8 +213,8 @@ export class AssistantService {
     }
     return this.dialogs.ask({
       title: this.languageService.translate('assistant.delete.title'),
-      eyebrow: this.languageService.translate('assistant.cap'),
-      closeLabel: this.languageService.translate('assistant.dialog.close'),
+      eyebrow: this.languageService.translate('common.assistant'),
+      closeLabel: this.languageService.translate('common.close'),
       items: [
         {
           name: session.title,
@@ -226,7 +226,7 @@ export class AssistantService {
         },
       ],
       warning: this.languageService.translate('assistant.delete.warn'),
-      confirmLabel: this.languageService.translate('assistant.delete.confirm'),
+      confirmLabel: this.languageService.translate('assistant.delete.short'),
       confirmIcon: 'trash',
       onConfirm: this.remove.bind(this, session),
     });

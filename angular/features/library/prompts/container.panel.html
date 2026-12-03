@@ -3,7 +3,7 @@
     <div class="nv-bar-l" data-testid="library-prompts-toolbar-left">
       <label class="search" data-testid="library-prompts-search-label">
         <span class="sr-only" data-testid="library-prompts-search-label-text">
-          {{ 'library.collection.search' | t }}
+          {{ 'library.image.search' | t }}
         </span>
         <input
           class="input"
@@ -28,7 +28,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.explorer.filters.clear' | t"
+            [attr.aria-label]="'common.clearFilters' | t"
             data-testid="library-prompts-collection-remove"
             (click)="removeCollection()"
           >
@@ -41,7 +41,7 @@
           <button
             type="button"
             class="tag-x"
-            [attr.aria-label]="'library.explorer.filters.clear' | t"
+            [attr.aria-label]="'common.clearFilters' | t"
             data-testid="library-prompts-tag-remove"
             (click)="removeTag(tag)"
           >
@@ -55,7 +55,7 @@
           data-testid="library-prompts-clear-filters"
           (click)="clear()"
         >
-          {{ 'library.explorer.filters.clear' | t }}
+          {{ 'common.clearFilters' | t }}
         </button>
       </span>
       }
@@ -107,7 +107,7 @@
             data-testid="library-prompts-empty-filtered-clear"
             (click)="clear()"
           >
-            {{ 'library.explorer.filters.clear' | t }}
+            {{ 'common.clearFilters' | t }}
           </button>
         </div>
       </div>
@@ -143,7 +143,7 @@
         </ng-template>
         <ng-template dsCell="length" let-row>
           <span class="text-caps text-muted" data-testid="library-prompts-table-length">
-            {{ 'library.prompt.chars' | t: { count: length(promptOf(row)) } }}
+            {{ 'common.countCharacters' | t: { count: length(promptOf(row)) } }}
           </span>
         </ng-template>
         <ng-template dsCell="size" let-row>

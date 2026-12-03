@@ -12,11 +12,11 @@ const RUNTIME_BADGES: Record<Exclude<DownloadState, 'installed'>, BadgeSpec> = {
 };
 
 const STATUS_BADGES: Record<BrowserSessionStatus, BadgeSpec> = {
-  none: ['default', 'settings.cloud.browser.status.notConnected'],
+  none: ['default', 'common.notConnected'],
   checking: ['running', 'settings.cloud.browser.status.checking'],
   signedIn: ['success', 'settings.cloud.browser.status.signedIn'],
   signedOut: ['warning', 'settings.cloud.browser.status.signedOut'],
-  error: ['danger', 'settings.cloud.browser.status.error'],
+  error: ['danger', 'common.error'],
 };
 
 const STATUS_MODES: Record<BrowserSessionStatus, string> = {

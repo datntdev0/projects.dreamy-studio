@@ -43,7 +43,7 @@ interface AssetKeys {
 
 const IMAGE_KEYS: AssetKeys = {
   title: ['library.imageDelete.title.one', 'library.imageDelete.title.other'],
-  confirm: ['library.imageDelete.confirm.one', 'library.imageDelete.confirm.other'],
+  confirm: ['common.delete', 'library.imageDelete.title.other'],
   toast: ['library.image.toast.deleted.one', 'library.image.toast.deleted.other'],
   close: 'library.imageDelete.close',
   warning: 'library.imageDelete.warning',
@@ -51,7 +51,7 @@ const IMAGE_KEYS: AssetKeys = {
 
 const SOUND_KEYS: AssetKeys = {
   title: ['library.soundDelete.title.one', 'library.soundDelete.title.other'],
-  confirm: ['library.soundDelete.confirm.one', 'library.soundDelete.confirm.other'],
+  confirm: ['common.delete', 'library.soundDelete.title.other'],
   toast: ['library.sound.toast.deleted.one', 'library.sound.toast.deleted.other'],
   close: 'library.soundDelete.close',
   warning: 'library.soundDelete.warning',
@@ -59,7 +59,7 @@ const SOUND_KEYS: AssetKeys = {
 
 const VIDEO_KEYS: AssetKeys = {
   title: ['library.videoDelete.title.one', 'library.videoDelete.title.other'],
-  confirm: ['library.videoDelete.confirm.one', 'library.videoDelete.confirm.other'],
+  confirm: ['common.delete', 'library.videoDelete.title.other'],
   toast: ['library.video.toast.deleted.one', 'library.video.toast.deleted.other'],
   close: 'library.videoDelete.close',
   warning: 'library.videoDelete.warning',
@@ -67,7 +67,7 @@ const VIDEO_KEYS: AssetKeys = {
 
 const PROMPT_KEYS: AssetKeys = {
   title: ['library.promptDelete.title.one', 'library.promptDelete.title.other'],
-  confirm: ['library.promptDelete.confirm.one', 'library.promptDelete.confirm.other'],
+  confirm: ['common.delete', 'library.promptDelete.title.other'],
   toast: ['library.prompt.toast.deleted.one', 'library.prompt.toast.deleted.other'],
   close: 'library.promptDelete.close',
   warning: 'library.promptDelete.warning',
@@ -75,8 +75,8 @@ const PROMPT_KEYS: AssetKeys = {
 
 const VOICE_KEYS: AssetKeys = {
   title: ['library.voiceDelete.title.one', 'library.voiceDelete.title.other'],
-  confirm: ['library.voiceDelete.confirm.one', 'library.voiceDelete.confirm.other'],
-  toast: ['library.voice.toast.deleted.one', 'library.voice.toast.deleted.other'],
+  confirm: ['common.delete', 'library.voiceDelete.title.other'],
+  toast: ['library.image.toast.deleted.one', 'library.voice.toast.deleted.other'],
   close: 'library.voiceDelete.close',
   warning: 'library.voiceDelete.warning',
 };
@@ -109,7 +109,7 @@ export class LibraryConfirmService {
         total ? 'library.delete.warning' : 'library.delete.empty',
         { count: total },
       ),
-      confirmLabel: this.languageService.translate('library.delete.confirm'),
+      confirmLabel: this.languageService.translate('library.delete.title'),
       confirmIcon: 'trash',
       onConfirm: this.removeCollection.bind(this, id),
     });
@@ -124,7 +124,7 @@ export class LibraryConfirmService {
 
   deleteSounds(ids: number[]): Promise<boolean> {
     const rows = pickByIds(this.sounds.items(), ids);
-    const toItem = this.mediaDialogItem.bind(this, 'library.kind.sound', 'music', byteSizeLabel);
+    const toItem = this.mediaDialogItem.bind(this, 'common.sounds', 'music', byteSizeLabel);
     const remove = this.sounds.remove.bind(this.sounds, ids);
     return this.askAssets(SOUND_KEYS, ids, rows.map(toItem), remove, {});
   }
@@ -138,12 +138,7 @@ export class LibraryConfirmService {
 
   deletePrompts(ids: number[]): Promise<boolean> {
     const rows = pickByIds(this.prompts.items(), ids);
-    const toItem = this.mediaDialogItem.bind(
-      this,
-      'library.prompt.title',
-      'prompt',
-      plainSizeLabel,
-    );
+    const toItem = this.mediaDialogItem.bind(this, 'common.prompts', 'prompt', plainSizeLabel);
     const remove = this.prompts.remove.bind(this.prompts, ids);
     return this.askAssets(PROMPT_KEYS, ids, rows.map(toItem), remove, {});
   }
@@ -161,7 +156,7 @@ export class LibraryConfirmService {
     const count = row ? sumCounts(row.counts) : 0;
     return this.dialogs.ask({
       title: this.languageService.translate(
-        merge ? 'library.tag.mergeTitle' : 'library.tag.deleteTitle',
+        merge ? 'library.tag.mergeTitle' : 'library.tag.delete',
       ),
       eyebrow: this.languageService.translate('library.cap'),
       closeLabel: this.languageService.translate('library.tag.confirmClose'),
@@ -191,7 +186,7 @@ export class LibraryConfirmService {
   }
 
   private voiceDialogItem(voice: LibraryVoice): DialogItem {
-    const kind = this.languageService.translate('library.explorer.voices');
+    const kind = this.languageService.translate('library.kind.voice');
     return { name: voice.name, meta: `${kind} · ${this.voices.engineName(voice)}`, icon: 'voice' };
   }
 

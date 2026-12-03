@@ -7,7 +7,7 @@
       (click)="remove()"
     >
       <ds-icon name="trash" />
-      {{ 'novel.knowledge.action.delete' | t }}
+      {{ 'common.delete' | t }}
     </button>
     <button
       type="button"
@@ -91,7 +91,7 @@
   </section>
   @if (character(); as character) {
     <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-character">
-      <span class="eyebrow">{{ 'novel.knowledge.detail.character' | t }}</span>
+      <span class="eyebrow">{{ 'common.character' | t }}</span>
       <div class="flex flex-wrap items-center gap-sm py-xxs fs-md">
         <button type="button" class="chip" (click)="go(character.id)">{{ character.name }}</button>
       </div>
@@ -114,7 +114,7 @@
     <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-facts">
       <div class="flex items-center gap-sm">
         <span class="eyebrow">
-          {{ 'novel.knowledge.detail.facts' | t: { count: scalars().length + relations().length } }}
+          {{ 'novel.knowledge.edit.facts' | t: { count: scalars().length + relations().length } }}
         </span>
         <span class="spacer"></span>
         <button

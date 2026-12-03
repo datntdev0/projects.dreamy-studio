@@ -3,7 +3,7 @@
     <div class="nv-bar-l">
       <span class="nv-ttl">
         <ds-icon name="tag" />
-        <span class="text-ink">{{ 'library.title' | t }}</span>
+        <span class="text-ink">{{ 'common.collectionsTags' | t }}</span>
       </span>
       <span class="text-body-sm text-muted">
         {{ 'library.summary' | t : { collections: library.collections().length, tags:
@@ -19,7 +19,7 @@
         (click)="create()"
       >
         <ds-icon name="plus" />
-        {{ 'library.create.short' | t }}
+        {{ 'library.collection' | t }}
       </button>
     </div>
   </div>
@@ -84,7 +84,7 @@
         <div class="empty">
           <div class="empty-inner">
             <div class="illus"></div>
-            <h4 class="display-xs">{{ 'library.collectionsEmpty.title' | t }}</h4>
+            <h4 class="display-xs">{{ 'library.explorer.empty' | t }}</h4>
             <p class="text-body-sm text-muted">{{ 'library.collectionsEmpty.description' | t }}</p>
             <button
               type="button"
@@ -93,7 +93,7 @@
               (click)="create()"
             >
               <ds-icon name="plus" />
-              {{ 'library.explorer.createCollection' | t }}
+              {{ 'library.create.title' | t }}
             </button>
           </div>
         </div>
@@ -102,7 +102,7 @@
     </section>
     <section class="lb-ct-pane flex flex-col min-w-0 min-h-0" data-testid="library-tags-pane">
       <header class="lb-ct-h flex flex-none items-center gap-md py-xs px-md bg-canvas border-b">
-        <span class="eyebrow">{{ 'library.tags' | t }}</span>
+        <span class="eyebrow">{{ 'common.tags' | t }}</span>
         <label class="search">
           <span class="sr-only">{{ 'library.tagSearch' | t }}</span>
           <input

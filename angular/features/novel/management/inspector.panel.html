@@ -10,18 +10,18 @@
     (click)="exportNovel(n)"
   >
     <ds-icon name="download" />
-    {{ "novel.panel.export" | t }}
+    {{ "common.export" | t }}
   </button>
   <button
     type="button"
     class="btn btn-sm btn-danger"
-    [attr.data-tip]="'novel.panel.deleteTip' | t"
-    [attr.aria-label]="'novel.panel.deleteTip' | t"
+    [attr.data-tip]="'novel.list.delete' | t"
+    [attr.aria-label]="'novel.list.delete' | t"
     data-testid="novel-panel-delete"
     (click)="requestDelete(n)"
   >
     <ds-icon name="trash" />
-    {{ "novel.panel.delete" | t }}
+    {{ "common.delete" | t }}
   </button>
   @if (showOpen()) {
   <button
@@ -31,7 +31,7 @@
     (click)="openNovel(n)"
   >
     <ds-icon name="book" />
-    {{ "novel.panel.open" | t }}
+    {{ "common.open" | t }}
   </button>
   }
 </section>
@@ -76,7 +76,7 @@
     @if (hasOriginal(n)) {
     <div
       class="text-body-sm fst-italic text-muted text-break"
-      [attr.title]="'novel.panel.originalTitle' | t"
+      [attr.title]="'novel.form.title' | t"
       data-testid="novel-panel-original"
     >
       {{ n.title }}
@@ -106,7 +106,7 @@
   </div>
 </section>
 <section class="ins-sec ins-form p-md border-b" data-testid="novel-panel-form">
-  <span class="eyebrow">{{ "novel.info.title" | t }}</span>
+  <span class="eyebrow">{{ "common.information" | t }}</span>
   <div class="field" data-testid="novel-panel-field-name">
     <label for="nv-f-display">{{ "novel.form.name" | t }}</label>
     <input
@@ -154,7 +154,7 @@
     />
   </div>
   <div class="field" data-testid="novel-panel-field-description">
-    <label for="nv-f-desc">{{ "novel.form.description" | t }}</label>
+    <label for="nv-f-desc">{{ "common.description" | t }}</label>
     <textarea
       id="nv-f-desc"
       class="textarea"
@@ -166,7 +166,7 @@
   </div>
   <div class="field" data-testid="novel-panel-field-tags">
     <label for="nv-tag-in">
-      {{ "novel.form.tags" | t }}
+      {{ "common.tags" | t }}
       <span class="text-muted text-caps">{{ n.tags.length }}/{{ maxTags }}</span>
     </label>
     <div class="tags" data-testid="novel-panel-tags">
@@ -176,7 +176,7 @@
         <button
           type="button"
           class="tag-x"
-          [attr.aria-label]="'novel.info.tagRemove' | t: { tag: tag }"
+          [attr.aria-label]="'common.removeTagTag' | t: { tag: tag }"
           data-testid="novel-panel-tag-remove"
           (click)="removeTag(n, tag)"
         >
@@ -185,7 +185,7 @@
       </span>
       } @empty {
       <span class="text-body-sm text-muted" data-testid="novel-panel-tags-empty">
-        {{ "novel.info.tagsEmpty" | t }}
+        {{ "common.noTags" | t }}
       </span>
       }
     </div>
@@ -193,7 +193,7 @@
       id="nv-tag-in"
       class="input tag-in"
       list="nv-tag-sug"
-      [placeholder]="'novel.info.tagsAdd' | t"
+      [placeholder]="'common.tagsPlaceholder' | t"
       [disabled]="n.tags.length >= maxTags"
       autocomplete="off"
       data-testid="novel-panel-tag-input"
@@ -206,9 +206,9 @@
     </datalist>
   </div>
   <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="novel-panel-meta">
-    <dt>{{ "novel.info.source" | t }}</dt>
+    <dt>{{ "common.source" | t }}</dt>
     <dd>{{ originKey(n) | t }}</dd>
-    <dt>{{ "novel.info.updated" | t }}</dt>
+    <dt>{{ "common.updated" | t }}</dt>
     <dd><span class="text-caps">{{ stampOf(n) }}</span></dd>
   </dl>
 </section>

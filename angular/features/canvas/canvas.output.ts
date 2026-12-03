@@ -17,7 +17,7 @@ const REMOTE_ENGINE_LABELS: Record<string, CanvasEngineLabels> = {
   [FLOW_ENGINE]: {
     badge: 'canvas.engine.flow.badge',
     title: 'canvas.engine.flow.title',
-    name: 'canvas.engine.flow.name',
+    name: 'common.googleFlow',
   },
   [GPT_ENGINE]: {
     badge: 'canvas.engine.gpt.badge',

@@ -86,7 +86,7 @@
             [attr.data-testid]="prefix + '-save'"
             (click)="save(a)"
           >
-            {{ 'settings.cloud.save' | t }}
+            {{ 'common.save' | t }}
           </button>
           @if (isReplacing(a)) {
           <button
@@ -95,7 +95,7 @@
             [attr.data-testid]="prefix + '-cancel'"
             (click)="cancelReplace(a)"
           >
-            {{ 'settings.cloud.cancel' | t }}
+            {{ 'common.cancel' | t }}
           </button>
           }
         </div>
@@ -170,7 +170,7 @@
           (click)="check(a)"
         >
           <ds-icon name="refresh" />
-          {{ 'settings.cloud.check' | t }}
+          {{ 'common.check' | t }}
         </button>
       </footer>
     </article>

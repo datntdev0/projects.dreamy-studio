@@ -70,6 +70,18 @@ export function scopeOf(base: KnowledgeItem[], ids: string[]): Set<string> {
   return out;
 }
 
+export function mergeScopeOf(base: KnowledgeItem[], ids: string[]): Set<string> {
+  const out = scopeOf(base, ids);
+  const entities = entitiesOf(base);
+  const types = new Set(entities.filter((entity) => ids.includes(entity.id)).map((e) => e.type));
+  for (const entity of entities) {
+    if (types.has(entity.type)) {
+      out.add(entity.id);
+    }
+  }
+  return out;
+}
+
 function sameRef(a: EvidenceRef, b: EvidenceRef): boolean {
   return a.chapter === b.chapter && a.p === b.p && a.q === b.q;
 }

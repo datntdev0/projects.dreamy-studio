@@ -29,14 +29,10 @@
           changeKey="novel.translation.run.provider.change"
           (changeRequested)="openSettings()"
         />
-        <span class="field-hint">
-          {{ (provider().state === "unready" ? "novel.translation.run.provider.unready" :
-          "novel.translation.run.provider.hint") | t }}
-        </span>
       </div>
     </div>
     <div
-      class="opts"
+      class="opts opts-3"
       role="radiogroup"
       [attr.aria-label]="'novel.translation.run.scope' | t"
       data-testid="novel-translation-run-modes"

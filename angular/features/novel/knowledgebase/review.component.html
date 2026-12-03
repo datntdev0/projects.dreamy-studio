@@ -1,25 +1,13 @@
 <div class="tl-sub is-col" data-testid="novel-knowledge-review-sub">
   <label class="bar-field">
     <span>{{ 'novel.knowledge.review.rule' | t }}</span>
-    <select
-      class="select"
+    <ds-picker
       data-testid="novel-knowledge-review-rule"
-      [attr.aria-label]="'novel.knowledge.review.rule' | t"
-      (change)="onRule($event)"
-    >
-      <option value="all" [selected]="view().rule === 'all'">
-        {{ 'novel.knowledge.review.rule.all' | t: { count: issues().length } }}
-      </option>
-      @for (entry of counts(); track entry.rule.id) {
-        <option
-          [value]="entry.rule.id"
-          [selected]="view().rule === entry.rule.id"
-          [disabled]="entry.count === 0"
-        >
-          {{ entry.rule.labelKey | t }} ({{ entry.count }})
-        </option>
-      }
-    </select>
+      [label]="'novel.knowledge.review.rule' | t"
+      [options]="ruleOptions()"
+      [value]="view().rule"
+      (valueChange)="onRule($event)"
+    />
   </label>
   <span class="spacer"></span>
   <span class="t-sm t-mute">
@@ -53,7 +41,6 @@
         </span>
         <b>{{ card.rule.labelKey | t }}</b>
         <span class="spacer"></span>
-        <span class="mono t-mute">{{ card.rule.id }}</span>
       </div>
       <p data-testid="novel-knowledge-review-message">{{ card.issue.message }}</p>
       <div class="iss-items">
@@ -131,7 +118,7 @@
             @if (card.pair.length === 2) {
               <button
                 type="button"
-                class="btn btn-sm btn-primary"
+                class="btn btn-sm"
                 data-testid="novel-knowledge-review-merge"
                 (click)="merge(card.pair[0].id, card.pair[1].id)"
               >
@@ -144,8 +131,10 @@
               <button
                 type="button"
                 class="btn btn-sm"
+                data-testid="novel-knowledge-review-merge-reverse"
                 (click)="merge(card.pair[1].id, card.pair[0].id)"
               >
+                <ds-icon name="merge" [size]="14" />
                 {{
                   'novel.knowledge.review.mergeInto'
                     | t: { from: card.pair[0].label, to: card.pair[1].label }

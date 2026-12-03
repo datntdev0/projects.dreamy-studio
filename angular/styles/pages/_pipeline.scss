@@ -156,8 +156,17 @@ app-pipeline-strip {
 }
 .pipes-kinds {
   display: grid;
-  grid-template-columns: repeat(4, 88px);
+  grid-template-columns: repeat(6, 88px);
   justify-content: center;
+}
+.pipes-empty .empty-inner {
+  max-width: none;
+}
+
+@container (max-width: 600px) {
+  .pipes-kinds {
+    grid-template-columns: repeat(3, 88px);
+  }
 }
 .pipes-kind {
   display: grid;

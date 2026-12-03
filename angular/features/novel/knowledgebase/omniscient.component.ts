@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { SegmentOption, Segments } from '@components/segments';
 import { Slider } from '@components/slider';
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
-import { fieldValue } from '@shared/utils/dom';
 
 import { KnowledgeView } from '../novel.knowledge.models';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
@@ -17,7 +17,7 @@ import { NovelTranslationService } from '../novel.translation.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-omniscient',
-  imports: [Icon, Segments, Slider, CoreModule],
+  imports: [Icon, Picker, Segments, Slider, CoreModule],
   templateUrl: './omniscient.component.html',
 })
 export class NovelOmniscient {
@@ -34,6 +34,7 @@ export class NovelOmniscient {
   readonly total = computed(this.buildTotal.bind(this));
   readonly modes = computed(this.buildModes.bind(this));
   readonly cursor = computed(this.buildCursor.bind(this));
+  readonly chapterOptions = computed(this.buildChapterOptions.bind(this));
 
   constructor() {
     effect(this.loadTitles.bind(this));
@@ -61,8 +62,8 @@ export class NovelOmniscient {
     this.setUpTo(value);
   }
 
-  onSelect(event: Event): void {
-    this.setUpTo(Number(fieldValue(event)));
+  onSelect(value: string): void {
+    this.setUpTo(Number(value));
   }
 
   step(delta: number): void {
@@ -115,6 +116,14 @@ export class NovelOmniscient {
 
   private buildTotal(): number {
     return this.chapters().length;
+  }
+
+  private buildChapterOptions(): PickerOption[] {
+    const options: PickerOption[] = [];
+    for (const row of this.chapters()) {
+      options.push({ value: String(row.seq), label: this.titleOf(row) });
+    }
+    return options;
   }
 
   private buildCursor(): number {

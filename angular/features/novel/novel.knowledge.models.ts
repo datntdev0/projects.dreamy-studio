@@ -213,6 +213,7 @@ export interface KnowledgeEditRequest {
   ids: string[];
   issueId: string | null;
   add: KnowledgeListKind | null;
+  merge: boolean;
 }
 
 export interface KnowledgeAnalyzeRequest {

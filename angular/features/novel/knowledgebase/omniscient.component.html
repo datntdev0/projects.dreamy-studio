@@ -25,9 +25,7 @@
         [class.is-off]="!view().spoiler"
         data-testid="novel-omniscient-controls"
       >
-        <label class="om-label" for="omniscient-chapter">
-          {{ 'novel.knowledge.omniscient.upTo' | t }}
-        </label>
+        <span class="om-label">{{ 'novel.knowledge.omniscient.upTo' | t }}</span>
         <button
           type="button"
           class="btn btn-icon btn-sm"
@@ -38,16 +36,14 @@
         >
           <ds-icon name="chev-l" [size]="16" />
         </button>
-        <select
-          id="omniscient-chapter"
-          class="select om-select"
+        <ds-picker
+          class="om-select"
           data-testid="novel-omniscient-select"
-          (change)="onSelect($event)"
-        >
-          @for (row of chapters(); track row.id) {
-            <option [value]="row.seq" [selected]="row.seq === cursor()">{{ titleOf(row) }}</option>
-          }
-        </select>
+          [label]="'novel.knowledge.omniscient.upTo' | t"
+          [options]="chapterOptions()"
+          [value]="'' + cursor()"
+          (valueChange)="onSelect($event)"
+        />
         <button
           type="button"
           class="btn btn-icon btn-sm"

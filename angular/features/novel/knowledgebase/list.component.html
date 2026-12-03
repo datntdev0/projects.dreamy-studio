@@ -7,39 +7,23 @@
       data-testid="novel-knowledge-list-search"
       [value]="view().q"
       [attr.placeholder]="'novel.knowledge.list.search.entity' | t"
-      (input)="onField('q', $event)"
+      (input)="onQuery($event)"
     />
   </label>
-  <select
-    class="select"
+  <ds-picker
     data-testid="novel-knowledge-list-type"
-    [attr.aria-label]="'novel.knowledge.list.type' | t"
-    (change)="onField('type', $event)"
-  >
-    <option value="all" [selected]="view().type === 'all'">
-      {{ 'novel.knowledge.list.type.all' | t }}
-    </option>
-    @for (type of entityTypes(); track type.key) {
-      <option [value]="type.key" [selected]="view().type === type.key">
-        {{ type.labelKey | t }}
-      </option>
-    }
-  </select>
-  <select
-    class="select"
+    [label]="'novel.knowledge.list.type' | t"
+    [options]="typeOptions()"
+    [value]="view().type"
+    (valueChange)="onType($event)"
+  />
+  <ds-picker
     data-testid="novel-knowledge-list-chapter"
-    [attr.aria-label]="'novel.knowledge.list.chapter' | t"
-    (change)="onChapter($event)"
-  >
-    <option value="0" [selected]="view().chapter === 0">
-      {{ 'novel.knowledge.list.chapter.all' | t }}
-    </option>
-    @for (seq of chapterOptions(); track seq) {
-      <option [value]="seq" [selected]="view().chapter === seq">
-        {{ 'novel.knowledge.list.chapter.n' | t: { n: seq } }}
-      </option>
-    }
-  </select>
+    [label]="'novel.knowledge.list.chapter' | t"
+    [options]="chapterOptions()"
+    [value]="'' + view().chapter"
+    (valueChange)="onChapter($event)"
+  />
   <label class="check">
     <input
       type="checkbox"

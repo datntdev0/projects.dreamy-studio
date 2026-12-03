@@ -46,6 +46,29 @@
   margin-top: var(--sp-xs);
   flex-wrap: wrap;
 }
+.opts-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+.opts-3 > app-novel-mode-option {
+  display: grid;
+  min-width: 0;
+}
+.opts-3 .opt-row {
+  gap: var(--sp-sm);
+  flex-wrap: nowrap;
+}
+.opts-3 .opt-row .an-num {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .opts-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .an-sum .kv {
   grid-template-columns: 110px minmax(0, 1fr);
 }

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 // prettier-ignore
 import { Datatable, DatatableAction, DatatableCell, DatatableColumn, DatatableEmpty, DatatableRow, DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -10,7 +11,7 @@ import { fieldChecked, fieldValue } from '@shared/utils/dom';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
 // prettier-ignore
-import { EntityTypeDef, KnowledgeEntity, KnowledgeIssue, KnowledgeView } from '../novel.knowledge.models';
+import { KnowledgeEntity, KnowledgeIssue, KnowledgeView } from '../novel.knowledge.models';
 import { chaptersOfItem, entitiesOf, issuesOfItem, matchesList } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { toNovelError } from '../novel.rules';
@@ -31,7 +32,7 @@ export interface KnowledgeRow {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-list',
-  imports: [Datatable, DatatableCell, DatatableEmpty, Icon, CoreModule, NovelKnowledgeType],
+  imports: [Datatable, DatatableCell, DatatableEmpty, Icon, Picker, CoreModule, NovelKnowledgeType],
   templateUrl: './list.component.html',
   host: { 'data-testid': 'novel-knowledge-list' },
 })
@@ -42,7 +43,7 @@ export class NovelKnowledgeList {
   private readonly toasts = inject(ToastService);
 
   readonly novelId = input.required<number>();
-  readonly entityTypes = computed(this.buildEntityTypes.bind(this));
+  readonly typeOptions = computed(this.buildTypeOptions.bind(this));
 
   readonly view = computed(this.buildView.bind(this));
   readonly issues = computed(this.buildIssues.bind(this));
@@ -53,16 +54,16 @@ export class NovelKnowledgeList {
   readonly selectedIndex = computed(this.buildSelectedIndex.bind(this));
   readonly filtered = computed(this.buildFiltered.bind(this));
 
-  onField(field: 'q' | 'type', event: Event): void {
-    this.knowledge.patchView(this.novelId(), {
-      [field]: fieldValue(event),
-    });
+  onQuery(event: Event): void {
+    this.knowledge.patchView(this.novelId(), { q: fieldValue(event) });
   }
 
-  onChapter(event: Event): void {
-    this.knowledge.patchView(this.novelId(), {
-      chapter: Number(fieldValue(event)),
-    });
+  onType(value: string): void {
+    this.knowledge.patchView(this.novelId(), { type: value });
+  }
+
+  onChapter(value: string): void {
+    this.knowledge.patchView(this.novelId(), { chapter: Number(value) });
   }
 
   onOnlyIssues(event: Event): void {
@@ -91,6 +92,10 @@ export class NovelKnowledgeList {
     this.dialogs.openEdit(this.novelId(), [(row as KnowledgeRow).id]);
   }
 
+  merge(row: DatatableRow): void {
+    this.dialogs.openMerge(this.novelId(), (row as KnowledgeRow).id);
+  }
+
   async remove(row: DatatableRow): Promise<void> {
     const target = row as KnowledgeRow;
     try {
@@ -109,8 +114,14 @@ export class NovelKnowledgeList {
     return this.languageService.translate(key);
   }
 
-  private buildEntityTypes(): readonly EntityTypeDef[] {
-    return this.knowledge.ontology().types;
+  private buildTypeOptions(): PickerOption[] {
+    const options: PickerOption[] = [
+      { value: 'all', label: this.text('novel.knowledge.list.type.all') },
+    ];
+    for (const type of this.knowledge.ontology().types) {
+      options.push({ value: type.key, label: this.text(type.labelKey) });
+    }
+    return options;
   }
 
   private buildView(): KnowledgeView {
@@ -150,7 +161,7 @@ export class NovelKnowledgeList {
     return [
       { key: 'type', label: this.text('novel.knowledge.list.col.type'), width: '128px' },
       { key: 'name', label: this.text('novel.knowledge.list.col.entity') },
-      { key: 'chapters', label: this.text('novel.knowledge.list.col.chapters'), width: '84px' },
+      { key: 'chapters', label: this.text('novel.knowledge.list.col.chapters'), width: '240px' },
     ];
   }
 
@@ -163,6 +174,12 @@ export class NovelKnowledgeList {
         handler: this.edit.bind(this),
       },
       {
+        key: 'merge',
+        label: this.text('novel.knowledge.action.merge'),
+        icon: 'merge',
+        handler: this.merge.bind(this),
+      },
+      {
         key: 'delete',
         label: this.text('novel.knowledge.action.delete'),
         icon: 'trash',
@@ -172,14 +189,21 @@ export class NovelKnowledgeList {
     ];
   }
 
-  private buildChapterOptions(): number[] {
+  private buildChapterOptions(): PickerOption[] {
     const seqs = new Set<number>();
     for (const item of this.knowledge.of(this.novelId()).items) {
       for (const seq of chaptersOfItem(item)) {
         seqs.add(seq);
       }
     }
-    return [...seqs].sort((a, b) => a - b);
+    const options: PickerOption[] = [
+      { value: '0', label: this.text('novel.knowledge.list.chapter.all') },
+    ];
+    for (const seq of [...seqs].sort((a, b) => a - b)) {
+      const label = this.languageService.translate('novel.knowledge.list.chapter.n', { n: seq });
+      options.push({ value: String(seq), label });
+    }
+    return options;
   }
 
   private buildSelectedIndex(): number {

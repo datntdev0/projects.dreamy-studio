@@ -136,6 +136,9 @@
   padding: var(--sp-md) var(--sp-lg) var(--sp-lg);
   border-top: 1px solid var(--hairline);
 }
+.ed-body > .field {
+  align-content: start;
+}
 .ed-body .span-full,
 .ed-body .form-3,
 .ed-body > .form-2,

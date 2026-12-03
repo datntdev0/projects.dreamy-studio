@@ -177,7 +177,7 @@
   color: var(--body);
   cursor: pointer;
 }
-.menu-row:hover {
+.menu-row:hover:not(:disabled) {
   background: var(--canvas-soft);
 }
 .menu-row .ic {
@@ -185,7 +185,8 @@
   height: 16px;
   color: var(--mute);
 }
-.menu-row.is-disabled {
+.menu-row.is-disabled,
+.menu-row:disabled {
   opacity: 0.45;
   cursor: default;
 }

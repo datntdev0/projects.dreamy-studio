@@ -4,7 +4,7 @@ import { moveMenuFocus } from '@shared/utils/dom';
 
 import { Icon } from './icon';
 
-export type PickerOption = { value: string; label: string };
+export type PickerOption = { value: string; label: string; disabled?: boolean };
 
 export type PickerAlign = 'start' | 'end';
 

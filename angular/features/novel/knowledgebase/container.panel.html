@@ -25,18 +25,13 @@
         </button>
         }
       </div>
-      <select
-        class="select"
-        [attr.aria-label]="'novel.knowledge.lang' | t"
+      <ds-picker
         data-testid="novel-knowledge-lang"
-        (change)="onLang($event)"
-      >
-        @for (item of langs(); track item.value) {
-        <option [value]="item.value" [selected]="view().lang === item.value">
-          {{ item.label }}
-        </option>
-        }
-      </select>
+        [label]="'novel.knowledge.lang' | t"
+        [options]="langs()"
+        [value]="view().lang"
+        (valueChange)="onLang($event)"
+      />
     </div>
     <span class="spacer"></span>
     <div class="nv-bar-r" data-testid="novel-knowledge-bar-right">

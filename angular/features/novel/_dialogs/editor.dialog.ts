@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { EntityType, EvidenceRef, KnowledgeEdit } from '@services/models/novel.models';
 import { KnowledgeEntity, KnowledgeFact, KnowledgeItem } from '@services/models/novel.models';
 import { KnowledgeLang, toNovelError } from '@services/models/novel.models';
@@ -54,7 +55,7 @@ export interface EditCard {
   created: boolean;
   needsEvidence: boolean;
   lists: EditList[];
-  preds: PredicateDef[];
+  predOptions: PickerOption[];
   subjects: EditOption[];
   objects: EditOption[];
   evidence: EvidenceDraft;
@@ -107,7 +108,7 @@ const OPEN_LIMIT = 2;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-editor-dialog',
-  imports: [NgTemplateOutlet, Button, Icon, CoreModule, NovelKnowledgeType],
+  imports: [NgTemplateOutlet, Button, Icon, Picker, CoreModule, NovelKnowledgeType],
   templateUrl: './editor.dialog.html',
   host: { class: 'ed-dialog', 'data-testid': 'novel-editor-dialog' },
 })
@@ -138,6 +139,8 @@ export class NovelEditorDialog {
   readonly types = computed(this.buildTypes.bind(this));
   readonly scalars = computed(this.buildScalars.bind(this));
   readonly relationships = computed(this.buildRelationships.bind(this));
+  readonly typeOptions = computed(this.buildTypeOptions.bind(this));
+  readonly createdPredOptions = computed(this.buildCreatedPredOptions.bind(this));
   readonly open = computed(this.buildOpen.bind(this));
   readonly current = computed(this.buildCurrent.bind(this));
   readonly preview = computed(this.buildPreview.bind(this));
@@ -145,11 +148,13 @@ export class NovelEditorDialog {
   readonly factCards = computed(this.buildFactCards.bind(this));
   readonly options = computed(this.buildOptions.bind(this));
   readonly picked = computed(this.buildPicked.bind(this));
+  readonly mergeOptions = computed(this.buildMergeOptions.bind(this));
   readonly mergeable = computed(this.buildMergeable.bind(this));
   readonly changes = computed(this.buildChanges.bind(this));
   readonly ready = computed(this.buildReady.bind(this));
   readonly rule = computed(this.buildRule.bind(this));
   readonly canAddFact = computed(this.buildCanAddFact.bind(this));
+  readonly evidenceChapterOptions = computed(this.buildEvidenceChapterOptions.bind(this));
 
   constructor() {
     effect(this.resetOnOpen.bind(this));
@@ -227,8 +232,8 @@ export class NovelEditorDialog {
     this.patch(key, { name });
   }
 
-  onType(key: string, event: Event): void {
-    const type = fieldValue(event) as EntityType;
+  onType(key: string, value: string): void {
+    const type = value as EntityType;
     const entity = this.entityOf(key);
     if (!entity || entity.type === type) {
       return;
@@ -236,12 +241,11 @@ export class NovelEditorDialog {
     this.patch(key, { type });
   }
 
-  onEnd(key: string, field: 'subject' | 'object', event: Event): void {
-    this.patch(key, { [field]: fieldValue(event) });
+  onEnd(key: string, field: 'subject' | 'object', value: string): void {
+    this.patch(key, { [field]: value });
   }
 
-  onPred(key: string, event: Event): void {
-    const pred = fieldValue(event);
+  onPred(key: string, pred: string): void {
     const fact = this.factOf(key);
     const kind = this.knowledge.ontology().predicateDef(pred)?.kind;
     if (!fact || !kind) {
@@ -290,8 +294,8 @@ export class NovelEditorDialog {
     this.mergeTarget.set(null);
   }
 
-  onMergeTarget(event: Event): void {
-    this.mergeTarget.set(fieldValue(event));
+  onMergeTarget(value: string): void {
+    this.mergeTarget.set(value);
   }
 
   applyMerge(): void {
@@ -340,15 +344,12 @@ export class NovelEditorDialog {
     }
   }
 
+  onDraftChapter(key: string, value: string): void {
+    this.setDraft(key, 'chapter', value);
+  }
+
   onDraft(key: string, field: keyof EvidenceDraft, event: Event): void {
-    const draft = this.drafts()[key] ?? EMPTY_EVIDENCE;
-    this.drafts.set({
-      ...this.drafts(),
-      [key]: {
-        ...draft,
-        [field]: fieldValue(event),
-      },
-    });
+    this.setDraft(key, field, fieldValue(event));
   }
 
   addEvidence(key: string): void {
@@ -433,6 +434,17 @@ export class NovelEditorDialog {
 
   private patch(key: string, patch: ItemDraftPatch): void {
     this.edits.set(withPatch(this.base(), this.edits(), key, patch));
+  }
+
+  private setDraft(key: string, field: keyof EvidenceDraft, value: string): void {
+    const draft = this.drafts()[key] ?? EMPTY_EVIDENCE;
+    this.drafts.set({
+      ...this.drafts(),
+      [key]: {
+        ...draft,
+        [field]: value,
+      },
+    });
   }
 
   private trimmed(edit: KnowledgeEdit): KnowledgeEdit {
@@ -554,6 +566,18 @@ export class NovelEditorDialog {
     return def && !list.includes(def) ? [def, ...list] : list;
   }
 
+  private predOptionsIn(defs: readonly PredicateDef[], group?: string): PickerOption[] {
+    const options: PickerOption[] = [];
+    for (const def of defs) {
+      options.push({ value: def.key, label: this.text(def.labelKey), group });
+    }
+    return options;
+  }
+
+  private predOptionsOf(fact: KnowledgeFact, scalar: boolean, created: boolean): PickerOption[] {
+    return created ? this.createdPredOptions() : this.predOptionsIn(this.predsOf(fact, scalar));
+  }
+
   private endOptions(except: string): EditOption[] {
     return this.options().filter((option) => option.value !== except);
   }
@@ -598,7 +622,7 @@ export class NovelEditorDialog {
       created,
       needsEvidence: created && item.ev.length === 0,
       lists: entity ? this.listsOf(entity, item.id) : [],
-      preds: fact ? this.predsOf(fact, scalar) : [],
+      predOptions: fact ? this.predOptionsOf(fact, scalar, created) : [],
       subjects: fact ? this.endOptions(fact.object ?? '') : [],
       objects: fact ? this.endOptions(fact.subject) : [],
       evidence: this.drafts()[item.id] ?? EMPTY_EVIDENCE,
@@ -687,6 +711,36 @@ export class NovelEditorDialog {
 
   private buildRelationships(): PredicateDef[] {
     return this.knowledge.ontology().relationships;
+  }
+
+  private buildTypeOptions(): PickerOption[] {
+    const options: PickerOption[] = [];
+    for (const type of this.types()) {
+      options.push({ value: type.key, label: this.text(type.labelKey) });
+    }
+    return options;
+  }
+
+  private buildCreatedPredOptions(): PickerOption[] {
+    return [
+      ...this.predOptionsIn(this.scalars(), this.text('novel.knowledge.fact.scalar')),
+      ...this.predOptionsIn(this.relationships(), this.text('novel.knowledge.fact.relationship')),
+    ];
+  }
+
+  private buildMergeOptions(): PickerOption[] {
+    const options: PickerOption[] = [];
+    for (const card of this.picked()) {
+      options.push({ value: card.key, label: card.title });
+    }
+    return options;
+  }
+
+  private buildEvidenceChapterOptions(): PickerOption[] {
+    return [
+      { value: '', label: this.text('novel.knowledge.edit.evidence.chapter') },
+      ...this.chapterOptions(),
+    ];
   }
 
   private buildCanAddFact(): boolean {

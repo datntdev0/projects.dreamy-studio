@@ -53,17 +53,15 @@
       />
     </div>
     <div class="field" data-testid="novel-create-lang">
-      <label for="nn-lang">{{ "novel.form.lang" | t }}</label>
-      <select
-        id="nn-lang"
-        class="select"
+      <label>{{ "novel.form.lang" | t }}</label>
+      <ds-picker
+        class="is-block"
         data-testid="novel-create-lang-select"
-        (change)="onLang($event)"
-      >
-        @for (lang of langs; track lang) {
-        <option [value]="lang" [selected]="form().lang === lang">{{ langKey(lang) | t }}</option>
-        }
-      </select>
+        [label]="'novel.form.lang' | t"
+        [options]="langOptions()"
+        [value]="form().lang"
+        (valueChange)="onLang($event)"
+      />
     </div>
   </div>
   <div class="field" data-testid="novel-create-tags">

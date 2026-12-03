@@ -201,19 +201,15 @@
           />
         </div>
         <div class="field">
-          <label for="imw-lang">{{ "novel.form.lang" | t }}</label>
-          <select
-            id="imw-lang"
-            class="select w-full"
+          <label>{{ "novel.form.lang" | t }}</label>
+          <ds-picker
+            class="is-block"
             data-testid="novel-import-lang"
-            (change)="setField('lang', $event)"
-          >
-            @for (option of langOptions; track option.value) {
-            <option [value]="option.value" [selected]="option.value === form().lang">
-              {{ option.key | t }}
-            </option>
-            }
-          </select>
+            [label]="'novel.form.lang' | t"
+            [options]="langOptions()"
+            [value]="form().lang"
+            (valueChange)="setLang($event)"
+          />
         </div>
       </div>
       <div class="field">

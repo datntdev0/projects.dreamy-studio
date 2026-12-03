@@ -77,10 +77,6 @@ pub(super) fn offers_project_tools(kind: ScopeKind) -> bool {
     kind != ScopeKind::Novel
 }
 
-pub(super) fn offers_pipeline_tool(kind: ScopeKind, name: &str) -> bool {
-    name != "start_synthesis" || offers_project_tools(kind)
-}
-
 pub(super) fn owns_pipeline(
     ctx: &ToolContext,
     novel_id: Option<i64>,

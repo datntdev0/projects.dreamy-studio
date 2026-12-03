@@ -93,11 +93,9 @@ impl ToolCaller for GrantCaller<'_> {
         let ctx = ToolContext {
             scope: &self.grant.scope,
             linked_novel: linked_novel(&self.grant.scope, sources.projects.as_ref())?,
-            can_edit: self.grant.can_edit,
-            sink: self.grant.sink.as_ref(),
         };
         let output = tools::call(name, args, &ctx, &sources)?;
-        ctx.sink.record(output.label);
+        self.grant.sink.record(output.label);
         Ok(output.text)
     }
 }

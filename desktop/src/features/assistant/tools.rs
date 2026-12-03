@@ -1,42 +1,22 @@
-use crate::features::assistant::edits;
-use crate::features::assistant::grants::TurnSink;
 use crate::features::assistant::models::AssistantScope;
-use crate::features::assistant::proposals;
 use crate::features::assistant::sources::Sources;
 use serde_json::Value;
 
 mod args;
-mod audio_edit;
 mod audiobook;
 mod definitions;
-mod draft;
-mod edit_cast;
-mod edit_project;
-mod edit_unit;
 mod knowledge;
 mod novel;
 mod paging;
 mod pipeline;
 mod project;
 mod route;
-mod run;
 mod scope;
 mod script;
-mod synthesis;
 mod translation;
 mod voice;
 
-pub(crate) use args::optional_int;
-pub(crate) use args::optional_str;
-pub(crate) use args::output;
-pub(crate) use args::required_int;
-pub(crate) use args::required_str;
-pub(crate) use scope::chapter_by_seq;
-pub(crate) use scope::find_novel;
-pub(crate) use translation::dict_json;
-pub(crate) use translation::required_target;
-
-pub const PROJECT_TOOLS: [&str; 15] = [
+pub const PROJECT_TOOLS: [&str; 8] = [
     "list_project",
     "read_project",
     "read_script",
@@ -44,30 +24,14 @@ pub const PROJECT_TOOLS: [&str; 15] = [
     "search_project",
     "read_audiobook",
     "read_audiobook_unit",
-    "submit_script_draft",
-    "edit_project",
-    "edit_script_unit",
-    "edit_script_cast",
     "list_voice",
-    "edit_audiobook_voices",
-    "edit_audiobook_mix",
-    "flag_audio_segment",
 ];
 
-pub const PIPELINE_TOOLS: [&str; 6] = [
-    "start_translation",
-    "start_analysis",
-    "start_synthesis",
-    "list_pipeline",
-    "read_pipeline",
-    "cancel_pipeline",
-];
+pub const PIPELINE_TOOLS: [&str; 2] = ["list_pipeline", "read_pipeline"];
 
 pub struct ToolContext<'a> {
     pub scope: &'a AssistantScope,
     pub linked_novel: Option<i64>,
-    pub can_edit: bool,
-    pub sink: &'a dyn TurnSink,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,13 +46,8 @@ pub fn definitions(scope: &AssistantScope) -> Value {
         tools.extend(project::definitions());
         tools.extend(script::definitions());
         tools.extend(audiobook::definitions());
-        tools.extend(draft::definitions());
-        tools.extend(edit_project::definitions());
-        tools.extend(edit_unit::definitions());
         tools.extend(voice::definitions());
-        tools.extend(audio_edit::definitions());
     }
-    tools.push(run::definition(scope::offers_project_tools(scope.kind)));
     tools.extend(pipeline::definitions());
     Value::Array(tools)
 }
@@ -115,16 +74,9 @@ fn call_pipeline_tool(
     ctx: &ToolContext,
     sources: &Sources,
 ) -> Result<ToolOutput, String> {
-    if !scope::offers_pipeline_tool(ctx.scope.kind, name) {
-        return Err(format!("tool '{name}' is not available in this scope"));
-    }
     match name {
-        "start_translation" => run::start_translation(args, ctx, sources),
-        "start_analysis" => run::start_analysis(args, ctx, sources),
-        "start_synthesis" => synthesis::start_synthesis(args, ctx, sources),
         "list_pipeline" => pipeline::list_pipeline(args, ctx, sources),
         "read_pipeline" => pipeline::read_pipeline(args, ctx, sources),
-        "cancel_pipeline" => pipeline::cancel_pipeline(args, ctx, sources),
         other => Err(format!("unknown tool '{other}'")),
     }
 }
@@ -146,14 +98,7 @@ fn call_project_tool(
         "read_audiobook" => audiobook::read_audiobook(args, ctx, sources),
         "read_audiobook_unit" => audiobook::read_audiobook_unit(args, ctx, sources),
         "search_project" => script::search_project(args, ctx, sources),
-        "submit_script_draft" => draft::submit_script_draft(args, ctx, sources),
-        "edit_project" => edit_project::edit_project(args, ctx, sources),
-        "edit_script_unit" => edit_unit::edit_script_unit(args, ctx, sources),
-        "edit_script_cast" => edit_cast::edit_script_cast(args, ctx, sources),
         "list_voice" => voice::list_voice(sources),
-        "edit_audiobook_voices" => voice::edit_audiobook_voices(args, ctx, sources),
-        "edit_audiobook_mix" => audio_edit::edit_audiobook_mix(args, ctx, sources),
-        "flag_audio_segment" => audio_edit::flag_audio_segment(args, ctx, sources),
         other => Err(format!("unknown tool '{other}'")),
     }
 }
@@ -172,14 +117,7 @@ fn call_novel_tool(
         "read_novel_knowledge" => knowledge::read_novel_knowledge(args, ctx, sources),
         "read_translation" => translation::read_translation(args, ctx, sources),
         "read_translation_guide" => translation::read_translation_guide(args, ctx, sources),
-        "edit_novel" => edits::edit_novel(args, ctx, novels),
-        "edit_novel_chapter" => edits::edit_novel_chapter(args, ctx, novels),
-        "edit_novel_knowledge" => edits::edit_novel_knowledge(args, ctx, sources),
-        "edit_translation_passage" => edits::edit_translation_passage(args, ctx, sources),
-        "edit_dictionary" => edits::edit_dictionary(args, ctx, sources),
         "read_knowledge_issues" => knowledge::read_knowledge_issues(args, ctx, sources),
-        "submit_translation_review" => proposals::submit_translation_review(args, ctx, sources),
-        "submit_knowledge_changes" => proposals::submit_knowledge_changes(args, ctx, sources),
         other => Err(format!("unknown tool '{other}'")),
     }
 }

@@ -6,32 +6,16 @@ import { CoreModule } from '@shared/core.module';
 import { formatStamp } from '@shared/utils/format';
 import { openUrl } from '@tauri-apps/plugin-opener';
 
-import { AssistantAttachment, AssistantMessage, AssistantSession } from '../assistant.models';
-import { KnowledgeChangeSet, PipelineRun, PipelineRunLaunch } from '../assistant.models';
-import { ProposalResolution, ScriptDraft, TranslationReview } from '../assistant.models';
+import { AssistantMessage, AssistantSession } from '../assistant.models';
 import { renderMarkdown } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
-import { AssistantChangesCard } from './changes-card.component';
 import { AssistantComposer } from './composer.component';
 import { AssistantPaneHeader } from './pane-header.component';
-import { AssistantPipelineCard } from './pipeline-card.component';
-import { AssistantReviewCard } from './review-card.component';
-import { AssistantScriptDraftCard } from './script-draft-card.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-assistant-chat',
-  imports: [
-    Button,
-    Icon,
-    CoreModule,
-    AssistantChangesCard,
-    AssistantComposer,
-    AssistantPaneHeader,
-    AssistantPipelineCard,
-    AssistantReviewCard,
-    AssistantScriptDraftCard,
-  ],
+  imports: [Button, Icon, CoreModule, AssistantComposer, AssistantPaneHeader],
   templateUrl: './chat.component.html',
 })
 export class AssistantChat {
@@ -73,42 +57,6 @@ export class AssistantChat {
 
   title(session: AssistantSession | null): string {
     return session?.title ?? this.assistant.pendingText() ?? '';
-  }
-
-  attachmentsOf(message: AssistantMessage): AssistantAttachment[] {
-    return message.attachments ?? [];
-  }
-
-  asReview(attachment: AssistantAttachment): TranslationReview | null {
-    return attachment.kind === 'translation_review' ? attachment : null;
-  }
-
-  asChanges(attachment: AssistantAttachment): KnowledgeChangeSet | null {
-    return attachment.kind === 'knowledge_changes' ? attachment : null;
-  }
-
-  asPipelineRun(attachment: AssistantAttachment): PipelineRun | null {
-    return attachment.kind === 'pipeline_run' ? attachment : null;
-  }
-
-  asScriptDraft(attachment: AssistantAttachment): ScriptDraft | null {
-    return attachment.kind === 'script_draft' ? attachment : null;
-  }
-
-  isResolving(message: AssistantMessage): boolean {
-    return this.assistant.resolving() === message.id || this.assistant.launching() === message.id;
-  }
-
-  onLaunched(launch: PipelineRunLaunch): void {
-    void this.assistant.runPipelineRun(launch.messageId, launch.run);
-  }
-
-  onOpened(pipelineId: number): void {
-    this.assistant.openPipeline(pipelineId);
-  }
-
-  onResolved(resolution: ProposalResolution): void {
-    void this.assistant.resolve(resolution);
   }
 
   remove(session: AssistantSession): void {

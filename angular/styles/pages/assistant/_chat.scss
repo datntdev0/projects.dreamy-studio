@@ -1,16 +1,3 @@
-.asst-edit[aria-pressed='true'] {
-  background: var(--warning-soft);
-  border-color: var(--warning);
-  color: var(--warning);
-}
-.asst-edit[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--warning-soft);
-}
-.asst-edit-notice .ic {
-  flex: none;
-  margin-top: 2px;
-  color: var(--warning);
-}
 .asst-scope-chip[data-scope='novel'] {
   background: var(--primary-soft);
   color: var(--primary-text);

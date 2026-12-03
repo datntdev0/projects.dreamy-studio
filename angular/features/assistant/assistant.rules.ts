@@ -3,12 +3,12 @@ import { displayName, NovelSummary } from '@services/models/novel.models';
 import { formatMonthDay, formatStamp } from '@shared/utils/format';
 import { marked } from 'marked';
 
-import { AssistantChangeTarget, AssistantScope, AssistantScopeFilter } from './assistant.models';
-import { AssistantScopeTarget, AssistantSessionSummary } from './assistant.models';
+import { AssistantScope } from './assistant.models';
+import { AssistantSessionSummary } from './assistant.models';
+import { AssistantScopeFilter } from './assistant.models';
+import { AssistantScopeTarget } from './assistant.models';
 
 export const RECENT_SESSIONS = 3;
-
-const PROJECT_TARGETS: AssistantChangeTarget[] = ['script', 'project', 'audiobook'];
 
 export const NOVEL_SCOPES = true;
 
@@ -26,10 +26,6 @@ export function novelScope(novelId: number): AssistantScope {
 
 export function projectScope(projectId: number): AssistantScope {
   return { kind: 'project', novelId: null, projectId };
-}
-
-export function isProjectChange(target: AssistantChangeTarget): boolean {
-  return PROJECT_TARGETS.includes(target);
 }
 
 export function sameScope(left: AssistantScope, right: AssistantScope): boolean {

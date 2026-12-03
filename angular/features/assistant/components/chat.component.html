@@ -38,18 +38,6 @@
       </ds-button>
     }
   </app-assistant-pane-header>
-  @if (session?.editGranted) {
-    <div
-      class="asst-edit-notice flex flex-none items-start gap-sm py-xs px-md bg-warning-soft border-b text-body-sm text-body"
-      role="status"
-      data-testid="assistant-chat-edit-notice"
-    >
-      <ds-icon name="alert" [size]="14" data-testid="assistant-chat-edit-notice-icon" />
-      <span class="flex-1 min-w-0 text-break" data-testid="assistant-chat-edit-notice-text">
-        {{ 'assistant.edit.notice' | t }}
-      </span>
-    </div>
-  }
   <div
     class="flex flex-none items-center gap-sm py-xs px-md min-w-0 border-b text-body-sm"
     data-testid="assistant-chat-scope"
@@ -151,39 +139,6 @@
               [innerHTML]="html(message)"
               (click)="onTextClick($event)"
             ></div>
-            @for (attachment of attachmentsOf(message); track $index) {
-              @if (asReview(attachment); as review) {
-                <app-assistant-review-card
-                  [review]="review"
-                  [messageId]="message.id"
-                  [busy]="isResolving(message)"
-                  (resolved)="onResolved($event)"
-                />
-              } @else if (asChanges(attachment); as changes) {
-                <app-assistant-changes-card
-                  [changeSet]="changes"
-                  [messageId]="message.id"
-                  [busy]="isResolving(message)"
-                  (resolved)="onResolved($event)"
-                />
-              } @else if (asPipelineRun(attachment); as pipelineRun) {
-                <app-assistant-pipeline-card
-                  [run]="pipelineRun"
-                  [messageId]="message.id"
-                  [busy]="isResolving(message)"
-                  (launched)="onLaunched($event)"
-                  (resolved)="onResolved($event)"
-                  (opened)="onOpened($event)"
-                />
-              } @else if (asScriptDraft(attachment); as scriptDraft) {
-                <app-assistant-script-draft-card
-                  [draft]="scriptDraft"
-                  [messageId]="message.id"
-                  [busy]="isResolving(message)"
-                  (resolved)="onResolved($event)"
-                />
-              }
-            }
           </article>
         }
       }

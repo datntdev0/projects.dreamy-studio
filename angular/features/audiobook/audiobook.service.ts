@@ -300,25 +300,6 @@ export class AudiobookService {
     }
   }
 
-  async startGeneration(
-    projectId: number,
-    unitIds: string[],
-    overwrite: boolean,
-  ): Promise<number | null> {
-    await this.ensureLoaded(projectId);
-    const ctx = this.contextOf(projectId);
-    if (!ctx) {
-      return null;
-    }
-    const start = audioStartOf(envOf(ctx), this.startableUnits(ctx, unitIds), overwrite);
-    if (start.tasks.length === 0) {
-      return null;
-    }
-    await this.flush(projectId);
-    const snapshot = await this.launch(projectId, start);
-    return snapshot.id;
-  }
-
   regenerate(projectId: number, blockId: string): RegenerateResult {
     const ctx = this.contextOf(projectId);
     const row = ctx?.segments.find((item) => item.block.id === blockId);
@@ -598,10 +579,6 @@ export class AudiobookService {
     } else {
       this.toast('audiobook.dialog.generate.done', { name }, 'success');
     }
-  }
-
-  reloadUnit(projectId: number, unitId: string): Promise<void> {
-    return this.refreshUnit(projectId, unitId);
   }
 
   private refreshUnit(projectId: number, unitId: string): Promise<void> {

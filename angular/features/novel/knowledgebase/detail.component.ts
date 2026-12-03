@@ -7,12 +7,12 @@ import { ToastService } from '@shared/toast/toast.service';
 
 import { NovelDialogsService } from '../novel.dialogs.service';
 // prettier-ignore
-import { KnowledgeEntity, KnowledgeFact, KnowledgeIssue, KnowledgeItem } from '../novel.knowledge.models';
+import { EntityTypeDef, KnowledgeEntity, KnowledgeFact, KnowledgeIssue, KnowledgeItem } from '../novel.knowledge.models';
 // prettier-ignore
-import { characterOf, factsAbout, factText, isEntity, isFact, issuesOfItem, mapOf, nameOf, personasOf, predicateLabel } from '../novel.knowledge.rules';
+import { chaptersOfItem, characterOf, factsAbout, factText, isEntity, isFact, issuesOfItem, mapOf, nameOf, personasOf, predicateLabel } from '../novel.knowledge.rules';
 import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { toNovelError } from '../novel.rules';
-import { NovelKnowledgeType } from './type.component';
+import { rangeText } from '../novel.translation.rules';
 
 export interface DetailLine {
   id: string;
@@ -25,7 +25,7 @@ export interface DetailLine {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-detail',
-  imports: [Icon, CoreModule, NovelKnowledgeType],
+  imports: [Icon, CoreModule],
   templateUrl: './detail.component.html',
 })
 export class NovelKnowledgeDetail {
@@ -48,6 +48,8 @@ export class NovelKnowledgeDetail {
   readonly stale = computed(this.buildStale.bind(this));
   readonly quotes = computed(this.buildQuotes.bind(this));
   readonly factKind = computed(this.buildFactKind.bind(this));
+  readonly typeDef = computed(this.buildTypeDef.bind(this));
+  readonly chapters = computed(this.buildChapters.bind(this));
 
   go(id: string | null): void {
     if (id) {
@@ -188,6 +190,15 @@ export class NovelKnowledgeDetail {
         (fact.object === null ? 'scalar' : 'relationship'))
       : 'scalar';
     return kind === 'scalar' ? 'novel.knowledge.fact.scalar' : 'novel.knowledge.fact.relationship';
+  }
+
+  private buildTypeDef(): EntityTypeDef | null {
+    const entity = this.entity();
+    return entity ? (this.knowledge.ontology().typeDef(entity.type) ?? null) : null;
+  }
+
+  private buildChapters(): string {
+    return rangeText(chaptersOfItem(this.item()));
   }
 
   endName(id: string | null): string {

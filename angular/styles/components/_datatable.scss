@@ -214,3 +214,28 @@ ds-datatable {
     outline: 0;
   }
 }
+.table td .row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.table tbody tr.is-reorderable {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.table tbody tr.is-dragging {
+  cursor: grabbing;
+  opacity: 0.45;
+}
+.table tbody tr.is-drop-before td {
+  box-shadow: inset 0 2px 0 var(--primary);
+}
+.table tbody tr.is-drop-after td {
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+.table tbody tr.is-clickable,
+.table tbody tr.is-clickable * {
+  user-select: none;
+  -webkit-user-select: none;
+}

@@ -16,8 +16,8 @@
     (valueChange)="onTab($event)"
   />
   @if (tab() === "analyze") {
-  <div class="an-pane" data-testid="novel-analyze-pane">
-    <div class="form-2 an-fields">
+  <div class="an-pane grid gap-lg min-w-0" data-testid="novel-analyze-pane">
+    <div class="form-2 an-fields items-start">
       <div class="field">
         <label>{{ "novel.knowledge.analyze.lang" | t }}</label>
         <ds-picker
@@ -30,7 +30,7 @@
         <span class="field-hint">{{ "novel.knowledge.analyze.lang.hint" | t }}</span>
       </div>
       <div class="field">
-        <span class="an-label">{{ "novel.knowledge.analyze.provider" | t }}</span>
+        <span class="an-label t-body">{{ "novel.knowledge.analyze.provider" | t }}</span>
         <app-novel-provider-status
           [provider]="provider()"
           testidPrefix="novel-knowledge-analyze"
@@ -41,7 +41,7 @@
       </div>
     </div>
     <div
-      class="opts opts-3"
+      class="opts opts-3 items-stretch"
       role="radiogroup"
       [attr.aria-label]="'novel.knowledge.analyze.scope' | t"
       data-testid="novel-analyze-modes"
@@ -98,7 +98,7 @@
       </span>
     </label>
     }
-    <div class="card side-card an-sum" data-testid="novel-analyze-summary">
+    <div class="card grid gap-md an-sum" data-testid="novel-analyze-summary">
       <dl class="kv">
         <dt>{{ "novel.knowledge.analyze.sum.run" | t }}</dt>
         <dd data-testid="novel-analyze-run">
@@ -142,26 +142,26 @@
       }
     </div>
     <ol
-      class="an-flow"
+      class="an-flow grid grid-cols-3 gap-md m-0 p-0"
       [attr.aria-label]="'novel.knowledge.analyze.flow' | t"
       data-testid="novel-analyze-flow"
     >
       <li>
-        <span class="an-n">1</span>
+        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">1</span>
         <span>
           <b>{{ "novel.knowledge.run.step1" | t }}</b>
           <small>{{ "novel.knowledge.run.step1.hint" | t }}</small>
         </span>
       </li>
       <li>
-        <span class="an-n">2</span>
+        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">2</span>
         <span>
           <b>{{ "novel.knowledge.run.step2" | t }}</b>
           <small>{{ "novel.knowledge.analyze.flow.step2" | t }}</small>
         </span>
       </li>
       <li>
-        <span class="an-n">3</span>
+        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">3</span>
         <span>
           <b>{{ "novel.knowledge.run.step3" | t }}</b>
           <small>{{ "novel.knowledge.run.step3.hint" | t }}</small>
@@ -170,8 +170,8 @@
     </ol>
   </div>
   } @else {
-  <div class="an-pane" data-testid="novel-analyze-ontology-pane">
-    <div class="onto-sum" data-testid="novel-analyze-ontology-summary">
+  <div class="an-pane grid gap-lg min-w-0" data-testid="novel-analyze-ontology-pane">
+    <div class="onto-sum grid gap-md" data-testid="novel-analyze-ontology-summary">
       <div>
         <b>{{ ontology().types }}</b>
         <span>{{ "novel.knowledge.ontology.sum.types" | t }}</span>

@@ -11,7 +11,7 @@
       >
         <ds-icon name="arrow-left" [size]="17" />
       </button>
-      <span class="bar-sep"></span>
+      <span class="bar-sep flex-none"></span>
     }
     <ds-picker
       [label]="'novel.reader.lang.group' | t"
@@ -97,7 +97,7 @@
         <ds-icon name="chev-r" [size]="17" />
       </button>
     } @else {
-      <span class="legend-dots" data-testid="novel-toolbar-legend">
+      <span class="inline-flex gap-lg" data-testid="novel-toolbar-legend">
         <app-novel-progress-frac
           icon="lang"
           [done]="translatedCount()"

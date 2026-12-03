@@ -42,7 +42,7 @@
     {{ 'novel.knowledge.list.add.entity' | t }}
   </button>
 </div>
-<div class="kb-table" data-testid="novel-knowledge-list-table">
+<div class="kb-table flex-1 min-h-0 flex overflow-hidden" data-testid="novel-knowledge-list-table">
   <ds-datatable
     variant="fill"
     minWidth="420px"
@@ -63,7 +63,7 @@
       <div class="t-ink">
         @if (row.issues > 0) {
           <span
-            class="iss-ico"
+            class="iss-ico inline-flex mr-xs t-danger"
             [attr.title]="'novel.knowledge.list.issues.tip' | t: { count: row.issues }"
             data-testid="novel-knowledge-list-conflict"
           >

@@ -1,0 +1,29 @@
+.opts {
+  display: grid;
+  gap: var(--sp-sm);
+}
+.opt {
+  display: flex;
+  gap: var(--sp-md);
+  align-items: flex-start;
+  padding: var(--sp-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.opt:hover {
+  background: var(--canvas-soft);
+}
+.opt.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.opt input {
+  margin-top: 3px;
+  accent-color: var(--primary);
+}
+.opt-b {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}

@@ -41,3 +41,6 @@ ds-dialog {
     display: none;
   }
 }
+.dialog-body {
+  grid-template-columns: minmax(0, 1fr);
+}

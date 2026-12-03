@@ -8,29 +8,29 @@
   (closed)="cancel()"
 >
   <ol
-    class="imw-steps"
+    class="imw-steps m-0 p-0 grid gap-sm"
     [attr.aria-label]="'novel.import.steps.label' | t"
     data-testid="novel-import-steps"
   >
     @for (item of steps; track item.n) {
     <li
-      class="imw-step"
+      class="imw-step flex items-center gap-sm min-w-0 pt-xs pr-md pb-xs pl-sm"
       [class]="stepClass(item.n)"
       [attr.aria-current]="item.n === step() ? 'step' : null"
       [attr.data-testid]="'novel-import-step-' + item.n"
     >
-      <span class="imw-n">
+      <span class="imw-n flex-none grid place-center">
         @if (item.n < step()) {
         <ds-icon name="check" [size]="13" />
         } @else { {{ item.n }} }
       </span>
-      <span class="imw-l">{{ item.key | t }}</span>
+      <span class="imw-l truncate min-w-0">{{ item.key | t }}</span>
     </li>
     }
   </ol>
   @if (step() === 1) {
   <div
-    class="imw-drop"
+    class="imw-drop grid content-center gap-sm text-center"
     [class.has-file]="path()"
     [class.is-over]="over()"
     role="group"
@@ -38,10 +38,13 @@
     data-testid="novel-import-drop"
   >
     @if (path(); as picked) {
-    <div class="imw-file" data-testid="novel-import-file">
+    <div
+      class="imw-file flex items-center gap-md text-left min-w-0"
+      data-testid="novel-import-file"
+    >
       <ds-icon name="package" [size]="22" />
-      <div class="imw-file-t" data-testid="novel-import-file-info">
-        <div class="t-ink imw-file-n" [attr.title]="picked" data-testid="novel-import-file-name">
+      <div class="flex-1 min-w-0 grid gap-xxs" data-testid="novel-import-file-info">
+        <div class="t-ink truncate" [attr.title]="picked" data-testid="novel-import-file-name">
           {{ fileName() }}
         </div>
       </div>
@@ -56,8 +59,8 @@
       </ds-button>
     </div>
     } @else {
-    <ds-icon class="imw-up" name="upload" [size]="30" />
-    <div class="imw-drop-t">{{ "novel.import.drop.title" | t }}</div>
+    <ds-icon class="imw-up t-primary" name="upload" [size]="30" />
+    <div class="imw-drop-t t-ink">{{ "novel.import.drop.title" | t }}</div>
     <div class="t-sm t-mute">{{ "novel.import.drop.or" | t }}</div>
     <ds-button data-testid="novel-import-pick" (pressed)="pick()">
       {{ "novel.import.drop.pick" | t }}
@@ -112,7 +115,10 @@
     }
   </div>
   @if (state() === "ok") {
-  <div class="imw-result is-ok" data-testid="novel-import-result-ok">
+  <div
+    class="imw-result callout is-success flex items-start gap-md py-md px-lg rounded-md"
+    data-testid="novel-import-result-ok"
+  >
     <ds-icon name="check" [size]="20" />
     <div>
       <b>{{ "novel.import.result.ok" | t }}</b>
@@ -120,7 +126,10 @@
     </div>
   </div>
   } @else if (state() === "fail") {
-  <div class="imw-result is-bad" data-testid="novel-import-result-bad">
+  <div
+    class="imw-result callout is-danger flex items-start gap-md py-md px-lg rounded-md"
+    data-testid="novel-import-result-bad"
+  >
     <ds-icon name="x" [size]="20" />
     <div>
       <b>{{ "novel.import.result.bad" | t }}</b>
@@ -128,8 +137,8 @@
     </div>
   </div>
   } } @else {
-  <div class="imw-form" data-testid="novel-import-form">
-    <div class="imw-pv" data-testid="novel-import-preview">
+  <div class="imw-form grid gap-xl items-start" data-testid="novel-import-form">
+    <div class="imw-pv grid gap-sm justify-items-start" data-testid="novel-import-preview">
       <ds-cover size="lg" [image]="info()?.cover ?? ''" />
       <dl class="kv" data-testid="novel-import-stats">
         <dt>{{ "novel.import.preview.chapters" | t }}</dt>
@@ -138,7 +147,7 @@
         <dd>{{ wordsText() }}</dd>
       </dl>
     </div>
-    <div class="imw-fields" data-testid="novel-import-fields">
+    <div class="imw-fields grid gap-md min-w-0" data-testid="novel-import-fields">
       <div class="field">
         <label for="imw-display">{{ "novel.form.name" | t }}</label>
         <input
@@ -229,7 +238,11 @@
     </div>
   </div>
   @if (importError()) {
-  <div class="imw-result is-bad" role="alert" data-testid="novel-import-failed">
+  <div
+    class="imw-result callout is-danger flex items-start gap-md py-md px-lg rounded-md"
+    role="alert"
+    data-testid="novel-import-failed"
+  >
     <ds-icon name="x" [size]="20" />
     <div><div class="t-sm">{{ importError() }}</div></div>
   </div>

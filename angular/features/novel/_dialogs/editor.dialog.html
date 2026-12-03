@@ -7,11 +7,11 @@
   data-testid="novel-editor-panel"
   (closed)="close()"
 >
-  <div class="ed-layout">
+  <div class="grid grid-cols-1 min-w-0 gap-lg">
     @if (issue(); as issue) { @if (rule(); as ruleKey) {
     <section
-      class="ed-issue"
-      [class.is-error]="severityOf(issue) === 'error'"
+      class="ed-issue callout is-bar flex gap-md items-start py-md px-lg rounded-md"
+      [class.is-danger]="severityOf(issue) === 'error'"
       data-testid="novel-editor-issue"
     >
       <ds-icon name="alert" [size]="18" />
@@ -21,8 +21,8 @@
       </div>
     </section>
     } }
-    <section class="ed-group" data-testid="novel-editor-entities">
-      <div class="ed-ghead">
+    <section class="ed-group grid gap-sm" data-testid="novel-editor-entities">
+      <div class="ed-ghead flex items-center gap-sm">
         <h4>{{ "novel.knowledge.edit.entities" | t: { count: entityCards().length } }}</h4>
         <span class="spacer"></span>
         <button
@@ -36,8 +36,8 @@
         </button>
       </div>
       @if (picked().length > 0) {
-      <div class="ed-sel" data-testid="novel-editor-selection">
-        <div class="ed-sel-bar">
+      <div class="ed-sel grid gap-sm py-sm px-md rounded-md" data-testid="novel-editor-selection">
+        <div class="flex items-center gap-sm">
           <span class="mono">
             {{ "novel.knowledge.edit.selected" | t: { count: picked().length } }}
           </span>
@@ -71,7 +71,7 @@
           </button>
         </div>
         @if (mergeTarget() !== null) {
-        <div class="ed-merge" data-testid="novel-editor-merge-form">
+        <div class="grid gap-sm" data-testid="novel-editor-merge-form">
           <div class="field">
             <label for="knowledge-edit-merge">{{ "novel.knowledge.edit.merge.keep" | t }}</label>
             <select
@@ -88,7 +88,7 @@
             </select>
           </div>
           <p class="t-sm t-mute">{{ "novel.knowledge.edit.merge.hint" | t }}</p>
-          <div class="ed-actions">
+          <div class="ed-actions flex justify-end gap-sm">
             <button
               type="button"
               class="btn btn-sm"
@@ -112,13 +112,13 @@
       </div>
       } @for (card of entityCards(); track card.key) {
       <article
-        class="ed-card"
+        class="ed-card bg-card"
         [attr.data-state]="card.state"
         [attr.data-involved]="card.involved"
         data-testid="novel-editor-card"
         [attr.data-id]="card.key"
       >
-        <div class="ed-head">
+        <div class="ed-head flex items-center gap-sm py-xs px-sm">
           <input
             type="checkbox"
             data-testid="novel-editor-select"
@@ -130,7 +130,7 @@
           />
           <button
             type="button"
-            class="ed-toggle"
+            class="ed-toggle flex-1 min-w-0 flex items-center gap-sm border-0 bg-none py-xs px-0 t-body text-left"
             [attr.aria-expanded]="card.open"
             [disabled]="!card.present"
             data-testid="novel-editor-toggle"
@@ -140,7 +140,9 @@
             @if (card.entity; as entity) {
             <app-novel-knowledge-type [type]="entity.type" />
             }
-            <span class="ed-title">{{ card.title || ("novel.knowledge.edit.unnamed" | t) }}</span>
+            <span class="truncate flex-1 min-w-0 t-ink">
+              {{ card.title || ("novel.knowledge.edit.unnamed" | t) }}
+            </span>
             <span class="t-sm t-mute mono">
               {{ card.chapters ? ("novel.knowledge.edit.chapters" | t: { range: card.chapters }) :
               "" }}
@@ -177,7 +179,10 @@
           }
         </div>
         @if (card.open && card.present && card.entity; as entity) {
-        <div class="ed-body" data-testid="novel-editor-entity-form">
+        <div
+          class="ed-body grid gap-md pt-md px-lg pb-lg border-t"
+          data-testid="novel-editor-entity-form"
+        >
           <div class="field">
             <label [attr.for]="'ke-' + card.key + '-name'">
               {{ "novel.knowledge.edit.field.name" | t }}
@@ -225,7 +230,7 @@
           <div class="field span-full" [attr.data-testid]="'novel-editor-' + list.field">
             <label [attr.for]="'ke-' + card.key + '-' + list.field">{{ list.labelKey | t }}</label>
             @if (list.values.length > 0) {
-            <div class="ed-tags">
+            <div class="ed-tags flex flex-wrap gap-xs">
               @for (value of list.values; track value) {
               <span class="tag" data-testid="novel-editor-chip">
                 <span>{{ value }}</span>
@@ -242,7 +247,7 @@
               }
             </div>
             }
-            <div class="ed-list-add">
+            <div class="ed-list-add grid gap-sm">
               <input
                 [id]="'ke-' + card.key + '-' + list.field"
                 class="input"
@@ -275,8 +280,8 @@
       <p class="t-sm t-mute">{{ "novel.knowledge.edit.entities.empty" | t }}</p>
       }
     </section>
-    <section class="ed-group" data-testid="novel-editor-facts">
-      <div class="ed-ghead">
+    <section class="ed-group grid gap-sm" data-testid="novel-editor-facts">
+      <div class="ed-ghead flex items-center gap-sm">
         <h4>{{ "novel.knowledge.edit.facts" | t: { count: factCards().length } }}</h4>
         <span class="spacer"></span>
         <button
@@ -292,26 +297,26 @@
       </div>
       @for (card of factCards(); track card.key) {
       <article
-        class="ed-card"
+        class="ed-card bg-card"
         [attr.data-state]="card.state"
         [attr.data-involved]="card.involved"
         data-testid="novel-editor-card"
         [attr.data-id]="card.key"
       >
-        <div class="ed-head">
+        <div class="ed-head flex items-center gap-sm py-xs px-sm">
           <button
             type="button"
-            class="ed-toggle"
+            class="ed-toggle flex-1 min-w-0 flex items-center gap-sm border-0 bg-none py-xs px-0 t-body text-left"
             [attr.aria-expanded]="card.open"
             [disabled]="!card.present"
             data-testid="novel-editor-toggle"
             (click)="toggle(card.key)"
           >
             <ds-icon [name]="card.open ? 'chev-d' : 'chev-r'" [size]="14" />
-            <span class="ed-ico">
+            <span class="ed-ico grid place-center rounded-sm bg-soft flex-none">
               <ds-icon [name]="card.scalar ? 'tag' : 'swap'" [size]="14" />
             </span>
-            <span class="ed-title">{{ card.title }}</span>
+            <span class="truncate flex-1 min-w-0 t-ink">{{ card.title }}</span>
             <span class="t-sm t-mute mono">
               {{ card.chapters ? ("novel.knowledge.edit.chapters" | t: { range: card.chapters }) :
               "" }}
@@ -348,8 +353,11 @@
           }
         </div>
         @if (card.open && card.present && card.fact; as fact) {
-        <div class="ed-body" data-testid="novel-editor-fact-form">
-          <div class="form-3">
+        <div
+          class="ed-body grid gap-md pt-md px-lg pb-lg border-t"
+          data-testid="novel-editor-fact-form"
+        >
+          <div class="form-3 grid gap-md">
             <div class="field">
               <label [attr.for]="'ke-' + card.key + '-subject'">
                 {{ "novel.knowledge.edit.field.subject" | t }}
@@ -435,7 +443,7 @@
     <section class="ed-changes" data-testid="novel-editor-changes">
       <button
         type="button"
-        class="ed-toggle"
+        class="ed-toggle flex-1 min-w-0 flex items-center gap-sm border-0 bg-none py-xs px-0 t-body text-left"
         [attr.aria-expanded]="changesOpen()"
         data-testid="novel-editor-changes-toggle"
         (click)="toggleChanges()"
@@ -519,10 +527,10 @@
       {{ "novel.knowledge.edit.evidence" | t: { count: card.item.ev.length } }}
     </span>
     @for (evidence of card.item.ev; track $index) {
-    <div class="ed-ev" data-testid="novel-editor-evidence-item">
+    <div class="ed-ev grid items-center gap-sm" data-testid="novel-editor-evidence-item">
       <blockquote class="quote" [class.is-bad]="!evidence.verified">{{ evidence.q }}</blockquote>
-      <span class="ed-ev-side">
-        <span class="kn-ref mono">
+      <span class="flex items-center justify-between gap-xs min-w-0">
+        <span class="kn-ref t-mute nowrap mono">
           {{ "novel.knowledge.ref" | t: { chapter: evidence.chapter, p: evidence.p } }}
         </span>
         <button
@@ -543,7 +551,7 @@
       {{ "novel.knowledge.edit.evidence.required" | t }}
     </span>
     }
-    <div class="ed-ev-add" data-testid="novel-editor-evidence-form">
+    <div class="ed-ev-add grid gap-sm items-start" data-testid="novel-editor-evidence-form">
       <select
         class="select"
         [attr.aria-label]="'novel.knowledge.edit.evidence.chapter' | t"

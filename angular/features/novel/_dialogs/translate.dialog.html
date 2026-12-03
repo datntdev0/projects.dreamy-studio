@@ -7,8 +7,8 @@
   data-testid="novel-translation-run-panel"
   (closed)="close()"
 >
-  <div class="an-pane" data-testid="novel-translation-run-pane">
-    <div class="form-2 an-fields">
+  <div class="an-pane grid gap-lg min-w-0" data-testid="novel-translation-run-pane">
+    <div class="form-2 an-fields items-start">
       <div class="field">
         <label>{{ "novel.translation.run.target" | t }}</label>
         <ds-picker
@@ -21,7 +21,7 @@
         <span class="field-hint">{{ "novel.translation.run.target.hint" | t }}</span>
       </div>
       <div class="field">
-        <span class="an-label">{{ "novel.translation.run.provider" | t }}</span>
+        <span class="an-label t-body">{{ "novel.translation.run.provider" | t }}</span>
         <app-novel-provider-status
           [provider]="provider()"
           testidPrefix="novel-translation-run"
@@ -32,7 +32,7 @@
       </div>
     </div>
     <div
-      class="opts opts-3"
+      class="opts opts-3 items-stretch"
       role="radiogroup"
       [attr.aria-label]="'novel.translation.run.scope' | t"
       data-testid="novel-translation-run-modes"
@@ -89,7 +89,7 @@
       </span>
     </label>
     }
-    <div class="card side-card an-sum" data-testid="novel-translation-run-summary">
+    <div class="card grid gap-md an-sum" data-testid="novel-translation-run-summary">
       <dl class="kv">
         <dt>{{ "novel.translation.run.sum.run" | t }}</dt>
         <dd data-testid="novel-translation-run-run">
@@ -135,26 +135,26 @@
       }
     </div>
     <ol
-      class="an-flow"
+      class="an-flow grid grid-cols-3 gap-md m-0 p-0"
       [attr.aria-label]="'novel.translation.run.flow' | t"
       data-testid="novel-translation-run-flow"
     >
       <li>
-        <span class="an-n">1</span>
+        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">1</span>
         <span>
           <b>{{ "novel.translation.run.step1" | t }}</b>
           <small>{{ "novel.translation.run.step1.hint" | t }}</small>
         </span>
       </li>
       <li>
-        <span class="an-n">2</span>
+        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">2</span>
         <span>
           <b>{{ "novel.translation.run.step2" | t }}</b>
           <small>{{ "novel.translation.run.step2.hint" | t }}</small>
         </span>
       </li>
       <li>
-        <span class="an-n">3</span>
+        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">3</span>
         <span>
           <b>{{ "novel.translation.run.step3" | t }}</b>
           <small>{{ "novel.translation.run.step3.hint" | t }}</small>

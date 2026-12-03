@@ -1,0 +1,18 @@
+$space: (
+  0: 0,
+  xxs: var(--sp-xxs),
+  xs: var(--sp-xs),
+  sm: var(--sp-sm),
+  md: var(--sp-md),
+  lg: var(--sp-lg),
+  xl: var(--sp-xl),
+  2xl: var(--sp-2xl),
+  3xl: var(--sp-3xl),
+);
+$radius: (
+  xs: var(--r-xs),
+  sm: var(--r-sm),
+  md: var(--r-md),
+  lg: var(--r-lg),
+  full: var(--r-full),
+);

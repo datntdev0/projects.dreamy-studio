@@ -1,5 +1,8 @@
-<div class="kg" data-testid="novel-knowledge-graph">
-  <div class="kb-graph" data-testid="novel-knowledge-graph-canvas">
+<div class="flex-1 min-h-0 flex flex-col" data-testid="novel-knowledge-graph">
+  <div
+    class="relative flex-1 min-h-0 bg-canvas overflow-hidden"
+    data-testid="novel-knowledge-graph-canvas"
+  >
     <ds-graph
       [nodes]="nodes()"
       [edges]="edges()"

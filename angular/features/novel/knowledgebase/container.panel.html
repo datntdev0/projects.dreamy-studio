@@ -85,8 +85,11 @@
       </div>
     </div>
     } @else {
-    <div class="kb-main">
-      <div class="kb-tabbody" data-testid="novel-knowledge-tabbody">
+    <div class="flex-1 min-h-0 grid grid-cols-1">
+      <div
+        class="kb-tabbody min-w-0 min-h-0 flex flex-col overflow-hidden"
+        data-testid="novel-knowledge-tabbody"
+      >
         @switch (view().tab) { @case ('graph') {
         <app-novel-knowledge-graph [novelId]="novelId()" />
         } @case ('list') {

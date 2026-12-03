@@ -1,0 +1,92 @@
+.nv-bar {
+  height: auto;
+  min-height: 36px;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-md);
+  row-gap: var(--sp-xs);
+  padding: 3px var(--sp-md);
+  background: var(--canvas-card);
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+.nv-bar-l,
+.nv-bar-r {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  min-width: 0;
+}
+.nv-bar-r {
+  margin-left: auto;
+}
+.bar-field {
+  font-size: 12.5px;
+}
+.bar-field .ic {
+  width: 13px;
+  height: 13px;
+}
+.nv-bar .select,
+.tl-sub .select,
+.nv-bar .input,
+.tl-sub .input {
+  height: var(--ctl-h-sm);
+}
+.nv-bar .select {
+  max-width: 260px;
+}
+.nv-bar .search .input {
+  width: 180px;
+}
+.nv-bar .search.nm-search {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.nv-bar .search.nm-search .input {
+  width: 280px;
+  max-width: 100%;
+}
+.tl-sub {
+  flex: none;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+  padding: 0 var(--sp-md);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--canvas);
+  white-space: nowrap;
+}
+.tl-sub.is-wrap {
+  height: auto;
+  min-height: 34px;
+  flex-wrap: wrap;
+  row-gap: var(--sp-xs);
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.tl-sub.is-wrap .search .input {
+  width: 170px;
+}
+.tl-sub.is-inner {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.tl-sub .seg {
+  flex: none;
+}
+.bar-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--hairline-strong);
+}
+.nv-ttl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  min-width: 0;
+}

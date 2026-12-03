@@ -1,4 +1,7 @@
-<div class="tl-list" data-testid="novel-translation-warn-list">
+<div
+  class="flex-1 overflow-auto p-md grid gap-md content-start"
+  data-testid="novel-translation-warn-list"
+>
   <div data-testid="novel-translation-warn-sub">
     <div class="seg" role="group" data-testid="novel-translation-warn-filter">
       @for (item of filters; track item) {
@@ -15,8 +18,8 @@
     </div>
   </div>
   @for (warning of rows(); track warning.id) {
-    <div class="card w-card" data-testid="novel-translation-warn-card">
-      <div class="w-top">
+    <div class="card grid gap-sm" data-testid="novel-translation-warn-card">
+      <div class="flex items-center gap-md flex-wrap">
         <span class="badge" [class]="kindBadge(warning.kind)">{{ kindKey(warning.kind) | t }}</span>
         @if (warning.kind === 'source') {
           <button
@@ -35,7 +38,7 @@
         <span class="spacer"></span>
       </div>
       <p>{{ reasonOf(warning) }}</p>
-      <div class="w-act">
+      <div class="flex gap-sm flex-wrap">
         <button
           type="button"
           class="btn btn-sm"

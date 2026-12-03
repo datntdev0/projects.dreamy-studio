@@ -1,0 +1,42 @@
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  font: 400 11px/14px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.type-tag .ic {
+  width: 13px;
+  height: 13px;
+}
+.row-badges {
+  display: flex;
+  gap: var(--sp-sm);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.nm-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-lg);
+  min-width: 0;
+}
+.nm-title > div {
+  min-width: 0;
+}
+.nm-title .t-ink,
+.nm-title .t-sm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-xs);
+  align-items: center;
+  min-width: 0;
+}

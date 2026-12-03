@@ -1,0 +1,53 @@
+@use 'scale';
+
+$backgrounds: (
+  canvas: var(--canvas),
+  card: var(--canvas-card),
+  soft: var(--canvas-soft),
+  none: none,
+);
+$colors: (
+  body: var(--body),
+  primary: var(--primary-text),
+  success: var(--success),
+  warning: var(--warning),
+  danger: var(--danger),
+);
+
+@each $name, $value in $backgrounds {
+  .bg-#{$name} {
+    background: $value;
+  }
+}
+@each $name, $value in $colors {
+  .t-#{$name} {
+    color: $value;
+  }
+}
+.border {
+  border: 1px solid var(--hairline);
+}
+.border-strong {
+  border: 1px solid var(--hairline-strong);
+}
+.border-0 {
+  border: 0;
+}
+@each $side, $edge in (t: top, r: right, b: bottom, l: left) {
+  .border-#{$side} {
+    border-#{$edge}: 1px solid var(--hairline);
+  }
+}
+@each $name, $value in scale.$radius {
+  .rounded-#{$name} {
+    border-radius: $value;
+  }
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+.select-none {
+  user-select: none;
+  -webkit-user-select: none;
+}

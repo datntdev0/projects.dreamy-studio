@@ -1,6 +1,8 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { AssistantEvent, AssistantScope } from '@services/models/assistant.models';
+import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
 import { displayName } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
@@ -10,8 +12,6 @@ import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { AssistantEvent, AssistantScope } from './assistant.models';
-import { AssistantSession, AssistantSessionSummary } from './assistant.models';
 import { AssistantView } from './assistant.models';
 import { compareRecentFirst, NOVEL_SCOPES, novelScope } from './assistant.rules';
 import { projectScope, RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';

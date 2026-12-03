@@ -7,11 +7,12 @@ import { AssistantService } from '../assistant.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-assistant-pane-header',
+  selector: 'app-assistant-chat-header',
   imports: [Button, Icon, CoreModule],
-  templateUrl: './pane-header.component.html',
+  templateUrl: './header.component.html',
+  host: { 'data-testid': 'assistant-chat-header' },
 })
-export class AssistantPaneHeader {
+export class AssistantChatHeader {
   readonly assistant = inject(AssistantService);
   readonly newTestId = input.required<string>();
 }

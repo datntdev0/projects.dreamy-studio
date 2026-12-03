@@ -1,6 +1,6 @@
-import { AssistantMessage, AssistantScope } from '@features/assistant/assistant.models';
-import { AssistantSession, AssistantSessionSummary } from '@features/assistant/assistant.models';
 import { novelScope, projectScope, WORKSPACE_SCOPE } from '@features/assistant/assistant.rules';
+import { AssistantMessage, AssistantScope } from '@services/models/assistant.models';
+import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
 import { NovelSummary } from '@services/models/novel.models';
 import type { Decorator } from '@storybook/angular-vite';
 

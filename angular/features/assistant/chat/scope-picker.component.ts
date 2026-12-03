@@ -16,11 +16,12 @@ const WORKSPACE_VALUE = 'workspace';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-assistant-scope-picker',
+  selector: 'app-assistant-chat-scope-picker',
   imports: [Picker, CoreModule],
   templateUrl: './scope-picker.component.html',
+  host: { 'data-testid': 'assistant-chat-scope-picker' },
 })
-export class AssistantScopePicker {
+export class AssistantChatScopePicker {
   private readonly assistant = inject(AssistantService);
   private readonly novels = inject(NovelContextService);
   private readonly projects = inject(ProjectService);

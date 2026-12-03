@@ -36,7 +36,7 @@
       <span class="text-caps fs-xs fw-medium text-muted" data-testid="assistant-scope-legend">
         {{ 'assistant.scope.label' | t }}
       </span>
-      <app-assistant-scope-picker
+      <app-assistant-chat-scope-picker
         [label]="'assistant.scope.label' | t"
         [value]="scopeValue()"
         [block]="true"
@@ -107,5 +107,5 @@
       </div>
     }
   </div>
-  <app-assistant-composer />
+  <app-assistant-chat-composer />
 </section>

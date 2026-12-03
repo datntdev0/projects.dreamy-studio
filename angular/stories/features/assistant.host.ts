@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { AssistantPanel } from '@features/assistant/components/panel.component';
+import { AssistantChatInspectorPanel } from '@features/assistant/chat/inspector.panel';
 import { DialogHost } from '@shared/dialogs/dialog-host.component';
 import { ToastHost } from '@shared/toast/toast-host.component';
 import type { StoryObj } from '@storybook/angular-vite';
@@ -12,7 +12,7 @@ const PANEL_WIDTH = 480;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-assistant-panel-story',
-  imports: [AssistantPanel, DialogHost, ToastHost],
+  imports: [AssistantChatInspectorPanel, DialogHost, ToastHost],
   template: `
     <div
       style="display: flex; justify-content: flex-end; height: 100vh"
@@ -25,7 +25,7 @@ const PANEL_WIDTH = 480;
         data-testid="assistant-panel-story-pane"
       >
         <div class="pane-body flex-1 overflow-auto min-h-0">
-          <app-assistant-panel />
+          <app-assistant-chat-inspector-panel />
         </div>
       </aside>
     </div>

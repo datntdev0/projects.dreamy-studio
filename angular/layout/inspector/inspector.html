@@ -48,7 +48,7 @@
   </header>
   <div class="pane-body flex-1 overflow-auto min-h-0" data-testid="inspector-body">
     @if (layout.activeRightTab() === "assistant") {
-    <app-assistant-panel />
+    <app-assistant-chat-inspector-panel />
     } @else if (layout.activeRightTab() === "search") {
     <div [attr.data-novel-id]="editorTabs.active().novelId" data-testid="inspector-search-host">
       @if (editorTabs.active().novelId; as novelId) {

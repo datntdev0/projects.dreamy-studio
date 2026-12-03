@@ -110,10 +110,6 @@ fn fill(result: &mut CliProbe, spec: &CliSpec, path: &Path, data_dir: &Path) {
 }
 
 fn detect_sign_in(result: &mut CliProbe, spec: &CliSpec, path: &Path, data_dir: &Path) {
-    if let Some(token) = spec.token_path(data_dir) {
-        result.signed_in = Some(token.is_file());
-        return;
-    }
     let Some(status_args) = spec.status_args else {
         return;
     };
@@ -141,9 +137,6 @@ pub fn login(spec: &CliSpec, data_dir: &Path) -> Result<Child, String> {
 }
 
 pub fn logout(spec: &CliSpec, data_dir: &Path) -> Result<(), String> {
-    if let Some(token) = spec.token_path(data_dir) {
-        return remove_token(&token);
-    }
     let args = spec
         .logout_args
         .ok_or_else(|| format!("{} cannot sign out from here.", spec.name))?;
@@ -157,40 +150,13 @@ pub fn logout(spec: &CliSpec, data_dir: &Path) -> Result<(), String> {
     }
 }
 
-fn remove_token(token: &Path) -> Result<(), String> {
-    match std::fs::remove_file(token) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("Could not remove {}: {error}", token.display())),
-    }
-}
-
 pub fn prepare(spec: &CliSpec, data_dir: &Path) -> Result<(), String> {
     if spec.profile_env.is_none() {
         return Ok(());
     }
     let dir = spec.profile_dir(data_dir);
     std::fs::create_dir_all(&dir)
-        .map_err(|error| format!("Could not create {}: {error}", dir.display()))?;
-    match spec.update_stamp_path(data_dir) {
-        Some(stamp) => refresh_stamp(&stamp),
-        None => Ok(()),
-    }
-}
-
-fn refresh_stamp(stamp: &Path) -> Result<(), String> {
-    touch(stamp).map_err(|error| format!("Could not update {}: {error}", stamp.display()))
-}
-
-fn touch(path: &Path) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?
-        .set_modified(SystemTime::now())
+        .map_err(|error| format!("Could not create {}: {error}", dir.display()))
 }
 
 pub(crate) fn command(spec: &CliSpec, path: &Path, args: &[&str], data_dir: &Path) -> Command {

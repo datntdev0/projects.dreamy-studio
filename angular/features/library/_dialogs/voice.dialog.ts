@@ -2,31 +2,32 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from
 import { inject, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { SegmentOption, Segments } from '@components/segments';
 import { LibrarySound, VoiceGender, VoiceReference } from '@services/models/library.models';
 import { VoiceSource } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
-import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked, fieldValue } from '@shared/utils/dom';
+import { durationText, formatBytes } from '@shared/utils/format';
 
 import { LibraryVoiceNotice } from '../_components/voice-notice.component';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { durationText, formatBytes } from '../library.rules';
 import { LibrarySoundService } from '../library.sounds.service';
 import { LibraryVoiceCloudSearch } from '../library.voices.cloud';
-import { VOICE_LANGUAGES, VOICE_REFERENCE_MODES, VOICE_SOURCES } from '../library.voices.models';
+import { VoiceDraft } from '../library.voices.models';
 import { VoiceEngine, VoiceEngineGroup, VoicePreset } from '../library.voices.models';
 import { VoicePresetFilter, VoiceReferenceFile } from '../library.voices.models';
 import { VoiceReferenceMode } from '../library.voices.models';
 import { VOICE_RECORDING_MAX_MS, VoiceRecorder } from '../library.voices.recorder';
 import { buildVoiceReference, engineGroupKey, engineOptionText } from '../library.voices.rules';
+import { VOICE_LANGUAGES, VOICE_REFERENCE_MODES, VOICE_SOURCES } from '../library.voices.rules';
 import { engineSupportsSource, filterPresets, findEngine } from '../library.voices.rules';
 import { firstReadyEngine, groupVoiceEngines, hasReadyEngine } from '../library.voices.rules';
 import { isVoiceDraftValid, presetFilterOptions, presetMetaText } from '../library.voices.rules';
 import { presetPreviewUrl, soundOptionText, supportedPreset } from '../library.voices.rules';
-import { supportedVoiceSource, toVoiceInput, VoiceDraft } from '../library.voices.rules';
+import { supportedVoiceSource, toVoiceInput } from '../library.voices.rules';
 import { voiceGenderOptions, voiceLanguageText, voiceSourceKey } from '../library.voices.rules';
 import { LibraryVoiceSamples } from '../library.voices.samples';
 import { LibraryVoiceService } from '../library.voices.service';
@@ -37,7 +38,7 @@ const DEFAULT_GENDER: VoiceGender = 'female';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-voice-dialog',
-  imports: [Button, Icon, Segments, CoreModule, LibraryVoiceNotice],
+  imports: [Button, Icon, Picker, Segments, CoreModule, LibraryVoiceNotice],
   templateUrl: './voice.dialog.html',
   host: { 'data-testid': 'library-voice-dialog' },
 })
@@ -76,6 +77,9 @@ export class LibraryVoiceDialog {
   readonly engineGroups = computed(this.buildEngineGroups.bind(this));
   readonly anyReady = computed(this.buildAnyReady.bind(this));
   readonly engine = computed(this.buildEngine.bind(this));
+  readonly engineOptions = computed(this.buildEngineOptions.bind(this));
+  readonly engineValue = computed(this.buildEngineValue.bind(this));
+  readonly languageOptions = computed(this.buildLanguageOptions.bind(this));
   readonly source = computed(this.buildSource.bind(this));
   readonly reference = computed(this.buildReference.bind(this));
   readonly referenceOptions = computed(this.buildReferenceOptions.bind(this));
@@ -83,6 +87,8 @@ export class LibraryVoiceDialog {
   readonly sourceOptions = computed(this.buildSourceOptions.bind(this));
   readonly genderOptions = computed(this.buildGenderOptions.bind(this));
   readonly soundItems = this.sounds.items;
+  readonly soundOptions = computed(this.buildSoundOptions.bind(this));
+  readonly soundValue = computed(this.buildSoundValue.bind(this));
   readonly searchable = computed(this.buildSearchable.bind(this));
   readonly searchQuery = computed(this.buildSearchQuery.bind(this));
 
@@ -90,18 +96,6 @@ export class LibraryVoiceDialog {
     effect(this.syncOpen.bind(this));
     effect(this.syncSearch.bind(this));
     inject(DestroyRef).onDestroy(this.recorder.discard.bind(this.recorder));
-  }
-
-  groupKey(group: VoiceEngineGroup): LanguageKey {
-    return engineGroupKey(group.kind);
-  }
-
-  engineText(engine: VoiceEngine): string {
-    return engineOptionText(engine, this.translate);
-  }
-
-  languageText(code: string): string {
-    return voiceLanguageText(code, this.translate);
   }
 
   presetMeta(preset: VoicePreset): string {
@@ -124,10 +118,6 @@ export class LibraryVoiceDialog {
     if (!played) this.toasts.show(this.translate('library.voice.dialog.sample.failed'), 'danger');
   }
 
-  soundText(sound: LibrarySound): string {
-    return soundOptionText(sound);
-  }
-
   sizeText(size: number): string {
     return formatBytes(size);
   }
@@ -144,8 +134,8 @@ export class LibraryVoiceDialog {
     this.requestedQuery.set(fieldValue(event));
   }
 
-  onEngine(event: Event): void {
-    this.engineId.set(fieldValue(event));
+  onEngine(value: string): void {
+    this.engineId.set(value);
     this.presetFilter.set('all');
     this.samples.stop();
     this.releaseRecorder();
@@ -196,8 +186,7 @@ export class LibraryVoiceDialog {
     this.requestedGender.set(null);
   }
 
-  onSound(event: Event): void {
-    const value = fieldValue(event);
+  onSound(value: string): void {
     this.referenceSoundId.set(value ? Number(value) : null);
   }
 
@@ -205,8 +194,8 @@ export class LibraryVoiceDialog {
     this.consent.set(fieldChecked(event));
   }
 
-  onLanguage(event: Event): void {
-    this.language.set(fieldValue(event));
+  onLanguage(value: string): void {
+    this.language.set(value);
   }
 
   onGender(value: string): void {
@@ -292,6 +281,50 @@ export class LibraryVoiceDialog {
   private buildEngine(): VoiceEngine | null {
     const engines = this.voices.engines();
     return findEngine(engines, this.engineId()) ?? firstReadyEngine(engines);
+  }
+
+  private buildEngineOptions(): PickerOption[] {
+    return this.engineGroups().flatMap(this.toEngineGroupOptions.bind(this));
+  }
+
+  private toEngineGroupOptions(group: VoiceEngineGroup): PickerOption[] {
+    const label = this.translate(engineGroupKey(group.kind));
+    return group.engines.map(this.toEngineOption.bind(this, label));
+  }
+
+  private toEngineOption(group: string, engine: VoiceEngine): PickerOption {
+    return {
+      value: engine.id,
+      label: engineOptionText(engine, this.translate),
+      disabled: !engine.ready,
+      group,
+    };
+  }
+
+  private buildEngineValue(): string {
+    return this.engine()?.id ?? '';
+  }
+
+  private buildLanguageOptions(): PickerOption[] {
+    return toPickerOptions(this.languages, this.languageText.bind(this));
+  }
+
+  private languageText(code: string): string {
+    return voiceLanguageText(code, this.translate);
+  }
+
+  private buildSoundOptions(): PickerOption[] {
+    const placeholder = this.translate('library.voice.dialog.soundPlaceholder');
+    return [{ value: '', label: placeholder }, ...this.soundItems().map(this.toSoundOption)];
+  }
+
+  private toSoundOption(sound: LibrarySound): PickerOption {
+    return { value: String(sound.id), label: soundOptionText(sound) };
+  }
+
+  private buildSoundValue(): string {
+    const id = this.referenceSoundId();
+    return id === null ? '' : String(id);
   }
 
   private buildSource(): VoiceSource {

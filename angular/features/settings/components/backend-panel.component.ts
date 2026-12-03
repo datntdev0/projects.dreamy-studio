@@ -4,12 +4,12 @@ import { input, output, signal, TemplateRef } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
-import { formatBytes } from '@features/library/library.rules';
 import { BackendDevice, BackendDownload, BackendGpu } from '@services/models/backend.models';
 import { DownloadState, TtsModel } from '@services/models/backend.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { formatBytes } from '@shared/utils/format';
 
 import { modelNoteKey } from '../backend.catalog';
 import { BackendHost } from '../backend.host';

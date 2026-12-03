@@ -6,39 +6,15 @@ import { CloudVoice } from '@services/models/integration.models';
 import { LibrarySound, LibraryVoice, VoiceEngineKind } from '@services/models/library.models';
 import { VoiceGender, VoiceInput, VoiceReference } from '@services/models/library.models';
 import { VoiceSource } from '@services/models/library.models';
-import { LanguageKey, LanguageParams } from '@shared/language/language.models';
+import { LanguageKey } from '@shared/language/language.models';
+import { durationText } from '@shared/utils/format';
 import { nameWords } from '@shared/utils/monogram';
 
-import { CollectionFilter } from './library.models';
-import { durationText, hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-import { VOICE_ENGINE_KINDS } from './library.voices.models';
-import { VOICE_GENDERS, VOICE_LANGUAGES, VOICE_SOURCES } from './library.voices.models';
+import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
+import { VoiceDraft, VoiceFilters, VoiceReferenceMode } from './library.voices.models';
+import { VoiceReferenceSources, VoiceTranslate } from './library.voices.models';
 import { VoiceEngine, VoiceEngineGroup } from './library.voices.models';
 import { VoicePreset, VoicePresetFilter } from './library.voices.models';
-import { VoiceReferenceFile, VoiceReferenceMode } from './library.voices.models';
-import { VoiceRecording } from './library.voices.recorder';
-
-export interface VoiceFilters {
-  query: string;
-  collection: CollectionFilter;
-  tags: string[];
-}
-
-export interface VoiceReferenceSources {
-  mode: VoiceReferenceMode;
-  soundId: number | null;
-  file: VoiceReferenceFile | null;
-  recording: VoiceRecording | null;
-}
-
-export interface VoiceDraft {
-  name: string;
-  engine: VoiceEngine | null;
-  source: VoiceSource;
-  preset: string;
-  reference: VoiceReference | null;
-  consent: boolean;
-}
 
 const CLOUD_ENGINE_SOURCES = new Map<string, VoiceSource[]>([
   ['edge-read-aloud', ['preset']],
@@ -415,8 +391,6 @@ export function toVoiceInput(
   };
 }
 
-export type VoiceTranslate = (key: LanguageKey, params?: LanguageParams) => string;
-
 export function voiceLanguageText(language: string, translate: VoiceTranslate): string {
   const key = voiceLanguageKey(language);
   return key ? translate(key) : language;
@@ -473,3 +447,13 @@ export function firstReadyEngine(engines: VoiceEngine[]): VoiceEngine | null {
 export function soundOptionText(sound: LibrarySound): string {
   return `${sound.name} · ${durationText(sound.durationMs)}`;
 }
+
+export const VOICE_LANGUAGES = ['vi', 'en', 'ja', 'zh', 'ko', 'multi'] as const;
+
+export const VOICE_GENDERS: VoiceGender[] = ['female', 'male', 'neutral'];
+
+export const VOICE_SOURCES: VoiceSource[] = ['preset', 'clone'];
+
+export const VOICE_REFERENCE_MODES: VoiceReferenceMode[] = ['library', 'upload', 'record'];
+
+export const VOICE_ENGINE_KINDS: VoiceEngineKind[] = ['local', 'cloud'];

@@ -9,15 +9,14 @@ import { DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
+import { durationText, formatBytes } from '@shared/utils/format';
 
 import { LibraryAssetAvatar } from '../_components/asset-avatar.component';
 import { LibrarySoundMedia } from '../_components/sound-media.component';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { listenForLibraryDrops } from '../library.drag-drop';
-import { formatBytes } from '../library.rules';
 import { LibraryService } from '../library.service';
-import { durationText } from '../library.sounds.rules';
 import { LibrarySoundService } from '../library.sounds.service';
 
 function toAssetRef(sound: LibrarySound): AssetRef {

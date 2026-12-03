@@ -131,26 +131,17 @@
     </p>
   </div>
   <div class="field" data-testid="library-upload-dialog-write-kind-field">
-    <label for="library-upload-write-kind" data-testid="library-upload-dialog-write-kind-label">
+    <label data-testid="library-upload-dialog-write-kind-label">
       {{ "library.promptWrite.kind" | t }}
     </label>
-    <select
-      id="library-upload-write-kind"
-      class="select"
-      [value]="writeKind()"
+    <ds-picker
+      class="is-block"
       data-testid="library-upload-dialog-write-kind"
-      (change)="setWriteKind($event)"
-    >
-      @for (kindOption of promptKinds; track kindOption) {
-      <option
-        [value]="kindOption"
-        [selected]="kindOption === writeKind()"
-        data-testid="library-upload-dialog-write-kind-option"
-      >
-        {{ kindKey(kindOption) | t }}
-      </option>
-      }
-    </select>
+      [label]="'library.promptWrite.kind' | t"
+      [options]="kindOptions()"
+      [value]="writeKind()"
+      (valueChange)="setWriteKind($event)"
+    />
   </div>
   <div class="field" data-testid="library-upload-dialog-write-text-field">
     <label for="library-upload-write-text" data-testid="library-upload-dialog-write-text-label">
@@ -181,25 +172,17 @@
   }
   <div class="form-2 grid gap-md" data-testid="library-upload-dialog-collection-fields">
     <div class="field" data-testid="library-upload-dialog-collection-field">
-      <label for="library-upload-collection" data-testid="library-upload-dialog-collection-label">
+      <label data-testid="library-upload-dialog-collection-label">
         {{ "library.upload.collection" | t }}
       </label>
-      <select
-        id="library-upload-collection"
-        class="select"
-        [value]="collectionId() ?? ''"
+      <ds-picker
+        class="is-block"
         data-testid="library-upload-dialog-collection"
-        (change)="setCollection($event)"
-      >
-        <option value="" data-testid="library-upload-dialog-collection-none">
-          {{ "library.upload.collectionNone" | t }}
-        </option>
-        @for (collection of library.collections(); track collection.id) {
-        <option [value]="collection.id" data-testid="library-upload-dialog-collection-option">
-          {{ collection.name }}
-        </option>
-        }
-      </select>
+        [label]="'library.upload.collection' | t"
+        [options]="collectionOptions()"
+        [value]="collectionValue()"
+        (valueChange)="setCollection($event)"
+      />
     </div>
     <div class="field" data-testid="library-upload-dialog-new-collection-field">
       <label
@@ -247,26 +230,18 @@
       </span>
     </div>
     <div class="field" data-testid="library-upload-dialog-rights-field">
-      <label for="library-upload-rights" data-testid="library-upload-dialog-rights-label">
+      <label data-testid="library-upload-dialog-rights-label">
         {{ "library.upload.rights" | t }}
       </label>
-      <select
-        id="library-upload-rights"
-        class="select"
-        [value]="rights()"
-        required
+      <ds-picker
+        class="is-block"
         data-testid="library-upload-dialog-rights"
-        (change)="setRights($event)"
-      >
-        <option value="" disabled data-testid="library-upload-dialog-rights-placeholder">
-          {{ "library.upload.rightsPlaceholder" | t }}
-        </option>
-        @for (right of rightOptions; track right) {
-        <option [value]="right" data-testid="library-upload-dialog-rights-option">
-          {{ rightKey(right) | t }}
-        </option>
-        }
-      </select>
+        [label]="'library.upload.rights' | t"
+        [options]="rightOptions()"
+        [value]="rights()"
+        [placeholder]="'library.upload.rightsPlaceholder' | t"
+        (valueChange)="setRights($event)"
+      />
       <span class="field-hint" data-testid="library-upload-dialog-rights-hint">
         {{ "library.upload.rightsHint" | t }}
       </span>

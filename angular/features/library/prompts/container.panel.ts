@@ -7,13 +7,13 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
+import { formatBytes } from '@shared/utils/format';
 
 import { LibraryAssetAvatar } from '../_components/asset-avatar.component';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { promptMeta } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
-import { formatBytes } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 function toRef(prompt: LibraryPrompt): AssetRef {

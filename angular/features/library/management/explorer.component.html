@@ -189,27 +189,14 @@
         {{ 'library.explorer.filters.collection' | t }}
       </div>
       <div class="nf-sel" data-testid="library-explorer-filter-collection">
-        <select
-          class="select"
-          [value]="library.filterCollection() ?? ''"
-          [attr.aria-label]="'library.explorer.filters.collectionLabel' | t"
+        <ds-picker
+          class="is-block"
           data-testid="library-explorer-filter-collection-select"
-          (change)="setCollectionFilter($event)"
-        >
-          <option value="" data-testid="library-explorer-filter-collection-all">
-            {{ 'library.explorer.filters.allCollections' | t }} ({{
-              count(library.summary().assets)
-            }})
-          </option>
-          <option value="none" data-testid="library-explorer-filter-collection-unfiled">
-            {{ 'library.explorer.filters.unfiled' | t }} ({{ count(library.summary().unfiled) }})
-          </option>
-          @for (collection of library.collections(); track collection.id) {
-            <option [value]="collection.id" data-testid="library-explorer-filter-collection-option">
-              {{ collection.name }} ({{ count(collection.counts) }})
-            </option>
-          }
-        </select>
+          [label]="'library.explorer.filters.collectionLabel' | t"
+          [options]="collectionFilterOptions()"
+          [value]="collectionFilterValue()"
+          (valueChange)="setCollectionFilter($event)"
+        />
       </div>
       <div class="nf-label" data-testid="library-explorer-filter-tags-label">
         {{ 'library.explorer.filters.tags' | t }}

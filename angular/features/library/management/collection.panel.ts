@@ -5,10 +5,10 @@ import { TabsService } from '@layout/tabs.service';
 import { LibraryCollection, LibraryKind } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
+import { formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryConfirmService } from '../library.confirm.service';
-import { LIBRARY_KINDS } from '../library.models';
-import { formatIsoMinute, libraryErrorKey, sumCounts } from '../library.rules';
+import { LIBRARY_KINDS, libraryErrorKey, sumCounts } from '../library.rules';
 import { LibraryService } from '../library.service';
 
 const COLLECTION_NAME_MAX = 80;

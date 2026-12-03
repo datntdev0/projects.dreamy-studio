@@ -10,14 +10,14 @@ import { DesktopIpcService, DesktopUnlisten } from '@shared/desktop/desktop-ipc.
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue, isDeleteShortcut, isModalOpen } from '@shared/utils/dom';
+import { formatBytes } from '@shared/utils/format';
 
 import { LibraryVideoMedia } from '../_components/video-media.component';
 import { LibraryVideoThumb } from '../_components/video-thumb.component';
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { listenForLibraryDrops } from '../library.drag-drop';
-import { ASSET_RATIOS } from '../library.models';
-import { formatBytes } from '../library.rules';
+import { ASSET_RATIOS } from '../library.rules';
 import { LibraryService } from '../library.service';
 import { videoMeta } from '../library.videos.rules';
 import { LibraryVideoService } from '../library.videos.service';

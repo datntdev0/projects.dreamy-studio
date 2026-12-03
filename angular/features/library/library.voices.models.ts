@@ -1,4 +1,9 @@
-import { VoiceEngineKind, VoiceGender, VoiceSource } from '@services/models/library.models';
+import { VoiceEngineKind, VoiceGender, VoiceReference } from '@services/models/library.models';
+import { VoiceSource } from '@services/models/library.models';
+import { LanguageKey, LanguageParams } from '@shared/language/language.models';
+
+import { CollectionFilter } from './library.models';
+import { VoiceRecording } from './library.voices.recorder';
 
 export type VoicePresetFilter = 'all' | VoiceGender;
 export type VoiceReferenceMode = 'library' | 'upload' | 'record';
@@ -30,13 +35,31 @@ export interface VoiceEngine {
   searchable: boolean;
 }
 
-export const VOICE_LANGUAGES = ['vi', 'en', 'ja', 'zh', 'ko', 'multi'] as const;
-export const VOICE_GENDERS: VoiceGender[] = ['female', 'male', 'neutral'];
-export const VOICE_SOURCES: VoiceSource[] = ['preset', 'clone'];
-export const VOICE_REFERENCE_MODES: VoiceReferenceMode[] = ['library', 'upload', 'record'];
-export const VOICE_ENGINE_KINDS: VoiceEngineKind[] = ['local', 'cloud'];
-
 export interface VoiceEngineGroup {
   kind: VoiceEngineKind;
   engines: VoiceEngine[];
 }
+
+export interface VoiceFilters {
+  query: string;
+  collection: CollectionFilter;
+  tags: string[];
+}
+
+export interface VoiceReferenceSources {
+  mode: VoiceReferenceMode;
+  soundId: number | null;
+  file: VoiceReferenceFile | null;
+  recording: VoiceRecording | null;
+}
+
+export interface VoiceDraft {
+  name: string;
+  engine: VoiceEngine | null;
+  source: VoiceSource;
+  preset: string;
+  reference: VoiceReference | null;
+  consent: boolean;
+}
+
+export type VoiceTranslate = (key: LanguageKey, params?: LanguageParams) => string;

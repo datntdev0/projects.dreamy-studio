@@ -1,14 +1,7 @@
 import { LibrarySound } from '@services/models/library.models';
 
-import { CollectionFilter } from './library.models';
 import { hasAllTags, matchesCollection, matchesNameOrTags } from './library.rules';
-export { durationText } from './library.rules';
-
-export interface SoundFilters {
-  query: string;
-  collection: CollectionFilter;
-  tags: string[];
-}
+import { SoundFilters } from './library.sounds.models';
 
 export function soundCode(id: number): string {
   return `SND-${String(id).padStart(4, '0')}`;
@@ -31,3 +24,7 @@ export function filterSounds(items: LibrarySound[], filters: SoundFilters): Libr
     .filter(matchesCollection.bind(null, filters.collection))
     .filter(hasAllTags.bind(null, filters.tags));
 }
+
+export const SOUND_EXTENSIONS = ['mp3', 'wav', 'aac'] as const;
+
+export const SOUND_MAX_BYTES = 200 * 1024 * 1024;

@@ -14,7 +14,6 @@ import { LibraryPromptPreviewDialog } from '@features/library/_dialogs/prompt-pr
 import { LibrarySoundPreviewDialog } from '@features/library/_dialogs/sound-preview.dialog';
 import { LibraryUploadDialog } from '@features/library/_dialogs/upload.dialog';
 import { LibraryVideoPreviewDialog } from '@features/library/_dialogs/video-preview.dialog';
-import { LibraryVoiceDialog } from '@features/library/_dialogs/voice.dialog';
 import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
 import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
 import { ProjectCreateDialog } from '@features/project/components/create.dialog';
@@ -62,7 +61,6 @@ const APP_TITLE = 'Dreamy Studio';
     LibraryVideoPreviewDialog,
     LibraryPromptPreviewDialog,
     LibraryUploadDialog,
-    LibraryVoiceDialog,
     StoryboardPreviewDialog,
   ],
   templateUrl: './main.page.html',

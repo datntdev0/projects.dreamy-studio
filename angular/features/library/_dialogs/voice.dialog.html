@@ -28,59 +28,35 @@
       />
     </div>
     <div class="field" data-testid="library-voice-dialog-engine-field">
-      <label for="library-voice-dialog-engine" data-testid="library-voice-dialog-engine-label">
+      <label data-testid="library-voice-dialog-engine-label">
         {{ 'library.voice.field.engine' | t }}
       </label>
-      <select
-        id="library-voice-dialog-engine"
-        class="select"
-        [disabled]="!anyReady()"
+      <ds-picker
+        class="is-block"
         data-testid="library-voice-dialog-engine"
-        (change)="onEngine($event)"
-      >
-        @if (!anyReady()) {
-        <option value="" selected data-testid="library-voice-dialog-engine-placeholder">
-          {{ 'library.voice.dialog.enginePlaceholder' | t }}
-        </option>
-        } @for (group of engineGroups(); track group.kind) {
-        <optgroup [label]="groupKey(group) | t" data-testid="library-voice-dialog-engine-group">
-          @for (item of group.engines; track item.id) {
-          <option
-            [value]="item.id"
-            [disabled]="!item.ready"
-            [selected]="engine()?.id === item.id"
-            data-testid="library-voice-dialog-engine-option"
-          >
-            {{ engineText(item) }}
-          </option>
-          }
-        </optgroup>
-        }
-      </select>
+        [label]="'library.voice.field.engine' | t"
+        [options]="engineOptions()"
+        [value]="engineValue()"
+        [placeholder]="'library.voice.dialog.enginePlaceholder' | t"
+        [disabled]="!anyReady()"
+        (valueChange)="onEngine($event)"
+      />
     </div>
   </div>
   @if (source() !== 'preset') {
   <div class="lb-vo-row grid gap-lg" data-testid="library-voice-dialog-traits">
     <div class="field" data-testid="library-voice-dialog-language-field">
-      <label for="library-voice-dialog-language" data-testid="library-voice-dialog-language-label">
+      <label data-testid="library-voice-dialog-language-label">
         {{ 'library.voice.field.language' | t }}
       </label>
-      <select
-        id="library-voice-dialog-language"
-        class="select"
+      <ds-picker
+        class="is-block"
         data-testid="library-voice-dialog-language"
-        (change)="onLanguage($event)"
-      >
-        @for (code of languages; track code) {
-        <option
-          [value]="code"
-          [selected]="language() === code"
-          data-testid="library-voice-dialog-language-option"
-        >
-          {{ languageText(code) }}
-        </option>
-        }
-      </select>
+        [label]="'library.voice.field.language' | t"
+        [options]="languageOptions()"
+        [value]="language()"
+        (valueChange)="onLanguage($event)"
+      />
     </div>
     <div class="field" data-testid="library-voice-dialog-gender-field">
       <label data-testid="library-voice-dialog-gender-label">
@@ -229,30 +205,14 @@
       (valueChange)="onReferenceMode($event)"
     />
     @switch (referenceMode()) { @case ('library') { @if (soundItems().length > 0) {
-    <select
-      id="library-voice-dialog-sound"
-      class="select"
-      [attr.aria-label]="'library.voice.dialog.sound' | t"
+    <ds-picker
+      class="is-block"
       data-testid="library-voice-dialog-sound"
-      (change)="onSound($event)"
-    >
-      <option
-        value=""
-        [selected]="referenceSoundId() === null"
-        data-testid="library-voice-dialog-sound-placeholder"
-      >
-        {{ 'library.voice.dialog.soundPlaceholder' | t }}
-      </option>
-      @for (item of soundItems(); track item.id) {
-      <option
-        [value]="item.id"
-        [selected]="referenceSoundId() === item.id"
-        data-testid="library-voice-dialog-sound-option"
-      >
-        {{ soundText(item) }}
-      </option>
-      }
-    </select>
+      [label]="'library.voice.dialog.sound' | t"
+      [options]="soundOptions()"
+      [value]="soundValue()"
+      (valueChange)="onSound($event)"
+    />
     } @else {
     <span class="field-hint" data-testid="library-voice-dialog-sound-empty">
       {{ 'library.voice.dialog.soundEmpty' | t }}

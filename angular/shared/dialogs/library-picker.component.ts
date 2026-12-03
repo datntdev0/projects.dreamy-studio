@@ -4,14 +4,14 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
 import { filterAssetRows } from '@features/library/library.assets.rules';
-import { LIBRARY_KINDS } from '@features/library/library.models';
-import { durationText, formatIsoMinute } from '@features/library/library.rules';
+import { LIBRARY_KINDS } from '@features/library/library.rules';
 import { LibraryStoreService } from '@services/library-store.service';
 import { LibraryKind } from '@services/models/library.models';
 import { Dialog } from '@shared/dialogs/dialog.component';
 import { LanguagePipe } from '@shared/language/language.pipe';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldValue } from '@shared/utils/dom';
+import { durationText, formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryPickerItem, LibraryPickerRequest } from './library-picker.models';
 import { LibraryPickerService } from './library-picker.service';

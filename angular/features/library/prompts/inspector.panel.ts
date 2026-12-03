@@ -1,25 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { AssetRights, LibraryPrompt, PromptKind } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldValue } from '@shared/utils/dom';
+import { formatBytes, formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ASSET_RIGHTS } from '../library.models';
-import { charCount, promptCode, promptVariables } from '../library.prompts.rules';
+import { charCount, PROMPT_KINDS, promptCode, promptVariables } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
-import { clearTagField, enteredTag, formatBytes, formatIsoMinute } from '../library.rules';
-import { libraryErrorKey, rightsKey } from '../library.rules';
+import { clearTagField, collectionIdOf, collectionPickerOptions } from '../library.rules';
+import { collectionPickerValue, enteredTag, libraryErrorKey } from '../library.rules';
+import { NEW_COLLECTION, rightsPickerOptions } from '../library.rules';
 import { LibraryService } from '../library.service';
 const MAX_TAGS = 12;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-prompts-inspector-panel',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'library-prompts-inspector-panel' },
 })
@@ -31,8 +32,9 @@ export class LibraryPromptsInspectorPanel {
   private readonly confirms = inject(LibraryConfirmService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  readonly rights = ASSET_RIGHTS;
-  readonly kinds: PromptKind[] = ['image', 'video', 'voice', 'general'];
+  readonly kindOptions = computed(this.buildKindOptions.bind(this));
+  readonly collectionOptions = computed(this.buildCollectionOptions.bind(this));
+  readonly rightsOptions = computed(this.buildRightsOptions.bind(this));
   readonly prompt = computed(this.buildPrompt.bind(this));
   code(item: LibraryPrompt): string {
     return promptCode(item.id);
@@ -55,11 +57,8 @@ export class LibraryPromptsInspectorPanel {
   originKey(item: LibraryPrompt): LanguageKey {
     return item.origin === 'app' ? 'library.origin.app' : 'library.origin.upload';
   }
-  rightKey(right: AssetRights): LanguageKey {
-    return rightsKey(right);
-  }
-  kindKey(kind: PromptKind): LanguageKey {
-    return `library.prompt.kind.${kind}` as LanguageKey;
+  collectionValue(item: LibraryPrompt): string {
+    return collectionPickerValue(item.collectionId);
   }
   nameBlur(item: LibraryPrompt, event: Event): void {
     const field = event.target as HTMLInputElement;
@@ -70,8 +69,8 @@ export class LibraryPromptsInspectorPanel {
     }
     void this.save(item, { name }, true);
   }
-  setKind(item: LibraryPrompt, event: Event): void {
-    void this.save(item, { kind: fieldValue(event) as PromptKind });
+  setKind(item: LibraryPrompt, value: string): void {
+    void this.save(item, { kind: value as PromptKind });
   }
   textChange(item: LibraryPrompt, event: Event): void {
     const field = event.target as HTMLTextAreaElement;
@@ -91,16 +90,15 @@ export class LibraryPromptsInspectorPanel {
     clearTagField(event);
     void this.save(item, { tags: [...item.tags, tag] });
   }
-  setCollection(item: LibraryPrompt, event: Event): void {
-    const value = fieldValue(event);
-    if (value === '__new') {
+  setCollection(item: LibraryPrompt, value: string): void {
+    if (value === NEW_COLLECTION) {
       this.dialogs.openCreateCollection();
       return;
     }
-    void this.save(item, { collectionId: value ? Number(value) : null });
+    void this.save(item, { collectionId: collectionIdOf(value) });
   }
-  setRights(item: LibraryPrompt, event: Event): void {
-    void this.save(item, { rights: fieldValue(event) as AssetRights });
+  setRights(item: LibraryPrompt, value: string): void {
+    void this.save(item, { rights: value as AssetRights });
   }
   remove(item: LibraryPrompt): void {
     this.confirms.deletePrompts([item.id]);
@@ -130,6 +128,22 @@ export class LibraryPromptsInspectorPanel {
         'danger',
       );
     }
+  }
+  private buildKindOptions(): PickerOption[] {
+    return toPickerOptions(PROMPT_KINDS, this.kindLabel.bind(this));
+  }
+  private kindLabel(kind: PromptKind): string {
+    return this.languageService.translate(`library.prompt.kind.${kind}` as LanguageKey);
+  }
+  private buildCollectionOptions(): PickerOption[] {
+    return collectionPickerOptions(
+      this.library.collections(),
+      this.languageService.translate('library.prompt.field.collectionNone'),
+      this.languageService.translate('library.prompt.field.collectionNew'),
+    );
+  }
+  private buildRightsOptions(): PickerOption[] {
+    return rightsPickerOptions(this.languageService.translate.bind(this.languageService));
   }
   private buildPrompt(): LibraryPrompt | null {
     const id = this.promptId();

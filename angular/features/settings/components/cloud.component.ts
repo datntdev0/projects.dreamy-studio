@@ -3,7 +3,6 @@ import { signal } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
-import { formatBytes } from '@features/library/library.rules';
 import { CLOUD_SERVICE_KINDS, CloudAccount } from '@services/models/integration.models';
 import { CloudServiceKind } from '@services/models/integration.models';
 import { KeyStoreView } from '@services/models/settings.models';
@@ -11,6 +10,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { toggleValue, withoutValue, withValueLast } from '@shared/utils/collection';
+import { formatBytes } from '@shared/utils/format';
 
 import { CLOUD_NOTE_KEYS } from '../cloud.providers';
 import { CloudService } from '../cloud.service';

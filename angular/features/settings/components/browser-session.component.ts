@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
-import { formatBytes } from '@features/library/library.rules';
 import { BrowserRuntime, BrowserSessionView } from '@services/models/integration.models';
 import { CloudServiceKind } from '@services/models/integration.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { formatBytes } from '@shared/utils/format';
 
 import { downloadPercent } from '../backend.rules';
 import { hasSession, isRuntimeReady, relativeTime, sessionMode } from '../browser-session.rules';

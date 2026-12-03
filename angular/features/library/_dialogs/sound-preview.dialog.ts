@@ -3,16 +3,16 @@ import { Icon } from '@components/icon';
 import { LibrarySound } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
+import { durationText, formatBytes, formatIsoMinute } from '@shared/utils/format';
 
 import { LibrarySoundEq } from '../_components/sound-eq.component';
 import { LibrarySoundPlay } from '../_components/sound-play.component';
 import { LibrarySoundTime } from '../_components/sound-time.component';
 import { LibrarySoundWave } from '../_components/sound-wave.component';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { formatBytes, formatIsoMinute } from '../library.rules';
 import { LibraryService } from '../library.service';
 import { LibrarySoundPlayer } from '../library.sounds.player';
-import { audioText, durationText, soundCode } from '../library.sounds.rules';
+import { audioText, soundCode } from '../library.sounds.rules';
 import { LibrarySoundService } from '../library.sounds.service';
 
 function sameId(id: number, sound: LibrarySound): boolean {

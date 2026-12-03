@@ -3,7 +3,6 @@ import { signal } from '@angular/core';
 import { Badge, BadgeTone } from '@components/badge';
 import { Icon } from '@components/icon';
 import { TabOption, Tabs } from '@components/tabs';
-import { formatBytes } from '@features/library/library.rules';
 import { DownloadState } from '@services/models/backend.models';
 import { isInstalled, LlmCapability, LlmEffort } from '@services/models/integration.models';
 import { LlmFeature, LlmInstall, LlmProvider } from '@services/models/integration.models';
@@ -11,6 +10,7 @@ import { LlmUsageWindow, LlmUsageWindowId } from '@services/models/integration.m
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { formatBytes } from '@shared/utils/format';
 
 import { downloadPercent } from '../backend.rules';
 import { MODEL_SUGGESTIONS } from '../llm.providers';

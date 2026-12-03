@@ -18,3 +18,24 @@ export function formatStamp(iso: string): string {
 export function formatMonthDay(iso: string): string {
   return formatStamp(iso).slice(5, 10);
 }
+
+export function durationText(milliseconds: number): string {
+  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+    : `${minutes}:${String(remainder).padStart(2, '0')}`;
+}
+
+export function formatIsoMinute(value: string): string {
+  return `${value.slice(0, 10)} ${value.slice(11, 16)}`;
+}
+
+export function formatBytes(value: number): string {
+  if (value <= 0) return '0 B';
+  if (value >= 1024 * 1024 * 1024) return `${(value / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(value / 1024))} KB`;
+}

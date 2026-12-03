@@ -83,59 +83,30 @@
       </datalist>
     </div>
     <div class="field" data-testid="library-image-panel-collection-field">
-      <label
-        for="library-image-panel-collection"
-        data-testid="library-image-panel-collection-label"
-      >
+      <label data-testid="library-image-panel-collection-label">
         {{ "library.image.field.collection" | t }}
       </label>
-      <select
-        id="library-image-panel-collection"
-        class="select"
+      <ds-picker
+        class="is-block"
         data-testid="library-image-panel-collection"
-        (change)="setCollection(image, $event)"
-      >
-        <option
-          value=""
-          [selected]="image.collectionId === null"
-          data-testid="library-image-panel-collection-none"
-        >
-          {{ "library.image.field.collectionNoneInspector" | t }}
-        </option>
-        @for (collection of library.collections(); track collection.id) {
-        <option
-          [value]="collection.id"
-          [selected]="image.collectionId === collection.id"
-          data-testid="library-image-panel-collection-option"
-        >
-          {{ collection.name }}
-        </option>
-        }
-        <option value="__new" data-testid="library-image-panel-collection-new">
-          {{ "library.image.field.collectionNew" | t }}
-        </option>
-      </select>
+        [label]="'library.image.field.collection' | t"
+        [options]="collectionOptions()"
+        [value]="collectionValue(image)"
+        (valueChange)="setCollection(image, $event)"
+      />
     </div>
     <div class="field" data-testid="library-image-panel-rights-field">
-      <label for="library-image-panel-rights" data-testid="library-image-panel-rights-label">
+      <label data-testid="library-image-panel-rights-label">
         {{ "library.image.field.rights" | t }}
       </label>
-      <select
-        id="library-image-panel-rights"
-        class="select"
+      <ds-picker
+        class="is-block"
         data-testid="library-image-panel-rights"
-        (change)="setRights(image, $event)"
-      >
-        @for (right of rightOptions; track right) {
-        <option
-          [value]="right"
-          [selected]="image.rights === right"
-          data-testid="library-image-panel-rights-option"
-        >
-          {{ rightKey(right) | t }}
-        </option>
-        }
-      </select>
+        [label]="'library.image.field.rights' | t"
+        [options]="rightsOptions()"
+        [value]="image.rights"
+        (valueChange)="setRights(image, $event)"
+      />
       <span class="field-hint" data-testid="library-image-panel-rights-hint">
         {{ "library.image.field.rightsHint" | t }}
       </span>

@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { AssetPatch, AssetRights, LibraryVideo } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldValue } from '@shared/utils/dom';
+import { durationText, formatBytes, formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ASSET_RIGHTS } from '../library.models';
-import { clearTagField, durationText, enteredTag, formatBytes } from '../library.rules';
-import { formatIsoMinute, libraryErrorKey, rightsKey } from '../library.rules';
+import { clearTagField, collectionIdOf, collectionPickerOptions } from '../library.rules';
+import { collectionPickerValue, enteredTag, libraryErrorKey } from '../library.rules';
+import { NEW_COLLECTION, rightsPickerOptions } from '../library.rules';
 import { LibraryService } from '../library.service';
 import { frameText, videoCode } from '../library.videos.rules';
 import { LibraryVideoService } from '../library.videos.service';
@@ -21,7 +22,7 @@ const MAX_TAGS = 12;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-videos-inspector-panel',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'library-videos-inspector-panel' },
 })
@@ -33,11 +34,12 @@ export class LibraryVideosInspectorPanel {
   private readonly confirms = inject(LibraryConfirmService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  readonly rightOptions = ASSET_RIGHTS;
+  readonly collectionOptions = computed(this.buildCollectionOptions.bind(this));
+  readonly rightsOptions = computed(this.buildRightsOptions.bind(this));
   readonly video = computed(this.resolveVideo.bind(this));
 
-  rightKey(right: AssetRights): LanguageKey {
-    return rightsKey(right);
+  collectionValue(video: LibraryVideo): string {
+    return collectionPickerValue(video.collectionId);
   }
 
   code(video: LibraryVideo): string {
@@ -105,20 +107,19 @@ export class LibraryVideosInspectorPanel {
     void this.save(video, { tags: [...video.tags, tag] });
   }
 
-  setCollection(video: LibraryVideo, event: Event): void {
-    const value = fieldValue(event);
-    if (value === '__new') {
+  setCollection(video: LibraryVideo, value: string): void {
+    if (value === NEW_COLLECTION) {
       this.dialogs.openCreateCollection();
       return;
     }
-    const collectionId = value ? Number(value) : null;
+    const collectionId = collectionIdOf(value);
     if (collectionId !== video.collectionId) {
       void this.save(video, { collectionId });
     }
   }
 
-  setRights(video: LibraryVideo, event: Event): void {
-    const rights = fieldValue(event) as AssetRights;
+  setRights(video: LibraryVideo, value: string): void {
+    const rights = value as AssetRights;
     if (rights !== video.rights) {
       void this.save(video, { rights });
     }
@@ -158,6 +159,18 @@ export class LibraryVideosInspectorPanel {
       this.languageService.translate(libraryErrorKey(cause) as LanguageKey),
       'danger',
     );
+  }
+
+  private buildCollectionOptions(): PickerOption[] {
+    return collectionPickerOptions(
+      this.library.collections(),
+      this.languageService.translate('library.image.field.collectionNoneInspector'),
+      this.languageService.translate('library.image.field.collectionNew'),
+    );
+  }
+
+  private buildRightsOptions(): PickerOption[] {
+    return rightsPickerOptions(this.languageService.translate.bind(this.languageService));
   }
 
   private resolveVideo(): LibraryVideo | null {

@@ -6,11 +6,12 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { formatBytes } from '@shared/utils/format';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
 import { promptCode, promptMeta, promptSegments } from '../library.prompts.rules';
 import { LibraryPromptService } from '../library.prompts.service';
-import { formatBytes, rightsKey } from '../library.rules';
+import { rightsKey } from '../library.rules';
 import { LibraryService } from '../library.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

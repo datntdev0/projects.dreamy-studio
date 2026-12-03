@@ -1,19 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { AssetPatch, AssetRights, LibrarySound } from '@services/models/library.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
-import { fieldValue } from '@shared/utils/dom';
+import { durationText, formatBytes, formatIsoMinute } from '@shared/utils/format';
 
 import { LibraryConfirmService } from '../library.confirm.service';
 import { LibraryDialogsService } from '../library.dialogs.service';
-import { ASSET_RIGHTS } from '../library.models';
-import { clearTagField, enteredTag, formatBytes, formatIsoMinute } from '../library.rules';
-import { libraryErrorKey, rightsKey } from '../library.rules';
+import { clearTagField, collectionIdOf, collectionPickerOptions } from '../library.rules';
+import { collectionPickerValue, enteredTag, libraryErrorKey } from '../library.rules';
+import { NEW_COLLECTION, rightsPickerOptions } from '../library.rules';
 import { LibraryService } from '../library.service';
-import { audioText, durationText, soundCode } from '../library.sounds.rules';
+import { audioText, soundCode } from '../library.sounds.rules';
 import { LibrarySoundService } from '../library.sounds.service';
 
 const MAX_TAGS = 12;
@@ -21,7 +22,7 @@ const MAX_TAGS = 12;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-sounds-inspector-panel',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'library-sounds-inspector-panel' },
 })
@@ -33,10 +34,11 @@ export class LibrarySoundsInspectorPanel {
   private readonly confirms = inject(LibraryConfirmService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  readonly rightOptions = ASSET_RIGHTS;
+  readonly collectionOptions = computed(this.buildCollectionOptions.bind(this));
+  readonly rightsOptions = computed(this.buildRightsOptions.bind(this));
   readonly sound = computed(this.resolveSound.bind(this));
-  rightKey(right: AssetRights): LanguageKey {
-    return rightsKey(right);
+  collectionValue(sound: LibrarySound): string {
+    return collectionPickerValue(sound.collectionId);
   }
   code(sound: LibrarySound): string {
     return soundCode(sound.id);
@@ -93,19 +95,18 @@ export class LibrarySoundsInspectorPanel {
     clearTagField(event);
     void this.save(sound, { tags: [...sound.tags, tag] });
   }
-  setCollection(sound: LibrarySound, event: Event): void {
-    const value = fieldValue(event);
-    if (value === '__new') {
+  setCollection(sound: LibrarySound, value: string): void {
+    if (value === NEW_COLLECTION) {
       this.dialogs.openCreateCollection();
       return;
     }
-    const collectionId = value ? Number(value) : null;
+    const collectionId = collectionIdOf(value);
     if (collectionId !== sound.collectionId) {
       void this.save(sound, { collectionId });
     }
   }
-  setRights(sound: LibrarySound, event: Event): void {
-    const rights = fieldValue(event) as AssetRights;
+  setRights(sound: LibrarySound, value: string): void {
+    const rights = value as AssetRights;
     if (rights !== sound.rights) {
       void this.save(sound, { rights });
     }
@@ -141,6 +142,16 @@ export class LibrarySoundsInspectorPanel {
       this.languageService.translate(libraryErrorKey(cause) as LanguageKey),
       'danger',
     );
+  }
+  private buildCollectionOptions(): PickerOption[] {
+    return collectionPickerOptions(
+      this.library.collections(),
+      this.languageService.translate('library.image.field.collectionNoneInspector'),
+      this.languageService.translate('library.image.field.collectionNew'),
+    );
+  }
+  private buildRightsOptions(): PickerOption[] {
+    return rightsPickerOptions(this.languageService.translate.bind(this.languageService));
   }
   private resolveSound(): LibrarySound | null {
     const id = this.soundId();

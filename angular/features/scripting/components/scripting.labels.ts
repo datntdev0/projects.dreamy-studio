@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { durationText } from '@features/library/library.rules';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { durationText } from '@shared/utils/format';
 
 import { CastMember, RailRow, ScriptConfig } from '../scripting.models';
 import { pad2 } from '../scripting.rules';

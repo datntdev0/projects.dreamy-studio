@@ -9,7 +9,7 @@
 >
   @if (!isWrite()) {
   <div
-    class="lb-drop"
+    class="lb-drop grid justify-items-center content-center gap-sm p-xl bg-soft rounded-lg text-center"
     [class.is-compact]="items().length"
     [class.is-over]="over()"
     role="group"
@@ -18,27 +18,27 @@
   >
     @if (!items().length) {
     <ds-icon
-      class="lb-drop-ic"
+      class="text-primary"
       [name]="config().icon"
-      [size]="30"
+      [size]="32"
       data-testid="library-upload-dialog-dropzone-icon"
     />
-    <div class="lb-drop-t" data-testid="library-upload-dialog-dropzone-title">
+    <div class="text-title text-ink" data-testid="library-upload-dialog-dropzone-title">
       {{ config().dropTitleKey | t }}
     </div>
-    <div class="t-sm t-mute" data-testid="library-upload-dialog-dropzone-or">
+    <div class="text-body-sm text-muted" data-testid="library-upload-dialog-dropzone-or">
       {{ "library.upload.or" | t }}
     </div>
     }
     <ds-button data-testid="library-upload-dialog-pick" (pressed)="pick()">
       {{ (items().length ? "library.upload.add" : "library.upload.pick") | t }}
     </ds-button>
-    <div class="t-sm t-mute" data-testid="library-upload-dialog-dropzone-hint">
+    <div class="text-body-sm text-muted" data-testid="library-upload-dialog-dropzone-hint">
       {{ config().hintKey | t }}
     </div>
   </div>
   @if (items().length) {
-  <div class="lbu-queue" data-testid="library-upload-dialog-queue">
+  <div class="lbu-queue overflow-auto border rounded-md" data-testid="library-upload-dialog-queue">
     <table class="table" data-testid="library-upload-dialog-queue-table">
       <tbody data-testid="library-upload-dialog-queue-body">
         @for (item of items(); track item.path) {
@@ -47,15 +47,18 @@
           data-testid="library-upload-dialog-queue-row"
         >
           <td data-testid="library-upload-dialog-queue-name">
-            <div class="lbu-fn" data-testid="library-upload-dialog-file">
+            <div
+              class="lbu-fn flex items-center gap-md min-w-0"
+              data-testid="library-upload-dialog-file"
+            >
               <ds-icon
+                class="text-primary"
                 [name]="config().icon"
-                [size]="18"
                 data-testid="library-upload-dialog-file-icon"
               />
-              <div class="lb-rname" data-testid="library-upload-dialog-file-details">
+              <div class="lb-rname min-w-0" data-testid="library-upload-dialog-file-details">
                 <div
-                  class="t-ink lbu-name"
+                  class="lbu-name text-truncate text-ink"
                   [attr.title]="item.name"
                   data-testid="library-upload-dialog-file-name"
                 >
@@ -63,9 +66,9 @@
                 </div>
                 @if (message(item)) {
                 <div
-                  class="t-sm"
+                  class="text-body-sm"
                   [class.lbu-err]="item.check?.status === 'error' || item.run === 'error'"
-                  [class.t-mute]="item.check?.status !== 'error' && item.run !== 'error'"
+                  [class.text-muted]="item.check?.status !== 'error' && item.run !== 'error'"
                   data-testid="library-upload-dialog-file-message"
                 >
                   {{ message(item) }}
@@ -74,7 +77,7 @@
               </div>
             </div>
           </td>
-          <td class="num t-mute" data-testid="library-upload-dialog-queue-size">
+          <td class="num text-muted" data-testid="library-upload-dialog-queue-size">
             {{ formatSize(item.size) }}
           </td>
           <td class="lbu-st" data-testid="library-upload-dialog-queue-status">
@@ -95,7 +98,7 @@
               data-testid="library-upload-dialog-remove"
               (pressed)="remove(item.path)"
             >
-              <ds-icon name="x" [size]="16" data-testid="library-upload-dialog-remove-icon" />
+              <ds-icon name="x" data-testid="library-upload-dialog-remove-icon" />
             </ds-button>
             }
           </td>
@@ -176,7 +179,7 @@
     </p>
   </div>
   }
-  <div class="form-2" data-testid="library-upload-dialog-collection-fields">
+  <div class="form-2 grid gap-md" data-testid="library-upload-dialog-collection-fields">
     <div class="field" data-testid="library-upload-dialog-collection-field">
       <label for="library-upload-collection" data-testid="library-upload-dialog-collection-label">
         {{ "library.upload.collection" | t }}
@@ -216,7 +219,7 @@
       />
     </div>
   </div>
-  <div class="form-2" data-testid="library-upload-dialog-image-fields">
+  <div class="form-2 grid gap-md" data-testid="library-upload-dialog-image-fields">
     <div class="field" data-testid="library-upload-dialog-tags-field">
       <label for="library-upload-tags" data-testid="library-upload-dialog-tags-label">
         {{ "library.upload.tags" | t }}
@@ -285,7 +288,7 @@
       (pressed)="submit()"
     >
       @if (uploading()) { {{ "library.upload.submitting" | t }} } @else if (isWrite()) {
-      <ds-icon name="check" [size]="15" data-testid="library-upload-dialog-submit-icon" />
+      <ds-icon name="check" data-testid="library-upload-dialog-submit-icon" />
       {{ "library.promptWrite.save" | t }} } @else { {{ "library.upload.submit" | t: { count:
       validCount(), noun: config().nounKey | t } }} }
     </ds-button>

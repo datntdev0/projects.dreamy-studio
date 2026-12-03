@@ -5,7 +5,10 @@
   @if (row.kind === 'segment') {
     <app-audiobook-segment [projectId]="ctx().projectId" [row]="row.segment" />
   } @else {
-    <div class="ab-gap" [attr.data-testid]="'ab-gap-' + row.pause.block.id">
+    <div
+      class="ab-gap flex items-center gap-md py-xs pr-lg border-b fs-sm text-muted"
+      [attr.data-testid]="'ab-gap-' + row.pause.block.id"
+    >
       <span>{{ 'audiobook.editor.gap' | t: { seconds: row.pause.seconds.toFixed(1) } }}</span>
     </div>
   }

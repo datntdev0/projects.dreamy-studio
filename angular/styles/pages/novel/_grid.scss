@@ -1,11 +1,6 @@
 .nm-grid {
   grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
 }
-.nm-card {
-  border-radius: var(--r-md);
-  border: 1px solid transparent;
-}
-.nm-card,
 .nm-card * {
   user-select: none;
   -webkit-user-select: none;
@@ -28,8 +23,6 @@
 }
 .nm-cover {
   aspect-ratio: 3 / 4;
-  border-radius: var(--r-md);
-  border: 1px solid var(--hairline-strong);
   color: var(--on-primary);
   box-shadow: var(--shadow-float);
 }
@@ -47,10 +40,6 @@
   transform: translate(-50%, -50%);
 }
 .nm-lang {
-  position: absolute;
   top: var(--sp-sm);
   right: var(--sp-sm);
-}
-.nm-card-t {
-  font-size: 13px;
 }

@@ -4,11 +4,11 @@
     <div class="nv-bar-l" data-testid="novel-translation-bar-left">
       <span class="nv-ttl" data-testid="novel-translation-title">
         <ds-cover size="xs" [image]="cover()" />
-        <span class="t-ink">{{ nameOf(novel) }}</span>
+        <span class="text-ink">{{ nameOf(novel) }}</span>
         <span class="badge">{{ novel.lang }}</span>
       </span>
       <span class="bar-sep flex-none"></span>
-      <label class="bar-field inline-flex items-center gap-sm t-mute">
+      <label class="bar-field inline-flex items-center gap-sm text-muted">
         <span>{{ 'novel.translation.target.label' | t }}</span>
         <ds-picker
           data-testid="novel-translation-target"
@@ -24,14 +24,14 @@
   </div>
   @if (hasChapters()) {
   <nav
-    class="flow"
+    class="flow flex flex-none items-center gap-xs py-sm px-md bg-card border-b"
     data-testid="novel-translation-flow"
     [attr.aria-label]="'novel.translation.flow' | t"
   >
     @for (step of steps; track step; let i = $index; let last = $last) {
     <button
       type="button"
-      class="fs flex items-center gap-sm pt-xs pr-md pb-xs pl-sm t-mute cursor-pointer text-left min-w-0"
+      class="fs flex items-center gap-sm pt-xs pr-md pb-xs pl-sm min-w-0 border-transparent rounded-md bg-none cursor-pointer text-start text-muted"
       data-testid="novel-translation-step"
       [attr.data-step]="step"
       [class.is-active]="step === view().step"
@@ -41,14 +41,16 @@
       [attr.aria-current]="step === view().step"
       (click)="go(step)"
     >
-      <span class="fs-n flex-none grid place-center">
+      <span
+        class="fs-n grid place-center flex-none size-22 border-strong rounded-full fs-sm fw-medium font-mono lh-none text-body"
+      >
         @if (i < index()) {
-        <ds-icon name="check" [size]="13" />
+        <ds-icon name="check" [size]="14" />
         } @else { {{ i + 1 }} }
       </span>
       <span class="fs-t grid min-w-0">
-        <b>{{ labelKey(step) | t }}</b>
-        <small>{{ summary(step) }}</small>
+        <b class="text-label text-truncate text-body">{{ labelKey(step) | t }}</b>
+        <small class="fs-xs text-truncate text-muted">{{ summary(step) }}</small>
       </span>
     </button>
     @if (!last) {
@@ -61,10 +63,10 @@
     <div class="empty" data-testid="novel-translation-empty">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h4 class="t-display-xs" data-testid="novel-translation-empty-title">
+        <h4 class="display-xs" data-testid="novel-translation-empty-title">
           {{ 'novel.translation.empty.title' | t }}
         </h4>
-        <p class="t-sm t-mute" data-testid="novel-translation-empty-description">
+        <p class="text-body-sm text-muted" data-testid="novel-translation-empty-description">
           {{ 'novel.translation.empty.description' | t }}
         </p>
       </div>
@@ -93,14 +95,14 @@
       data-testid="novel-translation-prev"
       (click)="go(prev)"
     >
-      <ds-icon name="chev-l" [size]="16" />
+      <ds-icon name="chev-l" />
       {{ labelKey(prev) | t }}
     </button>
     } @else {
     <span></span>
     }
     <span
-      class="t-sm t-mute truncate flex-1 text-center min-w-0"
+      class="text-body-sm text-muted text-truncate flex-1 text-center min-w-0"
       data-testid="novel-translation-hint"
     >
       {{ hintKey(view().step) | t }}
@@ -113,7 +115,7 @@
       (click)="go(next)"
     >
       {{ labelKey(next) | t }}
-      <ds-icon name="chev-r" [size]="16" />
+      <ds-icon name="chev-r" />
     </button>
     } @else {
     <span></span>

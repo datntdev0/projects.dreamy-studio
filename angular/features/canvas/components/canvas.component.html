@@ -3,12 +3,12 @@
     <div class="nv-bar" data-testid="cv-bar">
       <div class="nv-bar-l" data-testid="cv-bar-left">
         <button type="button" class="btn btn-sm" data-testid="cv-back-btn" (click)="actions.back()">
-          <ds-icon name="arrow-left" [size]="16" />
+          <ds-icon name="arrow-left" />
           {{ project()?.name }}
         </button>
         <span class="nv-ttl" data-testid="cv-title">
-          <ds-icon name="nodes" [size]="18" />
-          <span class="t-ink">{{ moduleLabel | t }}</span>
+          <ds-icon name="nodes" />
+          <span class="text-ink">{{ moduleLabel | t }}</span>
         </span>
       </div>
       <span class="spacer"></span>

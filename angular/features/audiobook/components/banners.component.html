@@ -1,6 +1,6 @@
 @for (blocker of ctx().blockers; track $index) {
-  <div class="sc-ban is-warn" [attr.data-testid]="'ab-ban-' + blocker.kind">
-    <ds-icon name="alert" [size]="16" />
+  <div class="sc-ban is-warn fs-md" [attr.data-testid]="'ab-ban-' + blocker.kind">
+    <ds-icon name="alert" />
     <span>{{ labels.blocker(blocker) }}</span>
     @switch (blocker.kind) {
       @case ('who') {
@@ -37,8 +37,8 @@
   </div>
 }
 @if (ctx().changed > 0) {
-  <div class="sc-ban is-warn" data-testid="ab-ban-changed">
-    <ds-icon name="alert" [size]="16" />
+  <div class="sc-ban is-warn fs-md" data-testid="ab-ban-changed">
+    <ds-icon name="alert" />
     <span>{{ 'audiobook.editor.ban.changed' | t: { count: ctx().changed } }}</span>
   </div>
 }

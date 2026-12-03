@@ -1,7 +1,7 @@
-<div class="app" [class.is-resizing-panels]="layout.resizing()" data-testid="main-page">
+<div class="app grid" [class.is-resizing-panels]="layout.resizing()" data-testid="main-page">
   <app-titlebar />
   <div
-    class="shell"
+    class="shell grid relative min-h-0"
     [style.--ex-w.px]="layout.explorerSize()"
     [style.--in-w.px]="layout.inspectorSize()"
     [class.no-explorer]="!layout.explorerVisible()"

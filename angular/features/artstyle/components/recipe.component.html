@@ -1,10 +1,13 @@
 @let r = recipe();
 @let p = prefix();
-<div class="as-recipe-ed" [attr.data-testid]="p">
-  <p class="t-sm t-mute" [attr.data-testid]="p + '-hint'">{{ def().hintKey | t }}</p>
+<div class="grid gap-lg content-start" [attr.data-testid]="p">
+  <p class="text-body-sm text-muted" [attr.data-testid]="p + '-hint'">{{ def().hintKey | t }}</p>
   @if (!configured()) {
-    <div class="st-note as-warn" [attr.data-testid]="p + '-missing'">
-      <ds-icon name="alert" [size]="15" />
+    <div
+      class="st-note as-warn flex items-center gap-sm py-sm px-md bg-warning-soft rounded-md text-caption text-body"
+      [attr.data-testid]="p + '-missing'"
+    >
+      <ds-icon name="alert" />
       <span>{{ 'artstyle.recipe.missingNote' | t }}</span>
       @if (editable()) {
         <span class="spacer"></span>
@@ -23,7 +26,7 @@
     </div>
   }
   <div class="field">
-    <div class="as-field-h">
+    <div class="flex items-center gap-sm">
       <label [attr.for]="p + '-instruction'">{{ 'artstyle.recipe.instruction' | t }}</label>
       <span class="spacer"></span>
       @if (editable() && configured()) {
@@ -40,7 +43,7 @@
     </div>
     <textarea
       #area
-      class="textarea as-instruction"
+      class="textarea as-instruction fs-md font-mono lh-relaxed"
       rows="9"
       spellcheck="false"
       [id]="p + '-instruction'"
@@ -51,12 +54,12 @@
       [placeholder]="'artstyle.recipe.instruction.placeholder' | t"
       (input)="setField('instruction', $event)"
     ></textarea>
-    <div class="as-vars" [attr.data-testid]="p + '-vars'">
+    <div class="flex flex-wrap items-center gap-xs" [attr.data-testid]="p + '-vars'">
       <span class="field-hint">{{ 'artstyle.recipe.variables' | t }}</span>
       @for (name of def().variables; track name) {
         <button
           type="button"
-          class="as-var"
+          class="as-var py-0 px-sm h-22 border rounded-full bg-soft cursor-pointer fs-xs font-mono text-primary"
           [disabled]="!editable()"
           [attr.data-testid]="p + '-var-' + name"
           (click)="insertVariable(name, area)"
@@ -71,20 +74,26 @@
       </span>
     }
   </div>
-  <section class="as-fold" [class.is-open]="frameOpen()" [attr.data-testid]="p + '-frame'">
+  <section
+    class="border rounded-md"
+    [class.is-open]="frameOpen()"
+    [attr.data-testid]="p + '-frame'"
+  >
     <button
       type="button"
-      class="as-fold-h"
+      class="as-fold-h flex items-center gap-sm py-sm px-md w-full border-0 bg-transparent cursor-pointer font-sans text-start"
       [attr.aria-expanded]="frameOpen()"
       [attr.data-testid]="p + '-frame-toggle'"
       (click)="toggleFrame()"
     >
       <ds-icon [name]="frameOpen() ? 'chev-d' : 'chev-r'" [size]="14" />
-      <span class="st-label">{{ 'artstyle.recipe.frame' | t }}</span>
-      <span class="t-sm t-mute">{{ 'artstyle.recipe.frame.hint' | t }}</span>
+      <span class="text-label text-body">{{ 'artstyle.recipe.frame' | t }}</span>
+      <span class="text-body-sm text-truncate text-muted">
+        {{ 'artstyle.recipe.frame.hint' | t }}
+      </span>
     </button>
     @if (frameOpen()) {
-      <div class="as-fold-b">
+      <div class="grid gap-md pb-md px-md">
         <div class="field">
           <label [attr.for]="p + '-prefix'">{{ 'artstyle.recipe.prefix' | t }}</label>
           <textarea
@@ -126,9 +135,9 @@
     }
   </section>
   @let pv = preview();
-  <section class="as-preview" [attr.data-testid]="p + '-preview'">
-    <div class="as-field-h">
-      <span class="st-label">{{ 'artstyle.preview' | t }}</span>
+  <section class="grid gap-sm p-md rounded-md bg-soft" [attr.data-testid]="p + '-preview'">
+    <div class="flex items-center gap-sm">
+      <span class="text-label text-body">{{ 'artstyle.preview' | t }}</span>
       <button
         type="button"
         class="btn btn-sm btn-ghost"
@@ -152,19 +161,22 @@
       </button>
     </div>
     @if (sampleOpen()) {
-      <dl class="as-sample" [attr.data-testid]="p + '-sample'">
+      <dl
+        class="as-sample grid gap-y-xs gap-x-md m-0 text-caption"
+        [attr.data-testid]="p + '-sample'"
+      >
         @for (row of samples(); track row.name) {
-          <dt class="as-code t-mute">{{ token(row.name) }}</dt>
-          <dd>{{ row.value }}</dd>
+          <dt class="as-code font-mono text-muted">{{ token(row.name) }}</dt>
+          <dd class="text-body">{{ row.value }}</dd>
         }
       </dl>
     }
     @switch (pv.state) {
       @case ('done') {
         @let res = pv.result;
-        <div class="as-output" [attr.data-testid]="p + '-output'">
-          <div class="as-output-h">
-            <span class="t-sm t-mute">
+        <div class="grid gap-xs p-md border rounded-md bg-card" [attr.data-testid]="p + '-output'">
+          <div class="flex items-center">
+            <span class="text-body-sm text-muted">
               {{ 'artstyle.preview.by' | t: { provider: res?.provider ?? '' } }}
             </span>
             <span class="spacer"></span>
@@ -179,22 +191,26 @@
               <ds-icon name="copy" [size]="14" />
             </button>
           </div>
-          <pre class="as-output-prompt as-code">{{ res?.prompt }}</pre>
+          <pre class="as-output-prompt as-code m-0 text-caption text-ink">{{ res?.prompt }}</pre>
         </div>
       }
       @case ('error') {
-        <div class="as-confirm" role="alert" [attr.data-testid]="p + '-error'">
-          <ds-icon name="x-circle" [size]="15" />
+        <div
+          class="as-confirm flex items-center gap-sm py-sm px-md rounded-md bg-danger-soft text-caption text-ink"
+          role="alert"
+          [attr.data-testid]="p + '-error'"
+        >
+          <ds-icon name="x-circle" />
           <span>{{ 'artstyle.preview.failed' | t: { reason: pv.error } }}</span>
         </div>
       }
       @case ('running') {
-        <p class="t-sm t-mute" [attr.data-testid]="p + '-running'">
+        <p class="text-body-sm text-muted" [attr.data-testid]="p + '-running'">
           {{ 'artstyle.preview.waiting' | t }}
         </p>
       }
       @default {
-        <p class="t-sm t-mute" [attr.data-testid]="p + '-idle'">
+        <p class="text-body-sm text-muted" [attr.data-testid]="p + '-idle'">
           {{ 'artstyle.preview.idle' | t }}
         </p>
       }

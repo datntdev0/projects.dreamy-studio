@@ -1,25 +1,25 @@
 @if (ctx().summary; as summary) {
   <div
-    class="ab-listen"
+    class="ab-listen relative grid items-center gap-md overflow-hidden m-md p-md border-strong rounded-md bg-soft"
     [class.is-playing]="playing()"
     [class.is-off]="!ctx().canPlay"
     data-testid="ab-listen"
   >
     <button
       type="button"
-      class="ab-listen-btn"
+      class="ab-listen-btn grid place-center size-36 p-0 border-0 rounded-full bg-primary cursor-pointer"
       [disabled]="!ctx().canPlay"
       [attr.aria-label]="'audiobook.editor.listen.title' | t"
       data-testid="ab-play-all-btn"
       (click)="toggle()"
     >
-      <ds-icon [name]="playing() ? 'pause' : 'play'" [size]="16" />
+      <ds-icon [name]="playing() ? 'pause' : 'play'" />
     </button>
-    <div class="ab-listen-b" data-testid="audiobook-listen-body">
-      <span class="t-ink ab-listen-t" data-testid="audiobook-listen-title">
+    <div class="grid gap-xxs min-w-0" data-testid="audiobook-listen-body">
+      <span class="fw-semibold text-ink" data-testid="audiobook-listen-title">
         {{ 'audiobook.editor.listen.title' | t }}
       </span>
-      <span class="t-sm t-mute" data-testid="audiobook-listen-meta">
+      <span class="text-body-sm text-muted" data-testid="audiobook-listen-meta">
         @if (ctx().canPlay) {
           {{ labels.listenMeta(summary) }}
         } @else {
@@ -27,8 +27,15 @@
         }
       </span>
     </div>
-    <span class="ab-listen-bar" aria-hidden="true" data-testid="audiobook-listen-progress">
-      <i [style.width.%]="summary.segments ? (summary.generated / summary.segments) * 100 : 0"></i>
+    <span
+      class="ab-listen-bar absolute bg-hairline"
+      aria-hidden="true"
+      data-testid="audiobook-listen-progress"
+    >
+      <i
+        class="block h-full"
+        [style.width.%]="summary.segments ? (summary.generated / summary.segments) * 100 : 0"
+      ></i>
     </span>
   </div>
 }

@@ -9,21 +9,9 @@ app-project-panel {
   display: contents;
 }
 .pj-grid {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
-  gap: var(--sp-lg);
-  padding: var(--sp-lg);
-  align-content: start;
 }
 .pj-card {
-  display: grid;
-  gap: var(--sp-sm);
-  align-content: start;
-  padding: var(--sp-sm);
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  cursor: pointer;
-  user-select: none;
   -webkit-user-select: none;
 }
 .pj-card:hover {
@@ -50,34 +38,13 @@ app-project-panel {
   background-size: cover;
 }
 .pj-tpl {
-  position: absolute;
   top: var(--sp-sm);
   right: var(--sp-sm);
   background: rgba(10, 10, 10, 0.62);
   color: #fff;
 }
-.pj-tpl .ic {
-  width: 11px;
-  height: 11px;
-}
 .pj-card-b {
-  display: grid;
   gap: 3px;
-  padding: 0 var(--sp-xs);
-  min-width: 0;
-}
-.pj-card-t {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  min-width: 0;
-}
-.pj-card-n {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pj-th {
   position: relative;
@@ -90,10 +57,10 @@ app-project-panel {
   background-size: cover;
 }
 .pj-th.is-xs {
-  width: 24px;
+  width: var(--size-24);
 }
 .pj-th.is-md {
-  width: 64px;
+  width: var(--size-64);
 }
 .pj-ins-thumb {
   position: relative;
@@ -111,25 +78,22 @@ app-project-panel {
   color: var(--mute);
 }
 .pj-mono {
-  font: 600 10px/1 var(--font);
-  letter-spacing: 0.4px;
-  white-space: nowrap;
   pointer-events: none;
 }
 .pj-th.is-xs .pj-mono {
   font-size: 6px;
-  letter-spacing: 0;
+  letter-spacing: var(--ls-normal);
 }
 .pj-th.is-md .pj-mono {
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .pj-thumb .pj-mono {
-  font-size: 30px;
-  letter-spacing: 1px;
+  font-size: var(--fs-3xl);
+  letter-spacing: var(--ls-caps);
 }
 .pj-ins-thumb .pj-mono {
-  font-size: 40px;
-  letter-spacing: 1.5px;
+  font-size: var(--fs-4xl);
+  letter-spacing: var(--ls-caps);
 }
 app-project-thumb .is-empty.tone-0 {
   background: var(--primary-soft);
@@ -168,39 +132,15 @@ app-project-thumb {
 .nx-group.is-archived {
   opacity: 0.55;
 }
-.ins-actions {
-  display: flex;
-  gap: var(--sp-sm);
-  flex-wrap: wrap;
-}
 .ins-actions .btn {
   flex: 1;
   justify-content: center;
 }
 
 .pjc {
-  display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  gap: var(--sp-xl);
-  align-items: start;
-}
-.pjc-l {
-  display: grid;
-  gap: var(--sp-sm);
-}
-.pjc-r {
-  display: grid;
-  gap: var(--sp-lg);
-  min-width: 0;
-}
-.pjc-t {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
 }
 .pjc-t .ic {
-  width: 16px;
-  height: 16px;
   color: var(--primary-text);
 }
 .select.is-invalid {
@@ -222,40 +162,14 @@ app-project-view {
   min-height: 0;
   flex-direction: column;
 }
-.pj-view {
-  flex: 1;
-  min-height: 0;
-}
 .pw {
   max-width: 1240px;
-  margin: 0 auto;
-  padding: var(--sp-xl);
-  display: grid;
-  gap: var(--sp-xl);
-}
-.pw-box {
-  display: grid;
-  gap: var(--sp-sm);
-  min-width: 0;
-  padding: var(--sp-md) var(--sp-lg);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  background: var(--canvas-card);
 }
 .pw-col-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 20px;
+  min-height: var(--size-20);
 }
 .pw-card {
-  display: grid;
-  gap: var(--sp-md);
-  padding: var(--sp-lg);
-  background: var(--canvas-card);
   border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  align-content: start;
 }
 .pw-card .field > label {
   display: flex;
@@ -266,36 +180,17 @@ app-project-view {
 .pw-card .field > .select {
   width: 100%;
 }
-.pw-set {
-  padding: var(--sp-xl);
-}
 .pw-set-in {
   max-width: 760px;
-  margin: 0 auto;
-  display: grid;
-  gap: var(--sp-lg);
 }
 .pw-danger {
   border-color: var(--danger-soft);
-}
-.pw-danger-r {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-lg);
-  padding: var(--sp-sm) 0;
 }
 .pw-danger-r + .pw-danger-r {
   border-top: 1px solid var(--hairline);
 }
 .pj-ctx {
-  display: grid;
-  gap: 2px;
-  padding: var(--sp-md) var(--sp-lg);
   border-left: 2px solid var(--primary);
-  background: var(--canvas-soft);
-  border-radius: var(--r-sm);
-  width: 100%;
 }
 .tree-row.nx-child.is-soon .tree-label {
   color: var(--mute);

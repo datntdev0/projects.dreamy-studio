@@ -34,11 +34,11 @@
     <span>{{ 'novel.knowledge.list.onlyIssues' | t }}</span>
   </label>
   <span class="spacer"></span>
-  <span class="t-sm t-mute mono" data-testid="novel-knowledge-list-count">
+  <span class="text-body-sm text-muted text-caps" data-testid="novel-knowledge-list-count">
     {{ 'novel.knowledge.list.entities' | t: { count: rows().length } }}
   </span>
   <button type="button" class="btn btn-sm" data-testid="novel-knowledge-list-add" (click)="add()">
-    <ds-icon name="plus" [size]="16" />
+    <ds-icon name="plus" />
     {{ 'novel.knowledge.list.add.entity' | t }}
   </button>
 </div>
@@ -60,10 +60,10 @@
   >
     <ng-template dsCell="type" let-row><app-novel-knowledge-type [type]="row.type" /></ng-template>
     <ng-template dsCell="name" let-row>
-      <div class="t-ink">
+      <div class="text-ink">
         @if (row.issues > 0) {
           <span
-            class="iss-ico inline-flex mr-xs t-danger"
+            class="iss-ico inline-flex mr-xs text-danger"
             [attr.title]="'novel.knowledge.list.issues.tip' | t: { count: row.issues }"
             data-testid="novel-knowledge-list-conflict"
           >
@@ -73,19 +73,19 @@
         {{ row.name }}
       </div>
       @if (row.aliases) {
-        <div class="t-sm t-mute ellip" data-testid="novel-knowledge-list-aliases">
+        <div class="text-body-sm text-muted ellip" data-testid="novel-knowledge-list-aliases">
           {{ row.aliases }}
         </div>
       }
     </ng-template>
     <ng-template dsCell="chapters" let-row>
-      <span class="mono t-mute">{{ row.chapters }}</span>
+      <span class="text-caps text-muted">{{ row.chapters }}</span>
     </ng-template>
     <ng-template dsEmpty>
       <div class="empty" data-testid="novel-knowledge-list-empty">
         <div class="empty-inner">
-          <h4 class="t-display-xs">{{ 'novel.knowledge.list.empty.title' | t }}</h4>
-          <p class="t-sm t-mute">{{ 'novel.knowledge.list.empty.description' | t }}</p>
+          <h4 class="display-xs">{{ 'novel.knowledge.list.empty.title' | t }}</h4>
+          <p class="text-body-sm text-muted">{{ 'novel.knowledge.list.empty.description' | t }}</p>
           @if (filtered()) {
             <div class="empty-act">
               <button

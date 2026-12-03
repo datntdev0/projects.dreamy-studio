@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { Icon } from '@components/icon';
+import { Icon, IconSize } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
+import { PlayButtonSize, playIconSize } from '../library.rules';
 import { LibraryVoice } from '../library.voices.models';
 import { LibraryVoiceService } from '../library.voices.service';
 
@@ -15,11 +16,14 @@ import { LibraryVoiceService } from '../library.voices.service';
 })
 export class LibraryVoicePlay {
   readonly voice = input.required<LibraryVoice>();
-  readonly size = input<'sm' | 'lg' | null>(null);
+  readonly size = input<PlayButtonSize>(null);
   readonly disabled = input(false);
   readonly hint = input<string | null>(null);
   readonly labelled = input(false);
   private readonly voices = inject(LibraryVoiceService);
+  iconSize(): IconSize {
+    return playIconSize(this.size());
+  }
   isPlaying(): boolean {
     return this.voices.playingId() === this.voice().id;
   }
@@ -37,10 +41,6 @@ export class LibraryVoicePlay {
   caption(): LanguageKey {
     if (this.isPreparing()) return 'library.voice.previewPreparing';
     return this.isPlaying() ? 'library.voice.previewStop' : 'library.voice.preview';
-  }
-  iconSize(): number {
-    if (this.size() === 'lg') return 18;
-    return this.size() === 'sm' ? 11 : 14;
   }
   isolate(event: Event): void {
     event.stopPropagation();

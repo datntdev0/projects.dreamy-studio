@@ -1,7 +1,7 @@
 <div role="group" [attr.aria-label]="'project.module.list' | t" data-testid="project-modules">
   @for (row of rows(); track row.module.id) {
     <div
-      class="tree-row nx-child"
+      class="tree-row nx-child flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
       [class.is-selected]="isActive(row)"
       [class.is-soon]="!row.module.implemented"
       role="treeitem"
@@ -14,11 +14,11 @@
       (click)="open(row)"
       (keydown)="onKeydown(row, $event)"
     >
-      <ds-icon [name]="row.module.icon" [size]="16" />
-      <span class="tree-label" data-testid="project-modules-label">
+      <ds-icon [name]="row.module.icon" />
+      <span class="tree-label flex-1 overflow-hidden min-w-0" data-testid="project-modules-label">
         {{ row.module.labelKey | t }}
       </span>
-      <span class="nx-n mono">
+      <span class="nx-n text-caps fs-xs">
         @if (row.state.state !== 'idle' && row.state.total > 0) {
           <span [attr.title]="row.state.note || null" data-testid="project-modules-count">
             {{ row.state.done }}/{{ row.state.total }}

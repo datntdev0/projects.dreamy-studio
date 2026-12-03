@@ -1,52 +1,16 @@
 .flow {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-xs);
-  padding: var(--sp-sm) var(--sp-md);
-  background: var(--canvas-card);
-  border-bottom: 1px solid var(--hairline);
   overflow-x: visible;
   scrollbar-width: thin;
 }
 .fs {
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  background: none;
   font: inherit;
   flex: 1 1 0;
 }
 .fs:hover {
   background: var(--canvas-soft);
 }
-.fs-n {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--r-full);
-  border: 1px solid var(--hairline-strong);
-  font: 500 12px/1 var(--font-mono);
-  color: var(--body);
-}
-.fs-n .ic {
-  width: 13px;
-  height: 13px;
-}
 .fs-t {
   gap: 1px;
-}
-.fs-t b {
-  font: 500 13px/16px var(--font);
-  color: var(--body);
-}
-.fs-t small {
-  font: 400 11.5px/14px var(--font);
-  color: var(--mute);
-}
-.fs-t b,
-.fs-t small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .fs.is-past .fs-n {
   background: var(--success-soft);
@@ -74,21 +38,8 @@
 .fs-sep {
   color: var(--hairline-strong);
 }
-.fs-sep .ic {
-  width: 14px;
-  height: 14px;
-}
-.tl-main.is-flat {
-  border-right: 0;
-}
-.tl-main.is-fill {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
 .tl-form {
   max-width: 680px;
-  margin: 0 auto;
 }
 
 .input.is-inline,

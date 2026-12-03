@@ -42,17 +42,15 @@ export const PIPELINE_STATUS_BADGES: Record<PipelineStatus, string> = {
 };
 
 export const PIPELINE_KINDS: Record<string, PipelineKindMeta> = {
-  translation: { icon: 'lang', size: 16, labelKey: 'pipeline.kind.translation' },
-  analysis: { icon: 'graph', size: 16, labelKey: 'pipeline.kind.analysis' },
-  audio: { icon: 'mic', size: 18, labelKey: 'pipeline.kind.audio' },
-  render: { icon: 'film', size: 15, labelKey: 'pipeline.kind.render' },
-  canvas: { icon: 'nodes', size: 16, labelKey: 'pipeline.kind.canvas' },
-  character: { icon: 'user', size: 16, labelKey: 'pipeline.kind.character' },
+  translation: { icon: 'lang', labelKey: 'pipeline.kind.translation' },
+  analysis: { icon: 'graph', labelKey: 'pipeline.kind.analysis' },
+  audio: { icon: 'mic', labelKey: 'pipeline.kind.audio' },
+  render: { icon: 'film', labelKey: 'pipeline.kind.render' },
+  canvas: { icon: 'nodes', labelKey: 'pipeline.kind.canvas' },
+  character: { icon: 'user', labelKey: 'pipeline.kind.character' },
 };
 
 export const PIPELINE_FALLBACK_ICON = 'activity';
-
-export const PIPELINE_FALLBACK_SIZE = 16;
 
 export const PIPELINE_LOG_KEYS: Record<PipelineLogKind, LanguageKey> = {
   started: 'pipeline.log.started',
@@ -82,10 +80,6 @@ export function kindKey(kind: string): LanguageKey | null {
 
 export function kindIcon(kind: string): string {
   return PIPELINE_KINDS[kind]?.icon ?? PIPELINE_FALLBACK_ICON;
-}
-
-export function kindSize(kind: string): number {
-  return PIPELINE_KINDS[kind]?.size ?? PIPELINE_FALLBACK_SIZE;
 }
 
 export function countsOf(pipelines: PipelineSnapshot[]): PipelineCounts {

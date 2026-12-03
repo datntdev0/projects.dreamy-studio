@@ -1,6 +1,9 @@
-<section class="ins-sec" data-testid="audiobook-inspector-voices-engine">
+<section class="ins-sec p-md border-b" data-testid="audiobook-inspector-voices-engine">
   <span class="eyebrow">{{ 'audiobook.inspector.engine' | t }}</span>
-  <dl class="kv" data-testid="audiobook-inspector-voices-kv">
+  <dl
+    class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+    data-testid="audiobook-inspector-voices-kv"
+  >
     <dt>{{ 'audiobook.inspector.localTts' | t }}</dt>
     <dd>
       @if (ctx().engines.localModels > 0) {
@@ -27,21 +30,24 @@
     </dd>
   </dl>
 </section>
-<section class="ins-sec ins-actions" data-testid="ab-ins-engine">
+<section
+  class="ins-sec ins-actions flex flex-wrap gap-sm p-md border-b"
+  data-testid="ab-ins-engine"
+>
   <button type="button" class="btn" data-testid="ab-ins-tts-btn" (click)="openLocal()">
-    <ds-icon name="cpu" [size]="16" />
+    <ds-icon name="cpu" />
     {{ 'audiobook.inspector.localTts' | t }}
   </button>
   <button type="button" class="btn" data-testid="ab-ins-speech-btn" (click)="openCloud()">
-    <ds-icon name="cloud" [size]="16" />
+    <ds-icon name="cloud" />
     {{ 'audiobook.inspector.cloudSpeech' | t }}
   </button>
   <button type="button" class="btn" data-testid="ab-ins-library-btn" (click)="openLibrary()">
-    <ds-icon name="voice" [size]="16" />
+    <ds-icon name="voice" />
     {{ 'audiobook.inspector.voiceLibrary' | t }}
   </button>
 </section>
-<section class="ins-sec" data-testid="audiobook-inspector-voices-note">
+<section class="ins-sec p-md border-b" data-testid="audiobook-inspector-voices-note">
   <span class="eyebrow">{{ 'audiobook.inspector.note' | t }}</span>
-  <p class="t-sm t-mute">{{ 'audiobook.inspector.voicesNote' | t }}</p>
+  <p class="text-body-sm text-muted">{{ 'audiobook.inspector.voicesNote' | t }}</p>
 </section>

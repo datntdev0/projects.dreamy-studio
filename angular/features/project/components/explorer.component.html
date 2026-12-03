@@ -1,12 +1,12 @@
 <section class="ex-sec" data-testid="project-explorer">
   <div
-    class="ex-sec-body"
+    class="px-xs pb-sm min-w-0"
     role="tree"
     [attr.aria-label]="'project.explorer.title' | t"
     data-testid="project-explorer-tree"
   >
     <div
-      class="tree-row"
+      class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
       [class.is-selected]="tabs.isActive('projects')"
       tabindex="0"
       role="treeitem"
@@ -14,8 +14,8 @@
       (click)="openCatalog()"
       (keydown.enter)="openCatalog()"
     >
-      <ds-icon name="folder" [size]="16" />
-      <span class="tree-label">{{ 'tabs.projects.title' | t }}</span>
+      <ds-icon name="folder" />
+      <span class="tree-label flex-1 overflow-hidden min-w-0">{{ 'tabs.projects.title' | t }}</span>
     </div>
     @if (projects.isEmpty()) {
       <div class="nx-sep"></div>
@@ -32,7 +32,7 @@
           data-testid="project-explorer-project"
         >
           <div
-            class="tree-row nx-novel is-dblclick"
+            class="tree-row nx-novel is-dblclick flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
             [class.is-selected]="isSelected(project) || isActive(project)"
             role="treeitem"
             tabindex="0"
@@ -51,7 +51,7 @@
               (click)="toggleFromChevron(project, $event)"
             />
             <app-project-thumb size="xs" [project]="project" />
-            <span class="tree-label">{{ project.name }}</span>
+            <span class="tree-label flex-1 overflow-hidden min-w-0">{{ project.name }}</span>
           </div>
           @if (isExpanded(project)) {
             <app-project-modules [project]="project" />
@@ -63,7 +63,7 @@
 </section>
 <section class="ex-sec" data-testid="project-explorer-filters">
   <header
-    class="ex-sec-head"
+    class="ex-sec-head flex items-center gap-xs py-0 px-sm h-24 cursor-pointer text-caps-sm text-muted"
     tabindex="0"
     data-testid="project-explorer-filters-head"
     (click)="toggleFilters()"
@@ -73,7 +73,7 @@
     <span>{{ 'project.explorer.filters.title' | t }}</span>
   </header>
   @if (filtersOpen()) {
-    <div class="ex-sec-body" role="tree" data-testid="project-explorer-filters-body">
+    <div class="px-xs pb-sm min-w-0" role="tree" data-testid="project-explorer-filters-body">
       <div class="nf-label">{{ 'project.explorer.filters.template' | t }}</div>
       <div class="nf-sel" data-testid="project-explorer-templates">
         <select
@@ -113,20 +113,22 @@
             (click)="projects.toggleStatusFilter(entry.status)"
           >
             <span class="nf-t">{{ statusKey(entry.status) | t }}</span>
-            <span class="nf-n mono">{{ entry.count }}</span>
+            <span class="nf-n text-uppercase ls-wide">{{ entry.count }}</span>
           </button>
         }
       </div>
       @if (projects.filterActive()) {
         <div
-          class="tree-row nf-clear"
+          class="tree-row nf-clear flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap"
           tabindex="0"
           data-testid="project-explorer-clear"
           (click)="projects.clearFilters()"
           (keydown.enter)="projects.clearFilters()"
         >
-          <ds-icon name="x" [size]="16" />
-          <span class="tree-label">{{ 'project.catalog.clearFilters' | t }}</span>
+          <ds-icon name="x" />
+          <span class="tree-label flex-1 overflow-hidden min-w-0">
+            {{ 'project.catalog.clearFilters' | t }}
+          </span>
         </div>
       }
     </div>

@@ -1,11 +1,11 @@
 @if (ctx(); as c) {
-  <section class="ins-sec cr-ins-form" data-testid="cr-ins-project">
+  <section class="ins-sec grid gap-md p-md border-b" data-testid="cr-ins-project">
     <span class="eyebrow">{{ 'character.inspector.project' | t }}</span>
     <div class="field">
       <label for="cr-engine">{{ 'character.inspector.engine' | t }}</label>
       <select
         id="cr-engine"
-        class="select"
+        class="select w-full"
         data-testid="cr-engine-select"
         (change)="setEngine($event)"
       >
@@ -17,7 +17,7 @@
       </select>
     </div>
     <div class="field" [class.cr-style-missing]="styleMissing()" data-testid="cr-style">
-      <div class="cr-field-h">
+      <div class="cr-field-h flex flex-wrap items-center gap-sm">
         <label for="cr-style">{{ 'character.inspector.style' | t }}</label>
         <span class="spacer"></span>
         <button
@@ -32,7 +32,7 @@
       </div>
       <select
         id="cr-style"
-        class="select"
+        class="select w-full"
         data-testid="cr-style-select"
         [attr.aria-invalid]="styleMissing()"
         [attr.aria-describedby]="styleMissing() ? 'cr-style-error' : null"
@@ -55,13 +55,13 @@
     </div>
   </section>
   @if (c.character; as character) {
-    <section class="ins-sec cr-ins-form" data-testid="cr-ins-char">
+    <section class="ins-sec grid gap-md p-md border-b" data-testid="cr-ins-char">
       <span class="eyebrow">{{ 'character.inspector.character' | t }}</span>
       <div class="field">
         <label [attr.for]="nameId">{{ 'character.inspector.name' | t }}</label>
-        <div class="cr-ins-name" data-testid="cr-ins-name">
+        <div class="flex items-center gap-xs" data-testid="cr-ins-name">
           <input
-            class="input"
+            class="input flex-1 min-w-0"
             autocomplete="off"
             data-testid="cr-cname-input"
             [id]="nameId"
@@ -76,7 +76,7 @@
             data-testid="cr-ins-del-btn"
             (click)="remove()"
           >
-            <ds-icon name="trash" [size]="16" />
+            <ds-icon name="trash" />
           </button>
         </div>
       </div>
@@ -84,7 +84,7 @@
         <label for="cr-look">{{ 'character.inspector.look' | t }}</label>
         <textarea
           id="cr-look"
-          class="textarea"
+          class="textarea w-full"
           rows="5"
           data-testid="cr-look-input"
           [value]="character.look"
@@ -92,7 +92,7 @@
           (change)="setLook($event)"
         ></textarea>
       </div>
-      <dl class="kv" data-testid="cr-ins-kv">
+      <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="cr-ins-kv">
         <dt>{{ 'character.inspector.role' | t }}</dt>
         <dd>
           <ds-segments
@@ -113,7 +113,7 @@
         <dd>{{ ready() }}/{{ character.outfits.length }}</dd>
       </dl>
       @if (c.outfit; as outfit) {
-        <div class="cr-ins-sheet" data-testid="cr-ins-sheet">
+        <div class="grid gap-sm pt-md border-t" data-testid="cr-ins-sheet">
           <span class="eyebrow">
             {{
               'character.inspector.sheet'
@@ -121,24 +121,26 @@
             }}
           </span>
           @if (sheet(); as sheet) {
-            <dl class="kv">
+            <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
               <dt>{{ 'character.inspector.sheetSource' | t }}</dt>
               <dd>{{ sourceKey(sheet) | t }}</dd>
               <dt>{{ 'character.inspector.updated' | t }}</dt>
-              <dd class="mono">{{ sheet.at | date: 'yyyy-MM-dd HH:mm' }}</dd>
+              <dd class="text-caps">{{ sheet.at | date: 'yyyy-MM-dd HH:mm' }}</dd>
               @if (sheet.reference) {
                 <dt>{{ 'character.inspector.reference' | t }}</dt>
                 <dd>{{ 'character.base.title' | t }}</dd>
               }
             </dl>
             @if (promptChanged()) {
-              <details class="cr-views" data-testid="cr-ins-prompt">
-                <summary>{{ 'character.inspector.promptUsed' | t }}</summary>
-                <p class="t-sm cr-ins-ta">{{ sheet.prompt }}</p>
+              <details data-testid="cr-ins-prompt">
+                <summary class="cursor-pointer fs-md text-muted">
+                  {{ 'character.inspector.promptUsed' | t }}
+                </summary>
+                <p class="cr-ins-ta mt-sm text-body-sm font-mono">{{ sheet.prompt }}</p>
               </details>
             }
           } @else {
-            <p class="t-sm t-mute" data-testid="cr-ins-nosheet">
+            <p class="text-body-sm text-muted" data-testid="cr-ins-nosheet">
               {{ 'character.inspector.noSheet' | t }}
             </p>
           }
@@ -146,20 +148,20 @@
             <span class="eyebrow">
               {{ 'character.inspector.versions' | t: { n: versions().length } }}
             </span>
-            <div class="cr-vers" role="listbox" data-testid="cr-ins-versions">
+            <div class="grid gap-xxs" role="listbox" data-testid="cr-ins-versions">
               @for (version of versions(); track version.no) {
                 <button
                   type="button"
-                  class="cr-ver"
+                  class="cr-ver grid items-center gap-sm h-28 px-sm border-transparent rounded-sm bg-none cursor-pointer text-start text-body"
                   role="option"
                   [class.is-active]="version.no === outfit.active"
                   [attr.aria-selected]="version.no === outfit.active"
                   [attr.data-testid]="'cr-ver-' + version.no"
                   (click)="selectVersion(version.no)"
                 >
-                  <span class="mono cr-ver-no">v{{ version.no }}</span>
-                  <span class="t-sm ellip">{{ sourceKey(version) | t }}</span>
-                  <span class="mono t-mute">{{ version.at | date: 'MM-dd HH:mm' }}</span>
+                  <span class="text-caps cr-ver-no">v{{ version.no }}</span>
+                  <span class="text-body-sm ellip">{{ sourceKey(version) | t }}</span>
+                  <span class="text-caps text-muted">{{ version.at | date: 'MM-dd HH:mm' }}</span>
                 </button>
               }
             </div>

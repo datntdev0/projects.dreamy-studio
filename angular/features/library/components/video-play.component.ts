@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { Icon } from '@components/icon';
+import { Icon, IconSize } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
 import { LibraryDialogsService } from '../library.dialogs.service';
+import { PlayButtonSize, playIconSize } from '../library.rules';
 import { LibraryVideo } from '../library.videos.models';
 
 @Component({
@@ -14,9 +15,12 @@ import { LibraryVideo } from '../library.videos.models';
 })
 export class LibraryVideoPlay {
   readonly video = input.required<LibraryVideo>();
-  readonly size = input<'sm' | 'lg' | null>(null);
+  readonly size = input<PlayButtonSize>(null);
   private readonly dialogs = inject(LibraryDialogsService);
 
+  iconSize(): IconSize {
+    return playIconSize(this.size());
+  }
   open(event: Event): void {
     event.stopPropagation();
     this.dialogs.openVideoPreview(this.video().id);

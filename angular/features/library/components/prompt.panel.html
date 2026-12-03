@@ -1,9 +1,9 @@
 @if (prompt(); as item) {
 <section data-testid="library-prompt-panel-content">
-  <section class="ins-sec lb-ins-top" data-testid="library-prompt-panel-summary">
-    <div class="lb-ins-name" data-testid="library-prompt-panel-type">
+  <section class="ins-sec gap-md p-md border-b" data-testid="library-prompt-panel-summary">
+    <div class="flex" data-testid="library-prompt-panel-type">
       <span class="type-tag" data-testid="library-prompt-panel-type-tag">
-        <ds-icon name="prompt" [size]="13" data-testid="library-prompt-panel-type-icon" />
+        <ds-icon name="prompt" [size]="14" data-testid="library-prompt-panel-type-icon" />
         {{ "library.prompt.title" | t }}
       </span>
     </div>
@@ -11,7 +11,7 @@
       <label for="library-prompt-panel-name" data-testid="library-prompt-panel-name-label">
         {{ "library.prompt.field.name" | t }}
       </label>
-      <div class="lb-name-row" data-testid="library-prompt-panel-name-row">
+      <div class="lb-name-row flex items-center gap-xs" data-testid="library-prompt-panel-name-row">
         <input
           id="library-prompt-panel-name"
           class="input"
@@ -23,13 +23,13 @@
         />
         <button
           type="button"
-          class="btn btn-icon lb-ins-del"
+          class="btn btn-icon lb-ins-del flex-none text-danger"
           [attr.aria-label]="'library.prompt.delete' | t"
           [attr.title]="'library.prompt.delete' | t"
           data-testid="library-prompt-panel-delete"
           (click)="remove(item)"
         >
-          <ds-icon name="trash" [size]="16" data-testid="library-prompt-panel-delete-icon" />
+          <ds-icon name="trash" data-testid="library-prompt-panel-delete-icon" />
         </button>
       </div>
     </div>
@@ -71,11 +71,11 @@
       </span>
     </div>
   </section>
-  <section class="ins-sec ins-form" data-testid="library-prompt-panel-fields">
+  <section class="ins-sec ins-form p-md border-b" data-testid="library-prompt-panel-fields">
     <div class="field" data-testid="library-prompt-panel-tags-field">
       <label for="library-prompt-panel-tags" data-testid="library-prompt-panel-tags-label">
         {{ "library.prompt.field.tags" | t }}
-        <span class="t-mute mono" data-testid="library-prompt-panel-tags-count">
+        <span class="text-muted text-caps" data-testid="library-prompt-panel-tags-count">
           {{ item.tags.length }}/12
         </span>
       </label>
@@ -90,11 +90,11 @@
             data-testid="library-prompt-panel-tag-remove"
             (click)="removeTag(item, tag)"
           >
-            <ds-icon name="x" [size]="16" data-testid="library-prompt-panel-tag-remove-icon" />
+            <ds-icon name="x" data-testid="library-prompt-panel-tag-remove-icon" />
           </button>
         </span>
         } } @else {
-        <span class="t-sm t-mute" data-testid="library-prompt-panel-tags-empty">
+        <span class="text-body-sm text-muted" data-testid="library-prompt-panel-tags-empty">
           {{ "library.prompt.field.tagsEmpty" | t }}
         </span>
         }
@@ -177,13 +177,16 @@
       </span>
     </div>
   </section>
-  <section class="ins-sec" data-testid="library-prompt-panel-info">
+  <section class="ins-sec p-md border-b" data-testid="library-prompt-panel-info">
     <span class="eyebrow" data-testid="library-prompt-panel-info-title">
       {{ "library.prompt.info" | t }}
     </span>
-    <dl class="kv" data-testid="library-prompt-panel-info-list">
+    <dl
+      class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+      data-testid="library-prompt-panel-info-list"
+    >
       <dt data-testid="library-prompt-panel-code-label">{{ "library.image.info.code" | t }}</dt>
-      <dd class="mono" data-testid="library-prompt-panel-code">{{ code(item) }}</dd>
+      <dd class="text-caps" data-testid="library-prompt-panel-code">{{ code(item) }}</dd>
       <dt data-testid="library-prompt-panel-length-label">
         {{ "library.prompt.info.length" | t }}
       </dt>
@@ -207,15 +210,18 @@
       <dt data-testid="library-prompt-panel-size-label">{{ "library.image.info.size" | t }}</dt>
       <dd data-testid="library-prompt-panel-size">{{ size(item) }}</dd>
       <dt data-testid="library-prompt-panel-added-label">{{ "library.image.info.added" | t }}</dt>
-      <dd class="mono" data-testid="library-prompt-panel-added">{{ addedAt(item) }}</dd>
+      <dd class="text-caps" data-testid="library-prompt-panel-added">{{ addedAt(item) }}</dd>
       <dt data-testid="library-prompt-panel-origin-label">{{ "library.image.info.origin" | t }}</dt>
       <dd data-testid="library-prompt-panel-origin">{{ originKey(item) | t }}</dd>
     </dl>
   </section>
 </section>
 } @else {
-<div class="ins-empty" data-testid="library-prompt-panel-empty">
-  <p class="t-sm t-mute" data-testid="library-prompt-panel-empty-text">
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="library-prompt-panel-empty"
+>
+  <p class="text-body-sm text-muted" data-testid="library-prompt-panel-empty-text">
     {{ "library.prompt.empty" | t }}
   </p>
 </div>

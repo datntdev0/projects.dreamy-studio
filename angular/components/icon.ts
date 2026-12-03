@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
+export type IconSize = 12 | 14 | 16 | 20 | 24 | 28 | 32 | 40 | 48;
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-icon',
@@ -7,6 +9,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 })
 export class Icon {
   readonly name = input('plus');
-  readonly size = input(18);
+  readonly size = input<IconSize>(16);
   readonly label = input('');
 }

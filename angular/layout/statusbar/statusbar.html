@@ -1,6 +1,13 @@
-<footer class="statusbar" data-testid="statusbar">
+<footer
+  class="flex items-center px-xs min-w-0 bg-card border-t fs-sm text-nowrap"
+  data-testid="statusbar"
+>
   @if (workspace(); as ws) {
-  <span class="sb-item" [attr.title]="ws.path" data-testid="statusbar-workspace">
+  <span
+    class="sb-item inline-flex items-center gap-sm py-0 px-sm h-full bg-transparent border-0 text-muted"
+    [attr.title]="ws.path"
+    data-testid="statusbar-workspace"
+  >
     <ds-icon name="hdd" [size]="14" />
     <span class="path">{{ ws.path }}</span>
   </span>
@@ -9,7 +16,7 @@
   @let totals = pipelines.totals();
   <button
     type="button"
-    class="sb-item"
+    class="sb-item inline-flex items-center gap-sm py-0 px-sm h-full bg-transparent border-0 text-muted"
     [attr.aria-label]="'main.titlebar.toggleBottom' | t"
     [attr.title]="'main.titlebar.toggleBottom' | t"
     data-testid="statusbar-pipelines"
@@ -17,17 +24,22 @@
   >
     <ds-icon name="activity" [size]="14" />
     @if (totals.count > 0) {
-    <span class="mono" data-testid="statusbar-pipelines-running">
+    <span class="text-caps fs-xs" data-testid="statusbar-pipelines-running">
       {{ "main.statusbar.pipelinesRunning" | t: { count: totals.count, done: totals.done, total:
       totals.total } }}
     </span>
     } @else {
-    <span class="mono" data-testid="statusbar-pipelines-idle">
+    <span class="text-caps fs-xs" data-testid="statusbar-pipelines-idle">
       {{ "main.statusbar.pipelinesIdle" | t }}
     </span>
     }
   </button>
   @if (info(); as app) {
-  <span class="sb-item mono" data-testid="statusbar-version">V{{ app.version }}</span>
+  <span
+    class="sb-item inline-flex items-center gap-sm py-0 px-sm h-full bg-transparent border-0 text-uppercase ls-wide text-muted"
+    data-testid="statusbar-version"
+  >
+    V{{ app.version }}
+  </span>
   }
 </footer>

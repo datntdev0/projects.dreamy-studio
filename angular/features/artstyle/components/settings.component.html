@@ -1,13 +1,19 @@
-<div class="st as" data-testid="art-style-settings-content">
-  <p class="t-sm t-mute" data-testid="art-style-intro">{{ 'artstyle.intro' | t }}</p>
+<div class="st gap-md" data-testid="art-style-settings-content">
+  <p class="text-body-sm text-muted" data-testid="art-style-intro">{{ 'artstyle.intro' | t }}</p>
   @if (assistant(); as a) {
-    <div class="st-note" data-testid="art-style-assistant">
-      <ds-icon name="spark" [size]="15" />
+    <div
+      class="st-note flex gap-sm items-start py-sm px-md rounded-md bg-soft text-caption text-body"
+      data-testid="art-style-assistant"
+    >
+      <ds-icon name="spark" />
       <span>{{ 'artstyle.assistant.using' | t: { name: a.name, model: a.model || '—' } }}</span>
     </div>
   } @else {
-    <div class="st-note as-warn" data-testid="art-style-assistant-missing">
-      <ds-icon name="alert" [size]="15" />
+    <div
+      class="st-note as-warn flex items-center gap-sm py-sm px-md bg-warning-soft rounded-md text-caption text-body"
+      data-testid="art-style-assistant-missing"
+    >
+      <ds-icon name="alert" />
       <span>{{ 'artstyle.assistant.missing' | t }}</span>
       <span class="spacer"></span>
       <button
@@ -20,11 +26,11 @@
       </button>
     </div>
   }
-  <div class="as-bar" data-testid="art-style-bar">
+  <div class="flex flex-wrap items-center gap-sm pb-md border-b" data-testid="art-style-bar">
     <label class="sr-only" for="art-style-pick">{{ 'artstyle.list.label' | t }}</label>
     <select
       id="art-style-pick"
-      class="select as-pick"
+      class="select as-pick fw-medium"
       data-testid="art-style-pick"
       [disabled]="loading() && presets().length === 0"
       (change)="pick($event)"
@@ -90,7 +96,7 @@
           <ds-icon name="trash" [size]="14" />
         </button>
       }
-      <span class="as-bar-sep" aria-hidden="true"></span>
+      <span class="as-bar-sep h-20 bg-hairline" aria-hidden="true"></span>
     }
     <button
       type="button"
@@ -112,11 +118,15 @@
       {{ 'artstyle.create' | t }}
     </button>
   </div>
-  <section class="as-detail" data-testid="art-style-detail">
+  <section class="grid gap-md content-start min-w-0" data-testid="art-style-detail">
     @if (selected(); as s) {
       @if (confirmingDelete()) {
-        <div class="as-confirm" role="alert" data-testid="art-style-delete-confirm">
-          <ds-icon name="alert" [size]="15" />
+        <div
+          class="as-confirm flex items-center gap-sm py-sm px-md rounded-md bg-danger-soft text-caption text-ink"
+          role="alert"
+          data-testid="art-style-delete-confirm"
+        >
+          <ds-icon name="alert" />
           <span>{{ 'artstyle.delete.question' | t: { name: s.name } }}</span>
           <span class="spacer"></span>
           <button
@@ -138,8 +148,11 @@
         </div>
       }
       @if (!editable()) {
-        <div class="st-note" data-testid="art-style-readonly">
-          <ds-icon name="lock" [size]="15" />
+        <div
+          class="st-note flex gap-sm items-start py-sm px-md rounded-md bg-soft text-caption text-body"
+          data-testid="art-style-readonly"
+        >
+          <ds-icon name="lock" />
           <span>{{ 'artstyle.readonly' | t }}</span>
         </div>
       }
@@ -163,7 +176,7 @@
         />
       } @else {
         <div
-          class="as-overview"
+          class="grid gap-lg content-start"
           role="tabpanel"
           id="art-style-panel-overview"
           aria-labelledby="art-style-tab-overview"
@@ -207,21 +220,21 @@
             />
           </div>
           <div class="field">
-            <span class="st-label">{{ 'artstyle.recipes' | t }}</span>
-            <div class="as-recipes" data-testid="art-style-recipes">
+            <span class="text-label text-body">{{ 'artstyle.recipes' | t }}</span>
+            <div class="grid gap-sm" data-testid="art-style-recipes">
               @for (def of kinds; track def.kind) {
                 @let ready = recipeReady(s, def);
                 <button
                   type="button"
-                  class="as-recipe"
+                  class="as-recipe flex items-center gap-md p-md border rounded-md bg-card cursor-pointer font-sans text-start"
                   [class.is-ready]="ready"
                   [attr.data-testid]="'art-style-recipe-' + def.kind"
                   (click)="openRecipe(def.kind)"
                 >
-                  <ds-icon [name]="def.icon" [size]="16" />
-                  <span class="as-recipe-t">
-                    <span class="t-ink">{{ def.labelKey | t }}</span>
-                    <span class="t-sm t-mute">{{ def.hintKey | t }}</span>
+                  <ds-icon [name]="def.icon" />
+                  <span class="grid flex-1 min-w-0">
+                    <span class="text-ink">{{ def.labelKey | t }}</span>
+                    <span class="text-body-sm text-muted">{{ def.hintKey | t }}</span>
                   </span>
                   <ds-badge [tone]="ready ? 'success' : 'warning'">
                     {{ (ready ? 'artstyle.recipe.ready' : 'artstyle.recipe.missing') | t }}
@@ -233,9 +246,9 @@
         </div>
       }
     } @else {
-      <div class="as-blank" data-testid="art-style-none">
+      <div class="grid justify-items-center gap-sm py-3xl text-muted" data-testid="art-style-none">
         <ds-icon name="pen" [size]="24" />
-        <p class="t-sm t-mute">{{ 'artstyle.none' | t }}</p>
+        <p class="text-body-sm text-muted">{{ 'artstyle.none' | t }}</p>
       </div>
     }
   </section>

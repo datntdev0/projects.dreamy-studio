@@ -23,7 +23,7 @@ function manyItems(count: number): DialogItem[] {
   selector: 'app-dialog-story-thumb',
   template: `
     <span
-      class="lb-th"
+      class="lb-th inline-block flex-none w-40 border-strong rounded-xs"
       [style.background]="color()"
       style="width: 52px; display: grid; place-items: center; color: #fff; font-weight: 600"
       data-testid="dialog-story-thumb"
@@ -88,9 +88,7 @@ function wait(ms: number): Promise<void> {
           Xử lý thất bại
         </ds-button>
       </div>
-      <div class="note" data-testid="dialog-story-result">
-        Kết quả gần nhất: {{ result || '—' }}
-      </div>
+      <div data-testid="dialog-story-result">Kết quả gần nhất: {{ result || '—' }}</div>
       <app-dialog-host />
     </div>
   `,

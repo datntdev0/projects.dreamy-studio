@@ -3,59 +3,12 @@ app-scripting-inspector-cast {
   display: contents;
 }
 
-.spk-0 {
-  --spk: var(--primary-text);
-}
-.spk-1 {
-  --spk: var(--secondary-text);
-}
-.spk-2 {
-  --spk: var(--info);
-}
-.spk-3 {
-  --spk: var(--success);
-}
-.spk-4 {
-  --spk: var(--warning);
-}
-.spk-5 {
-  --spk: var(--danger);
-}
-.spk-n {
-  --spk: var(--mute);
-}
-.spk-x {
-  --spk: var(--danger);
-}
-.sc-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: var(--r-full);
-  background: var(--spk, var(--mute));
-}
-.sc-cast {
-  display: grid;
-  gap: var(--sp-xs);
-}
 .sc-cast-r {
-  display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto auto auto;
-  gap: var(--sp-sm);
-  align-items: center;
 }
-.sc-cast-r > .mono {
+.sc-cast-r > .text-caps {
   grid-column: 4;
-  text-align: end;
 }
 .sc-cast-r > .btn {
   grid-column: 5;
-}
-.sc-cast-r .input {
-  height: 24px;
-}
-.sc-cast-add {
-  display: flex;
-  gap: var(--sp-sm);
 }

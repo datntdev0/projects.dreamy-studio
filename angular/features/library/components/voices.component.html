@@ -1,4 +1,4 @@
-<div class="nv lb lb-body" data-testid="library-voices">
+<div class="nv lb lb-body relative" data-testid="library-voices">
   <div class="nv-bar" data-testid="library-voices-toolbar">
     <div class="nv-bar-l" data-testid="library-voices-toolbar-left">
       <label class="search" data-testid="library-voices-search-label">
@@ -23,7 +23,7 @@
         data-testid="library-voices-create"
         (click)="openCreate()"
       >
-        <ds-icon name="plus" [size]="16" data-testid="library-voices-create-icon" />
+        <ds-icon name="plus" data-testid="library-voices-create-icon" />
         {{ 'library.voice.new' | t }}
       </button>
     </div>
@@ -42,10 +42,10 @@
           <div class="empty" data-testid="library-voices-empty">
             <div class="empty-inner" data-testid="library-voices-empty-inner">
               <div class="illus" data-testid="library-voices-empty-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-voices-empty-title">
+              <h4 class="display-xs" data-testid="library-voices-empty-title">
                 {{ 'library.voice.empty.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-voices-empty-description">
+              <p class="text-body-sm text-muted" data-testid="library-voices-empty-description">
                 {{ 'library.voice.empty.description' | t }}
               </p>
               <div class="empty-act" data-testid="library-voices-empty-actions">
@@ -55,7 +55,7 @@
                   data-testid="library-voices-empty-create"
                   (click)="openCreate()"
                 >
-                  <ds-icon name="plus" [size]="16" data-testid="library-voices-empty-create-icon" />
+                  <ds-icon name="plus" data-testid="library-voices-empty-create-icon" />
                   {{ 'library.voice.new' | t }}
                 </button>
               </div>
@@ -65,10 +65,13 @@
           <div class="empty" data-testid="library-voices-empty-filtered">
             <div class="empty-inner" data-testid="library-voices-empty-filtered-inner">
               <div class="illus" data-testid="library-voices-empty-filtered-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-voices-empty-filtered-title">
+              <h4 class="display-xs" data-testid="library-voices-empty-filtered-title">
                 {{ 'library.voice.emptyFiltered.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-voices-empty-filtered-description">
+              <p
+                class="text-body-sm text-muted"
+                data-testid="library-voices-empty-filtered-description"
+              >
                 {{ 'library.voice.emptyFiltered.description' | t }}
               </p>
               <button
@@ -102,8 +105,8 @@
                 [voice]="voiceOf(row)"
                 data-testid="library-voices-table-avatar"
               />
-              <div class="lb-rname" data-testid="library-voices-table-name-content">
-                <div class="t-ink" data-testid="library-voices-table-name-text">
+              <div class="lb-rname min-w-0" data-testid="library-voices-table-name-content">
+                <div class="text-ink" data-testid="library-voices-table-name-text">
                   {{ voiceOf(row).name }}
                 </div>
               </div>
@@ -116,12 +119,12 @@
             />
           </ng-template>
           <ng-template dsCell="language" let-row>
-            <span class="t-sm t-mute" data-testid="library-voices-table-language">
+            <span class="text-body-sm text-muted" data-testid="library-voices-table-language">
               {{ languageText(voiceOf(row)) }}
             </span>
           </ng-template>
           <ng-template dsCell="gender" let-row>
-            <span class="t-sm t-mute" data-testid="library-voices-table-gender">
+            <span class="text-body-sm text-muted" data-testid="library-voices-table-gender">
               {{ genderText(voiceOf(row)) }}
             </span>
           </ng-template>

@@ -1,9 +1,9 @@
 @if (sound(); as item) {
 <section data-testid="library-sound-panel-content">
-  <section class="ins-sec lb-ins-top" data-testid="library-sound-panel-summary">
-    <div class="lb-ins-name" data-testid="library-sound-panel-type">
+  <section class="ins-sec gap-md p-md border-b" data-testid="library-sound-panel-summary">
+    <div class="flex" data-testid="library-sound-panel-type">
       <span class="type-tag" data-testid="library-sound-panel-type-tag">
-        <ds-icon name="music" [size]="13" data-testid="library-sound-panel-type-icon" />
+        <ds-icon name="music" [size]="14" data-testid="library-sound-panel-type-icon" />
         {{ "library.kind.sound" | t }}
       </span>
     </div>
@@ -11,7 +11,7 @@
       <label for="library-sound-panel-name" data-testid="library-sound-panel-name-label">
         {{ "library.sound.field.name" | t }}
       </label>
-      <div class="lb-name-row" data-testid="library-sound-panel-name-row">
+      <div class="lb-name-row flex items-center gap-xs" data-testid="library-sound-panel-name-row">
         <input
           id="library-sound-panel-name"
           class="input"
@@ -24,22 +24,22 @@
         />
         <button
           type="button"
-          class="btn btn-icon lb-ins-del"
+          class="btn btn-icon lb-ins-del flex-none text-danger"
           [attr.aria-label]="'library.sound.delete' | t"
           [attr.title]="'library.sound.delete' | t"
           data-testid="library-sound-panel-delete"
           (click)="remove(item)"
         >
-          <ds-icon name="trash" [size]="16" data-testid="library-sound-panel-delete-icon" />
+          <ds-icon name="trash" data-testid="library-sound-panel-delete-icon" />
         </button>
       </div>
     </div>
   </section>
-  <section class="ins-sec ins-form" data-testid="library-sound-panel-fields">
+  <section class="ins-sec ins-form p-md border-b" data-testid="library-sound-panel-fields">
     <div class="field" data-testid="library-sound-panel-tags-field">
       <label for="library-sound-panel-tags" data-testid="library-sound-panel-tags-label">
         {{ "library.image.field.tags" | t }}
-        <span class="t-mute mono" data-testid="library-sound-panel-tags-count">
+        <span class="text-muted text-caps" data-testid="library-sound-panel-tags-count">
           {{ item.tags.length }}/12
         </span>
       </label>
@@ -54,11 +54,11 @@
             data-testid="library-sound-panel-tag-remove"
             (click)="removeTag(item, tag)"
           >
-            <ds-icon name="x" [size]="16" data-testid="library-sound-panel-tag-remove-icon" />
+            <ds-icon name="x" data-testid="library-sound-panel-tag-remove-icon" />
           </button>
         </span>
         } } @else {
-        <span class="t-sm t-mute" data-testid="library-sound-panel-tags-empty">
+        <span class="text-body-sm text-muted" data-testid="library-sound-panel-tags-empty">
           {{ "library.image.field.tagsEmpty" | t }}
         </span>
         }
@@ -141,13 +141,16 @@
       </span>
     </div>
   </section>
-  <section class="ins-sec" data-testid="library-sound-panel-info">
+  <section class="ins-sec p-md border-b" data-testid="library-sound-panel-info">
     <span class="eyebrow" data-testid="library-sound-panel-info-title">
       {{ "library.sound.info" | t }}
     </span>
-    <dl class="kv" data-testid="library-sound-panel-info-list">
+    <dl
+      class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md"
+      data-testid="library-sound-panel-info-list"
+    >
       <dt data-testid="library-sound-panel-code-label">{{ "library.image.info.code" | t }}</dt>
-      <dd class="mono" data-testid="library-sound-panel-code">{{ code(item) }}</dd>
+      <dd class="text-caps" data-testid="library-sound-panel-code">{{ code(item) }}</dd>
       <dt data-testid="library-sound-panel-format-label">{{ "library.image.info.format" | t }}</dt>
       <dd data-testid="library-sound-panel-format">{{ item.ext.toUpperCase() }}</dd>
       <dt data-testid="library-sound-panel-duration-label">
@@ -159,15 +162,18 @@
       <dt data-testid="library-sound-panel-size-label">{{ "library.image.info.size" | t }}</dt>
       <dd data-testid="library-sound-panel-size">{{ size(item) }}</dd>
       <dt data-testid="library-sound-panel-added-label">{{ "library.image.info.added" | t }}</dt>
-      <dd class="mono" data-testid="library-sound-panel-added">{{ addedAt(item) }}</dd>
+      <dd class="text-caps" data-testid="library-sound-panel-added">{{ addedAt(item) }}</dd>
       <dt data-testid="library-sound-panel-origin-label">{{ "library.image.info.origin" | t }}</dt>
       <dd data-testid="library-sound-panel-origin">{{ originKey(item) | t }}</dd>
     </dl>
   </section>
 </section>
 } @else {
-<div class="ins-empty" data-testid="library-sound-panel-empty">
-  <p class="t-sm t-mute" data-testid="library-sound-panel-empty-text">
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="library-sound-panel-empty"
+>
+  <p class="text-body-sm text-muted" data-testid="library-sound-panel-empty-text">
     {{ "library.sound.empty.title" | t }}
   </p>
 </div>

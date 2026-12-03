@@ -1,5 +1,5 @@
 <div class="tl-sub is-col" data-testid="novel-knowledge-review-sub">
-  <label class="bar-field inline-flex items-center gap-sm t-mute">
+  <label class="bar-field inline-flex items-center gap-sm text-muted">
     <span>{{ 'novel.knowledge.review.rule' | t }}</span>
     <ds-picker
       data-testid="novel-knowledge-review-rule"
@@ -10,8 +10,8 @@
     />
   </label>
   <span class="spacer"></span>
-  <span class="t-sm t-mute">
-    <ds-icon name="shield" [size]="13" />
+  <span class="text-body-sm text-muted">
+    <ds-icon name="shield" [size]="14" />
     {{ 'novel.knowledge.review.hint' | t }}
   </span>
 </div>
@@ -21,7 +21,7 @@
 >
   @for (card of cards(); track card.issue.id) {
     <article
-      class="card iss"
+      class="card iss grid gap-sm justify-self-center cursor-pointer"
       [class.is-error]="card.issue.sev === 'error'"
       tabindex="0"
       data-testid="novel-knowledge-review-issue"
@@ -45,7 +45,7 @@
         <b>{{ card.rule.labelKey | t }}</b>
         <span class="spacer"></span>
       </div>
-      <p data-testid="novel-knowledge-review-message">{{ card.issue.message }}</p>
+      <p class="m-0" data-testid="novel-knowledge-review-message">{{ card.issue.message }}</p>
       <div class="flex flex-wrap gap-xs">
         @for (chip of card.chips; track chip.id) {
           <button
@@ -61,9 +61,12 @@
       @if (card.evidence.length > 0) {
         <div class="grid gap-xs">
           @for (evidence of card.evidence; track $index) {
-            <blockquote class="quote" [class.is-bad]="!evidence.verified">
+            <blockquote
+              class="quote m-0 py-xs px-md bg-soft text-caption text-body"
+              [class.is-bad]="!evidence.verified"
+            >
               {{ evidence.q }}
-              <span class="kn-ref t-mute nowrap mono">
+              <span class="text-muted text-nowrap text-caps">
                 {{ 'novel.knowledge.ref' | t: { chapter: evidence.chapter, p: evidence.p } }}
               </span>
             </blockquote>
@@ -189,8 +192,8 @@
     <div class="empty" data-testid="novel-knowledge-review-empty">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h4 class="t-display-xs">{{ 'novel.knowledge.review.empty' | t }}</h4>
-        <p class="t-sm t-mute">{{ 'novel.knowledge.review.empty.hint' | t }}</p>
+        <h4 class="display-xs">{{ 'novel.knowledge.review.empty' | t }}</h4>
+        <p class="text-body-sm text-muted">{{ 'novel.knowledge.review.empty.hint' | t }}</p>
       </div>
     </div>
   }

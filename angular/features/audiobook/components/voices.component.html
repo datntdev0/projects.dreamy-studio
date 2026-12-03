@@ -1,17 +1,20 @@
 @if (ctx(); as c) {
-  <div class="ab-scroll ab-pad" data-testid="ab-voices">
-    <div class="ab-wrap" data-testid="audiobook-voices-wrap">
-      <div class="ab-head" data-testid="audiobook-voices-head">
-        <h2 class="t-display-xs" data-testid="audiobook-voices-title">
+  <div class="flex-1 overflow-auto py-xl px-lg min-h-0" data-testid="ab-voices">
+    <div
+      class="ab-wrap grid grid-cols-1 content-start gap-lg mx-auto"
+      data-testid="audiobook-voices-wrap"
+    >
+      <div class="grid gap-xs" data-testid="audiobook-voices-head">
+        <h2 class="display-xs" data-testid="audiobook-voices-title">
           {{ 'audiobook.voices.title' | t }}
         </h2>
-        <p class="t-sm t-mute" data-testid="audiobook-voices-intro">
+        <p class="text-body-sm text-muted" data-testid="audiobook-voices-intro">
           {{ 'audiobook.voices.intro' | t }}
         </p>
       </div>
       @if (c.lostDialogues > 0) {
-        <div class="sc-ban is-warn" data-testid="ab-lost-ban">
-          <ds-icon name="alert" [size]="16" />
+        <div class="sc-ban is-warn fs-md" data-testid="ab-lost-ban">
+          <ds-icon name="alert" />
           <span data-testid="audiobook-voices-lost">
             {{ 'audiobook.voices.lost' | t: { count: c.lostDialogues } }}
           </span>
@@ -25,7 +28,10 @@
           </button>
         </div>
       }
-      <div class="ab-tw" data-testid="audiobook-voices-table-wrap">
+      <div
+        class="ab-tw overflow-x-auto border rounded-md"
+        data-testid="audiobook-voices-table-wrap"
+      >
         <table class="table ab-spk-table" data-testid="ab-spk-table">
           <thead data-testid="audiobook-voices-head-row">
             <tr>
@@ -41,10 +47,13 @@
             @for (row of c.speakers; track row.member.id) {
               <tr [attr.data-testid]="'ab-spk-' + row.member.id">
                 <td>
-                  <div class="ab-spk" data-testid="audiobook-voices-speaker">
+                  <div
+                    class="ab-spk flex items-center gap-sm"
+                    data-testid="audiobook-voices-speaker"
+                  >
                     <i class="sc-dot {{ row.speakerClass }}"></i>
                     <input
-                      class="input"
+                      class="input h-24"
                       [value]="labels.speakerName(row.member)"
                       [disabled]="!row.nameEditable"
                       [attr.aria-label]="'audiobook.voices.nameLabel' | t"
@@ -68,7 +77,7 @@
                 </td>
                 <td>
                   <select
-                    class="select ab-vsel"
+                    class="select ab-vsel w-full"
                     [attr.aria-label]="'audiobook.voices.voiceLabel' | t"
                     [attr.data-testid]="'ab-spk-voice-' + row.member.id"
                     (change)="setVoice(row, $event)"
@@ -100,12 +109,16 @@
                     (change)="setSpeed(row, $event)"
                   />
                 </td>
-                <td class="num mono t-mute" data-testid="audiobook-voices-uses">{{ row.uses }}</td>
+                <td class="num text-caps text-muted" data-testid="audiobook-voices-uses">
+                  {{ row.uses }}
+                </td>
                 <td data-testid="audiobook-voices-status">
                   @switch (row.status) {
                     @case ('ready') {
                       <span class="dot dot-success"></span>
-                      <span class="t-sm">&ngsp;{{ 'audiobook.voices.status.ready' | t }}</span>
+                      <span class="text-body-sm">
+                        &ngsp;{{ 'audiobook.voices.status.ready' | t }}
+                      </span>
                     }
                     @case ('engine') {
                       <span class="badge badge-warning" [attr.title]="issueText(row)">
@@ -123,14 +136,14 @@
                 <td class="row-actions">
                   <button
                     type="button"
-                    class="btn btn-sm ab-spk-play"
+                    class="btn btn-sm ab-spk-play justify-center text-nowrap"
                     [class.is-busy]="isPreparing(row)"
                     [attr.aria-busy]="isPreparing(row)"
                     [disabled]="!row.canPreview || isPreparing(row)"
                     [attr.data-testid]="'ab-spk-preview-' + row.member.id"
                     (click)="preview(row)"
                   >
-                    <ds-icon [name]="isPreparing(row) ? 'refresh' : 'play'" [size]="16" />
+                    <ds-icon [name]="isPreparing(row) ? 'refresh' : 'play'" />
                     {{ previewKey(row) | t }}
                   </button>
                   <button
@@ -142,7 +155,7 @@
                     [attr.data-testid]="'ab-spk-del-' + row.member.id"
                     (click)="remove(row)"
                   >
-                    <ds-icon name="trash" [size]="17" />
+                    <ds-icon name="trash" />
                   </button>
                 </td>
               </tr>
@@ -150,7 +163,7 @@
           </tbody>
         </table>
       </div>
-      <div class="ab-add" data-testid="audiobook-voices-add">
+      <div class="ab-add flex gap-sm" data-testid="audiobook-voices-add">
         <input
           #newName
           id="ab-new-spk"
@@ -167,7 +180,7 @@
           data-testid="ab-spk-add-btn"
           (click)="add(newName)"
         >
-          <ds-icon name="plus" [size]="16" />
+          <ds-icon name="plus" />
           {{ 'audiobook.voices.add' | t }}
         </button>
       </div>

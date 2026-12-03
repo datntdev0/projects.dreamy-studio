@@ -12,7 +12,7 @@
           (input)="onQuery($event)"
         />
       </label>
-      <span class="t-sm t-mute" data-testid="project-list-count">
+      <span class="text-body-sm text-muted" data-testid="project-list-count">
         {{
           (projects.visible().length === 1 ? 'project.count.one' : 'project.count.other')
             | t: { count: projects.visible().length }
@@ -32,7 +32,7 @@
                 data-testid="project-list-chip-remove"
                 (click)="toggleTemplate(template)"
               >
-                <ds-icon name="x" [size]="18" />
+                <ds-icon name="x" />
               </button>
             </span>
           }
@@ -48,7 +48,7 @@
                 data-testid="project-list-chip-remove"
                 (click)="toggleStatus(status)"
               >
-                <ds-icon name="x" [size]="18" />
+                <ds-icon name="x" />
               </button>
             </span>
           }
@@ -100,7 +100,7 @@
         data-testid="project-list-create"
         (click)="openCreate()"
       >
-        <ds-icon name="plus" [size]="16" />
+        <ds-icon name="plus" />
         {{ 'project.action.create' | t }}
       </button>
     </div>
@@ -111,7 +111,9 @@
         <div class="empty" data-testid="project-list-error">
           <div class="empty-inner">
             <div class="illus"></div>
-            <p class="t-sm t-mute">{{ 'project.error.generic' | t: { detail: failure.detail } }}</p>
+            <p class="text-body-sm text-muted">
+              {{ 'project.error.generic' | t: { detail: failure.detail } }}
+            </p>
           </div>
         </div>
       } @else if (projects.visible().length === 0) {
@@ -119,8 +121,8 @@
           <div class="empty" data-testid="project-list-empty-none">
             <div class="empty-inner">
               <div class="illus"></div>
-              <h4 class="t-display-xs">{{ 'project.catalog.empty.title' | t }}</h4>
-              <p class="t-sm t-mute">{{ 'project.catalog.empty.description' | t }}</p>
+              <h4 class="display-xs">{{ 'project.catalog.empty.title' | t }}</h4>
+              <p class="text-body-sm text-muted">{{ 'project.catalog.empty.description' | t }}</p>
               <div class="empty-act">
                 <button
                   type="button"
@@ -128,7 +130,7 @@
                   data-testid="project-list-empty-create"
                   (click)="openCreate()"
                 >
-                  <ds-icon name="plus" [size]="16" />
+                  <ds-icon name="plus" />
                   {{ 'project.action.create' | t }}
                 </button>
               </div>
@@ -138,8 +140,8 @@
           <div class="empty" data-testid="project-list-empty-nomatch">
             <div class="empty-inner">
               <div class="illus"></div>
-              <h4 class="t-display-xs">{{ 'project.catalog.noMatch.title' | t }}</h4>
-              <p class="t-sm t-mute">{{ 'project.catalog.noMatch.description' | t }}</p>
+              <h4 class="display-xs">{{ 'project.catalog.noMatch.title' | t }}</h4>
+              <p class="text-body-sm text-muted">{{ 'project.catalog.noMatch.description' | t }}</p>
               <button
                 type="button"
                 class="btn"
@@ -152,10 +154,10 @@
           </div>
         }
       } @else if (projects.view() === 'grid') {
-        <div class="pj-grid" data-testid="project-list-grid">
+        <div class="pj-grid grid content-start gap-lg p-lg" data-testid="project-list-grid">
           @for (project of projects.visible(); track project.id) {
             <div
-              class="pj-card is-dblclick"
+              class="pj-card is-dblclick grid content-start gap-sm p-sm border-transparent rounded-md cursor-pointer select-none"
               [class.is-selected]="isSelected(project.id)"
               [class.is-archived]="project.archived"
               tabindex="0"
@@ -167,16 +169,16 @@
               (keydown)="onKeydown(project, $event)"
             >
               <app-project-thumb kind="card" [project]="project">
-                <span class="badge pj-tpl">
-                  <ds-icon [name]="labels.iconOf(project.template)" [size]="11" />
+                <span class="badge pj-tpl absolute">
+                  <ds-icon [name]="labels.iconOf(project.template)" [size]="12" />
                   {{ labels.templateKey(project.template) | t }}
                 </span>
               </app-project-thumb>
-              <div class="pj-card-b">
-                <div class="pj-card-t">
-                  <span class="t-ink pj-card-n">{{ project.name }}</span>
+              <div class="pj-card-b grid px-xs min-w-0">
+                <div class="flex items-center gap-sm min-w-0">
+                  <span class="flex-1 min-w-0 text-truncate text-ink">{{ project.name }}</span>
                 </div>
-                <div class="t-sm t-mute ellip">{{ labels.sourceOf(project) }}</div>
+                <div class="text-body-sm text-muted ellip">{{ labels.sourceOf(project) }}</div>
               </div>
             </div>
           }
@@ -207,18 +209,20 @@
                   <div class="nm-title">
                     <app-project-thumb [project]="project" />
                     <div>
-                      <div class="t-ink">{{ project.name }}</div>
-                      <div class="t-sm t-mute ellip">{{ labels.sourceOf(project) }}</div>
+                      <div class="text-ink">{{ project.name }}</div>
+                      <div class="text-body-sm text-muted ellip">
+                        {{ labels.sourceOf(project) }}
+                      </div>
                     </div>
                   </div>
                 </td>
                 <td>
                   <span class="type-tag">
-                    <ds-icon [name]="labels.iconOf(project.template)" [size]="13" />
+                    <ds-icon [name]="labels.iconOf(project.template)" [size]="14" />
                     {{ labels.templateKey(project.template) | t }}
                   </span>
                 </td>
-                <td class="mono t-mute">{{ labels.dateOf(project.updatedAt) }}</td>
+                <td class="text-caps text-muted">{{ labels.dateOf(project.updatedAt) }}</td>
               </tr>
             }
           </tbody>

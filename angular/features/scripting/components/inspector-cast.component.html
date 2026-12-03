@@ -1,13 +1,16 @@
-<section class="ins-sec" data-testid="sc-ins-cast">
+<section class="ins-sec p-md border-b" data-testid="sc-ins-cast">
   <span class="eyebrow">
     {{ 'scripting.inspector.cast' | t: { n: ctx().cast.length } }}
   </span>
-  <div class="sc-cast" data-testid="scripting-inspector-cast-list">
+  <div class="grid gap-xs" data-testid="scripting-inspector-cast-list">
     @for (row of rows(); track row.member.id) {
-      <div class="sc-cast-r" [attr.data-testid]="'sc-cast-' + row.member.id">
+      <div
+        class="sc-cast-r grid items-center gap-sm"
+        [attr.data-testid]="'sc-cast-' + row.member.id"
+      >
         <i class="sc-dot {{ classOf(row.member) }}"></i>
         <input
-          class="input"
+          class="input h-24"
           [value]="labels.speakerName(row.member)"
           [disabled]="!row.manual"
           [attr.aria-label]="'scripting.inspector.cast.name' | t"
@@ -28,7 +31,7 @@
           </span>
         }
         <span
-          class="mono t-mute"
+          class="text-caps text-end text-muted"
           [attr.title]="'scripting.inspector.cast.blockCount' | t"
           data-testid="scripting-inspector-cast-used"
         >
@@ -43,16 +46,16 @@
           [attr.data-testid]="'sc-cast-del-' + row.member.id"
           (click)="remove(row)"
         >
-          <ds-icon name="trash" [size]="17" />
+          <ds-icon name="trash" />
         </button>
       </div>
     } @empty {
-      <p class="t-sm t-mute" data-testid="scripting-inspector-cast-empty">
+      <p class="text-body-sm text-muted" data-testid="scripting-inspector-cast-empty">
         {{ 'scripting.inspector.cast.empty' | t }}
       </p>
     }
   </div>
-  <div class="sc-cast-add" data-testid="scripting-inspector-cast-add">
+  <div class="flex gap-sm" data-testid="scripting-inspector-cast-add">
     <input
       #newName
       id="sc-new-spk"
@@ -64,7 +67,7 @@
       (keydown.enter)="add(newName)"
     />
     <button type="button" class="btn btn-sm" data-testid="sc-cast-add-btn" (click)="add(newName)">
-      <ds-icon name="plus" [size]="16" />
+      <ds-icon name="plus" />
       {{ 'scripting.inspector.cast.add' | t }}
     </button>
   </div>

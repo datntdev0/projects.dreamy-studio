@@ -16,16 +16,26 @@ import { pipelineProvider, PipelineScenario } from './pipeline.mocks';
       data-testid="pipeline-list-story"
     >
       <section
-        class="bottom"
+        class="bottom flex flex-none flex-col relative bg-card border-t"
         [style.--bt-h.px]="height"
         [style.width]="width"
         data-testid="pipeline-list-story-panel"
       >
-        <header class="bottom-head">
-          <button type="button" class="ins-tab is-active">Pipelines</button>
-          <button type="button" class="ins-tab">Output</button>
+        <header class="bottom-head flex flex-none items-stretch gap-xs pr-xs pl-sm h-32 border-b">
+          <button
+            type="button"
+            class="ins-tab is-active py-0 px-sm bg-none cursor-pointer text-label lh-none text-muted"
+          >
+            Pipelines
+          </button>
+          <button
+            type="button"
+            class="ins-tab py-0 px-sm bg-none cursor-pointer text-label lh-none text-muted"
+          >
+            Output
+          </button>
         </header>
-        <div class="bottom-body"><app-pipeline-list /></div>
+        <div class="flex-1 overflow-auto min-h-0"><app-pipeline-list /></div>
       </section>
     </div>
   `,

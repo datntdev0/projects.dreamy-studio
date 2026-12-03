@@ -1,6 +1,6 @@
 @if (collection(); as item) {
 <section data-testid="library-collection-panel-content">
-  <section class="ins-sec ins-form">
+  <section class="ins-sec ins-form p-md border-b">
     <span class="eyebrow">{{ "library.collection" | t }}</span>
     <div class="field">
       <label for="library-panel-name">{{ "library.field.name" | t }}</label>
@@ -38,9 +38,9 @@
       }
     </div>
   </section>
-  <section class="ins-sec">
+  <section class="ins-sec p-md border-b">
     <span class="eyebrow">{{ "library.content.title" | t }}</span>
-    <dl class="kv">
+    <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
       @for (kind of kinds; track kind.id) {
       <dt>{{ kind.labelKey | t }}</dt>
       <dd>{{ count(item, kind.id) }}</dd>
@@ -48,10 +48,10 @@
       <dt>{{ "library.total" | t }}</dt>
       <dd>{{ total(item) }}</dd>
       <dt>{{ "library.created" | t }}</dt>
-      <dd><span class="mono">{{ created(item) }}</span></dd>
+      <dd><span class="text-caps">{{ created(item) }}</span></dd>
     </dl>
   </section>
-  <section class="ins-sec ins-actions">
+  <section class="ins-sec ins-actions flex flex-wrap gap-sm p-md border-b">
     @if (showOpen()) {
     <button
       type="button"
@@ -59,7 +59,7 @@
       data-testid="library-collection-panel-open"
       (click)="open(item)"
     >
-      <ds-icon name="folder-open" [size]="16" />
+      <ds-icon name="folder-open" />
       {{ "library.collection.open" | t }}
     </button>
     }
@@ -69,14 +69,19 @@
       data-testid="library-collection-panel-delete"
       (click)="remove(item)"
     >
-      <ds-icon name="trash" [size]="16" />
+      <ds-icon name="trash" />
       {{ "library.delete.confirm" | t }}
     </button>
   </section>
-  <section class="ins-sec"><span class="field-hint">{{ "library.delete.hint" | t }}</span></section>
+  <section class="ins-sec p-md border-b">
+    <span class="field-hint">{{ "library.delete.hint" | t }}</span>
+  </section>
 </section>
 } @else {
-<div class="ins-empty" data-testid="library-collection-panel-missing">
-  <p class="t-sm t-mute">{{ "library.collection.missing.title" | t }}</p>
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="library-collection-panel-missing"
+>
+  <p class="text-body-sm text-muted">{{ "library.collection.missing.title" | t }}</p>
 </div>
 }

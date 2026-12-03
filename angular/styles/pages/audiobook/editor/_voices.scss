@@ -1,14 +1,7 @@
-.ab-spk {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-}
 .ab-spk .input {
   width: 160px;
-  height: 26px;
 }
 .ab-vsel {
-  width: 100%;
   min-width: 200px;
 }
 .ab-speed {
@@ -18,14 +11,10 @@
   vertical-align: middle;
 }
 .ab-add {
-  display: flex;
-  gap: var(--sp-sm);
   max-width: 420px;
 }
 .ab-spk-play {
-  justify-content: center;
   min-width: 96px;
-  white-space: nowrap;
 }
 .ab-spk-play.is-busy .ic {
   animation: ab-spk-spin 1s linear infinite;

@@ -7,14 +7,14 @@
   (closed)="close()"
 >
   <p
-    class="t-sm"
+    class="text-body-sm"
     data-testid="scripting-reset-intro"
     [innerHTML]="'scripting.dialog.reset.intro' | t"
   ></p>
   <div class="field" data-testid="scripting-reset-scope">
     <span class="eyebrow">{{ "scripting.dialog.reset.scope" | t }}</span>
-    <div class="pj-chk-list" role="radiogroup" data-testid="scripting-reset-scopes">
-      <label class="check pj-chk-row" data-testid="sc-reset-scope-unit">
+    <div class="grid gap-xs" role="radiogroup" data-testid="scripting-reset-scopes">
+      <label class="check pj-chk-row border rounded-sm" data-testid="sc-reset-scope-unit">
         <input
           type="radio"
           name="sc-rs"
@@ -24,12 +24,12 @@
           (change)="pick('unit')"
         />
         <span>{{ "scripting.dialog.reset.unit" | t: { unit: unitTitle(), no: unitNo() } }}</span>
-        <span class="t-sm t-mute">
+        <span class="text-body-sm text-end text-truncate text-muted">
           {{ "scripting.dialog.reset.unit.hint" | t: { count: blocks() } }}
         </span>
       </label>
       <label
-        class="check pj-chk-row"
+        class="check pj-chk-row border rounded-sm"
         [class.is-off]="!allEnabled()"
         data-testid="sc-reset-scope-all"
       >
@@ -43,12 +43,12 @@
           (change)="pick('all')"
         />
         <span>{{ "scripting.dialog.reset.all" | t: { unit: unitName() } }}</span>
-        <span class="t-sm t-mute">{{ allHint() }}</span>
+        <span class="text-body-sm text-end text-truncate text-muted">{{ allHint() }}</span>
       </label>
     </div>
   </div>
-  <div class="sc-ban is-warn" data-testid="scripting-reset-banner">
-    <ds-icon name="alert" [size]="16" />
+  <div class="sc-ban is-warn fs-md" data-testid="scripting-reset-banner">
+    <ds-icon name="alert" />
     <span>{{ "scripting.dialog.reset.warn" | t }}</span>
   </div>
   <ds-button dialogFoot data-testid="sc-reset-cancel-btn" (pressed)="close()">

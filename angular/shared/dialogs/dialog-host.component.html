@@ -18,33 +18,44 @@
             } @else if (row.item.image; as cover) {
               <ds-cover size="md" [image]="cover() ?? ''" data-testid="dialog-host-cover" />
             } @else if (row.item.icon) {
-              <span class="lb-th is-ic is-md" data-testid="dialog-host-thumb">
-                <ds-icon [name]="row.item.icon" [size]="18" />
+              <span
+                class="lb-th is-ic is-md inline-block flex-none w-40 border-strong rounded-xs"
+                data-testid="dialog-host-thumb"
+              >
+                <ds-icon [name]="row.item.icon" />
               </span>
             }
             <div data-testid="dialog-host-item">
-              <div class="t-ink" data-testid="dialog-host-name">{{ row.item.name }}</div>
+              <div class="text-ink" data-testid="dialog-host-name">{{ row.item.name }}</div>
               @if (row.item.meta) {
-                <div class="t-sm t-mute" data-testid="dialog-host-meta">{{ row.item.meta }}</div>
+                <div class="text-body-sm text-muted" data-testid="dialog-host-meta">
+                  {{ row.item.meta }}
+                </div>
               }
             </div>
           </div>
         }
         @if (hidden() > 0 && current.options.moreLabel) {
-          <span class="t-sm t-mute" data-testid="dialog-host-more">
+          <span class="text-body-sm text-muted" data-testid="dialog-host-more">
             {{ current.options.moreLabel }}
           </span>
         }
       </div>
     }
     @if (current.options.warning) {
-      <div class="ld-warn" role="alert" data-testid="dialog-host-warning">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        role="alert"
+        data-testid="dialog-host-warning"
+      >
+        <ds-icon name="alert" />
         <span>{{ current.options.warning }}</span>
       </div>
     }
     @if (current.options.note) {
-      <p class="t-sm t-mute" data-testid="dialog-host-note">{{ current.options.note }}</p>
+      <p class="text-body-sm text-muted" data-testid="dialog-host-note">
+        {{ current.options.note }}
+      </p>
     }
     @if (current.options.acknowledge) {
       <label class="check" data-testid="dialog-host-acknowledge-label">
@@ -59,8 +70,12 @@
       </label>
     }
     @if (error(); as message) {
-      <div class="ld-warn is-error" role="alert" data-testid="dialog-host-error">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn is-error flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        role="alert"
+        data-testid="dialog-host-error"
+      >
+        <ds-icon name="alert" />
         <span>{{ message }}</span>
       </div>
     }
@@ -75,7 +90,7 @@
       (pressed)="accept()"
     >
       @if (current.options.confirmIcon) {
-        <ds-icon [name]="current.options.confirmIcon" [size]="16" />
+        <ds-icon [name]="current.options.confirmIcon" />
       }
       {{ current.options.confirmLabel }}
     </ds-button>

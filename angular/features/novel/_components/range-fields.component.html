@@ -1,6 +1,6 @@
-<span class="opt-row flex items-center mt-xs" data-testid="novel-range-fields">
+<span class="opt-row flex flex-wrap items-center gap-md mt-xs" data-testid="novel-range-fields">
   <input
-    class="input an-num"
+    class="input an-num text-end"
     type="number"
     inputmode="numeric"
     step="1"
@@ -11,9 +11,9 @@
     [attr.data-testid]="testidPrefix() + '-from'"
     (change)="changeFrom($event)"
   />
-  <span class="t-mute">{{ joinKey() | t }}</span>
+  <span class="text-muted">{{ joinKey() | t }}</span>
   <input
-    class="input an-num"
+    class="input an-num text-end"
     type="number"
     inputmode="numeric"
     step="1"

@@ -1,54 +1,70 @@
-<div class="pw" data-testid="project-overview-root">
-  <section class="pw-hero" data-testid="project-overview-hero">
-    <div class="pw-hero-b">
-      <h1 class="t-display-sm" data-testid="project-overview-name">{{ project().name }}</h1>
-      <div class="pw-src" data-testid="project-overview-source">
+<div class="pw grid gap-xl p-xl mx-auto" data-testid="project-overview-root">
+  <section class="pw-hero grid items-start gap-xl" data-testid="project-overview-hero">
+    <div class="grid content-start gap-md min-w-0">
+      <h1 class="display-sm" data-testid="project-overview-name">{{ project().name }}</h1>
+      <div
+        class="flex items-center gap-md p-md bg-card border rounded-md"
+        data-testid="project-overview-source"
+      >
         @if (novel()) {
           <ds-cover size="md" [image]="novelCover()" />
         } @else {
-          <span class="pw-src-i" data-testid="project-overview-source-icon">
-            <ds-icon name="book" [size]="16" />
+          <span
+            class="pw-src-i grid flex-none place-center bg-soft rounded-xs text-muted"
+            data-testid="project-overview-source-icon"
+          >
+            <ds-icon name="book" />
           </span>
         }
-        <div class="pw-src-b">
-          <div class="t-ink" data-testid="project-overview-source-name">
+        <div class="grid gap-xxs min-w-0">
+          <div class="text-ink" data-testid="project-overview-source-name">
             {{ labels.sourceOf(project()) }}
           </div>
-          <div class="t-sm t-mute" data-testid="project-overview-source-note">
+          <div class="text-body-sm text-muted" data-testid="project-overview-source-note">
             {{ sourceNote() }}
           </div>
         </div>
       </div>
       @if (project().description) {
-        <p class="t-sm pw-desc" data-testid="project-overview-description">
+        <p class="pw-desc m-0 text-body-sm" data-testid="project-overview-description">
           {{ project().description }}
         </p>
       }
     </div>
-    <div class="pw-stats" data-testid="project-overview-stats">
+    <div class="pw-stats grid gap-md" data-testid="project-overview-stats">
       @for (metric of metrics(); track metric.id) {
-        <div class="pw-tile" [attr.data-metric]="metric.id" data-testid="project-overview-metric">
+        <div
+          class="grid gap-xxs py-md px-lg bg-card border rounded-md"
+          [attr.data-metric]="metric.id"
+          data-testid="project-overview-metric"
+        >
           <span class="eyebrow">{{ metric.labelKey | t }}</span>
-          <b data-testid="project-overview-metric-value">{{ metric.value }}</b>
-          <span class="t-sm t-mute" data-testid="project-overview-metric-note">
+          <b class="fs-2xl fw-medium text-ink" data-testid="project-overview-metric-value">
+            {{ metric.value }}
+          </b>
+          <span class="text-body-sm text-muted" data-testid="project-overview-metric-note">
             {{ metric.note }}
           </span>
         </div>
       }
     </div>
   </section>
-  <section class="pw-flow" data-testid="project-overview-flow">
+  <section class="pw-flow grid items-start gap-lg" data-testid="project-overview-flow">
     @for (stage of stages(); track stage.id) {
-      <div class="pw-col" [attr.data-stage]="stage.id" data-testid="project-overview-stage">
-        <header class="pw-col-h">
+      <div
+        class="grid content-start gap-sm min-w-0"
+        [attr.data-stage]="stage.id"
+        data-testid="project-overview-stage"
+      >
+        <header class="pw-col-h flex items-center justify-between">
           <span class="eyebrow">{{ stage.labelKey | t }}</span>
-          <span class="mono t-mute" data-testid="project-overview-stage-count">
+          <span class="text-caps text-muted" data-testid="project-overview-stage-count">
             {{ stage.rows.length }}/{{ stage.total }}
           </span>
         </header>
         @for (row of stage.rows; track row.module.id) {
           <div
-            class="pw-mod"
+            class="pw-mod grid gap-sm py-md px-lg bg-card rounded-md cursor-pointer text-start text-body"
             [class]="'is-' + row.state.state"
             role="button"
             tabindex="0"
@@ -58,8 +74,8 @@
             (click)="open(row)"
             (keydown)="onKeydown(row, $event)"
           >
-            <div class="pw-mod-h">
-              <ds-icon [name]="row.module.icon" [size]="16" />
+            <div class="pw-mod-h flex items-center gap-sm text-ink">
+              <ds-icon [name]="row.module.icon" />
               <b>{{ row.module.labelKey | t }}</b>
               <span class="spacer"></span>
               @if (row.module.implemented) {
@@ -76,7 +92,7 @@
                 </span>
               }
             </div>
-            <div class="t-sm t-mute pw-mod-n">
+            <div class="text-body-sm text-muted pw-mod-n">
               {{ row.state.note || (row.module.blurbKey | t) }}
             </div>
             <div class="progress" [class.is-done]="row.state.state === 'done'">
@@ -87,7 +103,7 @@
         @for (module of stage.available; track module.id) {
           <button
             type="button"
-            class="pw-mod is-off"
+            class="pw-mod is-off grid gap-sm py-md px-lg bg-card rounded-md cursor-pointer text-start"
             [attr.data-module-id]="module.id"
             data-testid="project-overview-module-add"
             (click)="enable(module)"

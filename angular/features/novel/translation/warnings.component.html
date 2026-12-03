@@ -53,7 +53,7 @@
           data-testid="novel-translation-warn-dismiss"
           (click)="dismiss(warning)"
         >
-          <ds-icon name="check" [size]="16" />
+          <ds-icon name="check" />
           {{ 'novel.translation.warn.dismiss' | t }}
         </button>
       </div>
@@ -62,8 +62,8 @@
     <div class="empty" data-testid="novel-translation-warn-empty">
       <div class="empty-inner">
         <div class="illus"></div>
-        <h4 class="t-display-xs">{{ 'novel.translation.warn.empty.title' | t }}</h4>
-        <p class="t-sm t-mute">{{ 'novel.translation.warn.empty.description' | t }}</p>
+        <h4 class="display-xs">{{ 'novel.translation.warn.empty.title' | t }}</h4>
+        <p class="text-body-sm text-muted">{{ 'novel.translation.warn.empty.description' | t }}</p>
       </div>
     </div>
   }

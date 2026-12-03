@@ -1,4 +1,7 @@
-<header class="asst-bar" data-testid="assistant-pane-header">
+<header
+  class="flex flex-none items-center gap-xs pr-xs pl-sm h-36 border-b"
+  data-testid="assistant-pane-header"
+>
   <ng-content />
   <span class="spacer"></span>
   <ds-button
@@ -10,7 +13,7 @@
     [attr.data-testid]="newTestId()"
     (pressed)="assistant.startNew()"
   >
-    <ds-icon name="plus" [size]="16" />
+    <ds-icon name="plus" />
   </ds-button>
   <ng-content select="[paneEnd]" />
 </header>

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { Cover } from '@components/cover';
+import { Icon } from '@components/icon';
 import { novelTabId, NovelToolKind, novelToolTabId } from '@layout/layout.models';
 import { TabsService } from '@layout/tabs.service';
 import { CoreModule } from '@shared/core.module';
@@ -12,7 +13,7 @@ import { NovelService } from '../novel.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-explorer',
-  imports: [CoreModule, Cover],
+  imports: [CoreModule, Cover, Icon],
   templateUrl: './explorer.component.html',
 })
 export class NovelExplorer {

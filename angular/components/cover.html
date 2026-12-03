@@ -7,8 +7,8 @@
   [class.is-empty]="!image()"
   [style.background]="background"
 >
-  @if (!image() && placeholderSize > 0) {
-  <ds-icon class="cover-ph" name="image" [size]="placeholderSize" />
+  @if (!image() && placeholderSize; as iconSize) {
+  <ds-icon class="cover-ph" name="image" [size]="iconSize" />
   }
   <ng-content></ng-content>
 </span>

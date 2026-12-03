@@ -7,37 +7,43 @@
   data-testid="settings-dialog-panel"
   (closed)="close()"
 >
-  <div class="settings st-layout" data-testid="settings-content">
+  <div class="settings st-layout grid gap-lg" data-testid="settings-content">
     <nav
-      class="settings-nav"
+      class="settings-nav grid gap-xxs content-start"
       [attr.aria-label]="'settings.nav.label' | t"
       data-testid="settings-nav"
     >
       @for (group of groups; track group.scope) {
-      <div class="settings-group" [attr.data-testid]="'settings-group-' + group.scope">
-        <span class="settings-group-h eyebrow">{{ groupKey(group.scope) | t }}</span>
+      <div class="settings-group grid gap-xxs" [attr.data-testid]="'settings-group-' + group.scope">
+        <span class="eyebrow pb-xs px-sm text-truncate">{{ groupKey(group.scope) | t }}</span>
         @if (group.scope === "workspace" && workspaceName()) {
-        <span class="settings-group-ws t-sm" data-testid="settings-group-workspace-name">
-          <ds-icon name="folder" [size]="13" />
-          <span class="settings-group-ws-name">{{ workspaceName() }}</span>
+        <span
+          class="settings-group-ws flex items-center gap-xs pb-xs px-sm min-w-0 text-body-sm text-body"
+          data-testid="settings-group-workspace-name"
+        >
+          <ds-icon name="folder" [size]="14" />
+          <span class="text-truncate">{{ workspaceName() }}</span>
         </span>
         } @for (item of group.sections; track item.id) {
         <button
           type="button"
-          class="tree-row"
+          class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer font-sans text-start fs-md text-nowrap text-body"
           [class.is-selected]="item.id === current().id"
           [attr.aria-current]="item.id === current().id ? 'page' : null"
           [attr.data-testid]="'settings-nav-' + item.id"
           (click)="select(item.id)"
         >
-          <ds-icon [name]="item.icon" [size]="16" />
-          <span class="tree-label">{{ item.labelKey | t }}</span>
+          <ds-icon [name]="item.icon" />
+          <span class="tree-label flex-1 overflow-hidden min-w-0">{{ item.labelKey | t }}</span>
         </button>
         }
       </div>
       }
     </nav>
-    <div class="settings-pane" [attr.data-testid]="'settings-pane-' + current().id">
+    <div
+      class="overflow-y-auto pr-sm min-w-0 min-h-0"
+      [attr.data-testid]="'settings-pane-' + current().id"
+    >
       @if (current().id === "general") {
       <app-settings-general />
       } @else if (current().id === "llm") {

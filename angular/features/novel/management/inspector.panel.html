@@ -9,7 +9,7 @@
     data-testid="novel-panel-export"
     (click)="exportNovel(n)"
   >
-    <ds-icon name="download" [size]="15" />
+    <ds-icon name="download" />
     {{ "novel.panel.export" | t }}
   </button>
   <button
@@ -20,7 +20,7 @@
     data-testid="novel-panel-delete"
     (click)="requestDelete(n)"
   >
-    <ds-icon name="trash" [size]="15" />
+    <ds-icon name="trash" />
     {{ "novel.panel.delete" | t }}
   </button>
   @if (showOpen()) {
@@ -30,7 +30,7 @@
     data-testid="novel-panel-open"
     (click)="openNovel(n)"
   >
-    <ds-icon name="book" [size]="15" />
+    <ds-icon name="book" />
     {{ "novel.panel.open" | t }}
   </button>
   }
@@ -47,7 +47,7 @@
           data-testid="novel-panel-cover-pick"
           (click)="coverInput.click()"
         >
-          <ds-icon name="image" [size]="15" />
+          <ds-icon name="image" />
         </button>
         <input
           #coverInput
@@ -66,7 +66,7 @@
           data-testid="novel-panel-cover-remove"
           (click)="clearCover(n)"
         >
-          <ds-icon name="x" [size]="15" />
+          <ds-icon name="x" />
         </button>
       </span>
     </ds-cover>
@@ -75,17 +75,17 @@
     <div class="ins-hero-t" data-testid="novel-panel-name">{{ nameOf(n) }}</div>
     @if (hasOriginal(n)) {
     <div
-      class="t-sm t-mute ins-orig wrap-anywhere"
+      class="text-body-sm fst-italic text-muted text-break"
       [attr.title]="'novel.panel.originalTitle' | t"
       data-testid="novel-panel-original"
     >
       {{ n.title }}
     </div>
     }
-    <div class="t-sm t-mute" data-testid="novel-panel-author">{{ authorOf(n) }}</div>
+    <div class="text-body-sm text-muted" data-testid="novel-panel-author">{{ authorOf(n) }}</div>
     <div class="ins-hero-m" data-testid="novel-panel-meta">
       <span class="badge" data-testid="novel-panel-lang">{{ n.lang }}</span>
-      <span class="t-sm t-mute" data-testid="novel-panel-stats">
+      <span class="text-body-sm text-muted" data-testid="novel-panel-stats">
         {{ "novel.chaptersWords" | t: { chapters: chaptersOf(n), words: wordsOf(n) } }}
       </span>
     </div>
@@ -105,7 +105,7 @@
     </div>
   </div>
 </section>
-<section class="ins-sec ins-form" data-testid="novel-panel-form">
+<section class="ins-sec ins-form p-md border-b" data-testid="novel-panel-form">
   <span class="eyebrow">{{ "novel.info.title" | t }}</span>
   <div class="field" data-testid="novel-panel-field-name">
     <label for="nv-f-display">{{ "novel.form.name" | t }}</label>
@@ -169,7 +169,7 @@
   <div class="field" data-testid="novel-panel-field-tags">
     <label for="nv-tag-in">
       {{ "novel.form.tags" | t }}
-      <span class="t-mute mono">{{ n.tags.length }}/{{ maxTags }}</span>
+      <span class="text-muted text-caps">{{ n.tags.length }}/{{ maxTags }}</span>
     </label>
     <div class="tags" data-testid="novel-panel-tags">
       @for (tag of n.tags; track tag) {
@@ -182,11 +182,11 @@
           data-testid="novel-panel-tag-remove"
           (click)="removeTag(n, tag)"
         >
-          <ds-icon name="x" [size]="18" />
+          <ds-icon name="x" />
         </button>
       </span>
       } @empty {
-      <span class="t-sm t-mute" data-testid="novel-panel-tags-empty">
+      <span class="text-body-sm text-muted" data-testid="novel-panel-tags-empty">
         {{ "novel.info.tagsEmpty" | t }}
       </span>
       }
@@ -207,11 +207,11 @@
       }
     </datalist>
   </div>
-  <dl class="kv" data-testid="novel-panel-meta">
+  <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="novel-panel-meta">
     <dt>{{ "novel.info.source" | t }}</dt>
     <dd>{{ originKey(n) | t }}</dd>
     <dt>{{ "novel.info.updated" | t }}</dt>
-    <dd><span class="mono">{{ stampOf(n) }}</span></dd>
+    <dd><span class="text-caps">{{ stampOf(n) }}</span></dd>
   </dl>
 </section>
 }

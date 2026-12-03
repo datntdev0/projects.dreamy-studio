@@ -1,4 +1,4 @@
-<div class="sp-tools" data-testid="splash-tools">
+<div class="sp-tools flex items-center gap-md absolute" data-testid="splash-tools">
   <ds-segments
     data-testid="splash-language"
     [label]="'language.label' | t"
@@ -14,6 +14,6 @@
     data-testid="splash-theme-toggle"
     (pressed)="toggleTheme()"
   >
-    <ds-icon [name]="themeIcon()" [size]="16" />
+    <ds-icon [name]="themeIcon()" />
   </ds-button>
 </div>

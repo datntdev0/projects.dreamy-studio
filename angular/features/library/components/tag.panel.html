@@ -1,6 +1,6 @@
 @if (row(); as item) {
 <section data-testid="library-tag-panel-content">
-  <section class="ins-sec ins-form" data-testid="library-tag-panel-form">
+  <section class="ins-sec ins-form p-md border-b" data-testid="library-tag-panel-form">
     <span class="eyebrow" data-testid="library-tag-panel-eyebrow">{{ "library.tag" | t }}</span>
     <div class="field" data-testid="library-tag-panel-name-field">
       <label for="library-tag-name" data-testid="library-tag-panel-name-label">
@@ -41,7 +41,7 @@
     </div>
     }
   </section>
-  <section class="ins-sec" data-testid="library-tag-panel-resources">
+  <section class="ins-sec p-md border-b" data-testid="library-tag-panel-resources">
     <span class="eyebrow" data-testid="library-tag-panel-resources-title">
       {{ "library.tag.viewResources" | t }}
     </span>
@@ -53,31 +53,40 @@
       [attr.data-testid]="'library-tag-panel-view-' + kind.id"
       (click)="viewResources(kind.id)"
     >
-      <ds-icon [name]="kind.icon" [size]="16" data-testid="library-tag-panel-view-icon" />
-      <span class="tree-label" data-testid="library-tag-panel-view-label">
+      <ds-icon [name]="kind.icon" data-testid="library-tag-panel-view-icon" />
+      <span
+        class="tree-label flex-1 overflow-hidden min-w-0"
+        data-testid="library-tag-panel-view-label"
+      >
         {{ kind.labelKey | t }}
       </span>
-      <span class="mono t-mute" data-testid="library-tag-panel-view-count">
+      <span class="text-caps text-muted" data-testid="library-tag-panel-view-count">
         {{ count(item, kind.id) }}
       </span>
     </button>
     }
   </section>
-  <section class="ins-sec ins-actions" data-testid="library-tag-panel-actions">
+  <section
+    class="ins-sec ins-actions flex flex-wrap gap-sm p-md border-b"
+    data-testid="library-tag-panel-actions"
+  >
     <button
       type="button"
       class="btn btn-danger"
       data-testid="library-tag-panel-delete"
       (click)="delete()"
     >
-      <ds-icon name="trash" [size]="16" data-testid="library-tag-panel-delete-icon" />
+      <ds-icon name="trash" data-testid="library-tag-panel-delete-icon" />
       {{ "library.tag.delete" | t }}
     </button>
   </section>
 </section>
 } @else {
-<div class="ins-empty" data-testid="library-tag-panel-missing">
-  <p class="t-sm t-mute" data-testid="library-tag-panel-missing-text">
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="library-tag-panel-missing"
+>
+  <p class="text-body-sm text-muted" data-testid="library-tag-panel-missing-text">
     {{ "library.tagsEmpty.title" | t }}
   </p>
 </div>

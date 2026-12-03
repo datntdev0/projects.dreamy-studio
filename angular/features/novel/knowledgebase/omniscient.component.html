@@ -5,11 +5,12 @@
 >
   @if (novel(); as novel) {
     <div class="grid gap-sm min-w-0" [attr.data-mode]="view().spoiler ? 'chapter' : 'omniscient'">
-      <header class="om-head" data-testid="novel-omniscient-head">
-        <span class="om-label t-caps t-mute nowrap">
+      <header class="flex items-center gap-sm min-w-0" data-testid="novel-omniscient-head">
+        <span class="om-label text-caps-sm text-muted text-nowrap">
           {{ 'novel.knowledge.omniscient.mode' | t }}
         </span>
         <ds-segments
+          class="flex-none"
           label="View mode"
           [options]="modes()"
           [value]="view().spoiler ? 'chapter' : 'omniscient'"
@@ -23,15 +24,15 @@
           (valueChange)="onMode($event)"
         />
         <span class="spacer"></span>
-        <span class="om-novel truncate t-sm t-mute">{{ nameOf(novel) }}</span>
+        <span class="om-novel text-truncate text-body-sm text-muted">{{ nameOf(novel) }}</span>
       </header>
       <div
-        class="om-ctl"
+        class="om-ctl flex items-center gap-sm min-w-0"
         [attr.inert]="view().spoiler ? null : ''"
         [class.is-off]="!view().spoiler"
         data-testid="novel-omniscient-controls"
       >
-        <span class="om-label t-caps t-mute nowrap">
+        <span class="om-label text-caps-sm text-muted text-nowrap">
           {{ 'novel.knowledge.omniscient.upTo' | t }}
         </span>
         <button
@@ -42,7 +43,7 @@
           data-testid="novel-omniscient-prev"
           (click)="step(-1)"
         >
-          <ds-icon name="chev-l" [size]="16" />
+          <ds-icon name="chev-l" />
         </button>
         <ds-picker
           class="om-select"
@@ -60,14 +61,17 @@
           data-testid="novel-omniscient-next"
           (click)="step(1)"
         >
-          <ds-icon name="chev-r" [size]="16" />
+          <ds-icon name="chev-r" />
         </button>
-        <span class="ml-auto t-ink nowrap mono" data-testid="novel-omniscient-position">
+        <span
+          class="ml-auto text-ink text-nowrap text-caps"
+          data-testid="novel-omniscient-position"
+        >
           {{ cursor() }} / {{ total() }}
         </span>
       </div>
       <div
-        class="om-track grid gap-xs"
+        class="om-track grid gap-xs px-md"
         [attr.inert]="view().spoiler ? null : ''"
         [class.is-off]="!view().spoiler"
         data-testid="novel-omniscient-track"
@@ -84,13 +88,15 @@
     </div>
   } @else {
     <div
-      class="om-empty col-span-full flex items-center justify-center gap-md t-mute"
+      class="col-span-full flex items-center justify-center gap-md text-muted"
       data-testid="novel-omniscient-empty"
     >
-      <ds-icon name="eye" [size]="18" />
+      <ds-icon name="eye" />
       <div>
-        <b class="t-ink">{{ 'novel.knowledge.omniscient.empty.title' | t }}</b>
-        <p class="t-sm t-mute">{{ 'novel.knowledge.omniscient.empty.description' | t }}</p>
+        <b class="text-ink">{{ 'novel.knowledge.omniscient.empty.title' | t }}</b>
+        <p class="m-0 text-body-sm text-muted">
+          {{ 'novel.knowledge.omniscient.empty.description' | t }}
+        </p>
       </div>
     </div>
   }

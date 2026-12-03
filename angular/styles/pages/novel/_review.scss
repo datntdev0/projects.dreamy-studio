@@ -1,16 +1,9 @@
 .rv-list .iss {
-  display: grid;
-  gap: var(--sp-sm);
   border-left: 3px solid var(--warning);
-  cursor: pointer;
   width: min(100%, var(--kb-w));
-  justify-self: center;
 }
 .rv-list .iss.is-error {
   border-left-color: var(--danger);
-}
-.iss p {
-  margin: 0;
 }
 .quote.is-bad {
   border-left-color: var(--danger);

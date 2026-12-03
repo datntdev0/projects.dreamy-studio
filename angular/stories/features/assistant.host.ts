@@ -19,12 +19,12 @@ const PANEL_WIDTH = 480;
       data-testid="assistant-panel-story"
     >
       <aside
-        class="inspector"
+        class="inspector flex flex-col overflow-hidden min-h-0 min-w-0 bg-card"
         style="border-left: 1px solid var(--hairline)"
         [style.width.px]="width"
         data-testid="assistant-panel-story-pane"
       >
-        <div class="pane-body"><app-assistant-panel /></div>
+        <div class="pane-body flex-1 overflow-auto min-h-0"><app-assistant-panel /></div>
       </aside>
     </div>
     <app-dialog-host />

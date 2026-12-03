@@ -10,7 +10,11 @@
   data-testid="project-thumb"
 >
   @if (!image()) {
-    <span class="cover-ph pj-mono" aria-hidden="true" data-testid="project-thumb-monogram">
+    <span
+      class="cover-ph pj-mono fs-2xs fw-semibold lh-none ls-wide text-nowrap"
+      aria-hidden="true"
+      data-testid="project-thumb-monogram"
+    >
       {{ monogram() }}
     </span>
   }

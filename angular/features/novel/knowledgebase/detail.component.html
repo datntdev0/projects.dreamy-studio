@@ -6,7 +6,7 @@
       data-testid="novel-knowledge-detail-delete"
       (click)="remove()"
     >
-      <ds-icon name="trash" [size]="15" />
+      <ds-icon name="trash" />
       {{ 'novel.knowledge.action.delete' | t }}
     </button>
     <button
@@ -15,27 +15,30 @@
       data-testid="novel-knowledge-detail-edit"
       (click)="edit()"
     >
-      <ds-icon name="pen" [size]="15" />
+      <ds-icon name="pen" />
       {{ 'novel.knowledge.action.edit' | t }}
     </button>
   </section>
-  <section class="ins-sec">
+  <section class="ins-sec p-md border-b">
     @if (fact()) {
       <span class="type-tag">{{ factKind() | t }}</span>
     }
     <h3
-      class="kd-title t-display-xs flex items-center gap-sm"
+      class="kd-title display-xs flex items-center gap-sm text-break"
       [class]="typeDef() ? 'gt-' + typeDef()?.key : ''"
       data-testid="novel-knowledge-detail-title"
     >
       @if (typeDef(); as def) {
-        <ds-icon [name]="def.icon" [size]="18" [attr.data-type]="def.key" />
+        <ds-icon [name]="def.icon" [attr.data-type]="def.key" />
       }
       <span>{{ title() }}</span>
     </h3>
     @if (stale()) {
-      <div class="ld-warn" data-testid="novel-knowledge-detail-stale">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        data-testid="novel-knowledge-detail-stale"
+      >
+        <ds-icon name="alert" />
         <span>{{ stale() }}</span>
       </div>
     }
@@ -43,7 +46,7 @@
       @if (entity.titles.length > 0) {
         <div data-testid="novel-knowledge-detail-titles">
           <span class="eyebrow">{{ 'novel.knowledge.detail.titles' | t }}</span>
-          <div class="kb-rel">
+          <div class="flex flex-wrap items-center gap-sm py-xxs fs-md">
             @for (title of entity.titles; track title) {
               <span class="chip">{{ title }}</span>
             }
@@ -53,7 +56,7 @@
       @if (entity.aliases.length > 0) {
         <div data-testid="novel-knowledge-detail-aliases">
           <span class="eyebrow">{{ 'novel.knowledge.detail.aliases' | t }}</span>
-          <div class="kb-rel">
+          <div class="flex flex-wrap items-center gap-sm py-xxs fs-md">
             @for (alias of entity.aliases; track alias) {
               <span class="chip">{{ alias }}</span>
             }
@@ -62,11 +65,14 @@
       }
     }
     @if (fact(); as fact) {
-      <div class="kb-rel" data-testid="novel-knowledge-detail-fact">
+      <div
+        class="flex flex-wrap items-center gap-sm py-xxs fs-md"
+        data-testid="novel-knowledge-detail-fact"
+      >
         <button type="button" class="chip" (click)="go(fact.subject)">
           {{ endName(fact.subject) }}
         </button>
-        <span class="t-primary italic">
+        <span class="text-primary fst-italic">
           {{ 'novel.knowledge.detail.arrow' | t: { pred: predText(fact.pred) } }}
         </span>
         @if (fact.object !== null) {
@@ -75,37 +81,37 @@
           </button>
         } @else {
           @for (quote of quotes(); track $index) {
-            <b class="t-ink" data-testid="novel-knowledge-detail-quote">“{{ quote }}”</b>
+            <b class="text-ink" data-testid="novel-knowledge-detail-quote">“{{ quote }}”</b>
           } @empty {
-            <b class="t-ink">—</b>
+            <b class="text-ink">—</b>
           }
         }
       </div>
     }
   </section>
   @if (character(); as character) {
-    <section class="ins-sec" data-testid="novel-knowledge-detail-character">
+    <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-character">
       <span class="eyebrow">{{ 'novel.knowledge.detail.character' | t }}</span>
-      <div class="kb-rel">
+      <div class="flex flex-wrap items-center gap-sm py-xxs fs-md">
         <button type="button" class="chip" (click)="go(character.id)">{{ character.name }}</button>
       </div>
     </section>
   }
   @if (personas().length > 0) {
-    <section class="ins-sec" data-testid="novel-knowledge-detail-personas">
+    <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-personas">
       <span class="eyebrow">
         {{ 'novel.knowledge.detail.personas' | t: { count: personas().length } }}
       </span>
-      <div class="kb-rel">
+      <div class="flex flex-wrap items-center gap-sm py-xxs fs-md">
         @for (persona of personas(); track persona.id) {
           <button type="button" class="chip" (click)="go(persona.id)">{{ persona.name }}</button>
         }
       </div>
-      <p class="t-sm t-mute">{{ 'novel.knowledge.detail.character.hint' | t }}</p>
+      <p class="text-body-sm text-muted">{{ 'novel.knowledge.detail.character.hint' | t }}</p>
     </section>
   }
   @if (entity()) {
-    <section class="ins-sec" data-testid="novel-knowledge-detail-facts">
+    <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-facts">
       <div class="flex items-center gap-sm">
         <span class="eyebrow">
           {{ 'novel.knowledge.detail.facts' | t: { count: scalars().length + relations().length } }}
@@ -122,14 +128,14 @@
         </button>
       </div>
       @if (scalars().length === 0 && relations().length === 0) {
-        <p class="t-sm t-mute">{{ 'novel.knowledge.detail.noFacts' | t }}</p>
+        <p class="text-body-sm text-muted">{{ 'novel.knowledge.detail.noFacts' | t }}</p>
       }
     </section>
   }
   @if (scalars().length > 0) {
-    <section class="ins-sec" data-testid="novel-knowledge-detail-scalars">
+    <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-scalars">
       <span class="eyebrow">{{ 'novel.knowledge.detail.scalars' | t }}</span>
-      <dl class="kv is-stack">
+      <dl class="kv is-stack grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
         @for (line of scalars(); track line.id) {
           <dt>{{ line.pred }}</dt>
           <dd>{{ line.value }}</dd>
@@ -138,11 +144,11 @@
     </section>
   }
   @if (relations().length > 0) {
-    <section class="ins-sec" data-testid="novel-knowledge-detail-relations">
+    <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-relations">
       <span class="eyebrow">{{ 'novel.knowledge.detail.relations' | t }}</span>
       @for (line of relations(); track line.id) {
-        <div class="kb-relrow">
-          <span class="t-mute">{{ line.outgoing ? '→' : '←' }}</span>
+        <div class="flex flex-wrap items-center gap-sm py-xxs fs-md">
+          <span class="text-muted">{{ line.outgoing ? '→' : '←' }}</span>
           <span>{{ line.pred }}</span>
           <button type="button" class="chip" (click)="go(line.other)">{{ line.value }}</button>
         </div>
@@ -150,7 +156,7 @@
     </section>
   }
   @if (issues().length > 0) {
-    <section class="ins-sec" data-testid="novel-knowledge-detail-issues">
+    <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-issues">
       <span class="eyebrow">
         {{ 'novel.knowledge.detail.issues' | t: { count: issues().length } }}
       </span>
@@ -173,12 +179,12 @@
       </button>
     </section>
   }
-  <section class="ins-sec" data-testid="novel-knowledge-detail-evidence">
+  <section class="ins-sec p-md border-b" data-testid="novel-knowledge-detail-evidence">
     <span class="eyebrow">{{ 'novel.knowledge.detail.evidence' | t }}</span>
     @if (chapters()) {
-      <span class="mono" data-testid="novel-knowledge-detail-chapters">{{ chapters() }}</span>
+      <span class="text-caps" data-testid="novel-knowledge-detail-chapters">{{ chapters() }}</span>
     } @else {
-      <p class="t-sm t-mute">{{ 'novel.knowledge.detail.noEvidence' | t }}</p>
+      <p class="text-body-sm text-muted">{{ 'novel.knowledge.detail.noEvidence' | t }}</p>
     }
   </section>
 </aside>

@@ -1,8 +1,8 @@
 <svg
   class="ic"
   data-testid="icon"
-  [style.width.px]="size()"
-  [style.height.px]="size()"
+  [style.width]="'var(--size-' + size() + ')'"
+  [style.height]="'var(--size-' + size() + ')'"
   [attr.role]="label() ? 'img' : null"
   [attr.aria-label]="label() || null"
   [attr.aria-hidden]="label() ? null : 'true'"

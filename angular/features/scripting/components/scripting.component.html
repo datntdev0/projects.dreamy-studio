@@ -3,12 +3,12 @@
     <div class="nv-bar" data-testid="scripting-bar">
       <div class="nv-bar-l" data-testid="scripting-bar-left">
         <button type="button" class="btn btn-sm" data-testid="sc-back-btn" (click)="back()">
-          <ds-icon name="arrow-left" [size]="16" />
+          <ds-icon name="arrow-left" />
           {{ project()?.name }}
         </button>
         <span class="nv-ttl" data-testid="scripting-title">
-          <ds-icon name="pen" [size]="18" />
-          <span class="t-ink">{{ moduleLabel | t }}</span>
+          <ds-icon name="pen" />
+          <span class="text-ink">{{ moduleLabel | t }}</span>
           @if (preset(); as preset) {
             <span
               class="badge badge-primary"
@@ -26,10 +26,10 @@
         <app-scripting-presets [ctx]="c" />
       } @else {
         <app-scripting-rail [ctx]="c" />
-        <div class="sc-main" data-testid="sc-main">
+        <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="sc-main">
           <app-scripting-subbar [ctx]="c" />
           <app-scripting-banners [ctx]="c" />
-          <div class="sc-scroll" data-testid="sc-scroll">
+          <div class="sc-scroll flex-1 min-h-0 overflow-auto" data-testid="sc-scroll">
             <app-scripting-body [ctx]="c" />
           </div>
         </div>

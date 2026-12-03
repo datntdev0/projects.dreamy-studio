@@ -1,13 +1,22 @@
 @let fill = bar();
-<div class="pstrip" role="img" [attr.aria-label]="label()" data-testid="pipeline-strip">
+<div
+  class="pstrip flex overflow-hidden min-w-0 bg-mid rounded-xs"
+  role="img"
+  [attr.aria-label]="label()"
+  data-testid="pipeline-strip"
+>
   <i
-    class="pbar-fill is-completed"
+    class="pbar-fill is-completed block flex-none h-full"
     [style.width.%]="fill.completed"
     data-testid="pipeline-strip-bar"
   ></i>
-  <i class="pbar-fill is-failed" [style.width.%]="fill.failed" data-testid="pipeline-strip-bar"></i>
   <i
-    class="pbar-fill is-running"
+    class="pbar-fill is-failed block flex-none h-full"
+    [style.width.%]="fill.failed"
+    data-testid="pipeline-strip-bar"
+  ></i>
+  <i
+    class="pbar-fill is-running block flex-none h-full"
     [style.width.%]="fill.running"
     data-testid="pipeline-strip-bar"
   ></i>

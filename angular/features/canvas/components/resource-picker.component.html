@@ -1,6 +1,6 @@
 <button
   type="button"
-  class="input rp-trigger"
+  class="input rp-trigger flex items-center gap-sm w-full cursor-pointer text-start"
   [class.is-open]="open()"
   [id]="inputId() || null"
   [attr.aria-expanded]="open()"
@@ -8,23 +8,29 @@
   (click)="toggle()"
 >
   @if (mode() === 'insert') {
-    <ds-icon name="plus" [size]="13" />
-    <span class="rp-label">{{ 'canvas.resource.insert' | t }}</span>
+    <ds-icon name="plus" [size]="14" />
+    <span class="rp-label min-w-0 text-truncate">{{ 'canvas.resource.insert' | t }}</span>
   } @else if (current(); as item) {
     @if (visual()) {
-      <span class="rp-thumb" [style.background-image]="thumb(item.ref)"></span>
+      <span
+        class="rp-thumb flex-none size-22 rounded-xs"
+        [style.background-image]="thumb(item.ref)"
+      ></span>
     }
-    <span class="rp-label">{{ item.label }}</span>
+    <span class="rp-label min-w-0 text-truncate">{{ item.label }}</span>
   } @else if (missing()) {
-    <ds-icon name="alert" [size]="13" />
-    <span class="rp-label is-err">{{ 'canvas.resource.missing' | t }}</span>
+    <ds-icon name="alert" [size]="14" />
+    <span class="rp-label is-err min-w-0 text-truncate">{{ 'canvas.resource.missing' | t }}</span>
   } @else {
-    <span class="rp-label is-empty">{{ 'canvas.resource.none' | t }}</span>
+    <span class="rp-label is-empty min-w-0 text-truncate">{{ 'canvas.resource.none' | t }}</span>
   }
-  <ds-icon class="rp-chev" [name]="open() ? 'chev-d' : 'chev-r'" [size]="13" />
+  <ds-icon class="ml-auto text-muted" [name]="open() ? 'chev-d' : 'chev-r'" [size]="14" />
 </button>
 @if (open()) {
-  <div class="rp-panel" data-testid="cv-resource-picker-panel">
+  <div
+    class="flex flex-col gap-sm mt-sm p-sm border rounded-md bg-soft"
+    data-testid="cv-resource-picker-panel"
+  >
     <input
       class="input rp-search"
       autocomplete="off"
@@ -34,37 +40,46 @@
       data-testid="cv-resource-picker-search"
       (input)="changeQuery($event)"
     />
-    <div class="rp-list" [class.is-grid]="visual()" data-testid="cv-resource-picker-list">
+    <div
+      class="rp-list flex flex-col gap-xxs overflow-y-auto"
+      [class.is-grid]="visual()"
+      data-testid="cv-resource-picker-list"
+    >
       @if (mode() === 'select' && value()) {
         <button
           type="button"
-          class="rp-opt is-clear"
+          class="rp-opt is-clear flex flex-col items-start gap-xxs min-w-0 p-sm border-transparent rounded-xs bg-none cursor-pointer text-caption text-start text-body"
           data-testid="cv-resource-picker-clear"
           (click)="choose(null)"
         >
           <ds-icon name="x" [size]="12" />
-          <span class="rp-label">{{ 'canvas.resource.clear' | t }}</span>
+          <span class="rp-label min-w-0 max-w-full text-truncate">
+            {{ 'canvas.resource.clear' | t }}
+          </span>
         </button>
       }
       @for (option of options(); track option.ref) {
         <button
           type="button"
-          class="rp-opt"
+          class="rp-opt flex flex-col items-start gap-xxs min-w-0 p-sm border-transparent rounded-xs bg-none cursor-pointer text-caption text-start text-body"
           [class.is-active]="option.ref === value()"
           [attr.title]="option.hint"
           data-testid="cv-resource-picker-option"
           (click)="choose(option)"
         >
           @if (visual()) {
-            <span class="rp-thumb" [style.background-image]="thumb(option.ref)"></span>
+            <span
+              class="rp-thumb flex-none size-22 rounded-xs"
+              [style.background-image]="thumb(option.ref)"
+            ></span>
           }
-          <span class="rp-label">{{ option.label }}</span>
+          <span class="rp-label min-w-0 max-w-full text-truncate">{{ option.label }}</span>
           @if (!visual() && option.hint) {
-            <span class="rp-hint">{{ option.hint }}</span>
+            <span class="max-w-full fs-xs text-truncate text-muted">{{ option.hint }}</span>
           }
         </button>
       } @empty {
-        <div class="rp-empty" data-testid="cv-resource-picker-empty">
+        <div class="p-md fs-sm text-center text-muted" data-testid="cv-resource-picker-empty">
           {{ 'canvas.resource.empty' | t }}
         </div>
       }

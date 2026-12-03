@@ -1,14 +1,11 @@
+@use '../../../utilities/type';
+
 .sc-pagewrap {
   padding: var(--sp-2xl) var(--sp-lg) var(--sp-4xl);
-  min-width: 0;
 }
 .sc-page {
   max-width: 840px;
-  margin: 0 auto;
   padding: var(--sp-3xl) var(--sp-2xl) var(--sp-4xl) var(--sp-sm);
-  background: var(--canvas-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
 }
 .sc-page .sc-t,
 .sc-page .sc-slug,
@@ -19,8 +16,7 @@
   font-family: var(--font-mono);
 }
 .sc-page .sc-t {
-  font-size: 13px;
-  line-height: 1.75;
+  @include type.text(body-sm, $leading: loose);
 }
 .sc-page .sc-blk {
   grid-template-columns: 30px minmax(0, 1fr);
@@ -28,24 +24,12 @@
 }
 .sc-page .sc-gut {
   max-width: none;
-  padding: 0 var(--sp-sm);
 }
 .sc-page .sc-gut span {
   display: none;
 }
 .sc-ptitle {
-  display: grid;
-  gap: var(--sp-xs);
-  justify-items: center;
-  margin-bottom: var(--sp-2xl);
   padding-left: 30px;
-  text-align: center;
-}
-.sc-ptitle h2 {
-  font: 500 16px/22px var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--ink);
 }
 .sc-pempty {
   padding-left: 38px;
@@ -69,7 +53,7 @@
 }
 .sc-page .sc-blk.is-scene .sc-loc,
 .sc-page .sc-blk.is-scene .sc-sel {
-  font-weight: 500;
+  font-weight: var(--fw-medium);
 }
 .sc-page .sc-blk.is-action .sc-cell {
   padding-right: 6%;
@@ -85,7 +69,7 @@
   padding-left: 0;
   color: var(--ink);
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: var(--ls-wide);
 }
 .sc-page .sc-blk.is-transition .sc-t {
   text-align: right;

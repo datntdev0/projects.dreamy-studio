@@ -1,7 +1,7 @@
 <section class="ex-sec" data-testid="novel-explorer">
-  <div class="ex-sec-body" role="tree" data-testid="novel-explorer-tree">
+  <div class="px-xs pb-sm min-w-0" role="tree" data-testid="novel-explorer-tree">
     <div
-      class="tree-row"
+      class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
       [class.is-selected]="tabs.isActive('novels')"
       tabindex="0"
       role="treeitem"
@@ -9,8 +9,8 @@
       (click)="openNovels()"
       (keydown.enter)="openNovels()"
     >
-      <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-frames" /></svg>
-      <span class="tree-label">{{ 'tabs.novels.title' | t }}</span>
+      <ds-icon name="frames" />
+      <span class="tree-label flex-1 overflow-hidden min-w-0">{{ 'tabs.novels.title' | t }}</span>
     </div>
     @if (novels.novels().length === 0) {
       @if (novels.loaded()) {
@@ -29,7 +29,7 @@
       @for (novel of shown(); track novel.id) {
         <div class="nx-group" [attr.data-id]="novel.id" data-testid="novel-explorer-group">
           <div
-            class="tree-row nx-novel"
+            class="tree-row nx-novel flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
             tabindex="0"
             role="treeitem"
             [attr.aria-expanded]="isOpen(novel)"
@@ -37,19 +37,13 @@
             (click)="toggleGroup(novel)"
             (keydown.enter)="toggleGroup(novel)"
           >
-            <svg class="ic" aria-hidden="true">
-              <use
-                [attr.href]="
-                  isOpen(novel) ? '/assets/icons.svg#i-chev-d' : '/assets/icons.svg#i-chev-r'
-                "
-              />
-            </svg>
+            <ds-icon [name]="isOpen(novel) ? 'chev-d' : 'chev-r'" />
             <ds-cover size="xs" [image]="imageOf(novel)" />
-            <span class="tree-label">{{ nameOf(novel) }}</span>
+            <span class="tree-label flex-1 overflow-hidden min-w-0">{{ nameOf(novel) }}</span>
           </div>
           @if (isOpen(novel)) {
             <div
-              class="tree-row nx-child"
+              class="tree-row nx-child flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
               [class.is-selected]="isChaptersActive(novel)"
               tabindex="0"
               role="treeitem"
@@ -57,12 +51,14 @@
               (click)="openNovel(novel)"
               (keydown.enter)="openNovel(novel)"
             >
-              <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-book" /></svg>
-              <span class="tree-label">{{ 'novel.explorer.chapters' | t }}</span>
-              <span class="nx-n mono">{{ novel.chapterCount }}</span>
+              <ds-icon name="book" />
+              <span class="tree-label flex-1 overflow-hidden min-w-0">
+                {{ 'novel.explorer.chapters' | t }}
+              </span>
+              <span class="nx-n text-caps fs-xs">{{ novel.chapterCount }}</span>
             </div>
             <div
-              class="tree-row nx-child"
+              class="tree-row nx-child flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
               [class.is-selected]="isToolActive('translation', novel)"
               tabindex="0"
               role="treeitem"
@@ -70,12 +66,16 @@
               (click)="openTool('translation', novel)"
               (keydown.enter)="openTool('translation', novel)"
             >
-              <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-lang" /></svg>
-              <span class="tree-label">{{ 'novel.explorer.translation' | t }}</span>
-              <span class="nx-n mono">{{ translatedOf(novel) }}/{{ novel.chapterCount }}</span>
+              <ds-icon name="lang" />
+              <span class="tree-label flex-1 overflow-hidden min-w-0">
+                {{ 'novel.explorer.translation' | t }}
+              </span>
+              <span class="nx-n text-caps fs-xs">
+                {{ translatedOf(novel) }}/{{ novel.chapterCount }}
+              </span>
             </div>
             <div
-              class="tree-row nx-child"
+              class="tree-row nx-child flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
               [class.is-selected]="isToolActive('knowledge', novel)"
               tabindex="0"
               role="treeitem"
@@ -83,9 +83,13 @@
               (click)="openTool('knowledge', novel)"
               (keydown.enter)="openTool('knowledge', novel)"
             >
-              <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-graph" /></svg>
-              <span class="tree-label">{{ 'novel.explorer.knowledge' | t }}</span>
-              <span class="nx-n mono">{{ analyzedOf(novel) }}/{{ novel.chapterCount }}</span>
+              <ds-icon name="graph" />
+              <span class="tree-label flex-1 overflow-hidden min-w-0">
+                {{ 'novel.explorer.knowledge' | t }}
+              </span>
+              <span class="nx-n text-caps fs-xs">
+                {{ analyzedOf(novel) }}/{{ novel.chapterCount }}
+              </span>
             </div>
           }
         </div>
@@ -94,7 +98,7 @@
   </div>
 </section>
 <section class="ex-sec" data-testid="novel-explorer-filters">
-  <div class="ex-sec-body" role="tree" data-testid="novel-explorer-filters-body">
+  <div class="px-xs pb-sm min-w-0" role="tree" data-testid="novel-explorer-filters-body">
     <div class="nf-label">{{ 'novel.explorer.filters.tags' | t }}</div>
     <div class="nf-pills" data-testid="novel-explorer-tags">
       @for (entry of novels.allTags(); track entry.tag) {
@@ -108,7 +112,7 @@
           (click)="novels.toggleTagFilter(entry.tag)"
         >
           <span class="nf-t">{{ entry.tag }}</span>
-          <span class="nf-n mono">{{ entry.count }}</span>
+          <span class="nf-n text-uppercase ls-wide">{{ entry.count }}</span>
         </button>
       } @empty {
         <span class="nx-empty">{{ 'novel.explorer.filters.noTags' | t }}</span>
@@ -129,20 +133,22 @@
           (click)="novels.toggleLangFilter(entry.lang)"
         >
           <span class="nf-t">{{ entry.lang }}</span>
-          <span class="nf-n mono">{{ entry.count }}</span>
+          <span class="nf-n text-uppercase ls-wide">{{ entry.count }}</span>
         </button>
       }
     </div>
     @if (novels.filterActive()) {
       <div
-        class="tree-row nf-clear"
+        class="tree-row nf-clear flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap"
         tabindex="0"
         data-testid="novel-explorer-clear"
         (click)="novels.clearFilters()"
         (keydown.enter)="novels.clearFilters()"
       >
-        <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-x" /></svg>
-        <span class="tree-label">{{ 'novel.explorer.filters.clear' | t }}</span>
+        <ds-icon name="x" />
+        <span class="tree-label flex-1 overflow-hidden min-w-0">
+          {{ 'novel.explorer.filters.clear' | t }}
+        </span>
       </div>
     }
   </div>

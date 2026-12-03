@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { Icon } from '@components/icon';
+import { Icon, IconSize } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
+import { PlayButtonSize, playIconSize } from '../library.rules';
 import { LibrarySound } from '../library.sounds.models';
 import { LibrarySoundPlayer } from '../library.sounds.player';
 
@@ -15,8 +16,11 @@ import { LibrarySoundPlayer } from '../library.sounds.player';
 })
 export class LibrarySoundPlay {
   readonly sound = input.required<LibrarySound>();
-  readonly size = input<'sm' | 'lg' | null>(null);
+  readonly size = input<PlayButtonSize>(null);
   readonly player = inject(LibrarySoundPlayer);
+  iconSize(): IconSize {
+    return playIconSize(this.size());
+  }
   isCurrent(): boolean {
     return this.player.currentId() === this.sound().id;
   }

@@ -1,15 +1,11 @@
 <button
   type="button"
-  class="lb-pbtn"
+  class="lb-pbtn grid place-center size-28 bg-primary border-0 rounded-full cursor-pointer"
   [class.is-sm]="size() === 'sm'"
   [class.is-lg]="size() === 'lg'"
   [attr.aria-label]="'library.video.play' | t"
   data-testid="library-video-play-button"
   (click)="open($event)"
 >
-  <ds-icon
-    name="play"
-    [size]="size() === 'lg' ? 18 : size() === 'sm' ? 11 : 14"
-    data-testid="library-video-play-icon"
-  />
+  <ds-icon name="play" [size]="iconSize()" data-testid="library-video-play-icon" />
 </button>

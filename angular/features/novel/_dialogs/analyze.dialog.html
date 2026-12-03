@@ -17,7 +17,7 @@
   />
   @if (tab() === "analyze") {
   <div class="an-pane grid gap-lg min-w-0" data-testid="novel-analyze-pane">
-    <div class="form-2 an-fields items-start">
+    <div class="form-2 an-fields items-start grid gap-md">
       <div class="field">
         <label>{{ "novel.knowledge.analyze.lang" | t }}</label>
         <ds-picker
@@ -30,8 +30,9 @@
         <span class="field-hint">{{ "novel.knowledge.analyze.lang.hint" | t }}</span>
       </div>
       <div class="field">
-        <span class="an-label t-body">{{ "novel.knowledge.analyze.provider" | t }}</span>
+        <span class="text-body text-label">{{ "novel.knowledge.analyze.provider" | t }}</span>
         <app-novel-provider-status
+          class="grid gap-xs min-w-0"
           [provider]="provider()"
           testidPrefix="novel-knowledge-analyze"
           unsetKey="novel.knowledge.analyze.provider.unset"
@@ -48,6 +49,7 @@
     >
       @for (item of modes; track item) {
       <app-novel-mode-option
+        class="grid min-w-0"
         [mode]="item"
         [active]="mode() === item"
         [titleKey]="modeKey(item)"
@@ -56,13 +58,15 @@
         (picked)="onMode(item)"
       >
         @switch (item) { @case ("missing") {
-        <span class="t-sm t-mute">
+        <span class="text-body-sm text-muted">
           @if (summary().missing.length > 0) { {{ "novel.knowledge.analyze.mode.missing.count" | t:
           { count: summary().missing.length, range: rangeOf(summary().missing) } }} } @else { {{
           "novel.knowledge.analyze.mode.missing.none" | t }} }
         </span>
         } @case ("range") {
-        <span class="t-sm t-mute">{{ "novel.knowledge.analyze.mode.range.hint" | t }}</span>
+        <span class="text-body-sm text-muted">
+          {{ "novel.knowledge.analyze.mode.range.hint" | t }}
+        </span>
         <app-novel-range-fields
           [from]="from()"
           [to]="to()"
@@ -76,7 +80,7 @@
           (toChanged)="onTo($event)"
         />
         } @case ("all") {
-        <span class="t-sm t-mute">
+        <span class="text-body-sm text-muted">
           {{ "novel.knowledge.analyze.mode.all.count" | t: { count: chapters().length } }}
         </span>
         } }
@@ -94,21 +98,23 @@
       <span>
         <b>{{ "novel.knowledge.analyze.overwrite" | t }}</b>
         <br />
-        <span class="t-sm t-mute">{{ "novel.knowledge.analyze.overwrite.hint" | t }}</span>
+        <span class="text-body-sm text-muted">
+          {{ "novel.knowledge.analyze.overwrite.hint" | t }}
+        </span>
       </span>
     </label>
     }
     <div class="card grid gap-md an-sum" data-testid="novel-analyze-summary">
-      <dl class="kv">
+      <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
         <dt>{{ "novel.knowledge.analyze.sum.run" | t }}</dt>
         <dd data-testid="novel-analyze-run">
           @if (summary().run.length > 0) {
-          <b class="t-ink">
+          <b class="text-ink">
             {{ "novel.knowledge.analyze.sum.chapters" | t: { count: summary().run.length } }}
           </b>
           · {{ "novel.knowledge.analyze.sum.range" | t: { range: rangeOf(summary().run) } }} } @else
           {
-          <span class="t-mute">{{ "novel.knowledge.analyze.sum.none" | t }}</span>
+          <span class="text-muted">{{ "novel.knowledge.analyze.sum.none" | t }}</span>
           }
         </dd>
         <dt>{{ "novel.knowledge.analyze.sum.pipeline" | t }}</dt>
@@ -125,16 +131,22 @@
         <dd>{{ count(words()) }}</dd>
       </dl>
       @if (summary().noSource.length > 0) {
-      <div class="ld-warn" data-testid="novel-analyze-nosource">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        data-testid="novel-analyze-nosource"
+      >
+        <ds-icon name="alert" />
         <span>
           {{ "novel.knowledge.analyze.warn.noSource" | t: { count: summary().noSource.length, range:
           rangeOf(summary().noSource) } }}
         </span>
       </div>
       } @if (effectiveOverwrite() && summary().overwrite.length > 0) {
-      <div class="ld-warn" data-testid="novel-analyze-overwrite-warn">
-        <ds-icon name="alert" [size]="15" />
+      <div
+        class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+        data-testid="novel-analyze-overwrite-warn"
+      >
+        <ds-icon name="alert" />
         <span>
           {{ "novel.knowledge.analyze.warn.overwrite" | t: { count: summary().overwrite.length } }}
         </span>
@@ -146,25 +158,39 @@
       [attr.aria-label]="'novel.knowledge.analyze.flow' | t"
       data-testid="novel-analyze-flow"
     >
-      <li>
-        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">1</span>
-        <span>
-          <b>{{ "novel.knowledge.run.step1" | t }}</b>
-          <small>{{ "novel.knowledge.run.step1.hint" | t }}</small>
+      <li class="flex items-start gap-sm py-sm px-md border-dashed rounded-md">
+        <span
+          class="an-n grid place-center rounded-full border-strong flex-none fs-xs fw-medium font-mono lh-none text-muted"
+        >
+          1
+        </span>
+        <span class="grid gap-xxs min-w-0">
+          <b class="fs-md fw-medium text-ink">{{ "novel.knowledge.run.step1" | t }}</b>
+          <small class="text-caption text-muted">{{ "novel.knowledge.run.step1.hint" | t }}</small>
         </span>
       </li>
-      <li>
-        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">2</span>
-        <span>
-          <b>{{ "novel.knowledge.run.step2" | t }}</b>
-          <small>{{ "novel.knowledge.analyze.flow.step2" | t }}</small>
+      <li class="flex items-start gap-sm py-sm px-md border-dashed rounded-md">
+        <span
+          class="an-n grid place-center rounded-full border-strong flex-none fs-xs fw-medium font-mono lh-none text-muted"
+        >
+          2
+        </span>
+        <span class="grid gap-xxs min-w-0">
+          <b class="fs-md fw-medium text-ink">{{ "novel.knowledge.run.step2" | t }}</b>
+          <small class="text-caption text-muted">
+            {{ "novel.knowledge.analyze.flow.step2" | t }}
+          </small>
         </span>
       </li>
-      <li>
-        <span class="an-n grid place-center rounded-full border-strong t-mute flex-none">3</span>
-        <span>
-          <b>{{ "novel.knowledge.run.step3" | t }}</b>
-          <small>{{ "novel.knowledge.run.step3.hint" | t }}</small>
+      <li class="flex items-start gap-sm py-sm px-md border-dashed rounded-md">
+        <span
+          class="an-n grid place-center rounded-full border-strong flex-none fs-xs fw-medium font-mono lh-none text-muted"
+        >
+          3
+        </span>
+        <span class="grid gap-xxs min-w-0">
+          <b class="fs-md fw-medium text-ink">{{ "novel.knowledge.run.step3" | t }}</b>
+          <small class="text-caption text-muted">{{ "novel.knowledge.run.step3.hint" | t }}</small>
         </span>
       </li>
     </ol>
@@ -172,29 +198,29 @@
   } @else {
   <div class="an-pane grid gap-lg min-w-0" data-testid="novel-analyze-ontology-pane">
     <div class="onto-sum grid gap-md" data-testid="novel-analyze-ontology-summary">
-      <div>
-        <b>{{ ontology().types }}</b>
-        <span>{{ "novel.knowledge.ontology.sum.types" | t }}</span>
+      <div class="grid gap-xxs py-sm px-md border rounded-md bg-soft">
+        <b class="fs-xl fw-medium text-ink">{{ ontology().types }}</b>
+        <span class="fs-sm text-muted">{{ "novel.knowledge.ontology.sum.types" | t }}</span>
       </div>
-      <div>
-        <b>{{ ontology().scalars }}</b>
-        <span>{{ "novel.knowledge.ontology.sum.scalars" | t }}</span>
+      <div class="grid gap-xxs py-sm px-md border rounded-md bg-soft">
+        <b class="fs-xl fw-medium text-ink">{{ ontology().scalars }}</b>
+        <span class="fs-sm text-muted">{{ "novel.knowledge.ontology.sum.scalars" | t }}</span>
       </div>
-      <div>
-        <b>{{ ontology().relationships }}</b>
-        <span>{{ "novel.knowledge.ontology.sum.relationships" | t }}</span>
+      <div class="grid gap-xxs py-sm px-md border rounded-md bg-soft">
+        <b class="fs-xl fw-medium text-ink">{{ ontology().relationships }}</b>
+        <span class="fs-sm text-muted">{{ "novel.knowledge.ontology.sum.relationships" | t }}</span>
       </div>
-      <div>
-        <b>{{ ontology().rules }}</b>
-        <span>{{ "novel.knowledge.ontology.sum.rules" | t }}</span>
+      <div class="grid gap-xxs py-sm px-md border rounded-md bg-soft">
+        <b class="fs-xl fw-medium text-ink">{{ ontology().rules }}</b>
+        <span class="fs-sm text-muted">{{ "novel.knowledge.ontology.sum.rules" | t }}</span>
       </div>
     </div>
-    <p class="t-sm t-mute" data-testid="novel-analyze-ontology-note">
+    <p class="text-body-sm text-muted" data-testid="novel-analyze-ontology-note">
       {{ "novel.knowledge.ontology.note" | t }}
       <span class="path">novels\{{ novel.id }}\ontology.yml</span>
     </p>
     <pre
-      class="yaml"
+      class="yaml m-0 overflow-auto py-md px-lg bg-soft border rounded-md text-code text-body"
       tabindex="0"
       data-testid="novel-analyze-ontology-yaml"
     >@for (line of lines(); track $index) {<span [class.y-c]="line.comment">{{ line.text }}</span>
@@ -202,7 +228,7 @@
   </div>
   } @if (tab() === "ontology") {
   <ds-button dialogFoot data-testid="novel-analyze-ontology-copy" (pressed)="copy()">
-    <ds-icon name="copy" [size]="16" />
+    <ds-icon name="copy" />
     {{ "novel.knowledge.ontology.copy" | t }}
   </ds-button>
   }
@@ -218,7 +244,7 @@
     data-testid="novel-analyze-start"
     (pressed)="start()"
   >
-    <ds-icon name="graph" [size]="16" />
+    <ds-icon name="graph" />
     {{ "novel.knowledge.analyze.start" | t }}@if (summary().run.length > 0) { ({{
     summary().run.length }}) }
   </ds-button>

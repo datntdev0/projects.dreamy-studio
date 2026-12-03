@@ -11,16 +11,19 @@
     [class.is-frozen]="reader.prefs().freeze"
     [attr.style]="reader.pageStyle()"
   >
-    <div class="rd-col grid gap-md" data-testid="novel-reader-column">
+    <div class="rd-col grid gap-md mx-auto pt-2xl px-2xl" data-testid="novel-reader-column">
       <header class="rd-head grid gap-md" data-testid="novel-reader-head">
-        <div class="rd-top flex items-center justify-between gap-md" data-testid="novel-reader-top">
+        <div
+          class="rd-top flex items-center justify-between gap-md font-sans"
+          data-testid="novel-reader-top"
+        >
           <span class="eyebrow" data-testid="novel-reader-eyebrow">
             {{ 'novel.reader.eyebrow' | t: { n: reader.seq(), total: reader.total() } }}
           </span>
           <span class="flex items-center gap-md" data-testid="novel-reader-top-right">
             @if (writeStateKey(); as stateKey) {
               <span
-                class="t-sm rd-state"
+                class="rd-state text-body-sm font-sans"
                 [attr.data-state]="reader.writeState()"
                 data-testid="novel-reader-write-state"
               >
@@ -43,13 +46,15 @@
           </span>
         </div>
         @if (reader.current(); as chapter) {
-          <h1 class="rd-h m-0" data-testid="novel-reader-title">{{ heading() }}</h1>
+          <h1 class="rd-h m-0 fw-semibold lh-tight" data-testid="novel-reader-title">
+            {{ heading() }}
+          </h1>
           @if (parallel()) {
-            <div class="rd-h-sub" data-testid="novel-reader-title-original">
+            <div class="rd-h-sub lh-tight" data-testid="novel-reader-title-original">
               {{ chapter.title }}
             </div>
           }
-          <div class="t-sm rd-meta" data-testid="novel-reader-meta">
+          <div class="rd-meta mb-sm text-body-sm" data-testid="novel-reader-meta">
             {{ 'novel.reader.meta' | t: { words: metaWords(), lang: label() } }}
           </div>
         }
@@ -58,7 +63,7 @@
         <div class="empty" data-testid="novel-reader-error">
           <div class="empty-inner">
             <div class="illus"></div>
-            <p class="t-sm t-mute">
+            <p class="text-body-sm text-muted">
               {{ 'novel.reader.loadFailed' | t: { detail: error.detail } }}
             </p>
           </div>
@@ -66,11 +71,11 @@
       } @else {
         @if (showTranslation() && !chapterTranslation()) {
           <div
-            class="rd-note callout flex items-center gap-sm py-sm px-md rounded-md t-body"
+            class="callout flex items-center gap-sm py-sm px-md rounded-md text-body text-body-sm font-sans"
             data-testid="novel-reader-no-translation"
           >
-            <ds-icon name="alert" [size]="15" />
-            <span>
+            <ds-icon name="alert" />
+            <span class="flex-1">
               {{
                 (reader.writing()
                   ? 'novel.reader.write.noTranslation'
@@ -82,7 +87,7 @@
         }
         @if (parallel()) {
           <div
-            class="rd-pair grid gap-2xl rd-langhead t-caps pt-0 px-sm pb-xs"
+            class="rd-pair grid gap-2xl rd-langhead text-caps-sm pt-0 px-sm pb-xs"
             data-testid="novel-reader-langhead"
           >
             <span>{{ 'novel.reader.lang.original' | t: { lang: langName() } }}</span>
@@ -91,7 +96,7 @@
         }
         @if (reader.writing()) {
           @if (parallel()) {
-            <div class="rd-pair grid gap-2xl rd-docs" data-testid="novel-reader-write-pair">
+            <div class="rd-pair rd-docs grid gap-2xl" data-testid="novel-reader-write-pair">
               <ng-container [ngTemplateOutlet]="sourceDoc" />
               <ng-container [ngTemplateOutlet]="translationDoc" />
             </div>
@@ -129,10 +134,10 @@
             <div class="empty" data-testid="novel-reader-empty">
               <div class="empty-inner">
                 <div class="illus"></div>
-                <h4 class="t-display-xs" data-testid="novel-reader-empty-title">
+                <h4 class="display-xs" data-testid="novel-reader-empty-title">
                   {{ 'novel.reader.emptyChapter.title' | t }}
                 </h4>
-                <p class="t-sm t-mute" data-testid="novel-reader-empty-description">
+                <p class="text-body-sm text-muted" data-testid="novel-reader-empty-description">
                   {{
                     (reader.showSource()
                       ? 'novel.reader.emptyChapter.edit'
@@ -145,7 +150,7 @@
           }
         }
       }
-      <div class="rd-end pt-xl flex justify-center" data-testid="novel-reader-end">
+      <div class="pt-xl flex justify-center font-sans" data-testid="novel-reader-end">
         @if (reader.nextChapter(); as following) {
           <button
             type="button"
@@ -154,10 +159,10 @@
             (click)="next()"
           >
             {{ 'novel.reader.nextLink' | t: { title: titleOf(following) } }}
-            <ds-icon name="chev-r" [size]="16" />
+            <ds-icon name="chev-r" />
           </button>
         } @else {
-          <span class="t-sm">{{ 'novel.reader.lastChapter' | t }}</span>
+          <span class="text-body-sm">{{ 'novel.reader.lastChapter' | t }}</span>
         }
       </div>
     </div>
@@ -176,7 +181,9 @@
       [class.is-flash]="flash() === paragraph.n"
       [attr.id]="'rp-' + paragraph.n"
     >
-      <span class="rd-no flex-none text-right">{{ paragraph.n }}</span>
+      <span class="rd-no flex-none w-20 select-none fs-xs font-mono lh-none text-end">
+        {{ paragraph.n }}
+      </span>
       <span class="rd-tx block flex-1 min-w-0">{{ paragraph.text }}</span>
     </p>
   }
@@ -190,12 +197,14 @@
       [attr.id]="(pair ? 'rt-' : 'rp-') + row.index"
     >
       @if (!pair) {
-        <span class="rd-no flex-none text-right">{{ row.index }}</span>
+        <span class="rd-no flex-none w-20 select-none fs-xs font-mono lh-none text-end">
+          {{ row.index }}
+        </span>
       }
       <span class="rd-tx block flex-1 min-w-0">
         {{ passage.text }}
         @if (isReview(row.key)) {
-          <span class="rd-bd flex gap-xs mt-xs">
+          <span class="flex gap-xs mt-xs lh-none">
             <span class="badge badge-warning">{{ 'novel.translation.passage.review' | t }}</span>
           </span>
         }

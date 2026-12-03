@@ -1,5 +1,4 @@
 .ch-st {
-  color: var(--mute);
   opacity: 0.4;
 }
 .ch-st.is-success {
@@ -22,11 +21,4 @@
   color: var(--secondary);
   opacity: 1;
   animation: pulse 1.4s ease-in-out infinite;
-}
-.dict-draft-cell .input {
-  flex: 1;
-  min-width: 0;
-}
-.ins-orig {
-  font-style: italic;
 }

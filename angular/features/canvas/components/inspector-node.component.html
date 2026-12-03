@@ -1,7 +1,7 @@
 <div class="cv-ins" data-testid="cv-inspector-node-body">
   @if (selected().length > 0) {
-    <section class="ins-sec" data-testid="cv-inspector-enabled">
-      <label class="sw-row">
+    <section class="ins-sec p-md border-b" data-testid="cv-inspector-enabled">
+      <label class="sw-row flex items-center justify-between cursor-pointer fs-md">
         <span>{{ 'canvas.inspector.enabled' | t }}</span>
         <input
           type="checkbox"
@@ -13,12 +13,16 @@
     </section>
   }
   @if (view(); as v) {
-    <section class="ins-sec" [class]="v.categoryClass" data-testid="cv-inspector-node-head">
-      <div class="ins-title">
-        <span class="cv-sw"></span>
-        <div class="ins-title-text">
+    <section
+      class="ins-sec p-md border-b"
+      [class]="v.categoryClass"
+      data-testid="cv-inspector-node-head"
+    >
+      <div class="ins-title flex items-center gap-sm">
+        <span class="cv-sw flex-none h-28 rounded-xs"></span>
+        <div class="grid flex-1 gap-xxs min-w-0">
           <span class="eyebrow">{{ v.categoryText }} · {{ v.node.type }}</span>
-          <span class="t-sm t-mute">{{ v.description }}</span>
+          <span class="text-body-sm text-muted">{{ v.description }}</span>
         </div>
         <ds-badge [tone]="v.badge.tone" data-testid="cv-inspector-node-status">
           {{ v.badge.labelKey | t }}
@@ -35,14 +39,17 @@
         />
       </div>
       @if (v.node.error) {
-        <div class="ins-err" data-testid="cv-inspector-node-error">
-          <ds-icon name="alert" [size]="15" />
+        <div
+          class="ins-err flex gap-sm py-sm px-md rounded-sm bg-danger-soft text-caption"
+          data-testid="cv-inspector-node-error"
+        >
+          <ds-icon name="alert" />
           <span>{{ v.node.error }}</span>
         </div>
       }
     </section>
     @if (v.inputs.length > 0) {
-      <section class="ins-sec" data-testid="cv-inspector-node-inputs">
+      <section class="ins-sec p-md border-b" data-testid="cv-inspector-node-inputs">
         <span class="eyebrow">{{ 'canvas.inspector.section.inputs' | t }}</span>
         @for (row of v.inputs; track $index) {
           <ng-container *ngTemplateOutlet="io; context: { $implicit: row }" />
@@ -50,7 +57,7 @@
       </section>
     }
     @if (v.params.length > 0) {
-      <section class="ins-sec" data-testid="cv-inspector-node-params">
+      <section class="ins-sec p-md border-b" data-testid="cv-inspector-node-params">
         <span class="eyebrow">{{ 'canvas.inspector.section.parameters' | t }}</span>
         @for (p of v.params; track p.def.key) {
           @switch (p.def.type) {
@@ -112,7 +119,7 @@
               </div>
             }
             @case ('bool') {
-              <label class="sw-row">
+              <label class="sw-row flex items-center justify-between cursor-pointer fs-md">
                 <span>{{ p.label }}</span>
                 <input
                   type="checkbox"
@@ -126,7 +133,7 @@
               <div class="field">
                 <label [for]="'cv-inspector-param-' + p.def.key">{{ p.label }}</label>
                 <textarea
-                  class="input ins-ta"
+                  class="input ins-ta py-sm px-md text-body-sm"
                   rows="3"
                   [id]="'cv-inspector-param-' + p.def.key"
                   [value]="p.text"
@@ -148,7 +155,7 @@
       </section>
     }
     @if (v.outputs.length > 0) {
-      <section class="ins-sec" data-testid="cv-inspector-node-outputs">
+      <section class="ins-sec p-md border-b" data-testid="cv-inspector-node-outputs">
         <span class="eyebrow">{{ 'canvas.inspector.section.outputs' | t }}</span>
         @for (row of v.outputs; track $index) {
           <ng-container *ngTemplateOutlet="io; context: { $implicit: row }" />
@@ -156,7 +163,7 @@
       </section>
     }
     @if (v.result; as result) {
-      <section class="ins-sec" data-testid="cv-inspector-node-result">
+      <section class="ins-sec p-md border-b" data-testid="cv-inspector-node-result">
         <div class="ins-h">
           <span class="eyebrow">{{ 'canvas.inspector.section.lastOutput' | t }}</span>
           @if (v.nav.count > 0) {
@@ -171,7 +178,7 @@
             >
               <ds-icon name="chev-l" [size]="14" />
             </button>
-            <span class="tree-meta" data-testid="cv-inspector-version-index">
+            <span class="fs-xs font-mono text-muted" data-testid="cv-inspector-version-index">
               {{ 'canvas.inspector.version.index' | t: { index: v.nav.index, count: v.nav.count } }}
             </span>
             <button
@@ -187,8 +194,12 @@
           }
         </div>
         @if (result.video) {
-          <div class="ins-prev" (dblclick)="openPreview(v.node.id, v.node.version)">
+          <div
+            class="ins-prev overflow-hidden border rounded-md bg-soft"
+            (dblclick)="openPreview(v.node.id, v.node.version)"
+          >
             <video
+              class="block w-full bg-canvas"
               [src]="result.video"
               [poster]="result.poster ?? ''"
               muted
@@ -199,22 +210,27 @@
             ></video>
           </div>
         } @else if (result.image) {
-          <div class="ins-prev" (dblclick)="openPreview(v.node.id, v.node.version)">
-            <img [src]="result.image" alt="" />
+          <div
+            class="ins-prev overflow-hidden border rounded-md bg-soft"
+            (dblclick)="openPreview(v.node.id, v.node.version)"
+          >
+            <img class="block w-full bg-canvas" [src]="result.image" alt="" />
           </div>
         }
         @if (result.text) {
-          <div class="ins-txt">{{ result.text }}</div>
+          <div class="ins-txt py-sm px-md rounded-xs bg-soft text-body-sm text-body">
+            {{ result.text }}
+          </div>
         }
         @if (result.meta) {
-          <div class="path t-mute">{{ result.meta }}</div>
+          <div class="path text-muted">{{ result.meta }}</div>
         }
         @if (v.versions.length > 0) {
-          <div class="ins-vers" data-testid="cv-inspector-versions">
+          <div class="flex flex-wrap gap-xs" data-testid="cv-inspector-versions">
             @for (item of v.versions; track item.no) {
               <button
                 type="button"
-                class="ins-ver"
+                class="ins-ver relative inline-flex items-center justify-center p-0 w-48 h-32 border rounded-xs cursor-pointer text-muted"
                 [class.is-active]="item.active"
                 [attr.aria-pressed]="item.active"
                 [attr.title]="item.at"
@@ -226,13 +242,15 @@
                 @if (!item.thumb) {
                   <ds-icon [name]="item.icon" [size]="14" />
                 }
-                <span class="ins-ver-no">v{{ item.no }}</span>
+                <span class="ins-ver-no absolute rounded-xs bg-card fs-2xs font-mono text-ink">
+                  v{{ item.no }}
+                </span>
               </button>
             }
           </div>
         }
         @if (v.node.version !== null) {
-          <div class="ins-acts">
+          <div class="flex flex-wrap gap-sm">
             <button
               type="button"
               class="btn btn-sm btn-ghost"
@@ -247,32 +265,36 @@
       </section>
     }
     @if (v.source; as source) {
-      <section class="ins-sec" data-testid="cv-inspector-node-source-info">
+      <section class="ins-sec p-md border-b" data-testid="cv-inspector-node-source-info">
         <span class="eyebrow">{{ 'canvas.inspector.section.source' | t }}</span>
-        <div class="cv-keys">
-          <div>
+        <div class="grid gap-sm fs-sm">
+          <div class="flex justify-between gap-md">
             <span>{{ 'canvas.inspector.source.engine' | t }}</span>
-            <span class="t-mute">{{ source.nameKey | t }}</span>
+            <span class="text-muted">{{ source.nameKey | t }}</span>
           </div>
-          <div>
+          <div class="flex justify-between gap-md">
             <span>{{ 'canvas.inspector.source.model' | t }}</span>
-            <span class="t-mute" data-testid="cv-inspector-source-model">{{ source.model }}</span>
+            <span class="text-muted" data-testid="cv-inspector-source-model">
+              {{ source.model }}
+            </span>
           </div>
-          <div>
+          <div class="flex justify-between gap-md">
             <span>{{ 'canvas.inspector.source.aspect' | t }}</span>
-            <span class="t-mute" data-testid="cv-inspector-source-aspect">{{ source.aspect }}</span>
+            <span class="text-muted" data-testid="cv-inspector-source-aspect">
+              {{ source.aspect }}
+            </span>
           </div>
           @if (source.generatedAt) {
-            <div>
+            <div class="flex justify-between gap-md">
               <span>{{ 'canvas.inspector.source.generatedAt' | t }}</span>
-              <span class="t-mute" data-testid="cv-inspector-source-generated">
+              <span class="text-muted" data-testid="cv-inspector-source-generated">
                 {{ source.generatedAt }}
               </span>
             </div>
           }
         </div>
         @if (source.url; as url) {
-          <div class="ins-acts">
+          <div class="flex flex-wrap gap-sm">
             <button
               type="button"
               class="btn btn-sm"
@@ -287,16 +309,16 @@
       </section>
     }
   } @else if (selected().length > 1) {
-    <section class="ins-sec" data-testid="cv-inspector-multi-list">
+    <section class="ins-sec p-md border-b" data-testid="cv-inspector-multi-list">
       <div class="ins-h">
-        <span class="t-ink">
+        <span class="text-ink">
           {{ 'canvas.inspector.multi.count' | t: { count: selected().length } }}
         </span>
       </div>
       <div>
         @for (member of members(); track member.node.id) {
           <div
-            class="tree-row"
+            class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
             [class]="member.categoryClass"
             role="button"
             tabindex="0"
@@ -304,16 +326,16 @@
             (click)="focusNode(member.node.id)"
             (keydown.enter)="focusNode(member.node.id)"
           >
-            <span class="cv-sw is-bar"></span>
-            <span class="tree-label">{{ member.node.title }}</span>
+            <span class="cv-sw flex-none h-14 rounded-xs"></span>
+            <span class="tree-label flex-1 overflow-hidden min-w-0">{{ member.node.title }}</span>
             <ds-badge [tone]="member.badge.tone">{{ member.badge.labelKey | t }}</ds-badge>
           </div>
         }
       </div>
     </section>
-    <section class="ins-sec" data-testid="cv-inspector-multi-arrange">
+    <section class="ins-sec p-md border-b" data-testid="cv-inspector-multi-arrange">
       <span class="eyebrow">{{ 'canvas.inspector.section.arrange' | t }}</span>
-      <div class="ins-acts">
+      <div class="flex flex-wrap gap-sm">
         <button
           type="button"
           class="btn btn-sm"
@@ -344,20 +366,23 @@
       </div>
     </section>
   } @else {
-    <section class="ins-sec ins-empty" data-testid="cv-inspector-empty">
+    <section
+      class="ins-sec ins-empty grid justify-items-center gap-sm p-md py-2xl px-lg border-b text-center fs-md text-muted"
+      data-testid="cv-inspector-empty"
+    >
       <ds-icon name="nodes" [size]="28" />
-      <span class="t-ink">{{ 'canvas.inspector.empty.title' | t }}</span>
-      <span class="t-sm t-mute">{{ 'canvas.inspector.empty.hint' | t }}</span>
+      <span class="text-ink">{{ 'canvas.inspector.empty.title' | t }}</span>
+      <span class="text-body-sm text-muted">{{ 'canvas.inspector.empty.hint' | t }}</span>
     </section>
-    <section class="ins-sec" data-testid="cv-inspector-sockets">
+    <section class="ins-sec p-md border-b" data-testid="cv-inspector-sockets">
       <span class="eyebrow">{{ 'canvas.inspector.section.socketTypes' | t }}</span>
       <app-canvas-inspector-legend />
     </section>
-    <section class="ins-sec" data-testid="cv-inspector-shortcuts">
+    <section class="ins-sec p-md border-b" data-testid="cv-inspector-shortcuts">
       <span class="eyebrow">{{ 'canvas.inspector.section.shortcuts' | t }}</span>
-      <div class="cv-keys">
+      <div class="grid gap-sm fs-sm">
         @for (shortcut of shortcuts; track shortcut.labelKey) {
-          <div data-testid="cv-inspector-shortcut">
+          <div class="flex justify-between gap-md" data-testid="cv-inspector-shortcut">
             <span>{{ shortcut.labelKey | t }}</span>
             <span class="kbd">{{ shortcut.capKey | t }}</span>
           </div>
@@ -368,15 +393,19 @@
 </div>
 
 <ng-template #io let-row>
-  <div class="ins-io" [class]="'t-' + row.type" data-testid="cv-inspector-node-io">
-    <span class="td" [class.is-on]="row.linked"></span>
-    <span class="nm">{{ row.name }}</span>
-    <span class="ty">{{ row.type }}</span>
+  <div
+    class="ins-io flex items-center gap-sm fs-md"
+    [class]="'t-' + row.type"
+    data-testid="cv-inspector-node-io"
+  >
+    <span class="td flex-none rounded-full" [class.is-on]="row.linked"></span>
+    <span class="text-ink">{{ row.name }}</span>
+    <span class="fs-2xs font-mono lh-none ls-wide text-muted">{{ row.type }}</span>
     @if (row.sources.length > 0) {
-      <div class="ins-srcs">
+      <div class="flex flex-col flex-1 items-end min-w-0">
         @for (source of row.sources; track $index) {
           <a
-            class="ins-src"
+            class="ins-src flex-1 min-w-0 max-w-full ml-auto p-0 border-0 bg-none text-caption text-end text-truncate text-muted"
             role="button"
             tabindex="0"
             data-testid="cv-inspector-node-source"
@@ -388,9 +417,18 @@
         }
       </div>
     } @else if (row.text) {
-      <span class="ins-src">{{ row.text }}</span>
+      <span
+        class="ins-src flex-1 min-w-0 ml-auto p-0 border-0 bg-none text-caption text-end text-truncate text-muted"
+      >
+        {{ row.text }}
+      </span>
     } @else {
-      <span class="ins-src" [class.is-err]="row.missing">{{ row.noteKey | t }}</span>
+      <span
+        class="ins-src flex-1 min-w-0 ml-auto p-0 border-0 bg-none text-caption text-end text-truncate text-muted"
+        [class.is-err]="row.missing"
+      >
+        {{ row.noteKey | t }}
+      </span>
     }
   </div>
 </ng-template>

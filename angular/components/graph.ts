@@ -9,6 +9,8 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
 import { pointer, select } from 'd3-selection';
 import { D3ZoomEvent, zoom, ZoomBehavior, zoomIdentity, ZoomTransform } from 'd3-zoom';
 
+import { Icon } from './icon';
+
 export type GraphNode = { id: string; label: string; group?: string };
 
 export type GraphEdge = { source: string; target: string; label?: string };
@@ -115,6 +117,7 @@ const COLOR_TOKEN = /^[a-z][a-z0-9-]*$/;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-graph',
+  imports: [Icon],
   templateUrl: './graph.html',
 })
 export class Graph implements AfterViewInit, OnChanges {

@@ -1,8 +1,12 @@
-<nav class="rail" [attr.aria-label]="'main.rail.label' | t" data-testid="railbar">
+<nav
+  class="rail flex flex-col items-center gap-xxs py-sm bg-card border-r"
+  [attr.aria-label]="'main.rail.label' | t"
+  data-testid="railbar"
+>
   @for (item of items; track item.id) {
   <button
     type="button"
-    class="rail-btn"
+    class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
     [class.is-active]="layout.isRailActive(item.id)"
     [attr.aria-pressed]="layout.isRailActive(item.id)"
     [attr.aria-label]="item.labelKey | t"
@@ -17,7 +21,7 @@
   <span class="spacer"></span>
   <button
     type="button"
-    class="rail-btn"
+    class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
     [class.is-active]="layout.assistantActive()"
     [attr.aria-pressed]="layout.assistantActive()"
     [attr.aria-label]="'main.rail.assistant' | t"
@@ -29,7 +33,7 @@
   </button>
   <button
     type="button"
-    class="rail-btn"
+    class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
     [class.is-active]="tabs.isActive(pipelinesTabId)"
     [attr.aria-pressed]="tabs.isActive(pipelinesTabId)"
     [attr.aria-label]="'main.rail.pipelines' | t"
@@ -41,7 +45,7 @@
   </button>
   <button
     type="button"
-    class="rail-btn"
+    class="rail-btn grid place-center relative size-36 bg-transparent border-0 rounded-sm cursor-pointer text-muted"
     [attr.aria-label]="'main.rail.settings' | t"
     [attr.title]="'main.rail.settings' | t"
     data-testid="railbar-settings"

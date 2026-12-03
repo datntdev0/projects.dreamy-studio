@@ -7,9 +7,15 @@
   data-testid="switch-dialog"
   (closed)="close()"
 >
-  <p class="t-sm t-mute switch-note" data-testid="switch-dialog-note">{{ "switch.note" | t }}</p>
+  <p class="m-0 text-body-sm text-muted" data-testid="switch-dialog-note">
+    {{ "switch.note" | t }}
+  </p>
   @if (notice(); as message) {
-  <div class="ld-warn is-error" role="alert" data-testid="switch-dialog-notice">
+  <div
+    class="ld-warn is-error flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+    role="alert"
+    data-testid="switch-dialog-notice"
+  >
     <ds-icon name="alert" />
     <span>{{ message }}</span>
   </div>

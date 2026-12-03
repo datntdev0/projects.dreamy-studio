@@ -7,7 +7,7 @@
     [attr.aria-label]="'novel.reader.prev' | t"
     (click)="prev()"
   >
-    <ds-icon name="chev-l" [size]="17" />
+    <ds-icon name="chev-l" />
   </button>
   <ds-picker
     class="ch-select min-w-0"
@@ -25,7 +25,7 @@
     [attr.aria-label]="'novel.reader.next' | t"
     (click)="next()"
   >
-    <ds-icon name="chev-r" [size]="17" />
+    <ds-icon name="chev-r" />
   </button>
   <label class="check">
     <input
@@ -41,9 +41,13 @@
   @if (translated(); as translated) {
     <div class="flex-1 min-h-0 flex" data-testid="novel-translation-result-reader">
       <div class="flex-1 overflow-auto min-w-0">
-        <div class="tl-head sticky top-0 grid bg-card border-b t-caps t-mute">
-          <span>{{ 'novel.translation.result.original' | t: { lang: novel()?.lang ?? '' } }}</span>
-          <span>{{ 'novel.translation.result.translation' | t: { lang: (targetKey() | t) } }}</span>
+        <div class="tl-head sticky top-0 grid bg-card border-b text-caps-sm text-muted">
+          <span class="py-sm px-lg">
+            {{ 'novel.translation.result.original' | t: { lang: novel()?.lang ?? '' } }}
+          </span>
+          <span class="border-l py-sm px-lg">
+            {{ 'novel.translation.result.translation' | t: { lang: (targetKey() | t) } }}
+          </span>
         </div>
         @for (paragraph of rows(); track paragraph.n) {
           @let passage = passageOf(paragraph.n);
@@ -55,18 +59,22 @@
               [class.is-flash]="flash() === paragraph.n"
               [attr.id]="'ntp-' + novelId() + '-' + paragraph.n"
             >
-              <div class="tl-src flex gap-lg t-body">
-                <span class="rd-no flex-none text-right">{{ indexOf(paragraph) }}</span>
+              <div class="flex gap-lg p-lg text-body text-body-md lh-relaxed">
+                <span class="rd-no flex-none w-20 select-none fs-xs font-mono lh-none text-end">
+                  {{ indexOf(paragraph) }}
+                </span>
                 <span>{{ paragraph.text }}</span>
               </div>
-              <div class="tl-dst border-l grid gap-sm content-start bg-card">
+              <div
+                class="tl-dst grid gap-sm content-start p-lg border-l bg-card text-body-md lh-relaxed"
+              >
                 @for (warning of warningsOf(paragraph.n); track warning.id) {
                   <div
-                    class="tl-warn callout callout-sm flex items-center gap-sm py-xs px-md rounded-sm t-body"
+                    class="tl-warn callout callout-sm flex items-center gap-sm py-xs px-md rounded-sm text-body"
                     data-testid="novel-translation-result-warning"
                   >
                     <ds-icon name="alert" [size]="14" />
-                    <span>{{ reasonOf(warning) }}</span>
+                    <span class="flex-1">{{ reasonOf(warning) }}</span>
                   </div>
                 }
                 @if (editing() === paragraph.n) {
@@ -98,7 +106,7 @@
                   </div>
                 } @else {
                   <div
-                    class="tl-text py-xxs px-sm rounded-sm t-ink"
+                    class="tl-text py-xxs px-sm rounded-sm text-ink"
                     tabindex="0"
                     data-testid="novel-translation-result-text"
                     [attr.title]="'novel.translation.result.edit' | t"
@@ -127,7 +135,7 @@
                       [attr.data-tip]="'novel.translation.result.noteSave' | t"
                       (click)="saveNote(chapter, paragraph.n, noteInput.value)"
                     >
-                      <ds-icon name="check" [size]="16" />
+                      <ds-icon name="check" />
                     </button>
                     <button
                       type="button"
@@ -137,12 +145,12 @@
                       [attr.data-tip]="'novel.reader.cancel' | t"
                       (click)="closeNote()"
                     >
-                      <ds-icon name="x" [size]="16" />
+                      <ds-icon name="x" />
                     </button>
                   </div>
                 } @else if (passage.note) {
                   <div
-                    class="tl-note callout callout-sm flex items-start gap-sm py-xs px-md rounded-sm t-body"
+                    class="tl-note callout callout-sm flex items-start gap-sm py-xs px-md rounded-sm text-body"
                     tabindex="0"
                     data-testid="novel-translation-result-note"
                     [attr.title]="'novel.translation.result.noteEdit' | t"
@@ -150,7 +158,7 @@
                     (keydown.enter)="openNote(paragraph.n)"
                   >
                     <ds-icon name="pen" [size]="14" />
-                    <span>{{ passage.note }}</span>
+                    <span class="flex-1">{{ passage.note }}</span>
                   </div>
                 }
                 <div class="tl-tools flex items-center gap-xs">
@@ -167,7 +175,7 @@
                       data-testid="novel-translation-result-note-open"
                       (click)="openNote(paragraph.n)"
                     >
-                      <ds-icon name="plus" [size]="16" />
+                      <ds-icon name="plus" />
                       {{ 'novel.translation.result.note' | t }}
                     </button>
                   }
@@ -180,8 +188,10 @@
             <div class="empty" data-testid="novel-translation-result-empty">
               <div class="empty-inner">
                 <div class="illus"></div>
-                <h4 class="t-display-xs">{{ 'novel.translation.result.noReview.title' | t }}</h4>
-                <p class="t-sm t-mute">{{ 'novel.translation.result.noReview.description' | t }}</p>
+                <h4 class="display-xs">{{ 'novel.translation.result.noReview.title' | t }}</h4>
+                <p class="text-body-sm text-muted">
+                  {{ 'novel.translation.result.noReview.description' | t }}
+                </p>
               </div>
             </div>
           </div>
@@ -193,10 +203,12 @@
       <div class="empty">
         <div class="empty-inner">
           <div class="illus"></div>
-          <h4 class="t-display-xs">
+          <h4 class="display-xs">
             {{ 'novel.translation.result.none.title' | t: { n: chapter.seq } }}
           </h4>
-          <p class="t-sm t-mute">{{ 'novel.translation.result.none.description' | t }}</p>
+          <p class="text-body-sm text-muted">
+            {{ 'novel.translation.result.none.description' | t }}
+          </p>
           <button
             type="button"
             class="btn btn-primary"

@@ -1,16 +1,22 @@
 @if (visible().length > 0) {
-  <div class="llm-list" data-testid="settings-browser-session-list">
+  <div class="grid gap-sm" data-testid="settings-browser-session-list">
     <div class="field" data-testid="settings-browser-session-head">
-      <span class="t-ink">{{ 'settings.cloud.browser.title' | t }}</span>
+      <span class="text-ink">{{ 'settings.cloud.browser.title' | t }}</span>
       <span class="field-hint">{{ 'settings.cloud.browser.intro' | t }}</span>
     </div>
     @for (s of visible(); track s.id) {
       @let prefix = 'settings-browser-session-' + s.id;
-      <article class="llm-card" [class]="mode(s)" [attr.data-testid]="prefix">
-        <header class="llm-card-h">
-          <div class="llm-card-t">
-            <span class="t-ink llm-name" [attr.data-testid]="prefix + '-name'">{{ s.name }}</span>
-            <span class="t-sm t-mute" [attr.data-testid]="prefix + '-services'">
+      <article
+        class="llm-card grid gap-sm py-md px-lg min-w-0 border rounded-md bg-card"
+        [class]="mode(s)"
+        [attr.data-testid]="prefix"
+      >
+        <header class="flex items-center gap-md">
+          <div class="flex items-center gap-md flex-1 flex-wrap min-w-0">
+            <span class="fs-lg text-ink" [attr.data-testid]="prefix + '-name'">
+              {{ s.name }}
+            </span>
+            <span class="text-body-sm text-muted" [attr.data-testid]="prefix + '-services'">
               {{ services(s) }}
             </span>
             <ds-badge [tone]="tone(s)" [attr.data-testid]="prefix + '-badge'">
@@ -18,32 +24,39 @@
             </ds-badge>
           </div>
         </header>
-        <div class="llm-meta">
-          <span class="path t-mute" [attr.data-testid]="prefix + '-site'">{{ s.site }}</span>
+        <div class="flex items-center gap-sm flex-wrap">
+          <span class="path text-muted" [attr.data-testid]="prefix + '-site'">{{ s.site }}</span>
           @if (s.accountHint) {
-            <span class="t-sm t-mute" [attr.data-testid]="prefix + '-account'">
+            <span class="text-body-sm text-muted" [attr.data-testid]="prefix + '-account'">
               {{ 'settings.cloud.browser.account' | t: { account: s.accountHint } }}
             </span>
           }
           @if (s.checkedAt !== null) {
-            <span class="t-sm t-mute" [attr.data-testid]="prefix + '-checked'">
+            <span class="text-body-sm text-muted" [attr.data-testid]="prefix + '-checked'">
               {{ 'settings.cloud.browser.checked' | t: { time: checkedAgo(s) } }}
             </span>
           }
         </div>
         @if (s.models.length > 0) {
-          <p class="t-sm t-mute" [attr.data-testid]="prefix + '-models'">
+          <p class="text-body-sm text-muted" [attr.data-testid]="prefix + '-models'">
             {{ 'settings.cloud.browser.models' | t: { models: s.models.join(', ') } }}
           </p>
         }
         @if (ready(s)) {
           @if (isAwaiting(s)) {
-            <div class="llm-guide" [attr.data-testid]="prefix + '-guide'">
+            <div
+              class="grid gap-sm py-sm px-md rounded-sm bg-soft text-caption text-body"
+              [attr.data-testid]="prefix + '-guide'"
+            >
               <span>{{ 'settings.cloud.browser.guide' | t }}</span>
             </div>
           }
           @if (s.status === 'error' && s.error) {
-            <div class="llm-err" role="alert" [attr.data-testid]="prefix + '-error'">
+            <div
+              class="llm-err flex items-start gap-sm py-xs px-md rounded-sm bg-danger-soft text-caption text-break text-body"
+              role="alert"
+              [attr.data-testid]="prefix + '-error'"
+            >
               <ds-icon name="alert" [size]="14" />
               <span>{{ s.error }}</span>
             </div>
@@ -58,13 +71,15 @@
             <span>
               <b>{{ 'settings.cloud.browser.showWindow' | t }}</b>
               <br />
-              <span class="t-sm t-mute">{{ 'settings.cloud.browser.showWindow.hint' | t }}</span>
+              <span class="text-body-sm text-muted">
+                {{ 'settings.cloud.browser.showWindow.hint' | t }}
+              </span>
             </span>
           </label>
-          <footer class="llm-foot">
+          <footer class="flex items-center gap-sm flex-wrap">
             @let msg = message(s);
             <div
-              class="llm-msg t-sm"
+              class="llm-msg text-body-sm text-break text-muted"
               [class.is-ok]="msg.tone === 'ok'"
               [class.is-warn]="msg.tone === 'warn'"
               role="status"
@@ -93,7 +108,7 @@
                 [attr.data-testid]="prefix + '-disconnect'"
                 (click)="disconnect(s)"
               >
-                <ds-icon name="trash" [size]="16" />
+                <ds-icon name="trash" />
                 {{ 'settings.cloud.browser.disconnect' | t }}
               </button>
               <button
@@ -103,7 +118,7 @@
                 [attr.data-testid]="prefix + '-open'"
                 (click)="openWindow(s)"
               >
-                <ds-icon name="globe" [size]="16" />
+                <ds-icon name="globe" />
                 {{ 'settings.cloud.browser.open' | t }}
               </button>
             }
@@ -116,7 +131,7 @@
                 [attr.data-testid]="prefix + '-connect'"
                 (click)="connect(s)"
               >
-                <ds-icon name="link" [size]="16" />
+                <ds-icon name="link" />
                 {{ 'settings.cloud.browser.connect' | t }}
               </button>
             }
@@ -128,26 +143,36 @@
               [attr.data-testid]="prefix + '-check'"
               (click)="check(s)"
             >
-              <ds-icon name="refresh" [size]="16" />
+              <ds-icon name="refresh" />
               {{ 'settings.cloud.check' | t }}
             </button>
           </footer>
         } @else {
-          <div class="llm-guide" [attr.data-testid]="prefix + '-install-guide'">
+          <div
+            class="grid gap-sm py-sm px-md rounded-sm bg-soft text-caption text-body"
+            [attr.data-testid]="prefix + '-install-guide'"
+          >
             <span>{{ 'settings.cloud.browser.install.guide' | t: { name: s.name } }}</span>
           </div>
           @if (s.runtime.state === 'error') {
-            <div class="llm-err" role="alert" [attr.data-testid]="prefix + '-install-error'">
+            <div
+              class="llm-err flex items-start gap-sm py-xs px-md rounded-sm bg-danger-soft text-caption text-break text-body"
+              role="alert"
+              [attr.data-testid]="prefix + '-install-error'"
+            >
               <ds-icon name="alert" [size]="14" />
               <span>{{ s.runtime.error || ('settings.cloud.browser.install.failed' | t) }}</span>
             </div>
           }
-          <footer class="llm-foot">
+          <footer class="flex items-center gap-sm flex-wrap">
             @switch (s.runtime.state) {
               @case ('downloading') {
-                <div class="be-dl llm-dl" [attr.data-testid]="prefix + '-install-progress'">
+                <div
+                  class="be-dl flex-1 grid gap-xs"
+                  [attr.data-testid]="prefix + '-install-progress'"
+                >
                   <div
-                    class="be-progress"
+                    class="be-progress overflow-hidden rounded-full bg-hairline"
                     role="progressbar"
                     aria-valuemin="0"
                     aria-valuemax="100"
@@ -157,7 +182,7 @@
                     <i [style.width.%]="installPercent(s.runtime)"></i>
                   </div>
                   <span
-                    class="t-sm t-mute mono"
+                    class="text-body-sm text-muted text-caps"
                     [attr.data-testid]="prefix + '-install-progress-text'"
                   >
                     {{ 'settings.backend.progress' | t: installProgress(s.runtime) }}
@@ -180,10 +205,7 @@
                   [attr.data-testid]="prefix + '-install'"
                   (click)="install(s)"
                 >
-                  <ds-icon
-                    [name]="s.runtime.state === 'error' ? 'refresh' : 'download'"
-                    [size]="16"
-                  />
+                  <ds-icon [name]="s.runtime.state === 'error' ? 'refresh' : 'download'" />
                   {{
                     (s.runtime.state === 'error'
                       ? 'settings.backend.retry'

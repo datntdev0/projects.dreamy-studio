@@ -1,4 +1,4 @@
-<div class="nv lb lb-body" [class.is-drop]="dragging()" data-testid="library-videos">
+<div class="nv lb lb-body relative" [class.is-drop]="dragging()" data-testid="library-videos">
   <div class="nv-bar" data-testid="library-videos-toolbar">
     <div class="nv-bar-l" data-testid="library-videos-toolbar-left">
       <label class="search" data-testid="library-videos-search-label">
@@ -28,11 +28,7 @@
                 data-testid="library-videos-collection-chip-remove"
                 (click)="removeCollectionFilter()"
               >
-                <ds-icon
-                  name="x"
-                  [size]="18"
-                  data-testid="library-videos-collection-chip-remove-icon"
-                />
+                <ds-icon name="x" data-testid="library-videos-collection-chip-remove-icon" />
               </button>
             </span>
           }
@@ -46,7 +42,7 @@
                 data-testid="library-videos-tag-chip-remove"
                 (click)="removeTagFilter(tag)"
               >
-                <ds-icon name="x" [size]="18" data-testid="library-videos-tag-chip-remove-icon" />
+                <ds-icon name="x" data-testid="library-videos-tag-chip-remove-icon" />
               </button>
             </span>
           }
@@ -64,7 +60,10 @@
     <span class="spacer" data-testid="library-videos-toolbar-spacer"></span>
     <div class="nv-bar-r" data-testid="library-videos-toolbar-right">
       @if (library.viewMode() === 'grid') {
-        <span class="lb-size" data-testid="library-videos-grid-size">
+        <span
+          class="lb-size inline-flex items-center gap-xs text-muted"
+          data-testid="library-videos-grid-size"
+        >
           <ds-icon name="image" [size]="14" data-testid="library-videos-grid-size-icon" />
           <ds-slider
             [min]="110"
@@ -128,7 +127,7 @@
         data-testid="library-videos-upload"
         (click)="openUpload()"
       >
-        <ds-icon name="upload" [size]="16" data-testid="library-videos-upload-icon" />
+        <ds-icon name="upload" data-testid="library-videos-upload-icon" />
         {{ 'library.image.upload' | t }}
       </button>
     </div>
@@ -144,10 +143,10 @@
           <div class="empty" data-testid="library-videos-empty">
             <div class="empty-inner" data-testid="library-videos-empty-inner">
               <div class="illus" data-testid="library-videos-empty-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-videos-empty-title">
+              <h4 class="display-xs" data-testid="library-videos-empty-title">
                 {{ 'library.video.empty.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-videos-empty-description">
+              <p class="text-body-sm text-muted" data-testid="library-videos-empty-description">
                 {{ 'library.video.empty.description' | t }}
               </p>
               <div class="empty-act" data-testid="library-videos-empty-actions">
@@ -157,7 +156,7 @@
                   data-testid="library-videos-empty-upload"
                   (click)="openUpload()"
                 >
-                  <ds-icon name="plus" [size]="16" data-testid="library-videos-empty-upload-icon" />
+                  <ds-icon name="plus" data-testid="library-videos-empty-upload-icon" />
                   {{ 'library.video.empty.upload' | t }}
                 </button>
               </div>
@@ -167,10 +166,13 @@
           <div class="empty" data-testid="library-videos-empty-filtered">
             <div class="empty-inner" data-testid="library-videos-empty-filtered-inner">
               <div class="illus" data-testid="library-videos-empty-filtered-illustration"></div>
-              <h4 class="t-display-xs" data-testid="library-videos-empty-filtered-title">
+              <h4 class="display-xs" data-testid="library-videos-empty-filtered-title">
                 {{ 'library.video.emptyFiltered.title' | t }}
               </h4>
-              <p class="t-sm t-mute" data-testid="library-videos-empty-filtered-description">
+              <p
+                class="text-body-sm text-muted"
+                data-testid="library-videos-empty-filtered-description"
+              >
                 {{ 'library.video.emptyFiltered.description' | t }}
               </p>
               <button
@@ -186,14 +188,14 @@
         }
       } @else if (library.viewMode() === 'grid') {
         <div
-          class="lb-grid"
+          class="lb-grid grid content-start gap-lg p-lg"
           [style.--lb-min]="videos.gridSize() + 'px'"
           [style.--lb-ar]="videos.gridRatio()"
           data-testid="library-videos-grid"
         >
           @for (video of videos.visible(); track video.id) {
             <div
-              class="lb-card is-dblclick"
+              class="lb-card is-dblclick grid relative content-start gap-sm p-sm border-transparent rounded-md cursor-pointer select-none"
               [class.is-selected]="isSelected(video)"
               tabindex="0"
               [attr.title]="video.name"
@@ -203,13 +205,19 @@
               (keydown)="onVideoKeydown(video, $event)"
             >
               <app-library-video-media [video]="video" data-testid="library-videos-card-media" />
-              <div class="lb-card-b" data-testid="library-videos-card-body">
-                <div class="lb-name" data-testid="library-videos-card-name">
-                  <span class="t-ink lb-name-t" data-testid="library-videos-card-name-text">
+              <div class="grid gap-xxs px-xs min-w-0" data-testid="library-videos-card-body">
+                <div
+                  class="flex items-center gap-xs min-w-0 fs-md"
+                  data-testid="library-videos-card-name"
+                >
+                  <span class="text-truncate text-ink" data-testid="library-videos-card-name-text">
                     {{ video.name }}
                   </span>
                 </div>
-                <div class="t-sm t-mute lb-sub" data-testid="library-videos-card-meta">
+                <div
+                  class="text-body-sm text-truncate text-muted"
+                  data-testid="library-videos-card-meta"
+                >
                   {{ videoDetails(video) }} · {{ size(video) }}
                 </div>
               </div>
@@ -235,15 +243,15 @@
                 [video]="videoOf(row)"
                 data-testid="library-videos-table-thumb"
               />
-              <div class="lb-rname" data-testid="library-videos-table-name-content">
-                <div class="t-ink" data-testid="library-videos-table-name-text">
+              <div class="lb-rname min-w-0" data-testid="library-videos-table-name-content">
+                <div class="text-ink" data-testid="library-videos-table-name-text">
                   {{ videoOf(row).name }}
                 </div>
               </div>
             </div>
           </ng-template>
           <ng-template dsCell="spec" let-row>
-            <span class="mono t-mute" data-testid="library-videos-table-spec">
+            <span class="text-caps text-muted" data-testid="library-videos-table-spec">
               {{ videoDetails(videoOf(row)) }}
             </span>
           </ng-template>
@@ -251,7 +259,7 @@
             <span data-testid="library-videos-table-size">{{ size(videoOf(row)) }}</span>
           </ng-template>
           <ng-template dsCell="collection" let-row>
-            <span class="t-sm t-mute" data-testid="library-videos-table-collection">
+            <span class="text-body-sm text-muted" data-testid="library-videos-table-collection">
               {{ collectionName(videoOf(row)) }}
             </span>
           </ng-template>

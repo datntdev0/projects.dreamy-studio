@@ -13,7 +13,7 @@
     <header class="modal-head dialog-head" data-testid="dialog-head">
       <div class="dialog-heading">
         @if (eyebrow) {
-          <span class="eyebrow t-mute dialog-eyebrow" data-testid="dialog-eyebrow">
+          <span class="eyebrow text-muted dialog-eyebrow" data-testid="dialog-eyebrow">
             {{ eyebrow }}
           </span>
         }
@@ -27,7 +27,7 @@
         data-testid="dialog-close"
         (pressed)="close()"
       >
-        <ds-icon name="x" [size]="16" />
+        <ds-icon name="x" />
       </ds-button>
     </header>
     <div class="modal-body dialog-body" data-testid="dialog-body"><ng-content /></div>

@@ -13,7 +13,7 @@
           (input)="onQuery($event)"
         />
       </label>
-      <span class="t-sm t-mute" data-testid="novel-list-count">
+      <span class="text-body-sm text-muted" data-testid="novel-list-count">
         {{ 'novel.count' | t: { count: novels.visible().length } }}
       </span>
       @if (novels.filterActive()) {
@@ -28,7 +28,7 @@
             data-testid="novel-list-chip-remove"
             (click)="toggleTag(tag)"
           >
-            <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-x" /></svg>
+            <ds-icon name="x" [size]="12" />
           </button>
         </span>
         } @for (lang of novels.filters().langs; track lang) {
@@ -41,7 +41,7 @@
             data-testid="novel-list-chip-remove"
             (click)="toggleLang(lang)"
           >
-            <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-x" /></svg>
+            <ds-icon name="x" [size]="12" />
           </button>
         </span>
         }
@@ -68,7 +68,7 @@
           data-testid="novel-list-view-grid"
           (click)="setView('grid')"
         >
-          <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-frames" /></svg>
+          <ds-icon name="frames" [size]="14" />
         </button>
         <button
           type="button"
@@ -79,7 +79,7 @@
           data-testid="novel-list-view-list"
           (click)="setView('list')"
         >
-          <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-list" /></svg>
+          <ds-icon name="list" [size]="14" />
         </button>
       </div>
       <button
@@ -89,7 +89,7 @@
         data-testid="novel-list-import"
         (click)="openImport()"
       >
-        <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-upload" /></svg>
+        <ds-icon name="upload" />
         {{ 'novel.list.import' | t }}
       </button>
       <button
@@ -98,7 +98,7 @@
         data-testid="novel-list-create"
         (click)="openCreate()"
       >
-        <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-plus" /></svg>
+        <ds-icon name="plus" />
         {{ 'novel.list.create' | t }}
       </button>
     </div>
@@ -113,17 +113,19 @@
       <div class="empty" data-testid="novel-list-error">
         <div class="empty-inner">
           <div class="illus"></div>
-          <p class="t-sm t-mute">{{ 'novel.error.loadFailed' | t: { detail: failure.detail } }}</p>
+          <p class="text-body-sm text-muted">
+            {{ 'novel.error.loadFailed' | t: { detail: failure.detail } }}
+          </p>
         </div>
       </div>
       } @else if (novels.visible().length === 0) { @if (novels.isEmpty()) {
       <div class="empty" data-testid="novel-list-empty-none">
         <div class="empty-inner">
           <div class="illus"></div>
-          <h4 class="t-display-xs" data-testid="novel-list-empty-none-title">
+          <h4 class="display-xs" data-testid="novel-list-empty-none-title">
             {{ 'novel.list.empty.none.title' | t }}
           </h4>
-          <p class="t-sm t-mute" data-testid="novel-list-empty-none-description">
+          <p class="text-body-sm text-muted" data-testid="novel-list-empty-none-description">
             {{ 'novel.list.empty.none.description' | t }}
           </p>
           <div class="empty-act">
@@ -133,7 +135,7 @@
               data-testid="novel-list-empty-create"
               (click)="openCreate()"
             >
-              <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-plus" /></svg>
+              <ds-icon name="plus" />
               {{ 'novel.list.empty.none.create' | t }}
             </button>
             <button
@@ -142,7 +144,7 @@
               data-testid="novel-list-empty-import"
               (click)="openImport()"
             >
-              <svg class="ic" aria-hidden="true"><use href="/assets/icons.svg#i-upload" /></svg>
+              <ds-icon name="upload" />
               {{ 'novel.list.empty.none.import' | t }}
             </button>
           </div>
@@ -152,10 +154,10 @@
       <div class="empty" data-testid="novel-list-empty-nomatch">
         <div class="empty-inner">
           <div class="illus"></div>
-          <h4 class="t-display-xs" data-testid="novel-list-empty-nomatch-title">
+          <h4 class="display-xs" data-testid="novel-list-empty-nomatch-title">
             {{ 'novel.list.empty.noMatch.title' | t }}
           </h4>
-          <p class="t-sm t-mute" data-testid="novel-list-empty-nomatch-description">
+          <p class="text-body-sm text-muted" data-testid="novel-list-empty-nomatch-description">
             {{ 'novel.list.empty.noMatch.description' | t }}
           </p>
           <button
@@ -172,7 +174,7 @@
       <div class="nm-grid grid gap-lg p-lg content-start" data-testid="novel-list-grid">
         @for (novel of novels.visible(); track novel.id) {
         <div
-          class="nm-card grid gap-sm cursor-pointer p-sm content-start is-clickable is-dblclick"
+          class="nm-card grid gap-sm content-start p-sm border-transparent rounded-md cursor-pointer select-none is-clickable is-dblclick"
           [class.is-selected]="isSelected(novel.id)"
           tabindex="0"
           [attr.title]="nameOf(novel)"
@@ -183,18 +185,18 @@
           (keydown.enter)="onEnter($event, novel)"
         >
           <div
-            class="nm-cover relative p-md flex flex-col justify-end gap-xs overflow-hidden"
+            class="nm-cover relative flex flex-col justify-end gap-xs overflow-hidden p-md border-strong rounded-md"
             [class.has-img]="hasImage(novel)"
             [class.is-empty]="!hasImage(novel)"
             [style.background]="backgroundOf(novel)"
           >
-            <span class="badge nm-lang">{{ novel.lang }}</span>
+            <span class="badge nm-lang absolute">{{ novel.lang }}</span>
             @if (!hasImage(novel)) {
             <ds-icon class="nm-cover-ph absolute" name="image" [size]="40" />
             }
           </div>
           <div class="grid gap-xs py-0 px-xs">
-            <div class="nm-card-t truncate t-ink">{{ nameOf(novel) }}</div>
+            <div class="fs-md text-truncate text-ink">{{ nameOf(novel) }}</div>
             <div class="flex gap-lg items-center">
               <app-novel-progress-frac
                 icon="lang"
@@ -234,8 +236,8 @@
           <div class="nm-title">
             <ds-cover [image]="imageOf(novel)" />
             <div>
-              <div class="t-ink">{{ nameOf(novel) }}</div>
-              <div class="t-sm t-mute">{{ subtitleOf(novel) }}</div>
+              <div class="text-ink">{{ nameOf(novel) }}</div>
+              <div class="text-body-sm text-muted">{{ subtitleOf(novel) }}</div>
             </div>
           </div>
         </ng-template>

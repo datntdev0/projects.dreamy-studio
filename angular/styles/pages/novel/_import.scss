@@ -5,22 +5,6 @@
 .imw-step {
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
-  color: var(--mute);
-}
-.imw-n {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--r-full);
-  border: 1px solid var(--hairline-strong);
-  font: 500 12px/1 var(--font-mono);
-  color: var(--body);
-}
-.imw-n .ic {
-  width: 13px;
-  height: 13px;
-}
-.imw-l {
-  font: 500 13px/18px var(--font);
 }
 .imw-step.is-active {
   border-color: var(--primary);
@@ -42,11 +26,7 @@
 }
 
 .imw-drop {
-  align-self: start;
-  padding: var(--sp-md) var(--sp-lg);
-  background: var(--canvas-soft);
   border: 1.5px dashed var(--hairline-strong);
-  border-radius: var(--r-lg);
   transition:
     border-color 0.12s,
     background 0.12s;
@@ -66,27 +46,15 @@
   background: var(--canvas-soft);
   border-color: var(--hairline-strong);
 }
-.imw-up {
-  width: 24px;
-  height: 24px;
-  flex: none;
-}
-.imw-drop-t {
-  font: 500 15px/20px var(--font);
-}
 .imw-drop label.btn {
   cursor: pointer;
 }
-.imw-file > .ic {
-  width: 22px;
-  height: 22px;
-  flex: none;
+.imw-file > ds-icon {
   color: var(--primary-text);
 }
 
 .imw-checks {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px var(--sp-lg);
 }
 .imw-checks .ld-step {
   min-height: 30px;
@@ -97,12 +65,6 @@
 }
 .imw-pv .kv {
   grid-template-columns: 56px minmax(0, 1fr);
-  width: 100%;
-}
-.imw-fields .input,
-.imw-fields .select,
-.imw-fields .textarea {
-  width: 100%;
 }
 
 @media (max-width: 700px) {
@@ -116,16 +78,6 @@
 }
 .imw-pv .cover-lg {
   width: 100%;
-}
-
-.imw-n > ds-icon,
-.imw-up,
-.imw-file > ds-icon {
-  display: inline-flex;
-}
-.imw-file > ds-icon {
-  flex: none;
-  color: var(--primary-text);
 }
 .imw-result > ds-icon {
   margin-top: 1px;

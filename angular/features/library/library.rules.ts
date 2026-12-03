@@ -1,3 +1,4 @@
+import { IconSize } from '@components/icon';
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -174,4 +175,11 @@ export function fileNameOf(path: string): string {
   const segments = path.split(/[\\/]/);
   const last = segments[segments.length - 1];
   return last || path;
+}
+
+export type PlayButtonSize = 'sm' | 'lg' | null;
+
+export function playIconSize(size: PlayButtonSize): IconSize {
+  if (size === 'lg') return 16;
+  return size === 'sm' ? 12 : 14;
 }

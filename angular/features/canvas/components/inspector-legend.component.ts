@@ -7,10 +7,14 @@ import { CANVAS_SOCKET_TYPES } from '../canvas.defs';
   selector: 'app-canvas-inspector-legend',
   host: { 'data-testid': 'cv-inspector-legend', style: 'display: contents' },
   template: `
-    <div class="cv-legend">
+    <div class="cv-legend grid gap-y-sm gap-x-md fs-xs font-mono ls-wide">
       @for (type of types; track type) {
-        <span [class]="'t-' + type" data-testid="cv-inspector-legend-type">
-          <i></i>
+        <span
+          class="flex items-center gap-sm"
+          [class]="'t-' + type"
+          data-testid="cv-inspector-legend-type"
+        >
+          <i class="rounded-full"></i>
           {{ type }}
         </span>
       }

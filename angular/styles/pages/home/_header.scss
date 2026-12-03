@@ -8,9 +8,6 @@ app-home {
   height: 100%;
   overflow: hidden;
   padding: var(--sp-lg) var(--sp-xl);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-md);
 
   button {
     font: inherit;
@@ -21,38 +18,24 @@ app-home {
 }
 
 .hm-hero {
-  display: flex;
-  align-items: center;
   gap: var(--sp-xl);
-  padding: var(--sp-md) var(--sp-xl);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
   background:
     radial-gradient(120% 140% at 100% 0%, var(--primary-soft), transparent 60%),
     radial-gradient(80% 120% at 0% 100%, var(--secondary-soft), transparent 55%), var(--canvas-card);
 }
 
 .hm-hero-text {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-md);
   flex: 1 1 320px;
-  min-width: 0;
 
   .eyebrow {
-    color: var(--primary-text);
     flex: none;
   }
 
   h1 {
     margin: 0;
-    font-size: 20px;
-    white-space: nowrap;
   }
 }
 
 .hm-hero-acts {
-  display: flex;
-  gap: var(--sp-md);
   flex-wrap: wrap;
 }

@@ -1,24 +1,24 @@
 @if (playable()) {
-  <span class="lb-thv" data-testid="library-video-thumb-playable">
+  <span class="lb-thv inline-flex relative flex-none" data-testid="library-video-thumb-playable">
     <span
-      class="lb-th"
+      class="lb-th inline-block flex-none w-40 border-strong rounded-xs"
       [style.background-image]="poster() ? 'url(' + poster() + ')' : ''"
       data-testid="library-video-thumb-image"
     >
       @if (!poster()) {
-        <ds-icon name="film" [size]="16" data-testid="library-video-thumb-placeholder" />
+        <ds-icon name="film" data-testid="library-video-thumb-placeholder" />
       }
     </span>
     <app-library-video-play [video]="video()" size="sm" data-testid="library-video-thumb-play" />
   </span>
 } @else {
   <span
-    class="lb-th"
+    class="lb-th inline-block flex-none w-40 border-strong rounded-xs"
     [style.background-image]="poster() ? 'url(' + poster() + ')' : ''"
     data-testid="library-video-thumb-image"
   >
     @if (!poster()) {
-      <ds-icon name="film" [size]="16" data-testid="library-video-thumb-placeholder" />
+      <ds-icon name="film" data-testid="library-video-thumb-placeholder" />
     }
   </span>
 }

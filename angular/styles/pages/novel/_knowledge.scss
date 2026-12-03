@@ -16,20 +16,8 @@ app-novel-editor-dialog {
 .kb-tabbody {
   --kb-w: 920px;
 }
-.kb-rel,
-.kb-relrow {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  flex-wrap: wrap;
-  font-size: 13px;
-  padding: var(--sp-xxs) 0;
-}
 .iss-mini .ic {
   margin-top: 1px;
-}
-.kn-ref {
-  font-size: 11px;
 }
 .kb-table .empty {
   height: auto;
@@ -46,7 +34,6 @@ app-novel-editor-dialog {
 
 .kd .ins-sec h3 {
   margin: 0;
-  overflow-wrap: anywhere;
 }
 .kd-title[class*='gt-'] .ic {
   flex: none;
@@ -60,20 +47,8 @@ app-novel-editor-dialog {
   margin-top: var(--sp-sm);
 }
 
-.an-label {
-  font: 500 13px/18px var(--font);
-}
 .an-prov {
   min-height: var(--ctl-h);
-  padding-block: var(--sp-xxs);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-sm);
-  font-size: 13px;
-}
-.an-prov > span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .an-fields ds-picker,
 .an-fields ds-picker .picker,
@@ -81,15 +56,8 @@ app-novel-editor-dialog {
   display: flex;
   width: 100%;
 }
-app-novel-provider-status {
-  display: grid;
-  gap: var(--sp-xs);
-  min-width: 0;
-}
 .an-link {
-  border: 0;
   color: var(--primary);
-  font: 500 13px/18px var(--font);
 }
 .an-link:hover {
   text-decoration: underline;
@@ -98,9 +66,6 @@ app-novel-provider-status {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
   border-radius: var(--r-sm);
-}
-.an-prov .mono {
-  margin-left: var(--sp-sm);
 }
 .an-prov .ic {
   flex: none;
@@ -119,44 +84,10 @@ app-novel-provider-status {
 .an-flow {
   list-style: none;
 }
-.an-flow li {
-  display: flex;
-  gap: var(--sp-sm);
-  align-items: flex-start;
-  padding: var(--sp-sm) var(--sp-md);
-  border: 1px dashed var(--hairline-strong);
-  border-radius: var(--r-md);
-}
-.an-flow li > span:last-child {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.an-flow b {
-  color: var(--ink);
-  font-weight: 500;
-  font-size: 13px;
-}
-.an-flow small {
-  color: var(--mute);
-  font-size: 12px;
-  line-height: 16px;
-}
 
 .an-n {
-  width: 22px;
-  height: 22px;
-  font: 500 11.5px/1 var(--font-mono);
-}
-.om-head,
-.om-ctl {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  min-width: 0;
-}
-.om-head ds-segments {
-  flex: none;
+  width: var(--size-22);
+  height: var(--size-22);
 }
 .om-novel {
   max-width: 240px;
@@ -178,12 +109,6 @@ ds-picker.om-select .picker-trigger {
 }
 ds-picker.om-select .picker-trigger {
   height: var(--ctl-h-sm);
-}
-.om-track {
-  padding: 0 8px;
-}
-.om-empty p {
-  margin: 0;
 }
 .iss-ico {
   vertical-align: -2px;

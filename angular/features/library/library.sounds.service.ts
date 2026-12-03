@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { LibraryMediaCache } from '@services/library-cache';
+import { LibraryMediaCache } from '@services/caches/library-cache';
 import { LibraryContextService } from '@services/library-context.service';
 import { LibraryStoreService } from '@services/library-store.service';
 import { AssetCheck, AssetPatch, AssetUploadInput } from '@services/models/library.models';

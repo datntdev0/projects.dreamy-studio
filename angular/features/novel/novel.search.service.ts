@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { toNovelError } from '@services/models/novel.models';
+import { targetsOf } from '@services/models/novel.models';
 import { NovelStoreService } from '@services/novel-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 
@@ -7,7 +8,6 @@ import { NovelChaptersService } from './novel.chapters.service';
 import { ReaderLang, SearchFilter, SearchState, VersionMatch } from './novel.models';
 import { EMPTY_SEARCH, matchTranslation, versionMatch } from './novel.search.rules';
 import { NovelService } from './novel.service';
-import { targetsOf } from './novel.translation.rules';
 import { NovelTranslationService } from './novel.translation.service';
 
 @Injectable({ providedIn: 'root' })

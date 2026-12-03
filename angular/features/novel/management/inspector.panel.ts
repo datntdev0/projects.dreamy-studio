@@ -9,11 +9,11 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import { checkCoverFile, prepareCover } from '@shared/utils/cover';
 import { formatCount, formatStamp } from '@shared/utils/format';
 
 import { NovelProgressFrac } from '../_components/progress-frac.component';
 import { NovelConfirmService } from '../novel.confirm.service';
-import { checkCoverFile, prepareCover } from '../novel.cover';
 import { NovelExportService } from '../novel.export.service';
 import { NovelField } from '../novel.models';
 import { fieldPatch, MAX_TAGS, normTag, NOVEL_LANG_KEYS, NOVEL_LANGS } from '../novel.rules';

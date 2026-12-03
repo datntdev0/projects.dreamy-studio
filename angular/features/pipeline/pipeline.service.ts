@@ -4,14 +4,13 @@ import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import { CanvasService } from '@features/canvas/canvas.service';
 import { CHARACTER_KIND } from '@features/character/character.run';
 import { CharacterService } from '@features/character/character.service';
-import { NovelService } from '@features/novel/novel.service';
-import { NovelTranslationService } from '@features/novel/novel.translation.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingService } from '@features/scripting/scripting.service';
 import { LayoutService } from '@layout/layout.service';
 import { displayName, NovelError, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -23,8 +22,8 @@ import { compareNewestFirst, HISTORY_LIMIT, totalsOf } from './pipeline.rules';
 @Injectable({ providedIn: 'root' })
 export class PipelineService {
   private readonly pipelines = inject(PipelineStoreService);
-  private readonly novels = inject(NovelService);
-  private readonly translation = inject(NovelTranslationService);
+  private readonly novels = inject(NovelContextService);
+  private readonly translation = inject(NovelContextService).translation;
   private readonly audiobook = inject(AudiobookService);
   private readonly canvas = inject(CanvasService);
   private readonly characters = inject(CharacterService);

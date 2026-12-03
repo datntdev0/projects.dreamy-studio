@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { Identified, replaceById, withoutIds, withoutKeys } from '@shared/utils/collection';
 
-import { LibraryError, toLibraryError } from './models/library.models';
+import { LibraryError, toLibraryError } from '../models/library.models';
 
 export type LibraryReady = () => boolean;
 

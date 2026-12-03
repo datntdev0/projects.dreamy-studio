@@ -1,4 +1,6 @@
-import { COVER_MAX_HEIGHT, MAX_COVER_BYTES } from './novel.rules';
+const MAX_COVER_BYTES = 8 * 1024 * 1024;
+
+const COVER_MAX_HEIGHT = 640;
 
 export type CoverCheck = 'ok' | 'notImage' | 'tooLarge';
 

@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
-import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { NovelService } from '@features/novel/novel.service';
 import { formatClock, kindIcon, kindKey } from '@features/pipeline/pipeline.rules';
 import { PipelineService } from '@features/pipeline/pipeline.service';
 import { ProjectDialogsService } from '@features/project/project.dialogs.service';
@@ -17,6 +15,7 @@ import { TabsService } from '@layout/tabs.service';
 import { LibraryContextService } from '@services/library-context.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { PipelineSnapshot } from '@services/models/pipeline.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -40,8 +39,7 @@ const HOME_LIST_LIMIT = 5;
 export class Home {
   private readonly workspaceService = inject(WorkspaceContextService);
   private readonly projects = inject(ProjectService);
-  private readonly novels = inject(NovelService);
-  private readonly reader = inject(NovelChaptersService);
+  private readonly novels = inject(NovelContextService);
   private readonly library = inject(LibraryContextService);
   private readonly pipelines = inject(PipelineService);
   private readonly tabs = inject(TabsService);
@@ -102,7 +100,6 @@ export class Home {
 
   openNovel(novel: NovelSummary): void {
     this.tabs.openNovel(novel.id, displayName(novel));
-    void this.reader.openNovel(novel.id);
   }
 
   openAttention(item: HomeAttention): void {

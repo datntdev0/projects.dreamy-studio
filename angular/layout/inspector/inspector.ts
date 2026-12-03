@@ -26,12 +26,12 @@ import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { NovelService } from '@features/novel/novel.service';
 import { ProjectLibraryPanel } from '@features/project/components/library.panel';
 import { ProjectPanel } from '@features/project/components/project.panel';
 import { ProjectService } from '@features/project/project.service';
 import { ScriptingInspector } from '@features/scripting/components/inspector.component';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
+import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { LayoutService } from '../layout.service';
@@ -72,7 +72,7 @@ import { TabsService } from '../tabs.service';
 export class Inspector {
   readonly layout = inject(LayoutService);
   readonly editorTabs = inject(TabsService);
-  readonly novels = inject(NovelService);
+  readonly novels = inject(NovelContextService);
   readonly projects = inject(ProjectService);
   readonly library = inject(LibraryService);
   readonly collectionAssets = inject(LibraryCollectionAssetsService);

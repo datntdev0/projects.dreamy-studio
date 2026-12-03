@@ -3,9 +3,9 @@ import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { bookAudioStats, formatSeconds } from '@features/audiobook/audiobook.rules';
 import { AudiobookService } from '@features/audiobook/audiobook.service';
-import { NovelService } from '@features/novel/novel.service';
 import { TabsService } from '@layout/tabs.service';
 import { NovelSummary } from '@services/models/novel.models';
+import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -46,7 +46,7 @@ const UNMEASURED = '--';
 })
 export class ProjectOverview {
   private readonly projects = inject(ProjectService);
-  private readonly novels = inject(NovelService);
+  private readonly novels = inject(NovelContextService);
   private readonly audiobooks = inject(AudiobookService);
   private readonly tabs = inject(TabsService);
   private readonly languageService = inject(LanguageService);

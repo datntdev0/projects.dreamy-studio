@@ -7,7 +7,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { isRecord } from '@shared/utils/guards';
 
 import { FracState, InspectCheck, LangCount, NovelField, NovelFilters } from './novel.models';
-import { NovelFormValue, NovelProgress, NovelTotals, ReaderFont } from './novel.models';
+import { NovelFormValue, NovelProgress, ReaderFont } from './novel.models';
 import { ReaderPaper, ReaderPrefs, TagCheck, TagCount } from './novel.models';
 
 export const MAX_TAGS = 12;
@@ -15,12 +15,6 @@ export const MAX_TAGS = 12;
 export const MAX_TAG_LENGTH = 24;
 
 export const MAX_TITLE_LENGTH = 200;
-
-export const MAX_COVER_BYTES = 8 * 1024 * 1024;
-
-export const COVER_MAX_HEIGHT = 640;
-
-export const RECENT_LIMIT = 3;
 
 export const NOVEL_LANGS: NovelLang[] = ['EN', 'VI', 'ZH', 'JA', 'KO'];
 
@@ -111,14 +105,6 @@ export function withoutTag(tags: string[], tag: string): string[] {
     }
   }
   return out;
-}
-
-export function compareNewestFirst(a: NovelSummary, b: NovelSummary): number {
-  return b.id - a.id;
-}
-
-export function compareUpdatedDesc(a: NovelSummary, b: NovelSummary): number {
-  return b.updatedAt.localeCompare(a.updatedAt);
 }
 
 export function compareTagCount(a: TagCount, b: TagCount): number {
@@ -233,27 +219,6 @@ export function fracState(done: number, total: number): FracState {
   return done ? 'is-part' : '';
 }
 
-export function novelTotals(novels: NovelSummary[]): NovelTotals {
-  const totals: NovelTotals = {
-    novels: novels.length,
-    chapters: 0,
-    words: 0,
-    translated: 0,
-    analyzed: 0,
-  };
-  for (const novel of novels) {
-    totals.chapters += novel.chapterCount;
-    totals.words += novel.wordCount;
-    totals.translated += translatedOf(novel);
-    totals.analyzed += analyzedOf(novel);
-  }
-  return totals;
-}
-
-export function recentNovels(novels: NovelSummary[], limit: number): NovelSummary[] {
-  return [...novels].sort(compareUpdatedDesc).slice(0, limit);
-}
-
 export function isDuplicateTitle(novels: NovelSummary[], title: string): boolean {
   const needle = title.trim().toLowerCase();
   if (!needle) {
@@ -301,11 +266,6 @@ export function matchesChapter(chapter: ChapterRow, query: string): boolean {
     return true;
   }
   return `${chapter.seq} ${chapter.title}`.toLowerCase().includes(needle);
-}
-
-export function insertChapter(rows: ChapterRow[], added: ChapterRow): ChapterRow[] {
-  const shifted = rows.map((row) => (row.seq >= added.seq ? { ...row, seq: row.seq + 1 } : row));
-  return [...shifted, added].sort((a, b) => a.seq - b.seq);
 }
 
 export function paragraphTexts(rows: ParagraphRow[]): string[] {

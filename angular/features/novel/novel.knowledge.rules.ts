@@ -1,6 +1,6 @@
 import { AnalyzedChapter, ChapterRow, KnowledgeEntity } from '@services/models/novel.models';
 import { KnowledgeFact, KnowledgeItem, KnowledgeLang } from '@services/models/novel.models';
-import { NovelKnowledge, RuleId } from '@services/models/novel.models';
+import { RuleId } from '@services/models/novel.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 
 import { AnalyzeRequest, AnalyzeSummary, GraphLink } from './novel.knowledge.models';
@@ -23,8 +23,6 @@ interface CheckContext {
   map: Map<string, KnowledgeItem>;
   t: Translate;
 }
-
-export const EMPTY_KNOWLEDGE: NovelKnowledge = { lang: 'src', items: [], analyzed: {} };
 
 export function emptyView(lang: KnowledgeLang): KnowledgeView {
   return {

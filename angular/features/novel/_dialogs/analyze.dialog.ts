@@ -7,6 +7,7 @@ import { TabOption, Tabs } from '@components/tabs';
 import { SettingsDialogService } from '@features/settings/settings-dialog.service';
 import { ChapterRow, displayName, KnowledgeLang, NovelLang } from '@services/models/novel.models';
 import { NovelSummary, TargetLang, toNovelError } from '@services/models/novel.models';
+import { targetsOf } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -26,7 +27,7 @@ import { NovelKnowledgeService } from '../novel.knowledge.service';
 import { buildFeatureProvider } from '../novel.provider';
 import { NOVEL_LANG_KEYS } from '../novel.rules';
 import { NovelService } from '../novel.service';
-import { rangeText, targetsOf } from '../novel.translation.rules';
+import { rangeText } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 export interface AnalyzeLang {

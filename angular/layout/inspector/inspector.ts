@@ -22,6 +22,7 @@ import { LibrarySoundService } from '@features/library/library.sounds.service';
 import { LibraryVideoService } from '@features/library/library.videos.service';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { NovelInspectorPanel } from '@features/novel/chapters/inspector.panel';
+import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
@@ -33,7 +34,6 @@ import { ScriptingInspector } from '@features/scripting/components/inspector.com
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { CoreModule } from '@shared/core.module';
 
-import { RIGHT_TABS } from '../layout.models';
 import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
 
@@ -49,6 +49,7 @@ import { TabsService } from '../tabs.service';
     NovelKnowledgeInspector,
     NovelManagementInspector,
     NovelInspectorPanel,
+    NovelSearchPanel,
     ProjectLibraryPanel,
     ProjectPanel,
     CharacterInspector,
@@ -81,5 +82,4 @@ export class Inspector {
   readonly prompts = inject(LibraryPromptService);
   readonly voices = inject(LibraryVoiceService);
   readonly reader = inject(NovelChaptersService);
-  readonly tabs = RIGHT_TABS;
 }

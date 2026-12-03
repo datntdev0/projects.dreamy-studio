@@ -145,6 +145,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::novel::novel_cover_clear,
         commands::novel::novel_chapters,
         commands::novel::novel_chapter_read,
+        commands::novel::novel_search,
         commands::novel::novel_paragraph_update,
         commands::novel::novel_chapter_write,
         commands::novel::novel_chapter_add,

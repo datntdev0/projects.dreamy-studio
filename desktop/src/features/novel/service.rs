@@ -1,6 +1,7 @@
 use crate::features::novel::files::COVER_MAX_BYTES;
 use crate::features::novel::files::CoverKind;
 use crate::features::novel::files::NovelFiles;
+use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::ExportSummary;
 use crate::features::novel::models::NovelError;
@@ -12,6 +13,7 @@ use crate::features::novel::models::NovelSummary;
 use crate::features::novel::models::NullSink;
 use crate::features::novel::models::Paragraph;
 use crate::features::novel::models::ParagraphRow;
+use crate::features::novel::models::SearchHit;
 use crate::features::novel::package::PackageReader;
 use crate::features::novel::package::ValidatedPackage;
 use crate::features::novel::package::inspect_path;
@@ -44,6 +46,7 @@ use uuid::Uuid;
 
 pub const LANGS: [&str; 5] = ["EN", "VI", "ZH", "JA", "KO"];
 pub const MAX_TITLE_CHARS: usize = 200;
+pub const MAX_SEARCH_HITS: usize = 500;
 
 const ORIGIN_CREATED: &str = "created";
 const ORIGIN_IMPORTED: &str = "imported";
@@ -166,6 +169,37 @@ pub fn paragraph_rows(paragraphs: &[Paragraph]) -> Vec<ParagraphRow> {
         });
     }
     rows
+}
+
+pub fn match_chapter(
+    chapter: &ChapterRow,
+    paragraphs: &[Paragraph],
+    needle: &str,
+    budget: usize,
+) -> Option<ChapterMatch> {
+    let title_match = chapter.title.to_lowercase().contains(needle);
+    let mut hits = Vec::new();
+    for (index, paragraph) in paragraphs.iter().enumerate() {
+        if hits.len() >= budget {
+            break;
+        }
+        if paragraph.text.to_lowercase().contains(needle) {
+            hits.push(SearchHit {
+                n: index + 1,
+                text: paragraph.text.clone(),
+            });
+        }
+    }
+    if !title_match && hits.is_empty() {
+        return None;
+    }
+    Some(ChapterMatch {
+        chapter_id: chapter.id.clone(),
+        seq: chapter.seq,
+        title: chapter.title.clone(),
+        title_match,
+        hits,
+    })
 }
 
 pub fn replace_paragraph(
@@ -490,6 +524,30 @@ impl NovelWorkspace {
         require_chapter(&repo, novel_id, chapter_id)?;
         let paragraphs = self.files().read_chapter(novel_id, chapter_id)?;
         Ok(paragraph_rows(&paragraphs))
+    }
+
+    pub fn search(&self, novel_id: i64, query: &str) -> NovelResult<Vec<ChapterMatch>> {
+        let needle = query.trim().to_lowercase();
+        let chapters = self.chapters(novel_id)?;
+        let mut matches = Vec::new();
+        if needle.is_empty() {
+            return Ok(matches);
+        }
+        let files = self.files();
+        let mut budget = MAX_SEARCH_HITS;
+        for chapter in &chapters {
+            if budget == 0 {
+                break;
+            }
+            let Ok(paragraphs) = files.read_chapter(novel_id, &chapter.id) else {
+                continue;
+            };
+            if let Some(found) = match_chapter(chapter, &paragraphs, &needle, budget) {
+                budget -= found.hits.len();
+                matches.push(found);
+            }
+        }
+        Ok(matches)
     }
 
     pub fn paragraph_update(

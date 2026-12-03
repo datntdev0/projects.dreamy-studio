@@ -18,12 +18,12 @@
   data-testid="inspector-panel"
 >
   <header class="ins-head" data-testid="inspector-head">
-    @for (tab of tabs; track tab.id) {
+    @for (tab of layout.rightTabs(); track tab.id) {
     <button
       type="button"
       class="ins-tab"
-      [class.is-active]="layout.rightTab() === tab.id"
-      [attr.aria-pressed]="layout.rightTab() === tab.id"
+      [class.is-active]="layout.activeRightTab() === tab.id"
+      [attr.aria-pressed]="layout.activeRightTab() === tab.id"
       [attr.data-tab]="tab.id"
       data-testid="inspector-tab"
       (click)="layout.selectRightTab(tab.id)"
@@ -44,8 +44,14 @@
     </ds-button>
   </header>
   <div class="pane-body" data-testid="inspector-body">
-    @if (layout.rightTab() === "assistant") {
+    @if (layout.activeRightTab() === "assistant") {
     <app-assistant-panel />
+    } @else if (layout.activeRightTab() === "search") {
+    <div [attr.data-novel-id]="editorTabs.active().novelId" data-testid="inspector-search-host">
+      @if (editorTabs.active().novelId; as novelId) {
+      <app-novel-search-panel [novelId]="novelId" />
+      }
+    </div>
     } @else { @switch (editorTabs.active().kind) { @case ("projects") {
     <div data-testid="inspector-projects-host">
       @if (projects.selectedId() === null) {

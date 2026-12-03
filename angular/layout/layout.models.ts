@@ -7,7 +7,7 @@ export type PanelId = 'explorer' | 'inspector' | 'bottom';
 
 export type BottomTabId = 'pipelines' | 'output' | 'omniscient';
 
-export type RightTabId = 'inspector' | 'assistant';
+export type RightTabId = 'inspector' | 'search' | 'assistant';
 
 export type EditorTabKind =
   | 'home'
@@ -205,6 +205,7 @@ export const RAIL_ITEMS: RailItem[] = [
 
 export const RIGHT_TABS: RightTab[] = [
   { id: 'inspector', labelKey: 'main.inspector.tab.inspector' },
+  { id: 'search', labelKey: 'main.inspector.tab.search' },
   { id: 'assistant', labelKey: 'main.inspector.tab.assistant' },
 ];
 

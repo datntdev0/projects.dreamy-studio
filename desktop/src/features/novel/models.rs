@@ -82,6 +82,23 @@ pub struct ParagraphRow {
     pub hashcheck: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchHit {
+    pub n: usize,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChapterMatch {
+    pub chapter_id: String,
+    pub seq: i64,
+    pub title: String,
+    pub title_match: bool,
+    pub hits: Vec<SearchHit>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Paragraph {
     pub text: String,

@@ -95,6 +95,7 @@ pub struct GeneralSettings {
 #[serde(rename_all = "lowercase")]
 pub enum RightTab {
     Inspector,
+    Search,
     Assistant,
 }
 

@@ -39,7 +39,7 @@ export interface LayoutSettings {
   explorerOpen?: boolean;
   inspectorOpen?: boolean;
   bottomOpen?: boolean;
-  rightTab?: 'inspector' | 'assistant';
+  rightTab?: 'inspector' | 'search' | 'assistant';
   explorerSize?: number;
   inspectorSize?: number;
   bottomSize?: number;

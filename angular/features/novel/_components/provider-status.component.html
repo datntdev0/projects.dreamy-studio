@@ -23,7 +23,10 @@
   >
     {{ changeKey() | t }}
   </button>
-  {{ (provider().state === "unready" ? "novel.translation.run.provider.unready" :
-  "novel.translation.run.provider.hint") | t }}
+  {{
+    (provider().state === 'unready'
+      ? 'novel.translation.run.provider.unready'
+      : 'novel.translation.run.provider.hint'
+    ) | t
+  }}
 </span>
-

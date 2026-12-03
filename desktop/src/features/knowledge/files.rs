@@ -6,6 +6,7 @@ use crate::features::knowledge::models::KnowledgeResult;
 use crate::features::novel::files::NovelFiles;
 use crate::features::novel::files::list_chapter_ids;
 use crate::features::novel::files::write_atomic;
+use crate::shared::files::remove_dir_if_exists;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -54,6 +55,13 @@ impl KnowledgeFiles {
 
     pub fn list(&self, novel_id: i64, lang: KnowledgeLang) -> KnowledgeResult<Vec<String>> {
         Ok(list_chapter_ids(&self.knowledge_dir(novel_id, lang))?)
+    }
+
+    pub fn clear_novel(&self, novel_id: i64) -> KnowledgeResult<()> {
+        for lang in KnowledgeLang::ALL {
+            remove_dir_if_exists(&self.knowledge_dir(novel_id, lang))?;
+        }
+        Ok(())
     }
 
     fn knowledge_dir(&self, novel_id: i64, lang: KnowledgeLang) -> PathBuf {

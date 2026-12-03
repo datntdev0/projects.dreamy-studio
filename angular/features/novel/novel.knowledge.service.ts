@@ -127,6 +127,12 @@ export class NovelKnowledgeService {
     await Promise.all(langs.map((lang) => this.load(novelId, lang)));
   }
 
+  async clear(novelId: number): Promise<void> {
+    await this.novelStore.knowledgeClear(novelId);
+    this.select(novelId, null);
+    await this.reload(novelId);
+  }
+
   async load(novelId: number, lang: KnowledgeLang = this.viewOf(novelId).lang): Promise<void> {
     this.loading.set(true);
     this.error.set(null);

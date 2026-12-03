@@ -191,8 +191,16 @@ export class NovelStoreService {
     return this.ipc.invoke<void>('translation_dict_delete', { novelId, id });
   }
 
+  translationClear(novelId: number): Promise<void> {
+    return this.ipc.invoke<void>('translation_clear', { novelId });
+  }
+
   knowledgeGet(novelId: number, lang: KnowledgeLang): Promise<WireKnowledge> {
     return this.ipc.invoke<WireKnowledge>('knowledge_get', { novelId, lang });
+  }
+
+  knowledgeClear(novelId: number): Promise<void> {
+    return this.ipc.invoke<void>('knowledge_clear', { novelId });
   }
 
   knowledgeEdit(

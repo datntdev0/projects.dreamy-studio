@@ -138,6 +138,11 @@ export class NovelTranslationService {
     await Promise.all(targets.map((target) => this.load(novelId, target)));
   }
 
+  async clear(novelId: number): Promise<void> {
+    await this.novelStore.translationClear(novelId);
+    await this.reload(novelId);
+  }
+
   titleOf(
     novelId: number,
     chapterId: string,

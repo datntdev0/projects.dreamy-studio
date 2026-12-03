@@ -74,6 +74,14 @@ pub fn dict_delete(
     service.open(session)?.dict_delete(novel_id, id)
 }
 
+pub fn clear(
+    service: &TranslationService,
+    session: &WorkspaceSession,
+    novel_id: i64,
+) -> TranslationResult<()> {
+    service.open(session)?.clear(novel_id)
+}
+
 pub fn passage_save(
     service: &TranslationService,
     session: &WorkspaceSession,
@@ -230,6 +238,17 @@ pub async fn translation_dict_delete<R: Runtime>(
 ) -> TranslationResult<()> {
     run_blocking(app, move |service, session| {
         dict_delete(service, session, novel_id, id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn translation_clear<R: Runtime>(
+    app: AppHandle<R>,
+    novel_id: i64,
+) -> TranslationResult<()> {
+    run_blocking(app, move |service, session| {
+        clear(service, session, novel_id)
     })
     .await
 }

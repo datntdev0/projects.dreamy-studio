@@ -3,6 +3,7 @@ import { TabsService } from '@layout/tabs.service';
 import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { DialogItem } from '@shared/dialogs/dialog.models';
 import { DialogService } from '@shared/dialogs/dialog.service';
+import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { formatCount } from '@shared/utils/format';
@@ -10,6 +11,16 @@ import { formatCount } from '@shared/utils/format';
 import { NovelChaptersService } from './novel.chapters.service';
 import { NovelKnowledgeService } from './novel.knowledge.service';
 import { NovelService } from './novel.service';
+import { NovelTranslationService } from './novel.translation.service';
+
+interface ClearSpec {
+  title: LanguageKey;
+  message: LanguageKey;
+  warning: LanguageKey;
+  confirm: LanguageKey;
+  done: LanguageKey;
+  run: () => Promise<void>;
+}
 
 @Injectable({ providedIn: 'root' })
 export class NovelConfirmService {
@@ -20,6 +31,7 @@ export class NovelConfirmService {
   private readonly novels = inject(NovelService);
   private readonly reader = inject(NovelChaptersService);
   private readonly knowledge = inject(NovelKnowledgeService);
+  private readonly translation = inject(NovelTranslationService);
 
   deleteNovels(ids: number[]): Promise<boolean> {
     const known = this.novels.byId();
@@ -103,6 +115,52 @@ export class NovelConfirmService {
     });
   }
 
+  clearTranslation(novelId: number): Promise<boolean> {
+    return this.askClear(novelId, {
+      title: 'novel.clearTranslation.title',
+      message: 'novel.clearTranslation.message',
+      warning: 'novel.clearTranslation.warning',
+      confirm: 'novel.clearTranslation.confirm',
+      done: 'novel.toast.translationCleared',
+      run: this.translation.clear.bind(this.translation, novelId),
+    });
+  }
+
+  clearKnowledge(novelId: number): Promise<boolean> {
+    return this.askClear(novelId, {
+      title: 'novel.clearKnowledge.title',
+      message: 'novel.clearKnowledge.message',
+      warning: 'novel.clearKnowledge.warning',
+      confirm: 'novel.clearKnowledge.confirm',
+      done: 'novel.toast.knowledgeCleared',
+      run: this.knowledge.clear.bind(this.knowledge, novelId),
+    });
+  }
+
+  private askClear(novelId: number, spec: ClearSpec): Promise<boolean> {
+    const novel = this.novels.novelById(novelId);
+    if (!novel) {
+      return Promise.resolve(false);
+    }
+    const title = displayName(novel);
+    return this.dialogs.ask({
+      title: this.languageService.translate(spec.title),
+      eyebrow: this.languageService.translate('novel.cap'),
+      message: this.languageService.translate(spec.message, { title }),
+      warning: this.languageService.translate(spec.warning),
+      confirmLabel: this.languageService.translate(spec.confirm),
+      confirmIcon: 'trash',
+      cancelLabel: this.languageService.translate('common.cancel'),
+      closeLabel: this.languageService.translate('novel.dialog.close'),
+      tone: 'danger',
+      onConfirm: this.runClear.bind(
+        this,
+        spec,
+        this.languageService.translate(spec.done, { title }),
+      ),
+    });
+  }
+
   private toItem(novel: NovelSummary): DialogItem {
     const author = novel.author.trim() || this.languageService.translate('novel.author.unknown');
     const chapters = formatCount(novel.chapterCount);
@@ -124,6 +182,15 @@ export class NovelConfirmService {
       throw this.failure(cause);
     }
     this.toasts.show(this.deletedMessage(rows));
+  }
+
+  private async runClear(spec: ClearSpec, doneMessage: string): Promise<void> {
+    try {
+      await spec.run();
+    } catch (cause) {
+      throw this.failure(cause);
+    }
+    this.toasts.show(doneMessage);
   }
 
   private async removeChapter(novelId: number, chapterId: string, title: string): Promise<void> {

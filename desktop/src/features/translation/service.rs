@@ -177,6 +177,13 @@ impl TranslationWorkspace {
         Ok(())
     }
 
+    pub fn clear(&self, novel_id: i64) -> TranslationResult<()> {
+        let _gate = lock(&self.gate);
+        let db = self.database()?;
+        require_novel(&NovelRepository::new(db.connection()), novel_id)?;
+        self.files().clear_novel(novel_id)
+    }
+
     pub fn passage_save(
         &self,
         novel_id: i64,

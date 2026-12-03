@@ -42,6 +42,14 @@ pub fn stale_accept(
         .stale_accept(novel_id, lang, chapters)
 }
 
+pub fn clear(
+    service: &KnowledgeService,
+    session: &WorkspaceSession,
+    novel_id: i64,
+) -> KnowledgeResult<()> {
+    service.open(session)?.clear(novel_id)
+}
+
 fn task_failure(error: tauri::Error) -> KnowledgeError {
     KnowledgeError::new(KnowledgeErrorCode::Task, error.to_string())
 }
@@ -80,6 +88,14 @@ pub async fn knowledge_edit<R: Runtime>(
 ) -> KnowledgeResult<KnowledgeEditResult> {
     run_blocking(app, move |service, session| {
         edit(service, session, novel_id, &lang, edits)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn knowledge_clear<R: Runtime>(app: AppHandle<R>, novel_id: i64) -> KnowledgeResult<()> {
+    run_blocking(app, move |service, session| {
+        clear(service, session, novel_id)
     })
     .await
 }

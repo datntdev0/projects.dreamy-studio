@@ -68,10 +68,6 @@ export class Home {
     effect(this.loadCovers.bind(this));
   }
 
-  switchWorkspace(): void {
-    this.workspaceService.openSwitchDialog();
-  }
-
   newProject(template?: ProjectTemplateId): void {
     this.dialogs.openCreate(template);
   }

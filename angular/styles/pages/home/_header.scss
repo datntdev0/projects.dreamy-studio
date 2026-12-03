@@ -51,41 +51,6 @@ app-home {
   }
 }
 
-.hm-path {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-sm);
-  justify-self: start;
-  max-width: 100%;
-  padding: var(--sp-xs) var(--sp-md);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-sm);
-  background: var(--canvas);
-
-  .hm & {
-    color: var(--mute);
-  }
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    word-break: normal;
-  }
-
-  .ic {
-    flex: none;
-  }
-
-  &:hover {
-    border-color: var(--hairline-strong);
-
-    .hm & {
-      color: var(--ink);
-    }
-  }
-}
-
 .hm-hero-acts {
   display: flex;
   gap: var(--sp-md);

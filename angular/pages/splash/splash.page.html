@@ -87,6 +87,7 @@
       <app-recent-workspace-list
         [rows]="recent()"
         [lastUsedPath]="lastUsedPath()"
+        [currentOpenable]="true"
         (opened)="openRecent($event)"
         (relocated)="relocate($event)"
         (deleted)="refresh()"

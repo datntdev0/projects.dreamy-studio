@@ -67,6 +67,7 @@ export class RecentWorkspaceList implements OnChanges {
 
   readonly rows = input<RecentWorkspace[]>([]);
   readonly lastUsedPath = input<string | null>(null);
+  readonly currentOpenable = input(false);
   readonly opened = output<RecentWorkspace>();
   readonly relocated = output<RecentWorkspace>();
   readonly deleted = output<void>();

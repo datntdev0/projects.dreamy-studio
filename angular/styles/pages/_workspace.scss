@@ -39,16 +39,6 @@
   color: var(--danger);
 }
 
-.tb-ws > ds-icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--mute);
-}
-.tb-ws:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
 .ld-overlay {
   position: fixed;
   inset: 0;

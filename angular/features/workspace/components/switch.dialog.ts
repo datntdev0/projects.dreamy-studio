@@ -57,20 +57,12 @@ export class SwitchWorkspaceDialog {
   }
 
   private async switchToPicked(request: LoadRequest): Promise<void> {
-    if (await this.isOpenWorkspace(request.path)) {
+    if (await this.workspace.isOpenPath(request.path)) {
       this.notice.set(this.languageService.translate('switch.alreadyOpen'));
       return;
     }
     this.notice.set(null);
     await this.workspace.switchTo(request);
-  }
-
-  private async isOpenWorkspace(path: string): Promise<boolean> {
-    try {
-      return await this.workspace.isCurrentPath(path);
-    } catch {
-      return false;
-    }
   }
 
   private async fetchRecent(): Promise<RecentWorkspace[]> {

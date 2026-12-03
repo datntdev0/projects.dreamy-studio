@@ -6,22 +6,22 @@ import { WorkspaceStoreService } from '@services/workspace-store.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
+import { WorkspaceRecentList } from '../_components/recent-list.component';
+import { WorkspaceDialogsService } from '../workspace.dialogs.service';
 import { LoadRequest } from '../workspace.models';
 import { WorkspaceService } from '../workspace.service';
-import { WorkspaceSwitchService } from '../workspace-switch.service';
-import { RecentWorkspaceList } from './recent.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-switch-workspace-dialog',
-  imports: [Button, Icon, CoreModule, RecentWorkspaceList],
+  selector: 'app-workspace-switch-dialog',
+  imports: [Button, Icon, CoreModule, WorkspaceRecentList],
   templateUrl: './switch.dialog.html',
-  host: { 'data-testid': 'switch-workspace-dialog' },
+  host: { 'data-testid': 'workspace-switch-dialog' },
 })
-export class SwitchWorkspaceDialog {
+export class WorkspaceSwitchDialog {
   private readonly workspace = inject(WorkspaceService);
   private readonly store = inject(WorkspaceStoreService);
-  private readonly switcher = inject(WorkspaceSwitchService);
+  private readonly switcher = inject(WorkspaceDialogsService);
   private readonly languageService = inject(LanguageService);
 
   readonly open = this.switcher.switchDialogOpen;

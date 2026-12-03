@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '
 import { Injectable, input, Provider, signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { SetupCard } from '@features/setup/components/setup-card.component';
-import { StepsCard } from '@features/setup/components/steps-card.component';
-import { SetupService, SplashStage } from '@features/setup/setup.service';
+import { WorkspaceStepsCard } from '@features/workspace/_components/steps-card.component';
+import { WorkspaceSetupCard } from '@features/workspace/setup/card.component';
 import { LoadRequest, LoadState } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
+import { SplashStage } from '@features/workspace/workspace.setup.models';
+import { WorkspaceSetupService } from '@features/workspace/workspace.setup.service';
 import { SplashPage } from '@pages/splash/splash.page';
 import { SplashTools } from '@pages/splash/splash-tools.component';
 import { AppInfo, CurrentWorkspace, RecentWorkspace } from '@services/models/workspace.models';
@@ -125,7 +126,7 @@ export class FlowWorkspace {
   }
 }
 
-const STARTED_SETUP: Partial<SetupService> = {
+const STARTED_SETUP: Partial<WorkspaceSetupService> = {
   stage: signal<SplashStage>('workspace'),
   begin: () => Promise.resolve(),
 };
@@ -136,14 +137,22 @@ export function flowProviders(): Provider[] {
     { provide: WorkspaceService, useExisting: FlowWorkspace },
     { provide: WorkspaceStoreService, useExisting: FlowWorkspace },
     { provide: WorkspaceContextService, useExisting: FlowWorkspace },
-    { provide: SetupService, useValue: STARTED_SETUP },
+    { provide: WorkspaceSetupService, useValue: STARTED_SETUP },
   ];
 }
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-splash-flow-demo',
-  imports: [Button, Icon, CoreModule, SetupCard, SplashPage, SplashTools, StepsCard],
+  imports: [
+    Button,
+    Icon,
+    CoreModule,
+    SplashPage,
+    SplashTools,
+    WorkspaceSetupCard,
+    WorkspaceStepsCard,
+  ],
   templateUrl: './splash.mocks.html',
 })
 export class SplashFlowDemo {

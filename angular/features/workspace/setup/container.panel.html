@@ -1,0 +1,27 @@
+@if (stage() === 'setup') {
+<app-workspace-setup-card
+  [state]="state()"
+  (paused)="pauseSetup()"
+  (resumed)="runSetup()"
+  (retried)="runSetup()"
+  (quit)="quit()"
+  (continued)="continueToStartup()"
+  (offlineImported)="importPackage()"
+/>
+} @else {
+<app-workspace-steps-card [view]="startup()">
+  @if (startupFailed()) {
+  <ds-button variant="ghost" size="small" data-testid="startup-quit" (pressed)="quit()">
+    {{ 'setup.quit' | t }}
+  </ds-button>
+  <ds-button variant="outline" size="small" data-testid="startup-logs" (pressed)="openLogs()">
+    <ds-icon name="file-code" [size]="14" />
+    {{ 'startup.logs' | t }}
+  </ds-button>
+  <ds-button variant="primary" size="small" data-testid="startup-retry" (pressed)="retryStartup()">
+    <ds-icon name="refresh" [size]="14" />
+    {{ 'setup.retry' | t }}
+  </ds-button>
+  }
+</app-workspace-steps-card>
+}

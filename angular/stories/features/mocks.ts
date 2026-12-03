@@ -2,9 +2,9 @@ import { Provider, signal } from '@angular/core';
 import { SettingsSectionId } from '@features/settings/settings.models';
 import { SettingsService } from '@features/settings/settings.service';
 import { SettingsDialogService } from '@features/settings/settings-dialog.service';
+import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
 import { LoadState } from '@features/workspace/workspace.models';
 import { WorkspaceService } from '@features/workspace/workspace.service';
-import { WorkspaceSwitchService } from '@features/workspace/workspace-switch.service';
 import { AppInfo, CurrentWorkspace, RecentWorkspace } from '@services/models/workspace.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { WorkspaceStoreService } from '@services/workspace-store.service';
@@ -77,7 +77,7 @@ export function workspaceProvider(scenario: WorkspaceScenario = {}): Provider {
   return [
     { provide: WorkspaceService, useValue: mock },
     { provide: WorkspaceStoreService, useValue: store },
-    { provide: WorkspaceSwitchService, useClass: WorkspaceSwitchService },
+    { provide: WorkspaceDialogsService, useClass: WorkspaceDialogsService },
     { provide: WorkspaceContextService, useValue: context },
   ];
 }

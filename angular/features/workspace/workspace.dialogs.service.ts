@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
-export class WorkspaceSwitchService {
+export class WorkspaceDialogsService {
   readonly switchDialogOpen = signal(false);
   readonly switchNotice = signal<string | null>(null);
 

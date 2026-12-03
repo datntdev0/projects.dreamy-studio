@@ -5,20 +5,21 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageKey, Translatable } from '@shared/language/language.models';
 import { formatBytes } from '@shared/utils/format';
 
-import { SetupGroupId, SetupItem, SetupItemId, SetupItemState, SetupState } from '../setup.models';
-import { durationText, errorKey, groupKey, groupsOf, isBusy, itemIcon } from '../setup.rules';
-import { itemNameKey, itemPercent, itemRoleKey, receivedBytes, receivedOf } from '../setup.rules';
-import { remainingSeconds, setupPercent, stateIcon, stateKey, titleKey } from '../setup.rules';
-import { totalBytes } from '../setup.rules';
+import { SetupGroupId, SetupItem, SetupItemId } from '../workspace.setup.models';
+import { SetupItemState, SetupState } from '../workspace.setup.models';
+import { durationText, errorKey, groupKey, groupsOf, isBusy } from '../workspace.setup.rules';
+import { itemIcon, itemNameKey, itemPercent, itemRoleKey } from '../workspace.setup.rules';
+import { receivedBytes, receivedOf, remainingSeconds } from '../workspace.setup.rules';
+import { setupPercent, stateIcon, stateKey, titleKey, totalBytes } from '../workspace.setup.rules';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-setup-card',
+  selector: 'app-workspace-setup-card',
   imports: [Button, Icon, CoreModule],
-  templateUrl: './setup-card.component.html',
-  host: { 'data-testid': 'setup-card' },
+  templateUrl: './card.component.html',
+  host: { 'data-testid': 'workspace-setup-card' },
 })
-export class SetupCard {
+export class WorkspaceSetupCard {
   readonly state = input.required<SetupState>();
 
   readonly retried = output<void>();

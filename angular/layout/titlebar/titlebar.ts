@@ -8,7 +8,7 @@ import { NovelConfirmService } from '@features/novel/novel.confirm.service';
 import { ProjectSummary } from '@features/project/project.models';
 import { ProjectService } from '@features/project/project.service';
 import { SettingsService } from '@features/settings/settings.service';
-import { WorkspaceSwitchService } from '@features/workspace/workspace-switch.service';
+import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { WorkspaceStoreService } from '@services/workspace-store.service';
@@ -38,7 +38,7 @@ export class Titlebar {
   private readonly languageService = inject(LanguageService);
   private readonly themes = inject(ThemeService);
   private readonly workspaceStore = inject(WorkspaceStoreService);
-  private readonly workspaceSwitch = inject(WorkspaceSwitchService);
+  private readonly workspaceSwitch = inject(WorkspaceDialogsService);
   private readonly settings = inject(SettingsService);
   private readonly tabs = inject(TabsService);
   private readonly projects = inject(ProjectService);

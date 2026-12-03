@@ -1,8 +1,11 @@
 import { LanguageKey, Translatable } from '@shared/language/language.models';
 
-import { SetupErrorCode, SetupEvent, SetupFailure, SetupGroup, SetupGroupId } from './setup.models';
-import { SetupItem, SetupItemId, SetupItemState, SetupState, SetupStatus } from './setup.models';
-import { StartupErrorCode, StartupEvent, StartupStepId, StepItem, StepsView } from './setup.models';
+import { StepsView } from './workspace.models';
+import { ratioPercent } from './workspace.rules';
+import { SetupErrorCode, SetupEvent, SetupFailure } from './workspace.setup.models';
+import { SetupGroup, SetupGroupId, SetupItem, SetupItemId } from './workspace.setup.models';
+import { SetupItemState, SetupState, SetupStatus } from './workspace.setup.models';
+import { StartupErrorCode, StartupEvent, StartupStepId } from './workspace.setup.models';
 
 const GROUP_ORDER: SetupGroupId[] = ['runtime', 'toolbox'];
 
@@ -113,10 +116,6 @@ export function receivedBytes(items: SetupItem[]): number {
   return items.reduce((sum, item) => sum + receivedOf(item), 0);
 }
 
-export function ratioPercent(received: number, total: number): number {
-  return total > 0 ? Math.floor((received / total) * 100) : 0;
-}
-
 export function itemPercent(item: SetupItem): number {
   return ratioPercent(receivedOf(item), item.total);
 }
@@ -139,11 +138,6 @@ export function durationText(seconds: number): Translatable {
 
 export function isBusy(status: SetupStatus): boolean {
   return status === 'checking' || status === 'running';
-}
-
-export function stepsPercent(steps: StepItem[]): number {
-  const done = steps.filter((step) => step.state === 'done').length;
-  return ratioPercent(done, steps.length);
 }
 
 const STARTUP_STEP_KEYS: Record<StartupStepId, LanguageKey> = {

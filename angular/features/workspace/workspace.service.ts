@@ -9,10 +9,10 @@ import { Translatable } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { delay } from '@shared/utils/time';
 
+import { WorkspaceDialogsService } from './workspace.dialogs.service';
 import { LoadOrigin, LoadRequest, LoadState } from './workspace.models';
 import { applyLoadEvent, initialLoadState, loadErrorMessage } from './workspace.rules';
 import { markLoadFailed } from './workspace.rules';
-import { WorkspaceSwitchService } from './workspace-switch.service';
 
 const FAILURE_HOLD_MS = 1200;
 
@@ -23,7 +23,7 @@ export class WorkspaceService {
   private readonly languageService = inject(LanguageService);
   private readonly context = inject(WorkspaceContextService);
   private readonly store = inject(WorkspaceStoreService);
-  private readonly switcher = inject(WorkspaceSwitchService);
+  private readonly switcher = inject(WorkspaceDialogsService);
   private previous: CurrentWorkspace | null = null;
   private origin: LoadOrigin = 'splash';
   private lastRequest: LoadRequest | null = null;

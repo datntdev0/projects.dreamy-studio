@@ -1,9 +1,13 @@
-import { StepsView } from '@features/setup/setup.models';
 import { LoadError, LoadErrorCode, LoadEvent, LoadMode } from '@services/models/workspace.models';
-import { LoadStepId } from '@services/models/workspace.models';
+import {
+  LoadStepId,
+  RecentWorkspace,
+  RecentWorkspaceReason,
+} from '@services/models/workspace.models';
 import { LanguageKey, LanguageParams, Translatable } from '@shared/language/language.models';
 
-import { LoadOrigin, LoadState, LoadStepItem, LoadStepView } from './workspace.models';
+import { LoadOrigin, LoadState, LoadStepItem, LoadStepView, StepItem } from './workspace.models';
+import { StepsView } from './workspace.models';
 
 export type Translate = (key: LanguageKey, params?: LanguageParams) => string;
 
@@ -44,6 +48,15 @@ export const CODES_WITHOUT_DETAIL: LoadErrorCode[] = [
   'folder_not_directory',
   'db_newer_version',
 ];
+
+const SIZE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+const KILO = 1024;
+
+const REASON_KEYS: Record<RecentWorkspaceReason, LanguageKey> = {
+  missing: 'splash.reason.missing',
+  not_a_directory: 'splash.reason.not_a_directory',
+  no_access: 'splash.reason.no_access',
+};
 
 export function folderName(path: string): string {
   const trimmed = path.replace(/[\\/]+$/, '');
@@ -133,4 +146,46 @@ export function loadView(state: LoadState): StepsView {
     status: state.status === 'failed' ? 'failed' : 'running',
     error: state.error,
   };
+}
+
+export function ratioPercent(received: number, total: number): number {
+  return total > 0 ? Math.floor((received / total) * 100) : 0;
+}
+
+export function stepsPercent(steps: StepItem[]): number {
+  const done = steps.filter((step) => step.state === 'done').length;
+  return ratioPercent(done, steps.length);
+}
+
+export function formatSize(bytes: number): string {
+  let value = bytes;
+  let unit = 0;
+  while (value >= KILO && unit < SIZE_UNITS.length - 1) {
+    value /= KILO;
+    unit += 1;
+  }
+  const digits = unit === 0 || value >= 100 ? 0 : 1;
+  return `${value.toFixed(digits)} ${SIZE_UNITS[unit]}`;
+}
+
+export function formatLastOpened(iso: string, locale: string): string {
+  const date = new Date(iso);
+  const format = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+  return Number.isNaN(date.getTime()) ? iso : format.format(date);
+}
+
+export function reasonKey(reason: RecentWorkspaceReason | undefined): LanguageKey {
+  return REASON_KEYS[reason ?? 'missing'];
+}
+
+export function projectsKey(count: number): LanguageKey {
+  return count === 1 ? 'splash.recent.projects.one' : 'splash.recent.projects.other';
+}
+
+export function isAccessible(row: RecentWorkspace): boolean {
+  return row.status === 'ok';
+}
+
+export function firstAccessiblePath(rows: RecentWorkspace[]): string | null {
+  return rows.find(isAccessible)?.path ?? null;
 }

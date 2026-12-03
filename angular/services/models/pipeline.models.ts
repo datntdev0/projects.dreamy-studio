@@ -57,6 +57,31 @@ export interface PipelineHistoryFilter {
   limit: number;
 }
 
+export interface PipelineOwner {
+  novelId?: number;
+  projectId?: number;
+}
+
+export interface PipelineTotals {
+  count: number;
+  done: number;
+  total: number;
+}
+
+export function totalsOf(running: PipelineSnapshot[]): PipelineTotals {
+  let done = 0;
+  let total = 0;
+  for (const pipeline of running) {
+    done += pipeline.done + pipeline.failed;
+    total += pipeline.total;
+  }
+  return { count: running.length, done, total };
+}
+
+export function comparePipelinesNewestFirst(a: PipelineSnapshot, b: PipelineSnapshot): number {
+  return b.id - a.id;
+}
+
 function replaceTask(tasks: PipelineTask[], next: PipelineTask): PipelineTask[] {
   const result: PipelineTask[] = [];
   for (const task of tasks) {

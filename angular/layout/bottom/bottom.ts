@@ -3,8 +3,8 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CanvasOutputs } from '@features/canvas/components/outputs.component';
 import { NovelOmniscient } from '@features/novel/knowledgebase/omniscient.component';
-import { PipelineList } from '@features/pipeline/components/list.component';
-import { PipelineLog } from '@features/pipeline/components/log.component';
+import { PipelineListPanel } from '@features/pipeline/list/container.panel';
+import { PipelineLogPanel } from '@features/pipeline/log/container.panel';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -26,7 +26,15 @@ const BOTTOM_TABS: BottomTab[] = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bottom',
-  imports: [Button, Icon, CoreModule, CanvasOutputs, NovelOmniscient, PipelineLog, PipelineList],
+  imports: [
+    Button,
+    Icon,
+    CoreModule,
+    CanvasOutputs,
+    NovelOmniscient,
+    PipelineLogPanel,
+    PipelineListPanel,
+  ],
   templateUrl: './bottom.html',
 })
 export class Bottom {

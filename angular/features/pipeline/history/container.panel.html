@@ -1,0 +1,221 @@
+<section class="nv" [attr.aria-label]="'pipeline.history.label' | t" data-testid="pipeline-history">
+  <div class="nv-bar" data-testid="pipeline-history-bar">
+    <div class="nv-bar-l" data-testid="pipeline-history-bar-left">
+      <label class="search">
+        <span class="sr-only">{{ 'pipeline.search.label' | t }}</span>
+        <input
+          class="input"
+          type="search"
+          [value]="query()"
+          [attr.placeholder]="'pipeline.search.placeholder' | t"
+          data-testid="pipeline-history-search"
+          (input)="onQuery($event)"
+        />
+      </label>
+      <select
+        class="select"
+        [attr.aria-label]="'pipeline.filter.label' | t"
+        data-testid="pipeline-history-filter"
+        (change)="onFilter($event)"
+      >
+        @for (item of filters; track item) {
+        <option [value]="item" [selected]="filter() === item">{{ filterKey(item) | t }}</option>
+        }
+      </select>
+      <span class="text-body-sm text-muted" data-testid="pipeline-history-count">
+        {{ 'pipeline.count' | t: { count: visible().length } }}
+      </span>
+      @if (filterActive()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        data-testid="pipeline-history-clear"
+        (click)="clearFilters()"
+      >
+        {{ 'pipeline.filter.clear' | t }}
+      </button>
+      }
+    </div>
+    <span class="spacer"></span>
+    <div class="nv-bar-r" data-testid="pipeline-history-bar-right">
+      @if (confirmingClear()) {
+      <span class="text-body-sm text-muted" data-testid="pipeline-history-clear-all-prompt">
+        {{ 'pipeline.clearAll.prompt' | t }}
+      </span>
+      <button
+        type="button"
+        class="btn btn-sm btn-danger"
+        data-testid="pipeline-history-clear-all-confirm"
+        (click)="confirmClear()"
+      >
+        {{ 'pipeline.clearAll.confirm' | t }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        data-testid="pipeline-history-clear-all-cancel"
+        (click)="cancelClear()"
+      >
+        {{ 'pipeline.clearAll.cancel' | t }}
+      </button>
+      } @else {
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="!canClear()"
+        data-testid="pipeline-history-clear-all"
+        (click)="askClear()"
+      >
+        <ds-icon name="trash" />
+        {{ 'pipeline.clearAll' | t }}
+      </button>
+      }
+      <button
+        type="button"
+        class="btn btn-sm"
+        [disabled]="pipelines.loading()"
+        data-testid="pipeline-history-refresh"
+        (click)="refresh()"
+      >
+        <ds-icon name="refresh" />
+        {{ 'pipeline.refresh' | t }}
+      </button>
+    </div>
+  </div>
+  <div class="nv-body" data-testid="pipeline-history-body">
+    <div
+      class="nv-scroll"
+      [class.table-view]="visible().length > 0"
+      data-testid="pipeline-history-scroll"
+    >
+      @if (pipelines.error(); as failure) {
+      <div class="empty" data-testid="pipeline-history-error">
+        <div class="empty-inner">
+          <div class="illus"></div>
+          <p class="text-body-sm text-muted">
+            {{ 'pipeline.error.loadFailed' | t: { detail: failure.detail } }}
+          </p>
+          <button
+            type="button"
+            class="btn"
+            data-testid="pipeline-history-retry"
+            (click)="refresh()"
+          >
+            {{ 'pipeline.error.retry' | t }}
+          </button>
+        </div>
+      </div>
+      } @else if (visible().length === 0) { @if (!pipelines.loaded()) {
+      <div class="empty" data-testid="pipeline-history-loading">
+        <div class="empty-inner">
+          <p class="text-body-sm text-muted">{{ 'pipeline.loading' | t }}</p>
+        </div>
+      </div>
+      } @else if (pipelines.history().length === 0) {
+      <div class="empty" data-testid="pipeline-history-empty">
+        <div class="empty-inner">
+          <div class="illus"></div>
+          <h4 class="display-xs" data-testid="pipeline-history-empty-title">
+            {{ 'pipeline.empty.title' | t }}
+          </h4>
+          <p class="text-body-sm text-muted" data-testid="pipeline-history-empty-description">
+            {{ 'pipeline.empty.description' | t }}
+          </p>
+        </div>
+      </div>
+      } @else {
+      <div class="empty" data-testid="pipeline-history-nomatch">
+        <div class="empty-inner">
+          <div class="illus"></div>
+          <h4 class="display-xs" data-testid="pipeline-history-nomatch-title">
+            {{ 'pipeline.noMatch.title' | t }}
+          </h4>
+          <p class="text-body-sm text-muted" data-testid="pipeline-history-nomatch-description">
+            {{ 'pipeline.noMatch.description' | t }}
+          </p>
+          <button
+            type="button"
+            class="btn"
+            data-testid="pipeline-history-nomatch-clear"
+            (click)="clearFilters()"
+          >
+            {{ 'pipeline.filter.clear' | t }}
+          </button>
+        </div>
+      </div>
+      } } @else {
+      <ds-datatable
+        [columns]="tableColumns"
+        [rows]="visible()"
+        trackKey="id"
+        minWidth="520px"
+        variant="fill"
+        rowTestId="pipeline-history-row"
+        [rowClass]="tableRowClass"
+        data-testid="pipeline-history-table"
+        (rowClick)="onRowClick($event)"
+        (rowEnter)="onRowClick($event)"
+      >
+        <ng-template dsCell="novel" let-row>
+          @let pipeline = snapshotOf(row);
+          <div class="flex items-center gap-md min-w-0" data-testid="pipeline-history-novel">
+            <span
+              class="pipe-kind inline-grid relative flex-none place-center size-28 bg-soft border rounded-md text-body"
+            >
+              <ds-icon [name]="iconOf(pipeline)" />
+            </span>
+            <div class="grid gap-xxs min-w-0">
+              <div class="text-ink">{{ novelOf(pipeline) }}</div>
+              <div class="text-body-sm text-muted">
+                @if (kindOf(pipeline); as kind) { {{ kind | t }} } @else { {{ pipeline.kind }} }
+                <span class="pipe-sep mx-xs">·</span>
+                <span class="text-caps">{{ pipeline.target }}</span>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+        <ng-template dsCell="started" let-row>
+          @let pipeline = snapshotOf(row);
+          <div class="grid gap-xxs min-w-0" data-testid="pipeline-history-time">
+            <span class="text-caps text-nowrap text-muted" data-testid="pipeline-history-started">
+              {{ stampOf(pipeline) }}
+            </span>
+            <span class="text-body-sm text-muted" data-testid="pipeline-history-duration">
+              {{ durationOf(pipeline) }}
+            </span>
+          </div>
+        </ng-template>
+        <ng-template dsCell="status" let-row>
+          @let pipeline = snapshotOf(row);
+          <span
+            class="badge"
+            [class]="statusBadge(pipeline.status)"
+            data-testid="pipeline-history-status"
+          >
+            {{ statusKey(pipeline.status) | t }}
+          </span>
+        </ng-template>
+        <ng-template dsCell="progress" let-row>
+          @let pipeline = snapshotOf(row);
+          <div class="pipe-prog grid min-w-0" data-testid="pipeline-history-progress">
+            <app-pipeline-strip [pipeline]="pipeline" />
+            <div
+              class="pipe-prog-text flex items-baseline gap-md overflow-hidden min-w-0 text-body-sm text-nowrap text-muted"
+            >
+              <span class="text-caps text-ink">{{ percent(pipeline) }}%</span>
+              <span data-testid="pipeline-history-done">
+                {{ pipeline.done }}/{{ pipeline.total }}
+              </span>
+              @if (pipeline.failed > 0) {
+              <span class="text-danger" data-testid="pipeline-history-failed">
+                {{ 'pipeline.failed' | t: { count: pipeline.failed } }}
+              </span>
+              }
+            </div>
+          </div>
+        </ng-template>
+      </ds-datatable>
+      }
+    </div>
+  </div>
+</section>

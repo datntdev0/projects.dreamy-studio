@@ -3,6 +3,7 @@ import { IntegrationContextService } from '@services/integration-context.service
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
+import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
@@ -121,6 +122,7 @@ export class CanvasService {
 
   constructor() {
     effect(this.syncWorkspace.bind(this));
+    inject(PipelineContextService).register(this.running);
   }
 
   stateOf(projectId: number): CanvasState | null {

@@ -3,12 +3,6 @@ import { LanguageKey } from '@shared/language/language.models';
 
 export type PipelineFilter = 'all' | PipelineStatus;
 
-export interface PipelineTotals {
-  count: number;
-  done: number;
-  total: number;
-}
-
 export type PipelineLogLevel = 'info' | 'ok' | 'warn' | 'err';
 
 export type PipelineLogKind =

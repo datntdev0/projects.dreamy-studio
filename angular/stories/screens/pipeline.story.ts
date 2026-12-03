@@ -24,7 +24,7 @@ async function showRunning(root: HTMLElement): Promise<void> {
   if (!root.querySelector('[data-testid="bottom"]')) {
     await click(root, '[data-testid="statusbar-pipelines"]');
   }
-  await waitFor(root, '[data-testid="pipeline-item"]');
+  await waitFor(root, '[data-testid="pipeline-list-item"]');
 }
 
 async function showEmpty(root: HTMLElement): Promise<void> {

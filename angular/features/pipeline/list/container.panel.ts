@@ -5,17 +5,18 @@ import { CoreModule } from '@shared/core.module';
 
 import { PIPELINE_KINDS } from '../pipeline.rules';
 import { PipelineService } from '../pipeline.service';
-import { PipelineItem } from './item.component';
+import { PipelineListItem } from './item.component';
 
 const CLOCK_MS = 1000;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-pipeline-list',
-  imports: [Icon, CoreModule, PipelineItem],
-  templateUrl: './list.component.html',
+  selector: 'app-pipeline-list-panel',
+  host: { 'data-testid': 'pipeline-list-panel' },
+  imports: [Icon, CoreModule, PipelineListItem],
+  templateUrl: './container.panel.html',
 })
-export class PipelineList implements OnInit {
+export class PipelineListPanel implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pipelines = inject(PipelineService);

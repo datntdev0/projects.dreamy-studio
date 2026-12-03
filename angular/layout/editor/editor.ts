@@ -12,7 +12,7 @@ import { NovelContainerPanel } from '@features/novel/chapters/container.panel';
 import { NovelKnowledgePanel } from '@features/novel/knowledgebase/container.panel';
 import { NovelManagementPanel } from '@features/novel/management/container.panel';
 import { NovelTranslationPanel } from '@features/novel/translation/container.panel';
-import { PipelineHistory } from '@features/pipeline/components/history.component';
+import { PipelineHistoryPanel } from '@features/pipeline/history/container.panel';
 import { ProjectList } from '@features/project/components/list.component';
 import { ProjectModuleHost } from '@features/project/components/module-host.component';
 import { ProjectView } from '@features/project/components/project-view.component';
@@ -47,7 +47,7 @@ import { TabsService } from '../tabs.service';
     LibraryVideosPanel,
     LibraryPromptsPanel,
     LibraryVoicesPanel,
-    PipelineHistory,
+    PipelineHistoryPanel,
     Home,
   ],
   templateUrl: './editor.html',

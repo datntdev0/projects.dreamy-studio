@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { PipelineList } from '@features/pipeline/components/list.component';
+import { PipelineListPanel } from '@features/pipeline/list/container.panel';
 import { type Meta, moduleMetadata, type StoryObj } from '@storybook/angular-vite';
 
 import { CURRENT_WORKSPACE, withProviders, workspaceProvider } from './mocks';
@@ -9,7 +9,7 @@ import { pipelineProvider, PipelineScenario } from './pipeline.mocks';
 
 @Component({
   selector: 'app-pipeline-list-story',
-  imports: [PipelineList],
+  imports: [PipelineListPanel],
   template: `
     <div
       style="height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start"
@@ -35,7 +35,7 @@ import { pipelineProvider, PipelineScenario } from './pipeline.mocks';
             Output
           </button>
         </header>
-        <div class="flex-1 overflow-auto min-h-0"><app-pipeline-list /></div>
+        <div class="flex-1 overflow-auto min-h-0"><app-pipeline-list-panel /></div>
       </section>
     </div>
   `,

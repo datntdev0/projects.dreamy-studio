@@ -40,32 +40,16 @@
         (input)="onQuery($event)"
       />
     </label>
-    <select
-      class="select min-w-0 px-xs fs-sm"
-      [attr.aria-label]="'assistant.history.filter' | t"
+    <app-assistant-scope-picker
+      class="asst-filter-scope"
+      [label]="'assistant.history.filter' | t"
+      [value]="filterValue()"
+      [withAll]="true"
+      [block]="true"
+      align="end"
       data-testid="assistant-sessions-filter"
-      (change)="onFilter($event)"
-    >
-      <option value="all" [selected]="filterValue() === 'all'">
-        {{ 'assistant.history.filter.all' | t }}
-      </option>
-      <option value="workspace" [selected]="filterValue() === 'workspace'">
-        {{ 'assistant.scope.workspace' | t }}
-      </option>
-      @for (novel of novels.novels(); track novel.id) {
-        <option [value]="'novel-' + novel.id" [selected]="filterValue() === 'novel-' + novel.id">
-          {{ nameOf(novel) }}
-        </option>
-      }
-      @for (project of projects.projects(); track project.id) {
-        <option
-          [value]="'project-' + project.id"
-          [selected]="filterValue() === 'project-' + project.id"
-        >
-          {{ project.name }}
-        </option>
-      }
-    </select>
+      (valueChange)="onFilter($event)"
+    />
   </div>
   <div class="asst-body asst-list grid content-start flex-1" data-testid="assistant-sessions-body">
     @if (assistant.error(); as failure) {

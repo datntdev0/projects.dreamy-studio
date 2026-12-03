@@ -1,16 +1,29 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, input } from '@angular/core';
 import { output, signal, ViewChild } from '@angular/core';
-import { moveMenuFocus } from '@shared/utils/dom';
+import { fieldValue, moveMenuFocus } from '@shared/utils/dom';
 
 import { Icon } from './icon';
 
-export type PickerOption = { value: string; label: string; disabled?: boolean; group?: string };
+export type PickerOption = {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  group?: string;
+  icon?: string;
+  meta?: string;
+  keywords?: string;
+};
 
 export type PickerAlign = 'start' | 'end';
 
 const PICKER_GAP = 4;
 
 let pickerId = 0;
+
+function matchesNeedle(needle: string, option: PickerOption): boolean {
+  const text = `${option.label} ${option.keywords ?? ''}`.toLowerCase();
+  return text.includes(needle);
+}
 
 export function toPickerOptions<T extends string>(
   values: readonly T[],
@@ -32,6 +45,7 @@ export function toPickerOptions<T extends string>(
 export class Picker {
   @ViewChild('trigger', { static: true }) private trigger!: ElementRef<HTMLButtonElement>;
   @ViewChild('menu', { static: true }) private menu!: ElementRef<HTMLElement>;
+  @ViewChild('search') private search?: ElementRef<HTMLInputElement>;
 
   readonly label = input('');
   readonly options = input<PickerOption[]>([]);
@@ -39,10 +53,15 @@ export class Picker {
   readonly align = input<PickerAlign>('start');
   readonly placeholder = input('');
   readonly disabled = input(false);
+  readonly searchable = input(false);
+  readonly searchPlaceholder = input('');
+  readonly emptyText = input('');
   readonly valueChange = output<string>();
   readonly menuId = `ds-picker-${++pickerId}`;
   readonly open = signal(false);
+  readonly query = signal('');
   readonly current = computed(this.findCurrent.bind(this));
+  readonly visible = computed(this.findVisible.bind(this));
 
   onBeforeToggle(event: Event): void {
     if ((event as ToggleEvent).newState === 'open') {
@@ -53,9 +72,15 @@ export class Picker {
   onToggle(event: Event): void {
     const opened = (event as ToggleEvent).newState === 'open';
     this.open.set(opened);
-    if (opened) {
-      this.focusSelected();
+    if (!opened) {
+      this.query.set('');
+      return;
     }
+    this.focusSelected();
+  }
+
+  onSearch(event: Event): void {
+    this.query.set(fieldValue(event));
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -75,7 +100,7 @@ export class Picker {
   }
 
   startsGroup(index: number): boolean {
-    const options = this.options();
+    const options = this.visible();
     const group = options[index].group;
     return group !== undefined && (index === 0 || options[index - 1].group !== group);
   }
@@ -86,6 +111,14 @@ export class Picker {
 
   private isSelected(option: PickerOption): boolean {
     return option.value === this.value();
+  }
+
+  private findVisible(): PickerOption[] {
+    const needle = this.query().trim().toLowerCase();
+    if (needle === '') {
+      return this.options();
+    }
+    return this.options().filter(matchesNeedle.bind(null, needle));
   }
 
   private place(): void {
@@ -122,6 +155,14 @@ export class Picker {
 
   private focusSelected(): void {
     const menu = this.menu.nativeElement;
+    const field = this.search?.nativeElement;
+    if (field) {
+      field.focus();
+      menu
+        .querySelector<HTMLElement>('[aria-selected="true"]')
+        ?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const item =
       menu.querySelector<HTMLElement>('[aria-selected="true"]') ??
       menu.querySelector<HTMLElement>('button');

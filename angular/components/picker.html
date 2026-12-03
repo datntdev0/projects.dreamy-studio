@@ -10,7 +10,9 @@
     [attr.aria-label]="label()"
     data-testid="picker-trigger"
   >
-    @if (current(); as option) {
+    @if (current(); as option) { @if (option.icon) {
+    <ds-icon class="picker-icon" [name]="option.icon" [size]="14" />
+    }
     <span class="picker-value" data-testid="picker-value">{{ option.label }}</span>
     } @else {
     <span class="picker-value is-placeholder" data-testid="picker-value">{{ placeholder() }}</span>
@@ -29,7 +31,21 @@
     (toggle)="onToggle($event)"
     (keydown)="onKeydown($event)"
   >
-    @for (option of options(); track option.value) { @if (startsGroup($index)) {
+    @if (searchable()) {
+    <label class="search picker-search" data-testid="picker-search-label">
+      <span class="sr-only">{{ searchPlaceholder() }}</span>
+      <input
+        #search
+        class="input fs-sm"
+        type="search"
+        autocomplete="off"
+        [value]="query()"
+        [attr.placeholder]="searchPlaceholder()"
+        data-testid="picker-search"
+        (input)="onSearch($event)"
+      />
+    </label>
+    } @for (option of visible(); track option.value) { @if (startsGroup($index)) {
     <div class="picker-group" role="presentation" data-testid="picker-group">
       {{ option.group }}
     </div>
@@ -42,14 +58,22 @@
       [attr.aria-selected]="option.value === value()"
       [disabled]="option.disabled"
       [attr.data-value]="option.value"
+      [attr.title]="option.label"
       data-testid="picker-option"
       (click)="choose(option.value)"
     >
+      @if (option.icon) {
+      <ds-icon [name]="option.icon" [size]="14" />
+      }
       <span class="picker-label">{{ option.label }}</span>
-      @if (option.value === value()) {
-      <ds-icon class="ml-auto text-muted" name="check" [size]="14" />
+      @if (option.meta) {
+      <span class="picker-meta" data-testid="picker-option-meta">{{ option.meta }}</span>
+      } @if (option.value === value()) {
+      <ds-icon class="picker-check text-muted" name="check" [size]="14" />
       }
     </button>
-    }
+    } @empty { @if (emptyText()) {
+    <p class="picker-empty" role="status" data-testid="picker-empty">{{ emptyText() }}</p>
+    } }
   </div>
 </span>

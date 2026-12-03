@@ -14,226 +14,34 @@
       <ds-icon name="spark" />
       {{ 'assistant.start.title' | t }}
     </span>
-    <span class="spacer"></span>
-    <ds-button
-      variant="ghost"
-      size="small"
-      [iconOnly]="true"
-      [label]="'assistant.history.open' | t"
-      [attr.title]="'assistant.history.open' | t"
-      data-testid="assistant-start-history"
-      (pressed)="assistant.showSessions()"
-    >
-      <ds-icon name="clock" />
-    </ds-button>
   </header>
   <div class="asst-body grid content-start flex-1" data-testid="assistant-start-body">
-    <div
-      class="asst-hero grid justify-items-center gap-sm pt-lg px-md pb-xs text-center"
-      data-testid="assistant-start-hero"
-    >
-      <div class="cs-ico grid place-center size-56 bg-primary-soft rounded-md text-primary">
-        <ds-icon name="spark" [size]="28" />
+    <div class="asst-hero flex items-center gap-sm min-w-0" data-testid="assistant-start-hero">
+      <div
+        class="cs-ico grid flex-none place-center size-32 bg-primary-soft rounded-sm text-primary"
+      >
+        <ds-icon name="spark" [size]="16" />
       </div>
-      <h3 class="display-xs" data-testid="assistant-title">{{ 'main.assistant.title' | t }}</h3>
-      <p class="text-body-sm text-muted" data-testid="assistant-description">
-        {{ 'assistant.start.description' | t }}
-      </p>
+      <div class="grid gap-xxs min-w-0">
+        <h3 class="m-0 text-label text-ink" data-testid="assistant-title">
+          {{ 'main.assistant.title' | t }}
+        </h3>
+        <p class="m-0 text-body-sm text-muted" data-testid="assistant-description">
+          {{ 'assistant.start.description' | t }}
+        </p>
+      </div>
     </div>
 
-    <div
-      class="grid gap-xs min-w-0"
-      role="group"
-      [attr.aria-label]="'assistant.scope.group' | t"
-      data-testid="assistant-scope"
-      (keydown)="onKeydown($event)"
-    >
+    <div class="grid gap-xs min-w-0" data-testid="assistant-scope">
       <span class="text-caps fs-xs fw-medium text-muted" data-testid="assistant-scope-legend">
         {{ 'assistant.scope.label' | t }}
       </span>
-      <button
-        #toggleButton
-        type="button"
-        class="asst-pick flex items-center gap-md py-sm px-md w-full min-w-0 border rounded-sm bg-card cursor-pointer"
-        [class.is-open]="expanded()"
-        aria-controls="assistant-scope-panel"
-        [attr.aria-expanded]="expanded()"
-        data-testid="assistant-scope-toggle"
-        (click)="toggle()"
-      >
-        <span
-          class="asst-scope-ico grid flex-none place-center size-28 rounded-sm bg-soft"
-          data-testid="assistant-scope-icon"
-        >
-          <ds-icon [name]="currentIcon()" />
-        </span>
-        <span
-          class="grid flex-1 min-w-0 text-body-sm text-start"
-          data-testid="assistant-scope-text"
-        >
-          <span class="text-truncate text-ink" data-testid="assistant-scope-current">
-            {{ currentLabel() }}
-          </span>
-          <span class="text-body-sm text-truncate text-muted" data-testid="assistant-scope-meta">
-            {{ currentMeta() }}
-          </span>
-        </span>
-        <span class="sr-only" data-testid="assistant-scope-change">
-          {{ 'assistant.scope.change' | t }}
-        </span>
-        <span
-          class="asst-pick-chev grid flex-none place-center"
-          data-testid="assistant-scope-chevron"
-        >
-          <ds-icon name="chev-d" [size]="14" />
-        </span>
-      </button>
-      @if (expanded()) {
-        <div
-          #panel
-          class="grid gap-xs p-xs min-w-0 border rounded-sm bg-card"
-          id="assistant-scope-panel"
-          data-testid="assistant-scope-panel"
-        >
-          @if (novelScopes) {
-            <label class="search asst-pick-search block" data-testid="assistant-scope-search-label">
-              <span class="sr-only" data-testid="assistant-scope-search-text">
-                {{ 'assistant.scope.search' | t }}
-              </span>
-              <input
-                #searchField
-                class="input fs-sm"
-                type="search"
-                autocomplete="off"
-                [value]="query()"
-                [attr.placeholder]="'assistant.scope.search' | t"
-                data-nav
-                data-testid="assistant-scope-search"
-                (input)="onQuery($event)"
-              />
-            </label>
-          }
-          <div
-            class="asst-pick-list grid min-w-0"
-            role="listbox"
-            [attr.aria-label]="'assistant.scope.list' | t"
-            data-testid="assistant-scope-list"
-          >
-            <button
-              type="button"
-              role="option"
-              class="asst-pick-opt flex flex-none items-center gap-sm h-36 min-w-0 text-body-sm font-sans text-start text-body"
-              [class.is-active]="isChosen(workspaceScope)"
-              [attr.aria-selected]="isChosen(workspaceScope)"
-              data-nav
-              data-scope="workspace"
-              data-testid="assistant-scope-option"
-              (click)="chooseWorkspace()"
-            >
-              <ds-icon name="globe" [size]="14" />
-              <span
-                class="asst-pick-name flex-1 min-w-0 text-truncate text-ink"
-                data-testid="assistant-scope-option-name"
-              >
-                {{ 'assistant.scope.workspace' | t }}
-              </span>
-              <span
-                class="flex-none fs-xs text-nowrap text-muted"
-                data-testid="assistant-scope-option-meta"
-              >
-                {{ 'assistant.scope.workspaceShort' | t: { count: novels.novels().length } }}
-              </span>
-              @if (isChosen(workspaceScope)) {
-                <ds-icon name="check" [size]="14" />
-              }
-            </button>
-            @if (novelScopes) {
-              <div
-                class="asst-pick-scroll grid overflow-y-auto border-t"
-                role="group"
-                data-testid="assistant-scope-scroll"
-              >
-                @for (novel of options(); track novel.id) {
-                  <button
-                    type="button"
-                    role="option"
-                    class="asst-pick-opt flex flex-none items-center gap-sm h-36 min-w-0 text-body-sm font-sans text-start text-body"
-                    [class.is-active]="isNovelChosen(novel)"
-                    [attr.aria-selected]="isNovelChosen(novel)"
-                    [attr.title]="nameOf(novel)"
-                    data-nav
-                    [attr.data-scope]="'novel-' + novel.id"
-                    data-testid="assistant-scope-option"
-                    (click)="chooseNovel(novel)"
-                  >
-                    <ds-icon name="book" [size]="14" />
-                    <span
-                      class="asst-pick-name flex-1 min-w-0 text-truncate text-ink"
-                      data-testid="assistant-scope-option-name"
-                    >
-                      {{ nameOf(novel) }}
-                    </span>
-                    <span
-                      class="flex-none fs-xs text-nowrap text-muted"
-                      data-testid="assistant-scope-option-meta"
-                    >
-                      {{ novelShort(novel) }}
-                    </span>
-                    @if (isNovelChosen(novel)) {
-                      <ds-icon name="check" [size]="14" />
-                    }
-                  </button>
-                }
-                @for (project of projectOptions(); track project.id) {
-                  <button
-                    type="button"
-                    role="option"
-                    class="asst-pick-opt flex flex-none items-center gap-sm h-36 min-w-0 text-body-sm font-sans text-start text-body"
-                    [class.is-active]="isProjectChosen(project)"
-                    [attr.aria-selected]="isProjectChosen(project)"
-                    [attr.title]="project.name"
-                    data-nav
-                    [attr.data-scope]="'project-' + project.id"
-                    data-testid="assistant-scope-option"
-                    (click)="chooseProject(project)"
-                  >
-                    <ds-icon name="folder" [size]="14" />
-                    <span
-                      class="asst-pick-name flex-1 min-w-0 text-truncate text-ink"
-                      data-testid="assistant-scope-option-name"
-                    >
-                      {{ project.name }}
-                    </span>
-                    <span
-                      class="flex-none fs-xs text-nowrap text-muted"
-                      data-testid="assistant-scope-option-meta"
-                    >
-                      {{ projectShort(project) }}
-                    </span>
-                    @if (isProjectChosen(project)) {
-                      <ds-icon name="check" [size]="14" />
-                    }
-                  </button>
-                }
-              </div>
-            }
-          </div>
-          @if (
-            novelScopes &&
-            options().length === 0 &&
-            projectOptions().length === 0 &&
-            query().trim() !== ''
-          ) {
-            <p
-              class="m-0 py-sm px-md text-body-sm text-center text-muted"
-              role="status"
-              data-testid="assistant-scope-empty"
-            >
-              {{ 'assistant.scope.noMatch' | t }}
-            </p>
-          }
-        </div>
-      }
+      <app-assistant-scope-picker
+        [label]="'assistant.scope.label' | t"
+        [value]="scopeValue()"
+        [block]="true"
+        (valueChange)="choose($event)"
+      />
     </div>
 
     @if (assistant.recent().length > 0) {
@@ -298,13 +106,6 @@
         </button>
       </div>
     }
-  </div>
-  <div
-    class="asst-scope-now flex flex-none items-center gap-xs pt-xs px-md border-t text-body-sm text-truncate text-muted"
-    data-testid="assistant-start-scope"
-  >
-    <ds-icon [name]="assistant.scopeIcon(assistant.draftScope())" [size]="14" />
-    {{ 'assistant.scope.current' | t: { scope: assistant.scopeLabel(assistant.draftScope()) } }}
   </div>
   <app-assistant-composer />
 </section>

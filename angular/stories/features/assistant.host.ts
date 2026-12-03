@@ -24,7 +24,9 @@ const PANEL_WIDTH = 480;
         [style.width.px]="width"
         data-testid="assistant-panel-story-pane"
       >
-        <div class="pane-body flex-1 overflow-auto min-h-0"><app-assistant-panel /></div>
+        <div class="pane-body flex-1 overflow-auto min-h-0">
+          <app-assistant-panel />
+        </div>
       </aside>
     </div>
     <app-dialog-host />
@@ -43,7 +45,7 @@ export async function openStart(root: HTMLElement): Promise<void> {
 
 async function openHistory(root: HTMLElement): Promise<void> {
   await openStart(root);
-  await click(root, '[data-testid="assistant-start-history"] button');
+  await click(root, '[data-testid="assistant-recent-all"]');
 }
 
 export async function openSession(root: HTMLElement, id: string): Promise<void> {

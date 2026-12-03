@@ -121,41 +121,26 @@
     } @case ("collections") {
     <div data-testid="inspector-collections-host">
       @if (library.taxonomySelection(); as selection) { @if (selection.kind === "col") {
-      <app-library-collection-panel [collectionId]="+selection.id" [showOpen]="true" />
+      <app-library-management-collection-panel [collectionId]="+selection.id" [showOpen]="true" />
       } @else {
-      <app-library-tag-panel [tag]="'' + selection.id" />
+      <app-library-management-tag-panel [tag]="'' + selection.id" />
       } } @else {
-      <app-library-taxonomy-panel />
+      <app-library-management-inspector-panel />
       }
     </div>
     } @case ("collection") {
     <div data-testid="inspector-collection-host">
       @if (editorTabs.active().collectionId; as collectionId) { @if
       (collectionAssets.selectedRef(collectionId); as selected) { @if (selected.kind === "image") {
-      <app-library-image-panel
-        [imageId]="selected.id"
-        data-testid="inspector-collection-image-panel"
-      />
+      <app-library-images-inspector-panel [imageId]="selected.id" />
       } @else if (selected.kind === "sound") {
-      <app-library-sound-panel
-        [soundId]="selected.id"
-        data-testid="inspector-collection-sound-panel"
-      />
+      <app-library-sounds-inspector-panel [soundId]="selected.id" />
       } @else if (selected.kind === "video") {
-      <app-library-video-panel
-        [videoId]="selected.id"
-        data-testid="inspector-collection-video-panel"
-      />
+      <app-library-videos-inspector-panel [videoId]="selected.id" />
       } @else if (selected.kind === "voice") {
-      <app-library-voice-panel
-        [voiceId]="selected.id"
-        data-testid="inspector-collection-voice-panel"
-      />
+      <app-library-voices-inspector-panel [voiceId]="selected.id" />
       } @else {
-      <app-library-prompt-panel
-        [promptId]="selected.id"
-        data-testid="inspector-collection-prompt-panel"
-      />
+      <app-library-prompts-inspector-panel [promptId]="selected.id" />
       } } @else {
       <div
         class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
@@ -170,7 +155,7 @@
     } @case ("images") {
     <div data-testid="inspector-images-host">
       @if (images.selected()) {
-      <app-library-image-panel data-testid="inspector-image-panel" />
+      <app-library-images-inspector-panel />
       } @else {
       <div
         class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
@@ -185,7 +170,7 @@
     } @case ("sounds") {
     <div data-testid="inspector-sounds-host">
       @if (sounds.selected()) {
-      <app-library-sound-panel data-testid="inspector-sound-panel" />
+      <app-library-sounds-inspector-panel />
       } @else {
       <div
         class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
@@ -200,7 +185,7 @@
     } @case ("videos") {
     <div data-testid="inspector-videos-host">
       @if (videos.selected()) {
-      <app-library-video-panel data-testid="inspector-video-panel" />
+      <app-library-videos-inspector-panel />
       } @else {
       <div
         class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
@@ -215,15 +200,15 @@
     } @case ("prompts") {
     <div data-testid="inspector-prompts-host">
       @if (prompts.selected()) {
-      <app-library-prompt-panel data-testid="inspector-prompt-panel" />
+      <app-library-prompts-inspector-panel />
       } @else {
-      <app-library-prompts-panel data-testid="inspector-prompts-panel" />
+      <app-library-prompts-overview-panel />
       }
     </div>
     } @case ("voices") {
     <div data-testid="inspector-voices-host">
       @if (voices.selected()) {
-      <app-library-voice-panel data-testid="inspector-voice-panel" />
+      <app-library-voices-inspector-panel />
       } @else {
       <div
         class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"

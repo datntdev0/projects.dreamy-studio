@@ -1,10 +1,10 @@
 @use '../../utilities/type';
 
-app-library-images,
+app-library-images-panel,
 app-library-upload-dialog,
 app-library-image-preview-dialog,
 app-library-image-delete-dialog,
-app-library-image-panel {
+app-library-images-inspector-panel {
   display: contents;
 }
 app-library-image-thumb {

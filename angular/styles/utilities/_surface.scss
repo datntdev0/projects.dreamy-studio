@@ -4,14 +4,22 @@ $backgrounds: (
   canvas: var(--canvas),
   card: var(--canvas-card),
   soft: var(--canvas-soft),
+  mid: var(--canvas-mid),
+  hairline: var(--hairline),
+  primary: var(--primary),
+  primary-soft: var(--primary-soft),
+  secondary-soft: var(--secondary-soft),
+  success-soft: var(--success-soft),
+  warning-soft: var(--warning-soft),
+  danger-soft: var(--danger-soft),
+  info-soft: var(--info-soft),
+  'transparent': transparent,
   none: none,
 );
-$colors: (
-  body: var(--body),
-  primary: var(--primary-text),
-  success: var(--success),
-  warning: var(--warning),
+$borders: (
+  primary: var(--primary),
   danger: var(--danger),
+  'transparent': transparent,
 );
 
 @each $name, $value in $backgrounds {
@@ -19,16 +27,19 @@ $colors: (
     background: $value;
   }
 }
-@each $name, $value in $colors {
-  .t-#{$name} {
-    color: $value;
-  }
-}
 .border {
   border: 1px solid var(--hairline);
 }
 .border-strong {
   border: 1px solid var(--hairline-strong);
+}
+@each $name, $value in $borders {
+  .border-#{$name} {
+    border: 1px solid $value;
+  }
+}
+.border-dashed {
+  border: 1px dashed var(--hairline-strong);
 }
 .border-0 {
   border: 0;

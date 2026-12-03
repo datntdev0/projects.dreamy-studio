@@ -1,15 +1,17 @@
+@use '../utilities/type';
+
 ds-breadcrumbs {
   & {
     display: block;
     min-width: 0;
   }
   .crumbs {
-    min-height: 24px;
+    min-height: var(--size-24);
     padding: 0 var(--sp-md);
     border-bottom: 1px solid var(--hairline);
     background: var(--canvas-card);
     color: var(--mute);
-    font: 400 12.5px/24px var(--font);
+    @include type.font(sm);
     white-space: nowrap;
     overflow-x: auto;
   }
@@ -17,7 +19,7 @@ ds-breadcrumbs {
     display: flex;
     align-items: center;
     gap: var(--sp-xs);
-    min-height: 24px;
+    min-height: var(--size-24);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -30,7 +32,7 @@ ds-breadcrumbs {
     gap: var(--sp-xs);
   }
   button {
-    height: 24px;
+    height: var(--size-24);
     padding: 0;
     border: 0;
     background: transparent;

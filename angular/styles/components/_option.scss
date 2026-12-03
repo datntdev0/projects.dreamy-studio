@@ -24,6 +24,6 @@
 }
 .opt-b {
   display: grid;
-  gap: 2px;
+  gap: var(--sp-xxs);
   min-width: 0;
 }

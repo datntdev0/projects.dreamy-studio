@@ -1,0 +1,17 @@
+@use '../utilities/type';
+
+.eyebrow {
+  @include type.text(caps, $tracking: caps);
+  color: var(--mute);
+}
+.kbd {
+  @include type.text(caps-sm);
+  color: var(--mute);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-xs);
+  padding: 0 var(--sp-xs);
+}
+.path {
+  @include type.text(code);
+  word-break: break-all;
+}

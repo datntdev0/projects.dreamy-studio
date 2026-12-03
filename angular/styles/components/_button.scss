@@ -14,10 +14,6 @@ ds-button {
   border-color: var(--primary);
 }
 .btn-xs {
-  width: 20px;
-  height: 20px;
-}
-.btn-xs .ic {
-  width: 13px;
-  height: 13px;
+  width: var(--size-20);
+  height: var(--size-20);
 }

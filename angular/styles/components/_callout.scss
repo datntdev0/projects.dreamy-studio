@@ -1,3 +1,5 @@
+@use '../utilities/type';
+
 .callout {
   --tone: var(--warning);
   --tone-soft: var(--warning-soft);
@@ -22,6 +24,5 @@
   color: var(--tone);
 }
 .callout-sm {
-  font-size: 12.5px;
-  line-height: 17px;
+  @include type.text(caption);
 }

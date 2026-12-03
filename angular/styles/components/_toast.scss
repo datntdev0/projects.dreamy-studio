@@ -1,3 +1,5 @@
+@use '../utilities/type';
+
 ds-toast {
   & {
     display: block;
@@ -14,7 +16,7 @@ ds-toast {
     background: var(--canvas-card);
     color: var(--body);
     box-shadow: var(--shadow-float);
-    font: 400 13px/18px var(--font);
+    @include type.font(md);
   }
   .message {
     flex: 1;
@@ -38,8 +40,8 @@ ds-toast {
   .close {
     display: grid;
     place-items: center;
-    width: 20px;
-    height: 20px;
+    width: var(--size-20);
+    height: var(--size-20);
     padding: 0;
     border: 0;
     border-radius: var(--r-xs);
@@ -71,6 +73,6 @@ ds-toast {
   border-radius: var(--r-md);
   box-shadow: var(--shadow-float);
   padding: var(--sp-md) var(--sp-lg);
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--body);
 }

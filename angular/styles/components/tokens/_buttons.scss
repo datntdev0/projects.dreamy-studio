@@ -1,3 +1,5 @@
+@use '../../utilities/type';
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -5,7 +7,7 @@
   gap: var(--sp-xs);
   height: var(--ctl-h);
   padding: 0 var(--sp-lg);
-  font: 500 13px/18px var(--font);
+  @include type.font(md, medium);
   border-radius: var(--r-sm);
   border: 1px solid var(--hairline-strong);
   background: transparent;
@@ -13,10 +15,6 @@
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
-}
-.btn .ic {
-  width: 16px;
-  height: 16px;
 }
 .btn:hover {
   background: var(--canvas-soft);
@@ -49,7 +47,7 @@
 .btn-sm {
   height: var(--ctl-h-sm);
   padding: 0 var(--sp-md);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .btn-icon {
   width: var(--ctl-h);
@@ -59,10 +57,6 @@
 }
 .btn-icon.btn-sm {
   width: var(--ctl-h-sm);
-}
-.btn-icon .ic {
-  width: 17px;
-  height: 17px;
 }
 .btn-icon.is-active {
   background: var(--primary-soft);

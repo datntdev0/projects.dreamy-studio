@@ -1,3 +1,5 @@
+@use '../utilities/type';
+
 ds-tabs {
   & {
     display: block;
@@ -19,20 +21,18 @@ ds-tabs {
     display: inline-flex;
     align-items: center;
     gap: var(--sp-sm);
-    height: 34px;
+    height: var(--size-36);
     padding: 0 var(--sp-md);
     border: 0;
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
     background: none;
     color: var(--mute);
-    font: 500 13px/1 var(--font);
+    @include type.font(md, medium, $leading: none);
     white-space: nowrap;
     cursor: pointer;
   }
   .tab .ic {
-    width: 16px;
-    height: 16px;
     color: var(--mute);
   }
   .tab:hover {

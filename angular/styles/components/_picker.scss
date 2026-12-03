@@ -41,7 +41,7 @@ ds-picker {
   }
   .picker-menu .menu-row.is-selected {
     color: var(--ink);
-    font-weight: 500;
+    font-weight: var(--fw-medium);
   }
   .picker-menu .menu-row:focus-visible {
     background: var(--canvas-soft);

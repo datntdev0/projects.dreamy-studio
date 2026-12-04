@@ -65,6 +65,15 @@ export class ProjectConfirmService {
     };
   }
 
+  async toggleArchived(project: ProjectSummary): Promise<void> {
+    try {
+      await this.projects.setArchived([project.id], !project.archived);
+    } catch (cause) {
+      const detail = toProjectError(cause).detail;
+      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
+    }
+  }
+
   private async removeProjects(rows: ProjectSummary[]): Promise<void> {
     const ids = rows.map((project) => project.id);
     try {

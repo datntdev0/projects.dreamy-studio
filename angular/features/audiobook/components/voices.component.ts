@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -14,7 +15,7 @@ import { AudiobookContext, SpeakerRow } from '../audiobook.models';
 import { AudiobookPlayerService } from '../audiobook.player.service';
 import { clampSpeed, SPEED_MAX, SPEED_MIN } from '../audiobook.rules';
 import { AudiobookService } from '../audiobook.service';
-import { speakerDeleteKey, speakerStatusKey, VoiceChoiceGroup } from './voices-view';
+import { speakerDeleteKey, speakerStatusKey, VoiceChoice, VoiceChoiceGroup } from './voices-view';
 import { voiceChoiceGroups } from './voices-view';
 
 const SPEED_STEP = 0.05;
@@ -22,7 +23,7 @@ const SPEED_STEP = 0.05;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-voices',
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './voices.component.html',
   host: { 'data-testid': 'audiobook-voices', style: 'display: contents' },
 })
@@ -44,6 +45,7 @@ export class AudiobookVoices {
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));
+  readonly voiceOptions = computed(this.buildVoiceOptions.bind(this));
 
   issueText(row: SpeakerRow): string {
     return row.issue ? this.audiobook.issueText(row.issue) : '';
@@ -57,8 +59,7 @@ export class AudiobookVoices {
     return this.isPreparing(row) ? 'common.generating' : 'common.preview';
   }
 
-  setVoice(row: SpeakerRow, event: Event): void {
-    const value = fieldValue(event);
+  setVoice(row: SpeakerRow, value: string): void {
     this.audiobook.setSpeakerVoice(
       this.projectId(),
       row.member.id,
@@ -126,6 +127,20 @@ export class AudiobookVoices {
 
   private buildContext(): AudiobookContext | null {
     return this.audiobook.contextOf(this.projectId());
+  }
+
+  private buildVoiceOptions(): PickerOption[] {
+    const none = { value: '', label: this.language.translate('audiobook.voice.none') };
+    return [none, ...this.groups().flatMap(this.groupOptions.bind(this))];
+  }
+
+  private groupOptions(group: VoiceChoiceGroup): PickerOption[] {
+    const label = this.language.translate(group.labelKey);
+    return group.choices.map(this.choiceOption.bind(this, label));
+  }
+
+  private choiceOption(group: string, choice: VoiceChoice): PickerOption {
+    return { value: String(choice.id), label: choice.label, group };
   }
 
   private buildGroups(): VoiceChoiceGroup[] {

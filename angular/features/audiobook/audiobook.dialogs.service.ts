@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-import { AudiobookDialogRequestFlag, AudiobookDialogRequestGenerate } from './audiobook.models';
+import { AudiobookDialogRequestGenerate } from './audiobook.models';
 
-export type AudiobookDialogRequest = AudiobookDialogRequestGenerate | AudiobookDialogRequestFlag;
+export type AudiobookDialogRequest = AudiobookDialogRequestGenerate;
 
 export type AudiobookDialogKind = AudiobookDialogRequest['kind'];
 
@@ -14,10 +14,6 @@ export class AudiobookDialogsService {
     this.request.set({ kind: 'generate', projectId });
   }
 
-  openFlag(projectId: number, blockId: string): void {
-    this.request.set({ kind: 'flag', projectId, blockId });
-  }
-
   close(): void {
     this.request.set(null);
   }
@@ -25,10 +21,5 @@ export class AudiobookDialogsService {
   projectIdOf(kind: AudiobookDialogKind): number | null {
     const request = this.request();
     return request?.kind === kind ? request.projectId : null;
-  }
-
-  flagTarget(): AudiobookDialogRequestFlag | null {
-    const request = this.request();
-    return request?.kind === 'flag' ? request : null;
   }
 }

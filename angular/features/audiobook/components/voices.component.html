@@ -76,25 +76,16 @@
                   </div>
                 </td>
                 <td>
-                  <select
-                    class="select ab-vsel w-full"
-                    [attr.aria-label]="'audiobook.voices.voiceLabel' | t"
+                  <ds-picker
+                    class="is-block ab-vsel"
+                    [label]="'audiobook.voices.voiceLabel' | t"
+                    [options]="voiceOptions()"
+                    [value]="row.voiceId === null ? '' : '' + row.voiceId"
+                    [searchable]="true"
+                    [searchPlaceholder]="'common.search' | t"
                     [attr.data-testid]="'ab-spk-voice-' + row.member.id"
-                    (change)="setVoice(row, $event)"
-                  >
-                    <option value="" [selected]="row.voiceId === null">
-                      {{ 'audiobook.voice.none' | t }}
-                    </option>
-                    @for (group of groups(); track group.kind) {
-                      <optgroup [label]="group.labelKey | t">
-                        @for (choice of group.choices; track choice.id) {
-                          <option [value]="choice.id" [selected]="choice.id === row.voiceId">
-                            {{ choice.label }}
-                          </option>
-                        }
-                      </optgroup>
-                    }
-                  </select>
+                    (valueChange)="setVoice(row, $event)"
+                  />
                 </td>
                 <td>
                   <input

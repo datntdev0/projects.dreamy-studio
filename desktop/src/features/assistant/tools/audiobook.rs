@@ -30,7 +30,7 @@ use serde_json::json;
 pub(super) fn definitions() -> Vec<Value> {
     vec![json!({
         "name": "read_audiobook",
-        "description": format!("Without `unitId`, read the audiobook of one project: the voice and speed of each speaker id, the mix settings (gap, intro, outro, vol, sentence) and, for every script unit, how many voiced blocks have up-to-date audio (`done`), outdated or flagged audio (`stale`) or none (`missing`), the duration in seconds and a unit `state` of none, doing, stale or done. With `unitId`, read the voiced blocks of that unit: block id, position `p`, speaker, text, the voice and speed that would be used, `state` (none, done, stale or flag), duration and flag note. {NEXT_NOTE}"),
+        "description": format!("Without `unitId`, read the audiobook of one project: the voice and speed of each speaker id, the mix settings (gap, intro, outro, vol, sentence) and, for every script unit, how many voiced blocks have up-to-date audio (`done`), outdated audio (`stale`) or none (`missing`), the duration in seconds and a unit `state` of none, doing, stale or done. With `unitId`, read the voiced blocks of that unit: block id, position `p`, speaker, text, the voice and speed that would be used, `state` (none, done or stale) and duration. {NEXT_NOTE}"),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -143,7 +143,6 @@ fn segment_json(book: &Audiobook, unit_id: &str, position: usize, block: &Script
         "speed": voicing.speed,
         "state": segment_state_name(segment_state(book, unit_id, block)),
         "duration": record.map(|item| item.dur),
-        "flag": record.map(|item| item.flag.as_str()).filter(|flag| !flag.is_empty()),
     })
 }
 
@@ -161,6 +160,5 @@ fn segment_state_name(state: SegmentState) -> &'static str {
         SegmentState::None => "none",
         SegmentState::Done => "done",
         SegmentState::Stale => "stale",
-        SegmentState::Flag => "flag",
     }
 }

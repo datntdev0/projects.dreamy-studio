@@ -11,14 +11,6 @@ pub struct Cue {
 }
 
 impl Cue {
-    pub fn shifted(&self, offset: f64) -> Self {
-        Self {
-            start: self.start + offset,
-            end: self.end + offset,
-            text: self.text.clone(),
-        }
-    }
-
     pub fn scaled(&self, factor: f64) -> Self {
         Self {
             start: self.start * factor,

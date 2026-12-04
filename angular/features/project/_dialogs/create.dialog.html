@@ -20,6 +20,7 @@
         <label
           class="opt"
           [class.is-on]="form().template === template.id"
+          [class.is-off]="!template.enabled"
           [attr.data-testid]="'project-create-template-' + template.id"
         >
           <input
@@ -27,12 +28,17 @@
             name="pj-tpl"
             [value]="template.id"
             [checked]="form().template === template.id"
+            [disabled]="!template.enabled"
             (change)="onTemplate(template.id)"
           />
           <div class="opt-b">
             <span class="pjc-t flex items-center gap-sm text-ink">
               <ds-icon [name]="template.icon" />
-              {{ template.labelKey | t }}
+              {{ template.labelKey | t }} @if (!template.enabled) {
+              <span class="badge" data-testid="project-create-template-soon">
+                {{ "project.create.soon" | t }}
+              </span>
+              }
             </span>
             <span class="text-body-sm text-muted">{{ template.blurbKey | t }}</span>
           </div>
@@ -61,41 +67,37 @@
         </p>
         }
       </div>
-      <div class="form-2 grid gap-md" data-testid="project-create-source-row">
+      <div class="form-2 grid items-start gap-md" data-testid="project-create-source-row">
         <div class="field" data-testid="project-create-novel-field">
-          <label for="pj-create-novel">{{ "project.view.sourceTitle" | t }}</label>
-          <select
-            id="pj-create-novel"
-            class="select"
-            [value]="form().novelId ?? ''"
+          <label id="pj-create-novel-label">{{ "project.view.sourceTitle" | t }}</label>
+          <ds-picker
+            class="is-block"
+            [class.is-invalid]="!!novelError()"
+            [label]="'project.view.sourceTitle' | t"
+            [options]="novelOptions()"
+            [value]="form().novelId === null ? '' : '' + form().novelId"
+            [placeholder]="'project.create.novelPick' | t"
+            [searchable]="true"
+            [searchPlaceholder]="'common.search' | t"
             data-testid="project-create-novel-select"
-            (change)="onNovel($event)"
-          >
-            <option value="">{{ "project.source.none" | t }}</option>
-            @for (novel of novels.novels(); track novel.id) {
-            <option [value]="novel.id" [selected]="form().novelId === novel.id">
-              {{ novel.name.trim() || novel.title }}
-            </option>
-            }
-          </select>
+            (valueChange)="onNovel($event)"
+          />
+          @if (novelError(); as error) {
+          <p class="field-err" data-testid="project-create-novel-error">{{ error | t }}</p>
+          }
         </div>
         <div class="field" data-testid="project-create-version-field">
-          <label for="pj-create-version">{{ "project.create.textVersion" | t }}</label>
-          <select
-            id="pj-create-version"
-            class="select"
+          <label id="pj-create-version-label">{{ "project.create.textVersion" | t }}</label>
+          <ds-picker
+            class="is-block"
+            [label]="'project.create.textVersion' | t"
+            [options]="versionOptions()"
+            [value]="form().version"
+            placeholder="—"
             [disabled]="!selectedNovel()"
             data-testid="project-create-version-select"
-            (change)="onVersion($event)"
-          >
-            @for (version of versions(); track version) {
-            <option [value]="version" [selected]="form().version === version">
-              {{ versionLabel(version) }}
-            </option>
-            } @empty {
-            <option>—</option>
-            }
-          </select>
+            (valueChange)="onVersion($event)"
+          />
         </div>
       </div>
       @if (formError()) {

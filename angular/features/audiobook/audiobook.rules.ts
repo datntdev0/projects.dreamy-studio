@@ -142,10 +142,7 @@ export function segmentInfo(env: AudioEnv, unit: ScriptUnit, block: ScriptBlock)
     return { state: 'none', record: null, reasons: [] };
   }
   const reasons = staleReasons(env, block, record);
-  let state: SegmentState = reasons.length > 0 ? 'stale' : 'done';
-  if (record.flag) {
-    state = 'flag';
-  }
+  const state: SegmentState = reasons.length > 0 ? 'stale' : 'done';
   return { state, record, reasons };
 }
 
@@ -174,7 +171,7 @@ export function unitStat(env: AudioEnv, unit: ScriptUnit): UnitStat {
     base.total += 1;
     base.done += info.state === 'done' ? 1 : 0;
     base.none += info.state === 'none' ? 1 : 0;
-    base.stale += info.state === 'stale' || info.state === 'flag' ? 1 : 0;
+    base.stale += info.state === 'stale' ? 1 : 0;
     base.dur += info.record ? info.record.dur : 0;
   }
   return { ...base, state: unitStateOf(base), meta: false };

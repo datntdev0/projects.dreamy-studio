@@ -46,15 +46,6 @@
       data-testid="audiobook-segment-text"
       [textContent]="row().block.text"
     ></p>
-    @if (row().state === 'flag') {
-      <div
-        class="ab-why is-flag flex flex-wrap items-center gap-sm fs-sm text-warning"
-        data-testid="audiobook-segment-flag"
-      >
-        <ds-icon name="flag" [size]="14" />
-        <span>{{ 'audiobook.editor.seg.failed' | t: { note: flagNote() } }}</span>
-      </div>
-    }
     @if (row().reasons.length > 0) {
       <div
         class="ab-why flex flex-wrap items-center gap-sm fs-sm text-warning"
@@ -81,11 +72,9 @@
         <button
           type="button"
           class="btn btn-icon btn-sm"
-          [class.is-active]="action.active"
           [disabled]="action.disabled"
           [attr.title]="action.labelKey | t"
           [attr.aria-label]="action.labelKey | t"
-          [attr.aria-pressed]="action.kind === 'flag' ? action.active : null"
           [attr.data-testid]="'ab-' + action.kind + '-' + row().block.id"
           (click)="run(action.kind)"
         >

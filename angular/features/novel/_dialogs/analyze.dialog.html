@@ -48,7 +48,7 @@
       data-testid="novel-analyze-modes"
     >
       @for (item of modes; track item) {
-      <app-novel-mode-option
+      <ds-mode-option
         class="grid min-w-0"
         [mode]="item"
         [active]="mode() === item"
@@ -67,7 +67,7 @@
         <span class="text-body-sm text-muted">
           {{ "novel.knowledge.analyze.mode.range.hint" | t }}
         </span>
-        <app-novel-range-fields
+        <ds-range-fields
           [from]="from()"
           [to]="to()"
           [min]="firstSeq()"
@@ -84,7 +84,7 @@
           {{ "novel.knowledge.analyze.mode.all.count" | t: { count: chapters().length } }}
         </span>
         } }
-      </app-novel-mode-option>
+      </ds-mode-option>
       }
     </div>
     @if (mode() !== "missing") {

@@ -11,8 +11,6 @@ export type CastKind = 'narrator' | 'kb' | 'extra';
 
 export type MoveDirection = 'up' | 'down';
 
-export type ResetScope = 'unit' | 'all';
-
 export type CastAddResult = 'added' | 'empty' | 'duplicate';
 
 export type SpeakerClass = 'spk-n' | 'spk-x' | `spk-${number}`;
@@ -192,11 +190,6 @@ export interface ScriptContext {
   railSummary: RailSummary;
   kb: KbStatus;
   chapterMax: number;
-}
-
-export interface ResetResult {
-  script: Script;
-  count: number;
 }
 
 export interface KbCharacter {

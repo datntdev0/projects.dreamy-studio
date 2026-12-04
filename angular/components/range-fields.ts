@@ -4,11 +4,12 @@ import { LanguageKey } from '@shared/language/language.models';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-novel-range-fields',
+  selector: 'ds-range-fields',
   imports: [CoreModule],
-  templateUrl: './range-fields.component.html',
+  templateUrl: './range-fields.html',
+  host: { 'data-testid': 'range-fields' },
 })
-export class NovelRangeFields {
+export class RangeFields {
   readonly from = input.required<number>();
   readonly to = input.required<number>();
   readonly min = input.required<number>();

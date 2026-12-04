@@ -1,20 +1,6 @@
 .sc-scroll {
   counter-reset: scn;
 }
-.sc-title {
-  width: 280px;
-  max-width: 40%;
-}
-.sc-title:hover:not(:disabled) {
-  border-color: var(--hairline);
-}
-.sc-title:disabled {
-  opacity: 1;
-  color: var(--ink);
-}
-.sc-chs .input {
-  width: 58px;
-}
 .sc-ban {
   flex: none;
   display: flex;

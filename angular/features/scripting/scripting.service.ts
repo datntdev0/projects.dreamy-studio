@@ -10,11 +10,11 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { DerivedChapter, derivedChapters, normalizedScript } from './scripting.chapters';
 import { storedScript, wireScript, wireUnit, withChapterUnits } from './scripting.chapters';
-import { buildContext, castFor, unitSources } from './scripting.context';
+import { buildContext, castFor } from './scripting.context';
 import * as edit from './scripting.edit';
 import { kbSnapshotOf } from './scripting.knowledge';
 import { BlockPatch, BlockType, CastAddResult, CastMember, KbSnapshot } from './scripting.models';
-import { MoveDirection, ResetScope, Script, ScriptChange, ScriptContext } from './scripting.models';
+import { MoveDirection, Script, ScriptChange, ScriptContext } from './scripting.models';
 import { ScriptPreset, ScriptSource, ScriptUnit, ScriptView } from './scripting.models';
 import { SourceParagraph, ViewFocus } from './scripting.models';
 import { activeUnit, chaptersOf, emptyView, findBlock, findUnit } from './scripting.rules';
@@ -115,15 +115,6 @@ export class ScriptingService {
       chapters: this.chapterMap(project, script),
       novelChapters: this.novelChapters(project),
     });
-  }
-
-  resettableUnitsOf(projectId: number): ScriptUnit[] {
-    const project = this.projects.projectById(projectId);
-    const script = this.scriptOf(projectId);
-    if (!project || !script) {
-      return [];
-    }
-    return edit.resettableUnits(script, unitSources(script, this.chapterMap(project, script)));
   }
 
   async load(projectId: number): Promise<void> {
@@ -374,27 +365,6 @@ export class ScriptingService {
     }
     this.commit(projectId, { script: next, view: { sel: null } }, this.unitPersist(ctx.unit.id));
     return true;
-  }
-
-  resetUnits(projectId: number, scope: ResetScope): number {
-    const script = this.scriptOf(projectId);
-    const project = this.projects.projectById(projectId);
-    const target = this.activeOf(projectId);
-    if (!script || !project || !target) {
-      return 0;
-    }
-    const sources = unitSources(script, this.chapterMap(project, script));
-    const ids =
-      scope === 'all' ? edit.resettableUnits(script, sources).map((unit) => unit.id) : [target.id];
-    const result = edit.resetUnits(script, ids, sources, stampNow());
-    if (result.count > 0) {
-      this.commit(
-        projectId,
-        { script: result.script, view: { sel: null } },
-        { kind: 'script', unitId: null, progress: true },
-      );
-    }
-    return result.count;
   }
 
   addCastMember(projectId: number, name: string): CastAddResult {

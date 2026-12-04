@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from
 import { inject, signal, untracked, viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { TabsService } from '@layout/tabs.service';
 import { targetsOf, translatedCount } from '@services/models/novel.models';
 import { NovelSummary } from '@services/models/novel.models';
@@ -16,7 +17,8 @@ import { fieldValue } from '@shared/utils/dom';
 
 import { ProjectDialogsService } from '../project.dialogs.service';
 import { ProjectTextVersion } from '../project.models';
-import { PROJECT_TEMPLATES, validateProjectName } from '../project.rules';
+import { DEFAULT_TEMPLATE, isTemplateEnabled, PROJECT_TEMPLATES } from '../project.rules';
+import { templateRequiresNovel, validateProjectName } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 interface CreateForm {
@@ -28,7 +30,7 @@ interface CreateForm {
 
 const EMPTY_FORM: CreateForm = {
   name: '',
-  template: 'audiobook',
+  template: DEFAULT_TEMPLATE,
   novelId: null,
   version: 'original',
 };
@@ -36,7 +38,7 @@ const EMPTY_FORM: CreateForm = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-create-dialog',
-  imports: [Button, Icon, CoreModule],
+  imports: [Button, Icon, Picker, CoreModule],
   templateUrl: './create.dialog.html',
   host: { 'data-testid': 'project-create-dialog' },
 })
@@ -54,10 +56,14 @@ export class ProjectCreateDialog {
   readonly form = signal<CreateForm>({ ...EMPTY_FORM });
   readonly busy = signal(false);
   readonly nameError = signal<LanguageKey | null>(null);
+  readonly novelError = signal<LanguageKey | null>(null);
   readonly formError = signal('');
   readonly templates = PROJECT_TEMPLATES;
   readonly selectedNovel = computed(this.buildSelectedNovel.bind(this));
   readonly versions = computed(this.buildVersions.bind(this));
+  readonly versionOptions = computed(this.buildVersionOptions.bind(this));
+  readonly novelOptions = computed(this.buildNovelOptions.bind(this));
+  readonly requiresNovel = computed(this.buildRequiresNovel.bind(this));
 
   constructor() {
     effect(this.syncOpen.bind(this));
@@ -73,8 +79,8 @@ export class ProjectCreateDialog {
     return `${this.languageService.translate('common.translation')} ${version}`;
   }
 
-  onVersion(event: Event): void {
-    const version = fieldValue(event) as ProjectTextVersion;
+  onVersion(value: string): void {
+    const version = value as ProjectTextVersion;
     this.form.set({ ...this.form(), version });
   }
 
@@ -90,13 +96,16 @@ export class ProjectCreateDialog {
   }
 
   onTemplate(template: ProjectTemplateId): void {
-    this.form.set({ ...this.form(), template });
+    if (isTemplateEnabled(template)) {
+      this.form.set({ ...this.form(), template });
+      this.novelError.set(null);
+    }
   }
 
-  onNovel(event: Event): void {
-    const raw = fieldValue(event);
-    const novelId = raw ? Number(raw) : null;
+  onNovel(value: string): void {
+    const novelId = value ? Number(value) : null;
     this.form.set({ ...this.form(), novelId, version: 'original' });
+    this.novelError.set(null);
     this.formError.set('');
   }
 
@@ -106,7 +115,8 @@ export class ProjectCreateDialog {
     }
     const value = this.form();
     const validName = this.validateName();
-    if (!validName) {
+    const validNovel = this.validateNovel();
+    if (!validName || !validNovel) {
       return;
     }
     this.busy.set(true);
@@ -133,6 +143,16 @@ export class ProjectCreateDialog {
     return error === null;
   }
 
+  private validateNovel(): boolean {
+    const missing = this.requiresNovel() && !this.selectedNovel();
+    this.novelError.set(missing ? 'project.create.novelRequired' : null);
+    return !missing;
+  }
+
+  private buildRequiresNovel(): boolean {
+    return templateRequiresNovel(this.form().template);
+  }
+
   private toInput(form: CreateForm): ProjectInput {
     const novel = form.novelId === null ? undefined : this.novels.novelById(form.novelId);
     return {
@@ -143,6 +163,27 @@ export class ProjectCreateDialog {
       srcKind: novel ? (form.version === 'original' ? 'original' : 'translation') : null,
       srcLang: novel && form.version !== 'original' ? form.version : null,
     };
+  }
+
+  private buildVersionOptions(): PickerOption[] {
+    return this.versions().map(this.versionOption.bind(this));
+  }
+
+  private versionOption(version: ProjectTextVersion): PickerOption {
+    return { value: version, label: this.versionLabel(version) };
+  }
+
+  private buildNovelOptions(): PickerOption[] {
+    const novels = this.novels.novels().map(this.novelOption.bind(this));
+    if (this.requiresNovel()) {
+      return novels;
+    }
+    const none = this.languageService.translate('project.source.none');
+    return [{ value: '', label: none }, ...novels];
+  }
+
+  private novelOption(novel: NovelSummary): PickerOption {
+    return { value: String(novel.id), label: novel.name.trim() || novel.title };
   }
 
   private buildVersions(): ProjectTextVersion[] {
@@ -197,11 +238,11 @@ export class ProjectCreateDialog {
   }
 
   private resetForm(): void {
-    this.form.set({
-      ...EMPTY_FORM,
-      template: this.dialogs.createTemplate() ?? EMPTY_FORM.template,
-    });
+    const requested = this.dialogs.createTemplate();
+    const template = requested && isTemplateEnabled(requested) ? requested : DEFAULT_TEMPLATE;
+    this.form.set({ ...EMPTY_FORM, template });
     this.nameError.set(null);
+    this.novelError.set(null);
     this.formError.set('');
     this.busy.set(false);
   }

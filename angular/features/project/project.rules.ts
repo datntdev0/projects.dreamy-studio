@@ -12,6 +12,8 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     id: 'audiobook',
     icon: 'mic',
     modules: ['scripting', 'audiobook'],
+    enabled: true,
+    requiresNovel: true,
     labelKey: 'project.template.audiobook',
     blurbKey: 'project.template.audiobook.blurb',
   },
@@ -19,6 +21,8 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     id: 'filmseries',
     icon: 'film',
     modules: ['character', 'scripting', 'world', 'storyboard', 'canvas', 'video'],
+    enabled: false,
+    requiresNovel: false,
     labelKey: 'project.template.filmseries',
     blurbKey: 'project.template.filmseries.blurb',
   },
@@ -26,10 +30,31 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     id: 'blank',
     icon: 'folder',
     modules: [],
+    enabled: false,
+    requiresNovel: false,
     labelKey: 'project.template.blank',
     blurbKey: 'project.template.blank.blurb',
   },
 ];
+
+export const DEFAULT_TEMPLATE: ProjectTemplateId = 'audiobook';
+
+export function templateDef(id: ProjectTemplateId): ProjectTemplate | null {
+  for (const template of PROJECT_TEMPLATES) {
+    if (template.id === id) {
+      return template;
+    }
+  }
+  return null;
+}
+
+export function isTemplateEnabled(id: ProjectTemplateId): boolean {
+  return templateDef(id)?.enabled ?? false;
+}
+
+export function templateRequiresNovel(id: ProjectTemplateId): boolean {
+  return templateDef(id)?.requiresNovel ?? false;
+}
 
 function moduleDef(
   id: ProjectModuleId,
@@ -119,21 +144,11 @@ export function sortProjects(projects: ProjectSummary[]): ProjectSummary[] {
 }
 
 export function isProjectTemplate(value: string): value is ProjectTemplateId {
-  for (const template of PROJECT_TEMPLATES) {
-    if (template.id === value) {
-      return true;
-    }
-  }
-  return false;
+  return templateDef(value as ProjectTemplateId) !== null;
 }
 
 export function templateIcon(id: ProjectTemplateId): string {
-  for (const template of PROJECT_TEMPLATES) {
-    if (template.id === id) {
-      return template.icon;
-    }
-  }
-  return 'folder';
+  return templateDef(id)?.icon ?? 'folder';
 }
 
 export function projectCode(id: number): string {

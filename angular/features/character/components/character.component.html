@@ -2,9 +2,15 @@
   <div class="nv" data-testid="cr-root">
     <div class="nv-bar" data-testid="character-bar">
       <div class="nv-bar-l" data-testid="character-bar-left">
-        <button type="button" class="btn btn-sm" data-testid="cr-back-btn" (click)="back()">
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [attr.aria-label]="'project.module.back' | t: { name: project()?.name ?? '' }"
+          [attr.data-tip]="'project.module.back' | t: { name: project()?.name ?? '' }"
+          data-testid="cr-back-btn"
+          (click)="back()"
+        >
           <ds-icon name="arrow-left" />
-          {{ project()?.name }}
         </button>
         <span class="nv-ttl" data-testid="character-title">
           <ds-icon name="user" />

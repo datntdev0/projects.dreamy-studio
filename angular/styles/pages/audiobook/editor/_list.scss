@@ -6,7 +6,6 @@
   align-items: start;
   padding: var(--sp-md);
   border-bottom: 1px solid var(--hairline);
-  border-left: 2px solid var(--st);
   cursor: default;
 }
 .ab-seg:hover {
@@ -17,9 +16,6 @@
 }
 .ab-seg.is-stale {
   --st: var(--warning);
-}
-.ab-seg.is-flag {
-  --st: var(--danger);
 }
 .ab-seg.is-queued,
 .ab-seg.is-generating {
@@ -52,9 +48,6 @@
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
   color: var(--spk, var(--mute));
-}
-.ab-why.is-flag {
-  color: var(--danger);
 }
 .ab-why-tag:not(:last-child)::after {
   content: ' ·';

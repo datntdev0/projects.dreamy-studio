@@ -19,6 +19,8 @@ export interface ProjectTemplate {
   id: ProjectTemplateId;
   icon: string;
   modules: ProjectModuleId[];
+  enabled: boolean;
+  requiresNovel: boolean;
   labelKey: `project.template.${ProjectTemplateId}`;
   blurbKey: `project.template.${ProjectTemplateId}.blurb`;
 }

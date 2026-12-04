@@ -25,15 +25,14 @@ import { AUDIO_KIND, audioJobsOf, audioStartOf, generateChaptersOf } from './aud
 import { generatePlanOf, pipelineUnits, segmentRequestOf } from './audiobook.generate';
 import { Audiobook, AudiobookConfig, AudiobookContext, AudiobookMessage } from './audiobook.models';
 import { AudiobookMode, AudiobookView, AudioEnv, AudioRecord } from './audiobook.models';
-import { AudioStart, ExportReply, GenerateChapter, GenerateOptions } from './audiobook.models';
+import { AudioStart, GenerateChapter } from './audiobook.models';
 import { GeneratePlan, GenerationJob, MixField, MixSettings } from './audiobook.models';
 import { RegenerateResult, StaleReason, UnitAudio, VoiceAvailability } from './audiobook.models';
 import { VoiceIssue } from './audiobook.models';
 import { blockersOf, DEFAULT_MIX, emptyBook, emptyView, isInProgress } from './audiobook.rules';
-import { REASON_KEYS, unitAudioOf } from './audiobook.rules';
+import { REASON_KEYS } from './audiobook.rules';
 
-type Persist =
-  { kind: 'config' } | { kind: 'mix' } | { kind: 'flag'; unitId: string; blockId: string };
+type Persist = { kind: 'config' } | { kind: 'mix' };
 
 function normalizeBook(stored: Partial<Audiobook> | null): Audiobook {
   const book = { ...emptyBook(), ...stored };
@@ -47,8 +46,6 @@ function configOf(book: Audiobook): AudiobookConfig {
 function sameJob(left: GenerationJob, right: GenerationJob): boolean {
   return left.unitId === right.unitId && left.blockId === right.blockId;
 }
-
-const DEFAULT_GENERATE_OPTIONS: GenerateOptions = { exportAfter: false, overwrite: false };
 
 function withActiveHead(job: GenerationJob, index: number): GenerationJob {
   return { ...job, active: index === 0 };
@@ -79,7 +76,6 @@ export class AudiobookService {
   private readonly singles = signal<Record<number, GenerationJob[]>>({});
   private readonly pipelines = signal<PipelineSnapshot[]>([]);
   private readonly finishedIds = new Set<number>();
-  private readonly pendingExports = new Map<number, string[]>();
   private readonly loadedIds = signal<Record<number, true>>({});
   private readonly chains = new Map<number, Promise<void>>();
   private readonly generations = new Map<number, Promise<void>>();
@@ -269,38 +265,18 @@ export class AudiobookService {
     });
   }
 
-  flagSegment(projectId: number, blockId: string, note: string): boolean {
-    const flag = note.trim() || this.languageService.translate('audiobook.flag.defaultNote');
-    return this.setFlag(projectId, blockId, flag);
-  }
-
-  clearFlag(projectId: number, blockId: string): boolean {
-    return this.setFlag(projectId, blockId, '');
-  }
-
-  async generate(
-    projectId: number,
-    unitIds: string[],
-    options: GenerateOptions = DEFAULT_GENERATE_OPTIONS,
-  ): Promise<number> {
+  async generate(projectId: number, unitIds: string[], overwrite = false): Promise<number> {
     const ctx = this.contextOf(projectId);
     if (!ctx) {
       return 0;
     }
-    const { exportAfter, overwrite } = options;
     const start = audioStartOf(envOf(ctx), this.startableUnits(ctx, unitIds), overwrite);
     if (start.tasks.length === 0) {
-      if (exportAfter) {
-        await this.exportAndAnnounce(projectId, unitIds);
-      }
       return 0;
     }
     await this.flush(projectId);
     try {
-      const snapshot = await this.launch(projectId, start);
-      if (exportAfter) {
-        this.pendingExports.set(snapshot.id, unitIds);
-      }
+      await this.launch(projectId, start);
       return start.tasks.length;
     } catch (cause) {
       this.showFailure(cause);
@@ -324,42 +300,17 @@ export class AudiobookService {
     return 'started';
   }
 
-  async exportUnits(projectId: number, unitIds: string[]): Promise<ExportReply | null> {
-    await this.flush(projectId);
-    try {
-      return await this.ipc.invoke<ExportReply>('audiobook_export', { projectId, unitIds });
-    } catch (cause) {
-      this.toast('audiobook.export.failed', { reason: toProjectError(cause).detail }, 'danger');
-      return null;
-    }
-  }
-
   reset(): void {
     this.books.set({});
     this.views.set({});
     this.singles.set({});
     this.pipelines.set([]);
     this.finishedIds.clear();
-    this.pendingExports.clear();
     this.loadedIds.set({});
     this.chains.clear();
     this.generations.clear();
     this.loading.set(false);
     this.error.set(null);
-  }
-
-  private setFlag(projectId: number, blockId: string, flag: string): boolean {
-    const unit = this.contextOf(projectId)?.unit;
-    const before = this.bookOf(projectId);
-    if (!unit || !before) {
-      return false;
-    }
-    const next = edit.setRecordFlag(before, unit.id, blockId, flag);
-    this.mutate(projectId, () => next, {
-      persist: { kind: 'flag', unitId: unit.id, blockId },
-      progress: true,
-    });
-    return next !== before;
   }
 
   private mutate(
@@ -405,11 +356,8 @@ export class AudiobookService {
   private async write(projectId: number, book: Audiobook, persist: Persist): Promise<void> {
     if (persist.kind === 'config') {
       await this.ipc.invoke<void>('audiobook_config_save', { projectId, config: configOf(book) });
-    } else if (persist.kind === 'mix') {
-      await this.writeMix(projectId, book.mix);
     } else {
-      const record = unitAudioOf(book, persist.unitId).audio[persist.blockId];
-      await this.writeFlag(projectId, persist.unitId, persist.blockId, record);
+      await this.writeMix(projectId, book.mix);
     }
   }
 
@@ -418,27 +366,6 @@ export class AudiobookService {
     const book = this.bookOf(projectId);
     if (book && saved && book.mix === mix) {
       this.storeBook(projectId, edit.putMix(book, saved));
-    }
-  }
-
-  private async writeFlag(
-    projectId: number,
-    unitId: string,
-    blockId: string,
-    record: AudioRecord | undefined,
-  ): Promise<void> {
-    if (!record) {
-      return;
-    }
-    const saved = await this.ipc.invoke<AudioRecord>('audiobook_flag_set', {
-      projectId,
-      unitId,
-      blockId,
-      flag: record.flag,
-    });
-    const book = this.bookOf(projectId);
-    if (book && saved && unitAudioOf(book, unitId).audio[blockId] === record) {
-      this.storeBook(projectId, edit.putRecord(book, unitId, blockId, saved));
     }
   }
 
@@ -554,27 +481,6 @@ export class AudiobookService {
     await Promise.all(pipelineUnits(pipeline).map(this.refreshUnit.bind(this, projectId)));
     await this.projects.refreshModules(projectId);
     this.announceFinished(projectId, pipeline);
-    await this.exportFinished(projectId, pipeline);
-  }
-
-  private async exportFinished(projectId: number, pipeline: PipelineSnapshot): Promise<void> {
-    const unitIds = this.pendingExports.get(pipeline.id);
-    this.pendingExports.delete(pipeline.id);
-    if (!unitIds) {
-      return;
-    }
-    if (pipeline.failed > 0 || pipeline.status === 'cancelled') {
-      this.toast('audiobook.export.skipped', {}, 'warning');
-      return;
-    }
-    await this.exportAndAnnounce(projectId, unitIds);
-  }
-
-  private async exportAndAnnounce(projectId: number, unitIds: string[]): Promise<void> {
-    const reply = await this.exportUnits(projectId, unitIds);
-    if (reply) {
-      this.toast('audiobook.export.done', { wav: reply.wav, srt: reply.srt }, 'success');
-    }
   }
 
   private announceFinished(projectId: number, pipeline: PipelineSnapshot): void {

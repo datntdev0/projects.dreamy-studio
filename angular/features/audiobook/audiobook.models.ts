@@ -8,7 +8,7 @@ import { ScriptUnit, ScriptUnitKind, SpeakerClass } from '../scripting/scripting
 
 export type AudiobookMode = 'prod' | 'voices';
 
-export type SegmentState = 'none' | 'done' | 'stale' | 'flag';
+export type SegmentState = 'none' | 'done' | 'stale';
 
 export type SegmentDisplayState = SegmentState | 'queued' | 'generating';
 
@@ -66,7 +66,6 @@ export interface AudioRecord {
   paren: string;
   dur: number;
   at: string;
-  flag: string;
   source?: string;
 }
 
@@ -289,11 +288,6 @@ export interface PreviewRequest {
   text: string;
 }
 
-export interface ExportReply {
-  wav: string;
-  srt: string;
-}
-
 export interface PlayItem {
   id: string;
   kind: PlayItemKind;
@@ -317,20 +311,9 @@ export interface GenerationJob {
   active: boolean;
 }
 
-export interface GenerateOptions {
-  exportAfter: boolean;
-  overwrite: boolean;
-}
-
 export interface AudiobookDialogRequestGenerate {
   kind: 'generate';
   projectId: number;
-}
-
-export interface AudiobookDialogRequestFlag {
-  kind: 'flag';
-  projectId: number;
-  blockId: string;
 }
 
 export interface AudioStats {

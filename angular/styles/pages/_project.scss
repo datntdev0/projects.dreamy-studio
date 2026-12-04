@@ -211,11 +211,8 @@ app-project-management-inspector .ins-panel-actions {
 .pjc-t .ic {
   color: var(--primary-text);
 }
-.select.is-invalid {
+ds-picker.is-invalid .picker-trigger {
   border-color: var(--danger);
-}
-.modal-body .field > .select {
-  width: 100%;
 }
 @media (max-width: 820px) {
   .pjc {

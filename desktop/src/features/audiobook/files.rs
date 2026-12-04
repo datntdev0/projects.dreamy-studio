@@ -18,8 +18,6 @@ const AUDIOBOOK_DIR: &str = "audiobook";
 const CONFIG_FILE: &str = "audiobook.json";
 const UNITS_DIR: &str = "units";
 const AUDIO_DIR: &str = "audio";
-const EXPORTS_DIR: &str = "exports";
-
 #[derive(Debug, Clone)]
 pub struct AudiobookFiles {
     dir: PathBuf,
@@ -101,10 +99,6 @@ impl AudiobookFiles {
 
     pub fn scratch_dir(&self) -> PathBuf {
         self.dir.join(AUDIO_DIR)
-    }
-
-    pub fn exports_dir(&self) -> PathBuf {
-        self.dir.join(EXPORTS_DIR)
     }
 
     fn unit_path(&self, unit_id: &str) -> ProjectResult<PathBuf> {

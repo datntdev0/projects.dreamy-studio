@@ -27,3 +27,31 @@
   gap: var(--sp-xxs);
   min-width: 0;
 }
+.opt.is-off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.opt.is-off:hover {
+  background: transparent;
+}
+.opt-row .range-num {
+  width: 88px;
+}
+.opts-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.opts-3 .opt-row {
+  gap: var(--sp-sm);
+  flex-wrap: nowrap;
+}
+.opts-3 .opt-row .range-num {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .opts-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

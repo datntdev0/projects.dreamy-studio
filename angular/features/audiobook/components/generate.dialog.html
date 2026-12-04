@@ -3,46 +3,65 @@
   [title]="'audiobook.dialog.generate.title' | t"
   [eyebrow]="'audiobook.dialog.cap' | t"
   [closeLabel]="'common.close' | t"
+  size="large"
   data-testid="ab-gen-modal"
   (closed)="close()"
 >
-  <div class="flex items-center justify-between gap-md" data-testid="ab-gen-chapters-head">
-    <span class="eyebrow">{{ "common.chapters" | t }}</span>
-    <label class="check" data-testid="ab-gen-all-field">
-      <input
-        type="checkbox"
-        data-testid="ab-gen-all"
-        [checked]="allSelected()"
-        (change)="toggleAll($event)"
-      />
-      <span class="text-body-sm">{{ "common.selectAll" | t }}</span>
-    </label>
-  </div>
-  <div class="ab-gen-list grid overflow-y-auto border rounded-md" data-testid="ab-gen-chapters">
-    @for (chapter of chapters(); track chapter.unit.id) {
-    <label
-      class="check ab-gen-ch grid items-center gap-sm py-sm px-md border-b cursor-pointer"
-      [class.is-off]="chapter.blocked"
-      [attr.data-testid]="'ab-gen-ch-' + chapter.unit.id"
+  <div
+    class="opts opts-3 items-stretch"
+    role="radiogroup"
+    [attr.aria-label]="'common.scope' | t"
+    data-testid="ab-gen-modes"
+  >
+    @for (item of modes; track item) {
+    <ds-mode-option
+      class="grid min-w-0"
+      [mode]="item"
+      [active]="mode() === item"
+      [titleKey]="modeKey(item)"
+      groupName="audiobook-generate-mode"
+      testid="ab-gen-mode"
+      (picked)="onMode(item)"
     >
-      <input
-        type="checkbox"
-        [checked]="isSelected(chapter)"
-        [disabled]="chapter.blocked"
-        [attr.data-testid]="'ab-gen-ch-check-' + chapter.unit.id"
-        (change)="toggle(chapter, $event)"
-      />
-      <span class="text-ink ellip ab-gen-t">{{ chapterTitle(chapter) }}</span>
-      <span
-        class="ab-gen-st text-body-sm text-muted"
-        [class]="'is-' + statusOf(chapter)"
-        [attr.data-testid]="'ab-gen-ch-status-' + chapter.unit.id"
-      >
-        {{ statusText(chapter) }}
+      @switch (item) { @case ("missing") {
+      <span class="text-body-sm text-muted">
+        @if (missing().length > 0) { {{ "audiobook.dialog.generate.mode.missing.count" | t: { count:
+        missing().length, range: rangeOf(missing()) } }} } @else { {{
+        "audiobook.dialog.generate.mode.missing.none" | t }} }
       </span>
-    </label>
+      } @case ("range") {
+      <span class="text-body-sm text-muted">
+        {{ "audiobook.dialog.generate.mode.range.hint" | t }}
+      </span>
+      <ds-range-fields
+        [from]="from()"
+        [to]="to()"
+        [min]="firstNo()"
+        [max]="lastNo()"
+        testidPrefix="ab-gen-range"
+        fromKey="common.fromChapter"
+        joinKey="audiobook.dialog.generate.to"
+        toKey="common.toChapter"
+        (fromChanged)="onFrom($event)"
+        (toChanged)="onTo($event)"
+      />
+      } @case ("all") {
+      <span class="text-body-sm text-muted">
+        {{ "audiobook.dialog.generate.mode.all.count" | t: { count: chapters().length } }}
+      </span>
+      } }
+    </ds-mode-option>
     }
   </div>
+  @if (skipped().length > 0) {
+  <div class="sc-ban is-warn fs-md" data-testid="ab-gen-skipped">
+    <ds-icon name="alert" />
+    <span>
+      {{ "audiobook.dialog.generate.skipped" | t: { count: skipped().length, range:
+      rangeOf(skipped()) } }}
+    </span>
+  </div>
+  } @if (mode() !== "missing") {
   <label class="check" data-testid="ab-gen-overwrite-field">
     <input
       type="checkbox"
@@ -58,7 +77,7 @@
       </span>
     </span>
   </label>
-  @if (plan.segments > 0) {
+  } @if (plan.segments > 0) {
   <p class="text-body-sm" data-testid="audiobook-generate-intro" [innerHTML]="introHtml()"></p>
   <div class="grid p-xs border rounded-md" data-testid="ab-gen-groups">
     @for (group of plan.groups; track group.key) { @if (group.kind === "local") {
@@ -101,24 +120,11 @@
       [innerHTML]="estimateHtml()"
     ></div>
   </div>
-  } @else if (selected().length > 0) {
+  } @else if (scope().length > skipped().length) {
   <p class="text-body-sm text-muted" data-testid="ab-gen-nothing">
     {{ "audiobook.dialog.generate.nothing" | t }}
   </p>
   }
-  <label class="check" data-testid="ab-gen-export-field">
-    <input
-      type="checkbox"
-      data-testid="ab-gen-export"
-      [checked]="exportAfter()"
-      (change)="setExport($event)"
-    />
-    <span>
-      <b>{{ "audiobook.dialog.generate.export" | t }}</b>
-      <br />
-      <span class="text-body-sm text-muted">{{ "audiobook.dialog.generate.exportHint" | t }}</span>
-    </span>
-  </label>
   <ds-button dialogFoot data-testid="ab-gen-cancel-btn" (pressed)="close()">
     {{ "common.cancel" | t }}
   </ds-button>
@@ -129,11 +135,8 @@
     [disabled]="!canRun()"
     (pressed)="generate()"
   >
-    @if (plan.segments > 0) {
     <ds-icon name="spark" [size]="14" />
-    {{ "audiobook.dialog.generate.go" | t: { count: plan.segments } }} } @else {
-    <ds-icon name="download" [size]="14" />
-    {{ "common.export" | t }} }
+    {{ "audiobook.dialog.generate.go" | t: { count: plan.segments } }}
   </ds-button>
 </ds-dialog>
 }

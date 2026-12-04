@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
+import { ModeOption } from '@components/mode-option';
 import { Picker, PickerOption } from '@components/picker';
+import { RangeFields } from '@components/range-fields';
 import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
 import { IntegrationContextService } from '@services/integration-context.service';
 import { ChapterRow, displayName, NovelSummary, TargetLang } from '@services/models/novel.models';
@@ -13,17 +15,16 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldChecked } from '@shared/utils/dom';
+import { rangeText } from '@shared/utils/format';
 import { formatCount } from '@shared/utils/format';
 
-import { NovelModeOption } from '../_components/mode-option.component';
 import { AnalyzeProvider, NovelProviderStatus } from '../_components/provider-status.component';
-import { NovelRangeFields } from '../_components/range-fields.component';
 import { NovelDialogsService } from '../novel.dialogs.service';
 import { buildFeatureProvider } from '../novel.provider';
 import { langPickerOptions } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { TranslateMode, TranslateSummary } from '../novel.translation.models';
-import { planTranslation, rangeText } from '../novel.translation.rules';
+import { planTranslation } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
 const MODES: TranslateMode[] = ['missing', 'range', 'all'];
@@ -32,7 +33,7 @@ const MODES: TranslateMode[] = ['missing', 'range', 'all'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-translate-dialog',
   // prettier-ignore
-  imports: [Button, Icon, Picker, CoreModule, NovelModeOption, NovelProviderStatus, NovelRangeFields],
+  imports: [Button, Icon, Picker, CoreModule, ModeOption, NovelProviderStatus, RangeFields],
   templateUrl: './translate.dialog.html',
   host: { 'data-testid': 'novel-translation-run-dialog' },
 })

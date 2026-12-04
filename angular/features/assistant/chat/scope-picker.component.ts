@@ -19,7 +19,7 @@ const WORKSPACE_VALUE = 'workspace';
   selector: 'app-assistant-chat-scope-picker',
   imports: [Picker, CoreModule],
   templateUrl: './scope-picker.component.html',
-  host: { 'data-testid': 'assistant-chat-scope-picker' },
+  host: { 'data-testid': 'assistant-chat-scope-picker', class: 'flex min-w-0' },
 })
 export class AssistantChatScopePicker {
   private readonly assistant = inject(AssistantService);

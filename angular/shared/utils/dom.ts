@@ -39,3 +39,9 @@ export function moveMenuFocus(menu: HTMLElement, event: KeyboardEvent): void {
   const current = items.indexOf(document.activeElement as HTMLElement);
   items[(current + step + items.length) % items.length]?.focus();
 }
+
+export function fitTextareaHeight(element: HTMLTextAreaElement): void {
+  element.style.height = 'auto';
+  const border = element.offsetHeight - element.clientHeight;
+  element.style.height = `${element.scrollHeight + border}px`;
+}

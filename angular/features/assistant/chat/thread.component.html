@@ -75,21 +75,23 @@
     } @else {
       @for (message of session?.messages ?? []; track message.id) {
         @if (message.role === 'user') {
-          <div
-            class="asst-msg-user grid justify-items-end gap-xs min-w-0"
-            [attr.data-message-id]="message.id"
-            data-testid="assistant-message-user"
-          >
+          @if (message.actionId === null) {
             <div
-              class="asst-bubble py-sm px-md rounded-md bg-primary-soft text-body-sm lh-normal text-break text-ink"
-              data-testid="assistant-message-bubble"
+              class="asst-msg-user grid justify-items-end gap-xs min-w-0"
+              [attr.data-message-id]="message.id"
+              data-testid="assistant-message-user"
             >
-              {{ message.text }}
+              <div
+                class="asst-bubble py-sm px-md rounded-md bg-primary-soft text-body-sm lh-normal text-break text-ink"
+                data-testid="assistant-message-bubble"
+              >
+                {{ message.text }}
+              </div>
+              <span class="text-caps fs-2xs text-muted" data-testid="assistant-message-time">
+                {{ timeOf(message) }}
+              </span>
             </div>
-            <span class="text-caps fs-2xs text-muted" data-testid="assistant-message-time">
-              {{ timeOf(message) }}
-            </span>
-          </div>
+          }
         } @else {
           <article
             class="asst-msg-bot grid gap-xs min-w-0"
@@ -139,21 +141,38 @@
               [innerHTML]="html(message)"
               (click)="onTextClick($event)"
             ></div>
+            @if (message.actions.length > 0) {
+              <div
+                class="asst-cards grid gap-sm min-w-0"
+                [class.is-busy]="assistant.sending()"
+                [attr.aria-busy]="assistant.sending()"
+                data-testid="assistant-message-actions"
+              >
+                @for (action of message.actions; track action.id) {
+                  <app-assistant-cards-scripting-action
+                    [action]="action"
+                    (answered)="answer(action, $event)"
+                  />
+                }
+              </div>
+            }
           </article>
         }
       }
-      @if (assistant.pendingText(); as pending) {
-        <div
-          class="asst-msg-user is-pending grid justify-items-end gap-xs min-w-0"
-          data-testid="assistant-message-pending"
-        >
+      @if (assistant.sending()) {
+        @if (assistant.pendingText(); as pending) {
           <div
-            class="asst-bubble py-sm px-md rounded-md bg-primary-soft text-body-sm lh-normal text-break text-ink"
-            data-testid="assistant-message-pending-bubble"
+            class="asst-msg-user is-pending grid justify-items-end gap-xs min-w-0"
+            data-testid="assistant-message-pending"
           >
-            {{ pending }}
+            <div
+              class="asst-bubble py-sm px-md rounded-md bg-primary-soft text-body-sm lh-normal text-break text-ink"
+              data-testid="assistant-message-pending-bubble"
+            >
+              {{ pending }}
+            </div>
           </div>
-        </div>
+        }
         <div class="asst-msg-bot is-typing grid gap-xs min-w-0" data-testid="assistant-typing">
           <header class="flex items-center gap-sm fs-sm">
             <span class="asst-avatar grid flex-none place-center size-20 rounded-sm bg-primary">
@@ -172,40 +191,38 @@
               <i class="rounded-full"></i>
             </span>
           </header>
-          @if (assistant.sending()) {
-            <details class="asst-live" data-testid="assistant-live">
-              <summary
-                class="inline-flex items-center gap-xs cursor-pointer text-body-sm text-muted"
-                data-testid="assistant-live-label"
-              >
-                {{ 'assistant.chat.working' | t }}
-                @if (assistant.liveActivities().length > 0) {
-                  <span class="text-caps" data-testid="assistant-live-count">
-                    · {{ assistant.liveActivities().length }}
-                  </span>
-                }
-                <ds-icon
-                  class="asst-caret inline-flex flex-none"
-                  name="chev-r"
-                  [size]="12"
-                  data-testid="assistant-live-caret"
-                />
-              </summary>
-              <ul
-                class="asst-live-list grid gap-xxs m-0 p-0 pl-md border-l"
-                data-testid="assistant-live-list"
-              >
-                @for (activity of assistant.liveActivities(); track $index) {
-                  <li
-                    class="fs-xs lh-relaxed font-mono text-break text-muted"
-                    data-testid="assistant-live-activity"
-                  >
-                    {{ activity }}
-                  </li>
-                }
-              </ul>
-            </details>
-          }
+          <details class="asst-live" data-testid="assistant-live">
+            <summary
+              class="inline-flex items-center gap-xs cursor-pointer text-body-sm text-muted"
+              data-testid="assistant-live-label"
+            >
+              {{ 'assistant.chat.working' | t }}
+              @if (assistant.liveActivities().length > 0) {
+                <span class="text-caps" data-testid="assistant-live-count">
+                  · {{ assistant.liveActivities().length }}
+                </span>
+              }
+              <ds-icon
+                class="asst-caret inline-flex flex-none"
+                name="chev-r"
+                [size]="12"
+                data-testid="assistant-live-caret"
+              />
+            </summary>
+            <ul
+              class="asst-live-list grid gap-xxs m-0 p-0 pl-md border-l"
+              data-testid="assistant-live-list"
+            >
+              @for (activity of assistant.liveActivities(); track $index) {
+                <li
+                  class="fs-xs lh-relaxed font-mono text-break text-muted"
+                  data-testid="assistant-live-activity"
+                >
+                  {{ activity }}
+                </li>
+              }
+            </ul>
+          </details>
         </div>
       }
       @if (assistant.sendError(); as failure) {

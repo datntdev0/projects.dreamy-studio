@@ -1,20 +1,26 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { TabsService } from '@layout/tabs.service';
-import { AssistantEvent, AssistantScope } from '@services/models/assistant.models';
+import { AssistantContextService } from '@services/assistant-context.service';
+import { AssistantActionAnswer, AssistantEvent } from '@services/models/assistant.models';
+import { AssistantScope, AssistantScriptingAction } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
+import { AssistantStartRequest, projectScope } from '@services/models/assistant.models';
 import { displayName } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
+import type { Channel } from '@tauri-apps/api/core';
 
-import { AssistantView } from './assistant.models';
-import { compareRecentFirst, NOVEL_SCOPES, novelScope } from './assistant.rules';
-import { projectScope, RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';
+import { AssistantRequest, AssistantView } from './assistant.models';
+import { answeredAction, compareRecentFirst, NOVEL_SCOPES, novelScope } from './assistant.rules';
+import { RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';
+import { sessionWithAction } from './assistant.rules';
 
 const SCOPE_ICONS: Record<AssistantScope['kind'], string> = {
   workspace: 'globe',
@@ -42,7 +48,10 @@ export class AssistantService {
   private readonly toasts = inject(ToastService);
   private readonly novels = inject(NovelContextService);
   private readonly projects = inject(ProjectContextService);
+  private readonly scripting = inject(ScriptingContextService);
   private readonly tabs = inject(TabsService);
+  private readonly assistantContext = inject(AssistantContextService);
+  private handledStart = 0;
   private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<AssistantSessionSummary[]>([]);
   private epoch = 0;
@@ -65,6 +74,7 @@ export class AssistantService {
 
   constructor() {
     effect(this.syncWorkspace.bind(this));
+    effect(this.syncStartRequest.bind(this));
   }
 
   async ensureLoaded(): Promise<void> {
@@ -110,10 +120,14 @@ export class AssistantService {
   }
 
   startNew(): void {
+    this.startWith(this.contextScope());
+  }
+
+  startWith(scope: AssistantScope): void {
     this.active.set(null);
     this.sendError.set(null);
     this.draft.set('');
-    this.draftScope.set(this.contextScope());
+    this.draftScope.set(scope);
     this.view.set('start');
   }
 
@@ -162,44 +176,30 @@ export class AssistantService {
     }
   }
 
-  async send(text: string): Promise<boolean> {
+  send(text: string): Promise<boolean> {
     const body = text.trim();
     if (body === '' || this.sending()) {
-      return false;
+      return Promise.resolve(false);
     }
-    const epoch = this.epoch;
-    this.sending.set(true);
-    this.sendError.set(null);
-    this.pendingText.set(body);
-    this.liveActivities.set([]);
     this.view.set('chat');
-    try {
-      const session = this.active() ?? (await this.create());
-      const next = await this.ipc.invoke<AssistantSession>('assistant_message_send', {
-        sessionId: session.id,
-        text: body,
-        onEvent: this.ipc.channel<AssistantEvent>(this.onEvent.bind(this)),
-      });
-      if (epoch === this.epoch && this.active()?.id === next.id) {
-        this.active.set(next);
-        this.upsert(summaryOf(next));
-      }
-      return true;
-    } catch (cause) {
-      if (epoch === this.epoch) {
-        this.sendError.set(toNovelError(cause).detail);
-        if (this.active() === null) {
-          this.view.set('start');
-        }
-      }
-      return false;
-    } finally {
-      if (epoch === this.epoch) {
-        this.sending.set(false);
-        this.pendingText.set(null);
-        this.liveActivities.set([]);
-      }
+    return this.exchange(body, this.sendText.bind(this, body), null);
+  }
+
+  answer(action: AssistantScriptingAction, answer: AssistantActionAnswer): Promise<boolean> {
+    const session = this.active();
+    if (!session || this.sending() || action.status !== 'pending') {
+      return Promise.resolve(false);
     }
+    const note = answer.note.trim();
+    const restore = this.patchAction.bind(this, session.id, action);
+    this.patchAction(session.id, answeredAction(action, answer));
+    if (answer.decision === 'accept') {
+      return this.decide(this.acceptAction.bind(this, session.id, action), restore);
+    }
+    const reject = this.rejectAction.bind(this, session.id, action, note);
+    return note === ''
+      ? this.decide(reject, restore)
+      : this.exchange(null, reject, this.resync.bind(this, session.id));
   }
 
   dismissError(): void {
@@ -262,6 +262,134 @@ export class AssistantService {
     this.draft.set('');
     this.draftScope.set(WORKSPACE_SCOPE);
     this.view.set('start');
+  }
+
+  private syncStartRequest(): void {
+    const request = this.assistantContext.startRequest();
+    if (request === null || request.seq === this.handledStart) {
+      return;
+    }
+    this.handledStart = request.seq;
+    untracked(this.applyStartRequest.bind(this, request));
+  }
+
+  private applyStartRequest(request: AssistantStartRequest): void {
+    void this.ensureLoaded();
+    this.startWith(request.scope);
+  }
+
+  private async exchange(
+    pending: string | null,
+    request: AssistantRequest,
+    rollback: (() => void) | null,
+  ): Promise<boolean> {
+    const epoch = this.epoch;
+    this.sending.set(true);
+    this.sendError.set(null);
+    this.pendingText.set(pending);
+    this.liveActivities.set([]);
+    try {
+      this.commit(epoch, await request(this.eventChannel()));
+      return true;
+    } catch (cause) {
+      if (epoch === this.epoch) {
+        rollback?.();
+        this.sendError.set(toNovelError(cause).detail);
+        if (this.active() === null) {
+          this.view.set('start');
+        }
+      }
+      return false;
+    } finally {
+      if (epoch === this.epoch) {
+        this.sending.set(false);
+        this.pendingText.set(null);
+        this.liveActivities.set([]);
+      }
+    }
+  }
+
+  private async decide(request: AssistantRequest, rollback: () => void): Promise<boolean> {
+    const epoch = this.epoch;
+    this.sendError.set(null);
+    try {
+      this.commit(epoch, await request(this.eventChannel()));
+      return true;
+    } catch (cause) {
+      if (epoch === this.epoch) {
+        rollback();
+        this.sendError.set(toNovelError(cause).detail);
+      }
+      return false;
+    }
+  }
+
+  private commit(epoch: number, next: AssistantSession): void {
+    if (epoch === this.epoch && this.active()?.id === next.id) {
+      this.active.set(next);
+      this.upsert(summaryOf(next));
+    }
+  }
+
+  private eventChannel(): Channel<AssistantEvent> {
+    return this.ipc.channel<AssistantEvent>(this.onEvent.bind(this));
+  }
+
+  private async resync(sessionId: string): Promise<void> {
+    const epoch = this.epoch;
+    try {
+      const next = await this.ipc.invoke<AssistantSession>('assistant_session_get', {
+        id: sessionId,
+      });
+      this.commit(epoch, next);
+    } catch {
+      return;
+    }
+  }
+
+  private async sendText(
+    text: string,
+    onEvent: Channel<AssistantEvent>,
+  ): Promise<AssistantSession> {
+    const session = this.active() ?? (await this.create());
+    return this.ipc.invoke<AssistantSession>('assistant_message_send', {
+      sessionId: session.id,
+      text,
+      onEvent,
+    });
+  }
+
+  private async acceptAction(
+    sessionId: string,
+    action: AssistantScriptingAction,
+  ): Promise<AssistantSession> {
+    const next = await this.ipc.invoke<AssistantSession>('assistant_action_accept', {
+      sessionId,
+      actionId: action.id,
+    });
+    void this.scripting.reload(action.projectId);
+    return next;
+  }
+
+  private rejectAction(
+    sessionId: string,
+    action: AssistantScriptingAction,
+    note: string,
+    onEvent: Channel<AssistantEvent>,
+  ): Promise<AssistantSession> {
+    return this.ipc.invoke<AssistantSession>('assistant_action_reject', {
+      sessionId,
+      actionId: action.id,
+      note,
+      onEvent,
+    });
+  }
+
+  private patchAction(sessionId: string, action: AssistantScriptingAction): void {
+    const session = this.active();
+    if (session?.id === sessionId) {
+      this.active.set(sessionWithAction(session, action));
+    }
   }
 
   private onEvent(event: AssistantEvent): void {

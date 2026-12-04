@@ -154,6 +154,10 @@ export class LayoutService {
       this.inspectorOpen.set(false);
       return;
     }
+    this.openAssistant();
+  }
+
+  openAssistant(): void {
     this.rightTab.set('assistant');
     this.inspectorOpen.set(true);
   }

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef } from '@angular/core';
+import { inject, viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
-import { fieldValue } from '@shared/utils/dom';
+import { fieldValue, fitTextareaHeight } from '@shared/utils/dom';
 
 import { AssistantService } from '../assistant.service';
 
@@ -18,6 +19,10 @@ export class AssistantChatComposer {
 
   readonly assistant = inject(AssistantService);
 
+  constructor() {
+    afterRenderEffect(this.syncFieldHeight.bind(this));
+  }
+
   focus(): void {
     this.field()?.nativeElement.focus();
   }
@@ -30,6 +35,14 @@ export class AssistantChatComposer {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       void this.submit();
+    }
+  }
+
+  private syncFieldHeight(): void {
+    this.assistant.draft();
+    const element = this.field()?.nativeElement;
+    if (element) {
+      fitTextareaHeight(element);
     }
   }
 

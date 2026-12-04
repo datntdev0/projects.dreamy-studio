@@ -96,6 +96,9 @@ impl McpCaller for GrantCaller<'_> {
         };
         let output = tools::call(name, args, &ctx, &sources)?;
         self.grant.sink.record(output.label);
+        for effect in output.effects {
+            self.grant.sink.effect(effect);
+        }
         Ok(output.text)
     }
 

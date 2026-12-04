@@ -3,6 +3,7 @@ use crate::features::novel::repository::NovelRepository;
 use crate::features::novel::translation::files::TranslationFiles;
 use crate::features::novel::translation::models::ChapterFile;
 use crate::features::novel::translation::models::TranslationTarget;
+use crate::features::preproduction::scripting::models::Script;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::project::models::ProjectSummary;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
@@ -11,6 +12,7 @@ use crate::models::error::AppResult;
 use std::path::Path;
 
 const TRANSLATION_KIND: &str = "translation";
+const CHAPTER_PRESET: &str = "audiobook";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectChapter {
@@ -52,6 +54,35 @@ pub fn resolve_unit(unit: &mut ScriptUnit, chapters: &[ProjectChapter]) {
     unit.no = chapter.seq;
     unit.ch = Some(chapter.seq);
     unit.title.clone_from(&chapter.title);
+}
+
+pub fn derives_chapters(script: &Script) -> bool {
+    script.cfg.preset == CHAPTER_PRESET && !script.choose
+}
+
+pub fn with_chapter_units(mut script: Script, chapters: &[ProjectChapter]) -> Script {
+    if !derives_chapters(&script) {
+        script.units.retain(|unit| unit.chapter_id.is_none());
+        return script;
+    }
+    let mut stored = std::mem::take(&mut script.units);
+    script.units = chapters
+        .iter()
+        .map(|chapter| chapter_unit(&mut stored, chapter))
+        .collect();
+    script
+}
+
+fn chapter_unit(stored: &mut Vec<ScriptUnit>, chapter: &ProjectChapter) -> ScriptUnit {
+    let found = stored
+        .iter()
+        .position(|unit| unit.chapter_id.as_deref() == Some(chapter.id.as_str()));
+    let mut unit = found.map_or_else(ScriptUnit::default, |index| stored.swap_remove(index));
+    unit.id.clone_from(&chapter.id);
+    unit.chapter_id = Some(chapter.id.clone());
+    unit.chs = None;
+    resolve_unit(&mut unit, std::slice::from_ref(chapter));
+    unit
 }
 
 fn translated_chapters(

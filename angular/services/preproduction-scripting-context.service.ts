@@ -9,7 +9,8 @@ import {
   DerivedChapter,
   derivedChapters,
 } from './models/scripting.models';
-import { emptyView, findUnit, initialScript, kbSnapshotOf } from './models/scripting.models';
+import { emptyView, findBlock, findUnit, initialScript } from './models/scripting.models';
+import { kbSnapshotOf } from './models/scripting.models';
 import { knowledgeLangOf, normalizedScript, removeExtraMember } from './models/scripting.models';
 import { renameExtraMember, storedScript, targetOf } from './models/scripting.models';
 import { KbSnapshot, Script, ScriptChange, ScriptView, ViewFocus } from './models/scripting.models';
@@ -167,6 +168,7 @@ export class ScriptingContextService {
     if (this.isLoaded(projectId)) {
       await this.flush(projectId);
       await this.load(projectId);
+      this.settleView(projectId);
     }
   }
 
@@ -306,6 +308,19 @@ export class ScriptingContextService {
       await this.ensureSources(projectId);
     } catch (cause) {
       this.fail(cause);
+    }
+  }
+
+  private settleView(projectId: number): void {
+    const script = this.scriptOf(projectId);
+    const view = this.viewOf(projectId);
+    if (!script) {
+      return;
+    }
+    const unit = findUnit(script, view.unit) ? view.unit : null;
+    const sel = findBlock(activeUnit(script, unit), view.sel) ? view.sel : null;
+    if (unit !== view.unit || sel !== view.sel) {
+      this.patchView(projectId, { unit, sel });
     }
   }
 

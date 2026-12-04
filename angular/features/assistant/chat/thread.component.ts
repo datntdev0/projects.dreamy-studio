@@ -2,20 +2,29 @@ import { ChangeDetectionStrategy, Component, effect, ElementRef, inject } from '
 import { viewChild } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { AssistantMessage, AssistantSession } from '@services/models/assistant.models';
+import { AssistantActionAnswer, AssistantMessage } from '@services/models/assistant.models';
+import { AssistantScriptingAction, AssistantSession } from '@services/models/assistant.models';
 import { CoreModule } from '@shared/core.module';
 import { formatStamp } from '@shared/utils/format';
 import { openUrl } from '@tauri-apps/plugin-opener';
 
 import { renderMarkdown } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
+import { AssistantCardsScriptingAction } from '../cards/scripting-action.component';
 import { AssistantChatComposer } from './composer.component';
 import { AssistantChatHeader } from './header.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-assistant-chat-thread',
-  imports: [Button, Icon, CoreModule, AssistantChatComposer, AssistantChatHeader],
+  imports: [
+    Button,
+    Icon,
+    CoreModule,
+    AssistantCardsScriptingAction,
+    AssistantChatComposer,
+    AssistantChatHeader,
+  ],
   templateUrl: './thread.component.html',
   host: { 'data-testid': 'assistant-chat-thread', class: 'contents' },
 })
@@ -60,6 +69,12 @@ export class AssistantChatThread {
     return session?.title ?? this.assistant.pendingText() ?? '';
   }
 
+  answer(action: AssistantScriptingAction, answer: AssistantActionAnswer): void {
+    if (!this.assistant.sending()) {
+      void this.assistant.answer(action, answer);
+    }
+  }
+
   remove(session: AssistantSession): void {
     void this.assistant.confirmDelete(session.id);
   }
@@ -67,12 +82,13 @@ export class AssistantChatThread {
   private followMessages(): void {
     const session = this.assistant.active();
     const pending = this.assistant.pendingText();
-    const key = `${session?.id ?? ''}:${session?.messages.length ?? 0}:${pending ?? ''}`;
+    const sending = this.assistant.sending();
+    const key = `${session?.id ?? ''}:${session?.messages.length ?? 0}:${sending}:${pending ?? ''}`;
     if (key === this.followKey) {
       return;
     }
     this.followKey = key;
-    setTimeout(this.reveal.bind(this, pending !== null));
+    setTimeout(this.reveal.bind(this, sending));
   }
 
   private reveal(toEnd: boolean): void {

@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
+import { LayoutService } from '@layout/layout.service';
+import { AssistantContextService } from '@services/assistant-context.service';
+import { projectScope } from '@services/models/assistant.models';
 import { ScriptConfig } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
-import { LanguageService } from '@shared/language/language.service';
-import { ToastService } from '@shared/toast/toast.service';
 
 import { ScriptingDialogsService } from './scripting.dialogs.service';
 import { ScriptingService } from './scripting.service';
@@ -86,12 +87,13 @@ export function defaultChoiceKind(config: ScriptConfig, hasSource: boolean): Scr
 export class ScriptingChoiceRunner {
   private readonly scripting = inject(ScriptingService);
   private readonly dialogs = inject(ScriptingDialogsService);
-  private readonly toasts = inject(ToastService);
-  private readonly languageService = inject(LanguageService);
+  private readonly layout = inject(LayoutService);
+  private readonly assistant = inject(AssistantContextService);
 
   run(projectId: number, kind: ScriptingChoiceKind): void {
     if (kind === 'ai') {
-      this.toasts.show(this.languageService.translate('scripting.editor.empty.ai.soon'), 'info');
+      this.layout.openAssistant();
+      this.assistant.startWith(projectScope(projectId));
       return;
     }
     if (kind === 'default') {

@@ -1,3 +1,5 @@
+use crate::features::assistant::models::AssistantAction;
+use crate::features::assistant::models::AssistantActionStatus;
 use crate::features::assistant::models::AssistantCitation;
 use crate::features::assistant::models::AssistantError;
 use crate::features::assistant::models::AssistantEvent;
@@ -11,6 +13,7 @@ use crate::features::assistant::models::Role;
 use crate::features::assistant::models::ScopeKind;
 use crate::features::assistant::models::SessionRecord;
 use crate::features::assistant::reply;
+use crate::features::assistant::repository::ActionDecision;
 use crate::features::assistant::repository::AssistantRepository;
 use crate::features::novel::models::NovelSummary;
 use crate::features::pipeline::agent::AgentClient;
@@ -20,6 +23,8 @@ use crate::features::pipeline::agent::Turn;
 use crate::features::pipeline::log::RunLog;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::usage::QuotaSnapshot;
+use crate::features::preproduction::scripting::apply::apply_to_unit;
+use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::features::settings::agent::spec;
 use crate::features::settings::home;
 use crate::features::settings::repository::SettingsRepository;
@@ -28,12 +33,14 @@ use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
 use crate::mcp::contract::CallSink;
 use crate::mcp::contract::McpScope;
+use crate::mcp::contract::ToolEffect;
 use crate::mcp::grants::Grant;
 use crate::mcp::grants::McpGrants;
 use crate::mcp::sources::NovelSource;
 use crate::mcp::sources::ProjectSource;
 use crate::mcp::sources::Sources;
 use crate::mcp::sources::linked_novel;
+use crate::shared::text::truncate;
 use chrono::Local;
 use chrono::Utc;
 use serde_json::Value;
@@ -54,6 +61,7 @@ const FOLLOW_UP_PROMPT: &str = include_str!("prompts/follow-up.md");
 const TITLE_LIMIT: usize = 48;
 const PREVIEW_LIMIT: usize = 120;
 const SERVER_DOWN: &str = "assistant server is not running";
+const SCRIPTING_ACTION: &str = "scripting";
 
 pub type McpEndpoint = Arc<Mutex<Option<String>>>;
 
@@ -270,11 +278,87 @@ impl AssistantWorkspace {
             return Err(AssistantError::invalid("message is empty"));
         }
         let _guard = self.claim(session_id)?;
+        let user = new_message(Role::User, text, Vec::new(), Vec::new());
+        self.converse(session_id, user, sink, sources)
+    }
+
+    pub fn accept_action(
+        &self,
+        session_id: &str,
+        action_id: &str,
+        sources: &Sources,
+    ) -> AssistantResult<AssistantSession> {
+        let decision = ActionDecision {
+            status: AssistantActionStatus::Accepted,
+            note: None,
+            answer_message_id: None,
+        };
+        self.decide(session_id, action_id, &decision, Some(sources))?;
+        self.get(session_id)
+    }
+
+    pub fn reject_action(
+        &self,
+        session_id: &str,
+        action_id: &str,
+        note: &str,
+        sink: Arc<dyn AssistantEventSink>,
+        sources: &Sources,
+    ) -> AssistantResult<AssistantSession> {
+        let note = note.trim();
+        if note.is_empty() {
+            self.decide(session_id, action_id, &rejection(None, None), None)?;
+            return self.get(session_id);
+        }
+        let _guard = self.claim(session_id)?;
+        let mut user = new_message(Role::User, "", Vec::new(), Vec::new());
+        let decision = rejection(Some(note), Some(&user.id));
+        let action = self.decide(session_id, action_id, &decision, None)?;
+        user.text = answer_text(&action.proposal.unit_id, note);
+        user.action_id = Some(action.id);
+        let reply = self.converse(session_id, user, sink, sources);
+        if reply.is_err() {
+            self.detach_answer(action_id);
+        }
+        reply
+    }
+
+    fn decide(
+        &self,
+        session_id: &str,
+        action_id: &str,
+        decision: &ActionDecision<'_>,
+        apply: Option<&Sources>,
+    ) -> AssistantResult<AssistantAction> {
+        let _gate = lock(&self.service.gate);
+        let db = self.database()?;
+        let repo = AssistantRepository::new(db.connection());
+        let action = pending_action(&repo, session_id, action_id)?;
+        if let Some(sources) = apply {
+            apply_action(&action, sources)?;
+        }
+        repo.decide(action_id, decision, &now())?;
+        Ok(action)
+    }
+
+    fn detach_answer(&self, action_id: &str) {
+        let _gate = lock(&self.service.gate);
+        if let Ok(db) = self.database() {
+            let _ = AssistantRepository::new(db.connection()).clear_answer(action_id);
+        }
+    }
+
+    fn converse(
+        &self,
+        session_id: &str,
+        user: AssistantMessage,
+        sink: Arc<dyn AssistantEventSink>,
+        sources: &Sources,
+    ) -> AssistantResult<AssistantSession> {
         let record = self.load(session_id)?;
         let history = self.history(session_id)?;
-        let user = new_message(Role::User, text, Vec::new(), Vec::new());
         self.append(session_id, &user)?;
-        let exchange = self.exchange(&record, &history, text, sink, sources);
+        let exchange = self.exchange(&record, &history, &user.text, sink, sources);
         match exchange {
             Ok(done) => self.finish(record, user, done),
             Err(error) => {
@@ -296,6 +380,7 @@ impl AssistantWorkspace {
         let provider = agent.provider().map_err(AssistantError::agent)?;
         let collector = Arc::new(Collector {
             labels: Mutex::new(Vec::new()),
+            proposals: Mutex::new(Vec::new()),
             sink,
         });
         let token = self.service.grants.issue(Grant {
@@ -328,6 +413,7 @@ impl AssistantWorkspace {
             text: answer,
             citations: reply::verify(citations, sources.novels.as_ref()),
             activities: collector.labels(),
+            proposals: collector.proposals(),
         })
     }
 
@@ -338,21 +424,29 @@ impl AssistantWorkspace {
         done: Exchange,
     ) -> AssistantResult<AssistantSession> {
         let assistant = new_message(Role::Assistant, &done.text, done.activities, done.citations);
+        let actions: Vec<AssistantAction> =
+            done.proposals.into_iter().map(pending_action_of).collect();
         let id = record.summary.id.clone();
         let _gate = lock(&self.service.gate);
         let db = self.database()?;
-        let repo = AssistantRepository::new(db.connection());
+        let transaction = db.connection().unchecked_transaction()?;
+        let repo = AssistantRepository::new(&transaction);
         repo.append(&id, &assistant)?;
+        repo.insert_actions(&id, &assistant.id, &actions)?;
         let messages = repo.messages(&id)?;
-        if record.summary.title.is_empty() {
+        if record.summary.title.is_empty() && !user.is_hidden() {
             record.summary.title = clip(&user.text, TITLE_LIMIT);
         }
         record.provider = Some(done.provider);
         record.cli_session = Some(done.session);
-        record.summary.message_count = messages.len() as i64;
+        record.summary.message_count = messages
+            .iter()
+            .filter(|message| !message.is_hidden())
+            .count() as i64;
         record.summary.preview = clip(&assistant.text, PREVIEW_LIMIT);
         record.summary.updated_at = now();
         repo.update_session(&record)?;
+        transaction.commit()?;
         Ok(AssistantSession {
             summary: record.summary,
             messages,
@@ -406,6 +500,7 @@ struct Exchange {
     text: String,
     citations: Vec<AssistantCitation>,
     activities: Vec<String>,
+    proposals: Vec<ScriptingProposal>,
 }
 
 struct BusyGuard {
@@ -421,12 +516,17 @@ impl Drop for BusyGuard {
 
 struct Collector {
     labels: Mutex<Vec<String>>,
+    proposals: Mutex<Vec<ScriptingProposal>>,
     sink: Arc<dyn AssistantEventSink>,
 }
 
 impl Collector {
     fn labels(&self) -> Vec<String> {
         lock(&self.labels).clone()
+    }
+
+    fn proposals(&self) -> Vec<ScriptingProposal> {
+        lock(&self.proposals).clone()
     }
 }
 
@@ -435,6 +535,80 @@ impl CallSink for Collector {
         lock(&self.labels).push(label.clone());
         self.sink.emit(AssistantEvent::Activity { label });
     }
+
+    fn effect(&self, effect: ToolEffect) {
+        match effect {
+            ToolEffect::Proposal(proposal) => upsert_proposal(&mut lock(&self.proposals), proposal),
+        }
+    }
+}
+
+fn upsert_proposal(proposals: &mut Vec<ScriptingProposal>, proposal: ScriptingProposal) {
+    match proposals
+        .iter_mut()
+        .find(|current| current.unit_id == proposal.unit_id)
+    {
+        Some(current) => *current = proposal,
+        None => proposals.push(proposal),
+    }
+}
+
+fn pending_action_of(proposal: ScriptingProposal) -> AssistantAction {
+    AssistantAction {
+        id: Uuid::new_v4().to_string(),
+        kind: SCRIPTING_ACTION.to_string(),
+        proposal,
+        status: AssistantActionStatus::Pending,
+        note: None,
+        created_at: now(),
+    }
+}
+
+fn pending_action(
+    repo: &AssistantRepository<'_>,
+    session_id: &str,
+    action_id: &str,
+) -> AssistantResult<AssistantAction> {
+    find(repo, session_id)?;
+    let action = repo
+        .action(session_id, action_id)?
+        .ok_or_else(|| AssistantError::not_found(format!("action {action_id} not found")))?;
+    if action.status != AssistantActionStatus::Pending {
+        return Err(AssistantError::invalid(format!(
+            "action {action_id} is already answered"
+        )));
+    }
+    Ok(action)
+}
+
+fn apply_action(action: &AssistantAction, sources: &Sources) -> AssistantResult<()> {
+    let proposal = &action.proposal;
+    if proposal.incoming.is_empty() {
+        return Err(AssistantError::invalid(format!(
+            "action {} has no blocks to apply",
+            action.id
+        )));
+    }
+    apply_to_unit(
+        sources.details.as_ref(),
+        proposal.project_id,
+        &proposal.unit_id,
+        proposal.incoming.clone(),
+    )
+    .map_err(AssistantError::storage)?;
+    Ok(())
+}
+
+fn rejection<'a>(note: Option<&'a str>, answer_message_id: Option<&'a str>) -> ActionDecision<'a> {
+    ActionDecision {
+        status: AssistantActionStatus::Rejected,
+        note,
+        answer_message_id,
+    }
+}
+
+fn answer_text(unit_id: &str, note: &str) -> String {
+    format!("<action-answer unit=\"{unit_id}\" decision=\"reject\">{note}</action-answer>")
 }
 
 fn checked_scope(
@@ -485,6 +659,8 @@ fn new_message(
         created_at: now(),
         activities,
         citations,
+        action_id: None,
+        actions: Vec::new(),
     }
 }
 
@@ -568,12 +744,4 @@ fn history_json(history: &[AssistantMessage]) -> Value {
             })
         })
         .collect()
-}
-
-fn truncate(text: &str, limit: usize) -> String {
-    if text.chars().count() <= limit {
-        return text.to_string();
-    }
-    let cut: String = text.chars().take(limit).collect();
-    format!("{cut}…")
 }

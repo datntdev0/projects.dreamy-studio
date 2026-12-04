@@ -1,5 +1,8 @@
-import { novelScope, projectScope, WORKSPACE_SCOPE } from '@features/assistant/assistant.rules';
+import { novelScope, WORKSPACE_SCOPE } from '@features/assistant/assistant.rules';
+import { projectScope } from '@services/models/assistant.models';
+import { AssistantEvent } from '@services/models/assistant.models';
 import { AssistantMessage, AssistantScope } from '@services/models/assistant.models';
+import { AssistantScriptingAction } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
 import { NovelSummary } from '@services/models/novel.models';
 import type { Decorator } from '@storybook/angular-vite';
@@ -7,12 +10,14 @@ import type { Decorator } from '@storybook/angular-vite';
 import { knowledgeScreenHandlers } from '../screens/novel-knowledge.mocks';
 import { NOVEL_ID } from '../screens/novel-translation.mocks';
 import { IpcHandlers, withScreen } from '../screens/screen.mocks';
+import { CHAPTER_ACTION, EPISODE_ACTION } from './assistant-card.mocks';
 
 export const SECOND_NOVEL_ID = 2;
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const REPLY_DELAY_MS = 900;
+const ACCEPT_DELAY_MS = 300;
 
 export interface AssistantScenario {
   sessions?: boolean;
@@ -33,6 +38,16 @@ interface Turn {
   text: string;
   activities?: string[];
   citations?: AssistantMessage['citations'];
+  actionId?: string;
+  actions?: AssistantScriptingAction[];
+}
+
+interface MockChannel {
+  emit: (event: AssistantEvent) => void;
+}
+
+function visibleCount(messages: AssistantMessage[]): number {
+  return messages.filter((item) => item.actionId === null).length;
 }
 
 function ago(ms: number): string {
@@ -47,6 +62,8 @@ function message(id: string, turn: Turn, createdAt: string): AssistantMessage {
     createdAt,
     activities: turn.activities ?? [],
     citations: turn.citations ?? [],
+    actionId: turn.actionId ?? null,
+    actions: structuredClone(turn.actions ?? []),
   };
 }
 
@@ -69,7 +86,7 @@ function session(
     scope,
     createdAt: messages[0]?.createdAt ?? updatedAt,
     updatedAt,
-    messageCount: messages.length,
+    messageCount: visibleCount(messages),
     preview: last ? last.text.split('\n')[0] : '',
     messages,
   };
@@ -140,6 +157,26 @@ const SCRIPT_TURNS: Turn[] = [
   },
 ];
 
+const REWRITE_TURNS: Turn[] = [
+  { role: 'user', text: 'Viết lại cảnh bến cảng tập 3 và thêm câu đáp của Bà Hạ ở chương 2.' },
+  {
+    role: 'assistant',
+    text: 'Mình đã soạn 2 đề xuất chỉnh sửa kịch bản. Bạn xem diff bên dưới và chấp nhận hoặc từ chối từng đề xuất; khi chấp nhận, mình sẽ ghi nguyên unit vào kịch bản.',
+    activities: [
+      'read_project_scripting(U03, C2)',
+      'diff_project_scripting(U03) → ok',
+      'diff_project_scripting(C2) → ok',
+    ],
+    actions: [EPISODE_ACTION, CHAPTER_ACTION],
+  },
+];
+
+const REJECT_REPLY: Turn = {
+  role: 'assistant',
+  text: 'Mình đã ghi nhận lý do từ chối và giữ nguyên kịch bản hiện tại. Bạn mô tả thêm nếu muốn mình đề xuất lại theo hướng khác.',
+  activities: ['read_project_scripting'],
+};
+
 const WORKSPACE_TURNS: Turn[] = [
   { role: 'user', text: 'Novel nào còn nhiều chương chưa dịch?' },
   {
@@ -151,6 +188,13 @@ const WORKSPACE_TURNS: Turn[] = [
 
 function baseSessions(): AssistantSession[] {
   return [
+    session(
+      's-rewrite',
+      'Viết lại cảnh bến cảng tập 3',
+      projectScope(EPISODE_ACTION.projectId),
+      2 * DAY_MS,
+      REWRITE_TURNS,
+    ),
     session('s-script', 'Lời thoại script chương 1', projectScope(1), 12 * 60 * 1000, SCRIPT_TURNS),
     session(
       's-names',
@@ -257,8 +301,7 @@ async function playActivities(
   activities: string[],
   total: number,
 ): Promise<void> {
-  const channel = args['onEvent'] as
-    { emit: (event: { kind: 'activity'; label: string }) => void } | undefined;
+  const channel = args['onEvent'] as MockChannel | undefined;
   const gap = total / (activities.length + 1);
   for (const label of activities) {
     await delay(gap);
@@ -269,10 +312,7 @@ async function playActivities(
 
 async function send(state: MockState, args: Record<string, unknown>): Promise<AssistantSession> {
   const total = state.scenario.replyDelayMs ?? REPLY_DELAY_MS;
-  if (state.scenario.failSend) {
-    await delay(total);
-    throw { code: 'task', detail: 'Claude Code CLI exited with exit code: 1: not logged in.' };
-  }
+  await failIfRequested(state, total);
   const target = find(state, String(args['sessionId']));
   const text = String(args['text']);
   const reply = replyFor(text, target.scope);
@@ -282,8 +322,72 @@ async function send(state: MockState, args: Record<string, unknown>): Promise<As
   target.messages.push(message(`m-${state.nextMessage++}`, reply, now));
   target.title = target.title || titleOf(text);
   target.updatedAt = now;
-  target.messageCount = target.messages.length;
+  target.messageCount = visibleCount(target.messages);
   target.preview = reply.text.split('\n')[0];
+  return clone(target);
+}
+
+function findAction(target: AssistantSession, id: string): AssistantScriptingAction {
+  for (const item of target.messages) {
+    const found = item.actions.find((action) => action.id === id);
+    if (found) {
+      return found;
+    }
+  }
+  throw { code: 'not_found', detail: `action ${id}` };
+}
+
+function answerText(action: AssistantScriptingAction, note: string): string {
+  return `<action-answer unit="${action.unitId}" decision="reject">\n${note}\n</action-answer>`;
+}
+
+async function failIfRequested(state: MockState, total: number): Promise<void> {
+  if (state.scenario.failSend) {
+    await delay(total);
+    throw { code: 'task', detail: 'Claude Code CLI exited with exit code: 1: not logged in.' };
+  }
+}
+
+function pendingAction(
+  target: AssistantSession,
+  args: Record<string, unknown>,
+): AssistantScriptingAction {
+  const action = findAction(target, String(args['actionId']));
+  if (action.status !== 'pending') {
+    throw { code: 'invalid', detail: `action ${action.id} already answered` };
+  }
+  return action;
+}
+
+async function accept(state: MockState, args: Record<string, unknown>): Promise<AssistantSession> {
+  await failIfRequested(state, ACCEPT_DELAY_MS);
+  const target = find(state, String(args['sessionId']));
+  pendingAction(target, args).status = 'accepted';
+  await delay(ACCEPT_DELAY_MS);
+  target.updatedAt = new Date().toISOString();
+  return clone(target);
+}
+
+async function reject(state: MockState, args: Record<string, unknown>): Promise<AssistantSession> {
+  const note = String(args['note'] ?? '').trim();
+  const total = note === '' ? ACCEPT_DELAY_MS : (state.scenario.replyDelayMs ?? REPLY_DELAY_MS);
+  await failIfRequested(state, total);
+  const target = find(state, String(args['sessionId']));
+  const action = pendingAction(target, args);
+  action.status = 'rejected';
+  action.note = note === '' ? null : note;
+  const now = new Date().toISOString();
+  target.updatedAt = now;
+  if (note === '') {
+    await delay(total);
+    return clone(target);
+  }
+  await playActivities(args, REJECT_REPLY.activities ?? [], total);
+  const hidden: Turn = { role: 'user', text: answerText(action, note), actionId: action.id };
+  target.messages.push(message(`m-${state.nextMessage++}`, hidden, now));
+  target.messages.push(message(`m-${state.nextMessage++}`, REJECT_REPLY, now));
+  target.messageCount = visibleCount(target.messages);
+  target.preview = REJECT_REPLY.text.split('\n')[0];
   return clone(target);
 }
 
@@ -389,6 +493,8 @@ function assistantHandlers(scenario: AssistantScenario): IpcHandlers {
     assistant_session_get: (args) => clone(find(state, String(args['id']))),
     assistant_session_create: (args) => create(state, args),
     assistant_message_send: (args) => send(state, args),
+    assistant_action_accept: (args) => accept(state, args),
+    assistant_action_reject: (args) => reject(state, args),
     assistant_session_delete: (args) => {
       state.sessions = state.sessions.filter((item) => item.id !== String(args['id']));
       return null;

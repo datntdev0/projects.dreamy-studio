@@ -1,5 +1,5 @@
 import { computed, effect, inject, untracked } from '@angular/core';
-import { escapeHtml } from '@features/scripting/scripting.dialogs.rules';
+import { escapeHtml } from '@features/preproduction/scripting/scripting.dialogs.rules';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';

@@ -85,7 +85,7 @@
       "character") {
       <app-character-inspector [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "scripting") {
-      <app-scripting-inspector [projectId]="projectId" />
+      <app-scripting-editor-inspector-panel [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "storyboard") {
       <app-storyboard-inspector [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "audiobook") { @if

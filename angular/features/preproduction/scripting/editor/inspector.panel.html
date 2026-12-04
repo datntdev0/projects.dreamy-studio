@@ -1,0 +1,5 @@
+@if (ctx(); as c) { @if (c.unit && !c.choose && c.config.preset !== 'audiobook') {
+<app-scripting-editor-inspector-unit [ctx]="c" />
+} @if (c.unit && c.config.speakers) {
+<app-scripting-editor-inspector-cast [ctx]="c" />
+} }

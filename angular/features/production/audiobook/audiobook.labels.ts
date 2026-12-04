@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { ScriptingLabels } from '@features/scripting/components/scripting.labels';
+import { ScriptingLabels } from '@features/preproduction/scripting/scripting.labels';
 import { LanguageService } from '@shared/language/language.service';
 import { formatCount } from '@shared/utils/format';
 

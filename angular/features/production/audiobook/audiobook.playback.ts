@@ -1,5 +1,5 @@
-import { ScriptBlock, ScriptUnit } from '@features/scripting/scripting.models';
 import { UnitAudio } from '@services/models/audiobook.models';
+import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 
 import { PlayerState, PlayItem } from './audiobook.models';
 import { excerptTitle, isVoiced } from './audiobook.rules';

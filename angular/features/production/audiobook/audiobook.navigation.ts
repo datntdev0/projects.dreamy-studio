@@ -1,15 +1,15 @@
 import { inject, Injectable } from '@angular/core';
 import { ProjectLabels } from '@features/project/project.labels';
-import { ScriptingService } from '@features/scripting/scripting.service';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectContextService } from '@services/project-context.service';
+import { ScriptingContextService } from '@services/scripting-context.service';
 
 import { AudiobookService } from './audiobook.service';
 
 @Injectable({ providedIn: 'root' })
 export class AudiobookNavigation {
   private readonly audiobook = inject(AudiobookService);
-  private readonly scripting = inject(ScriptingService);
+  private readonly scripting = inject(ScriptingContextService);
   private readonly projects = inject(ProjectContextService);
   private readonly projectLabels = inject(ProjectLabels);
   private readonly tabs = inject(TabsService);

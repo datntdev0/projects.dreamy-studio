@@ -1,0 +1,40 @@
+import { ParagraphRow, PassageTranslation } from '@services/models/novel.models';
+import { chaptersOf, ScriptUnit } from '@services/models/scripting.models';
+
+import { ScriptSource, SourceParagraph } from './scripting.models';
+import { makeSource } from './scripting.rules';
+
+export interface ChapterSourceInput {
+  seq: number;
+  originals: ParagraphRow[] | null | undefined;
+  passages: Record<number, PassageTranslation> | null | undefined;
+  translated: boolean;
+}
+
+export function paragraphRef(seq: number, n: number): string {
+  return `${seq}.${n}`;
+}
+
+export function chapterParagraphs(input: ChapterSourceInput): SourceParagraph[] | null {
+  if (!input.originals || input.originals.length === 0) {
+    return null;
+  }
+  return input.originals.map((row) => ({
+    id: paragraphRef(input.seq, row.n),
+    text: (input.translated ? input.passages?.[row.n]?.text : '') || row.text,
+  }));
+}
+
+export function rangeSource(parts: (SourceParagraph[] | null)[]): ScriptSource | null {
+  if (parts.length === 0 || parts.some((part) => part === null)) {
+    return null;
+  }
+  return makeSource(parts.flatMap((part) => part ?? []));
+}
+
+export function unitSource(
+  unit: Pick<ScriptUnit, 'ch' | 'chs'>,
+  chapters: Record<number, SourceParagraph[] | null>,
+): ScriptSource | null {
+  return rangeSource(chaptersOf(unit).map((seq) => chapters[seq] ?? null));
+}

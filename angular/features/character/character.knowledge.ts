@@ -1,6 +1,6 @@
-import { kbSnapshotOf } from '@features/scripting/scripting.knowledge';
 import { KnowledgeEntity, KnowledgeFact, KnowledgeItem } from '@services/models/novel.models';
 import { NovelKnowledge } from '@services/models/novel.models';
+import { kbSnapshotOf } from '@services/models/scripting.models';
 
 import { KbCandidate, KbLookFact } from './character.models';
 

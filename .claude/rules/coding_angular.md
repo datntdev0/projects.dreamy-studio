@@ -32,7 +32,11 @@ paths: ["angular/**/*.{html,scss,ts}"]
   - Feature root files MUST NOT import from `_components/`, `_dialogs/` or `<area>/`.
   - Areas MUST NOT import each other; move shared UI into `_components/`.
   - Use relative paths within the feature and the `@features/...` alias across features.
-  - Code outside the feature (`layout/`, `pages/`) imports only panels, dialogs and services.
+  - Code outside the feature imports only its panels and dialogs; shared state comes from `@services`.
 - RULE-A-009: Write components as standalone with `ChangeDetectionStrategy.OnPush` and a separate `templateUrl`:
   - Use `inject()`, `input()` and `output()` instead of constructor injection and decorators.
   - Bind derived state and effects to named methods: `computed(this.buildX.bind(this))`, `effect(this.syncX.bind(this))`.
+- RULE-A-010: Keep state and data shared beyond one feature in `angular/services/`:
+  - Another feature, `layout/` or `pages/` MUST NOT inject a feature `.service.ts`; use `@services/<x>-context.service` instead.
+  - Persisted/wire types and pure data helpers used by more than one feature belong in `@services/models/<x>.models.ts`.
+  - Only `.dialogs.service.ts` (opening a feature dialog) may be injected across features.

@@ -1,17 +1,12 @@
 import { engineName } from '@features/library/library.voices.rules';
-import { ScriptBlock, ScriptUnit } from '@features/scripting/scripting.models';
 import { AudioStart, PreviewRequest, SegmentRequest } from '@services/models/audiobook.models';
 import { CloudAccount } from '@services/models/integration.models';
 import { LibraryVoice } from '@services/models/library.models';
 import { PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
+import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 
-import {
-  AudioEnv,
-  CloudBilling,
-  GenerateChapter,
-  GenerateGroup,
-  GeneratePlan,
-} from './audiobook.models';
+import { AudioEnv, CloudBilling, GenerateChapter, GenerateGroup } from './audiobook.models';
+import { GeneratePlan } from './audiobook.models';
 import { GenerationJob, SegmentState, VoiceAvailability } from './audiobook.models';
 import { blockersOf, COST_PER_CHAR, segmentInfo, todoBlocks } from './audiobook.rules';
 import { voicedBlocks, voicingOf } from './audiobook.rules';

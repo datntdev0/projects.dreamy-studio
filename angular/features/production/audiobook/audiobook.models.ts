@@ -1,14 +1,9 @@
 import { VoiceEngine, VoiceTranslate } from '@features/library/library.voices.models';
-import {
-  CastMember,
-  Script,
-  ScriptBlock,
-  ScriptConfig,
-} from '@features/scripting/scripting.models';
-import { ScriptUnit, ScriptUnitKind, SpeakerClass } from '@features/scripting/scripting.models';
 import { Audiobook, AudiobookView, AudioRecord } from '@services/models/audiobook.models';
 import { MixField, MixSettings, UnitAudio } from '@services/models/audiobook.models';
 import { LibraryVoice, VoiceEngineKind } from '@services/models/library.models';
+import { CastMember, Script, ScriptBlock, ScriptConfig } from '@services/models/scripting.models';
+import { ScriptUnit, ScriptUnitKind, SpeakerClass } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type SegmentState = 'none' | 'done' | 'stale';

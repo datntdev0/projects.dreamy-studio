@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Canvas } from '@features/canvas/components/canvas.component';
 import { CharacterModule } from '@features/character/components/character.component';
+import { ScriptingEditorPanel } from '@features/preproduction/scripting/editor/container.panel';
 import { AudiobookProductionPanel } from '@features/production/audiobook/production/container.panel';
 import { AudiobookVoicesPanel } from '@features/production/audiobook/voices/container.panel';
-import { Scripting } from '@features/scripting/components/scripting.component';
 import { StoryboardModule } from '@features/storyboard/components/storyboard.component';
 import { AudiobookContextService } from '@services/audiobook-context.service';
 import { ProjectModuleId } from '@services/models/project.models';
@@ -18,7 +18,7 @@ import { ProjectModulePlaceholder } from './placeholder.component';
     ProjectModuleFrame,
     ProjectModulePlaceholder,
     CharacterModule,
-    Scripting,
+    ScriptingEditorPanel,
     AudiobookProductionPanel,
     AudiobookVoicesPanel,
     Canvas,

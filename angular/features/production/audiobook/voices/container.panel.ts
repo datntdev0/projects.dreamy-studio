@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
-import { ScriptingLabels } from '@features/scripting/components/scripting.labels';
+import { ScriptingLabels } from '@features/preproduction/scripting/scripting.labels';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';

@@ -2,13 +2,13 @@ import { audiobookProgress, clampMix } from '@features/production/audiobook/audi
 import { emptyUnitAudio, estimateDuration } from '@features/production/audiobook/audiobook.rules';
 import { MIX_LIMITS } from '@features/production/audiobook/audiobook.rules';
 import { stampNow } from '@features/production/audiobook/audiobook.rules';
-import { findBlock, findUnit } from '@features/scripting/scripting.rules';
 import { Audiobook, AudiobookConfig, AudioRecord } from '@services/models/audiobook.models';
 import { DEFAULT_MIX, MixField, MixSettings } from '@services/models/audiobook.models';
 import { SegmentRequest, UnitAudio } from '@services/models/audiobook.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { ProjectModuleState } from '@services/models/project.models';
+import { findBlock, findUnit } from '@services/models/scripting.models';
 import { silenceWav } from '@shared/audio/wav';
 
 import { audiobookEnvOf, audiobookVoices, seedAudiobooks } from './audiobook.fixtures';

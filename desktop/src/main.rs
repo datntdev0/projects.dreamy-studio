@@ -5,6 +5,7 @@ mod commands;
 mod container;
 mod features;
 mod infra;
+mod mcp;
 mod models;
 mod shared;
 

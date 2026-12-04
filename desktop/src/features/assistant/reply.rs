@@ -1,7 +1,7 @@
 use crate::features::assistant::models::AssistantCitation;
-use crate::features::assistant::sources::NovelSource;
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::ParagraphRow;
+use crate::mcp::sources::NovelSource;
 use serde_json::Value;
 use serde_json::from_str;
 use serde_json::from_value;

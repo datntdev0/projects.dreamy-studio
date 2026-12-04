@@ -1,3 +1,5 @@
+use crate::mcp::contract::McpScope;
+use crate::mcp::contract::McpScopeKind;
 use rusqlite::Error as SqliteError;
 use serde::Deserialize;
 use serde::Serialize;
@@ -37,6 +39,26 @@ pub struct AssistantScope {
     pub novel_id: Option<i64>,
     #[serde(default)]
     pub project_id: Option<i64>,
+}
+
+impl From<ScopeKind> for McpScopeKind {
+    fn from(kind: ScopeKind) -> Self {
+        match kind {
+            ScopeKind::Workspace => McpScopeKind::Workspace,
+            ScopeKind::Novel => McpScopeKind::Novel,
+            ScopeKind::Project => McpScopeKind::Project,
+        }
+    }
+}
+
+impl From<&AssistantScope> for McpScope {
+    fn from(scope: &AssistantScope) -> Self {
+        McpScope {
+            kind: scope.kind.into(),
+            novel_id: scope.novel_id,
+            project_id: scope.project_id,
+        }
+    }
 }
 
 impl AssistantScope {

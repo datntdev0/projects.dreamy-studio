@@ -1,0 +1,99 @@
+use crate::mcp::contract::McpScope;
+use crate::mcp::sources::Sources;
+use serde_json::Value;
+
+mod helpers;
+mod novel;
+mod project;
+
+pub struct Toolset {
+    pub name: &'static str,
+    pub title: &'static str,
+    pub summary: &'static str,
+    pub guide: &'static str,
+    tools: &'static [&'static str],
+    definitions: fn() -> Vec<Value>,
+}
+
+pub const NOVEL_TOOLSET: Toolset = Toolset {
+    name: "novel",
+    title: "Dreamy novel tools",
+    summary: "Novels: list and metadata, chapter text in the source language or a translation, and the knowledge base.",
+    guide: include_str!("skills/novel.md"),
+    tools: &[
+        "list_novel",
+        "read_novel",
+        "read_novel_chapter",
+        "read_novel_knowledge",
+    ],
+    definitions: novel::definitions,
+};
+
+pub const PROJECT_TOOLSET: Toolset = Toolset {
+    name: "project",
+    title: "Dreamy project tools",
+    summary: "Projects: list and metadata, the linked novel, module progress and the chapters the project works from.",
+    guide: include_str!("skills/project.md"),
+    tools: &["list_project", "read_project"],
+    definitions: project::definitions,
+};
+
+pub struct ToolContext<'a> {
+    pub scope: &'a McpScope,
+    pub linked_novel: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolOutput {
+    pub text: String,
+    pub label: String,
+}
+
+const TOOLSETS: [&Toolset; 2] = [&NOVEL_TOOLSET, &PROJECT_TOOLSET];
+
+pub fn toolsets(scope: &McpScope) -> Vec<&'static Toolset> {
+    if helpers::scope::offers_project_tools(scope.kind) {
+        vec![&NOVEL_TOOLSET, &PROJECT_TOOLSET]
+    } else {
+        vec![&NOVEL_TOOLSET]
+    }
+}
+
+pub fn definitions(scope: &McpScope) -> Value {
+    Value::Array(
+        toolsets(scope)
+            .into_iter()
+            .flat_map(|toolset| (toolset.definitions)())
+            .collect(),
+    )
+}
+
+pub fn call(
+    name: &str,
+    args: &Value,
+    ctx: &ToolContext,
+    sources: &Sources,
+) -> Result<ToolOutput, String> {
+    let handler = helpers::route::handler(name, args);
+    if !includes(&TOOLSETS, handler) {
+        return Err(format!("unknown tool '{name}'"));
+    }
+    if !includes(&toolsets(ctx.scope), handler) {
+        return Err(format!("tool '{name}' is not available in this scope"));
+    }
+    match handler {
+        "list_novel" => novel::list_novel(ctx, sources),
+        "read_novel" => novel::read_novel(args, ctx, sources),
+        "read_novel_chapter" => novel::read_novel_chapter(args, ctx, sources),
+        "read_novel_knowledge" => novel::read_novel_knowledge(args, ctx, sources),
+        "list_project" => project::list_project(ctx, sources),
+        "read_project" => project::read_project(args, ctx, sources),
+        other => Err(format!("unknown tool '{other}'")),
+    }
+}
+
+fn includes(toolsets: &[&Toolset], handler: &str) -> bool {
+    toolsets
+        .iter()
+        .any(|toolset| toolset.tools.contains(&handler))
+}

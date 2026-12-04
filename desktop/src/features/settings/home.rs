@@ -1,5 +1,6 @@
-use crate::features::assistant::catalog::SKILL_DOCS;
-use crate::features::assistant::catalog::skill_file;
+use crate::features::assistant::catalog::MCP_SKILL;
+use crate::features::assistant::catalog::SKILL_PREFIX;
+use crate::features::assistant::catalog::mcp_skill;
 use crate::features::novel::files::write_atomic;
 use crate::features::settings::agent::CLI_SPECS;
 use crate::features::settings::agent::CliSpec;
@@ -20,9 +21,15 @@ pub const CLAUDE_MCP_FILE: &str = "dreamy-mcp.json";
 pub const CLAUDE_SETTINGS_FILE: &str = "settings.json";
 pub const CODEX_CONFIG_FILE: &str = "config.toml";
 pub const CODEX_APPROVAL_MODE: &str = "approve";
+pub const CODEX_WINDOWS_SANDBOX: &str = "unelevated";
 pub const SKILL_FILE: &str = "SKILL.md";
 
-const CLAUDE_ALLOW: [&str; 2] = ["mcp__dreamy", "Skill"];
+const CLAUDE_ALLOW: [&str; 4] = [
+    "mcp__dreamy",
+    "Skill",
+    "ListMcpResourcesTool",
+    "ReadMcpResourceTool",
+];
 const CLAUDE_DENY: [&str; 10] = [
     "Bash",
     "Read",
@@ -70,6 +77,10 @@ pub fn codex_config(existing: &str, endpoint: &str) -> Result<String, String> {
     if !server.contains_key("enabled") {
         server["enabled"] = value(false);
     }
+    if cfg!(windows) {
+        let windows = child_table(document.as_table_mut(), "windows")?;
+        set_text(windows, "sandbox", CODEX_WINDOWS_SANDBOX);
+    }
     Ok(document.to_string())
 }
 
@@ -90,10 +101,31 @@ pub fn install_skills(cli: &CliSpec, data_dir: &Path) -> Result<(), String> {
     let Some(dir) = skills_dir(cli, data_dir) else {
         return Ok(());
     };
-    for doc in &SKILL_DOCS {
-        write_if_changed(&dir.join(doc.name).join(SKILL_FILE), &skill_file(doc))?;
+    let Some(skill) = mcp_skill(cli.id) else {
+        return Ok(());
+    };
+    remove_stale_skills(&dir)?;
+    write_if_changed(&dir.join(MCP_SKILL).join(SKILL_FILE), skill)
+}
+
+fn remove_stale_skills(dir: &Path) -> Result<(), String> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(format!("cannot read {}: {error}", dir.display())),
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if is_stale_skill(&name) {
+            fs::remove_dir_all(entry.path())
+                .map_err(|error| format!("cannot remove {}: {error}", entry.path().display()))?;
+        }
     }
     Ok(())
+}
+
+fn is_stale_skill(name: &str) -> bool {
+    name.starts_with(SKILL_PREFIX) && name != MCP_SKILL
 }
 
 pub fn install_present_skills(data_dir: &Path) -> Vec<String> {

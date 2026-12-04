@@ -11,12 +11,9 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use crate::commands;
-use crate::commands::assistant::AppMcpHost;
 use crate::commands::audiobook::AppSynthesizer;
 use crate::container::AppContainer;
 use crate::features::artstyle::service::ArtStyleService;
-use crate::features::assistant::grants::McpGrants;
-use crate::features::assistant::server::McpServer;
 use crate::features::assistant::service::AssistantService;
 use crate::features::assistant::service::CliAssistantAgent;
 use crate::features::assistant::service::McpEndpoint;
@@ -54,6 +51,9 @@ use crate::infra::startup::manifest::manifest;
 use crate::infra::startup::setup::SetupDeps;
 use crate::infra::startup::setup::SetupService;
 use crate::infra::window_state;
+use crate::mcp::grants::McpGrants;
+use crate::mcp::provider::AppSourceProvider;
+use crate::mcp::server::McpServer;
 use crate::models::media::stream::StreamKind;
 
 pub fn run() {
@@ -259,7 +259,7 @@ fn manage_assistant<R: Runtime>(app: &App<R>, container: &AppContainer) {
         endpoint.clone(),
     ));
     app.manage(AssistantService::new(agent, grants.clone()));
-    let host = Arc::new(AppMcpHost(app.handle().clone()));
+    let host = Arc::new(AppSourceProvider(app.handle().clone()));
     match McpServer::start(grants.clone(), host) {
         Ok(server) => {
             *endpoint.lock().unwrap_or_else(|error| error.into_inner()) = Some(server.endpoint());

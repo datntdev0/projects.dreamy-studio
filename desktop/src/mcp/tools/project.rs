@@ -1,34 +1,15 @@
-use crate::features::assistant::sources::NovelSource;
-use crate::features::assistant::sources::Sources;
-use crate::features::assistant::tools::ToolContext;
-use crate::features::assistant::tools::ToolOutput;
-use crate::features::assistant::tools::args::output;
-use crate::features::assistant::tools::args::required_int;
-use crate::features::assistant::tools::scope::allowed;
-use crate::features::assistant::tools::scope::find_project;
-use crate::features::assistant::tools::scope::project_limit;
-use crate::features::assistant::tools::script::unit_for_chapter;
 use crate::features::project::models::ProjectSummary;
+use crate::mcp::sources::NovelSource;
+use crate::mcp::sources::Sources;
+use crate::mcp::tools::ToolContext;
+use crate::mcp::tools::ToolOutput;
+use crate::mcp::tools::helpers::args::output;
+use crate::mcp::tools::helpers::args::required_int;
+use crate::mcp::tools::helpers::scope::allowed;
+use crate::mcp::tools::helpers::scope::find_project;
+use crate::mcp::tools::helpers::scope::project_limit;
 use serde_json::Value;
 use serde_json::json;
-
-pub(super) fn definitions() -> Vec<Value> {
-    vec![json!({
-        "name": "read_project",
-        "description": "Without `projectId`, list the projects (id, name, template, description, linked novel id, archived flag, modules, last update). With `projectId`, read one project: its metadata, the text version it works from (`srcKind` original or translation, and `srcLang`), the linked novel, the progress of every enabled module and the chapters of the linked novel with the id of the script unit written for each (null when none yet).",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "projectId": { "type": "integer", "description": "Project id; leave out to list the projects." }
-            },
-            "additionalProperties": false
-        }
-    })]
-}
-
-pub(super) fn project_id_property() -> Value {
-    json!({ "type": "integer", "description": "Project id from read_project." })
-}
 
 pub(super) fn list_project(ctx: &ToolContext, sources: &Sources) -> Result<ToolOutput, String> {
     let limit = project_limit(ctx)?;
@@ -49,10 +30,9 @@ pub(super) fn read_project(
     sources: &Sources,
 ) -> Result<ToolOutput, String> {
     let project = project_of(args, ctx, sources)?;
-    let chapters = sources.scripts.chapters(project.id)?;
-    let script = sources.scripts.script(project.id)?;
+    let chapters = sources.details.chapters(project.id)?;
     let modules: Vec<Value> = sources
-        .scripts
+        .details
         .modules(project.id)?
         .iter()
         .map(|module| {
@@ -72,7 +52,6 @@ pub(super) fn read_project(
                 "chapterId": chapter.id,
                 "chapter": chapter.seq,
                 "title": chapter.title,
-                "unitId": unit_for_chapter(script.as_ref(), &chapter.id),
             })
         })
         .collect();
@@ -90,17 +69,13 @@ pub(super) fn read_project(
     Ok(output(value, label))
 }
 
-pub(super) fn project_of(
+fn project_of(
     args: &Value,
     ctx: &ToolContext,
     sources: &Sources,
 ) -> Result<ProjectSummary, String> {
     let project_id = required_int(args, "projectId")?;
     find_project(ctx, sources.projects.as_ref(), project_id)
-}
-
-pub(super) fn uses_translation(project: &ProjectSummary) -> bool {
-    project.src_kind.as_deref() == Some("translation")
 }
 
 fn project_json(project: &ProjectSummary) -> Value {
@@ -133,4 +108,18 @@ fn linked_novel_json(project: &ProjectSummary, novels: &dyn NovelSource) -> Resu
         }),
         None => json!({ "novelId": novel_id, "missing": true }),
     })
+}
+
+pub(super) fn definitions() -> Vec<Value> {
+    vec![json!({
+        "name": "read_project",
+        "description": "List the projects, or read one project's metadata, linked novel, module progress and chapters.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "projectId": { "type": "integer", "description": "Leave out to list the projects." }
+            },
+            "additionalProperties": false
+        }
+    })]
 }

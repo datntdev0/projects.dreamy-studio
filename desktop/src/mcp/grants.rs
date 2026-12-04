@@ -1,18 +1,15 @@
-use crate::features::assistant::models::AssistantScope;
+use crate::mcp::contract::CallSink;
+use crate::mcp::contract::McpScope;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
 use uuid::Uuid;
 
-pub trait TurnSink: Send + Sync {
-    fn record(&self, label: String);
-}
-
 #[derive(Clone)]
 pub struct Grant {
     pub workspace: String,
-    pub scope: AssistantScope,
-    pub sink: Arc<dyn TurnSink>,
+    pub scope: McpScope,
+    pub sink: Arc<dyn CallSink>,
 }
 
 #[derive(Clone, Default)]

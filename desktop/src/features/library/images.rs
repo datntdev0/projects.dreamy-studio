@@ -5,6 +5,7 @@ use crate::features::library::models::LibraryError;
 use crate::features::library::models::LibraryErrorCode;
 use crate::features::library::models::LibraryImage;
 use crate::features::library::models::LibraryResult;
+use crate::models::media::image::ImageFormat;
 use image::ImageReader;
 use image::imageops::FilterType;
 use rusqlite::Connection;
@@ -17,67 +18,10 @@ use std::path::PathBuf;
 pub use crate::features::library::assets::data_url;
 
 pub const IMAGE_MAX_BYTES: usize = 25 * 1024 * 1024;
-pub const IMAGE_EXTENSIONS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
 
 const IMAGE_TAG_TYPE: &str = "library_image";
 const THUMB_MAX_EDGE: u32 = 480;
 const MAX_PIXELS: u64 = 100_000_000;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImageFormat {
-    Png,
-    Jpeg,
-    Webp,
-    Gif,
-}
-
-impl ImageFormat {
-    pub fn from_extension(extension: &str) -> Option<Self> {
-        match extension.to_ascii_lowercase().as_str() {
-            "png" => Some(Self::Png),
-            "jpg" | "jpeg" => Some(Self::Jpeg),
-            "webp" => Some(Self::Webp),
-            "gif" => Some(Self::Gif),
-            _ => None,
-        }
-    }
-
-    pub fn extension(self) -> &'static str {
-        match self {
-            Self::Png => "png",
-            Self::Jpeg => "jpg",
-            Self::Webp => "webp",
-            Self::Gif => "gif",
-        }
-    }
-
-    pub fn mime(self) -> &'static str {
-        match self {
-            Self::Png => "image/png",
-            Self::Jpeg => "image/jpeg",
-            Self::Webp => "image/webp",
-            Self::Gif => "image/gif",
-        }
-    }
-
-    pub fn matches(self, bytes: &[u8]) -> bool {
-        match self {
-            Self::Png => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
-            Self::Jpeg => bytes.starts_with(&[0xff, 0xd8, 0xff]),
-            Self::Webp => bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP",
-            Self::Gif => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
-        }
-    }
-
-    fn image_format(self) -> image::ImageFormat {
-        match self {
-            Self::Png => image::ImageFormat::Png,
-            Self::Jpeg => image::ImageFormat::Jpeg,
-            Self::Webp => image::ImageFormat::WebP,
-            Self::Gif => image::ImageFormat::Gif,
-        }
-    }
-}
 
 pub fn probe(bytes: &[u8], format: ImageFormat) -> LibraryResult<(u32, u32)> {
     if !format.matches(bytes) {

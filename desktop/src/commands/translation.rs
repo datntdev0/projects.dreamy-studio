@@ -1,15 +1,14 @@
 use crate::commands::blocking::run_blocking_with;
-use crate::features::translation::models::DictInput;
-use crate::features::translation::models::DictPatch;
-use crate::features::translation::models::TranslationError;
-use crate::features::translation::models::TranslationErrorCode;
-use crate::features::translation::models::TranslationResult;
-use crate::features::translation::service::ChapterTranslation;
-use crate::features::translation::service::ChapterWrite;
-use crate::features::translation::service::DictChange;
-use crate::features::translation::service::NovelTranslation;
-use crate::features::translation::service::TranslationService;
-use crate::features::translation::warnings::TranslationWarning;
+use crate::commands::blocking::task_failure;
+use crate::features::novel::translation::models::DictInput;
+use crate::features::novel::translation::models::DictPatch;
+use crate::features::novel::translation::models::TranslationResult;
+use crate::features::novel::translation::service::ChapterTranslation;
+use crate::features::novel::translation::service::ChapterWrite;
+use crate::features::novel::translation::service::DictChange;
+use crate::features::novel::translation::service::NovelTranslation;
+use crate::features::novel::translation::service::TranslationService;
+use crate::features::novel::translation::warnings::TranslationWarning;
 use crate::features::workspace::session::WorkspaceSession;
 use tauri::AppHandle;
 use tauri::Manager;
@@ -148,10 +147,6 @@ pub fn chapter_write(
     service
         .open(session)?
         .chapter_write(novel_id, target, chapter_id, input)
-}
-
-fn task_failure(error: tauri::Error) -> TranslationError {
-    TranslationError::new(TranslationErrorCode::Task, error.to_string())
 }
 
 async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> TranslationResult<T>
@@ -333,3 +328,18 @@ pub async fn translation_chapter_write<R: Runtime>(
     })
     .await
 }
+
+command_set!(
+    translation_get,
+    translation_warnings,
+    translation_guidelines_save,
+    translation_dict_add,
+    translation_dict_update,
+    translation_dict_delete,
+    translation_clear,
+    translation_passage_save,
+    translation_passage_dismiss,
+    translation_entry_dismiss,
+    translation_note_save,
+    translation_chapter_write,
+);

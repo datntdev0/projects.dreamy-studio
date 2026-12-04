@@ -1,7 +1,7 @@
 use crate::features::project::files::write_json;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectErrorCode;
-use crate::features::project::models::ProjectResult;
+use crate::models::error::AppError;
+use crate::models::error::AppErrorCode;
+use crate::models::error::AppResult;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Map;
@@ -30,24 +30,21 @@ impl WorkspaceSettingsFile {
         }
     }
 
-    pub fn read_section<T: DeserializeOwned + Default>(&self, key: &str) -> ProjectResult<T> {
+    pub fn read_section<T: DeserializeOwned + Default>(&self, key: &str) -> AppResult<T> {
         let Some(value) = self.read_document()?.remove(key) else {
             return Ok(T::default());
         };
         serde_json::from_value(value).map_err(|error| {
-            ProjectError::new(
-                ProjectErrorCode::Io,
+            AppError::new(
+                AppErrorCode::Io,
                 format!("{key} in {} is not valid: {error}", self.path.display()),
             )
         })
     }
 
-    pub fn write_section<T: Serialize>(&self, key: &str, value: &T) -> ProjectResult<()> {
+    pub fn write_section<T: Serialize>(&self, key: &str, value: &T) -> AppResult<()> {
         let encoded = serde_json::to_value(value).map_err(|error| {
-            ProjectError::new(
-                ProjectErrorCode::Io,
-                format!("cannot encode {key}: {error}"),
-            )
+            AppError::new(AppErrorCode::Io, format!("cannot encode {key}: {error}"))
         })?;
         let mut document = self.read_document()?;
         document.insert(VERSION_KEY.to_string(), Value::from(VERSION));
@@ -55,7 +52,7 @@ impl WorkspaceSettingsFile {
         write_json(&self.path, &Value::Object(document))
     }
 
-    fn read_document(&self) -> ProjectResult<Map<String, Value>> {
+    fn read_document(&self) -> AppResult<Map<String, Value>> {
         let text = match fs::read_to_string(&self.path) {
             Ok(text) => text,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Map::new()),

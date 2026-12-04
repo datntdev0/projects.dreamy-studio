@@ -7,7 +7,7 @@ use tauri::ipc::Channel;
 use tauri_plugin_dialog::DialogExt;
 
 use crate::commands::workspace::picked_path;
-use crate::features::workspace::load::ErrorCode;
+use crate::features::workspace::load::LoadErrorCode;
 use crate::infra::startup::launch::StartupError;
 use crate::infra::startup::launch::StartupEvent;
 use crate::infra::startup::launch::StartupService;
@@ -98,8 +98,16 @@ pub async fn startup_run<R: Runtime>(
         Ok(result) => result,
         Err(error) => Err(StartupError::new(
             StartupStep::Application,
-            ErrorCode::DbIo,
+            LoadErrorCode::DbIo,
             error.to_string(),
         )),
     }
 }
+
+command_set!(
+    setup_run,
+    setup_pause,
+    setup_package_pick,
+    setup_package_import,
+    startup_run,
+);

@@ -1,14 +1,15 @@
 use crate::commands::blocking::run_blocking_with;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectErrorCode;
+use crate::commands::blocking::task_failure;
+use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::project::models::ProjectInput;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::models::ProjectPatch;
 use crate::features::project::models::ProjectResult;
 use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectService;
-use crate::features::scripting::service::ScriptingWorkspace;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::error::Error;
+use crate::models::error::ErrorCode;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
@@ -92,17 +93,15 @@ pub fn project_module_states(
     session: &WorkspaceSession,
     project_id: i64,
 ) -> ProjectResult<Vec<ProjectModuleState>> {
-    ScriptingWorkspace::new(service.open(session)?).modules(project_id)
+    Ok(ScriptingWorkspace::new(service.open(session)?).modules(project_id)?)
 }
 
-pub(crate) fn task_failure(error: tauri::Error) -> ProjectError {
-    ProjectError::new(ProjectErrorCode::Task, error.to_string())
-}
-
-pub(crate) async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> ProjectResult<T>
+pub(crate) async fn run_blocking<R, T, C, F>(app: AppHandle<R>, job: F) -> Result<T, Error<C>>
 where
+    R: Runtime,
     T: Send + 'static,
-    F: FnOnce(&ProjectService, &WorkspaceSession) -> ProjectResult<T> + Send + 'static,
+    C: ErrorCode + Send + 'static,
+    F: FnOnce(&ProjectService, &WorkspaceSession) -> Result<T, Error<C>> + Send + 'static,
 {
     run_blocking_with(app, task_failure, move |app| {
         let service = app.state::<ProjectService>();
@@ -212,3 +211,16 @@ pub async fn project_modules<R: Runtime>(
     })
     .await
 }
+
+command_set!(
+    project_list,
+    project_create,
+    project_update,
+    project_archive,
+    project_delete,
+    project_open,
+    project_cover_get,
+    project_cover_set,
+    project_cover_clear,
+    project_modules,
+);

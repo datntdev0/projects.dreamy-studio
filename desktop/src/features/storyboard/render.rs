@@ -5,7 +5,6 @@ use crate::features::pipeline::jobs::image::WideImage;
 use crate::features::pipeline::jobs::image::WideImageEngines;
 use crate::features::pipeline::jobs::image::outcome_failure;
 use crate::features::pipeline::log::RunLog;
-use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectService;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::storyboard::composer::SceneComposer;
@@ -19,6 +18,7 @@ use crate::features::storyboard::rules::require_scene_id;
 use crate::features::storyboard::service::StoryboardWorkspace;
 use crate::features::storyboard::service::cut_into_frames;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::error::AppResult;
 use chrono::Utc;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -50,7 +50,7 @@ impl StoryboardGenerator {
         &self,
         session: &WorkspaceSession,
         request: StoryboardComposeRequest,
-    ) -> ProjectResult<String> {
+    ) -> AppResult<String> {
         require_scene_id(&request.scene_id)?;
         let style = self.workspace(session)?.style(request.project_id)?;
         self.composer.compose(style.as_ref(), &request)
@@ -60,7 +60,7 @@ impl StoryboardGenerator {
         &self,
         session: &WorkspaceSession,
         request: StoryboardRenderRequest,
-    ) -> ProjectResult<StoryboardRenderResult> {
+    ) -> AppResult<StoryboardRenderResult> {
         require_scene_id(&request.scene_id)?;
         require_prompt(&request.prompt)?;
         require_panels(request.panels)?;
@@ -91,7 +91,7 @@ impl StoryboardGenerator {
         })
     }
 
-    fn workspace(&self, session: &WorkspaceSession) -> ProjectResult<StoryboardWorkspace> {
+    fn workspace(&self, session: &WorkspaceSession) -> AppResult<StoryboardWorkspace> {
         Ok(StoryboardWorkspace::new(self.projects.open(session)?))
     }
 }

@@ -2,7 +2,6 @@ use crate::features::library::assets;
 use crate::features::library::collections;
 use crate::features::library::images;
 use crate::features::library::images::ImageFiles;
-use crate::features::library::images::ImageFormat;
 use crate::features::library::images::NewImage;
 use crate::features::library::models::AssetCheck;
 use crate::features::library::models::AssetCheckStatus;
@@ -23,8 +22,6 @@ use crate::features::library::models::LibraryVideo;
 use crate::features::library::models::LibraryVoice;
 use crate::features::library::models::PromptCreateInput;
 use crate::features::library::models::PromptPatch;
-use crate::features::library::models::StreamChunk;
-use crate::features::library::models::StreamKind;
 use crate::features::library::models::VoiceInput;
 use crate::features::library::models::VoicePatch;
 use crate::features::library::models::VoiceReference;
@@ -35,7 +32,6 @@ use crate::features::library::prompts::PromptFiles;
 use crate::features::library::sounds;
 use crate::features::library::sounds::NewSound;
 use crate::features::library::sounds::SoundFiles;
-use crate::features::library::sounds::SoundFormat;
 use crate::features::library::videos;
 use crate::features::library::videos::NewVideo;
 use crate::features::library::videos::VideoFiles;
@@ -46,6 +42,11 @@ use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
+use crate::models::media::image::ImageFormat;
+use crate::models::media::sound::SoundFormat;
+use crate::models::media::stream::StreamChunk;
+use crate::models::media::stream::StreamKind;
+use crate::models::media::video::VideoFormat;
 use base64::Engine;
 use chrono::Utc;
 use rusqlite::TransactionBehavior;
@@ -550,7 +551,7 @@ impl LibraryWorkspace {
         tx.commit()?;
         let files = VideoFiles::new(self.dir.clone());
         for (id, ext) in &deleted {
-            if let Some(format) = videos::VideoFormat::from_extension(ext) {
+            if let Some(format) = VideoFormat::from_extension(ext) {
                 let _ = files.remove(*id, format);
             }
         }
@@ -895,13 +896,13 @@ fn poster_frame(staged: &Path, name: &str, duration_ms: i64) -> Option<Vec<u8>> 
     }
 }
 
-fn video_format(path: &Path) -> LibraryResult<videos::VideoFormat> {
+fn video_format(path: &Path) -> LibraryResult<VideoFormat> {
     let extension = assets::extension(path);
     video_format_from_extension(extension)
 }
 
-fn video_format_from_extension(extension: &str) -> LibraryResult<videos::VideoFormat> {
-    videos::VideoFormat::from_extension(extension).ok_or_else(|| {
+fn video_format_from_extension(extension: &str) -> LibraryResult<VideoFormat> {
+    VideoFormat::from_extension(extension).ok_or_else(|| {
         LibraryError::new(
             LibraryErrorCode::VideoUnsupported,
             format!("unsupported video extension: {extension}"),

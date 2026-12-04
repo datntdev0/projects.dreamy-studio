@@ -93,3 +93,14 @@ pub async fn browser_session_show_window_set<R: Runtime>(
 ) -> Result<BrowserSessionView, String> {
     run_browser(app, move |service| service.set_show_window(&id, show)).await
 }
+
+command_set!(
+    browser_session_list,
+    browser_session_install,
+    browser_session_install_cancel,
+    browser_session_connect,
+    browser_session_check,
+    browser_session_open_window,
+    browser_session_disconnect,
+    browser_session_show_window_set,
+);

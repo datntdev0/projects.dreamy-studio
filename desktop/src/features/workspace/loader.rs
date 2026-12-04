@@ -2,8 +2,8 @@ use crate::container::AppContainer;
 use crate::features::pipeline::repository::PipelineRepository;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::load::EnterOutcome;
-use crate::features::workspace::load::ErrorCode;
 use crate::features::workspace::load::LoadError;
+use crate::features::workspace::load::LoadErrorCode;
 use crate::features::workspace::load::LoadEvent;
 use crate::features::workspace::load::LoadEventSink;
 use crate::features::workspace::load::LoadMode;
@@ -248,21 +248,21 @@ impl LoadRun<'_> {
         if !metadata.is_dir() {
             return Err(LoadError::new(
                 LoadStep::Folder,
-                ErrorCode::FolderNotDirectory,
+                LoadErrorCode::FolderNotDirectory,
                 format!("{} is not a folder", self.target.path),
             ));
         }
         if let Err(error) = fs::read_dir(folder) {
             return Err(LoadError::new(
                 LoadStep::Folder,
-                ErrorCode::FolderNotReadable,
+                LoadErrorCode::FolderNotReadable,
                 error.to_string(),
             ));
         }
         if let Err(error) = (self.loader.probe)(folder) {
             return Err(LoadError::new(
                 LoadStep::Folder,
-                ErrorCode::FolderNotWritable,
+                LoadErrorCode::FolderNotWritable,
                 error.to_string(),
             ));
         }
@@ -304,9 +304,9 @@ fn storage_stop(step: LoadStep, result: StorageResult<()>) -> Result<(), Stop> {
 
 fn folder_access_error(error: &io::Error) -> LoadError {
     let code = if error.kind() == ErrorKind::NotFound {
-        ErrorCode::FolderMissing
+        LoadErrorCode::FolderMissing
     } else {
-        ErrorCode::FolderNotReadable
+        LoadErrorCode::FolderNotReadable
     };
     LoadError::new(LoadStep::Folder, code, error.to_string())
 }

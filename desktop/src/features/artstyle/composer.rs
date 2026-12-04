@@ -8,11 +8,11 @@ use crate::features::artstyle::rules::variables;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::agent::ClientError;
 use crate::features::pipeline::log::RunLog;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectErrorCode;
-use crate::features::project::models::ProjectResult;
 use crate::features::settings::agent::spec;
 use crate::features::settings::repository::SettingsRepository;
+use crate::models::error::AppError;
+use crate::models::error::AppErrorCode;
+use crate::models::error::AppResult;
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicBool;
 
@@ -40,7 +40,7 @@ impl PromptComposer {
         kind: ArtRecipeKind,
         recipe: &ArtRecipe,
         input: &BTreeMap<String, String>,
-    ) -> ProjectResult<(String, String)> {
+    ) -> AppResult<(String, String)> {
         let log = RunLog::none().task(0, TASK_LABEL);
         let cancel = AtomicBool::new(false);
         let request = build_request(style, kind, recipe, input);
@@ -95,11 +95,11 @@ fn display_name(id: &str) -> String {
     spec(id).map_or_else(|| id.to_string(), |cli| cli.name.to_string())
 }
 
-pub fn backend_failure(detail: String) -> ProjectError {
-    ProjectError::new(ProjectErrorCode::BackendFailed, detail)
+pub fn backend_failure(detail: String) -> AppError {
+    AppError::new(AppErrorCode::BackendFailed, detail)
 }
 
-pub fn agent_failure(error: ClientError) -> ProjectError {
+pub fn agent_failure(error: ClientError) -> AppError {
     match error {
         ClientError::Failed(message) => backend_failure(message),
         ClientError::Cancelled => backend_failure("cancelled".to_string()),

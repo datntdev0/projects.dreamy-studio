@@ -62,3 +62,5 @@ pub async fn app_window_new<R: Runtime>(app: AppHandle<R>) -> Result<(), String>
     window_state::apply_background(&window, theme);
     Ok(())
 }
+
+command_set!(app_info, app_quit, app_window_new);

@@ -1,24 +1,24 @@
 use crate::commands::blocking::run_blocking_with;
+use crate::commands::blocking::task_failure;
 use crate::commands::project::run_blocking;
-use crate::commands::project::task_failure;
-use crate::features::audiobook::models::AudioRecord;
-use crate::features::audiobook::models::Audiobook;
-use crate::features::audiobook::models::AudiobookConfig;
-use crate::features::audiobook::models::MixSettings;
-use crate::features::audiobook::models::SegmentRequest;
-use crate::features::audiobook::models::UnitAudio;
-use crate::features::audiobook::service::AudiobookWorkspace;
-use crate::features::audiobook::voice::LibrarySpeaker;
-use crate::features::audiobook::voice::voice_error;
 use crate::features::backend::models::SynthesisRequest;
 use crate::features::backend::models::SynthesizedAudio;
 use crate::features::backend::service::BackendService;
 use crate::features::backend::service::Synthesizer;
 use crate::features::library::service::LibraryService;
-use crate::features::project::models::ProjectResult;
+use crate::features::production::audiobook::models::AudioRecord;
+use crate::features::production::audiobook::models::Audiobook;
+use crate::features::production::audiobook::models::AudiobookConfig;
+use crate::features::production::audiobook::models::MixSettings;
+use crate::features::production::audiobook::models::SegmentRequest;
+use crate::features::production::audiobook::models::UnitAudio;
+use crate::features::production::audiobook::service::AudiobookWorkspace;
+use crate::features::production::audiobook::voice::LibrarySpeaker;
+use crate::features::production::audiobook::voice::voice_error;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::backend_client::ClientError;
+use crate::models::error::AppResult;
 use std::sync::Arc;
 use tauri::AppHandle;
 use tauri::Manager;
@@ -49,11 +49,11 @@ pub struct VoiceContext<'a> {
 fn audiobook(
     service: &ProjectService,
     session: &WorkspaceSession,
-) -> ProjectResult<AudiobookWorkspace> {
+) -> AppResult<AudiobookWorkspace> {
     Ok(AudiobookWorkspace::new(service.open(session)?))
 }
 
-fn speaker(context: VoiceContext<'_>, session: &WorkspaceSession) -> ProjectResult<LibrarySpeaker> {
+fn speaker(context: VoiceContext<'_>, session: &WorkspaceSession) -> AppResult<LibrarySpeaker> {
     let library = context.library.open(session).map_err(voice_error)?;
     Ok(LibrarySpeaker::new(library, context.synthesizer))
 }
@@ -62,7 +62,7 @@ pub fn get_audiobook(
     service: &ProjectService,
     session: &WorkspaceSession,
     project_id: i64,
-) -> ProjectResult<Option<Audiobook>> {
+) -> AppResult<Option<Audiobook>> {
     audiobook(service, session)?.get(project_id)
 }
 
@@ -71,7 +71,7 @@ pub fn get_unit(
     session: &WorkspaceSession,
     project_id: i64,
     unit_id: &str,
-) -> ProjectResult<UnitAudio> {
+) -> AppResult<UnitAudio> {
     audiobook(service, session)?.unit_get(project_id, unit_id)
 }
 
@@ -80,7 +80,7 @@ pub fn save_config(
     session: &WorkspaceSession,
     project_id: i64,
     config: AudiobookConfig,
-) -> ProjectResult<()> {
+) -> AppResult<()> {
     audiobook(service, session)?.config_save(project_id, config)
 }
 
@@ -89,7 +89,7 @@ pub fn save_mix(
     session: &WorkspaceSession,
     project_id: i64,
     mix: MixSettings,
-) -> ProjectResult<MixSettings> {
+) -> AppResult<MixSettings> {
     audiobook(service, session)?.mix_save(project_id, mix)
 }
 
@@ -98,7 +98,7 @@ pub fn segment_audio(
     session: &WorkspaceSession,
     project_id: i64,
     segment: (&str, &str),
-) -> ProjectResult<Vec<u8>> {
+) -> AppResult<Vec<u8>> {
     let (unit_id, block_id) = segment;
     audiobook(service, session)?.segment_audio(project_id, unit_id, block_id)
 }
@@ -110,7 +110,7 @@ pub fn generate_segment(
     project_id: i64,
     segment: (&str, &str),
     request: &SegmentRequest,
-) -> ProjectResult<AudioRecord> {
+) -> AppResult<AudioRecord> {
     let (unit_id, block_id) = segment;
     let workspace = audiobook(service, session)?;
     let voice = speaker(context, session)?;
@@ -125,16 +125,16 @@ pub fn preview_voice(
     voice_id: i64,
     speed: f64,
     text: &str,
-) -> ProjectResult<Vec<u8>> {
+) -> AppResult<Vec<u8>> {
     let workspace = audiobook(service, session)?;
     let voice = speaker(context, session)?;
     workspace.preview(project_id, voice_id, speed, text, &voice)
 }
 
-async fn run_voiced<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> ProjectResult<T>
+async fn run_voiced<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> AppResult<T>
 where
     T: Send + 'static,
-    F: FnOnce(&ProjectService, &WorkspaceSession, VoiceContext<'_>) -> ProjectResult<T>
+    F: FnOnce(&ProjectService, &WorkspaceSession, VoiceContext<'_>) -> AppResult<T>
         + Send
         + 'static,
 {
@@ -155,7 +155,7 @@ where
 pub async fn audiobook_get<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-) -> ProjectResult<Option<Audiobook>> {
+) -> AppResult<Option<Audiobook>> {
     run_blocking(app, move |service, session| {
         get_audiobook(service, session, project_id)
     })
@@ -167,7 +167,7 @@ pub async fn audiobook_unit_get<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     unit_id: String,
-) -> ProjectResult<UnitAudio> {
+) -> AppResult<UnitAudio> {
     run_blocking(app, move |service, session| {
         get_unit(service, session, project_id, &unit_id)
     })
@@ -179,7 +179,7 @@ pub async fn audiobook_config_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     config: AudiobookConfig,
-) -> ProjectResult<()> {
+) -> AppResult<()> {
     run_blocking(app, move |service, session| {
         save_config(service, session, project_id, config)
     })
@@ -191,7 +191,7 @@ pub async fn audiobook_mix_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
     mix: MixSettings,
-) -> ProjectResult<MixSettings> {
+) -> AppResult<MixSettings> {
     run_blocking(app, move |service, session| {
         save_mix(service, session, project_id, mix)
     })
@@ -205,7 +205,7 @@ pub async fn audiobook_segment_generate<R: Runtime>(
     unit_id: String,
     block_id: String,
     request: SegmentRequest,
-) -> ProjectResult<AudioRecord> {
+) -> AppResult<AudioRecord> {
     run_voiced(app, move |service, session, context| {
         let segment = (unit_id.as_str(), block_id.as_str());
         generate_segment(service, session, context, project_id, segment, &request)
@@ -219,7 +219,7 @@ pub async fn audiobook_segment_audio<R: Runtime>(
     project_id: i64,
     unit_id: String,
     block_id: String,
-) -> ProjectResult<Response> {
+) -> AppResult<Response> {
     let bytes = run_blocking(app, move |service, session| {
         segment_audio(service, session, project_id, (&unit_id, &block_id))
     })
@@ -234,7 +234,7 @@ pub async fn audiobook_voice_preview<R: Runtime>(
     voice_id: i64,
     speed: f64,
     text: String,
-) -> ProjectResult<Response> {
+) -> AppResult<Response> {
     let bytes = run_voiced(app, move |service, session, context| {
         preview_voice(
             service, session, context, project_id, voice_id, speed, &text,
@@ -243,3 +243,13 @@ pub async fn audiobook_voice_preview<R: Runtime>(
     .await?;
     Ok(Response::new(bytes))
 }
+
+command_set!(
+    audiobook_get,
+    audiobook_unit_get,
+    audiobook_config_save,
+    audiobook_mix_save,
+    audiobook_segment_generate,
+    audiobook_segment_audio,
+    audiobook_voice_preview,
+);

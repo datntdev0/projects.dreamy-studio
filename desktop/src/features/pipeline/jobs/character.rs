@@ -12,7 +12,7 @@ use crate::features::pipeline::models::PipelineError;
 use crate::features::pipeline::models::PipelineResult;
 use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
-use crate::features::scripting::files::require_safe_id;
+use crate::features::preproduction::scripting::files::require_safe_id;
 use crate::features::workspace::session::WorkspaceSession;
 use std::collections::HashMap;
 use std::path::Path;

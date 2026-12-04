@@ -1,3 +1,4 @@
+use crate::features::novel::translation::service::TranslatedRun;
 use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::translator::TranslateError;
@@ -14,7 +15,6 @@ use crate::features::settings::home::MCP_TOKEN_ENV;
 use crate::features::settings::probe::installed;
 use crate::features::settings::probe::prepare;
 use crate::features::settings::repository::SettingsRepository;
-use crate::features::translation::service::TranslatedRun;
 use crate::shared::process::WaitError;
 use crate::shared::process::failure_snippet;
 use crate::shared::process::hide_window;

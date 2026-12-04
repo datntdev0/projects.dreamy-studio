@@ -1,4 +1,3 @@
-use crate::features::library::images::ImageFormat;
 use crate::features::library::images::probe;
 use crate::features::pipeline::agent::Captured;
 use crate::features::pipeline::agent::ClientError;
@@ -14,6 +13,7 @@ use crate::features::settings::agent::CliSpec;
 use crate::features::settings::agent::spec;
 use crate::features::settings::probe::installed;
 use crate::features::settings::repository::SettingsRepository;
+use crate::models::media::image::ImageFormat;
 use crate::shared::process::WaitError;
 use crate::shared::process::failure_snippet;
 use crate::shared::process::join_text;

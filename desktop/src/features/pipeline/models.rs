@@ -1,6 +1,7 @@
-use crate::features::translation::models::TranslationError;
-use crate::features::translation::models::TranslationErrorCode;
-use crate::infra::storage::StorageError;
+use crate::features::novel::translation::models::TranslationError;
+use crate::models::error::BaseErrorCode;
+use crate::models::error::Error;
+use crate::models::error::error_codes;
 use serde::Deserialize;
 use serde::Serialize;
 use std::fmt;
@@ -171,96 +172,16 @@ pub trait PipelineTarget: Send + Sync {
     fn deliver(&self, event: PipelineEvent) -> Result<(), String>;
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PipelineErrorCode {
-    NoWorkspace,
-    NotFound,
-    InvalidInput,
-    Io,
-    Db,
-    Task,
-}
-
-impl PipelineErrorCode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::NoWorkspace => "no_workspace",
-            Self::NotFound => "not_found",
-            Self::InvalidInput => "invalid_input",
-            Self::Io => "io",
-            Self::Db => "db",
-            Self::Task => "task",
-        }
+error_codes! {
+    pub enum PipelineErrorCode {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct PipelineError {
-    pub code: PipelineErrorCode,
-    pub detail: String,
-}
-
-impl PipelineError {
-    pub fn new(code: PipelineErrorCode, detail: impl Into<String>) -> Self {
-        Self {
-            code,
-            detail: detail.into(),
-        }
-    }
-
-    pub fn invalid(detail: impl Into<String>) -> Self {
-        Self::new(PipelineErrorCode::InvalidInput, detail)
-    }
-
-    pub fn not_found(detail: impl Into<String>) -> Self {
-        Self::new(PipelineErrorCode::NotFound, detail)
-    }
-}
-
+pub type PipelineError = Error<PipelineErrorCode>;
 pub type PipelineResult<T> = Result<T, PipelineError>;
-
-impl fmt::Display for PipelineError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} ({})", self.detail, self.code.as_str())
-    }
-}
-
-impl std::error::Error for PipelineError {}
-
-impl From<std::io::Error> for PipelineError {
-    fn from(source: std::io::Error) -> Self {
-        Self::new(PipelineErrorCode::Io, source.to_string())
-    }
-}
-
-impl From<rusqlite::Error> for PipelineError {
-    fn from(source: rusqlite::Error) -> Self {
-        Self::new(PipelineErrorCode::Db, source.to_string())
-    }
-}
-
-impl From<StorageError> for PipelineError {
-    fn from(source: StorageError) -> Self {
-        match source {
-            StorageError::Io(error) => Self::new(PipelineErrorCode::Io, error.to_string()),
-            other => Self::new(PipelineErrorCode::Db, other.to_string()),
-        }
-    }
-}
 
 impl From<TranslationError> for PipelineError {
     fn from(source: TranslationError) -> Self {
-        let code = match source.code {
-            TranslationErrorCode::NoWorkspace => PipelineErrorCode::NoWorkspace,
-            TranslationErrorCode::NotFound => PipelineErrorCode::NotFound,
-            TranslationErrorCode::InvalidInput | TranslationErrorCode::DictionaryDuplicate => {
-                PipelineErrorCode::InvalidInput
-            }
-            TranslationErrorCode::Io => PipelineErrorCode::Io,
-            TranslationErrorCode::Db => PipelineErrorCode::Db,
-            TranslationErrorCode::Task => PipelineErrorCode::Task,
-        };
-        Self::new(code, source.detail)
+        source.recode(BaseErrorCode::InvalidInput)
     }
 }

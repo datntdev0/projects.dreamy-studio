@@ -5,9 +5,9 @@ use crate::features::artstyle::rules::reply_lines;
 use crate::features::artstyle::rules::value_or_unknown;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::log::RunLog;
-use crate::features::project::models::ProjectResult;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::storyboard::models::StoryboardComposeRequest;
+use crate::models::error::AppResult;
 use std::sync::atomic::AtomicBool;
 
 const FEATURE: &str = "assistant";
@@ -32,7 +32,7 @@ impl SceneComposer {
         &self,
         style: Option<&ArtStyle>,
         request: &StoryboardComposeRequest,
-    ) -> ProjectResult<String> {
+    ) -> AppResult<String> {
         let log = RunLog::none().task(0, TASK_LABEL);
         let cancel = AtomicBool::new(false);
         let reply = self

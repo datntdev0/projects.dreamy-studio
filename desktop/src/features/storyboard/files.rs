@@ -1,10 +1,10 @@
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
-use crate::features::project::models::ProjectError;
-use crate::features::project::models::ProjectResult;
 use crate::features::storyboard::models::BoardFile;
 use crate::features::storyboard::models::SheetState;
 use crate::features::storyboard::models::StoryboardScene;
+use crate::models::error::AppError;
+use crate::models::error::AppResult;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
@@ -35,21 +35,21 @@ impl StoryboardFiles {
         }
     }
 
-    pub fn read_board(&self) -> ProjectResult<BoardFile> {
+    pub fn read_board(&self) -> AppResult<BoardFile> {
         Ok(read_json(&self.dir.join(BOARD_FILE))?.unwrap_or_default())
     }
 
-    pub fn write_board(&self, board: &BoardFile) -> ProjectResult<()> {
+    pub fn write_board(&self, board: &BoardFile) -> AppResult<()> {
         write_json(&self.dir.join(BOARD_FILE), board)
     }
 
-    pub fn sheet_path(&self, scene_id: &str, generated_at: i64) -> ProjectResult<PathBuf> {
+    pub fn sheet_path(&self, scene_id: &str, generated_at: i64) -> AppResult<PathBuf> {
         let dir = self.dir.join(SHEETS_DIR).join(scene_id);
         fs::create_dir_all(&dir)?;
         Ok(dir.join(format!("{generated_at}.{SHEET_EXTENSION}")))
     }
 
-    pub fn frames_dir(&self, scene_id: &str, generated_at: i64) -> ProjectResult<PathBuf> {
+    pub fn frames_dir(&self, scene_id: &str, generated_at: i64) -> AppResult<PathBuf> {
         let dir = self
             .dir
             .join(FRAMES_DIR)
@@ -59,7 +59,7 @@ impl StoryboardFiles {
         Ok(dir)
     }
 
-    pub fn require_sheet(&self, path: &str) -> ProjectResult<PathBuf> {
+    pub fn require_sheet(&self, path: &str) -> AppResult<PathBuf> {
         let root = fs::canonicalize(&self.dir).map_err(|_| missing_sheet(path))?;
         match fs::canonicalize(path) {
             Ok(file) if file.starts_with(&root) && file.is_file() => Ok(file),
@@ -67,7 +67,7 @@ impl StoryboardFiles {
         }
     }
 
-    pub fn prune(&self, board: &BoardFile, rendering: &HashSet<String>) -> ProjectResult<()> {
+    pub fn prune(&self, board: &BoardFile, rendering: &HashSet<String>) -> AppResult<()> {
         let keep: HashMap<&str, SceneFiles> = board
             .chapters
             .values()
@@ -79,8 +79,8 @@ impl StoryboardFiles {
     }
 }
 
-fn missing_sheet(path: &str) -> ProjectError {
-    ProjectError::invalid(format!("storyboard sheet {path} is missing"))
+fn missing_sheet(path: &str) -> AppError {
+    AppError::invalid(format!("storyboard sheet {path} is missing"))
 }
 
 fn listed_sheets(files: &SceneFiles) -> &HashSet<String> {
@@ -96,7 +96,7 @@ fn prune_scenes(
     keep: &HashMap<&str, SceneFiles>,
     rendering: &HashSet<String>,
     listed: fn(&SceneFiles) -> &HashSet<String>,
-) -> ProjectResult<()> {
+) -> AppResult<()> {
     for (name, path) in child_entries(dir)? {
         match keep.get(name.as_str()) {
             Some(_) if rendering.contains(&name) => {}
@@ -140,7 +140,7 @@ fn file_name(path: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-fn child_entries(dir: &Path) -> ProjectResult<Vec<(String, PathBuf)>> {
+fn child_entries(dir: &Path) -> AppResult<Vec<(String, PathBuf)>> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
@@ -156,7 +156,7 @@ fn child_entries(dir: &Path) -> ProjectResult<Vec<(String, PathBuf)>> {
     Ok(children)
 }
 
-fn remove_unlisted(dir: &Path, keep: &HashSet<String>) -> ProjectResult<()> {
+fn remove_unlisted(dir: &Path, keep: &HashSet<String>) -> AppResult<()> {
     for (name, path) in child_entries(dir)? {
         if !keep.contains(&name) {
             remove_path(&path)?;
@@ -165,7 +165,7 @@ fn remove_unlisted(dir: &Path, keep: &HashSet<String>) -> ProjectResult<()> {
     Ok(())
 }
 
-fn remove_path(path: &Path) -> ProjectResult<()> {
+fn remove_path(path: &Path) -> AppResult<()> {
     let result = if path.is_dir() {
         fs::remove_dir_all(path)
     } else {

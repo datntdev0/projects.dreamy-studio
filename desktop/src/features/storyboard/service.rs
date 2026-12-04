@@ -2,16 +2,15 @@ use crate::features::artstyle::models::ArtStyle;
 use crate::features::artstyle::service::all_styles;
 use crate::features::character::files::CharacterFiles;
 use crate::features::character::models::CharacterEngine;
+use crate::features::preproduction::scripting::chapters::ProjectChapter;
+use crate::features::preproduction::scripting::chapters::project_chapters;
+use crate::features::preproduction::scripting::chapters::resolve_unit;
+use crate::features::preproduction::scripting::files::ScriptFiles;
+use crate::features::preproduction::scripting::models::ScriptUnit;
+use crate::features::preproduction::scripting::models::UnitBody;
+use crate::features::preproduction::scripting::models::UnitHead;
 use crate::features::project::limits::require_unique_ids;
-use crate::features::project::models::ProjectResult;
 use crate::features::project::service::ProjectWorkspace;
-use crate::features::scripting::chapters::ProjectChapter;
-use crate::features::scripting::chapters::project_chapters;
-use crate::features::scripting::chapters::resolve_unit;
-use crate::features::scripting::files::ScriptFiles;
-use crate::features::scripting::models::ScriptUnit;
-use crate::features::scripting::models::UnitBody;
-use crate::features::scripting::models::UnitHead;
 use crate::features::storyboard::cut::cut_frames;
 use crate::features::storyboard::files::StoryboardFiles;
 use crate::features::storyboard::files::rendering_scenes;
@@ -24,6 +23,7 @@ use crate::features::storyboard::models::StoryboardScene;
 use crate::features::storyboard::rules::require_panels;
 use crate::features::storyboard::rules::require_scene_id;
 use crate::features::storyboard::rules::settled;
+use crate::models::error::AppResult;
 use chrono::Utc;
 use std::collections::BTreeMap;
 use std::collections::HashSet;
@@ -40,7 +40,7 @@ impl StoryboardWorkspace {
         Self { projects }
     }
 
-    pub fn get(&self, project_id: i64) -> ProjectResult<Option<Storyboard>> {
+    pub fn get(&self, project_id: i64) -> AppResult<Option<Storyboard>> {
         let root = self.projects.dir().to_path_buf();
         self.projects.with_project(project_id, |project, dir| {
             let Some(script) = ScriptFiles::new(dir).read_script()? else {
@@ -63,7 +63,7 @@ impl StoryboardWorkspace {
         })
     }
 
-    pub fn save(&self, project_id: i64, board: Storyboard) -> ProjectResult<()> {
+    pub fn save(&self, project_id: i64, board: Storyboard) -> AppResult<()> {
         let scenes = board.chapters.iter().flat_map(|chapter| &chapter.scenes);
         require_unique_ids("scene", scenes.clone().map(|scene| &scene.id))?;
         let rendering = rendering_scenes(scenes);
@@ -85,20 +85,20 @@ impl StoryboardWorkspace {
         })
     }
 
-    pub fn style(&self, project_id: i64) -> ProjectResult<Option<ArtStyle>> {
+    pub fn style(&self, project_id: i64) -> AppResult<Option<ArtStyle>> {
         let root = self.projects.dir().to_path_buf();
         self.projects
             .with_project(project_id, |_, dir| project_style(&root, dir))
     }
 
-    pub fn engine(&self, project_id: i64) -> ProjectResult<(PathBuf, CharacterEngine)> {
+    pub fn engine(&self, project_id: i64) -> AppResult<(PathBuf, CharacterEngine)> {
         self.projects.with_project(project_id, |_, dir| {
             let board = StoryboardFiles::new(dir).read_board()?;
             Ok((dir.to_path_buf(), board.engine))
         })
     }
 
-    pub fn cut(&self, request: StoryboardCutRequest) -> ProjectResult<Vec<StoryboardFrame>> {
+    pub fn cut(&self, request: StoryboardCutRequest) -> AppResult<Vec<StoryboardFrame>> {
         require_scene_id(&request.scene_id)?;
         require_panels(request.panels)?;
         let files = StoryboardFiles::new(&self.projects.project_dir(request.project_id)?);
@@ -112,12 +112,12 @@ pub fn cut_into_frames(
     scene_id: &str,
     sheet: &Path,
     panels: u32,
-) -> ProjectResult<Vec<StoryboardFrame>> {
+) -> AppResult<Vec<StoryboardFrame>> {
     let out_dir = files.frames_dir(scene_id, Utc::now().timestamp_millis())?;
     cut_frames(sheet, &out_dir, panels)
 }
 
-fn project_style(workspace_dir: &Path, project_dir: &Path) -> ProjectResult<Option<ArtStyle>> {
+fn project_style(workspace_dir: &Path, project_dir: &Path) -> AppResult<Option<ArtStyle>> {
     let Some(book) = CharacterFiles::new(project_dir).read_book()? else {
         return Ok(None);
     };
@@ -126,7 +126,7 @@ fn project_style(workspace_dir: &Path, project_dir: &Path) -> ProjectResult<Opti
         .find(|style| style.id == book.style))
 }
 
-fn unit_ids(dir: &Path) -> ProjectResult<HashSet<String>> {
+fn unit_ids(dir: &Path) -> AppResult<HashSet<String>> {
     let script = ScriptFiles::new(dir).read_script()?.unwrap_or_default();
     Ok(script.units.into_iter().map(|head| head.id).collect())
 }

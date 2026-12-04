@@ -2,6 +2,7 @@ use crate::features::novel::models::NovelError;
 use crate::features::novel::models::NovelErrorCode;
 use crate::features::novel::models::NovelResult;
 use crate::features::novel::models::Paragraph;
+use crate::models::media::image::CoverKind;
 use crate::shared::files::read_if_exists;
 use crate::shared::files::remove_if_exists;
 use serde::Deserialize;
@@ -18,8 +19,6 @@ pub const COVER_MAX_BYTES: usize = 8 * 1024 * 1024;
 const COVER_STEM: &str = "cover";
 const CHAPTER_PREFIX: &str = "chapter_";
 const CHAPTER_SUFFIX: &str = ".json";
-const JPEG_MAGIC: [u8; 3] = [0xFF, 0xD8, 0xFF];
-const PNG_MAGIC: [u8; 4] = [0x89, 0x50, 0x4E, 0x47];
 
 #[derive(Serialize)]
 struct ChapterWrite<'a> {
@@ -29,54 +28,6 @@ struct ChapterWrite<'a> {
 #[derive(Deserialize)]
 struct ChapterRead {
     paragraphs: Vec<Paragraph>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CoverKind {
-    Jpeg,
-    Png,
-}
-
-impl CoverKind {
-    pub const ALL: [CoverKind; 2] = [CoverKind::Jpeg, CoverKind::Png];
-
-    pub fn extension(self) -> &'static str {
-        match self {
-            CoverKind::Jpeg => "jpg",
-            CoverKind::Png => "png",
-        }
-    }
-
-    pub fn mime(self) -> &'static str {
-        match self {
-            CoverKind::Jpeg => "image/jpeg",
-            CoverKind::Png => "image/png",
-        }
-    }
-
-    pub fn from_mime(mime: &str) -> Option<Self> {
-        match mime {
-            "image/jpeg" => Some(CoverKind::Jpeg),
-            "image/png" => Some(CoverKind::Png),
-            _ => None,
-        }
-    }
-
-    pub fn from_extension(name: &str) -> Option<Self> {
-        let extension = name.rsplit_once('.')?.1.to_ascii_lowercase();
-        match extension.as_str() {
-            "jpg" | "jpeg" => Some(CoverKind::Jpeg),
-            "png" => Some(CoverKind::Png),
-            _ => None,
-        }
-    }
-
-    pub fn matches(self, bytes: &[u8]) -> bool {
-        match self {
-            CoverKind::Jpeg => bytes.starts_with(&JPEG_MAGIC),
-            CoverKind::Png => bytes.starts_with(&PNG_MAGIC),
-        }
-    }
 }
 
 #[derive(Debug, Clone)]

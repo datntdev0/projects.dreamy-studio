@@ -1,6 +1,5 @@
 use crate::features::novel::extras::attachments;
 use crate::features::novel::files::COVER_MAX_BYTES;
-use crate::features::novel::files::CoverKind;
 use crate::features::novel::files::NovelFiles;
 use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
@@ -31,6 +30,7 @@ use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::infra::storage::database::Database;
+use crate::models::media::image::CoverKind;
 pub use crate::shared::tags::MAX_TAGS;
 use crate::shared::tags::normalize_tags as normalize_shared_tags;
 use base64::Engine;

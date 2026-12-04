@@ -1,12 +1,11 @@
 use crate::commands::blocking::run_blocking_with;
+use crate::commands::blocking::task_failure;
 use crate::commands::workspace::picked_path;
 use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::ExportSummary;
 use crate::features::novel::models::InspectEvent;
 use crate::features::novel::models::InspectSink;
-use crate::features::novel::models::NovelError;
-use crate::features::novel::models::NovelErrorCode;
 use crate::features::novel::models::NovelInput;
 use crate::features::novel::models::NovelPatch;
 use crate::features::novel::models::NovelResult;
@@ -270,10 +269,6 @@ fn pick_package<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     picked_path(picked)
 }
 
-fn task_failure(error: tauri::Error) -> NovelError {
-    NovelError::new(NovelErrorCode::Task, error.to_string())
-}
-
 async fn run_blocking<R: Runtime, T, F>(app: AppHandle<R>, job: F) -> NovelResult<T>
 where
     T: Send + 'static,
@@ -531,3 +526,28 @@ pub async fn novel_package_export<R: Runtime>(
     })
     .await
 }
+
+command_set!(
+    novel_list,
+    novel_create,
+    novel_update,
+    novel_delete,
+    novel_cover_get,
+    novel_cover_set,
+    novel_cover_clear,
+    novel_chapters,
+    novel_chapter_read,
+    novel_search,
+    novel_paragraph_update,
+    novel_chapter_write,
+    novel_chapter_add,
+    novel_chapter_rename,
+    novel_chapter_delete,
+    novel_chapter_move,
+    novel_paragraph_add,
+    novel_package_pick,
+    novel_package_inspect,
+    novel_package_import,
+    novel_package_save_pick,
+    novel_package_export,
+);

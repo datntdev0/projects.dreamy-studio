@@ -1,6 +1,6 @@
-use crate::features::library::models::StreamKind;
 use crate::features::library::service::LibraryService;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::media::stream::StreamKind;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;

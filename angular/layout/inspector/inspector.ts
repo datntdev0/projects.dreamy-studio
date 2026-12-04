@@ -30,8 +30,8 @@ import { AudiobookProductionInspectorPanel } from '@features/production/audioboo
 import { AudiobookVoicesInspectorPanel } from '@features/production/audiobook/voices/inspector.panel';
 import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
-import { AudiobookContextService } from '@services/audiobook-context.service';
 import { NovelContextService } from '@services/novel-context.service';
+import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 

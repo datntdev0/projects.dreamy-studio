@@ -1,5 +1,5 @@
-use crate::commands::blocking::run_blocking_with;
-use crate::commands::blocking::task_failure;
+use crate::commands::_blocking::run_blocking_with;
+use crate::commands::_blocking::task_failure;
 use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::executor::PipelineLimits;
 use crate::features::pipeline::job::JobRegistry;
@@ -84,6 +84,21 @@ pub fn start_pipeline(
     executor.start(job, tasks, sink)
 }
 
+fn start_limited_pipeline<R: Runtime>(
+    app: &AppHandle<R>,
+    executor: &PipelineExecutor,
+    registry: &JobRegistry,
+    session: &WorkspaceSession,
+    request: JobRequest,
+    tasks: Vec<TaskRequest>,
+    sink: Arc<dyn PipelineTarget>,
+) -> PipelineResult<PipelineSnapshot> {
+    executor.set_limits(limits_of(
+        app.state::<SettingsService>().general().pipelines,
+    ));
+    start_pipeline(executor, registry, session, request, tasks, sink)
+}
+
 pub fn cancel_pipeline(executor: &PipelineExecutor, pipeline_id: Option<i64>) -> bool {
     match pipeline_id {
         Some(id) => executor.cancel_pipeline(id),
@@ -152,19 +167,23 @@ pub async fn pipeline_start<R: Runtime>(
     tasks: Vec<TaskRequest>,
     on_event: Channel<PipelineEvent>,
 ) -> PipelineResult<PipelineSnapshot> {
-    let sink: Arc<dyn PipelineTarget> = Arc::new(on_event);
-    let settings = app.state::<SettingsService>().general().pipelines;
-    let request = JobRequest {
-        kind,
-        novel_id,
-        project_id,
-        target,
-        lang,
-        params,
-    };
-    run_blocking(app, move |executor, registry, session| {
-        executor.set_limits(limits_of(settings));
-        start_pipeline(executor, registry, session, request, tasks, sink)
+    run_blocking(app.clone(), move |executor, registry, session| {
+        start_limited_pipeline(
+            &app,
+            executor,
+            registry,
+            session,
+            JobRequest {
+                kind,
+                novel_id,
+                project_id,
+                target,
+                lang,
+                params,
+            },
+            tasks,
+            Arc::new(on_event),
+        )
     })
     .await
 }

@@ -35,10 +35,28 @@ fn next_window_label() -> String {
     format!("{SECONDARY_WINDOW_PREFIX}{index}")
 }
 
+fn open_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
+    let theme = app
+        .state::<SettingsService>()
+        .general()
+        .theme
+        .unwrap_or(Theme::Dark);
+    let window = WebviewWindowBuilder::new(app, next_window_label(), WebviewUrl::default())
+        .title(WINDOW_TITLE)
+        .inner_size(1280.0, 800.0)
+        .min_inner_size(960.0, 540.0)
+        .build()
+        .map_err(|error| error.to_string())?;
+    window_state::apply_background(&window, theme);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn app_info<R: Runtime>(app: AppHandle<R>) -> AppInfo {
-    let package = app.package_info();
-    AppInfo::new(package.name.clone(), package.version.to_string())
+    AppInfo::new(
+        app.package_info().name.clone(),
+        app.package_info().version.to_string(),
+    )
 }
 
 #[tauri::command]
@@ -48,19 +66,7 @@ pub fn app_quit<R: Runtime>(app: AppHandle<R>) {
 
 #[tauri::command]
 pub async fn app_window_new<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
-    let theme = app
-        .state::<SettingsService>()
-        .general()
-        .theme
-        .unwrap_or(Theme::Dark);
-    let window = WebviewWindowBuilder::new(&app, next_window_label(), WebviewUrl::default())
-        .title(WINDOW_TITLE)
-        .inner_size(1280.0, 800.0)
-        .min_inner_size(960.0, 540.0)
-        .build()
-        .map_err(|error| error.to_string())?;
-    window_state::apply_background(&window, theme);
-    Ok(())
+    open_window(&app)
 }
 
 command_set!(app_info, app_quit, app_window_new);

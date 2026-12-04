@@ -346,6 +346,7 @@ export function characterHandlers(
     library_image_list: library['library_image_list'],
     library_image_thumb: library['library_image_thumb'],
     project_modules: (args) => modulesOf(state, fallback, args),
-    knowledge_get: (args) => withLooks(fallback['knowledge_get'](args) as WireKnowledge),
+    novel_knowledge_get: (args) =>
+      withLooks(fallback['novel_knowledge_get'](args) as WireKnowledge),
   };
 }

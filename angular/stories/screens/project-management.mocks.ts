@@ -68,7 +68,10 @@ function analyzedOnly(wire: WireKnowledge): WireKnowledge {
 }
 
 function knowledgeHandlers(source: IpcHandlers): IpcHandlers {
-  return { knowledge_get: (args) => analyzedOnly(source['knowledge_get'](args) as WireKnowledge) };
+  return {
+    novel_knowledge_get: (args) =>
+      analyzedOnly(source['novel_knowledge_get'](args) as WireKnowledge),
+  };
 }
 
 function scriptedModuleHandlers(base: IpcHandlers, modules: ProjectModuleMock[]): IpcHandlers {

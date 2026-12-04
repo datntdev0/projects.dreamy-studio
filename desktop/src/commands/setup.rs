@@ -51,10 +51,6 @@ fn pick_package<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     picked_path(dialog.blocking_pick_file())
 }
 
-fn import_package<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<usize, SetupError> {
-    app.state::<SetupService>().import(&PathBuf::from(path))
-}
-
 fn task_error(error: tauri::Error) -> SetupError {
     SetupError::new(SetupErrorCode::Io, error.to_string())
 }
@@ -64,8 +60,9 @@ pub async fn setup_run<R: Runtime>(
     app: AppHandle<R>,
     channel: Channel<SetupEvent>,
 ) -> Result<SetupOutcome, SetupError> {
-    let task = spawn_blocking(move || run_setup(&app, &channel));
-    task.await.map_err(task_error)?
+    spawn_blocking(move || run_setup(&app, &channel))
+        .await
+        .map_err(task_error)?
 }
 
 #[tauri::command]
@@ -75,8 +72,9 @@ pub async fn setup_pause<R: Runtime>(app: AppHandle<R>) {
 
 #[tauri::command]
 pub async fn setup_package_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
-    let task = spawn_blocking(move || pick_package(&app));
-    task.await.unwrap_or_default()
+    spawn_blocking(move || pick_package(&app))
+        .await
+        .unwrap_or_default()
 }
 
 #[tauri::command]
@@ -84,8 +82,9 @@ pub async fn setup_package_import<R: Runtime>(
     app: AppHandle<R>,
     path: String,
 ) -> Result<usize, SetupError> {
-    let task = spawn_blocking(move || import_package(&app, &path));
-    task.await.map_err(task_error)?
+    spawn_blocking(move || app.state::<SetupService>().import(&PathBuf::from(&path)))
+        .await
+        .map_err(task_error)?
 }
 
 #[tauri::command]
@@ -93,15 +92,15 @@ pub async fn startup_run<R: Runtime>(
     app: AppHandle<R>,
     channel: Channel<StartupEvent>,
 ) -> Result<(), StartupError> {
-    let task = spawn_blocking(move || run_startup(&app, &channel));
-    match task.await {
-        Ok(result) => result,
-        Err(error) => Err(StartupError::new(
-            StartupStep::Application,
-            LoadErrorCode::DbIo,
-            error.to_string(),
-        )),
-    }
+    spawn_blocking(move || run_startup(&app, &channel))
+        .await
+        .unwrap_or_else(|error| {
+            Err(StartupError::new(
+                StartupStep::Application,
+                LoadErrorCode::DbIo,
+                error.to_string(),
+            ))
+        })
 }
 
 command_set!(

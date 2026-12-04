@@ -72,23 +72,10 @@ pub fn task_failure(step: LoadStep, error: tauri::Error) -> LoadError {
     LoadError::new(step, LoadErrorCode::DbIo, error.to_string())
 }
 
-pub fn perform_load(
-    loader: &WorkspaceLoader,
-    session: &WorkspaceSession,
-    request: LoadRequest,
-    sink: &dyn LoadEventSink,
-) -> Result<LoadOutcome, LoadError> {
-    loader.load(session, request, sink)
-}
-
 fn list_recent<R: Runtime>(app: &AppHandle<R>) -> Vec<RecentWorkspaceView> {
     let current = app.state::<WorkspaceSession>().current();
     app.state::<WorkspaceService>()
         .recent_list_for(current.as_ref())
-}
-
-fn measure_folder<R: Runtime>(app: &AppHandle<R>, path: &str) -> u64 {
-    app.state::<WorkspaceService>().measure(path)
 }
 
 fn delete_workspace<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<(), String> {
@@ -98,10 +85,6 @@ fn delete_workspace<R: Runtime>(app: &AppHandle<R>, path: &str) -> Result<(), St
     app.state::<WorkspaceService>().delete_workspace(path)
 }
 
-fn pick_folder<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
-    picked_path(app.dialog().file().blocking_pick_folder())
-}
-
 fn load_workspace_blocking<R: Runtime>(
     app: &AppHandle<R>,
     request: LoadRequest,
@@ -109,7 +92,7 @@ fn load_workspace_blocking<R: Runtime>(
 ) -> Result<LoadOutcome, LoadError> {
     let loader = app.state::<WorkspaceLoader>();
     let session = app.state::<WorkspaceSession>();
-    perform_load(&loader, &session, request, sink)
+    loader.load(&session, request, sink)
 }
 
 fn enter_workspace_blocking<R: Runtime>(app: &AppHandle<R>) -> Result<EnterOutcome, LoadError> {
@@ -128,53 +111,7 @@ fn apply_window_title<R: Runtime>(app: &AppHandle<R>, title: &str) {
     }
 }
 
-#[tauri::command]
-pub async fn recent_list<R: Runtime>(app: AppHandle<R>) -> Vec<RecentWorkspaceView> {
-    let task = spawn_blocking(move || list_recent(&app));
-    task.await.unwrap_or_default()
-}
-
-#[tauri::command]
-pub async fn workspace_measure<R: Runtime>(app: AppHandle<R>, path: String) -> u64 {
-    let task = spawn_blocking(move || measure_folder(&app, &path));
-    task.await.unwrap_or_default()
-}
-
-#[tauri::command]
-pub async fn workspace_delete<R: Runtime>(app: AppHandle<R>, path: String) -> Result<(), String> {
-    let task = spawn_blocking(move || delete_workspace(&app, &path));
-    task.await.map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-pub async fn folder_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
-    let task = spawn_blocking(move || pick_folder(&app));
-    task.await.unwrap_or_default()
-}
-
-#[tauri::command]
-pub async fn workspace_load<R: Runtime>(
-    app: AppHandle<R>,
-    path: String,
-    relocate_from: Option<String>,
-    channel: Channel<LoadEvent>,
-) -> Result<LoadOutcome, LoadError> {
-    let request = LoadRequest::new(path, relocate_from);
-    let sink = ChannelSink::new(channel);
-    let task = spawn_blocking(move || load_workspace_blocking(&app, request, &sink));
-    match task.await {
-        Ok(result) => result,
-        Err(error) => Err(task_failure(LoadStep::Folder, error)),
-    }
-}
-
-#[tauri::command]
-pub async fn workspace_cancel<R: Runtime>(app: AppHandle<R>) -> CancelOutcome {
-    app.state::<WorkspaceSession>().cancel()
-}
-
-#[tauri::command]
-pub async fn workspace_enter<R: Runtime>(app: AppHandle<R>) -> Result<EnterOutcome, LoadError> {
+async fn enter_workspace<R: Runtime>(app: AppHandle<R>) -> Result<EnterOutcome, LoadError> {
     if let Some(executor) = app.try_state::<PipelineExecutor>() {
         executor.cancel();
     }
@@ -188,6 +125,62 @@ pub async fn workspace_enter<R: Runtime>(app: AppHandle<R>) -> Result<EnterOutco
         apply_window_title(&app, &title);
     }
     Ok(outcome)
+}
+
+#[tauri::command]
+pub async fn recent_list<R: Runtime>(app: AppHandle<R>) -> Vec<RecentWorkspaceView> {
+    spawn_blocking(move || list_recent(&app))
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn workspace_measure<R: Runtime>(app: AppHandle<R>, path: String) -> u64 {
+    spawn_blocking(move || app.state::<WorkspaceService>().measure(&path))
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn workspace_delete<R: Runtime>(app: AppHandle<R>, path: String) -> Result<(), String> {
+    spawn_blocking(move || delete_workspace(&app, &path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+pub async fn folder_pick<R: Runtime>(app: AppHandle<R>) -> Option<String> {
+    spawn_blocking(move || picked_path(app.dialog().file().blocking_pick_folder()))
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn workspace_load<R: Runtime>(
+    app: AppHandle<R>,
+    path: String,
+    relocate_from: Option<String>,
+    channel: Channel<LoadEvent>,
+) -> Result<LoadOutcome, LoadError> {
+    spawn_blocking(move || {
+        load_workspace_blocking(
+            &app,
+            LoadRequest::new(path, relocate_from),
+            &ChannelSink::new(channel),
+        )
+    })
+    .await
+    .unwrap_or_else(|error| Err(task_failure(LoadStep::Folder, error)))
+}
+
+#[tauri::command]
+pub async fn workspace_cancel<R: Runtime>(app: AppHandle<R>) -> CancelOutcome {
+    app.state::<WorkspaceSession>().cancel()
+}
+
+#[tauri::command]
+pub async fn workspace_enter<R: Runtime>(app: AppHandle<R>) -> Result<EnterOutcome, LoadError> {
+    enter_workspace(app).await
 }
 
 #[tauri::command]

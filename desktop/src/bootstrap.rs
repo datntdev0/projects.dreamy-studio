@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use crate::commands;
-use crate::commands::audiobook::AppSynthesizer;
+use crate::commands::production_audiobook::AppSynthesizer;
 use crate::container::AppContainer;
 use crate::features::assistant::service::AssistantService;
 use crate::features::assistant::service::CliAssistantAgent;
@@ -54,6 +54,7 @@ use crate::mcp::grants::McpGrants;
 use crate::mcp::provider::AppSourceProvider;
 use crate::mcp::server::McpServer;
 use crate::models::media::stream::StreamKind;
+use crate::protocols;
 
 pub fn run() {
     let app = configure(tauri::Builder::default())
@@ -80,18 +81,17 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::browser::commands(),
         commands::workspace::commands(),
         commands::novel::commands(),
-        commands::translation::commands(),
-        commands::knowledge::commands(),
+        commands::novel_translation::commands(),
+        commands::novel_knowledge::commands(),
         commands::assistant::commands(),
         commands::pipeline::commands(),
         commands::project::commands(),
         commands::canvas::commands(),
         commands::character::commands(),
         commands::storyboard::commands(),
-        commands::scripting::commands(),
-        commands::audiobook::commands(),
+        commands::preproduction_scripting::commands(),
+        commands::production_audiobook::commands(),
         commands::library::commands(),
-        commands::library_voices::commands(),
     ]))
 }
 
@@ -108,7 +108,7 @@ fn register_media<R: Runtime>(builder: Builder<R>, scheme: &str) -> Builder<R> {
     builder.register_asynchronous_uri_scheme_protocol(scheme, |context, request, responder| {
         let app = context.app_handle().clone();
         tauri::async_runtime::spawn_blocking(move || {
-            responder.respond(commands::media::respond_media(&app, request));
+            responder.respond(protocols::media::respond_media(&app, request));
         });
     })
 }
@@ -119,7 +119,7 @@ pub fn serve_stream<R: Runtime>(
     kind: StreamKind,
     send: impl FnOnce(Response<Vec<u8>>),
 ) {
-    send(commands::library_stream::respond(app, request, kind));
+    send(protocols::stream::respond(app, request, kind));
 }
 
 fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {

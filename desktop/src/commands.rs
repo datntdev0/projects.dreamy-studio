@@ -49,25 +49,22 @@ macro_rules! command_set {
     };
 }
 
+pub mod _blocking;
 pub mod app;
 pub mod assistant;
-pub mod audiobook;
 pub mod backend;
-pub mod blocking;
 pub mod browser;
 pub mod canvas;
 pub mod character;
-pub mod knowledge;
 pub mod library;
-pub mod library_stream;
-pub mod library_voices;
-pub mod media;
 pub mod novel;
+pub mod novel_knowledge;
+pub mod novel_translation;
 pub mod pipeline;
+pub mod preproduction_scripting;
+pub mod production_audiobook;
 pub mod project;
-pub mod scripting;
 pub mod settings;
 pub mod setup;
 pub mod storyboard;
-pub mod translation;
 pub mod workspace;

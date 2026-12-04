@@ -1,4 +1,4 @@
-use crate::commands::blocking::run_blocking_with;
+use crate::commands::_blocking::run_blocking_with;
 use crate::features::assistant::models::AssistantError;
 use crate::features::assistant::models::AssistantEvent;
 use crate::features::assistant::models::AssistantEventSink;
@@ -31,21 +31,6 @@ impl AssistantEventSink for ChannelSink {
     }
 }
 
-pub fn list_sessions(
-    service: &AssistantService,
-    session: &WorkspaceSession,
-) -> AssistantResult<Vec<AssistantSessionSummary>> {
-    service.open(session)?.list()
-}
-
-pub fn get_session(
-    service: &AssistantService,
-    session: &WorkspaceSession,
-    id: &str,
-) -> AssistantResult<AssistantSession> {
-    service.open(session)?.get(id)
-}
-
 pub fn create_session(
     service: &AssistantService,
     novels: &NovelService,
@@ -57,14 +42,6 @@ pub fn create_session(
     let novel_source = novels.open(session).map_err(novel_failure)?;
     let project_source = projects.open(session).map_err(project_failure)?;
     workspace.create(scope, &novel_source, &project_source)
-}
-
-pub fn delete_session(
-    service: &AssistantService,
-    session: &WorkspaceSession,
-    id: &str,
-) -> AssistantResult<()> {
-    service.open(session)?.delete(id)
 }
 
 pub struct SendInput<'a> {
@@ -112,11 +89,31 @@ where
     .await
 }
 
+fn send_with_sources<R: Runtime>(
+    app: &AppHandle<R>,
+    service: &AssistantService,
+    novels: &NovelService,
+    session: &WorkspaceSession,
+    input: SendInput,
+    sink: Arc<dyn AssistantEventSink>,
+) -> AssistantResult<AssistantSession> {
+    let knowledge = app.state::<KnowledgeService>();
+    let translation = app.state::<TranslationService>();
+    let projects = app.state::<ProjectService>();
+    let services = SourceServices {
+        novels,
+        knowledge: &knowledge,
+        translation: &translation,
+        projects: &projects,
+    };
+    send_message(service, &services, session, input, sink)
+}
+
 #[tauri::command]
 pub async fn assistant_session_list<R: Runtime>(
     app: AppHandle<R>,
 ) -> AssistantResult<Vec<AssistantSessionSummary>> {
-    run_blocking(app, |service, _, session| list_sessions(service, session)).await
+    run_blocking(app, |service, _, session| service.open(session)?.list()).await
 }
 
 #[tauri::command]
@@ -125,7 +122,7 @@ pub async fn assistant_session_get<R: Runtime>(
     id: String,
 ) -> AssistantResult<AssistantSession> {
     run_blocking(app, move |service, _, session| {
-        get_session(service, session, &id)
+        service.open(session)?.get(&id)
     })
     .await
 }
@@ -135,10 +132,8 @@ pub async fn assistant_session_create<R: Runtime>(
     app: AppHandle<R>,
     scope: AssistantScope,
 ) -> AssistantResult<AssistantSession> {
-    let handle = app.clone();
-    run_blocking(app, move |service, novels, session| {
-        let projects = handle.state::<ProjectService>();
-        create_session(service, novels, &projects, session, scope)
+    run_blocking(app.clone(), move |service, novels, session| {
+        create_session(service, novels, &app.state(), session, scope)
     })
     .await
 }
@@ -150,23 +145,18 @@ pub async fn assistant_message_send<R: Runtime>(
     text: String,
     on_event: Channel<AssistantEvent>,
 ) -> AssistantResult<AssistantSession> {
-    let sink: Arc<dyn AssistantEventSink> = Arc::new(ChannelSink(on_event));
-    let handle = app.clone();
-    run_blocking(app, move |service, novels, session| {
-        let knowledge = handle.state::<KnowledgeService>();
-        let translation = handle.state::<TranslationService>();
-        let projects = handle.state::<ProjectService>();
-        let services = SourceServices {
+    run_blocking(app.clone(), move |service, novels, session| {
+        send_with_sources(
+            &app,
+            service,
             novels,
-            knowledge: &knowledge,
-            translation: &translation,
-            projects: &projects,
-        };
-        let input = SendInput {
-            session_id: &session_id,
-            text: &text,
-        };
-        send_message(service, &services, session, input, sink)
+            session,
+            SendInput {
+                session_id: &session_id,
+                text: &text,
+            },
+            Arc::new(ChannelSink(on_event)),
+        )
     })
     .await
 }
@@ -177,7 +167,7 @@ pub async fn assistant_session_delete<R: Runtime>(
     id: String,
 ) -> AssistantResult<()> {
     run_blocking(app, move |service, _, session| {
-        delete_session(service, session, &id)
+        service.open(session)?.delete(&id)
     })
     .await
 }

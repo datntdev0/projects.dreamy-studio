@@ -1,5 +1,5 @@
-use crate::commands::blocking::run_blocking_with;
-use crate::commands::blocking::task_failure;
+use crate::commands::_blocking::run_blocking_with;
+use crate::commands::_blocking::task_failure;
 use crate::commands::project::run_blocking;
 use crate::commands::workspace::picked_path;
 use crate::features::character::models::CharacterBook;

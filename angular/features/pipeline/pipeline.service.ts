@@ -9,8 +9,8 @@ import { PipelineOwner, PipelineSnapshot, PipelineTask } from '@services/models/
 import { ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
+import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
 import { ProjectContextService } from '@services/project-context.service';
-import { ScriptingContextService } from '@services/scripting-context.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 

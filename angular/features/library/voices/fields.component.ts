@@ -23,7 +23,7 @@ function isOtherTag(removed: string, tag: string): boolean {
   selector: 'app-library-voices-fields',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './fields.component.html',
-  host: { 'data-testid': 'library-voices-fields' },
+  host: { 'data-testid': 'library-voices-fields', class: 'contents' },
 })
 export class LibraryVoicesFields {
   readonly fieldId = input.required<string>();

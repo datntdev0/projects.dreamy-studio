@@ -18,6 +18,7 @@ export function coverBackground(image: string): string {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-cover',
+  host: { class: 'contents' },
   imports: [Icon],
   templateUrl: './cover.html',
 })

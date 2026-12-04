@@ -14,7 +14,7 @@ import { ProjectService } from '../project.service';
   selector: 'app-project-management-modules',
   imports: [Icon, CoreModule],
   templateUrl: './modules.component.html',
-  host: { 'data-testid': 'project-management-modules' },
+  host: { 'data-testid': 'project-management-modules', class: 'contents' },
 })
 export class ProjectManagementModules {
   private readonly projects = inject(ProjectService);

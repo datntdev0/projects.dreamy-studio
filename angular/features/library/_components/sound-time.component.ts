@@ -8,7 +8,7 @@ import { LibrarySoundPlayer } from '../library.sounds.player';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-library-sound-time',
   templateUrl: './sound-time.component.html',
-  host: { 'data-testid': 'library-sound-time' },
+  host: { 'data-testid': 'library-sound-time', class: 'contents' },
 })
 export class LibrarySoundTime {
   readonly sound = input.required<LibrarySound>();

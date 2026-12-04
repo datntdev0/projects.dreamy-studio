@@ -13,7 +13,7 @@ import { AssistantChatScopePicker } from './scope-picker.component';
   selector: 'app-assistant-chat-start',
   imports: [Icon, CoreModule, AssistantChatComposer, AssistantChatScopePicker],
   templateUrl: './start.component.html',
-  host: { 'data-testid': 'assistant-chat-start' },
+  host: { 'data-testid': 'assistant-chat-start', class: 'contents' },
 })
 export class AssistantChatStart {
   private readonly composer = viewChild(AssistantChatComposer);

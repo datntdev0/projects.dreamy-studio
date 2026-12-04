@@ -25,7 +25,7 @@ function toRef(prompt: LibraryPrompt): AssetRef {
   selector: 'app-library-prompts-panel',
   imports: [Datatable, DatatableCell, Icon, CoreModule, LibraryAssetAvatar],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'library-prompts-panel' },
+  host: { 'data-testid': 'library-prompts-panel', class: 'contents' },
 })
 export class LibraryPromptsPanel implements OnInit {
   readonly prompts = inject(LibraryPromptService);

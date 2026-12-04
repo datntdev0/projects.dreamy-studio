@@ -9,6 +9,7 @@ import { NovelToolbar } from './toolbar.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-container-panel',
+  host: { class: 'contents' },
   imports: [NovelChapters, NovelReader, NovelToolbar],
   templateUrl: './container.panel.html',
 })

@@ -17,7 +17,7 @@ import { AssistantChatHeader } from './header.component';
   selector: 'app-assistant-chat-thread',
   imports: [Button, Icon, CoreModule, AssistantChatComposer, AssistantChatHeader],
   templateUrl: './thread.component.html',
-  host: { 'data-testid': 'assistant-chat-thread' },
+  host: { 'data-testid': 'assistant-chat-thread', class: 'contents' },
 })
 export class AssistantChatThread {
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');

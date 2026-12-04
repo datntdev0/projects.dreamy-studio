@@ -108,16 +108,10 @@ app-library-sound-eq.is-big .lb-eq i {
 .lb-upload-menu-popover .btn {
   justify-content: flex-start;
 }
-app-library-sound-play {
-  display: contents;
-}
 app-library-sound-wave {
   display: block;
   flex: 1;
   min-width: 0;
-}
-app-library-sound-time {
-  display: contents;
 }
 .lb-scroll.is-overview {
   flex: none;

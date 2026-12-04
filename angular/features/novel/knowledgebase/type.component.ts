@@ -8,6 +8,7 @@ import { NovelKnowledgeService } from '../novel.knowledge.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-type',
+  host: { class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './type.component.html',
 })

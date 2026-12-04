@@ -26,6 +26,7 @@ const BOTTOM_TABS: BottomTab[] = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-bottom',
+  host: { class: 'contents' },
   imports: [
     Button,
     Icon,

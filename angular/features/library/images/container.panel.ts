@@ -27,7 +27,7 @@ import { LibraryService } from '../library.service';
   selector: 'app-library-images-panel',
   imports: [Datatable, DatatableCell, Icon, CoreModule, LibraryImageThumb, Slider],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'library-images-panel' },
+  host: { 'data-testid': 'library-images-panel', class: 'contents' },
 })
 export class LibraryImagesPanel implements OnInit, OnDestroy {
   private readonly ipc = inject(DesktopIpcService);

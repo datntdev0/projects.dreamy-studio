@@ -8,7 +8,7 @@ import { AudiobookPlayerService } from '../audiobook.player.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-player',
-  host: { 'data-testid': 'audiobook-production-player' },
+  host: { 'data-testid': 'audiobook-production-player', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './player.component.html',
 })

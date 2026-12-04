@@ -9,7 +9,7 @@ import { AudiobookProductionSegment } from './segment.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-list',
-  host: { 'data-testid': 'audiobook-production-list' },
+  host: { 'data-testid': 'audiobook-production-list', class: 'contents' },
   imports: [
     CoreModule,
     AudiobookProductionSegment,

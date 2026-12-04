@@ -40,7 +40,7 @@ export interface IssueCard {
   selector: 'app-novel-knowledge-review',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './review.component.html',
-  host: { 'data-testid': 'novel-knowledge-review' },
+  host: { 'data-testid': 'novel-knowledge-review', class: 'contents' },
 })
 export class NovelKnowledgeReview {
   private readonly knowledge = inject(NovelKnowledgeService);

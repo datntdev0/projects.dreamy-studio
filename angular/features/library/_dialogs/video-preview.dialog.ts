@@ -24,7 +24,7 @@ function isVideoTarget(target: EventTarget | null): boolean {
   selector: 'app-library-video-preview-dialog',
   imports: [Icon, CoreModule],
   templateUrl: './video-preview.dialog.html',
-  host: { 'data-testid': 'library-video-preview-dialog' },
+  host: { 'data-testid': 'library-video-preview-dialog', class: 'contents' },
 })
 export class LibraryVideoPreviewDialog {
   private readonly dialogs = inject(LibraryDialogsService);

@@ -28,7 +28,7 @@ function toAssetRef(sound: LibrarySound): AssetRef {
   selector: 'app-library-sounds-panel',
   imports: [Datatable, DatatableCell, Icon, CoreModule, LibraryAssetAvatar, LibrarySoundMedia],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'library-sounds-panel' },
+  host: { 'data-testid': 'library-sounds-panel', class: 'contents' },
 })
 export class LibrarySoundsPanel implements OnInit, OnDestroy {
   private readonly ipc = inject(DesktopIpcService);

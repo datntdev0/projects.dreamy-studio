@@ -20,7 +20,7 @@ import { PipelineService } from '../pipeline.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-pipeline-history-panel',
-  host: { 'data-testid': 'pipeline-history-panel' },
+  host: { 'data-testid': 'pipeline-history-panel', class: 'contents' },
   imports: [Datatable, DatatableCell, Icon, Picker, CoreModule, PipelineStrip],
   templateUrl: './container.panel.html',
 })

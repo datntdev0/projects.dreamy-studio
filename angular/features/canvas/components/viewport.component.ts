@@ -51,6 +51,7 @@ const DOUBLE_CLICK_IGNORED = '.nd, .cv-float, .cv-pal, .lk-mid';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-canvas-viewport',
+  host: { class: 'contents' },
   imports: [Icon, CoreModule, CanvasNodeView, CanvasPalette],
   providers: [CanvasInteractions],
   templateUrl: './viewport.component.html',

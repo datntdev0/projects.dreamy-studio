@@ -22,7 +22,7 @@ function sameId(id: number, image: LibraryImage): boolean {
   selector: 'app-library-image-preview-dialog',
   imports: [Icon, CoreModule],
   templateUrl: './image-preview.dialog.html',
-  host: { 'data-testid': 'library-image-preview-dialog' },
+  host: { 'data-testid': 'library-image-preview-dialog', class: 'contents' },
 })
 export class LibraryImagePreviewDialog {
   private readonly images = inject(LibraryImageService);

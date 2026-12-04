@@ -11,7 +11,7 @@ import { CharacterService } from '../character.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character-rail',
-  host: { 'data-testid': 'character-rail' },
+  host: { 'data-testid': 'character-rail', class: 'contents' },
   imports: [Icon, Resizer, CoreModule],
   templateUrl: './rail.component.html',
 })

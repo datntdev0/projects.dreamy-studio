@@ -10,7 +10,7 @@ import { promptExcerpt } from '../library.prompts.rules';
   selector: 'app-library-prompt-media',
   imports: [CoreModule],
   templateUrl: './prompt-media.component.html',
-  host: { 'data-testid': 'library-prompt-media' },
+  host: { 'data-testid': 'library-prompt-media', class: 'contents' },
 })
 export class LibraryPromptMedia {
   readonly prompt = input.required<LibraryPrompt>();

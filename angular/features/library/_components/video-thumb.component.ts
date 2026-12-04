@@ -10,7 +10,7 @@ import { LibraryVideoPlay } from './video-play.component';
   selector: 'app-library-video-thumb',
   imports: [Icon, LibraryVideoPlay],
   templateUrl: './video-thumb.component.html',
-  host: { 'data-testid': 'library-video-thumb' },
+  host: { 'data-testid': 'library-video-thumb', class: 'contents' },
 })
 export class LibraryVideoThumb {
   readonly video = input.required<LibraryVideo>();

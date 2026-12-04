@@ -47,6 +47,7 @@ interface DropTarget {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-chapters',
+  host: { class: 'contents' },
   imports: [NgClass, Datatable, DatatableCell, DatatableEmpty, Icon, CoreModule],
   templateUrl: './chapters.component.html',
 })

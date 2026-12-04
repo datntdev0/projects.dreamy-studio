@@ -13,7 +13,7 @@ import { LibraryService } from '../library.service';
   selector: 'app-library-management-panel',
   imports: [Icon, CoreModule],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'library-management-panel' },
+  host: { 'data-testid': 'library-management-panel', class: 'contents' },
 })
 export class LibraryManagementPanel {
   readonly library = inject(LibraryService);

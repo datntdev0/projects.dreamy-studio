@@ -57,7 +57,7 @@ const MODES: AnalyzeMode[] = ['missing', 'range', 'all'];
   selector: 'app-novel-analyze-dialog',
   imports: [Button, Icon, Picker, Tabs, CoreModule, ModeOption, NovelProviderStatus, RangeFields],
   templateUrl: './analyze.dialog.html',
-  host: { 'data-testid': 'novel-analyze-dialog' },
+  host: { 'data-testid': 'novel-analyze-dialog', class: 'contents' },
 })
 export class NovelAnalyzeDialog {
   private readonly novels = inject(NovelService);

@@ -1,11 +1,3 @@
-app-project-management-panel,
-app-project-management-explorer,
-app-project-management-modules,
-app-project-module-panel,
-app-project-module-frame,
-app-project-module-placeholder {
-  display: contents;
-}
 .pj-grid {
   grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
 }
@@ -112,9 +104,6 @@ app-project-thumb .is-empty.tone-3 {
 .pj-ins-thumb:hover .cover-actions,
 .pj-ins-thumb:focus-within .cover-actions {
   opacity: 1;
-}
-app-project-thumb {
-  display: contents;
 }
 app-project-management-inspector {
   display: block;

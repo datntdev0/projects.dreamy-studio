@@ -39,6 +39,7 @@ const ANCHOR_SELECTOR = '[data-palette-anchor]';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-canvas-palette',
+  host: { class: 'contents' },
   imports: [CoreModule],
   templateUrl: './palette.component.html',
 })

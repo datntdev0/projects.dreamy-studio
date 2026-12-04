@@ -4,6 +4,7 @@ import { Icon } from '@components/icon';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-progress-frac',
+  host: { class: 'contents' },
   imports: [Icon],
   templateUrl: './progress-frac.component.html',
 })

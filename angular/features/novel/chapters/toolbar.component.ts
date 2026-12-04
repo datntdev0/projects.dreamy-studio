@@ -19,6 +19,7 @@ import { NovelTranslationService } from '../novel.translation.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-toolbar',
+  host: { class: 'contents' },
   imports: [Icon, Picker, CoreModule, NovelProgressFrac],
   templateUrl: './toolbar.component.html',
 })

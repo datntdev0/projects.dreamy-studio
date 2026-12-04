@@ -21,7 +21,7 @@ import { CHARACTER_NAME_ID, CharacterService } from '../character.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character-inspector',
-  host: { 'data-testid': 'character-inspector' },
+  host: { 'data-testid': 'character-inspector', class: 'contents' },
   imports: [DatePipe, Icon, Segments, CoreModule],
   templateUrl: './inspector.component.html',
 })

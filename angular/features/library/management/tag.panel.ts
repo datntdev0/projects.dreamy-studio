@@ -18,7 +18,7 @@ function mergeOption(row: LibraryTag): PickerOption {
   selector: 'app-library-management-tag-panel',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './tag.panel.html',
-  host: { 'data-testid': 'library-management-tag-panel' },
+  host: { 'data-testid': 'library-management-tag-panel', class: 'contents' },
 })
 export class LibraryManagementTagPanel {
   readonly tag = input.required<string>();

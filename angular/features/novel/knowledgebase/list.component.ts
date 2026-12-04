@@ -34,7 +34,7 @@ export interface KnowledgeRow {
   selector: 'app-novel-knowledge-list',
   imports: [Datatable, DatatableCell, DatatableEmpty, Icon, Picker, CoreModule, NovelKnowledgeType],
   templateUrl: './list.component.html',
-  host: { 'data-testid': 'novel-knowledge-list' },
+  host: { 'data-testid': 'novel-knowledge-list', class: 'contents' },
 })
 export class NovelKnowledgeList {
   private readonly knowledge = inject(NovelKnowledgeService);

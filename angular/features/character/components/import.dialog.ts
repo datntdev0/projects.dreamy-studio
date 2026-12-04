@@ -17,7 +17,7 @@ import { CharacterService } from '../character.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character-import-dialog',
-  host: { 'data-testid': 'character-import-dialog' },
+  host: { 'data-testid': 'character-import-dialog', class: 'contents' },
   imports: [Button, Icon, CoreModule],
   templateUrl: './import.dialog.html',
 })

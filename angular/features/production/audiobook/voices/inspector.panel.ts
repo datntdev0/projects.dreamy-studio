@@ -11,7 +11,7 @@ import { AudiobookService } from '../audiobook.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-voices-inspector-panel',
-  host: { 'data-testid': 'audiobook-voices-inspector-panel' },
+  host: { 'data-testid': 'audiobook-voices-inspector-panel', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './inspector.panel.html',
 })

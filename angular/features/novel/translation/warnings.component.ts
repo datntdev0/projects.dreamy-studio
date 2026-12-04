@@ -17,7 +17,7 @@ import { NovelTranslationService } from '../novel.translation.service';
   selector: 'app-novel-warnings',
   imports: [Icon, CoreModule],
   templateUrl: './warnings.component.html',
-  host: { 'data-testid': 'novel-translation-warnings' },
+  host: { 'data-testid': 'novel-translation-warnings', class: 'contents' },
 })
 export class NovelWarnings {
   private readonly languageService = inject(LanguageService);

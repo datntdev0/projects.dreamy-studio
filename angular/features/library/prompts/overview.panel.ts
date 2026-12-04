@@ -6,6 +6,6 @@ import { CoreModule } from '@shared/core.module';
   selector: 'app-library-prompts-overview-panel',
   imports: [CoreModule],
   templateUrl: './overview.panel.html',
-  host: { 'data-testid': 'library-prompts-overview-panel' },
+  host: { 'data-testid': 'library-prompts-overview-panel', class: 'contents' },
 })
 export class LibraryPromptsOverviewPanel {}

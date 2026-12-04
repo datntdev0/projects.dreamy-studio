@@ -25,7 +25,7 @@ import { ProjectModulePlaceholder } from './placeholder.component';
     StoryboardModule,
   ],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'project-module-panel' },
+  host: { 'data-testid': 'project-module-panel', class: 'contents' },
 })
 export class ProjectModulePanel {
   protected readonly audiobooks = inject(AudiobookContextService);

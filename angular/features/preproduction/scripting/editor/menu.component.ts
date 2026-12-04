@@ -9,7 +9,7 @@ const VIEWPORT_MARGIN = 8;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-menu',
-  host: { 'data-testid': 'scripting-editor-menu' },
+  host: { 'data-testid': 'scripting-editor-menu', class: 'contents' },
   imports: [Icon],
   templateUrl: './menu.component.html',
 })

@@ -25,6 +25,7 @@ import { NovelWarnings } from './warnings.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-translation-panel',
+  host: { class: 'contents' },
   imports: [
     Cover,
     Icon,

@@ -12,7 +12,7 @@ import { playIconSize } from '../library.rules';
   selector: 'app-library-video-play',
   imports: [Icon, CoreModule],
   templateUrl: './video-play.component.html',
-  host: { 'data-testid': 'library-video-play' },
+  host: { 'data-testid': 'library-video-play', class: 'contents' },
 })
 export class LibraryVideoPlay {
   readonly video = input.required<LibraryVideo>();

@@ -16,7 +16,7 @@ import { PipelineService } from '../pipeline.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-pipeline-log-panel',
-  host: { 'data-testid': 'pipeline-log-panel' },
+  host: { 'data-testid': 'pipeline-log-panel', class: 'contents' },
   imports: [Icon, CoreModule, PipelineStrip],
   templateUrl: './container.panel.html',
 })

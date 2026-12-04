@@ -25,7 +25,7 @@ const VIEWS: ViewOption[] = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-toolbar',
-  host: { 'data-testid': 'audiobook-toolbar' },
+  host: { 'data-testid': 'audiobook-toolbar', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './toolbar.component.html',
 })

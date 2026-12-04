@@ -26,7 +26,7 @@ function compareExplorerProjects(a: ProjectSummary, b: ProjectSummary): number {
   selector: 'app-project-management-explorer',
   imports: [Icon, Picker, CoreModule, ProjectManagementModules, ProjectThumb],
   templateUrl: './explorer.component.html',
-  host: { 'data-testid': 'project-management-explorer' },
+  host: { 'data-testid': 'project-management-explorer', class: 'contents' },
 })
 export class ProjectManagementExplorer {
   readonly projects = inject(ProjectService);

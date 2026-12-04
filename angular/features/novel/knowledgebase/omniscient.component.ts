@@ -16,6 +16,7 @@ import { NovelTranslationService } from '../novel.translation.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-omniscient',
+  host: { class: 'contents' },
   imports: [Icon, Picker, Segments, Slider, CoreModule],
   templateUrl: './omniscient.component.html',
 })

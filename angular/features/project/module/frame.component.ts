@@ -16,7 +16,7 @@ import { ProjectService } from '../project.service';
   selector: 'app-project-module-frame',
   imports: [Icon, CoreModule],
   templateUrl: './frame.component.html',
-  host: { 'data-testid': 'project-module-frame' },
+  host: { 'data-testid': 'project-module-frame', class: 'contents' },
 })
 export class ProjectModuleFrame {
   readonly projects = inject(ProjectService);

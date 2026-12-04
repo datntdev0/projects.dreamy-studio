@@ -41,6 +41,7 @@ const PERCENT = 100;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-canvas-node',
+  host: { class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './node.component.html',
 })

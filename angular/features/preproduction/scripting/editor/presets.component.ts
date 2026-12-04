@@ -10,7 +10,7 @@ import { ScriptingService } from '../scripting.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-presets',
-  host: { 'data-testid': 'scripting-editor-presets' },
+  host: { 'data-testid': 'scripting-editor-presets', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './presets.component.html',
 })

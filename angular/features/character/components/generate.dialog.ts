@@ -13,7 +13,7 @@ import { CharacterService } from '../character.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-character-generate-dialog',
-  host: { 'data-testid': 'character-generate-dialog' },
+  host: { 'data-testid': 'character-generate-dialog', class: 'contents' },
   imports: [Button, Icon, CoreModule],
   templateUrl: './generate.dialog.html',
 })

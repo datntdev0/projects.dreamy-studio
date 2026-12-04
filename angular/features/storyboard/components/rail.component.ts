@@ -10,7 +10,7 @@ import { StoryboardService } from '../storyboard.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard-rail',
-  host: { 'data-testid': 'storyboard-rail' },
+  host: { 'data-testid': 'storyboard-rail', class: 'contents' },
   imports: [Icon, Resizer, CoreModule],
   templateUrl: './rail.component.html',
 })

@@ -26,7 +26,7 @@ const MAX_TAGS = 12;
   selector: 'app-library-images-inspector-panel',
   imports: [Icon, Picker, CoreModule],
   templateUrl: './inspector.panel.html',
-  host: { 'data-testid': 'library-images-inspector-panel' },
+  host: { 'data-testid': 'library-images-inspector-panel', class: 'contents' },
 })
 export class LibraryImagesInspectorPanel {
   readonly imageId = input<number | undefined>();

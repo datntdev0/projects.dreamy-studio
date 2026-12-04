@@ -1,9 +1,6 @@
 @use '../utilities/type';
 
 ds-dialog {
-  & {
-    display: contents;
-  }
   .dialog-panel:focus {
     outline: none;
   }

@@ -16,7 +16,7 @@ import { WorkspaceService } from '../workspace.service';
   selector: 'app-workspace-open-panel',
   imports: [Badge, Button, Icon, CoreModule, WorkspaceRecentList],
   templateUrl: './container.panel.html',
-  host: { 'data-testid': 'workspace-open-panel' },
+  host: { 'data-testid': 'workspace-open-panel', class: 'contents' },
 })
 export class WorkspaceOpenPanel implements OnInit {
   private readonly workspace = inject(WorkspaceService);

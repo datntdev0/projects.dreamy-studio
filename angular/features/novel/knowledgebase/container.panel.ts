@@ -37,6 +37,7 @@ const TAB_KEYS: Record<KnowledgeTab, LanguageKey> = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-novel-knowledge-panel',
+  host: { class: 'contents' },
   imports: [
     Icon,
     Picker,

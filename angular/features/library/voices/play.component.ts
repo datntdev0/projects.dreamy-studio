@@ -13,7 +13,7 @@ import { LibraryVoiceService } from '../library.voices.service';
   selector: 'app-library-voices-play',
   imports: [Icon, CoreModule],
   templateUrl: './play.component.html',
-  host: { 'data-testid': 'library-voices-play' },
+  host: { 'data-testid': 'library-voices-play', class: 'contents' },
 })
 export class LibraryVoicesPlay {
   readonly voice = input.required<LibraryVoice>();

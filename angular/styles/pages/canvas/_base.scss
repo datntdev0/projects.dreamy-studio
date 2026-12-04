@@ -20,18 +20,6 @@
   --cv-dot-major: rgba(10, 10, 10, 0.16);
 }
 
-app-canvas,
-app-canvas-viewport,
-app-canvas-node,
-app-canvas-widget,
-app-canvas-palette,
-app-canvas-inspector,
-app-canvas-inspector-node,
-app-canvas-inspector-workflow,
-app-canvas-inspector-queue {
-  display: contents;
-}
-
 .t-TEXT {
   --tc: var(--ty-text);
 }

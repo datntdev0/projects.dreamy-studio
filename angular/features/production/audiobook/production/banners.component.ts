@@ -10,7 +10,7 @@ import { AudiobookService } from '../audiobook.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-audiobook-production-banners',
-  host: { 'data-testid': 'audiobook-production-banners' },
+  host: { 'data-testid': 'audiobook-production-banners', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './banners.component.html',
 })

@@ -9,7 +9,7 @@ import { ScriptingService } from '../scripting.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-inspector-scenes',
-  host: { 'data-testid': 'scripting-editor-inspector-scenes' },
+  host: { 'data-testid': 'scripting-editor-inspector-scenes', class: 'contents' },
   imports: [CoreModule],
   templateUrl: './inspector-scenes.component.html',
 })

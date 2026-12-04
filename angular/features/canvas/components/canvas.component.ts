@@ -31,6 +31,7 @@ function isWithin(target: EventTarget | null, selector: string): boolean {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-canvas',
+  host: { class: 'contents' },
   imports: [Icon, CoreModule, CanvasToolbar, CanvasViewport, CanvasMenu],
   providers: [CanvasSurface, CanvasActions],
   templateUrl: './canvas.component.html',

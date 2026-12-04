@@ -10,6 +10,7 @@ import { TabsService } from '../tabs.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-railbar',
+  host: { class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './railbar.html',
 })

@@ -24,7 +24,7 @@ type DraftField = 'src' | 'dst' | 'note';
   selector: 'app-novel-dictionary',
   imports: [Datatable, DatatableCell, DatatableEmpty, Icon, Picker, CoreModule],
   templateUrl: './dictionary.component.html',
-  host: { 'data-testid': 'novel-translation-dictionary' },
+  host: { 'data-testid': 'novel-translation-dictionary', class: 'contents' },
 })
 export class NovelDictionary {
   private readonly languageService = inject(LanguageService);

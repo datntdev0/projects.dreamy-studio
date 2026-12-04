@@ -7,7 +7,7 @@ import { CanvasInspectorNode } from './inspector-node.component';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-canvas-inspector',
-  host: { 'data-testid': 'cv-inspector' },
+  host: { 'data-testid': 'cv-inspector', class: 'contents' },
   imports: [CanvasInspectorNode],
   templateUrl: './inspector.component.html',
 })

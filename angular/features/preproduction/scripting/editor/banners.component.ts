@@ -11,7 +11,7 @@ import { ScriptContext } from '../scripting.models';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-banners',
-  host: { 'data-testid': 'scripting-editor-banners' },
+  host: { 'data-testid': 'scripting-editor-banners', class: 'contents' },
   imports: [Icon, CoreModule],
   templateUrl: './banners.component.html',
 })

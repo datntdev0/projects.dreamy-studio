@@ -1,0 +1,27 @@
+<div class="nv flex-1 min-h-0" data-testid="project-view">
+  @if (missing()) {
+  <div class="empty" data-testid="project-view-empty">
+    <div class="empty-inner">
+      <div class="illus"></div>
+      <h4 class="display-xs">{{ 'project.view.missing' | t }}</h4>
+      <button type="button" class="btn" data-testid="project-view-back" (click)="backToCatalog()">
+        {{ 'project.view.back' | t }}
+      </button>
+    </div>
+  </div>
+  } @else if (project(); as project) {
+  <div class="nv-bar" data-testid="project-view-header">
+    <div class="nv-bar-l" data-testid="project-view-heading">
+      <span class="nv-ttl">
+        <ds-icon [name]="labels.iconOf(project.template)" />
+        <span class="text-ink" data-testid="project-view-title">{{ project.name }}</span>
+      </span>
+    </div>
+  </div>
+  <div class="nv-body" data-testid="project-view-overview">
+    <div class="nv-scroll" data-testid="project-view-overview-scroll">
+      <app-project-overview-dashboard [project]="project" />
+    </div>
+  </div>
+  }
+</div>

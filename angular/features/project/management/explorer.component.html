@@ -56,7 +56,7 @@
             <span class="tree-label flex-1 overflow-hidden min-w-0">{{ project.name }}</span>
           </div>
           @if (isExpanded(project)) {
-            <app-project-modules [project]="project" />
+            <app-project-management-modules [project]="project" />
           }
         </div>
       }

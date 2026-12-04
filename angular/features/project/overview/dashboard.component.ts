@@ -5,6 +5,8 @@ import { bookAudioStats, formatSeconds } from '@features/audiobook/audiobook.rul
 import { AudiobookService } from '@features/audiobook/audiobook.service';
 import { TabsService } from '@layout/tabs.service';
 import { NovelSummary } from '@services/models/novel.models';
+import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
+import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -13,11 +15,10 @@ import { ToastService } from '@shared/toast/toast.service';
 
 import { ProjectLabels } from '../project.labels';
 import { ProjectModule, ProjectModuleRow, ProjectModuleStage } from '../project.models';
-import { ProjectModuleState, ProjectSummary } from '../project.models';
 import { doneModuleCount, enabledModuleRows, enabledModuleStates } from '../project.rules';
 import { isModuleEnabled, moduleBadgeClass, moduleFraction, moduleRows } from '../project.rules';
 import { moduleStateKey, PROJECT_MODULE_STAGES, projectPercent } from '../project.rules';
-import { stageModuleRows, toProjectError } from '../project.rules';
+import { stageModuleRows } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 export interface ProjectOverviewMetric {
@@ -39,12 +40,12 @@ const UNMEASURED = '--';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-project-overview',
+  selector: 'app-project-overview-dashboard',
   imports: [Cover, Icon, CoreModule],
-  templateUrl: './overview.component.html',
-  host: { 'data-testid': 'project-overview' },
+  templateUrl: './dashboard.component.html',
+  host: { 'data-testid': 'project-overview-dashboard' },
 })
-export class ProjectOverview {
+export class ProjectOverviewDashboard {
   private readonly projects = inject(ProjectService);
   private readonly novels = inject(NovelContextService);
   private readonly audiobooks = inject(AudiobookService);

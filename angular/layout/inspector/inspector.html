@@ -58,9 +58,16 @@
     } @else { @switch (editorTabs.active().kind) { @case ("projects") {
     <div data-testid="inspector-projects-host">
       @if (projects.selectedId() === null) {
-      <app-project-library-panel />
+      <div
+        class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+        data-testid="inspector-projects-empty"
+      >
+        <p class="text-body-sm text-muted" data-testid="inspector-projects-empty-text">
+          {{ "project.panel.empty" | t }}
+        </p>
+      </div>
       } @else {
-      <app-project-panel [projectId]="projects.selectedId()!" [showOpen]="true" />
+      <app-project-management-inspector [projectId]="projects.selectedId()!" [showOpen]="true" />
       }
     </div>
     } @case ("project") {
@@ -69,7 +76,7 @@
       data-testid="inspector-project-host"
     >
       @if (editorTabs.active().projectId; as projectId) {
-      <app-project-panel [projectId]="projectId" />
+      <app-project-management-inspector [projectId]="projectId" />
       }
     </div>
     } @case ("module") {
@@ -86,7 +93,7 @@
       } @else if (editorTabs.active().moduleId === "canvas") {
       <app-canvas-inspector [projectId]="projectId" />
       } @else {
-      <app-project-panel [projectId]="projectId" />
+      <app-project-management-inspector [projectId]="projectId" />
       } }
     </div>
     } @case ("novels") {

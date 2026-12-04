@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { coverBackground } from '@components/cover';
+import { ProjectSummary } from '@services/models/project.models';
 import { leadingMonogram, nameTone } from '@shared/utils/monogram';
 
-import { ProjectSummary } from '../project.models';
 import { ProjectService } from '../project.service';
 
 export type ProjectThumbKind = 'th' | 'card' | 'hero';
@@ -14,6 +14,7 @@ const PROJECT_MONOGRAM_LETTERS = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-thumb',
   templateUrl: './thumb.component.html',
+  host: { 'data-testid': 'project-thumb' },
 })
 export class ProjectThumb {
   private readonly projects = inject(ProjectService);

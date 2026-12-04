@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Picker, PickerOption } from '@components/picker';
-import { ProjectSummary } from '@features/project/project.models';
-import { ProjectService } from '@features/project/project.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
+import { ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { formatCount } from '@shared/utils/format';
@@ -24,7 +24,7 @@ const WORKSPACE_VALUE = 'workspace';
 export class AssistantChatScopePicker {
   private readonly assistant = inject(AssistantService);
   private readonly novels = inject(NovelContextService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
 
   private readonly languageService = inject(LanguageService);
   readonly label = input('');

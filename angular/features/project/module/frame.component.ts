@@ -1,16 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
+import { ProjectSummary } from '@services/models/project.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { ProjectLabels } from '../project.labels';
-import {
-  ProjectModule,
-  ProjectModuleId,
-  ProjectModuleState,
-  ProjectSummary,
-} from '../project.models';
+import { ProjectModule } from '../project.models';
 import { moduleBadgeClass, moduleStateKey, projectModule } from '../project.rules';
 import { ProjectService } from '../project.service';
 
@@ -18,7 +15,8 @@ import { ProjectService } from '../project.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-module-frame',
   imports: [Icon, CoreModule],
-  templateUrl: './module-frame.component.html',
+  templateUrl: './frame.component.html',
+  host: { 'data-testid': 'project-module-frame' },
 })
 export class ProjectModuleFrame {
   readonly projects = inject(ProjectService);

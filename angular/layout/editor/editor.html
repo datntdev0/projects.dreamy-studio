@@ -58,7 +58,7 @@
   >
     @switch (tabs.active().kind) { @case ("projects") {
     <div class="nv-host" data-testid="editor-projects-host">
-      <app-project-list />
+      <app-project-management-panel />
     </div>
     } @case ("project") {
     <div
@@ -67,7 +67,7 @@
       data-testid="editor-project-host"
     >
       @if (tabs.active().projectId; as projectId) {
-      <app-project-view [projectId]="projectId" data-testid="project-view" />
+      <app-project-overview-panel [projectId]="projectId" data-testid="project-view" />
       }
     </div>
     } @case ("module") {
@@ -78,7 +78,7 @@
       data-testid="editor-module-host"
     >
       @if (tabs.active().projectId; as projectId) { @if (tabs.active().moduleId; as moduleId) {
-      <app-project-module-host
+      <app-project-module-panel
         [projectId]="projectId"
         [moduleId]="moduleId"
         data-testid="project-module-host"

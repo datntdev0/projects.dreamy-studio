@@ -11,9 +11,9 @@ import {
   untracked,
 } from '@angular/core';
 import { Icon } from '@components/icon';
-import { ProjectSummary } from '@features/project/project.models';
 import { projectModule } from '@features/project/project.rules';
-import { ProjectService } from '@features/project/project.service';
+import { ProjectSummary } from '@services/models/project.models';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { AudiobookDialogsService } from '../audiobook.dialogs.service';
@@ -57,7 +57,7 @@ export class Audiobook {
   protected readonly navigation = inject(AudiobookNavigation);
   private readonly audiobook = inject(AudiobookService);
   private readonly dialogs = inject(AudiobookDialogsService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

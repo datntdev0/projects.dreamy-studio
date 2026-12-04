@@ -16,7 +16,7 @@ import { LibraryUploadDialog } from '@features/library/_dialogs/upload.dialog';
 import { LibraryVideoPreviewDialog } from '@features/library/_dialogs/video-preview.dialog';
 import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
 import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
-import { ProjectCreateDialog } from '@features/project/components/create.dialog';
+import { ProjectCreateDialog } from '@features/project/_dialogs/create.dialog';
 import { ScriptingDefaultDialog } from '@features/scripting/components/default.dialog';
 import { ScriptingResetDialog } from '@features/scripting/components/reset.dialog';
 import { SettingsDialog } from '@features/settings/_dialogs/settings.dialog';

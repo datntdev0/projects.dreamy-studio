@@ -3,8 +3,11 @@ import { IntegrationContextService } from '@services/integration-context.service
 import { LibraryContextService } from '@services/library-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
+import { ProjectError } from '@services/models/project.models';
+import { toProjectError } from '@services/models/project.models';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
@@ -13,9 +16,6 @@ import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
 import { LibraryVoiceService } from '../library/library.voices.service';
-import { ProjectError } from '../project/project.models';
-import { toProjectError } from '../project/project.rules';
-import { ProjectService } from '../project/project.service';
 import { CastAddResult, ScriptUnit } from '../scripting/scripting.models';
 import { findBlock, findUnit } from '../scripting/scripting.rules';
 import { ScriptingService } from '../scripting/scripting.service';
@@ -66,7 +66,7 @@ function unitsIn(ctx: AudiobookContext, unitIds: string[]): ScriptUnit[] {
 export class AudiobookService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly pipelineStore = inject(PipelineStoreService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingService);
   private readonly voices = inject(LibraryVoiceService);
   private readonly library = inject(LibraryContextService);

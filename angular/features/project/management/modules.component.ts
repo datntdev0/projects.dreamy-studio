@@ -2,19 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { Icon } from '@components/icon';
 import { moduleTabId } from '@layout/layout.models';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectSummary } from '@services/models/project.models';
 import { CoreModule } from '@shared/core.module';
 
-import { ProjectModuleRow, ProjectSummary } from '../project.models';
+import { ProjectModuleRow } from '../project.models';
 import { enabledModuleRows, moduleRows } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-project-modules',
+  selector: 'app-project-management-modules',
   imports: [Icon, CoreModule],
   templateUrl: './modules.component.html',
+  host: { 'data-testid': 'project-management-modules' },
 })
-export class ProjectModules {
+export class ProjectManagementModules {
   private readonly projects = inject(ProjectService);
   private readonly tabs = inject(TabsService);
 

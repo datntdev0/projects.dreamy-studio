@@ -1,5 +1,5 @@
-import { ProjectSummary } from '@features/project/project.models';
 import { NovelSummary, WireKnowledge } from '@services/models/novel.models';
+import { ProjectSummary } from '@services/models/project.models';
 import type { Decorator } from '@storybook/angular-vite';
 
 import { artStyleHandlers } from '../features/artstyle.mocks';

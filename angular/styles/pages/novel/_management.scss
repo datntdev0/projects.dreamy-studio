@@ -22,3 +22,50 @@
   opacity: 1;
   animation: pulse 1.4s ease-in-out infinite;
 }
+app-novel-management-inspector {
+  display: block;
+  container: nv-ins / inline-size;
+}
+app-novel-management-inspector .ins-panel-actions {
+  flex-wrap: wrap;
+}
+.ins-hero.nv-ins-hero {
+  grid-template-columns: minmax(0, 1fr);
+}
+.nv-ins-hero .ins-hero-cv {
+  width: 112px;
+}
+.nv-ins-hero .ins-hero-t {
+  overflow-wrap: break-word;
+}
+.nv-ins-form .field {
+  align-content: start;
+}
+@container nv-ins (min-width: 300px) {
+  .ins-hero.nv-ins-hero {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .nv-ins-hero .ins-hero-cv {
+    width: auto;
+  }
+}
+@container nv-ins (min-width: 440px) {
+  .ins-hero.nv-ins-hero {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .ins-form.nv-ins-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-md);
+  }
+  .nv-ins-form > * {
+    grid-column: 1 / -1;
+  }
+  .nv-ins-form > .nv-ins-half {
+    grid-column: auto;
+  }
+}
+@container nv-ins (min-width: 600px) {
+  .ins-hero.nv-ins-hero {
+    grid-template-columns: 144px minmax(0, 1fr);
+  }
+}

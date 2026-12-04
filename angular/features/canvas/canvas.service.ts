@@ -3,6 +3,7 @@ import { IntegrationContextService } from '@services/integration-context.service
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { TaskRequest } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
+import { toProjectError } from '@services/models/project.models';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { WorkspaceContextService } from '@services/workspace-context.service';
@@ -12,7 +13,6 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastTone } from '@shared/toast/toast.models';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { toProjectError } from '../project/project.rules';
 import { boundsOrigin, clipboardOf, pasteClipboard } from './canvas.clipboard';
 import { FLOW_SESSION_ID } from './canvas.defs';
 import { aligned, createNode, groupPatched, markDirty, moved, newGroup } from './canvas.edit';

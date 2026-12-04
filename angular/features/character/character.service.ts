@@ -1,15 +1,15 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { ArtStyleService } from '@features/artstyle/artstyle.service';
 import { FLOW_SESSION_ID } from '@features/canvas/canvas.defs';
-import { ProjectError, ProjectSummary } from '@features/project/project.models';
-import { toProjectError } from '@features/project/project.rules';
-import { ProjectService } from '@features/project/project.service';
 import { IntegrationContextService } from '@services/integration-context.service';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
+import { ProjectError, ProjectSummary } from '@services/models/project.models';
+import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -47,7 +47,7 @@ export function outfitNameId(outfitId: string): string {
 export class CharacterService {
   private readonly ipc = inject(DesktopIpcService);
   private readonly pipelineStore = inject(PipelineStoreService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly knowledge = inject(NovelContextService).knowledge;
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);

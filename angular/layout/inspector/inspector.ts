@@ -26,12 +26,11 @@ import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { ProjectLibraryPanel } from '@features/project/components/library.panel';
-import { ProjectPanel } from '@features/project/components/project.panel';
-import { ProjectService } from '@features/project/project.service';
+import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
 import { ScriptingInspector } from '@features/scripting/components/inspector.component';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { NovelContextService } from '@services/novel-context.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { LayoutService } from '../layout.service';
@@ -50,8 +49,7 @@ import { TabsService } from '../tabs.service';
     NovelManagementInspector,
     NovelInspectorPanel,
     NovelSearchPanel,
-    ProjectLibraryPanel,
-    ProjectPanel,
+    ProjectManagementInspector,
     CharacterInspector,
     ScriptingInspector,
     StoryboardInspector,
@@ -73,7 +71,7 @@ export class Inspector {
   readonly layout = inject(LayoutService);
   readonly editorTabs = inject(TabsService);
   readonly novels = inject(NovelContextService);
-  readonly projects = inject(ProjectService);
+  readonly projects = inject(ProjectContextService);
   readonly library = inject(LibraryService);
   readonly collectionAssets = inject(LibraryCollectionService);
   readonly images = inject(LibraryImageService);

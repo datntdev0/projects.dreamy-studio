@@ -1,6 +1,6 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { ProjectModuleId } from '@features/project/project.models';
 import { projectModule } from '@features/project/project.rules';
+import { ProjectModuleId } from '@services/models/project.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 
 import { COLLECTIONS_TAB, collectionTab, collectionTabId, EditorTab } from './layout.models';

@@ -2,15 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Icon } from '@components/icon';
 import { projectTabId } from '@layout/layout.models';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectSummary, ProjectTemplateId } from '@services/models/project.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldValue } from '@shared/utils/dom';
 
+import { ProjectThumb } from '../_components/thumb.component';
 import { ProjectLabels } from '../project.labels';
-import { ProjectStatus, ProjectSummary, ProjectTemplateId } from '../project.models';
+import { ProjectStatus } from '../project.models';
 import { ProjectService } from '../project.service';
-import { ProjectModules } from './modules.component';
-import { ProjectThumb } from './thumb.component';
+import { ProjectManagementModules } from './modules.component';
 
 function compareExplorerProjects(a: ProjectSummary, b: ProjectSummary): number {
   return (
@@ -21,11 +22,12 @@ function compareExplorerProjects(a: ProjectSummary, b: ProjectSummary): number {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-project-explorer',
-  imports: [Icon, CoreModule, ProjectModules, ProjectThumb],
+  selector: 'app-project-management-explorer',
+  imports: [Icon, CoreModule, ProjectManagementModules, ProjectThumb],
   templateUrl: './explorer.component.html',
+  host: { 'data-testid': 'project-management-explorer' },
 })
-export class ProjectExplorer {
+export class ProjectManagementExplorer {
   readonly projects = inject(ProjectService);
   readonly labels = inject(ProjectLabels);
   readonly tabs = inject(TabsService);

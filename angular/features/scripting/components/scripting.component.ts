@@ -2,10 +2,10 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed } from '@
 import { effect, ElementRef, inject, Injector, input, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
-import { ProjectSummary } from '@features/project/project.models';
 import { projectModule } from '@features/project/project.rules';
-import { ProjectService } from '@features/project/project.service';
 import { TabsService } from '@layout/tabs.service';
+import { ProjectSummary } from '@services/models/project.models';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { ScriptContext, ScriptPresetDef, ViewFocus } from '../scripting.models';
@@ -36,7 +36,7 @@ import { ScriptingSubbar } from './subbar.component';
 })
 export class Scripting {
   private readonly scripting = inject(ScriptingService);
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   private readonly projectLabels = inject(ProjectLabels);
   private readonly tabs = inject(TabsService);
   private readonly injector = inject(Injector);

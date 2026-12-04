@@ -3,7 +3,7 @@ import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { LibraryManagementExplorer } from '@features/library/management/explorer.component';
 import { NovelExplorer } from '@features/novel/management/explorer.component';
-import { ProjectExplorer } from '@features/project/components/explorer.component';
+import { ProjectManagementExplorer } from '@features/project/management/explorer.component';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -13,7 +13,14 @@ import { LayoutService } from '../layout.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-explorer',
-  imports: [Button, Icon, CoreModule, NovelExplorer, ProjectExplorer, LibraryManagementExplorer],
+  imports: [
+    Button,
+    Icon,
+    CoreModule,
+    NovelExplorer,
+    ProjectManagementExplorer,
+    LibraryManagementExplorer,
+  ],
   templateUrl: './explorer.html',
 })
 export class Explorer {

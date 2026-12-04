@@ -1,4 +1,4 @@
-import { ProjectModuleId } from '@features/project/project.models';
+import { ProjectModuleId } from '@services/models/project.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type RailId = 'projects' | 'novels' | 'library' | 'distribution';

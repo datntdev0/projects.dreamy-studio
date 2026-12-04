@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { signal, untracked } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { ProjectService } from '@features/project/project.service';
+import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { fieldChecked } from '@shared/utils/dom';
@@ -36,7 +36,7 @@ function unitIdOf(chapter: GenerateChapter): string {
   host: { 'data-testid': 'audiobook-generate-dialog' },
 })
 export class AudiobookGenerateDialog extends AudiobookDialogBase {
-  private readonly projects = inject(ProjectService);
+  private readonly projects = inject(ProjectContextService);
   readonly labels = inject(AudiobookInspectorLabels);
 
   readonly selected = signal<string[]>([]);

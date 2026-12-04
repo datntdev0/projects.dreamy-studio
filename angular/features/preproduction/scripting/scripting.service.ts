@@ -135,7 +135,7 @@ export class ScriptingService {
   setUnitTitle(projectId: number, title: string): void {
     const target = this.activeOf(projectId);
     const script = this.scriptOf(projectId);
-    if (script && target && script.cfg.preset === 'film') {
+    if (script && target && script.cfg.freeUnits) {
       const next = edit.setUnitTitle(script, target.id, title, stampNow());
       this.context.commit(projectId, { script: next, view: {} }, this.unitPersist(target.id));
     }
@@ -187,6 +187,24 @@ export class ScriptingService {
     return this.applyInsert(projectId, ctx, blockId, type);
   }
 
+  insertBefore(projectId: number, blockId: string): string | null {
+    const ctx = this.editable(projectId);
+    const block = findBlock(ctx?.unit, blockId);
+    if (!ctx || !block) {
+      return null;
+    }
+    const change = edit.insertBlockBefore(
+      ctx.script,
+      ctx.unit.id,
+      blockId,
+      block.type,
+      ctx.cast,
+      stampNow(),
+    );
+    this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
+    return change.view.sel ?? null;
+  }
+
   removeBlock(projectId: number, blockId: string): void {
     const ctx = this.editable(projectId);
     if (ctx) {
@@ -232,16 +250,6 @@ export class ScriptingService {
       const change = edit.moveBlock(ctx.script, ctx.unit.id, blockId, direction, stampNow());
       this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
     }
-  }
-
-  duplicateBlock(projectId: number, blockId: string): string | null {
-    const ctx = this.editable(projectId);
-    if (!ctx) {
-      return null;
-    }
-    const change = edit.duplicateBlock(ctx.script, ctx.unit.id, blockId, stampNow());
-    this.context.commit(projectId, change, this.unitPersist(ctx.unit.id));
-    return change.view.sel ?? null;
   }
 
   applyDefault(projectId: number): boolean {

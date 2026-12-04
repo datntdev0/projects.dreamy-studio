@@ -35,6 +35,8 @@ pub struct ScriptBlock {
     pub beat: String,
     pub refs: Vec<String>,
     pub chars: Vec<String>,
+    pub shot: String,
+    pub ext: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

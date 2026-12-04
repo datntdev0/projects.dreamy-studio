@@ -27,6 +27,15 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     blurbKey: 'project.template.filmseries.blurb',
   },
   {
+    id: 'storybook',
+    icon: 'image',
+    modules: ['character', 'scripting', 'storyboard'],
+    enabled: true,
+    requiresNovel: false,
+    labelKey: 'project.template.storybook',
+    blurbKey: 'project.template.storybook.blurb',
+  },
+  {
     id: 'blank',
     icon: 'folder',
     modules: [],

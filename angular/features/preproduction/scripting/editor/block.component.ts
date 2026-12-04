@@ -1,5 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { LayoutService } from '@layout/layout.service';
 import { BlockType, CastMember, ScriptBlock } from '@services/models/scripting.models';
 import { findBlock, speakerClass } from '@services/models/scripting.models';
@@ -11,19 +13,33 @@ import { arrowTarget, placeCaret, textFieldsIn } from '../scripting.caret';
 import { ScriptingLabels } from '../scripting.labels';
 import { MENU_DIVIDER, menuItem, ScriptingMenuRow } from '../scripting.menu.service';
 import { ScriptingMenuService } from '../scripting.menu.service';
-import { BlockPatch, BlockTypeDef } from '../scripting.models';
+import { BlockPatch, BlockTypeDef, ChoiceDef } from '../scripting.models';
 import { MoveDirection, ScriptContext } from '../scripting.models';
-import { BLOCK_TYPES, SCENE_TIMES, speakerOf } from '../scripting.rules';
+import { BLOCK_TYPES, DIALOGUE_EXTS, hasSpeaker, isScreenplay } from '../scripting.rules';
+import { SCENE_TIMES, SHOT_SIZES } from '../scripting.rules';
+import { speakerOf } from '../scripting.rules';
 import { ScriptingService } from '../scripting.service';
 import { ScriptingEditorText } from './text.directive';
 
 const SCROLL_SELECTOR = '[data-testid="sc-scroll"]';
 
+const PLACEHOLDER_KEYS: Partial<Record<BlockType, LanguageKey>> = {
+  dialogue: 'scripting.editor.block.dialogue',
+  shot: 'scripting.editor.block.shot.subject',
+  sfx: 'scripting.editor.block.sfx.placeholder',
+};
+
+type ChoiceField = 'time' | 'shot';
+
+function timeOption(time: string): PickerOption {
+  return { value: time, label: time };
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-block',
   host: { 'data-testid': 'scripting-editor-block' },
-  imports: [Icon, CoreModule, ScriptingEditorText],
+  imports: [Icon, Picker, CoreModule, NgTemplateOutlet, ScriptingEditorText],
   templateUrl: './block.component.html',
 })
 export class ScriptingEditorBlock {
@@ -35,13 +51,16 @@ export class ScriptingEditorBlock {
 
   readonly ctx = input.required<ScriptContext>();
   readonly block = input.required<ScriptBlock>();
-  readonly times = SCENE_TIMES;
+  readonly shotOptions = computed(this.buildShotOptions.bind(this));
+  readonly timeOptions = computed(this.buildTimeOptions.bind(this));
   readonly definition = computed(this.buildDefinition.bind(this));
   readonly typeLabel = computed(this.buildTypeLabel.bind(this));
   readonly speaker = computed(this.buildSpeaker.bind(this));
   readonly speakerClass = computed(this.buildSpeakerClass.bind(this));
   readonly selected = computed(this.buildSelected.bind(this));
   readonly hasLine = computed(this.buildHasLine.bind(this));
+  readonly blockClass = computed(this.buildBlockClass.bind(this));
+  readonly placeholderKey = computed(this.buildPlaceholderKey.bind(this));
   readonly seconds = computed(this.buildSeconds.bind(this));
 
   select(): void {
@@ -65,8 +84,8 @@ export class ScriptingEditorBlock {
     this.patch({ loc: input.value });
   }
 
-  editTime(event: Event): void {
-    this.patch({ time: (event.target as HTMLSelectElement).value });
+  editChoice(field: ChoiceField, value: string): void {
+    this.patch({ [field]: value });
   }
 
   editSeconds(event: Event): void {
@@ -92,6 +111,10 @@ export class ScriptingEditorBlock {
     this.patch({ who });
   }
 
+  setExt(ext: string): void {
+    this.patch({ ext });
+  }
+
   manageCast(): void {
     this.layout.selectRightTab('inspector');
     this.layout.inspectorOpen.set(true);
@@ -101,8 +124,17 @@ export class ScriptingEditorBlock {
     this.scripting.moveBlock(this.ctx().projectId, this.block().id, direction);
   }
 
-  duplicate(): void {
-    this.scripting.duplicateBlock(this.ctx().projectId, this.block().id);
+  openBlockMenu(event: Event): void {
+    this.select();
+    this.menus.open(event.currentTarget as HTMLElement, this.blockRows());
+  }
+
+  insertAbove(): void {
+    this.scripting.insertBefore(this.ctx().projectId, this.block().id);
+  }
+
+  insertBelow(): void {
+    this.scripting.insertAfter(this.ctx().projectId, this.block().id);
   }
 
   remove(): void {
@@ -142,6 +174,48 @@ export class ScriptingEditorBlock {
     this.scripting.patchBlock(this.ctx().projectId, this.block().id, patch);
   }
 
+  private blockRows(): ScriptingMenuRow[] {
+    const blocks = this.ctx().unit?.blocks ?? [];
+    const index = blocks.findIndex(this.isOwnBlock.bind(this));
+    const last = blocks.length - 1;
+    return [
+      this.menuRow(
+        'scripting.editor.block.insertAbove',
+        'plus',
+        false,
+        this.insertAbove.bind(this),
+      ),
+      this.menuRow(
+        'scripting.editor.block.insertBelow',
+        'plus',
+        false,
+        this.insertBelow.bind(this),
+      ),
+      this.menuRow('scripting.editor.block.up', 'arrow-up', index <= 0, this.move.bind(this, 'up')),
+      this.menuRow(
+        'scripting.editor.block.down',
+        'arrow-down',
+        index >= last,
+        this.move.bind(this, 'down'),
+      ),
+      MENU_DIVIDER,
+      this.menuRow('common.delete', 'trash', false, this.remove.bind(this)),
+    ];
+  }
+
+  private menuRow(
+    key: LanguageKey,
+    icon: string,
+    disabled: boolean,
+    run: () => void,
+  ): ScriptingMenuRow {
+    return menuItem(this.languageService.translate(key), icon, disabled, run);
+  }
+
+  private isOwnBlock(candidate: ScriptBlock): boolean {
+    return candidate.id === this.block().id;
+  }
+
   private typeRows(): ScriptingMenuRow[] {
     return this.ctx().config.types.map(this.typeRow.bind(this));
   }
@@ -160,6 +234,7 @@ export class ScriptingEditorBlock {
     return [
       ...this.ctx().cast.map(this.whoRow.bind(this)),
       MENU_DIVIDER,
+      ...this.extRows(),
       menuItem(
         this.languageService.translate('scripting.editor.block.manage'),
         'settings',
@@ -176,6 +251,35 @@ export class ScriptingEditorBlock {
       member.id === this.block().who,
       this.setWho.bind(this, member.id),
     );
+  }
+
+  private extRows(): ScriptingMenuRow[] {
+    if (!isScreenplay(this.ctx().config)) {
+      return [];
+    }
+    return [...DIALOGUE_EXTS.map(this.extRow.bind(this)), MENU_DIVIDER];
+  }
+
+  private extRow(ext: ChoiceDef): ScriptingMenuRow {
+    const label = this.languageService.translate(ext.labelKey);
+    return menuItem(
+      this.languageService.translate('scripting.editor.block.ext.row', { label }),
+      'mic',
+      ext.value === this.block().ext,
+      this.setExt.bind(this, ext.value),
+    );
+  }
+
+  private buildShotOptions(): PickerOption[] {
+    return SHOT_SIZES.map(this.choiceOption.bind(this));
+  }
+
+  private buildTimeOptions(): PickerOption[] {
+    return SCENE_TIMES.map(timeOption);
+  }
+
+  private choiceOption(choice: ChoiceDef): PickerOption {
+    return { value: choice.value, label: this.languageService.translate(choice.labelKey) };
   }
 
   private buildDefinition(): BlockTypeDef {
@@ -199,7 +303,20 @@ export class ScriptingEditorBlock {
   }
 
   private buildHasLine(): boolean {
-    return this.block().type === 'dialogue' && this.ctx().config.speakers;
+    return hasSpeaker(this.ctx().config, this.block().type);
+  }
+
+  private buildBlockClass(): string {
+    const type = this.block().type;
+    return type === 'narration' && this.hasLine() ? 'is-narration is-dialogue' : `is-${type}`;
+  }
+
+  private buildPlaceholderKey(): LanguageKey {
+    const type = this.block().type;
+    if (type === 'narration' && this.hasLine()) {
+      return 'scripting.editor.block.narration';
+    }
+    return PLACEHOLDER_KEYS[type] ?? 'scripting.editor.block.content';
   }
 
   private buildSeconds(): string {

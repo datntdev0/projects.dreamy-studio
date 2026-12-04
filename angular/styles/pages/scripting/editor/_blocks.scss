@@ -28,19 +28,16 @@
   cursor: default;
 }
 .sc-tools {
-  top: var(--sp-xxs);
-  right: var(--sp-xs);
+  top: 0;
+  left: calc(100% + var(--sp-xs));
   z-index: 1;
-  padding: 1px;
-  box-shadow: var(--shadow-float);
-  opacity: 0;
-  pointer-events: none;
 }
-.sc-blk:hover .sc-tools,
-.sc-blk.is-sel .sc-tools,
-.sc-tools:focus-within {
-  opacity: 1;
-  pointer-events: auto;
+.sc-tools .btn {
+  color: var(--mute);
+}
+.sc-blk:hover .sc-tools .btn,
+.sc-blk.is-sel .sc-tools .btn {
+  color: var(--ink);
 }
 .sc-t {
   min-height: var(--size-22);
@@ -140,7 +137,8 @@
 .sc-page .sc-slug {
   flex-wrap: nowrap;
 }
-.sc-slug::before {
+.sc-slug::before,
+.sc-slug::after {
   content: counter(scn);
   display: inline-grid;
   place-items: center;

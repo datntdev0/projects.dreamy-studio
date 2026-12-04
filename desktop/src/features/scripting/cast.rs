@@ -8,7 +8,7 @@ use crate::features::scripting::models::Script;
 pub const NARRATOR_ID: &str = "narr";
 pub const SOURCE_LANG: &str = "src";
 
-const AUDIOBOOK_PRESET: &str = "audiobook";
+const NARRATION_TYPE: &str = "narration";
 const CHARACTER_TYPE: &str = "character";
 const NARRATOR_KIND: &str = "narrator";
 const KNOWLEDGE_KIND: &str = "kb";
@@ -28,7 +28,12 @@ pub fn knowledge_lang(project: &ProjectSummary) -> &'static str {
 }
 
 pub fn project_cast(script: &Script, knowledge: Option<&WireKnowledge>) -> Vec<CastMember> {
-    let narrator = (script.cfg.preset == AUDIOBOOK_PRESET).then(narrator_member);
+    let narrator = script
+        .cfg
+        .types
+        .iter()
+        .any(|kind| kind == NARRATION_TYPE)
+        .then(narrator_member);
     narrator
         .into_iter()
         .chain(knowledge_members(knowledge))

@@ -1,15 +1,20 @@
 import { BlockType, CastMember, ChapterRange, Script } from '@services/models/scripting.models';
 import { ScriptBlock, ScriptChange, ScriptConfig } from '@services/models/scripting.models';
 import { appendUnit, configOf, ScriptPreset, ScriptUnit } from '@services/models/scripting.models';
-import { findBlock, findUnit } from '@services/models/scripting.models';
+import { findBlock, findUnit, hasFreeUnits, NARRATOR_EXT } from '@services/models/scripting.models';
 
 import { defaultAudioBlocks } from './scripting.default';
 import { BlockIds, BlockPatch } from './scripting.models';
 import { MoveDirection } from './scripting.models';
 import { ScriptSource } from './scripting.models';
-import { BLOCK_TYPES, DEFAULT_PAUSE_MS } from './scripting.rules';
+import { BLOCK_TYPES, DEFAULT_PAUSE_MS, isScreenplay } from './scripting.rules';
 import { firstSpeaker, makeBlock, MAX_PAUSE_MS } from './scripting.rules';
-import { NEXT_BLOCK_TYPE, replaceUnit } from './scripting.rules';
+import { NEXT_BLOCK_TYPE, replaceUnit, SCREENPLAY_NEXT_BLOCK_TYPE } from './scripting.rules';
+import { SPEECH_TYPES } from './scripting.rules';
+
+type Speech = Pick<ScriptBlock, 'who' | 'ext'>;
+
+const NO_SPEECH: Speech = { who: '', ext: '' };
 
 const NO_VIEW = {};
 
@@ -40,6 +45,41 @@ function lastDialogueSpeaker(blocks: ScriptBlock[]): string | null {
   return null;
 }
 
+function narratorId(cast: CastMember[]): string {
+  return cast.find((member) => member.kind === 'narrator')?.id ?? '';
+}
+
+function defaultSpeech(
+  config: ScriptConfig,
+  type: BlockType,
+  cast: CastMember[],
+  blocks: ScriptBlock[],
+): Speech {
+  if (type === 'dialogue') {
+    return { ...NO_SPEECH, who: lastDialogueSpeaker(blocks) ?? firstSpeaker(cast) };
+  }
+  if (type === 'narration' && isScreenplay(config)) {
+    return { who: narratorId(cast), ext: NARRATOR_EXT };
+  }
+  return NO_SPEECH;
+}
+
+function isSpeechChange(from: BlockType, to: BlockType): boolean {
+  return from !== to && SPEECH_TYPES.includes(from) && SPEECH_TYPES.includes(to);
+}
+
+function retypedSpeech(
+  config: ScriptConfig,
+  block: ScriptBlock,
+  type: BlockType,
+  cast: CastMember[],
+  blocks: ScriptBlock[],
+): Speech {
+  const kept = isSpeechChange(block.type, type) ? NO_SPEECH : block;
+  const fallback = defaultSpeech(config, type, cast, blocks);
+  return { who: kept.who || fallback.who, ext: kept.ext || fallback.ext };
+}
+
 function sharesRow(after: ScriptBlock | undefined, type: BlockType): boolean {
   return !!after && !!after.ref && type !== 'heading' && type !== 'pause';
 }
@@ -57,19 +97,51 @@ export function insertBlock(
   if (!unit?.blocks) {
     return unchanged(script);
   }
-  const ids = idsOf(script);
   const after = findBlock(unit, afterId);
-  const row = sharesRow(after, type);
-  const who = type === 'dialogue' ? (lastDialogueSpeaker(unit.blocks) ?? firstSpeaker(cast)) : '';
-  const block = makeBlock(ids, type, {
-    who,
-    ref: row && after ? after.ref : null,
-    ...extra,
-  });
   const at = after ? unit.blocks.indexOf(after) + 1 : unit.blocks.length;
-  const blocks = [...unit.blocks.slice(0, at), block, ...unit.blocks.slice(at)];
+  return insertAt(script, { unit, blocks: unit.blocks, at, type, cast, stamp, extra });
+}
+
+export function insertBlockBefore(
+  script: Script,
+  unitId: string,
+  beforeId: string,
+  type: BlockType,
+  cast: CastMember[],
+  stamp: string,
+): ScriptChange {
+  const unit = findUnit(script, unitId);
+  const before = findBlock(unit, beforeId);
+  if (!unit?.blocks || !before) {
+    return unchanged(script);
+  }
+  const at = unit.blocks.indexOf(before);
+  return insertAt(script, { unit, blocks: unit.blocks, at, type, cast, stamp, extra: {} });
+}
+
+interface InsertPlan {
+  unit: ScriptUnit;
+  blocks: ScriptBlock[];
+  at: number;
+  type: BlockType;
+  cast: CastMember[];
+  stamp: string;
+  extra: Partial<ScriptBlock>;
+}
+
+function insertAt(script: Script, plan: InsertPlan): ScriptChange {
+  const { unit, at, type } = plan;
+  const ids = idsOf(script);
+  const after = at > 0 ? plan.blocks[at - 1] : undefined;
+  const row = sharesRow(after, type);
+  const block = makeBlock(ids, type, {
+    ...defaultSpeech(script.cfg, type, plan.cast, plan.blocks),
+    ref: row && after ? after.ref : null,
+    ...plan.extra,
+  });
+  const blocks = [...plan.blocks.slice(0, at), block, ...plan.blocks.slice(at)];
   return {
-    script: withBlocks(script, unit, blocks, ids, stamp),
+    script: withBlocks(script, unit, blocks, ids, plan.stamp),
     view: { sel: block.id, focus: block.id },
   };
 }
@@ -113,7 +185,7 @@ export function setBlockType(
   const next: ScriptBlock = {
     ...block,
     type,
-    who: type === 'dialogue' && !block.who ? firstSpeaker(cast) : block.who,
+    ...retypedSpeech(script.cfg, block, type, cast, unit.blocks),
     ms: type === 'pause' && !block.ms ? DEFAULT_PAUSE_MS : block.ms,
   };
   const blocks = unit.blocks.map((item) => (item === block ? next : item));
@@ -138,6 +210,8 @@ export function applyPatch(block: ScriptBlock, patch: BlockPatch): ScriptBlock {
     paren: patch.paren ?? block.paren,
     loc: patch.loc === undefined ? block.loc : patch.loc.toUpperCase(),
     time: patch.time ?? block.time,
+    shot: patch.shot ?? block.shot,
+    ext: patch.ext ?? block.ext,
     beat: patch.beat ?? block.beat,
     ms: patch.seconds === undefined ? block.ms : pauseMs(patch.seconds),
   };
@@ -185,27 +259,9 @@ export function moveBlock(
   };
 }
 
-export function duplicateBlock(
-  script: Script,
-  unitId: string,
-  blockId: string,
-  stamp: string,
-): ScriptChange {
-  const unit = findUnit(script, unitId);
-  const block = findBlock(unit, blockId);
-  if (!unit?.blocks || !block) {
-    return unchanged(script);
-  }
-  const ids = idsOf(script);
-  ids.seq += 1;
-  const copy: ScriptBlock = { ...block, id: `B${ids.seq}` };
-  const at = unit.blocks.indexOf(block) + 1;
-  const blocks = [...unit.blocks.slice(0, at), copy, ...unit.blocks.slice(at)];
-  return { script: withBlocks(script, unit, blocks, ids, stamp), view: { sel: copy.id } };
-}
-
 export function typeAfterEnter(config: ScriptConfig, type: BlockType): BlockType {
-  const candidates: BlockType[] = [NEXT_BLOCK_TYPE[type], 'narration', 'action', 'dialogue'];
+  const next = isScreenplay(config) ? SCREENPLAY_NEXT_BLOCK_TYPE : NEXT_BLOCK_TYPE;
+  const candidates: BlockType[] = [next[type], 'narration', 'action', 'dialogue'];
   const picked = candidates.find((candidate) => config.types.includes(candidate));
   return picked ?? config.types.find((candidate) => BLOCK_TYPES[candidate].text) ?? type;
 }
@@ -262,9 +318,9 @@ export function setPreset(script: Script, preset: ScriptPreset): Script {
     ...script,
     cfg: configOf(preset),
     choose: false,
-    units: preset === 'film' ? free : [],
+    units: hasFreeUnits(preset) ? free : [],
   };
-  return preset === 'film' && free.length === 0 ? appendUnit(base) : base;
+  return hasFreeUnits(preset) && free.length === 0 ? appendUnit(base) : base;
 }
 
 function sameBlock(candidate: ScriptBlock, fresh: ScriptBlock): boolean {

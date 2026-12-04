@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { CastMember, pad2, ScriptConfig } from '@services/models/scripting.models';
+import { CastMember, pad2, ScriptConfig, THOUGHT_EXT } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { durationText } from '@shared/utils/format';
@@ -47,6 +47,10 @@ export class ScriptingLabels {
     return member.kind === 'narrator'
       ? this.languageService.translate('scripting.editor.narrator')
       : member.name;
+  }
+
+  extTag(ext: string): string {
+    return ext === THOUGHT_EXT ? this.languageService.translate('scripting.ext.think.tag') : ext;
   }
 
   chapterLabel(chapters: number[]): string {

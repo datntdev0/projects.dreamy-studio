@@ -2,12 +2,12 @@ import { ChapterRow, ChapterTranslation, KnowledgeEntity } from './novel.models'
 import { KnowledgeEvidence, NovelKnowledge, NovelTranslation, TargetLang } from './novel.models';
 import { ProjectSummary, ProjectTemplateId } from './project.models';
 
-export type ScriptPreset = 'audiobook' | 'film';
+export type ScriptPreset = 'audiobook' | 'film' | 'storybook';
 
 export type ScriptUnitKind = 'chapter' | 'episode';
 
 export type BlockType =
-  'heading' | 'narration' | 'dialogue' | 'pause' | 'note' | 'scene' | 'action';
+  'heading' | 'narration' | 'dialogue' | 'pause' | 'note' | 'scene' | 'action' | 'shot' | 'sfx';
 
 export type CastKind = 'narrator' | 'kb' | 'extra';
 
@@ -16,6 +16,10 @@ export type CastAddResult = 'added' | 'empty' | 'duplicate';
 export type SpeakerClass = 'spk-n' | 'spk-x' | `spk-${number}`;
 
 export const NARRATOR_ID = 'narr';
+
+export const DEFAULT_SHOT = 'WIDE';
+export const NARRATOR_EXT = 'V.O.';
+export const THOUGHT_EXT = 'THINK';
 
 export const KB_TYPE_CHARACTER = 'character';
 export const KB_TYPE_LOCATION = 'location';
@@ -41,6 +45,8 @@ export interface ScriptBlock {
   ms: number;
   loc: string;
   time: string;
+  shot: string;
+  ext: string;
   ref: string | null;
   beat: string;
   refs: string[];
@@ -155,11 +161,21 @@ const PRESET_CONFIGS: Record<ScriptPreset, ScriptConfig> = {
   film: {
     preset: 'film',
     unit: 'episode',
-    types: ['scene', 'action', 'dialogue', 'note'],
+    types: ['scene', 'shot', 'action', 'dialogue', 'sfx', 'note'],
     layout: 'page',
     source: false,
     speakers: true,
     ranges: true,
+    freeUnits: true,
+  },
+  storybook: {
+    preset: 'storybook',
+    unit: 'episode',
+    types: ['scene', 'shot', 'action', 'narration', 'dialogue', 'sfx', 'note'],
+    layout: 'page',
+    source: false,
+    speakers: true,
+    ranges: false,
     freeUnits: true,
   },
 };
@@ -167,6 +183,7 @@ const PRESET_CONFIGS: Record<ScriptPreset, ScriptConfig> = {
 const TEMPLATE_PRESETS: Record<ProjectTemplateId, ScriptPreset | null> = {
   audiobook: 'audiobook',
   filmseries: 'film',
+  storybook: 'storybook',
   blank: null,
 };
 
@@ -215,10 +232,14 @@ export function appendUnit(script: Script, overrides: Partial<ScriptUnit> = {}):
   return { ...script, units: [...script.units, unit], useq: script.useq + 1 };
 }
 
+export function hasFreeUnits(preset: ScriptPreset): boolean {
+  return PRESET_CONFIGS[preset].freeUnits;
+}
+
 export function initialScript(project: ProjectSummary): Script {
   const preset = presetOfTemplate(project.template);
   const base = newScript(preset ?? 'audiobook', { choose: preset === null });
-  return preset === 'film' ? appendUnit(base) : base;
+  return preset !== null && hasFreeUnits(preset) ? appendUnit(base) : base;
 }
 
 export function findUnit(script: Script, unitId: string | null): ScriptUnit | undefined {
@@ -351,11 +372,24 @@ export function storedScript(previous: Script, next: Script): Script {
   return { ...next, units: [...kept, ...hiddenUnits(previous, next)] };
 }
 
-export function normalizedScript(script: Script): Script {
+export function normalizedBlock(block: ScriptBlock): ScriptBlock {
   return {
-    ...script,
-    units: script.units.map((unit) => ({ ...unit, chapterId: unit.chapterId ?? null })),
+    ...block,
+    shot: block.shot ?? DEFAULT_SHOT,
+    ext: block.ext ?? '',
   };
+}
+
+function normalizedUnit(unit: ScriptUnit): ScriptUnit {
+  return {
+    ...unit,
+    chapterId: unit.chapterId ?? null,
+    blocks: unit.blocks?.map(normalizedBlock) ?? null,
+  };
+}
+
+export function normalizedScript(script: Script): Script {
+  return { ...script, units: script.units.map(normalizedUnit) };
 }
 
 export function wireUnit(unit: ScriptUnit): WireUnit {
@@ -398,6 +432,10 @@ export function narratorMember(): CastMember {
   return { id: NARRATOR_ID, name: 'Narrator', kind: 'narrator', c: -1 };
 }
 
+function hasNarrator(preset: ScriptPreset): boolean {
+  return PRESET_CONFIGS[preset].types.includes('narration');
+}
+
 export function castOf(
   preset: ScriptPreset,
   characters: { id: string; name: string }[],
@@ -409,7 +447,7 @@ export function castOf(
     kind: 'kb',
     c: index,
   }));
-  return [...(preset === 'audiobook' ? [narratorMember()] : []), ...members, ...extra];
+  return [...(hasNarrator(preset) ? [narratorMember()] : []), ...members, ...extra];
 }
 
 export function kbCharactersOf(kb: KbSnapshot | null): KbCharacter[] {

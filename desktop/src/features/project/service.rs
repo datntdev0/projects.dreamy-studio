@@ -28,7 +28,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
 
-pub const TEMPLATES: [&str; 3] = ["audiobook", "filmseries", "blank"];
+pub const TEMPLATES: [&str; 4] = ["audiobook", "filmseries", "storybook", "blank"];
 
 fn now_text() -> String {
     format_timestamp(Utc::now())

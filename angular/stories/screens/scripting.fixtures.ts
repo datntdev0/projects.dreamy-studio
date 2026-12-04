@@ -9,8 +9,9 @@ import { unitSource } from '@features/preproduction/scripting/scripting.source';
 import { KnowledgeEntity, KnowledgeItem } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { CastMember, Script, ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
+import { NARRATOR_EXT, NARRATOR_ID, THOUGHT_EXT } from '@services/models/scripting.models';
 import { appendUnit, castFor, chaptersOf, kbSnapshotOf } from '@services/models/scripting.models';
-import { makeUnit, newScript } from '@services/models/scripting.models';
+import { hasFreeUnits, makeUnit, newScript } from '@services/models/scripting.models';
 import { presetOfTemplate } from '@services/models/scripting.models';
 
 import { evidence, KNOWLEDGE_ANALYZED, KNOWLEDGE_ITEMS } from './novel-knowledge.fixtures';
@@ -20,6 +21,8 @@ import { PROJECT_FIXTURES } from './project-management.fixtures';
 export const SCRIPTING_NOVEL_ID = 1;
 
 export const SAMPLE_CHAPTERS = 3;
+
+export const EMPTY_CHAPTER = 3;
 
 export const TEA_WOMAN: KnowledgeEntity = {
   id: 'E16',
@@ -243,19 +246,38 @@ function tuneAudio(script: Script): Script {
   return { ...script, seq: ids.seq };
 }
 
-interface FilmBody {
-  type: BlockType;
-  text: string;
-  who?: string;
-  paren?: string;
+function withEmptyChapter(script: Script, chapter: number): Script {
+  const units = script.units.map((unit) =>
+    unit.ch === chapter ? { ...unit, blocks: null, meta: null } : unit,
+  );
+  return { ...script, units };
 }
+
+type FilmBody = Pick<ScriptBlock, 'type' | 'text'> &
+  Partial<Pick<ScriptBlock, 'who' | 'paren' | 'shot' | 'ext'>>;
 
 function action(text: string): FilmBody {
   return { type: 'action', text };
 }
 
-function line(who: string, text: string, paren = ''): FilmBody {
-  return { type: 'dialogue', who, text, paren };
+function line(who: string, text: string, paren = '', ext = ''): FilmBody {
+  return { type: 'dialogue', who, text, paren, ext };
+}
+
+function shot(size: string, text: string): FilmBody {
+  return { type: 'shot', shot: size, text };
+}
+
+function sfx(text: string): FilmBody {
+  return { type: 'sfx', text };
+}
+
+function narration(text: string): FilmBody {
+  return { type: 'narration', who: NARRATOR_ID, ext: NARRATOR_EXT, text };
+}
+
+function note(text: string): FilmBody {
+  return { type: 'note', text };
 }
 
 function filmScene(
@@ -276,28 +298,31 @@ function seedFilm(): Script {
     ...filmScene(
       ids,
       {
-        loc: 'LANTERN TOWER',
+        loc: 'OUTSIDE THE LANTERN TOWER',
         time: 'SUNSET',
         beat: 'Wren lights the last lamp of Harrowmere.',
         refs: ['1.1', '1.2'],
         chars: [wren],
       },
       [
+        shot('WIDE', 'Harrowmere harbor in the fog'),
         action(
           'Chạng vạng. Sương mù phủ dày lên bến cảng Harrowmere. WREN ALDOUS leo hết ba trăm mười hai bậc thang của Tháp Đèn và thắp ngọn đèn cuối cùng. Những ngọn đèn khác trong thị trấn đã tắt từ nhiều năm trước.',
         ),
+        sfx('A foghorn sounds far out at sea.'),
       ],
     ),
     ...filmScene(
       ids,
       {
-        loc: 'LANTERN TOWER',
+        loc: 'INSIDE THE LANTERN TOWER, LAMP ROOM',
         time: 'SUNSET',
         beat: 'Maro Quill, the harbor clerk, arrives to take an inventory of Harrowmere.',
         refs: ['1.3', '1.4', '1.5'],
         chars: [wren, maro],
       },
       [
+        shot('MEDIUM', 'Maro at the top of the stairs'),
         action(
           'MARO QUILL, thư lại bến cảng, đã leo lên cầu thang mà không phát ra một tiếng động. Anh ôm chặt cuốn sổ cái trước ngực.',
         ),
@@ -307,6 +332,8 @@ function seedFilm(): Script {
           'dry, curt',
         ),
         line(wren, 'Hội đồng đâu có thắp đèn. Tôi thắp.', 'does not turn back'),
+        shot('CLOSE-UP', 'The ledger against his chest'),
+        line(maro, 'Một ngọn đèn không thể cứu cả thị trấn.', '', THOUGHT_EXT),
         action(
           'Anh tự giới thiệu là Maro Quill, được cử đến để kiểm kê những gì còn lại của Harrowmere. Anh không nói ai đã cử mình.',
         ),
@@ -315,7 +342,7 @@ function seedFilm(): Script {
     ...filmScene(
       ids,
       {
-        loc: 'SUNKEN WHARF',
+        loc: 'ON THE SUNKEN WHARF',
         time: 'SUNSET',
         beat: 'Từ đỉnh tháp, ánh đèn dường như vươn xuống tận mặt nước.',
         refs: ['1.6'],
@@ -326,7 +353,7 @@ function seedFilm(): Script {
     ...filmScene(
       ids,
       {
-        loc: 'BOARDING HOUSE',
+        loc: 'INSIDE THE BOARDING HOUSE, KITCHEN',
         time: 'MORNING',
         beat: 'Maro finds Lady Severin’s letter in the ledger.',
         refs: ['2.1', '2.2'],
@@ -337,8 +364,8 @@ function seedFilm(): Script {
     ...filmScene(
       ids,
       {
-        loc: 'SUNKEN WHARF',
-        time: 'DAY',
+        loc: 'ON THE SUNKEN WHARF',
+        time: 'NOON',
         beat: 'The tea-selling old woman warns Maro about the lamp.',
         refs: ['2.4'],
         chars: [maro, tea],
@@ -352,6 +379,62 @@ function seedFilm(): Script {
   return appendUnit(withFirst, { no: 2, chs: [3, 3], title: LANTERN_VI_TITLES[2] });
 }
 
+function seedStorybook(): Script {
+  const ids: BlockIds = { seq: 0 };
+  const [cloud, sparrow] = ['X1', 'X2'];
+  const blocks = [
+    ...filmScene(
+      ids,
+      { loc: 'ON TOP OF CLOUD PEAK', time: 'DAWN', beat: '', refs: [], chars: [cloud, sparrow] },
+      [
+        shot('WIDE', 'A mountain range sunk in a sea of pink cloud'),
+        action(
+          'The sun climbs behind the mountains. On the highest peak, MÂY BÔNG, a small round cloud with rosy cheeks, sleeps curled up, rising and falling with each breath.',
+        ),
+        sfx('Soft snoring: zzz… zzz… A gentle bamboo flute fades in.'),
+        narration('On the tallest mountain there lived a little cloud who loved to sleep in.'),
+        shot('CLOSE-UP', 'Mây Bông'),
+        action('CHIM SẺ NÂU swoops down, lands on Mây Bông’s back and pecks her cheek.'),
+        line(sparrow, 'Wake up, Mây Bông! The sun is already up!'),
+        line(cloud, 'Mmm… just a little longer…', 'drowsy, rolling over'),
+        line(cloud, 'Why is the mountain moving?', '', THOUGHT_EXT),
+        action('Mây Bông rolls once, slips off the peak and her eyes go wide.'),
+        note('Keep the pace slow at the start, then speed up as Mây Bông slides off.'),
+      ],
+    ),
+    ...filmScene(
+      ids,
+      {
+        loc: 'IN THE SKY ABOVE THE VALLEY',
+        time: 'MORNING',
+        beat: '',
+        refs: [],
+        chars: [cloud],
+      },
+      [
+        shot('HIGH ANGLE', 'The valley rushing up below'),
+        sfx('Wind whistles. A playful xylophone glissando.'),
+        line(
+          sparrow,
+          'Spread out, Mây Bông! Make yourself big and fluffy!',
+          'calling from afar',
+          'O.S.',
+        ),
+        narration('And so the little cloud learned that falling is just another way of floating.'),
+      ],
+    ),
+  ];
+  const base = newScript('storybook', {
+    extraCast: [
+      { id: cloud, name: 'Mây Bông', kind: 'extra', c: 1 },
+      { id: sparrow, name: 'Chim Sẻ Nâu', kind: 'extra', c: 2 },
+    ],
+  });
+  const first = makeUnit(base, { no: 1, title: 'Mây Bông wakes up', blocks });
+  const withFirst: Script = { ...base, units: [first], useq: 1, seq: ids.seq };
+  return appendUnit(withFirst, { no: 2, title: 'The sky is for sharing' });
+}
+
 function seedPlaceholders(
   project: ProjectSummary,
   units: number,
@@ -359,12 +442,13 @@ function seedPlaceholders(
   words: number,
 ): Script {
   const preset = presetOfTemplate(project.template) ?? 'audiobook';
+  const free = hasFreeUnits(preset);
   let script = newScript(preset);
   for (let no = 1; no <= units; no += 1) {
     script = appendUnit(script, {
-      ...(preset === 'film' ? {} : { id: chapterIdOf(no), chapterId: chapterIdOf(no) }),
+      ...(free ? {} : { id: chapterIdOf(no), chapterId: chapterIdOf(no) }),
       no,
-      ch: preset === 'film' ? null : no,
+      ch: free ? null : no,
       chs: preset === 'film' ? [no, no] : null,
       title: `${label} ${no}`,
       meta: placeholderMeta(words),
@@ -375,10 +459,10 @@ function seedPlaceholders(
 
 export function seedScripts(): Record<number, Script> {
   return {
-    1: tuneAudio(seedAudio(projectOf(1), true, 12)),
+    1: withEmptyChapter(tuneAudio(seedAudio(projectOf(1), true, 12)), EMPTY_CHAPTER),
     3: seedFilm(),
-    4: seedPlaceholders(projectOf(4), 8, 'Chapters', 2230),
     5: seedAudio(projectOf(5), false, SAMPLE_CHAPTERS),
     6: seedPlaceholders(projectOf(6), 2, 'Episode', 2400),
+    7: seedStorybook(),
   };
 }

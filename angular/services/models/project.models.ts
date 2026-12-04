@@ -2,7 +2,7 @@ import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 
 import { TargetLang } from './novel.models';
 
-export type ProjectTemplateId = 'audiobook' | 'filmseries' | 'blank';
+export type ProjectTemplateId = 'audiobook' | 'filmseries' | 'storybook' | 'blank';
 
 export type ProjectSrcKind = 'original' | 'translation';
 

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
-import { AI_CHOICE, DEFAULT_CHOICE, REWRITE_CHOICE, START_CHOICE } from '../scripting.choices';
+import { AI_CHOICE, DEFAULT_CHOICE, DRAFT_AI_CHOICE, isSourced } from '../scripting.choices';
+import { REWRITE_CHOICE, START_CHOICE } from '../scripting.choices';
 import { ScriptingChoice, ScriptingChoiceRunner } from '../scripting.choices';
 import { formatCount, ScriptingLabels } from '../scripting.labels';
 import { ScriptContext, SourceParagraph } from '../scripting.models';
@@ -55,8 +56,8 @@ export class ScriptingEditorEmpty {
   }
 
   private buildChoices(): ScriptingChoice[] {
-    const choices = VARIANT_CHOICES[this.variant()];
-    return this.paragraphs().length > 0 ? [AI_CHOICE, ...choices] : choices;
+    const fromSource = isSourced(this.ctx().config) && this.paragraphs().length > 0;
+    return [fromSource ? AI_CHOICE : DRAFT_AI_CHOICE, ...VARIANT_CHOICES[this.variant()]];
   }
 
   private buildUnit(): string {

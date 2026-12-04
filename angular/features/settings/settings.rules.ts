@@ -8,15 +8,20 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'backend', icon: 'server', labelKey: 'common.localBackend', scope: 'app' },
   { id: 'remote', icon: 'globe', labelKey: 'settings.section.remote', scope: 'app' },
   { id: 'cloud', icon: 'cloud', labelKey: 'common.cloudProviders', scope: 'app' },
-  { id: 'artStyles', icon: 'pen', labelKey: 'settings.section.artStyles', scope: 'workspace' },
 ];
 
 const SETTINGS_SCOPES: SettingsScope[] = ['app', 'workspace'];
 
-export const SETTINGS_GROUPS: SettingsSectionGroup[] = SETTINGS_SCOPES.map((scope) => ({
-  scope,
-  sections: SETTINGS_SECTIONS.filter((item) => item.scope === scope),
-}));
+export const SETTINGS_GROUPS: SettingsSectionGroup[] =
+  SETTINGS_SCOPES.map(groupOf).filter(hasSections);
+
+function groupOf(scope: SettingsScope): SettingsSectionGroup {
+  return { scope, sections: SETTINGS_SECTIONS.filter((item) => item.scope === scope) };
+}
+
+function hasSections(group: SettingsSectionGroup): boolean {
+  return group.sections.length > 0;
+}
 
 export function downloadPercent(download: BackendDownload): number {
   if (download.totalBytes <= 0) {

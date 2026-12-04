@@ -8,8 +8,6 @@ import { panelArt, StoryboardArtInput, storyboardSheetArt } from './storyboard.a
 
 export const STORYBOARD_PROJECT = 3;
 
-export const STORYBOARD_STYLE = 'Ink Wash';
-
 export type ComposeInput = Pick<ComposeRequest, 'sceneId' | 'title' | 'description'>;
 
 type SceneStatus = 'done' | 'ready' | 'stale' | 'empty';
@@ -453,11 +451,11 @@ function placeOf(title: string): string {
   return [title.trim(), 'Harrowmere harbor town'].filter(Boolean).join(', ');
 }
 
-export function composePrompt(input: ComposeInput, style: string): string {
+export function composePrompt(input: ComposeInput): string {
   const mood = seedFor(input.sceneId)?.mood ?? DEFAULT_MOOD;
   const beats = beatsOf(input);
   const { rows, cols } = SHEET_LAYOUT;
-  const header = `${style} storyboard sheet, ${rows}×${cols} grid of 16:9 panels separated by thin white gutters on an off-white page, ${beats.length} panels used and unused panels stay blank — ${placeOf(input.title)}; mood: ${mood}; monochrome ink washes with a single warm lamp accent.`;
+  const header = `Ink Wash storyboard sheet, ${rows}×${cols} grid of 16:9 panels separated by thin white gutters on an off-white page, ${beats.length} panels used and unused panels stay blank — ${placeOf(input.title)}; mood: ${mood}; monochrome ink washes with a single warm lamp accent.`;
   return [header, ...beats.map(panelPromptLine)].join('\n');
 }
 
@@ -500,7 +498,7 @@ function sceneOf(seed: SceneSeed): StoryboardScene {
   if (status === 'empty') {
     return scene;
   }
-  const prompt = composePrompt({ sceneId: scene.id, ...scene }, STORYBOARD_STYLE);
+  const prompt = composePrompt({ sceneId: scene.id, ...scene });
   if (status === 'ready') {
     return { ...scene, prompt, promptState: 'ready' };
   }
@@ -522,7 +520,6 @@ function chapterOf(scenes: SceneSeed[], index: number): StoryboardChapter {
 export function seedStoryboard(): Storyboard {
   seeded ??= {
     projectId: STORYBOARD_PROJECT,
-    style: STORYBOARD_STYLE,
     engine: 'flow',
     chapters: CHAPTER_SCENES.map(chapterOf),
   };

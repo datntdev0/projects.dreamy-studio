@@ -3,9 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { SegmentOption, Segments } from '@components/segments';
-import { ArtStyle } from '@features/artstyle/artstyle.models';
-import { ArtStyleService } from '@features/artstyle/artstyle.service';
-import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -13,7 +10,7 @@ import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue, setFieldValue } from '@shared/utils/dom';
 
 import { CharacterContext, CharacterEngineId, CharacterRenameResult } from '../character.models';
-import { CharacterRole, CharacterStyleId, SheetFile, SheetRef } from '../character.models';
+import { CharacterRole, SheetFile, SheetRef } from '../character.models';
 import { SheetVersion } from '../character.models';
 import { activeSheet, CHARACTER_ENGINES, CHARACTER_ROLES, readyCount } from '../character.rules';
 import { CHARACTER_NAME_ID, CharacterService } from '../character.service';
@@ -29,8 +26,6 @@ export class CharacterInspector {
   private readonly characters = inject(CharacterService);
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
-  private readonly artStyles = inject(ArtStyleService);
-  private readonly settingsDialog = inject(SettingsDialogsService);
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
@@ -40,8 +35,6 @@ export class CharacterInspector {
   readonly versions = computed(this.buildVersions.bind(this));
   readonly promptChanged = computed(this.buildPromptChanged.bind(this));
   readonly engines = CHARACTER_ENGINES;
-  readonly styles = computed(this.buildStyles.bind(this));
-  readonly styleMissing = computed(this.buildStyleMissing.bind(this));
   readonly nameId = CHARACTER_NAME_ID;
 
   constructor() {
@@ -50,14 +43,6 @@ export class CharacterInspector {
 
   setEngine(event: Event): void {
     this.characters.setEngine(this.projectId(), fieldValue(event) as CharacterEngineId);
-  }
-
-  setStyle(event: Event): void {
-    this.characters.setStyle(this.projectId(), fieldValue(event) as CharacterStyleId);
-  }
-
-  manageStyles(): void {
-    this.settingsDialog.openDialog('artStyles');
   }
 
   rename(event: Event): void {
@@ -126,15 +111,6 @@ export class CharacterInspector {
       : null;
   }
 
-  private buildStyles(): ArtStyle[] {
-    return this.artStyles.sorted();
-  }
-
-  private buildStyleMissing(): boolean {
-    const book = this.ctx()?.book;
-    return !!book && !this.artStyles.loading() && !this.artStyles.find(book.style);
-  }
-
   private buildContext(): CharacterContext | null {
     return this.characters.contextOf(this.projectId());
   }
@@ -174,6 +150,5 @@ export class CharacterInspector {
   private ensureData(): void {
     const projectId = this.projectId();
     untracked(() => void this.characters.ensureLoaded(projectId));
-    untracked(() => void this.artStyles.ensureLoaded());
   }
 }

@@ -46,14 +46,9 @@ impl StoryboardGenerator {
         }
     }
 
-    pub fn compose(
-        &self,
-        session: &WorkspaceSession,
-        request: StoryboardComposeRequest,
-    ) -> AppResult<String> {
+    pub fn compose(&self, request: StoryboardComposeRequest) -> AppResult<String> {
         require_scene_id(&request.scene_id)?;
-        let style = self.workspace(session)?.style(request.project_id)?;
-        self.composer.compose(style.as_ref(), &request)
+        self.composer.compose(&request)
     }
 
     pub fn render(

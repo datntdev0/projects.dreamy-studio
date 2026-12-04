@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Canvas } from '@features/canvas/components/canvas.component';
 import { CharacterModule } from '@features/character/components/character.component';
 import { ScriptingEditorPanel } from '@features/preproduction/scripting/editor/container.panel';
@@ -8,6 +8,7 @@ import { StoryboardModule } from '@features/storyboard/components/storyboard.com
 import { AudiobookContextService } from '@services/audiobook-context.service';
 import { ProjectModuleId } from '@services/models/project.models';
 
+import { isModuleAvailable } from '../project.rules';
 import { ProjectModuleFrame } from './frame.component';
 import { ProjectModulePlaceholder } from './placeholder.component';
 
@@ -32,4 +33,9 @@ export class ProjectModulePanel {
 
   readonly projectId = input.required<number>();
   readonly moduleId = input.required<ProjectModuleId>();
+  readonly available = computed(this.buildAvailable.bind(this));
+
+  private buildAvailable(): boolean {
+    return isModuleAvailable(this.moduleId());
+  }
 }

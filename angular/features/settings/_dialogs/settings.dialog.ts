@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Icon } from '@components/icon';
-import { ArtStyleSettings } from '@features/artstyle/components/settings.component';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -23,7 +22,6 @@ const GROUP_KEYS: Record<SettingsScope, LanguageKey> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-settings-dialog',
   imports: [
-    ArtStyleSettings,
     Icon,
     CoreModule,
     SettingsBackendPanel,

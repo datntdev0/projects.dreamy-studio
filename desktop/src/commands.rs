@@ -50,7 +50,6 @@ macro_rules! command_set {
 }
 
 pub mod app;
-pub mod artstyle;
 pub mod assistant;
 pub mod audiobook;
 pub mod backend;

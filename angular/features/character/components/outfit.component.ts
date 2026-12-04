@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
@@ -40,7 +40,6 @@ export class CharacterOutfitSection {
   readonly thumb = computed(this.buildThumb.bind(this));
   readonly nameId = computed(this.buildNameId.bind(this));
   readonly views = CHARACTER_VIEWS;
-  readonly building = signal(false);
 
   select(): void {
     this.characters.selectOutfit(this.ctx().projectId, this.outfit().id);
@@ -91,23 +90,6 @@ export class CharacterOutfitSection {
 
   setPrompt(event: Event): void {
     this.characters.setOutfitPrompt(this.ctx().projectId, this.ref(), fieldValue(event));
-  }
-
-  async buildPrompt(): Promise<void> {
-    if (this.building()) {
-      return;
-    }
-    const { projectId, book } = this.ctx();
-    const ref = this.ref();
-    this.building.set(true);
-    try {
-      const prompt = await this.characters.generatePrompt(projectId, ref, book.style);
-      if (prompt !== null) {
-        this.characters.setOutfitPrompt(projectId, ref, prompt);
-      }
-    } finally {
-      this.building.set(false);
-    }
   }
 
   private rejectRename(event: Event, result: CharacterRenameResult): void {

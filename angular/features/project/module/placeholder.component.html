@@ -18,7 +18,7 @@
         <h1 class="display-md" data-testid="project-module-placeholder-title">
           {{ module().labelKey | t }}
         </h1>
-        @if (!module().implemented) {
+        @if (!module().implemented || !module().available) {
           <span class="badge badge-info" data-testid="project-module-placeholder-soon">
             {{ 'project.module.soon' | t }}
           </span>

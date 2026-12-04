@@ -42,6 +42,7 @@ export interface ProjectModule {
   stage: ProjectModuleStage;
   icon: string;
   implemented: boolean;
+  available: boolean;
   labelKey: `project.module.${ProjectModuleId}`;
   blurbKey: `project.module.${ProjectModuleId}.blurb`;
 }

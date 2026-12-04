@@ -44,7 +44,6 @@ export interface StoryboardChapter {
 
 export interface Storyboard {
   projectId: number;
-  style: string;
   engine: StoryboardEngine;
   chapters: StoryboardChapter[];
 }

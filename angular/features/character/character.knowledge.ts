@@ -67,10 +67,6 @@ function quotesOf(looks: KbLookFact[], pred: string): string[] {
     .filter(Boolean);
 }
 
-export function predText(looks: KbLookFact[], pred: string): string {
-  return [...new Set(quotesOf(looks, pred))].join('; ');
-}
-
 export function lookText(looks: KbLookFact[]): string {
   const quotes = LOOK_PREDS.flatMap(quotesOf.bind(null, looks));
   return [...new Set(quotes)].map((quote) => `${quote}.`).join(' ');

@@ -1,13 +1,8 @@
-use crate::features::artstyle::presets::DEFAULT_ART_STYLE_ID;
 use chrono::SecondsFormat;
 use chrono::Utc;
 use serde::Deserialize;
 use serde::Serialize;
 use std::path::Path;
-
-fn default_style() -> String {
-    DEFAULT_ART_STYLE_ID.to_string()
-}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -137,28 +132,15 @@ impl Character {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CharacterBook {
     #[serde(default)]
     pub engine: CharacterEngine,
-    #[serde(default = "default_style")]
-    pub style: String,
     #[serde(default)]
     pub characters: Vec<Character>,
     #[serde(default)]
     pub seq: i64,
-}
-
-impl Default for CharacterBook {
-    fn default() -> Self {
-        Self {
-            engine: CharacterEngine::default(),
-            style: default_style(),
-            characters: Vec::new(),
-            seq: 0,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

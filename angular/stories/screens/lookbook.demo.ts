@@ -7,7 +7,7 @@ import {
 import { LookbookVariant, LookbookVersion } from '@features/preproduction/lookbook/lookbook.models';
 import { DEFAULT_STYLE_ID } from '@services/models/prompt.models';
 
-const ASSET_DIR = 'assets/lookbook';
+import { MOCKUP_IMAGE } from './mockup';
 
 export interface LookbookSeedEntry extends Omit<LookbookEntry, 'kbId'> {
   kbName: string | null;
@@ -24,8 +24,8 @@ const CHARACTER_BASE =
 const LOCATION_BASE =
   'Clean black ink lineart sketch, no color, no shading: layout, structures and perspective of the place.';
 
-function version(file: string, no: number): LookbookVersion {
-  return { no, path: `${ASSET_DIR}/${file}.jpg`, at: SHEET_AT, source: 'generated' };
+function version(no: number): LookbookVersion {
+  return { no, path: MOCKUP_IMAGE, at: SHEET_AT, source: 'generated' };
 }
 
 function variant(id: string, name: string, prompt: string, files: string[] = []): LookbookVariant {
@@ -35,7 +35,7 @@ function variant(id: string, name: string, prompt: string, files: string[] = [])
     base: false,
     prompt,
     active: null,
-    versions: files.map((file, index) => version(file, index + 1)),
+    versions: files.map((_file, index) => version(index + 1)),
   };
 }
 
@@ -418,9 +418,4 @@ export function demoBook(subjects: LookbookDemoSubject[]): LookbookBook | null {
   };
 }
 
-export const DEMO_IMAGE_PATHS = [
-  `${ASSET_DIR}/lang-vu-hac-y.jpg`,
-  `${ASSET_DIR}/lang-vu-bach-y.jpg`,
-  `${ASSET_DIR}/lang-vu-hac-y-v2.jpg`,
-  `${ASSET_DIR}/lang-vu-hac-y-v3.jpg`,
-];
+export const DEMO_IMAGE_PATHS = [MOCKUP_IMAGE];

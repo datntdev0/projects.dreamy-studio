@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { ProjectError } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
+import { PromptContextService } from '@services/prompt-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
@@ -16,7 +17,7 @@ import { activeChapter, appendScene, chapterRows } from './storyboard.rules';
 import { editedStale, EMPTY_BOARD_VIEW, figureColors, findScene } from './storyboard.rules';
 import { hasDescription, newScene, patchScene, pendingScenes } from './storyboard.rules';
 import { progressOf, removeScene, sceneNoIn } from './storyboard.rules';
-import { selectedFrame, storyboardCharacters } from './storyboard.rules';
+import { selectedFrame, sheetPromptValues, storyboardCharacters } from './storyboard.rules';
 
 export type SceneTask = 'render' | 'cut';
 
@@ -37,6 +38,7 @@ export class StoryboardService {
   private readonly toasts = inject(ToastService);
   private readonly dialogs = inject(DialogService);
   private readonly scripting = inject(ScriptingContextService);
+  private readonly prompts = inject(PromptContextService);
   private readonly boards = signal<Record<number, Storyboard>>({});
   private readonly views = signal<Record<number, StoryboardView>>({});
   private readonly busy = signal<Record<number, string[]>>({});
@@ -98,7 +100,10 @@ export class StoryboardService {
   }
 
   async ensureLoaded(projectId: number): Promise<void> {
-    const pending: Promise<void>[] = [this.scripting.ensureLoaded(projectId)];
+    const pending: Promise<void>[] = [
+      this.scripting.ensureLoaded(projectId),
+      this.prompts.ensureLoaded(),
+    ];
     if (!this.boardOf(projectId)) {
       pending.push(this.load(projectId));
     }
@@ -176,6 +181,21 @@ export class StoryboardService {
       this.updateScene(projectId, sceneId, { description, stale: editedStale(scene) });
     }
   }
+
+  editPrompt(projectId: number, sceneId: string, prompt: string): void {
+    if (this.sceneOf(projectId, sceneId)?.prompt !== prompt) {
+      this.updateScene(projectId, sceneId, { prompt });
+    }
+  }
+
+  async generatePrompt(projectId: number, sceneId: string): Promise<void> {
+    const scene = this.sceneOf(projectId, sceneId);
+    if (scene && hasDescription(scene)) {
+      await this.prompts.ensureLoaded();
+      this.updateScene(projectId, sceneId, { prompt: this.buildPrompt(projectId, scene) });
+    }
+  }
+
   async render(projectId: number, sceneId: string): Promise<void> {
     const scene = this.sceneOf(projectId, sceneId);
     if (!scene || !hasDescription(scene) || this.isBusy(projectId, 'render', sceneId)) {
@@ -183,13 +203,19 @@ export class StoryboardService {
     }
     this.markBusy(projectId, taskKey('render', sceneId), true);
     this.clearSelection(projectId, sceneId);
-    this.updateScene(projectId, sceneId, { sheet: { state: 'rendering', path: null }, frames: [] });
+    const prompt = scene.prompt.trim() || this.buildPrompt(projectId, scene);
+    this.updateScene(projectId, sceneId, {
+      prompt,
+      sheet: { state: 'rendering', path: null },
+      frames: [],
+    });
     try {
       const description = scene.description.trim();
       const request: RenderRequest = {
         projectId,
         sceneId,
         description,
+        prompt,
         characters: figureColors(description, this.charactersOf(projectId)),
       };
       const result = await this.ipc.invoke<RenderResult>('storyboard_render', { request });
@@ -242,6 +268,13 @@ export class StoryboardService {
 
   stop(projectId: number): void {
     this.batches.set({ ...this.batches(), [projectId]: false });
+  }
+
+  private buildPrompt(projectId: number, scene: StoryboardScene): string {
+    return this.prompts.render(
+      'storyboard.sheet',
+      sheetPromptValues(scene, this.charactersOf(projectId)),
+    );
   }
 
   private clearSelection(projectId: number, sceneId: string): void {

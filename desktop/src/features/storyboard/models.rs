@@ -51,6 +51,8 @@ pub struct StoryboardScene {
     pub title: String,
     #[serde(default)]
     pub description: String,
+    #[serde(default)]
+    pub prompt: String,
     #[serde(default, skip_serializing)]
     pub panels: Vec<String>,
     #[serde(default)]
@@ -127,6 +129,8 @@ pub struct StoryboardRenderRequest {
     pub project_id: i64,
     pub scene_id: String,
     pub description: String,
+    #[serde(default)]
+    pub prompt: String,
     #[serde(default)]
     pub characters: Vec<StoryboardCharacter>,
 }

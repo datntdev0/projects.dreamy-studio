@@ -39,6 +39,8 @@ export class StoryboardSceneCard {
   readonly canRender = computed(this.buildCanRender.bind(this));
   readonly titleId = computed(this.buildTitleId.bind(this));
   readonly descriptionId = computed(this.buildDescriptionId.bind(this));
+  readonly promptId = computed(this.buildPromptId.bind(this));
+  readonly canBuildPrompt = computed(this.buildCanBuildPrompt.bind(this));
   readonly total = SHEET_PANELS;
 
   editTitle(event: Event): void {
@@ -48,6 +50,15 @@ export class StoryboardSceneCard {
   editDescription(event: Event): void {
     this.storyboards.editDescription(this.ctx().projectId, this.scene().id, valueOf(event));
   }
+
+  editPrompt(event: Event): void {
+    this.storyboards.editPrompt(this.ctx().projectId, this.scene().id, valueOf(event));
+  }
+
+  buildPrompt(): void {
+    void this.storyboards.generatePrompt(this.ctx().projectId, this.scene().id);
+  }
+
   remove(): void {
     void this.storyboards.removeScene(this.ctx().projectId, this.scene().id);
   }
@@ -96,6 +107,14 @@ export class StoryboardSceneCard {
 
   private buildCanRender(): boolean {
     return hasDescription(this.scene()) && !this.rendering();
+  }
+
+  private buildCanBuildPrompt(): boolean {
+    return hasDescription(this.scene()) && !this.rendering();
+  }
+
+  private buildPromptId(): string {
+    return `sb-prompt-${this.scene().id}`;
   }
 
   private buildTitleId(): string {

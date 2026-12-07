@@ -11,9 +11,12 @@ import type { Aspect } from './models.js';
 const UPLOAD_TIMEOUT = 120_000;
 const GENERATION_TIMEOUT = 180_000;
 const PICKER_TIMEOUT = 5_000;
+const SEARCH_TIMEOUT = 5_000;
 
 type UploadSignal = 'uploaded' | 'consent';
 type IngredientSignal = 'attached' | 'picker';
+
+export type AttachSource = 'library' | 'upload';
 
 export function promptBox(page: Page) {
   return page.getByRole('textbox', { name: 'What do you want to create?' });
@@ -25,17 +28,26 @@ export async function startNewSession(page: Page): Promise<void> {
   await promptBox(page).waitFor();
 }
 
-export async function attachImage(page: Page, path: string, token: CancelToken): Promise<string> {
+export async function attachImage(
+  page: Page,
+  path: string,
+  token: CancelToken,
+): Promise<AttachSource> {
   const chips = ingredientChips(page);
   const chip = chips.nth(await token.guard(chips.count()));
+  const fileName = basename(path);
+  await token.guard(openIngredientPicker(page));
+  if (await token.guard(attachFromLibrary(page, fileName, chip))) {
+    return 'library';
+  }
   const uploaded = waitForRpc(page, 'maseQ', UPLOAD_TIMEOUT);
   await token.guard(chooseFile(page, path));
   if ((await token.guard(waitForUploadOrConsent(page, uploaded))) === 'consent') {
     await token.guard(page.getByRole('button', { name: 'I agree' }).click());
   }
-  const mediaId = parseUploadedMediaId(await readRpc(await token.guard(uploaded), 'maseQ'));
-  await token.guard(ensureIngredient(page, basename(path), chip));
-  return mediaId;
+  parseUploadedMediaId(await readRpc(await token.guard(uploaded), 'maseQ'));
+  await token.guard(ensureIngredient(page, fileName, chip));
+  return 'upload';
 }
 
 export async function generate(
@@ -59,8 +71,32 @@ export async function generate(
   throw replyError(await token.guard(lastAgentMessage(page)));
 }
 
-async function chooseFile(page: Page, path: string): Promise<void> {
+async function openIngredientPicker(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Add ingredients to the prompt box' }).click();
+  await searchBox(page).waitFor();
+}
+
+async function attachFromLibrary(page: Page, fileName: string, chip: Locator): Promise<boolean> {
+  await searchBox(page).fill(fileName);
+  const option = assetOption(page, fileName);
+  const found = await option.waitFor({ timeout: SEARCH_TIMEOUT }).then(returnTrue, returnFalse);
+  if (!found) {
+    await searchBox(page).fill('');
+    return false;
+  }
+  await ensureIngredient(page, fileName, chip);
+  return true;
+}
+
+function searchBox(page: Page): Locator {
+  return page.getByRole('textbox', { name: 'Search assets' });
+}
+
+function assetOption(page: Page, fileName: string): Locator {
+  return page.getByRole('option', { name: `${fileName} Image`, exact: true }).first();
+}
+
+async function chooseFile(page: Page, path: string): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Upload media' }).click();
   await (await chooser).setFiles(path);
@@ -75,7 +111,7 @@ function waitForUploadOrConsent(page: Page, uploaded: Promise<Response>): Promis
 }
 
 async function ensureIngredient(page: Page, fileName: string, chip: Locator): Promise<void> {
-  const option = page.getByRole('option', { name: `${fileName} Image`, exact: true }).first();
+  const option = assetOption(page, fileName);
   const addButton = page.getByRole('button', { name: 'Add to prompt' });
   if ((await waitForChipOr(chip, option)) === 'picker') {
     await option.click({ timeout: PICKER_TIMEOUT }).catch(ignoreRejection);
@@ -127,4 +163,12 @@ function attachedSignal(): IngredientSignal {
 
 function pickerSignal(): IngredientSignal {
   return 'picker';
+}
+
+function returnTrue(): boolean {
+  return true;
+}
+
+function returnFalse(): boolean {
+  return false;
 }

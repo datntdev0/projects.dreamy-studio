@@ -1,0 +1,56 @@
+<section class="st-card grid p-lg border rounded-md bg-card" data-testid="settings-styles-config">
+  <div class="min-w-0">
+    <app-settings-choice-rows
+      testPrefix="settings-styles"
+      itemKey="style"
+      [labels]="choiceLabels"
+      [options]="options()"
+      [value]="style().id"
+      [name]="style().name"
+      [editable]="editable()"
+      (picked)="select($event)"
+      (duplicated)="duplicate()"
+      (renamed)="rename($event)"
+      (removed)="remove()"
+    />
+  </div>
+</section>
+<section
+  class="st-card grid p-lg border rounded-md bg-card"
+  data-testid="settings-styles-content-card"
+>
+  <header class="field">
+    <span class="text-ink">{{ 'settings.styles.text' | t }}</span>
+    <span class="field-hint">
+      {{ (editable() ? 'settings.styles.text.hint' : 'settings.styles.readonly') | t }}
+    </span>
+  </header>
+  <textarea
+    class="textarea st-pr-body st-sty-field"
+    spellcheck="false"
+    [attr.aria-label]="'settings.styles.text' | t"
+    [readOnly]="!editable()"
+    [value]="style().text"
+    data-testid="settings-styles-text"
+    (input)="onText($event)"
+  ></textarea>
+  <div class="field">
+    <span class="text-ink">{{ 'settings.styles.avoid' | t }}</span>
+    <span class="field-hint">{{ 'settings.styles.avoid.hint' | t }}</span>
+  </div>
+  <textarea
+    class="textarea st-pr-body st-sty-field"
+    spellcheck="false"
+    [attr.aria-label]="'settings.styles.avoid' | t"
+    [readOnly]="!editable()"
+    [value]="style().avoid"
+    data-testid="settings-styles-avoid"
+    (input)="onAvoid($event)"
+  ></textarea>
+  <p
+    class="st-pr-preview p-md border rounded-sm bg-soft text-body-sm"
+    data-testid="settings-styles-preview"
+  >
+    {{ preview() }}
+  </p>
+</section>

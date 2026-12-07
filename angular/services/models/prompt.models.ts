@@ -15,10 +15,17 @@ export type PromptValues = Partial<Record<string, string>>;
 
 export interface PromptStyle {
   id: string;
+  name: string;
+  text: string;
+  avoid: string;
+  builtin: boolean;
+}
+
+export interface BuiltinStyleDef {
+  id: string;
   labelKey: LanguageKey;
   text: string;
   avoid: string;
-  note: string;
 }
 
 export interface PromptVariable {
@@ -71,152 +78,72 @@ const SCENE_VARIABLES: PromptVariable[] = [
   },
 ];
 
-const DONGHUA_AVOID = 'photorealistic photo look, 2D flat anime look';
-
-const EFFECTS_NOTE = 'Keep effects minimal on turnaround views.';
-
 export const DEFAULT_STYLE_ID = 'xianxia-anime';
 
-export const PROMPT_STYLES: PromptStyle[] = [
-  {
-    id: DEFAULT_STYLE_ID,
-    labelKey: 'lookbook.style.xianxia-anime',
-    text: 'Chinese xianxia anime concept art, clean line art, soft flat colors',
-    avoid: '',
-    note: '',
-  },
+const SAMPLE_STYLE_ID = 'donghua-3d';
+
+export const BUILTIN_STYLES: BuiltinStyleDef[] = [
   {
     id: 'anime',
-    labelKey: 'lookbook.style.anime',
+    labelKey: 'styles.builtin.anime',
     text: 'Japanese anime, cel-shading, clean line art, flat bright colors',
     avoid: '',
-    note: '',
   },
   {
-    id: 'ghibli',
-    labelKey: 'lookbook.style.ghibli',
-    text: 'Hand-painted watercolor texture, soft muted palette, warm natural light, Studio Ghibli–inspired',
+    id: DEFAULT_STYLE_ID,
+    labelKey: 'styles.builtin.xianxia-anime',
+    text: 'Chinese xianxia anime concept art, clean line art, soft flat colors',
     avoid: '',
-    note: '',
+  },
+  {
+    id: 'chibi-2d',
+    labelKey: 'styles.builtin.chibi-2d',
+    text: 'Chibi style 2D illustration, 2-head-tall proportions, cute rounded shapes, clean line art, flat pastel colors',
+    avoid: '',
+  },
+  {
+    id: 'chibi-3d',
+    labelKey: 'styles.builtin.chibi-3d',
+    text: 'Chibi style 3D render, 2-head-tall proportions, cute rounded shapes, soft studio lighting, pastel colors, vinyl toy look',
+    avoid: '2D flat look, realistic proportions',
+  },
+  {
+    id: SAMPLE_STYLE_ID,
+    labelKey: 'styles.builtin.donghua-3d',
+    text: 'Chinese 3D donghua style, xianxia aesthetic, stylized semi-realistic 3D render, porcelain skin, flowing layered hanfu with silk details, cinematic rim lighting, rich saturated colors, Unreal Engine quality',
+    avoid: 'photorealistic photo look, 2D flat anime look',
   },
   {
     id: 'cartoon-3d',
-    labelKey: 'lookbook.style.cartoon-3d',
+    labelKey: 'styles.builtin.cartoon-3d',
     text: '3D cartoon render, Pixar-style, soft global illumination, detailed materials',
     avoid: '',
-    note: '',
-  },
-  {
-    id: 'realistic',
-    labelKey: 'lookbook.style.realistic',
-    text: 'Hyper-realistic photography, real skin texture, soft studio lighting, 85mm lens',
-    avoid: '',
-    note: '',
-  },
-  {
-    id: 'cyberpunk',
-    labelKey: 'lookbook.style.cyberpunk',
-    text: 'Cyberpunk, neon rim lighting, cybernetic implant details, high-tech streetwear',
-    avoid: '',
-    note: EFFECTS_NOTE,
-  },
-  {
-    id: 'pixel-art',
-    labelKey: 'lookbook.style.pixel-art',
-    text: 'Pixel art, 32x32 sprite grid, limited 16-color palette, crisp pixels',
-    avoid: '',
-    note: '',
-  },
-  {
-    id: 'watercolor',
-    labelKey: 'lookbook.style.watercolor',
-    text: 'Watercolor illustration, bleeding edges, visible paper texture',
-    avoid: '',
-    note: '',
-  },
-  {
-    id: 'chinese-ink',
-    labelKey: 'lookbook.style.chinese-ink',
-    text: 'Traditional Chinese ink painting, gongbi fine-line detail, rice paper texture',
-    avoid: '',
-    note: '',
-  },
-  {
-    id: 'chibi',
-    labelKey: 'lookbook.style.chibi',
-    text: 'Chibi style, 2-head-tall proportions, cute rounded shapes, pastel colors',
-    avoid: '',
-    note: '',
-  },
-  {
-    id: 'american-comic',
-    labelKey: 'lookbook.style.american-comic',
-    text: 'American comic book style, bold ink outlines, halftone shading',
-    avoid: '',
-    note: '',
-  },
-  {
-    id: 'donghua-3d',
-    labelKey: 'lookbook.style.donghua-3d',
-    text: 'Chinese 3D donghua style, xianxia aesthetic, stylized semi-realistic 3D render, porcelain skin, flowing layered hanfu with silk details, cinematic rim lighting, rich saturated colors, Unreal Engine quality',
-    avoid: DONGHUA_AVOID,
-    note: '',
-  },
-  {
-    id: 'donghua-3d-xianxia',
-    labelKey: 'lookbook.style.donghua-3d-xianxia',
-    text: '3D xianxia donghua, immortal cultivator, floating ribbons, glowing runes, ethereal mist',
-    avoid: DONGHUA_AVOID,
-    note: EFFECTS_NOTE,
-  },
-  {
-    id: 'donghua-3d-wuxia',
-    labelKey: 'lookbook.style.donghua-3d-wuxia',
-    text: '3D wuxia donghua, martial artist, wind-swept robes, dramatic dynamic lighting',
-    avoid: DONGHUA_AVOID,
-    note: EFFECTS_NOTE,
-  },
-  {
-    id: 'donghua-3d-mythology',
-    labelKey: 'lookbook.style.donghua-3d-mythology',
-    text: 'Chinese mythology 3D animated film style, stylized cartoon proportions, expressive exaggerated features, vibrant traditional colors',
-    avoid: DONGHUA_AVOID,
-    note: '',
-  },
-  {
-    id: 'donghua-3d-urban',
-    labelKey: 'lookbook.style.donghua-3d-urban',
-    text: 'Modern urban Chinese 3D donghua, stylish contemporary outfit, neon city glow, polished render',
-    avoid: DONGHUA_AVOID,
-    note: '',
   },
 ];
 
-const SAMPLE_STYLE_ID = 'donghua-3d-xianxia';
-
-export function styleById(id: string): PromptStyle {
-  return PROMPT_STYLES.find((style) => style.id === id) ?? PROMPT_STYLES[0];
+export function builtinStyleDef(id: string): BuiltinStyleDef {
+  return (
+    BUILTIN_STYLES.find((def) => def.id === id) ??
+    BUILTIN_STYLES.find((def) => def.id === DEFAULT_STYLE_ID) ??
+    BUILTIN_STYLES[0]
+  );
 }
 
-export function styleValues(style: PromptStyle): PromptValues {
+export function styleValues(style: Pick<PromptStyle, 'text' | 'avoid'>): PromptValues {
   return {
     style: style.text,
     'style.avoid': style.avoid ? `, ${style.avoid}` : '',
-    'style.note': style.note ? ` ${style.note}` : '',
   };
 }
 
+const SAMPLE_STYLE_VALUES = styleValues(builtinStyleDef(SAMPLE_STYLE_ID));
+
 const STYLE_VARIABLES: PromptVariable[] = [
-  { key: 'style', labelKey: 'prompts.var.style', sample: styleById(SAMPLE_STYLE_ID).text },
+  { key: 'style', labelKey: 'prompts.var.style', sample: SAMPLE_STYLE_VALUES['style'] ?? '' },
   {
     key: 'style.avoid',
     labelKey: 'prompts.var.style.avoid',
-    sample: styleValues(styleById(SAMPLE_STYLE_ID))['style.avoid'] ?? '',
-  },
-  {
-    key: 'style.note',
-    labelKey: 'prompts.var.style.note',
-    sample: styleValues(styleById(SAMPLE_STYLE_ID))['style.note'] ?? '',
+    sample: SAMPLE_STYLE_VALUES['style.avoid'] ?? '',
   },
 ];
 
@@ -303,7 +230,7 @@ Left: close-up head portrait.
 Right: full-body turnaround — front view, 90-degree side view, back view — all three views
 same height and proportion, neutral standing pose, arms relaxed at sides.`;
 
-const SHEET_STYLE = 'Style: {{style}}.{{style.note}}';
+const SHEET_STYLE = 'Style: {{style}}.';
 
 const SHEET_AVOID =
   'Avoid: watermark, text artifacts, blur, extra fingers, inconsistent details between views{{style.avoid}}.';
@@ -416,11 +343,19 @@ export interface StoredPrompt {
   body: string;
 }
 
+export interface StoredStyle {
+  id: string;
+  name: string;
+  text: string;
+  avoid: string;
+}
+
 export interface PromptTemplatesFile {
   format: string;
   version: number;
   templates: StoredPrompt[];
   active: Partial<Record<PromptKindId, string>>;
+  styles: StoredStyle[];
 }
 
 export const PROMPT_FILE_FORMAT = 'dreamy-prompts';

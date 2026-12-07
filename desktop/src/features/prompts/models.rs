@@ -26,6 +26,18 @@ pub struct PromptTemplate {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PromptStyle {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub avoid: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PromptTemplatesFile {
     #[serde(default = "prompts_format")]
     pub format: String,
@@ -35,6 +47,8 @@ pub struct PromptTemplatesFile {
     pub templates: Vec<PromptTemplate>,
     #[serde(default)]
     pub active: BTreeMap<String, String>,
+    #[serde(default)]
+    pub styles: Vec<PromptStyle>,
 }
 
 impl Default for PromptTemplatesFile {
@@ -44,6 +58,7 @@ impl Default for PromptTemplatesFile {
             version: prompts_version(),
             templates: Vec::new(),
             active: BTreeMap::new(),
+            styles: Vec::new(),
         }
     }
 }

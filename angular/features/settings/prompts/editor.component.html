@@ -19,102 +19,22 @@
         (valueChange)="pickKind($event)"
       />
     </div>
-    <div
-      class="st-row st-pr-row grid gap-lg items-center py-md"
-      data-testid="settings-prompts-template-row"
-    >
-      <div class="field">
-        <span class="text-ink">{{ 'settings.prompts.template' | t }}</span>
-        <span class="field-hint">
-          {{
-            (editable() ? 'settings.prompts.template.customHint' : 'settings.prompts.builtinNote')
-              | t
-          }}
-        </span>
-      </div>
-      <div class="st-pr-ctl flex items-center gap-xs">
-        @if (renaming()) {
-          <input
-            #nameField
-            class="input flex-1 min-w-0"
-            [value]="template().name"
-            [attr.aria-label]="'settings.prompts.renameField' | t"
-            data-testid="settings-prompts-rename-input"
-            (keydown.enter)="commitRename(nameField.value)"
-            (keydown.escape)="cancelRename()"
-            (blur)="commitRename(nameField.value)"
-          />
-        } @else {
-          <ds-picker
-            class="is-block flex-1 min-w-0"
-            data-testid="settings-prompts-template"
-            [label]="'settings.prompts.template' | t"
-            [options]="options()"
-            [value]="template().id"
-            (valueChange)="select($event)"
-          />
-        }
-        <button
-          type="button"
-          class="btn btn-icon btn-sm"
-          [attr.aria-label]="'settings.prompts.duplicate' | t"
-          [attr.data-tip]="'settings.prompts.duplicate' | t"
-          data-testid="settings-prompts-duplicate"
-          (click)="duplicate()"
-        >
-          <ds-icon name="copy" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-icon btn-sm"
-          [disabled]="!editable()"
-          [attr.aria-label]="'settings.prompts.rename' | t"
-          [attr.data-tip]="'settings.prompts.rename' | t"
-          data-testid="settings-prompts-rename"
-          (click)="startRename()"
-        >
-          <ds-icon name="pen" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-icon btn-sm"
-          [disabled]="!editable()"
-          [attr.aria-label]="'common.delete' | t"
-          [attr.data-tip]="'common.delete' | t"
-          data-testid="settings-prompts-delete"
-          (click)="remove()"
-        >
-          <ds-icon name="trash" />
-        </button>
-      </div>
-    </div>
-    <div
-      class="st-row st-pr-row grid gap-lg items-center py-md"
-      data-testid="settings-prompts-active-row"
-    >
-      <div class="field">
-        <span class="text-ink">{{ 'settings.prompts.active' | t }}</span>
-        <span class="field-hint">{{ 'settings.prompts.active.hint' | t }}</span>
-      </div>
-      <div class="st-pr-ctl flex justify-end">
-        @if (inUse()) {
-          <ds-badge tone="success" data-testid="settings-prompts-in-use">
-            <ds-icon name="check" [size]="12" />
-            {{ 'common.inUse' | t }}
-          </ds-badge>
-        } @else {
-          <button
-            type="button"
-            class="btn btn-sm btn-primary"
-            data-testid="settings-prompts-use"
-            (click)="use()"
-          >
-            <ds-icon name="check" />
-            {{ 'settings.prompts.use' | t }}
-          </button>
-        }
-      </div>
-    </div>
+    <app-settings-choice-rows
+      testPrefix="settings-prompts"
+      itemKey="template"
+      [labels]="choiceLabels"
+      [usageLabels]="usageLabels"
+      [options]="options()"
+      [value]="template().id"
+      [name]="template().name"
+      [editable]="editable()"
+      [inUse]="inUse()"
+      (picked)="select($event)"
+      (used)="use()"
+      (duplicated)="duplicate()"
+      (renamed)="rename($event)"
+      (removed)="remove()"
+    />
   </div>
 </section>
 <section

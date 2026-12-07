@@ -25,6 +25,7 @@ impl PromptWorkspace {
             "prompt template",
             file.templates.iter().map(|item| &item.id),
         )?;
+        require_unique_ids("prompt style", file.styles.iter().map(|item| &item.id))?;
         let stored = PromptTemplatesFile {
             format: PROMPTS_FORMAT.to_string(),
             version: PROMPTS_VERSION,

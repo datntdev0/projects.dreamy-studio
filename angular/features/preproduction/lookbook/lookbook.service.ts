@@ -120,6 +120,10 @@ export class LookbookService {
     this.updateBook(projectId, (book) => ({ ...book, engine }));
   }
 
+  setStyle(projectId: number, style: string): void {
+    this.updateBook(projectId, (book) => ({ ...book, style }));
+  }
+
   addGroup(projectId: number, kind: LookbookKind, name?: string): string | null {
     const clean = (name ?? this.language.translate('lookbook.new.group')).trim();
     if (!clean) {
@@ -266,7 +270,7 @@ export class LookbookService {
     variant: LookbookVariant,
   ): LookbookVariant {
     const group = book.groups.find((item) => item.id === entry.groupId) ?? null;
-    const values = promptValuesOf(entry, variant, group);
+    const values = promptValuesOf(entry, variant, group, book.style);
     return { ...variant, prompt: this.prompts.render(promptKindOf(entry, variant), values) };
   }
 

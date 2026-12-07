@@ -73,6 +73,7 @@ export interface LookbookEntry {
 
 export interface LookbookBook {
   engine: LookbookEngineId;
+  style: string;
   groups: LookbookGroup[];
   entries: LookbookEntry[];
   seq: number;

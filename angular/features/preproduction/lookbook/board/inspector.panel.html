@@ -12,6 +12,18 @@
     />
     <span class="text-body-sm text-muted">{{ 'lookbook.engine.hint' | t }}</span>
   </div>
+  <div class="field">
+    <label>{{ 'lookbook.style.label' | t }}</label>
+    <ds-picker
+      class="is-block"
+      data-testid="lookbook-ins-style"
+      [label]="'lookbook.style.label' | t"
+      [options]="styleOptions()"
+      [value]="styleId()"
+      (valueChange)="changeStyle($event)"
+    />
+    <span class="text-body-sm text-muted">{{ 'lookbook.style.hint' | t }}</span>
+  </div>
 </section>
 @if (ctx().entry; as entry) {
 <section class="ins-sec p-md border-b" data-testid="lookbook-ins-entry">

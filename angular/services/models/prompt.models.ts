@@ -13,6 +13,14 @@ export type PromptKindId =
 
 export type PromptValues = Partial<Record<string, string>>;
 
+export interface PromptStyle {
+  id: string;
+  labelKey: LanguageKey;
+  text: string;
+  avoid: string;
+  note: string;
+}
+
 export interface PromptVariable {
   key: string;
   labelKey: LanguageKey;
@@ -63,6 +71,157 @@ const SCENE_VARIABLES: PromptVariable[] = [
   },
 ];
 
+const DONGHUA_AVOID = 'photorealistic photo look, 2D flat anime look';
+
+const EFFECTS_NOTE = 'Keep effects minimal on turnaround views.';
+
+export const DEFAULT_STYLE_ID = 'xianxia-anime';
+
+export const PROMPT_STYLES: PromptStyle[] = [
+  {
+    id: DEFAULT_STYLE_ID,
+    labelKey: 'lookbook.style.xianxia-anime',
+    text: 'Chinese xianxia anime concept art, clean line art, soft flat colors',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'anime',
+    labelKey: 'lookbook.style.anime',
+    text: 'Japanese anime, cel-shading, clean line art, flat bright colors',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'ghibli',
+    labelKey: 'lookbook.style.ghibli',
+    text: 'Hand-painted watercolor texture, soft muted palette, warm natural light, Studio Ghibli–inspired',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'cartoon-3d',
+    labelKey: 'lookbook.style.cartoon-3d',
+    text: '3D cartoon render, Pixar-style, soft global illumination, detailed materials',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'realistic',
+    labelKey: 'lookbook.style.realistic',
+    text: 'Hyper-realistic photography, real skin texture, soft studio lighting, 85mm lens',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'cyberpunk',
+    labelKey: 'lookbook.style.cyberpunk',
+    text: 'Cyberpunk, neon rim lighting, cybernetic implant details, high-tech streetwear',
+    avoid: '',
+    note: EFFECTS_NOTE,
+  },
+  {
+    id: 'pixel-art',
+    labelKey: 'lookbook.style.pixel-art',
+    text: 'Pixel art, 32x32 sprite grid, limited 16-color palette, crisp pixels',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'watercolor',
+    labelKey: 'lookbook.style.watercolor',
+    text: 'Watercolor illustration, bleeding edges, visible paper texture',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'chinese-ink',
+    labelKey: 'lookbook.style.chinese-ink',
+    text: 'Traditional Chinese ink painting, gongbi fine-line detail, rice paper texture',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'chibi',
+    labelKey: 'lookbook.style.chibi',
+    text: 'Chibi style, 2-head-tall proportions, cute rounded shapes, pastel colors',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'american-comic',
+    labelKey: 'lookbook.style.american-comic',
+    text: 'American comic book style, bold ink outlines, halftone shading',
+    avoid: '',
+    note: '',
+  },
+  {
+    id: 'donghua-3d',
+    labelKey: 'lookbook.style.donghua-3d',
+    text: 'Chinese 3D donghua style, xianxia aesthetic, stylized semi-realistic 3D render, porcelain skin, flowing layered hanfu with silk details, cinematic rim lighting, rich saturated colors, Unreal Engine quality',
+    avoid: DONGHUA_AVOID,
+    note: '',
+  },
+  {
+    id: 'donghua-3d-xianxia',
+    labelKey: 'lookbook.style.donghua-3d-xianxia',
+    text: '3D xianxia donghua, immortal cultivator, floating ribbons, glowing runes, ethereal mist',
+    avoid: DONGHUA_AVOID,
+    note: EFFECTS_NOTE,
+  },
+  {
+    id: 'donghua-3d-wuxia',
+    labelKey: 'lookbook.style.donghua-3d-wuxia',
+    text: '3D wuxia donghua, martial artist, wind-swept robes, dramatic dynamic lighting',
+    avoid: DONGHUA_AVOID,
+    note: EFFECTS_NOTE,
+  },
+  {
+    id: 'donghua-3d-mythology',
+    labelKey: 'lookbook.style.donghua-3d-mythology',
+    text: 'Chinese mythology 3D animated film style, stylized cartoon proportions, expressive exaggerated features, vibrant traditional colors',
+    avoid: DONGHUA_AVOID,
+    note: '',
+  },
+  {
+    id: 'donghua-3d-urban',
+    labelKey: 'lookbook.style.donghua-3d-urban',
+    text: 'Modern urban Chinese 3D donghua, stylish contemporary outfit, neon city glow, polished render',
+    avoid: DONGHUA_AVOID,
+    note: '',
+  },
+];
+
+const SAMPLE_STYLE_ID = 'donghua-3d-xianxia';
+
+export function styleById(id: string): PromptStyle {
+  return PROMPT_STYLES.find((style) => style.id === id) ?? PROMPT_STYLES[0];
+}
+
+export function styleValues(style: PromptStyle): PromptValues {
+  return {
+    style: style.text,
+    'style.avoid': style.avoid ? `, ${style.avoid}` : '',
+    'style.note': style.note ? ` ${style.note}` : '',
+  };
+}
+
+const STYLE_VARIABLES: PromptVariable[] = [
+  { key: 'style', labelKey: 'prompts.var.style', sample: styleById(SAMPLE_STYLE_ID).text },
+  {
+    key: 'style.avoid',
+    labelKey: 'prompts.var.style.avoid',
+    sample: styleValues(styleById(SAMPLE_STYLE_ID))['style.avoid'] ?? '',
+  },
+  {
+    key: 'style.note',
+    labelKey: 'prompts.var.style.note',
+    sample: styleValues(styleById(SAMPLE_STYLE_ID))['style.note'] ?? '',
+  },
+];
+
+const LOOKBOOK_VARIABLES: PromptVariable[] = [...ENTRY_VARIABLES, ...STYLE_VARIABLES];
+
 export const PROMPT_KINDS: PromptKindDef[] = [
   {
     id: 'storyboard.sheet',
@@ -103,7 +262,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'user',
     labelKey: 'prompts.kind.lookbook.character.base',
     referencesKey: 'prompts.refs.none',
-    variables: ENTRY_VARIABLES,
+    variables: LOOKBOOK_VARIABLES,
   },
   {
     id: 'lookbook.character.outfit',
@@ -111,7 +270,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'shirt',
     labelKey: 'prompts.kind.lookbook.character.outfit',
     referencesKey: 'prompts.refs.lookbook.base',
-    variables: [...ENTRY_VARIABLES, VARIANT_VARIABLE],
+    variables: [...LOOKBOOK_VARIABLES, VARIANT_VARIABLE],
   },
   {
     id: 'lookbook.location.base',
@@ -119,7 +278,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'globe',
     labelKey: 'prompts.kind.lookbook.location.base',
     referencesKey: 'prompts.refs.none',
-    variables: ENTRY_VARIABLES,
+    variables: LOOKBOOK_VARIABLES,
   },
   {
     id: 'lookbook.location.variant',
@@ -127,7 +286,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'layers',
     labelKey: 'prompts.kind.lookbook.location.variant',
     referencesKey: 'prompts.refs.lookbook.base',
-    variables: [...ENTRY_VARIABLES, VARIANT_VARIABLE],
+    variables: [...LOOKBOOK_VARIABLES, VARIANT_VARIABLE],
   },
   {
     id: 'lookbook.artifact',
@@ -135,7 +294,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     icon: 'cube',
     labelKey: 'prompts.kind.lookbook.artifact',
     referencesKey: 'prompts.refs.none',
-    variables: [...ENTRY_VARIABLES, VARIANT_VARIABLE],
+    variables: [...LOOKBOOK_VARIABLES, VARIANT_VARIABLE],
   },
 ];
 
@@ -144,10 +303,10 @@ Left: close-up head portrait.
 Right: full-body turnaround — front view, 90-degree side view, back view — all three views
 same height and proportion, neutral standing pose, arms relaxed at sides.`;
 
-const XIANXIA_STYLE = 'Style: Chinese xianxia anime concept art, clean line art, soft flat colors.';
+const SHEET_STYLE = 'Style: {{style}}.{{style.note}}';
 
 const SHEET_AVOID =
-  'Avoid: watermark, text artifacts, blur, extra fingers, inconsistent details between views.';
+  'Avoid: watermark, text artifacts, blur, extra fingers, inconsistent details between views{{style.avoid}}.';
 
 const DEFAULT_BODIES: Record<PromptKindId, string> = {
   'storyboard.sheet': `Create a storyboard on the 3x3 grid layout of Image 1. Keep the grid borders, panel size and order
@@ -181,7 +340,7 @@ Base look: plain white fitted short-sleeve top and plain white knee-length short
 no accessories, no hair ornaments, no patterns.
 Character: {{entry.name}}. {{entry.description}}
 Keep face, hairstyle, colors and proportions identical across all views.
-${XIANXIA_STYLE}
+${SHEET_STYLE}
 ${SHEET_AVOID}`,
   'lookbook.character.outfit': `Use the attached base look image (Image 1) as the reference: keep the same face, hairstyle,
 body proportions and sheet layout, then dress the character in the outfit below.
@@ -189,7 +348,7 @@ ${CHARACTER_SHEET}
 Character: {{entry.name}}. {{entry.description}}
 Outfit: {{variant.name}}.
 Keep outfit, colors, proportions and details identical across all views.
-${XIANXIA_STYLE}
+${SHEET_STYLE}
 ${SHEET_AVOID}`,
   'lookbook.location.base': `Clean black ink lineart sketch on plain white paper, no color, no shading, no fills.
 Architectural concept sketch with clear construction lines and perspective, wide establishing shot.
@@ -199,13 +358,13 @@ Avoid: people, text, watermark, color, shading.`,
 structures, perspective and composition, then paint it as finished environment concept art.
 Place: {{entry.name}}. {{entry.description}}
 Variant: {{variant.name}} — apply its colors, lighting, weather and time of day.
-Style: Chinese xianxia fantasy, painterly anime background, wide establishing shot.
-Avoid: people, text, watermark, changed layout.`,
+Style: {{style}}. Environment concept art, wide establishing shot.
+Avoid: people, text, watermark, changed layout{{style.avoid}}.`,
   'lookbook.artifact': `Prop design sheet, clean light gray background, front, back and 3/4 views plus a detail close-up.
 Object: {{entry.name}}. {{entry.description}}
 Variant: {{variant.name}}.
-Style: Chinese xianxia fantasy anime concept art.
-Avoid: readable text, watermark, hands, people.`,
+Style: {{style}}.
+Avoid: readable text, watermark, hands, people{{style.avoid}}.`,
 };
 
 export const DEFAULT_TEMPLATE_PREFIX = 'default:';

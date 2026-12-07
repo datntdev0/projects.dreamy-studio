@@ -5,6 +5,7 @@ import {
   LookbookKind,
 } from '@features/preproduction/lookbook/lookbook.models';
 import { LookbookVariant, LookbookVersion } from '@features/preproduction/lookbook/lookbook.models';
+import { DEFAULT_STYLE_ID } from '@services/models/prompt.models';
 
 const ASSET_DIR = 'assets/lookbook';
 
@@ -408,7 +409,13 @@ export function demoBook(subjects: LookbookDemoSubject[]): LookbookBook | null {
   if (!entries.some((entry) => entry.kbId !== null)) {
     return null;
   }
-  return { engine: 'codex', groups: LOOKBOOK_SEED.groups, entries, seq: entries.length };
+  return {
+    engine: 'codex',
+    style: DEFAULT_STYLE_ID,
+    groups: LOOKBOOK_SEED.groups,
+    entries,
+    seq: entries.length,
+  };
 }
 
 export const DEMO_IMAGE_PATHS = [

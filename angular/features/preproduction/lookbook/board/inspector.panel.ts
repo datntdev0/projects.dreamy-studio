@@ -61,13 +61,6 @@ export class LookbookBoardInspectorPanel {
     }
   }
 
-  resetDescription(): void {
-    const entry = this.ctx().entry;
-    if (entry) {
-      this.lookbook.resetDescription(this.projectId(), entry.id);
-    }
-  }
-
   removeEntry(): void {
     const entry = this.ctx().entry;
     if (entry) {

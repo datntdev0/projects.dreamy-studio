@@ -2163,7 +2163,6 @@
   "lookbook.group.remove": "Delete group (entries become ungrouped)",
   "lookbook.entry.description": "Appearance description",
   "lookbook.entry.descriptionHint": "Used to build prompts. Prefilled from appearance quotes when imported.",
-  "lookbook.entry.resetDescription": "Reset from knowledgebase",
   "lookbook.variant.name": "Variant name",
   "lookbook.variant.buildPrompt": "Build prompt from description",
   "lookbook.variant.remove": "Delete variant",

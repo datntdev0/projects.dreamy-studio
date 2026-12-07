@@ -201,14 +201,6 @@ export class LookbookService {
     this.changeEntry(projectId, entryId, (entry) => ({ ...entry, description }));
   }
 
-  resetDescription(projectId: number, entryId: string): void {
-    const entry = this.bookOf(projectId).entries.find((item) => item.id === entryId);
-    const subject = this.subjectsOf(projectId).find((item) => item.kbId === entry?.kbId);
-    if (subject) {
-      this.setDescription(projectId, entryId, lookText(subject));
-    }
-  }
-
   removeEntry(projectId: number, entryId: string): void {
     this.updateBook(projectId, (book) => ({
       ...book,

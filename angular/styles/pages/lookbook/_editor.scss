@@ -181,3 +181,12 @@
 .lk-grp-tools:focus-within {
   opacity: 1;
 }
+
+.lk-spin {
+  animation: lk-spin 1s linear infinite;
+}
+@keyframes lk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

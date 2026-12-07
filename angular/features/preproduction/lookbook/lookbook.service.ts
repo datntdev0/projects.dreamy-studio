@@ -1,17 +1,24 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { NovelKnowledge } from '@services/models/novel.models';
+import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { PromptContextService } from '@services/prompt-context.service';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
+import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { ToastService } from '@shared/toast/toast.service';
 
-import { LOOKBOOK_SEED } from './lookbook.fixtures';
 import { knowledgeSubjects, lookText } from './lookbook.knowledge';
 import { KbSubject, LookbookBook, LookbookContext, LookbookEngineId } from './lookbook.models';
-import { LookbookEntry, LookbookKind, LookbookVariant, LookbookView } from './lookbook.models';
-import { blankVariant, buildContext, DEFAULT_VIEW } from './lookbook.rules';
-import { entryFromSubject, kindDef, mapEntry, mapVariant } from './lookbook.rules';
-import { nextSeq, promptKindOf, promptValuesOf, seededBook } from './lookbook.rules';
+import { LookbookEntry, LookbookImage, LookbookKind, LookbookVariant } from './lookbook.models';
+import { LookbookView } from './lookbook.models';
+import { blankVariant, buildContext, DEFAULT_VIEW, emptyBook } from './lookbook.rules';
+import { entryFromSubject, findTarget, kindDef, mapEntry, mapVariant } from './lookbook.rules';
+import { nextSeq, promptKindOf, promptValuesOf, withActive, withVersion } from './lookbook.rules';
+import { LookbookStoreService } from './lookbook.store.service';
+
+const EMPTY_BOOK = emptyBook();
 
 @Injectable({ providedIn: 'root' })
 export class LookbookService {
@@ -20,16 +27,34 @@ export class LookbookService {
   private readonly projects = inject(ProjectContextService);
   private readonly language = inject(LanguageService);
   private readonly prompts = inject(PromptContextService);
+  private readonly store = inject(LookbookStoreService);
+  private readonly toasts = inject(ToastService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly books = signal<Record<number, LookbookBook>>({});
   private readonly views = signal<Record<number, LookbookView>>({});
   private readonly projections = new WeakMap<NovelKnowledge, KbSubject[]>();
+  private readonly loads = new Map<number, Promise<void>>();
+  private readonly saves = new Map<number, Promise<void>>();
+
+  constructor() {
+    watchWorkspacePath(this.workspace.current, this.reset.bind(this));
+  }
 
   async ensureLoaded(projectId: number): Promise<void> {
-    await Promise.all([this.projects.ensureLoaded(), this.novels.ensureLoaded()]);
+    await Promise.all([
+      this.projects.ensureLoaded(),
+      this.novels.ensureLoaded(),
+      this.prompts.ensureLoaded(),
+      this.loadBook(projectId),
+    ]);
     const novelId = this.novelOf(projectId);
     if (novelId !== null) {
       await this.knowledge.ensure(novelId, this.knowledge.defaultLangOf(novelId));
     }
+  }
+
+  isLoaded(projectId: number): boolean {
+    return this.books()[projectId] !== undefined;
   }
 
   viewOf(projectId: number): LookbookView {
@@ -37,7 +62,7 @@ export class LookbookService {
   }
 
   bookOf(projectId: number): LookbookBook {
-    return this.books()[projectId] ?? seededBook(LOOKBOOK_SEED, this.subjectsOf(projectId));
+    return this.books()[projectId] ?? EMPTY_BOOK;
   }
 
   subjectsOf(projectId: number): KbSubject[] {
@@ -76,6 +101,19 @@ export class LookbookService {
 
   selectVariant(projectId: number, variantId: string): void {
     this.patchView(projectId, { variantId });
+  }
+
+  pickVersion(projectId: number, entryId: string, variantId: string, no: number): void {
+    this.changeVariant(projectId, entryId, variantId, (variant) => withActive(variant, no));
+  }
+
+  addVersion(projectId: number, entryId: string, variantId: string, image: LookbookImage): void {
+    this.changeVariant(projectId, entryId, variantId, (variant) => withVersion(variant, image));
+  }
+
+  fail(key: LanguageKey, cause: unknown): void {
+    const detail = toProjectError(cause).detail;
+    this.toasts.show(`${this.language.translate(key)} ${detail}`.trim(), 'danger');
   }
 
   setEngine(projectId: number, engine: LookbookEngineId): void {
@@ -208,6 +246,13 @@ export class LookbookService {
     );
   }
 
+  ensurePrompt(projectId: number, entryId: string, variantId: string): void {
+    const target = findTarget(this.bookOf(projectId), entryId, variantId);
+    if (target && !target.variant.prompt.trim()) {
+      this.buildPrompt(projectId, entryId, variantId);
+    }
+  }
+
   removeVariant(projectId: number, entryId: string, variantId: string): void {
     this.changeEntry(projectId, entryId, (entry) => ({
       ...entry,
@@ -267,7 +312,50 @@ export class LookbookService {
   }
 
   private setBook(projectId: number, book: LookbookBook): void {
-    this.books.update((books) => ({ ...books, [projectId]: book }));
+    if (this.isLoaded(projectId)) {
+      this.books.update((books) => ({ ...books, [projectId]: book }));
+      this.queueSave(projectId);
+    }
+  }
+
+  private loadBook(projectId: number): Promise<void> {
+    if (this.isLoaded(projectId)) {
+      return Promise.resolve();
+    }
+    const pending = this.loads.get(projectId) ?? this.fetchBook(projectId);
+    this.loads.set(projectId, pending);
+    return pending;
+  }
+
+  private async fetchBook(projectId: number): Promise<void> {
+    try {
+      const book = await this.store.get(projectId);
+      this.books.update((books) => ({ ...books, [projectId]: book ?? emptyBook() }));
+    } catch (cause) {
+      this.fail('lookbook.toast.loadFailed', cause);
+    } finally {
+      this.loads.delete(projectId);
+    }
+  }
+
+  private queueSave(projectId: number): void {
+    const previous = this.saves.get(projectId) ?? Promise.resolve();
+    this.saves.set(projectId, previous.then(this.flushBook.bind(this, projectId)));
+  }
+
+  private async flushBook(projectId: number): Promise<void> {
+    try {
+      await this.store.save(projectId, this.bookOf(projectId));
+    } catch (cause) {
+      this.fail('lookbook.toast.saveFailed', cause);
+    }
+  }
+
+  private reset(): void {
+    this.books.set({});
+    this.views.set({});
+    this.loads.clear();
+    this.saves.clear();
   }
 
   private patchView(projectId: number, patch: Partial<LookbookView>): void {

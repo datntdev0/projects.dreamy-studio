@@ -6,6 +6,7 @@ import { Resizer } from '@components/resizer';
 import { UnitRailService } from '@layout/unit-rail.service';
 import { CoreModule } from '@shared/core.module';
 
+import { LookbookImagePipe } from '../_components/image.pipe';
 import { commitInlineName } from '../lookbook.board';
 import { LookbookDialogsService } from '../lookbook.dialogs.service';
 import { LookbookContext, LookbookEntry, LookbookGroup } from '../lookbook.models';
@@ -16,7 +17,7 @@ import { LookbookService } from '../lookbook.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-lookbook-board-rail',
   host: { 'data-testid': 'lookbook-board-rail', class: 'contents' },
-  imports: [Icon, Resizer, CoreModule],
+  imports: [Icon, Resizer, CoreModule, LookbookImagePipe],
   templateUrl: './rail.component.html',
 })
 export class LookbookBoardRail {

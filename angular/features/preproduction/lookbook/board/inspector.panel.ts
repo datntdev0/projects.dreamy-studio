@@ -4,6 +4,7 @@ import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
+import { LookbookImagePipe } from '../_components/image.pipe';
 import { LookbookContext, LookbookEngineId, LookbookVersion } from '../lookbook.models';
 import { activeVersion, LOOKBOOK_ENGINES } from '../lookbook.rules';
 import { LookbookService } from '../lookbook.service';
@@ -14,7 +15,7 @@ const NO_GROUP = '';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-lookbook-board-inspector-panel',
   host: { 'data-testid': 'lookbook-board-inspector-panel', class: 'contents' },
-  imports: [Icon, Picker, CoreModule],
+  imports: [Icon, Picker, CoreModule, LookbookImagePipe],
   templateUrl: './inspector.panel.html',
 })
 export class LookbookBoardInspectorPanel {

@@ -39,13 +39,18 @@
       <button
         type="button"
         class="btn btn-sm btn-primary"
-        disabled
-        [attr.data-tip]="'lookbook.bar.prototype' | t"
+        [disabled]="missing() === 0 || batching()"
         data-testid="lb-gen-missing-btn"
+        (click)="generateMissing()"
       >
-        <ds-icon name="image" [size]="14" />
-        @if (missing() > 0) { {{ 'lookbook.bar.generateMissing' | t: { n: missing() } }} } @else {
-        {{ 'lookbook.bar.allReady' | t }} }
+        <ds-icon
+          [class.lk-spin]="batching()"
+          [name]="batching() ? 'refresh' : 'image'"
+          [size]="14"
+        />
+        @if (batching()) { {{ 'common.generating' | t }} } @else if (missing() > 0) { {{
+        'lookbook.bar.generateMissing' | t: { n: missing() } }} } @else { {{ 'lookbook.bar.allReady'
+        | t }} }
       </button>
     </div>
   </div>
@@ -61,7 +66,7 @@
               [class]="'is-' + c.kind.aspect"
             >
               @if (coverOf(entry); as cover) {
-              <img class="lk-cover-img block w-full h-full" alt="" [src]="cover" />
+              <img class="lk-cover-img block w-full h-full" alt="" [src]="cover | lookbookImage" />
               } @else {
               <ds-icon class="text-muted" [name]="c.kind.icon" [size]="28" />
               }

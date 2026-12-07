@@ -64,6 +64,7 @@ pub mod pipeline;
 pub mod preproduction_scripting;
 pub mod production_audiobook;
 pub mod project;
+pub mod prompts;
 pub mod settings;
 pub mod setup;
 pub mod storyboard;

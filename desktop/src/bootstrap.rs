@@ -318,7 +318,6 @@ fn manage_pipeline<R: Runtime>(
         projects.clone(),
         browser,
         CodexImageGenerator::new(container.settings_repository()),
-        container.settings_repository(),
     ));
 }
 

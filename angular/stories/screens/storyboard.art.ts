@@ -1,10 +1,9 @@
 import { SheetLayout } from '@features/storyboard/storyboard.models';
-import { panelPrompt, usedPanels } from '@features/storyboard/storyboard.rules';
 
 export type PanelShot = 'wide' | 'medium' | 'close' | 'extreme' | 'shoulder' | 'pov';
 
 export interface StoryboardArtInput {
-  prompt: string;
+  panels: string[];
   layout: SheetLayout;
   seed: number;
 }
@@ -62,9 +61,9 @@ function pick(seed: number, values: number[]): number {
 
 function sceneOf(input: StoryboardArtInput, index: number): PanelScene {
   return {
-    shot: shotOf(panelPrompt(input.prompt, index), index),
+    shot: shotOf(input.panels[index] ?? '', index),
     seed: input.seed * 7 + index,
-    night: /night|dusk/i.test(input.prompt.split('\n')[0] ?? ''),
+    night: /night|dusk/i.test(input.panels.join(' ')),
   };
 }
 
@@ -205,7 +204,7 @@ function dataUrlOf(svg: string): string {
 
 export function storyboardSheetArt(input: StoryboardArtInput): string {
   const { width, height } = sheetSize(input.layout);
-  const count = Math.min(usedPanels(input.prompt), input.layout.rows * input.layout.cols);
+  const count = Math.min(input.panels.length, input.layout.rows * input.layout.cols);
   const cells = Array.from({ length: count }, (_, index) => cellOf(input, index)).join('');
   return dataUrlOf(
     `<svg xmlns="${SVG_NS}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${PAGE}"/>${cells}</svg>`,

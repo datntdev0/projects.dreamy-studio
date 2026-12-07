@@ -1,7 +1,5 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-export type PromptState = 'empty' | 'composing' | 'ready' | 'stale';
-
 export type SheetState = 'none' | 'rendering' | 'done';
 
 export type ChapterStatus = 'idle' | 'doing' | 'done';
@@ -29,8 +27,7 @@ export interface StoryboardScene {
   id: string;
   title: string;
   description: string;
-  prompt: string;
-  promptState: PromptState;
+  stale: boolean;
   sheet: StoryboardSheet;
   frames: StoryboardFrame[];
 }
@@ -61,7 +58,7 @@ export interface StoryboardView {
 
 export interface ChapterProgress {
   scenes: number;
-  prompted: number;
+  planned: number;
   rendered: number;
   frames: number;
   status: ChapterStatus;
@@ -77,7 +74,6 @@ export interface SelectedFrame {
   scene: StoryboardScene;
   sceneNo: string;
   frame: StoryboardFrame;
-  prompt: string;
 }
 
 export interface StoryboardContext {
@@ -87,23 +83,34 @@ export interface StoryboardContext {
   chapter: StoryboardChapter | null;
   progress: ChapterProgress | null;
   selected: SelectedFrame | null;
+  characters: StoryboardCharacter[];
   busy: string[];
   running: boolean;
 }
 
-export interface ComposeRequest {
-  projectId: number;
-  sceneId: string;
-  chapterTitle: string;
-  title: string;
-  description: string;
+export interface StoryboardCharacter {
+  id: string;
+  name: string;
+  color: string;
+  colorKey: LanguageKey;
+  swatch: string;
+}
+
+export interface FigureColorOption {
+  color: string;
+  labelKey: LanguageKey;
+}
+
+export interface FigureColor {
+  name: string;
+  color: string;
 }
 
 export interface RenderRequest {
   projectId: number;
   sceneId: string;
-  prompt: string;
-  panels: number;
+  description: string;
+  characters: FigureColor[];
 }
 
 export interface RenderResult {
@@ -115,7 +122,6 @@ export interface CutRequest {
   projectId: number;
   sceneId: string;
   sheet: string;
-  panels: number;
 }
 
 export interface EngineOption {

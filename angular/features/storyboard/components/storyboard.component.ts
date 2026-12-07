@@ -9,6 +9,7 @@ import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
 import { StoryboardChapter, StoryboardContext } from '../storyboard.models';
+import { pendingScenes } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 import { StoryboardRail } from './rail.component';
 import { sceneTitleId, StoryboardSceneCard } from './scene.component';
@@ -82,8 +83,8 @@ export class StoryboardModule {
   }
 
   private countPending(): number {
-    const progress = this.ctx()?.progress;
-    return progress ? progress.scenes - progress.rendered : 0;
+    const chapter = this.ctx()?.chapter;
+    return chapter ? pendingScenes(chapter).length : 0;
   }
 
   private ensureData(): void {

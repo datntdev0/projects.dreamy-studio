@@ -16,16 +16,6 @@ fn board_version() -> u32 {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum PromptState {
-    #[default]
-    Empty,
-    Composing,
-    Ready,
-    Stale,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
 pub enum SheetState {
     #[default]
     None,
@@ -61,10 +51,10 @@ pub struct StoryboardScene {
     pub title: String,
     #[serde(default)]
     pub description: String,
+    #[serde(default, skip_serializing)]
+    pub panels: Vec<String>,
     #[serde(default)]
-    pub prompt: String,
-    #[serde(default)]
-    pub prompt_state: PromptState,
+    pub stale: bool,
     #[serde(default)]
     pub sheet: StoryboardSheet,
     #[serde(default)]
@@ -126,15 +116,9 @@ impl Default for BoardFile {
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct StoryboardComposeRequest {
-    pub project_id: i64,
-    pub scene_id: String,
-    #[serde(default)]
-    pub chapter_title: String,
-    #[serde(default)]
-    pub title: String,
-    #[serde(default)]
-    pub description: String,
+pub struct StoryboardCharacter {
+    pub name: String,
+    pub color: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -142,8 +126,9 @@ pub struct StoryboardComposeRequest {
 pub struct StoryboardRenderRequest {
     pub project_id: i64,
     pub scene_id: String,
-    pub prompt: String,
-    pub panels: u32,
+    pub description: String,
+    #[serde(default)]
+    pub characters: Vec<StoryboardCharacter>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -159,5 +144,4 @@ pub struct StoryboardCutRequest {
     pub project_id: i64,
     pub scene_id: String,
     pub sheet: String,
-    pub panels: u32,
 }

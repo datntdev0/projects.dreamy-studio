@@ -4,7 +4,7 @@ import { CoreModule } from '@shared/core.module';
 
 import { StoryboardDialogsService } from '../storyboard.dialogs.service';
 import { StoryboardFrame, StoryboardScene } from '../storyboard.models';
-import { framePosition, neighbourFrame, panelPrompt, sceneNoIn } from '../storyboard.rules';
+import { framePosition, neighbourFrame, sceneNoIn } from '../storyboard.rules';
 import { SHEET_LAYOUT } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 
@@ -13,7 +13,6 @@ interface PreviewView {
   sceneNo: string;
   frame: StoryboardFrame;
   position: number;
-  prompt: string;
   sheet: boolean;
   sheetUrl: string | null;
   frameUrl: string;
@@ -91,7 +90,6 @@ export class StoryboardPreviewDialog {
       sceneNo: board ? sceneNoIn(board, scene.id) : '',
       frame,
       position: framePosition(scene.frames, frame),
-      prompt: panelPrompt(scene.prompt, frame.index),
       sheet: state.sheet && scene.sheet.path !== null,
       sheetUrl: scene.sheet.path ? this.storyboards.mediaUrl(scene.sheet.path) : null,
       frameUrl: this.storyboards.mediaUrl(frame.path),

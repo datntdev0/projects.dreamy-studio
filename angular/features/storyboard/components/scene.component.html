@@ -1,6 +1,6 @@
 <section
   class="sb-scene grid gap-md min-w-0 p-lg border rounded-lg bg-card"
-  [class.is-stale]="scene().promptState === 'stale'"
+  [class.is-stale]="scene().stale"
   [attr.data-scene-id]="scene().id"
   [attr.aria-label]="'storyboard.scene.no' | t: { no: no() }"
   data-testid="sb-scene"
@@ -20,7 +20,7 @@
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [disabled]="composing() || rendering()"
+      [disabled]="rendering()"
       [attr.aria-label]="'storyboard.scene.remove' | t"
       [attr.title]="'storyboard.scene.remove' | t"
       data-testid="sb-scene-remove-btn"
@@ -29,16 +29,7 @@
       <ds-icon name="trash" />
     </button>
   </header>
-  <textarea
-    class="textarea sb-desc"
-    rows="2"
-    [value]="scene().description"
-    [placeholder]="'storyboard.scene.descriptionPlaceholder' | t"
-    [attr.aria-label]="'storyboard.scene.description' | t"
-    data-testid="sb-scene-description"
-    (change)="editDescription($event)"
-  ></textarea>
-  @if (scene().promptState === 'stale') {
+  @if (scene().stale) {
     <div
       class="flex items-center gap-sm py-sm px-md rounded-md bg-warning-soft text-warning"
       role="status"
@@ -59,42 +50,19 @@
       </button>
     </div>
   }
-  <div class="grid gap-sm" data-testid="sb-prompt">
-    <div class="flex flex-wrap items-center gap-sm">
-      <label class="eyebrow" [for]="promptId()">{{ 'storyboard.prompt.label' | t }}</label>
-      <span class="text-body-sm text-muted" data-testid="sb-prompt-panels">
-        {{ 'storyboard.prompt.panels' | t: { n: planned(), total: total } }}
-      </span>
-      <span class="spacer"></span>
-      <button
-        type="button"
-        class="btn btn-sm"
-        [disabled]="composing() || rendering()"
-        data-testid="sb-compose-btn"
-        (click)="compose()"
-      >
-        <ds-icon name="spark" [size]="14" />
-        @if (composing()) {
-          {{ 'storyboard.prompt.composing' | t }}
-        } @else if (scene().prompt) {
-          {{ 'storyboard.prompt.recompose' | t }}
-        } @else {
-          {{ 'storyboard.prompt.compose' | t }}
-        }
-      </button>
-    </div>
+  <div class="field" data-testid="sb-description">
+    <label class="eyebrow" [for]="descriptionId()">{{ 'storyboard.description.label' | t }}</label>
     <textarea
-      class="textarea sb-prompt-text text-code lh-normal"
-      rows="5"
-      [id]="promptId()"
-      [class.is-busy]="composing()"
-      [value]="scene().prompt"
-      [readOnly]="composing()"
-      [attr.aria-busy]="composing()"
-      [placeholder]="'storyboard.prompt.placeholder' | t"
-      data-testid="sb-prompt-input"
-      (change)="editPrompt($event)"
+      class="textarea sb-description"
+      rows="6"
+      [id]="descriptionId()"
+      [value]="scene().description"
+      [readOnly]="rendering()"
+      [placeholder]="'storyboard.description.placeholder' | t"
+      data-testid="sb-description-text"
+      (change)="editDescription($event)"
     ></textarea>
+    <span class="field-hint">{{ 'storyboard.description.hint' | t: { total: total } }}</span>
   </div>
   <div class="flex flex-wrap items-center gap-sm" data-testid="sb-frames-head">
     <span class="eyebrow">

@@ -5,7 +5,7 @@ import { CoreModule } from '@shared/core.module';
 import { StoryboardDialogsService } from '../storyboard.dialogs.service';
 import { FrameCell, StoryboardContext, StoryboardFrame } from '../storyboard.models';
 import { StoryboardFrameRef, StoryboardScene } from '../storyboard.models';
-import { frameCells, hasPrompt, SHEET_PANELS, usedPanels } from '../storyboard.rules';
+import { frameCells, hasDescription, SHEET_PANELS } from '../storyboard.rules';
 import { SceneTask, StoryboardService, taskKey } from '../storyboard.service';
 
 export function sceneTitleId(sceneId: string): string {
@@ -33,14 +33,12 @@ export class StoryboardSceneCard {
   readonly ctx = input.required<StoryboardContext>();
   readonly scene = input.required<StoryboardScene>();
   readonly no = input.required<string>();
-  readonly composing = computed(this.isBusy.bind(this, 'compose'));
   readonly rendering = computed(this.isBusy.bind(this, 'render'));
   readonly cutting = computed(this.isBusy.bind(this, 'cut'));
   readonly cells = computed(this.buildCells.bind(this));
-  readonly planned = computed(this.buildPlanned.bind(this));
   readonly canRender = computed(this.buildCanRender.bind(this));
   readonly titleId = computed(this.buildTitleId.bind(this));
-  readonly promptId = computed(this.buildPromptId.bind(this));
+  readonly descriptionId = computed(this.buildDescriptionId.bind(this));
   readonly total = SHEET_PANELS;
 
   editTitle(event: Event): void {
@@ -50,17 +48,8 @@ export class StoryboardSceneCard {
   editDescription(event: Event): void {
     this.storyboards.editDescription(this.ctx().projectId, this.scene().id, valueOf(event));
   }
-
-  editPrompt(event: Event): void {
-    this.storyboards.editPrompt(this.ctx().projectId, this.scene().id, valueOf(event));
-  }
-
   remove(): void {
     void this.storyboards.removeScene(this.ctx().projectId, this.scene().id);
-  }
-
-  compose(): void {
-    void this.storyboards.compose(this.ctx().projectId, this.scene().id);
   }
 
   render(): void {
@@ -105,20 +94,15 @@ export class StoryboardSceneCard {
     return frameCells(this.scene(), this.rendering());
   }
 
-  private buildPlanned(): number {
-    const scene = this.scene();
-    return hasPrompt(scene) ? usedPanels(scene.prompt) : 0;
-  }
-
   private buildCanRender(): boolean {
-    return hasPrompt(this.scene()) && !this.composing() && !this.rendering();
+    return hasDescription(this.scene()) && !this.rendering();
   }
 
   private buildTitleId(): string {
     return sceneTitleId(this.scene().id);
   }
 
-  private buildPromptId(): string {
-    return `sb-prompt-${this.scene().id}`;
+  private buildDescriptionId(): string {
+    return `sb-description-${this.scene().id}`;
   }
 }

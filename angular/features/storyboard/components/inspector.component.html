@@ -43,12 +43,12 @@
         </dd>
       </dl>
       <div class="field">
-        <span class="eyebrow">{{ 'storyboard.inspector.panelPrompt' | t }}</span>
+        <span class="eyebrow">{{ 'storyboard.inspector.description' | t }}</span>
         <p
           class="sb-ins-prompt m-0 py-sm px-md rounded-md bg-soft text-body-sm"
           data-testid="sb-ins-prompt"
         >
-          {{ s.prompt || ('storyboard.inspector.noPanelPrompt' | t) }}
+          {{ s.scene.description || ('storyboard.inspector.noDescription' | t) }}
         </p>
       </div>
       <button type="button" class="btn btn-sm" data-testid="sb-ins-open" (click)="open(s)">
@@ -82,8 +82,8 @@
         >
           <dt>{{ 'storyboard.inspector.scenes' | t }}</dt>
           <dd class="text-caps">{{ p.scenes }}</dd>
-          <dt>{{ 'storyboard.inspector.prompted' | t }}</dt>
-          <dd class="text-caps">{{ p.prompted }} / {{ p.scenes }}</dd>
+          <dt>{{ 'storyboard.inspector.planned' | t }}</dt>
+          <dd class="text-caps">{{ p.planned }} / {{ p.scenes }}</dd>
           <dt>{{ 'storyboard.inspector.rendered' | t }}</dt>
           <dd class="text-caps">{{ p.rendered }} / {{ p.scenes }}</dd>
           <dt>{{ 'storyboard.inspector.frames' | t }}</dt>
@@ -93,4 +93,26 @@
       <p class="text-body-sm text-muted">{{ 'storyboard.inspector.hint' | t }}</p>
     </section>
   }
+  <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-ins-characters">
+    <span class="eyebrow">
+      {{ 'storyboard.inspector.characters' | t: { n: c.characters.length } }}
+    </span>
+    <ul class="grid gap-xs m-0 p-0" data-testid="sb-ins-character-list">
+      @for (character of c.characters; track character.id) {
+        <li
+          class="sb-ins-char flex items-center gap-sm fs-md"
+          [attr.data-testid]="'sb-ins-character-' + character.id"
+        >
+          <i class="sc-dot {{ character.swatch }}"></i>
+          <span class="flex-1 min-w-0 truncate text-ink">{{ character.name }}</span>
+          <span class="text-caps text-muted">{{ character.colorKey | t }}</span>
+        </li>
+      } @empty {
+        <li class="text-body-sm text-muted" data-testid="sb-ins-characters-empty">
+          {{ 'storyboard.inspector.noCharacters' | t }}
+        </li>
+      }
+    </ul>
+    <span class="field-hint">{{ 'storyboard.inspector.charactersHint' | t }}</span>
+  </section>
 }

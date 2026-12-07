@@ -17,7 +17,6 @@ use crate::features::storyboard::models::StoryboardChapter;
 use crate::features::storyboard::models::StoryboardCutRequest;
 use crate::features::storyboard::models::StoryboardFrame;
 use crate::features::storyboard::models::StoryboardScene;
-use crate::features::storyboard::rules::require_panels;
 use crate::features::storyboard::rules::require_scene_id;
 use crate::features::storyboard::rules::settled;
 use crate::models::error::AppResult;
@@ -89,10 +88,9 @@ impl StoryboardWorkspace {
 
     pub fn cut(&self, request: StoryboardCutRequest) -> AppResult<Vec<StoryboardFrame>> {
         require_scene_id(&request.scene_id)?;
-        require_panels(request.panels)?;
         let files = StoryboardFiles::new(&self.projects.project_dir(request.project_id)?);
         let sheet = files.require_sheet(&request.sheet)?;
-        cut_into_frames(&files, &request.scene_id, &sheet, request.panels)
+        cut_into_frames(&files, &request.scene_id, &sheet)
     }
 }
 
@@ -100,10 +98,9 @@ pub fn cut_into_frames(
     files: &StoryboardFiles,
     scene_id: &str,
     sheet: &Path,
-    panels: u32,
 ) -> AppResult<Vec<StoryboardFrame>> {
     let out_dir = files.frames_dir(scene_id, Utc::now().timestamp_millis())?;
-    cut_frames(sheet, &out_dir, panels)
+    cut_frames(sheet, &out_dir)
 }
 
 fn unit_ids(dir: &Path) -> AppResult<HashSet<String>> {

@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, HostListener, inject } fr
 import { signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
-import { CharacterDialogsService } from '@features/character/character.dialogs.service';
-import { CharacterService } from '@features/character/character.service';
 import { NovelConfirmService } from '@features/novel/novel.confirm.service';
 import { SettingsService } from '@features/settings/settings.service';
 import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
@@ -45,15 +43,11 @@ export class Titlebar {
   private readonly projects = inject(ProjectContextService);
   private readonly novels = inject(NovelContextService);
   private readonly novelConfirm = inject(NovelConfirmService);
-  private readonly characters = inject(CharacterService);
-  private readonly characterDialogs = inject(CharacterDialogsService);
 
   readonly layout = inject(LayoutService);
   readonly openMenu = signal<TitlebarMenu | null>(null);
   readonly activeProject = computed(this.findActiveProject.bind(this));
   readonly activeNovel = computed(this.findActiveNovel.bind(this));
-  readonly canImport = computed(this.buildCanImport.bind(this));
-  readonly hasCharacters = computed(this.buildHasCharacters.bind(this));
   readonly languageName = computed(this.currentLanguageName.bind(this));
   readonly themeIcon = computed(this.currentThemeIcon.bind(this));
 
@@ -71,12 +65,6 @@ export class Titlebar {
   openNewWindow(): void {
     this.closeMenus();
     void this.workspaceStore.openNewWindow();
-  }
-
-  async importCharacters(projectId: number): Promise<void> {
-    this.closeMenus();
-    await this.characters.ensureLoaded(projectId);
-    this.characterDialogs.openImport(projectId);
   }
 
   openNovelManagement(): void {
@@ -122,22 +110,6 @@ export class Titlebar {
     this.settings.setLanguage(this.languageService.language() === 'vi' ? 'en' : 'vi');
   }
 
-  async openGeneratePrompt(projectId: number): Promise<void> {
-    this.closeMenus();
-    await this.characters.ensureLoaded(projectId);
-    const ctx = this.characters.contextOf(projectId);
-    const refs =
-      ctx?.character && ctx.outfit
-        ? [{ characterId: ctx.character.id, outfitId: ctx.outfit.id }]
-        : [];
-    this.characterDialogs.openTemplate(projectId, refs);
-  }
-
-  private buildHasCharacters(): boolean {
-    const project = this.activeProject();
-    return project !== null && project.modules.includes('character');
-  }
-
   private findActiveProject(): ProjectSummary | null {
     const projectId = this.tabs.active().projectId;
     return projectId ? (this.projects.projectById(projectId) ?? null) : null;
@@ -146,11 +118,6 @@ export class Titlebar {
   private findActiveNovel(): NovelSummary | null {
     const novelId = this.tabs.active().novelId;
     return novelId ? (this.novels.novelById(novelId) ?? null) : null;
-  }
-
-  private buildCanImport(): boolean {
-    const project = this.activeProject();
-    return project !== null && project.novelId !== null && project.modules.includes('character');
   }
 
   private currentLanguageName(): string {

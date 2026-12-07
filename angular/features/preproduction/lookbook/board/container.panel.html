@@ -1,0 +1,130 @@
+@let c = ctx();
+<div class="nv" data-testid="lb-root">
+  <div class="nv-bar" data-testid="lookbook-bar">
+    <div class="nv-bar-l" data-testid="lookbook-bar-left">
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        [attr.aria-label]="'project.module.back' | t: { name: project()?.name ?? '' }"
+        [attr.data-tip]="'project.module.back' | t: { name: project()?.name ?? '' }"
+        data-testid="lb-back-btn"
+        (click)="back()"
+      >
+        <ds-icon name="arrow-left" />
+      </button>
+      <span class="nv-ttl" data-testid="lookbook-title">
+        <ds-icon name="layers" />
+        <span class="text-ink">{{ moduleLabel | t }}</span>
+      </span>
+      <div class="lk-tabs" role="tablist" data-testid="lookbook-tabs">
+        @for (tab of c.tabs; track tab.def.id) {
+        <button
+          type="button"
+          role="tab"
+          class="lk-tab"
+          [class.is-active]="tab.def.id === c.kind.id"
+          [attr.aria-selected]="tab.def.id === c.kind.id"
+          [attr.data-testid]="'lb-tab-' + tab.def.id"
+          (click)="selectKind(tab.def.id)"
+        >
+          <ds-icon [name]="tab.def.icon" [size]="14" />
+          <span>{{ tab.def.labelKey | t }}</span>
+          <span class="lk-tab-n">{{ tab.count }}</span>
+        </button>
+        }
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <div class="nv-bar-r" data-testid="lookbook-bar-right">
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        disabled
+        [attr.data-tip]="'lookbook.bar.prototype' | t"
+        data-testid="lb-gen-missing-btn"
+      >
+        <ds-icon name="image" [size]="14" />
+        @if (missing() > 0) { {{ 'lookbook.bar.generateMissing' | t: { n: missing() } }} } @else {
+        {{ 'lookbook.bar.allReady' | t }} }
+      </button>
+    </div>
+  </div>
+  <div class="nv-body" data-testid="lookbook-body">
+    <app-lookbook-board-rail [ctx]="c" />
+    @if (c.entry; as entry) {
+    <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="lb-main">
+      <div class="sc-scroll flex-1 min-h-0 overflow-auto" data-testid="lb-scroll">
+        <div class="lk-page grid content-start gap-lg mx-auto pt-lg px-xl pb-3xl">
+          <header class="lk-head flex gap-lg min-w-0" data-testid="lookbook-entry-head">
+            <div
+              class="lk-cover grid place-center flex-none overflow-hidden border rounded-md"
+              [class]="'is-' + c.kind.aspect"
+            >
+              @if (coverOf(entry); as cover) {
+              <img class="lk-cover-img block w-full h-full" alt="" [src]="cover" />
+              } @else {
+              <ds-icon class="text-muted" [name]="c.kind.icon" [size]="28" />
+              }
+            </div>
+            <div class="grid flex-1 content-start gap-sm min-w-0">
+              <h2 class="display-xs m-0" data-testid="lb-entry-name">{{ entry.name }}</h2>
+              @if (entry.description) {
+              <p class="text-body-sm text-muted lh-normal" data-testid="lb-entry-description">
+                {{ entry.description }}
+              </p>
+              }
+            </div>
+          </header>
+          <div
+            class="lk-grid grid gap-lg"
+            [class]="'is-' + c.kind.aspect"
+            data-testid="lb-variants"
+          >
+            @for (variant of entry.variants; track variant.id) {
+            <app-lookbook-board-variant [ctx]="c" [entry]="entry" [variant]="variant" />
+            }
+            <button
+              type="button"
+              class="lk-add flex flex-wrap items-center justify-center gap-sm p-xl border-dashed rounded-lg bg-transparent cursor-pointer text-label font-sans text-muted"
+              data-testid="lb-variant-add-btn"
+              (click)="addVariant(entry)"
+            >
+              <ds-icon name="plus" />
+              <span>{{ 'lookbook.variant.add' | t }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    } @else {
+    <div class="empty" data-testid="lb-empty">
+      <div class="empty-inner">
+        <div class="illus"></div>
+        <h3 class="display-xs">{{ 'lookbook.empty.title' | t }}</h3>
+        <p class="text-body-sm text-muted">{{ 'lookbook.empty.text' | t }}</p>
+        <div class="flex flex-wrap justify-center gap-sm">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            [disabled]="c.candidates.length === 0"
+            data-testid="lb-empty-import-btn"
+            (click)="importFromKnowledge()"
+          >
+            <ds-icon name="book" [size]="14" />
+            {{ 'lookbook.add.import' | t }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            data-testid="lb-empty-create-btn"
+            (click)="createManually()"
+          >
+            <ds-icon name="plus" [size]="14" />
+            {{ 'lookbook.add.manual' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+</div>

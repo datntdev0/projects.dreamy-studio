@@ -1,11 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, HostListener, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CanvasPreviewDialog } from '@features/canvas/components/preview.dialog';
-import { CharacterGenerateDialog } from '@features/character/components/generate.dialog';
-import { CharacterImportDialog } from '@features/character/components/import.dialog';
-import { CharacterLibraryDialog } from '@features/character/components/library.dialog';
-import { CharacterPreviewDialog } from '@features/character/components/preview.dialog';
-import { CharacterTemplateDialog } from '@features/character/components/template.dialog';
 import { LibraryCollectionDialog } from '@features/library/_dialogs/collection.dialog';
 import { LibraryImagePreviewDialog } from '@features/library/_dialogs/image-preview.dialog';
 import { LibraryPromptPreviewDialog } from '@features/library/_dialogs/prompt-preview.dialog';
@@ -14,6 +9,8 @@ import { LibraryUploadDialog } from '@features/library/_dialogs/upload.dialog';
 import { LibraryVideoPreviewDialog } from '@features/library/_dialogs/video-preview.dialog';
 import { NovelCreateDialog } from '@features/novel/_dialogs/create.dialog';
 import { NovelImportDialog } from '@features/novel/_dialogs/import.dialog';
+import { LookbookImportDialog } from '@features/preproduction/lookbook/_dialogs/import.dialog';
+import { LookbookPreviewDialog } from '@features/preproduction/lookbook/_dialogs/preview.dialog';
 import { ScriptingDefaultDialog } from '@features/preproduction/scripting/_dialogs/default.dialog';
 import { ScriptingResetDialog } from '@features/preproduction/scripting/_dialogs/reset.dialog';
 import { AudiobookGenerateDialog } from '@features/production/audiobook/_dialogs/generate.dialog';
@@ -44,11 +41,8 @@ const APP_TITLE = 'Dreamy Studio';
     NovelCreateDialog,
     NovelImportDialog,
     ProjectCreateDialog,
-    CharacterGenerateDialog,
-    CharacterImportDialog,
-    CharacterLibraryDialog,
-    CharacterPreviewDialog,
-    CharacterTemplateDialog,
+    LookbookImportDialog,
+    LookbookPreviewDialog,
     ScriptingResetDialog,
     ScriptingDefaultDialog,
     AudiobookGenerateDialog,

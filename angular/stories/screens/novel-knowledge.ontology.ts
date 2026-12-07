@@ -40,7 +40,7 @@ export const ONTOLOGY_VIEW: OntologyView = {
   predicates: [
     scalar('gender', ['persona'], true),
     scalar('age', ['persona'], true),
-    scalar('appearance', ['persona']),
+    scalar('appearance', ['persona', 'location', 'artifact']),
     scalar('occupation', ['persona']),
     scalar('vital_status', ['persona'], true),
     scalar('founded_at', ['organization'], true),

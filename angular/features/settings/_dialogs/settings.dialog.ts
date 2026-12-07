@@ -8,6 +8,7 @@ import { SettingsAgentsPanel } from '../agents/container.panel';
 import { SettingsBackendPanel } from '../backend/container.panel';
 import { SettingsCloudPanel } from '../cloud/container.panel';
 import { SettingsGeneralPanel } from '../general/container.panel';
+import { SettingsPromptsPanel } from '../prompts/container.panel';
 import { SettingsRemotePanel } from '../remote/container.panel';
 import { SettingsDialogsService } from '../settings.dialogs.service';
 import { SettingsScope, SettingsSection, SettingsSectionId } from '../settings.models';
@@ -28,6 +29,7 @@ const GROUP_KEYS: Record<SettingsScope, LanguageKey> = {
     SettingsCloudPanel,
     SettingsGeneralPanel,
     SettingsAgentsPanel,
+    SettingsPromptsPanel,
     SettingsRemotePanel,
   ],
   templateUrl: './settings.dialog.html',

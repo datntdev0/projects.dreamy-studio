@@ -1,0 +1,53 @@
+@if (state()) {
+<ds-dialog
+  size="large"
+  [title]="'lookbook.import.title' | t"
+  [eyebrow]="'project.module.lookbook' | t"
+  [closeLabel]="'common.close' | t"
+  data-testid="lookbook-import-modal"
+  (closed)="close()"
+>
+  @if (candidates().length > 0) {
+  <p class="m-0 mb-sm text-body-sm text-muted">{{ 'lookbook.import.hint' | t }}</p>
+  <label class="check mb-sm" data-testid="lookbook-import-all">
+    <input type="checkbox" [checked]="allPicked()" (change)="toggleAll()" />
+    <span>{{ 'common.selectAll' | t }}</span>
+  </label>
+  <div class="grid gap-xs" data-testid="lookbook-import-list">
+    @for (subject of candidates(); track subject.kbId) {
+    <label
+      class="check lk-imp-row border rounded-sm"
+      [attr.data-testid]="'lookbook-import-row-' + subject.kbId"
+    >
+      <input
+        type="checkbox"
+        [checked]="isPicked(subject)"
+        [attr.data-testid]="'lookbook-import-input-' + subject.kbId"
+        (change)="toggle(subject)"
+      />
+      <div class="grid flex-1 gap-xxs min-w-0">
+        <span class="text-ink">{{ subject.name }}</span>
+      </div>
+    </label>
+    }
+  </div>
+  } @else {
+  <p class="m-0 text-body-sm text-muted" data-testid="lookbook-import-empty">
+    {{ 'lookbook.import.empty' | t }}
+  </p>
+  }
+  <ds-button dialogFoot data-testid="lookbook-import-cancel-btn" (pressed)="close()">
+    {{ 'common.cancel' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    data-testid="lookbook-import-ok-btn"
+    [disabled]="picked().length === 0"
+    (pressed)="confirm()"
+  >
+    <ds-icon name="download" [size]="14" />
+    {{ 'lookbook.import.go' | t: { n: picked().length } }}
+  </ds-button>
+</ds-dialog>
+}

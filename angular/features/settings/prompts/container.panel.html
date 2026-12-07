@@ -1,0 +1,33 @@
+<div class="st" data-testid="settings-prompts-content">
+  <p class="text-body-sm text-muted" data-testid="settings-prompts-intro">
+    {{ 'settings.prompts.intro' | t }}
+  </p>
+  <ds-tabs
+    data-testid="settings-prompts-tabs"
+    idPrefix="settings-prompts"
+    [label]="'settings.prompts.tabs' | t"
+    [options]="tabOptions()"
+    [value]="module()"
+    (valueChange)="onTab($event)"
+  />
+  <div
+    class="st"
+    role="tabpanel"
+    [id]="'settings-prompts-panel-' + module()"
+    [attr.aria-labelledby]="'settings-prompts-tab-' + module()"
+    [attr.data-testid]="'settings-prompts-' + module()"
+  >
+    <app-settings-prompts-editor
+      [kind]="kind()"
+      [kindOptions]="kindOptions()"
+      (kindChange)="selectKind($event)"
+    />
+  </div>
+  <div
+    class="st-note flex gap-sm items-start py-sm px-md rounded-md bg-soft text-caption text-body"
+    data-testid="settings-prompts-note"
+  >
+    <ds-icon name="info" />
+    <span>{{ 'settings.prompts.note' | t }}</span>
+  </div>
+</div>

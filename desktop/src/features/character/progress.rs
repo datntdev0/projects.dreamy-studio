@@ -1,7 +1,7 @@
 use crate::features::character::models::CharacterBook;
 use crate::features::project::models::ProjectModuleState;
 
-pub const CHARACTER_MODULE: &str = "character";
+pub const CHARACTER_MODULE: &str = "lookbook";
 
 pub fn character_progress(book: &CharacterBook) -> ProjectModuleState {
     let total = book.characters.len();

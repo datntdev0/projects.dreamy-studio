@@ -1,8 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { CANVAS_KIND } from '@features/canvas/canvas.run';
 import { CanvasService } from '@features/canvas/canvas.service';
-import { CHARACTER_KIND } from '@features/character/character.run';
-import { CharacterService } from '@features/character/character.service';
 import { LayoutService } from '@layout/layout.service';
 import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { PipelineOwner, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
@@ -23,7 +21,6 @@ export class PipelineService {
   private readonly novels = inject(NovelContextService);
   private readonly translation = inject(NovelContextService).translation;
   private readonly canvas = inject(CanvasService);
-  private readonly characters = inject(CharacterService);
   private readonly language = inject(LanguageService);
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingContextService);
@@ -80,13 +77,13 @@ export class PipelineService {
 
   taskTag(pipeline: PipelineSnapshot, task: PipelineTask): string {
     return this.isUnitKind(pipeline.kind)
-      ? this.unitTitle(pipeline, task)
+      ? this.nodeTitle(pipeline, task)
       : this.chapterTag(this.chapterOf(pipeline, task.chapterId), task);
   }
 
   taskLabel(pipeline: PipelineSnapshot, task: PipelineTask): string {
     if (this.isUnitKind(pipeline.kind)) {
-      return this.unitTitle(pipeline, task);
+      return this.nodeTitle(pipeline, task);
     }
     const chapter = this.chapterOf(pipeline, task.chapterId);
     const tag = this.chapterTag(chapter, task);
@@ -169,15 +166,7 @@ export class PipelineService {
   }
 
   private isUnitKind(kind: string): boolean {
-    return kind === CANVAS_KIND || kind === CHARACTER_KIND;
-  }
-
-  private unitTitle(pipeline: PipelineSnapshot, task: PipelineTask): string {
-    const projectId = pipeline.projectId;
-    if (projectId !== null && pipeline.kind === CHARACTER_KIND) {
-      return this.characters.taskLabel(projectId, task.chapterId);
-    }
-    return this.nodeTitle(pipeline, task);
+    return kind === CANVAS_KIND;
   }
 
   private nodeTitle(pipeline: PipelineSnapshot, task: PipelineTask): string {

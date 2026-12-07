@@ -1,0 +1,39 @@
+@if (variant(); as v) { @if (version(); as current) {
+<ds-dialog
+  size="xl"
+  [title]="title()"
+  [eyebrow]="'project.module.lookbook' | t"
+  [closeLabel]="'common.close' | t"
+  data-testid="lookbook-preview-modal"
+  (closed)="close()"
+>
+  <img
+    class="lk-prev-img block w-full border rounded-md bg-soft"
+    alt=""
+    data-testid="lookbook-preview-img"
+    [src]="current.image"
+  />
+  @if (v.versions.length > 1) {
+  <div
+    class="lk-prev-strip flex flex-wrap gap-sm mt-md"
+    role="listbox"
+    data-testid="lookbook-preview-versions"
+  >
+    @for (item of v.versions; track item.no) {
+    <button
+      type="button"
+      class="lk-prev-thumb p-0 overflow-hidden border rounded-sm bg-soft cursor-pointer"
+      role="option"
+      [class.is-active]="item.no === current.no"
+      [attr.aria-selected]="item.no === current.no"
+      [attr.title]="'v' + item.no"
+      [attr.data-testid]="'lookbook-preview-version-' + item.no"
+      (click)="select(item.no)"
+    >
+      <img class="block w-full h-full" alt="" [src]="item.image" />
+    </button>
+    }
+  </div>
+  }
+</ds-dialog>
+} }

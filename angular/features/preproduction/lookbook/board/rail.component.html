@@ -1,0 +1,155 @@
+<aside
+  class="sc-rail"
+  [attr.aria-label]="'lookbook.rail.label' | t"
+  data-testid="lb-rail"
+  [style.width.px]="rail.width()"
+>
+  <div class="flex items-center justify-between px-xs" data-testid="lookbook-rail-head">
+    <span class="eyebrow">{{ ctx().kind.labelKey | t }}</span>
+    <span class="text-caps text-muted" data-testid="lb-rail-count">
+      {{ 'lookbook.rail.ready' | t: { done: ctx().progress.done, total: ctx().progress.total } }}
+    </span>
+  </div>
+  <div class="progress is-done mx-xs mb-xs" data-testid="lookbook-rail-progress">
+    <i [style.width.%]="ctx().progress.percent"></i>
+  </div>
+  <div
+    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
+    role="tree"
+    data-testid="lb-entries"
+  >
+    @for (section of ctx().sections; track section.group?.id ?? 'none') {
+      <div
+        class="lk-grp flex items-center justify-between gap-sm pt-md px-xs pb-xs"
+        [attr.data-testid]="'lb-grp-' + (section.group?.id ?? 'none')"
+      >
+        @if (section.group; as group) {
+          @if (renamingId() === group.id) {
+            <input
+              #groupInput
+              class="lk-inline flex-1 min-w-0"
+              autocomplete="off"
+              [attr.aria-label]="'lookbook.group.rename' | t"
+              [value]="group.name"
+              [attr.data-testid]="'lb-grp-input-' + group.id"
+              (blur)="commitRename(group, groupInput)"
+              (keydown.enter)="commitRename(group, groupInput)"
+              (keydown.escape)="cancelRename()"
+            />
+          } @else {
+            <span
+              class="eyebrow flex-1 min-w-0 ellip"
+              [attr.data-testid]="'lb-grp-name-' + group.id"
+              (dblclick)="startRename(group)"
+            >
+              {{ group.name }}
+            </span>
+            <span class="lk-grp-tools flex items-center">
+              <button
+                type="button"
+                class="btn btn-icon btn-sm"
+                [attr.title]="'lookbook.group.rename' | t"
+                [attr.aria-label]="'lookbook.group.rename' | t"
+                [attr.data-testid]="'lb-grp-rename-' + group.id"
+                (click)="startRename(group)"
+              >
+                <ds-icon name="pen" [size]="12" />
+              </button>
+              <button
+                type="button"
+                class="btn btn-icon btn-sm"
+                [attr.title]="'lookbook.group.remove' | t"
+                [attr.aria-label]="'lookbook.group.remove' | t"
+                [attr.data-testid]="'lb-grp-remove-' + group.id"
+                (click)="removeGroup(group)"
+              >
+                <ds-icon name="trash" [size]="12" />
+              </button>
+            </span>
+          }
+        } @else {
+          <span class="eyebrow flex-1 min-w-0 ellip">{{ 'lookbook.group.none' | t }}</span>
+        }
+        <span class="text-caps text-muted">{{ section.entries.length }}</span>
+      </div>
+      @for (entry of section.entries; track entry.id) {
+        <div
+          class="sc-unit flex items-center gap-sm min-w-0 p-sm rounded-sm cursor-pointer"
+          [class.is-active]="entry.id === ctx().entry?.id"
+          tabindex="0"
+          role="treeitem"
+          [attr.aria-selected]="entry.id === ctx().entry?.id"
+          [attr.data-testid]="'lb-entry-' + entry.id"
+          (click)="select(entry)"
+          (keydown.enter)="select(entry)"
+        >
+          <span class="lk-thumb grid place-center flex-none overflow-hidden rounded-sm">
+            @if (coverOf(entry); as cover) {
+              <img class="lk-thumb-img block w-full h-full" alt="" [src]="cover" />
+            } @else {
+              <ds-icon class="text-muted" [name]="ctx().kind.icon" [size]="14" />
+            }
+          </span>
+          <div class="grid flex-1 min-w-0">
+            <div class="text-ink ellip">{{ entry.name }}</div>
+            <div class="text-body-sm text-muted ellip">
+              {{
+                'lookbook.rail.variants'
+                  | t: { done: readyCount(entry), total: entry.variants.length }
+              }}
+            </div>
+          </div>
+          @if (isReady(entry)) {
+            <span
+              class="sc-mk is-ok inline-grid flex-none"
+              [attr.title]="'lookbook.bar.allReady' | t"
+            >
+              <ds-icon name="check-circle" />
+            </span>
+          } @else {
+            <span class="dot-o" [attr.title]="'lookbook.rail.missing' | t"></span>
+          }
+        </div>
+      } @empty {
+        <div class="py-sm px-xs text-body-sm text-muted">{{ 'lookbook.rail.none' | t }}</div>
+      }
+    }
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost self-start mt-sm"
+      data-testid="lb-group-add-btn"
+      (click)="addGroup()"
+    >
+      <ds-icon name="folder" [size]="14" />
+      {{ 'lookbook.group.add' | t }}
+    </button>
+  </div>
+  <div class="grid gap-xs" data-testid="lookbook-rail-actions">
+    <button
+      type="button"
+      class="btn btn-sm w-full"
+      [disabled]="ctx().candidates.length === 0"
+      data-testid="lb-entry-import-btn"
+      (click)="importFromKnowledge()"
+    >
+      <ds-icon name="book" [size]="14" />
+      {{ 'lookbook.add.import' | t }} ({{ ctx().candidates.length }})
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm w-full"
+      data-testid="lb-entry-add-btn"
+      (click)="createManually()"
+    >
+      <ds-icon name="plus" [size]="14" />
+      {{ ctx().kind.addKey | t }}
+    </button>
+  </div>
+  <ds-resizer
+    [(size)]="rail.width"
+    [min]="rail.limits.min"
+    [max]="rail.limits.max"
+    [initial]="rail.limits.initial"
+    [label]="'lookbook.rail.resize' | t"
+  />
+</aside>

@@ -5,6 +5,7 @@ import { SHEET_LAYOUT } from '@features/storyboard/storyboard.rules';
 import { delay } from './novel-screen.helpers';
 import { IpcHandlers } from './screen.mocks';
 import { StoryboardArtInput, storyboardSheetArt } from './storyboard.art';
+import { demoFramesOf, demoRender } from './storyboard.demo';
 import { composePanels, framesOf, seedStoryboard } from './storyboard.fixtures';
 
 const RENDER_MS = 1800;
@@ -32,6 +33,10 @@ function createState(): StoryboardMockState {
 
 async function render(state: StoryboardMockState, request: RenderRequest): Promise<RenderResult> {
   await delay(RENDER_MS);
+  const demo = demoRender(request.sceneId);
+  if (demo) {
+    return demo;
+  }
   state.seq += 1;
   const panels = composePanels({ ...request, title: '' });
   const input = { panels, layout: SHEET_LAYOUT, seed: state.seq };
@@ -42,6 +47,10 @@ async function render(state: StoryboardMockState, request: RenderRequest): Promi
 
 async function cut(state: StoryboardMockState, request: CutRequest): Promise<StoryboardFrame[]> {
   await delay(CUT_MS);
+  const demo = demoFramesOf(request.sheet);
+  if (demo) {
+    return demo;
+  }
   const input = state.sheets[request.sheet];
   return input ? framesOf(input, input.panels.length) : seededFrames(state, request);
 }

@@ -1,6 +1,6 @@
 import { LanguageKey } from '@shared/language/language.models';
 
-export type SettingsSectionId = 'general' | 'agents' | 'backend' | 'remote' | 'cloud';
+export type SettingsSectionId = 'general' | 'agents' | 'backend' | 'remote' | 'cloud' | 'prompts';
 
 export type SettingsScope = 'app' | 'workspace';
 

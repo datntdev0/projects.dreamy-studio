@@ -79,7 +79,8 @@ async function ensureIngredient(page: Page, fileName: string, chip: Locator): Pr
   const addButton = page.getByRole('button', { name: 'Add to prompt' });
   if ((await waitForChipOr(chip, option)) === 'picker') {
     await option.click({ timeout: PICKER_TIMEOUT }).catch(ignoreRejection);
-    if ((await waitForChipOr(chip, addButton)) === 'picker') {
+    await chip.waitFor({ timeout: PICKER_TIMEOUT }).catch(ignoreRejection);
+    if (!(await chip.isVisible()) && (await addButton.isVisible())) {
       await addButton.click();
     }
   }

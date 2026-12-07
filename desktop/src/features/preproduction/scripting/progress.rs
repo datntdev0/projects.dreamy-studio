@@ -1,5 +1,5 @@
-use crate::features::character::models::CharacterBook;
-use crate::features::character::progress::character_progress;
+use crate::features::preproduction::lookbook::models::LookbookBook;
+use crate::features::preproduction::lookbook::progress::lookbook_progress;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::models::Script;
 use crate::features::preproduction::scripting::models::ScriptUnit;
@@ -58,7 +58,7 @@ pub fn module_states(
     chapters: &[ProjectChapter],
     script: Option<&Script>,
     book: &Audiobook,
-    characters: &CharacterBook,
+    lookbook: &LookbookBook,
     board: &BoardFile,
 ) -> Vec<ProjectModuleState> {
     let mut states = match script {
@@ -71,7 +71,7 @@ pub fn module_states(
             ProjectModuleState::idle(AUDIOBOOK_MODULE, chapters.len()),
         ],
     };
-    states.push(character_progress(characters));
+    states.push(lookbook_progress(lookbook));
     if let Some(script) = script {
         let unit_ids = script.units.iter().map(|unit| unit.id.as_str());
         states.push(storyboard_progress(unit_ids, board));

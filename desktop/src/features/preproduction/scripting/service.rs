@@ -1,4 +1,4 @@
-use crate::features::character::files::CharacterFiles;
+use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::files::ScriptFiles;
 use crate::features::preproduction::scripting::files::require_unit_id;
@@ -57,13 +57,16 @@ impl ScriptingWorkspace {
             let chapters = project_chapters(&root, project)?;
             let script = read_script(&ScriptFiles::new(dir))?;
             let book = AudiobookFiles::new(dir).read_book()?.unwrap_or_default();
-            let characters = CharacterFiles::new(dir).read_book()?.unwrap_or_default();
+            let lookbook = LookbookFiles::new(dir)
+                .read_book()?
+                .map(|file| file.book)
+                .unwrap_or_default();
             let board = StoryboardFiles::new(dir).read_board()?;
             Ok(module_states(
                 &chapters,
                 script.as_ref(),
                 &book,
-                &characters,
+                &lookbook,
                 &board,
             ))
         })

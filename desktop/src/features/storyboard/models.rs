@@ -1,4 +1,4 @@
-use crate::features::character::models::CharacterEngine;
+use crate::features::pipeline::jobs::image::ImageEngine;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -87,7 +87,7 @@ pub struct Storyboard {
     #[serde(default)]
     pub project_id: i64,
     #[serde(default)]
-    pub engine: CharacterEngine,
+    pub engine: ImageEngine,
     #[serde(default)]
     pub chapters: Vec<StoryboardChapter>,
 }
@@ -100,7 +100,7 @@ pub struct BoardFile {
     #[serde(default = "board_version")]
     pub version: u32,
     #[serde(default)]
-    pub engine: CharacterEngine,
+    pub engine: ImageEngine,
     #[serde(default)]
     pub chapters: BTreeMap<String, Vec<StoryboardScene>>,
 }
@@ -110,7 +110,7 @@ impl Default for BoardFile {
         Self {
             format: board_format(),
             version: board_version(),
-            engine: CharacterEngine::default(),
+            engine: ImageEngine::default(),
             chapters: BTreeMap::new(),
         }
     }

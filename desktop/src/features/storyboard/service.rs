@@ -1,4 +1,4 @@
-use crate::features::character::models::CharacterEngine;
+use crate::features::pipeline::jobs::image::ImageEngine;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::chapters::resolve_unit;
@@ -79,7 +79,7 @@ impl StoryboardWorkspace {
         })
     }
 
-    pub fn engine(&self, project_id: i64) -> AppResult<(PathBuf, CharacterEngine)> {
+    pub fn engine(&self, project_id: i64) -> AppResult<(PathBuf, ImageEngine)> {
         self.projects.with_project(project_id, |_, dir| {
             let board = StoryboardFiles::new(dir).read_board()?;
             Ok((dir.to_path_buf(), board.engine))

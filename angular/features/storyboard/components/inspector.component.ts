@@ -3,7 +3,6 @@ import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
-import { StoryboardDialogsService } from '../storyboard.dialogs.service';
 import { SelectedFrame, StoryboardContext, StoryboardEngine } from '../storyboard.models';
 import { STORYBOARD_ENGINES } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
@@ -17,7 +16,6 @@ import { StoryboardService } from '../storyboard.service';
 })
 export class StoryboardInspector {
   private readonly storyboards = inject(StoryboardService);
-  private readonly dialogs = inject(StoryboardDialogsService);
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
@@ -25,13 +23,6 @@ export class StoryboardInspector {
 
   constructor() {
     effect(this.ensureData.bind(this));
-  }
-
-  open(selected: SelectedFrame): void {
-    this.dialogs.openPreview(this.projectId(), {
-      sceneId: selected.scene.id,
-      index: selected.frame.index,
-    });
   }
 
   frameUrl(selected: SelectedFrame): string {

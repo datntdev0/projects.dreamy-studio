@@ -17,15 +17,12 @@
           <ds-icon name="x" [size]="14" />
         </button>
       </div>
-      <button
-        type="button"
+      <div
         class="sb-ins-img block overflow-hidden p-0 border-strong rounded-md bg-soft"
-        [attr.title]="'storyboard.frames.openHint' | t"
         data-testid="sb-ins-image"
-        (dblclick)="open(s)"
       >
         <img class="block w-full h-full" [src]="frameUrl(s)" alt="" />
-      </button>
+      </div>
       <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="sb-ins-info">
         <dt>{{ 'storyboard.inspector.scene' | t }}</dt>
         <dd>{{ s.scene.title || ('storyboard.scene.untitled' | t) }}</dd>
@@ -51,10 +48,6 @@
           {{ s.scene.description || ('storyboard.inspector.noDescription' | t) }}
         </p>
       </div>
-      <button type="button" class="btn btn-sm" data-testid="sb-ins-open" (click)="open(s)">
-        <ds-icon name="eye" [size]="14" />
-        {{ 'storyboard.inspector.open' | t }}
-      </button>
     </section>
   } @else if (c.chapter; as chapter) {
     <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-chapter">

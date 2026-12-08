@@ -16,6 +16,9 @@
         <span class="text-ink" data-testid="project-module-frame-title">
           {{ module().labelKey | t }}
         </span>
+        <span class="badge badge-primary" data-testid="project-module-frame-template">
+          {{ templateKey(project.template) | t }}
+        </span>
         <span
           class="badge"
           [class]="badgeClass()"

@@ -15,6 +15,11 @@
       <span class="nv-ttl" data-testid="lookbook-title">
         <ds-icon name="layers" />
         <span class="text-ink">{{ moduleLabel | t }}</span>
+        @if (project(); as p) {
+        <span class="badge badge-primary" data-testid="lookbook-template-badge">
+          {{ templateKey(p.template) | t }}
+        </span>
+        }
       </span>
       <div class="lk-tabs" role="tablist" data-testid="lookbook-tabs">
         @for (tab of c.tabs; track tab.def.id) {

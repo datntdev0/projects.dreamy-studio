@@ -145,6 +145,10 @@
 .modal-xl {
   width: min(880px, 94vw);
 }
+.modal-preview {
+  width: min(1600px, 96vw);
+  max-height: 96vh;
+}
 .modal-head {
   padding: var(--sp-md) var(--sp-lg) var(--sp-md) var(--sp-xl);
   border-bottom: 1px solid var(--hairline);

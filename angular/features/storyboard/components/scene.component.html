@@ -133,12 +133,9 @@
           role="listitem"
           [class.is-sel]="isSelected(frame)"
           [attr.aria-pressed]="isSelected(frame)"
-          [attr.title]="'storyboard.frames.openHint' | t"
           [attr.data-frame-index]="frame.index"
           data-testid="sb-frame"
           (click)="select(frame)"
-          (dblclick)="preview(frame)"
-          (keydown.enter)="preview(frame)"
         >
           <img class="block w-full h-full" [src]="frameUrl(frame)" alt="" draggable="false" />
           <span class="sb-cell-no absolute rounded-sm text-caps text-center">

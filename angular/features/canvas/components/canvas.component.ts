@@ -8,7 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import { Icon } from '@components/icon';
-import { projectModule } from '@features/project/project.rules';
+import { projectModule, templateKey } from '@features/project/project.rules';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -45,6 +45,7 @@ export class Canvas {
 
   readonly projectId = input.required<number>();
   readonly project = computed(this.findProject.bind(this));
+  readonly templateKey = templateKey;
   readonly moduleLabel = projectModule('canvas').labelKey;
 
   constructor() {

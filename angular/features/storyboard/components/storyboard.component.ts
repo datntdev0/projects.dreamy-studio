@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed } from '@
 import { effect, ElementRef, inject, Injector, input, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
-import { projectModule } from '@features/project/project.rules';
+import { projectModule, templateKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
@@ -33,6 +33,7 @@ export class StoryboardModule {
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
   readonly project = computed(this.findProject.bind(this));
+  readonly templateKey = templateKey;
   readonly pending = computed(this.countPending.bind(this));
   readonly chapterId = computed(this.findChapterId.bind(this));
   readonly moduleLabel = projectModule('storyboard').labelKey;

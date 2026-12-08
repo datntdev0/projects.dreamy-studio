@@ -21,7 +21,7 @@
 }
 
 .lk-prev-img {
-  max-height: 70vh;
+  max-height: calc(96vh - 220px);
   object-fit: contain;
 }
 .lk-prev-thumb {

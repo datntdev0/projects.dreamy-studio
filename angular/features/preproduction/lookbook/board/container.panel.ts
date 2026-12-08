@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ProjectLabels } from '@features/project/project.labels';
-import { projectModule } from '@features/project/project.rules';
+import { projectModule, templateKey } from '@features/project/project.rules';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
@@ -35,6 +35,7 @@ export class LookbookBoardPanel {
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
   readonly project = computed(this.findProject.bind(this));
+  readonly templateKey = templateKey;
   readonly missing = computed(this.buildMissing.bind(this));
   readonly batching = computed(this.buildBatching.bind(this));
   readonly moduleLabel = projectModule('lookbook').labelKey;

@@ -6,7 +6,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { formatStamp } from '@shared/utils/format';
 
-import { templateIcon } from './project.rules';
+import { templateIcon, templateKey } from './project.rules';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectLabels {
@@ -58,6 +58,6 @@ export class ProjectLabels {
   }
 
   templateKey(template: ProjectTemplateId): LanguageKey {
-    return `project.template.${template}`;
+    return templateKey(template);
   }
 }

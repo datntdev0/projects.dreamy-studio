@@ -1,6 +1,6 @@
 @if (open() && image(); as item) {
 <ds-dialog
-  size="xl"
+  size="preview"
   [title]="item.name"
   [eyebrow]="'library.preview.position' | t: { kind: 'common.images' | t, current: position().index + 1, total: position().total }"
   [closeLabel]="'common.closeEsc' | t"

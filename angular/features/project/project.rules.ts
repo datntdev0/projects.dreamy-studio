@@ -168,6 +168,10 @@ export function templateIcon(id: ProjectTemplateId): string {
   return templateDef(id)?.icon ?? 'folder';
 }
 
+export function templateKey(id: ProjectTemplateId): LanguageKey {
+  return `project.template.${id}`;
+}
+
 export function projectCode(id: number): string {
   return `PRJ-${String(id).padStart(4, '0')}`;
 }

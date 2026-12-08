@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Button } from '@components/button';
 import { Icon } from '@components/icon';
 import { NovelConfirmService } from '@features/novel/novel.confirm.service';
+import { ProjectConfirmService } from '@features/project/project.confirm.service';
 import { SettingsService } from '@features/settings/settings.service';
 import { WorkspaceDialogsService } from '@features/workspace/workspace.dialogs.service';
 import { displayName, NovelSummary } from '@services/models/novel.models';
@@ -19,7 +20,7 @@ import { NovelToolKind } from '../layout.models';
 import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
 
-type TitlebarMenu = 'file' | 'edit' | 'view' | 'project';
+type TitlebarMenu = 'file' | 'edit' | 'view';
 
 const LANGUAGE_NAMES: Record<Language, string> = {
   vi: 'Tiếng Việt',
@@ -43,6 +44,7 @@ export class Titlebar {
   private readonly projects = inject(ProjectContextService);
   private readonly novels = inject(NovelContextService);
   private readonly novelConfirm = inject(NovelConfirmService);
+  private readonly projectConfirm = inject(ProjectConfirmService);
 
   readonly layout = inject(LayoutService);
   readonly openMenu = signal<TitlebarMenu | null>(null);
@@ -97,6 +99,18 @@ export class Titlebar {
     }
   }
 
+  clearStoryboard(): void {
+    this.runProjectClear(this.projectConfirm.clearStoryboard.bind(this.projectConfirm));
+  }
+
+  clearLookbook(): void {
+    this.runProjectClear(this.projectConfirm.clearLookbook.bind(this.projectConfirm));
+  }
+
+  clearCanvas(): void {
+    this.runProjectClear(this.projectConfirm.clearCanvas.bind(this.projectConfirm));
+  }
+
   openSwitchDialog(): void {
     this.closeMenus();
     this.workspaceSwitch.openSwitchDialog();
@@ -108,6 +122,14 @@ export class Titlebar {
 
   toggleLanguage(): void {
     this.settings.setLanguage(this.languageService.language() === 'vi' ? 'en' : 'vi');
+  }
+
+  private runProjectClear(clear: (projectId: number) => Promise<boolean>): void {
+    const project = this.activeProject();
+    if (project) {
+      this.closeMenus();
+      void clear(project.id);
+    }
   }
 
   private findActiveProject(): ProjectSummary | null {

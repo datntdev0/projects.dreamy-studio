@@ -237,29 +237,64 @@
               </button>
             </div>
           </div>
-        </div>
-        }
-      </span>
-      <span class="inline-flex relative" data-testid="titlebar-menu-project-host">
-        <button
-          type="button"
-          class="tb-mi py-0 px-sm h-24 bg-none border-0 rounded-sm cursor-pointer text-body-sm lh-none text-body"
-          [class.is-open]="openMenu() === 'project'"
-          aria-haspopup="menu"
-          [attr.aria-expanded]="openMenu() === 'project'"
-          data-testid="titlebar-menu-project"
-          (click)="toggleMenu('project', $event)"
-        >
-          {{ "common.project" | t }}
-        </button>
-        @if (openMenu() === 'project') {
-        <div class="menu tb-dropdown absolute" role="menu" data-testid="titlebar-project-menu">
-          @if (!activeProject()) {
-          <div class="menu-row is-disabled" role="menuitem" data-testid="titlebar-project-none">
-            <ds-icon name="info" />
-            <span>{{ "main.menu.projectMenu.none" | t }}</span>
+          <div
+            class="menu-row has-sub"
+            role="menuitem"
+            aria-haspopup="menu"
+            tabindex="0"
+            data-testid="titlebar-edit-project"
+            (click)="$event.stopPropagation()"
+            (keydown.enter)="$event.stopPropagation()"
+          >
+            <ds-icon name="folder" />
+            <span>{{ "main.menu.editMenu.project" | t }}</span>
+            <ds-icon class="ml-auto text-muted" name="chev-r" [size]="14" />
+            <div
+              class="menu menu-sub absolute ml-xxs"
+              role="menu"
+              data-testid="titlebar-edit-project-menu"
+            >
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeProject()"
+                [class.is-disabled]="!activeProject()"
+                [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
+                data-testid="titlebar-edit-project-clear-storyboard"
+                (click)="clearStoryboard()"
+              >
+                <ds-icon name="trash" />
+                <span>{{ "main.menu.editMenu.clearStoryboard" | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeProject()"
+                [class.is-disabled]="!activeProject()"
+                [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
+                data-testid="titlebar-edit-project-clear-lookbook"
+                (click)="clearLookbook()"
+              >
+                <ds-icon name="trash" />
+                <span>{{ "main.menu.editMenu.clearLookbook" | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeProject()"
+                [class.is-disabled]="!activeProject()"
+                [attr.title]="activeProject() ? null : ('main.menu.projectMenu.none' | t)"
+                data-testid="titlebar-edit-project-clear-canvas"
+                (click)="clearCanvas()"
+              >
+                <ds-icon name="trash" />
+                <span>{{ "main.menu.editMenu.clearCanvas" | t }}</span>
+              </button>
+            </div>
           </div>
-          }
         </div>
         }
       </span>

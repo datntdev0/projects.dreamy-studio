@@ -13,7 +13,7 @@ import { CutRequest, RenderRequest, RenderResult } from './storyboard.models';
 import { Storyboard, StoryboardCharacter, StoryboardContext } from './storyboard.models';
 import { StoryboardEngine, StoryboardFrame, StoryboardFrameRef } from './storyboard.models';
 import { StoryboardScene, StoryboardView } from './storyboard.models';
-import { activeChapter, appendScene, chapterRows } from './storyboard.rules';
+import { activeChapter, appendScene, chapterRows, clearedBoard } from './storyboard.rules';
 import { editedStale, EMPTY_BOARD_VIEW, figureColors, findScene } from './storyboard.rules';
 import { hasDescription, newScene, patchScene, pendingScenes } from './storyboard.rules';
 import { progressOf, removeScene, sceneNoIn } from './storyboard.rules';
@@ -97,6 +97,24 @@ export class StoryboardService {
 
   isBusy(projectId: number, task: SceneTask, sceneId: string): boolean {
     return (this.busy()[projectId] ?? []).includes(taskKey(task, sceneId));
+  }
+
+  isWorking(projectId: number): boolean {
+    return (this.busy()[projectId] ?? []).length > 0 || this.batches()[projectId] === true;
+  }
+
+  async clear(projectId: number): Promise<void> {
+    if (!this.boardOf(projectId)) {
+      await this.load(projectId);
+    }
+    const board = this.boardOf(projectId);
+    if (!board) {
+      return;
+    }
+    const cleared = clearedBoard(board);
+    await this.ipc.invoke('storyboard_save', { projectId, board: cleared });
+    this.boards.set({ ...this.boards(), [projectId]: cleared });
+    this.patchView(projectId, { frame: null, focus: null });
   }
 
   async ensureLoaded(projectId: number): Promise<void> {

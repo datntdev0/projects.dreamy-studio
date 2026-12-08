@@ -1,5 +1,6 @@
+import { PickerOption } from '@components/picker';
 import { PromptValues } from '@services/models/prompt.models';
-import { CastMember, speakerClass } from '@services/models/scripting.models';
+import { CastMember, ScriptUnit, speakerClass } from '@services/models/scripting.models';
 
 import { AssetPick, ChapterProgress, ChapterRow, ChapterStatus } from './storyboard.models';
 import { EngineOption } from './storyboard.models';
@@ -17,6 +18,10 @@ export const STORYBOARD_ENGINES: EngineOption[] = [
   { id: 'flow', labelKey: 'common.googleFlow' },
   { id: 'codex', labelKey: 'canvas.engine.gpt.name' },
 ];
+
+export function engineOptions(labelOf: (option: EngineOption) => string): PickerOption[] {
+  return STORYBOARD_ENGINES.map((option) => ({ value: option.id, label: labelOf(option) }));
+}
 
 export const EMPTY_BOARD_VIEW: StoryboardView = {
   tab: 'sketch',
@@ -71,6 +76,10 @@ function isMentioned(description: string, character: StoryboardCharacter): boole
 }
 
 const SHEET_NO_LOCATION = 'Not specified, infer it from the scene description.';
+const SHEET_LOCATION_IMAGE =
+  'Use Image 3 as the location reference: redraw its architecture, layout and key set pieces ' +
+  'as the monochrome lineart background of every panel.';
+const SHEET_LOCATION_TEXT = 'Draw the backgrounds of every panel in this location.';
 
 function figureOf(character: StoryboardCharacter): FigureColor {
   return { name: character.name, color: character.color };
@@ -102,11 +111,13 @@ function characterLine(figure: FigureColor): string {
 export function sheetPromptValues(
   scene: StoryboardScene,
   characters: StoryboardCharacter[],
+  hasLocationImage: boolean,
 ): PromptValues {
   return {
     'scene.title': scene.title.trim(),
     'scene.description': scene.description.trim(),
     'scene.location': scene.setting?.name.trim() || SHEET_NO_LOCATION,
+    'location.reference': hasLocationImage ? SHEET_LOCATION_IMAGE : SHEET_LOCATION_TEXT,
     characters: sceneFigures(scene, characters).map(characterLine).join('\n'),
     'panels.max': String(SHEET_PANELS),
   };
@@ -323,4 +334,19 @@ function isPending(scene: StoryboardScene): boolean {
 
 export function pendingScenes(chapter: StoryboardChapter): StoryboardScene[] {
   return chapter.scenes.filter(isPending);
+}
+
+function titledChapter(chapter: StoryboardChapter, units: ScriptUnit[]): StoryboardChapter {
+  const unit = units.find((item) => item.id === chapter.id);
+  if (!unit || (unit.title === chapter.title && unit.no === chapter.no)) {
+    return chapter;
+  }
+  return { ...chapter, title: unit.title, no: unit.no };
+}
+
+export function withUnitTitles(board: Storyboard, units: ScriptUnit[]): Storyboard {
+  const chapters = board.chapters.map((chapter) => titledChapter(chapter, units));
+  return chapters.every((chapter, index) => chapter === board.chapters[index])
+    ? board
+    : { ...board, chapters };
 }

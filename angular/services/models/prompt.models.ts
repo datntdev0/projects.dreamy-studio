@@ -160,6 +160,11 @@ export const PROMPT_KINDS: PromptKindDef[] = [
       ...SCENE_VARIABLES,
       { key: 'scene.location', labelKey: 'prompts.var.scene.location', sample: 'Harbour quay' },
       {
+        key: 'location.reference',
+        labelKey: 'prompts.var.location.reference',
+        sample: 'Use Image 3 as the location reference: redraw its architecture…',
+      },
+      {
         key: 'characters',
         labelKey: 'prompts.var.characters',
         sample: '- Maro Quill: orange\n- Wren Aldous: purple',
@@ -174,7 +179,7 @@ export const PROMPT_KINDS: PromptKindDef[] = [
     labelKey: 'prompts.kind.storyboard.hifi',
     referencesKey: 'prompts.refs.storyboard.hifi',
     variables: [
-      ...SCENE_VARIABLES,
+      SCENE_VARIABLES[0],
       { key: 'frame.no', labelKey: 'prompts.var.frame.no', sample: '2' },
       {
         key: 'characters.mapping',

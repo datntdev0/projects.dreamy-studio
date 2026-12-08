@@ -148,6 +148,8 @@ pub struct StoryboardRenderRequest {
     pub prompt: String,
     #[serde(default)]
     pub characters: Vec<StoryboardCharacter>,
+    #[serde(default)]
+    pub references: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -163,4 +165,150 @@ pub struct StoryboardCutRequest {
     pub project_id: i64,
     pub scene_id: String,
     pub sheet: String,
+}
+
+pub const HIFI_FORMAT: &str = "dreamy-storyboard-hifi";
+pub const HIFI_VERSION: u32 = 1;
+
+fn hifi_format() -> String {
+    HIFI_FORMAT.to_string()
+}
+
+fn hifi_version() -> u32 {
+    HIFI_VERSION
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HifiStatus {
+    #[default]
+    Pending,
+    Queued,
+    Resolving,
+    Generating,
+    #[serde(alias = "review", alias = "approved")]
+    Done,
+    Blocked,
+    Failed,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HifiRefPolicy {
+    #[default]
+    Gate,
+    Guess,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HifiSettings {
+    #[serde(default)]
+    pub ref_policy: HifiRefPolicy,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HifiRender {
+    pub no: u32,
+    pub path: String,
+    #[serde(default)]
+    pub at: String,
+    #[serde(default)]
+    pub refs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HifiFrameState {
+    #[serde(default)]
+    pub status: HifiStatus,
+    #[serde(default)]
+    pub renders: Vec<HifiRender>,
+    #[serde(default)]
+    pub active: Option<u32>,
+    #[serde(default)]
+    pub cast: Option<Vec<String>>,
+    #[serde(default)]
+    pub extra: Vec<String>,
+    #[serde(default)]
+    pub removed: Vec<String>,
+    #[serde(default)]
+    pub note: String,
+    #[serde(default)]
+    pub prompt: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HifiSceneState {
+    #[serde(default)]
+    pub looks: BTreeMap<String, String>,
+    #[serde(default)]
+    pub location: Option<String>,
+    #[serde(default)]
+    pub location_variant: Option<String>,
+    #[serde(default)]
+    pub cast: Option<Vec<String>>,
+    #[serde(default)]
+    pub props: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoryboardHifi {
+    #[serde(default)]
+    pub project_id: i64,
+    #[serde(default)]
+    pub settings: HifiSettings,
+    #[serde(default)]
+    pub scenes: BTreeMap<String, HifiSceneState>,
+    #[serde(default)]
+    pub frames: BTreeMap<String, HifiFrameState>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HifiFile {
+    #[serde(default = "hifi_format")]
+    pub format: String,
+    #[serde(default = "hifi_version")]
+    pub version: u32,
+    #[serde(default)]
+    pub settings: HifiSettings,
+    #[serde(default)]
+    pub scenes: BTreeMap<String, HifiSceneState>,
+    #[serde(default)]
+    pub frames: BTreeMap<String, HifiFrameState>,
+}
+
+impl Default for HifiFile {
+    fn default() -> Self {
+        Self {
+            format: hifi_format(),
+            version: hifi_version(),
+            settings: HifiSettings::default(),
+            scenes: BTreeMap::new(),
+            frames: BTreeMap::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HifiGenerateRequest {
+    pub project_id: i64,
+    pub scene_id: String,
+    pub index: u32,
+    #[serde(default)]
+    pub engine: ImageEngine,
+    pub prompt: String,
+    #[serde(default)]
+    pub references: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HifiGenerateResult {
+    pub path: String,
 }

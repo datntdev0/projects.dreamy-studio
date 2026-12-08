@@ -10,7 +10,7 @@ import { StoryboardHifiService } from '../storyboard.hifi.service';
 import { AssetPick, SelectedScene, StoryboardContext } from '../storyboard.models';
 import { StoryboardEngine } from '../storyboard.models';
 import { StoryboardTab } from '../storyboard.models';
-import { SHEET_PANELS, STORYBOARD_ENGINES } from '../storyboard.rules';
+import { engineOptions, SHEET_PANELS } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 import { StoryboardHifiInspector } from './hifi-inspector.component';
 
@@ -37,7 +37,7 @@ export class StoryboardInspector {
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
-  readonly engines = STORYBOARD_ENGINES;
+  readonly engineOptions = computed(this.buildEngineOptions.bind(this));
   readonly tab = computed(this.buildTab.bind(this));
   readonly assets = computed(this.buildAssets.bind(this));
   readonly rendering = computed(this.buildRendering.bind(this));
@@ -47,11 +47,8 @@ export class StoryboardInspector {
     effect(this.ensureData.bind(this));
   }
 
-  setEngine(event: Event): void {
-    const target = event.target;
-    if (target instanceof HTMLSelectElement) {
-      this.storyboards.setEngine(this.projectId(), target.value as StoryboardEngine);
-    }
+  setEngine(engine: string): void {
+    this.storyboards.setEngine(this.projectId(), engine as StoryboardEngine);
   }
 
   editDescription(selected: SelectedScene, event: Event): void {
@@ -95,6 +92,10 @@ export class StoryboardInspector {
 
   private setCast(selected: SelectedScene, cast: string[]): void {
     this.storyboards.setSceneCast(this.projectId(), selected.scene.id, cast);
+  }
+
+  private buildEngineOptions(): PickerOption[] {
+    return engineOptions((option) => this.language.translate(option.labelKey));
   }
 
   private buildRendering(): boolean {

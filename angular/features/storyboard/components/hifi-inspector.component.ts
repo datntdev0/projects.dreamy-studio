@@ -1,73 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
-import { LanguageKey } from '@shared/language/language.models';
+import { LanguageService } from '@shared/language/language.service';
 
-import { HifiApprovePolicy, HifiCompareMode, HifiContext } from '../storyboard.hifi.models';
-import { HifiDisplayStatus, HifiRefPolicy, HifiRefSlot } from '../storyboard.hifi.models';
+import { HifiContext, HifiDisplayStatus, HifiRefSlot } from '../storyboard.hifi.models';
 import { HifiRender, HifiSelection } from '../storyboard.hifi.models';
 import { HIFI_ROLE_KEYS, HIFI_STATUS, HifiStatusMeta } from '../storyboard.hifi.rules';
 import { isHifiActive } from '../storyboard.hifi.rules';
 import { StoryboardHifiService } from '../storyboard.hifi.service';
 import { StoryboardEngine } from '../storyboard.models';
-import { STORYBOARD_ENGINES } from '../storyboard.rules';
+import { engineOptions } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 
-interface Choice<T> {
-  value: T;
-  labelKey: LanguageKey;
-}
-
-const COMPARE_MODES: Choice<HifiCompareMode>[] = [
-  { value: 'sketch', labelKey: 'storyboard.hifi.compare.sketch' },
-  { value: 'hifi', labelKey: 'storyboard.hifi.compare.hifi' },
-  { value: 'split', labelKey: 'storyboard.hifi.compare.split' },
-];
-
-const REF_POLICIES: Choice<HifiRefPolicy>[] = [
-  { value: 'gate', labelKey: 'storyboard.hifi.policy.gate' },
-  { value: 'guess', labelKey: 'storyboard.hifi.policy.guess' },
-];
-
-const APPROVE_POLICIES: Choice<HifiApprovePolicy>[] = [
-  { value: 'auto', labelKey: 'storyboard.hifi.policy.auto' },
-  { value: 'manual', labelKey: 'storyboard.hifi.policy.manual' },
-];
-
-const PRIORITY_KEYS: LanguageKey[] = [
-  'storyboard.hifi.priority.layout',
-  'storyboard.hifi.priority.lead',
-  'storyboard.hifi.priority.location',
-  'storyboard.hifi.priority.support',
-  'storyboard.hifi.priority.continuity',
-  'storyboard.hifi.priority.extra',
-];
-
-function selectValue(event: Event): string {
-  const target = event.target;
-  return target instanceof HTMLSelectElement ? target.value : '';
+function textOf(event: Event): string {
+  return event.target instanceof HTMLTextAreaElement ? event.target.value : '';
 }
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard-hifi-inspector',
   host: { 'data-testid': 'storyboard-hifi-inspector' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, Picker, CoreModule],
   templateUrl: './hifi-inspector.component.html',
 })
 export class StoryboardHifiInspector {
   private readonly hifi = inject(StoryboardHifiService);
   private readonly storyboards = inject(StoryboardService);
+  private readonly language = inject(LanguageService);
 
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
   readonly engine = computed(this.buildEngine.bind(this));
-  readonly compare = signal<HifiCompareMode>('split');
-  readonly compareModes = COMPARE_MODES;
-  readonly refPolicies = REF_POLICIES;
-  readonly approvePolicies = APPROVE_POLICIES;
-  readonly priorityKeys = PRIORITY_KEYS;
-  readonly engines = STORYBOARD_ENGINES;
+  readonly engineOptions = computed(this.buildEngineOptions.bind(this));
   readonly roleKeys = HIFI_ROLE_KEYS;
 
   meta(status: HifiDisplayStatus): HifiStatusMeta {
@@ -76,10 +41,6 @@ export class StoryboardHifiInspector {
 
   busy(selection: HifiSelection): boolean {
     return isHifiActive(selection.row.state.status);
-  }
-
-  frameUrl(selection: HifiSelection): string {
-    return this.hifi.imageUrl(selection.row.frame.path);
   }
 
   renderUrl(render: HifiRender): string {
@@ -94,10 +55,6 @@ export class StoryboardHifiInspector {
     this.hifi.selectFrame(this.projectId(), null);
   }
 
-  approve(selection: HifiSelection): void {
-    this.hifi.approve(this.projectId(), selection.row.key);
-  }
-
   regenerate(selection: HifiSelection): void {
     void this.hifi.regenerate(this.projectId(), selection.row.key);
   }
@@ -106,50 +63,38 @@ export class StoryboardHifiInspector {
     this.hifi.useRender(this.projectId(), selection.row.key, no);
   }
 
-  toggleCast(selection: HifiSelection, kbId: string): void {
-    this.hifi.toggleCast(this.projectId(), selection.row.key, kbId, selection.row.cast);
+  resetRefs(selection: HifiSelection): void {
+    this.hifi.resetRefs(this.projectId(), selection.row.key);
   }
 
-  resetCast(selection: HifiSelection): void {
-    this.hifi.resetCast(this.projectId(), selection.row.key);
+  buildPrompt(selection: HifiSelection): void {
+    void this.hifi.generatePrompt(this.projectId(), selection);
+  }
+
+  editPrompt(selection: HifiSelection, event: Event): void {
+    this.hifi.editPrompt(this.projectId(), selection.row.key, textOf(event));
   }
 
   toggleRef(selection: HifiSelection, slot: HifiRefSlot): void {
     this.hifi.toggleRef(this.projectId(), selection.row.key, slot.key);
   }
 
-  addRef(selection: HifiSelection, event: Event): void {
-    const value = selectValue(event);
-    if (value) {
-      this.hifi.addExtra(this.projectId(), selection.row.key, value);
-    }
-    if (event.target instanceof HTMLSelectElement) {
-      event.target.value = '';
+  addRef(selection: HifiSelection, entryId: string): void {
+    if (entryId) {
+      this.hifi.addExtra(this.projectId(), selection.row.key, entryId);
     }
   }
 
-  setEngine(event: Event): void {
-    this.storyboards.setEngine(this.projectId(), selectValue(event) as StoryboardEngine);
-  }
-
-  setRefPolicy(refPolicy: HifiRefPolicy): void {
-    this.hifi.updateSettings(this.projectId(), { refPolicy });
-  }
-
-  setApprovePolicy(approvePolicy: HifiApprovePolicy): void {
-    this.hifi.updateSettings(this.projectId(), { approvePolicy });
-  }
-
-  toggleContinuity(ctx: HifiContext): void {
-    this.hifi.updateSettings(this.projectId(), { continuity: !ctx.settings.continuity });
-  }
-
-  approveAll(): void {
-    this.hifi.approveAll(this.projectId());
+  setEngine(engine: string): void {
+    this.storyboards.setEngine(this.projectId(), engine as StoryboardEngine);
   }
 
   private buildContext(): HifiContext | null {
     return this.hifi.contextOf(this.projectId());
+  }
+
+  private buildEngineOptions(): PickerOption[] {
+    return engineOptions((option) => this.language.translate(option.labelKey));
   }
 
   private buildEngine(): StoryboardEngine {

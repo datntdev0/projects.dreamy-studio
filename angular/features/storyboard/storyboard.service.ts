@@ -5,10 +5,12 @@ import { ScriptingContextService } from '@services/preproduction-scripting-conte
 import { PromptContextService } from '@services/prompt-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
-import { LanguageKey, LanguageParams } from '@shared/language/language.models';
+import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
+import { HifiLookbookWire } from './storyboard.hifi.models';
+import { EMPTY_LOOKBOOK, locationBaseImage } from './storyboard.hifi.rules';
 import { AssetPick, RenderRequest, RenderResult } from './storyboard.models';
 import { Storyboard, StoryboardCharacter, StoryboardContext } from './storyboard.models';
 import { StoryboardEngine, StoryboardFrameRef } from './storyboard.models';
@@ -19,6 +21,7 @@ import { hasDescription, newScene, patchScene, pendingScenes } from './storyboar
 import { normalizedBoard, progressOf, removeScene, sceneNoIn } from './storyboard.rules';
 import { castPatch, withOutfit } from './storyboard.rules';
 import { selectedFrame, sheetPromptValues, storyboardCharacters } from './storyboard.rules';
+import { withUnitTitles } from './storyboard.rules';
 import { selectedScene } from './storyboard.rules';
 
 export type SceneTask = 'render';
@@ -42,6 +45,7 @@ export class StoryboardService {
   private readonly scripting = inject(ScriptingContextService);
   private readonly prompts = inject(PromptContextService);
   private readonly boards = signal<Record<number, Storyboard>>({});
+  private readonly books = signal<Record<number, HifiLookbookWire>>({});
   private readonly views = signal<Record<number, StoryboardView>>({});
   private readonly busy = signal<Record<number, string[]>>({});
   private readonly batches = signal<Record<number, boolean>>({});
@@ -50,7 +54,18 @@ export class StoryboardService {
   readonly error = signal<ProjectError | null>(null);
 
   boardOf(projectId: number): Storyboard | null {
-    return this.boards()[projectId] ?? null;
+    const board = this.boards()[projectId] ?? null;
+    const units = this.scripting.scriptOf(projectId)?.units;
+    return board && units ? withUnitTitles(board, units) : board;
+  }
+
+  bookOf(projectId: number): HifiLookbookWire {
+    return this.books()[projectId] ?? EMPTY_LOOKBOOK;
+  }
+
+  async reloadLookbook(projectId: number): Promise<void> {
+    const book = await this.fetchBook(projectId);
+    this.books.update((books) => ({ ...books, [projectId]: book }));
   }
 
   viewOf(projectId: number): StoryboardView {
@@ -126,6 +141,9 @@ export class StoryboardService {
     ];
     if (!this.boardOf(projectId)) {
       pending.push(this.load(projectId));
+    }
+    if (!this.books()[projectId]) {
+      pending.push(this.reloadLookbook(projectId));
     }
     await Promise.all(pending);
   }
@@ -272,6 +290,7 @@ export class StoryboardService {
         description,
         prompt,
         characters: sceneFigures(scene, this.charactersOf(projectId)),
+        references: this.locationReferences(projectId, scene),
       };
       const result = await this.ipc.invoke<RenderResult>('storyboard_render', { request });
       this.updateScene(projectId, sceneId, {
@@ -307,10 +326,25 @@ export class StoryboardService {
   }
 
   private buildPrompt(projectId: number, scene: StoryboardScene): string {
+    const hasLocation = this.locationReferences(projectId, scene).length > 0;
     return this.prompts.render(
       'storyboard.sheet',
-      sheetPromptValues(scene, this.charactersOf(projectId)),
+      sheetPromptValues(scene, this.charactersOf(projectId), hasLocation),
     );
+  }
+
+  private locationReferences(projectId: number, scene: StoryboardScene): string[] {
+    const image = locationBaseImage(this.bookOf(projectId), scene);
+    return image ? [image] : [];
+  }
+
+  private async fetchBook(projectId: number): Promise<HifiLookbookWire> {
+    try {
+      const book = await this.ipc.invoke<HifiLookbookWire | null>('lookbook_get', { projectId });
+      return book ?? EMPTY_LOOKBOOK;
+    } catch {
+      return EMPTY_LOOKBOOK;
+    }
   }
 
   private clearSelection(projectId: number, sceneId: string): void {
@@ -343,10 +377,6 @@ export class StoryboardService {
 
   private patchView(projectId: number, patch: Partial<StoryboardView>): void {
     this.views.set({ ...this.views(), [projectId]: { ...this.viewOf(projectId), ...patch } });
-  }
-
-  private notify(key: LanguageKey, params?: LanguageParams): void {
-    this.toasts.show(this.language.translate(key, params), 'success');
   }
 
   private fail(key: LanguageKey, cause: unknown): void {

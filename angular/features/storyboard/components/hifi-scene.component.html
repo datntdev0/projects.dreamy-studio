@@ -7,13 +7,13 @@
 >
   <header class="flex items-center gap-md" data-testid="sb-hf-scene-head">
     <span class="flex-none eyebrow">{{ 'storyboard.scene.no' | t: { no: v.no } }}</span>
-    <span class="flex-1 min-w-0 fw-medium text-ink ellip">
+    <span class="flex-1 min-w-0 fw-medium text-ink text-truncate">
       {{ v.scene.title || ('storyboard.scene.untitled' | t) }}
     </span>
     @if (v.rows.length > 0) {
       <span class="text-caps text-muted" data-testid="sb-hf-scene-count">
         {{
-          'storyboard.hifi.scene.count' | t: { done: v.progress.approved, total: v.progress.total }
+          'storyboard.hifi.scene.count' | t: { done: v.progress.done, total: v.progress.total }
         }}
       </span>
     }
@@ -34,192 +34,6 @@
       {{ 'storyboard.hifi.scene.noFrames' | t }}
     </p>
   } @else {
-    <div class="field" data-testid="sb-hf-looks">
-      <div class="flex items-center gap-sm">
-        <span class="eyebrow">{{ 'storyboard.hifi.looks.label' | t }}</span>
-        <span class="spacer"></span>
-        @if (v.castCustom) {
-          <button
-            type="button"
-            class="btn btn-sm btn-ghost"
-            [attr.title]="'storyboard.hifi.looks.resetTitle' | t"
-            data-testid="sb-hf-cast-reset"
-            (click)="resetCast()"
-          >
-            <ds-icon name="undo" [size]="12" />
-            {{ 'storyboard.hifi.looks.reset' | t }}
-          </button>
-        }
-        @if (v.addableCast.length > 0 || v.addableProps.length > 0) {
-          <select
-            class="select sb-hf-add"
-            [attr.aria-label]="'storyboard.hifi.looks.addLabel' | t"
-            data-testid="sb-hf-asset-add"
-            (change)="addAsset($event)"
-          >
-            <option value="" selected>{{ 'storyboard.hifi.looks.add' | t }}</option>
-            @if (v.addableCast.length > 0) {
-              <optgroup [label]="'storyboard.hifi.looks.groupCast' | t">
-                @for (member of v.addableCast; track member.kbId) {
-                  <option [value]="'cast:' + member.kbId">{{ member.name }}</option>
-                }
-              </optgroup>
-            }
-            @if (v.addableProps.length > 0) {
-              <optgroup [label]="'storyboard.hifi.looks.groupProps' | t">
-                @for (entry of v.addableProps; track entry.id) {
-                  <option [value]="'prop:' + entry.id">{{ entry.name }}</option>
-                }
-              </optgroup>
-            }
-          </select>
-        }
-      </div>
-      <div class="sb-hf-looks grid gap-sm">
-        @for (look of v.looks; track look.member.kbId) {
-          <div
-            class="sb-hf-look flex items-center gap-sm min-w-0 py-xs px-sm rounded-md bg-soft"
-            [class.is-open]="
-              look.entry && !look.assigned && !look.inherited && look.costumes.length > 1
-            "
-            [class.is-missing]="!look.entry"
-            [attr.data-kb-id]="look.member.kbId"
-            data-testid="sb-hf-look"
-          >
-            <i class="sc-dot flex-none {{ look.member.swatch }}"></i>
-            <span class="flex-1 min-w-0 text-ink ellip">{{ look.member.name }}</span>
-            @if (!look.detected) {
-              <span
-                class="badge badge-info flex-none"
-                [attr.title]="'storyboard.hifi.looks.addedTip' | t"
-                data-testid="sb-hf-look-added"
-              >
-                {{ 'storyboard.hifi.looks.added' | t }}
-              </span>
-            }
-            @if (look.entry) {
-              <select
-                class="select sb-hf-look-select"
-                [attr.aria-label]="'storyboard.hifi.looks.costume' | t: { name: look.member.name }"
-                data-testid="sb-hf-look-select"
-                (change)="assignLook(look, $event)"
-              >
-                <option value="" [selected]="!look.assigned">
-                  @if (inheritedName(look); as inherited) {
-                    {{ 'storyboard.hifi.looks.inherited' | t: { name: inherited } }}
-                  } @else if (look.costumes.length > 1) {
-                    {{ 'storyboard.hifi.looks.unassigned' | t }}
-                  } @else {
-                    {{ 'storyboard.hifi.looks.auto' | t }}
-                  }
-                </option>
-                @for (variant of look.costumes; track variant.id) {
-                  <option [value]="variant.id" [selected]="variant.id === look.assigned">
-                    {{ variant.name }}
-                  </option>
-                }
-              </select>
-            } @else {
-              <span class="text-body-sm text-danger" data-testid="sb-hf-look-missing">
-                {{ 'storyboard.hifi.looks.missing' | t }}
-              </span>
-            }
-            <button
-              type="button"
-              class="btn btn-icon btn-xs btn-ghost flex-none"
-              [attr.aria-label]="'storyboard.hifi.looks.remove' | t: { name: look.member.name }"
-              [attr.title]="'storyboard.hifi.looks.remove' | t: { name: look.member.name }"
-              data-testid="sb-hf-look-remove"
-              (click)="toggleCast(look.member.kbId)"
-            >
-              <ds-icon name="x" [size]="12" />
-            </button>
-          </div>
-        }
-        <div
-          class="sb-hf-look flex items-center gap-sm min-w-0 py-xs px-sm rounded-md bg-soft"
-          [class.is-open]="!v.location.entry"
-          data-testid="sb-hf-location"
-        >
-          <ds-icon class="flex-none text-muted" name="globe" [size]="14" />
-          <select
-            class="select flex-1 min-w-0"
-            [attr.aria-label]="'storyboard.hifi.looks.location' | t"
-            data-testid="sb-hf-location-select"
-            (change)="assignLocation($event)"
-          >
-            <option value="" [selected]="!v.location.entry || v.location.detected">
-              @if (v.location.detected && v.location.entry) {
-                {{ 'storyboard.hifi.looks.detected' | t: { name: v.location.entry.name } }}
-              } @else {
-                {{ 'storyboard.hifi.looks.noLocation' | t }}
-              }
-            </option>
-            @for (entry of v.location.entries; track entry.id) {
-              <option
-                [value]="entry.id"
-                [selected]="!v.location.detected && entry.id === v.location.entry?.id"
-              >
-                {{ entry.name }}
-              </option>
-            }
-          </select>
-          @if (v.location.entry; as entry) {
-            <select
-              class="select sb-hf-look-select"
-              [attr.aria-label]="'storyboard.hifi.looks.locationVariant' | t"
-              data-testid="sb-hf-location-variant"
-              (change)="assignLocationVariant($event)"
-            >
-              @for (variant of entry.variants; track variant.id) {
-                <option [value]="variant.id" [selected]="variant.id === v.location.variantId">
-                  {{ variant.name }}
-                </option>
-              }
-            </select>
-          }
-        </div>
-        @for (entry of v.props; track entry.id) {
-          <div
-            class="sb-hf-look flex items-center gap-sm min-w-0 py-xs px-sm rounded-md bg-soft"
-            [attr.data-entry-id]="entry.id"
-            data-testid="sb-hf-prop"
-          >
-            <ds-icon class="flex-none text-muted" name="cube" [size]="14" />
-            <span class="flex-1 min-w-0 text-ink ellip">{{ entry.name }}</span>
-            <button
-              type="button"
-              class="btn btn-icon btn-xs btn-ghost flex-none"
-              [attr.aria-label]="'storyboard.hifi.looks.remove' | t: { name: entry.name }"
-              [attr.title]="'storyboard.hifi.looks.remove' | t: { name: entry.name }"
-              data-testid="sb-hf-prop-remove"
-              (click)="toggleProp(entry.id)"
-            >
-              <ds-icon name="x" [size]="12" />
-            </button>
-          </div>
-        }
-      </div>
-      @if (v.suggestions.length > 0) {
-        <div class="flex flex-wrap items-center gap-xs" data-testid="sb-hf-suggest">
-          <span class="text-body-sm text-muted">{{ 'storyboard.hifi.looks.suggest' | t }}</span>
-          @for (entry of v.suggestions; track entry.id) {
-            <button
-              type="button"
-              class="btn btn-sm"
-              [attr.title]="'storyboard.hifi.looks.suggestAdd' | t: { name: entry.name }"
-              data-testid="sb-hf-suggest-btn"
-              (click)="toggleProp(entry.id)"
-            >
-              <ds-icon name="plus" [size]="12" />
-              {{ entry.name }}
-            </button>
-          }
-        </div>
-      }
-      <span class="field-hint">{{ 'storyboard.hifi.looks.hint' | t }}</span>
-    </div>
-
     <div class="grid gap-sm" role="list" data-testid="sb-hf-rows">
       @for (row of v.rows; track row.key) {
         @let m = meta(row.status);
@@ -277,23 +91,6 @@
               >
                 <ds-icon class="flex-none" [name]="issue.blocking ? 'alert' : 'info'" [size]="12" />
                 <span class="ellip">{{ issue.text.key | t: issue.text.params }}</span>
-              </div>
-            }
-            @for (look of ambiguousLooks(row); track look.member.kbId) {
-              <div class="flex flex-wrap items-center gap-xs" data-testid="sb-hf-quick">
-                <span class="text-body-sm text-muted">
-                  {{ 'storyboard.hifi.looks.quick' | t: { name: look.member.name } }}
-                </span>
-                @for (variant of look.costumes; track variant.id) {
-                  <button
-                    type="button"
-                    class="btn btn-xs"
-                    data-testid="sb-hf-quick-btn"
-                    (click)="$event.stopPropagation(); quickAssign(look.member.kbId, variant.id)"
-                  >
-                    {{ variant.name }}
-                  </button>
-                }
               </div>
             }
             @if (row.state.note && row.status !== 'blocked') {

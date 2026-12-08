@@ -122,19 +122,15 @@
           {{ 'storyboard.chapter.no' | t: { no: chapter.no } }} · {{ chapter.title }}
         </span>
         <div class="field">
-          <label for="sb-engine">{{ 'storyboard.inspector.engine' | t }}</label>
-          <select
-            id="sb-engine"
-            class="select"
+          <label>{{ 'storyboard.inspector.engine' | t }}</label>
+          <ds-picker
+            class="is-block"
             data-testid="sb-engine-select"
-            (change)="setEngine($event)"
-          >
-            @for (engine of engines; track engine.id) {
-              <option [value]="engine.id" [selected]="engine.id === c.board.engine">
-                {{ engine.labelKey | t }}
-              </option>
-            }
-          </select>
+            [label]="'storyboard.inspector.engine' | t"
+            [options]="engineOptions()"
+            [value]="c.board.engine"
+            (valueChange)="setEngine($event)"
+          />
         </div>
         @if (c.progress; as p) {
           <dl

@@ -62,14 +62,17 @@ const PROMPT_TEXT_KEY: &str = "text";
 const IMAGE_ASSET_KEY: &str = "asset";
 const PROMPT_SOURCE: &str = "prompt";
 const IMAGE_SOURCE: &str = "image";
+const PROJECT_SOURCE: &str = "project";
 const PROMPT_SLOT: u32 = 1;
 const IMAGE_SLOT: u32 = 2;
 const NODE_T2I: &str = "t2i";
 const NODE_PROMPT: &str = "prompttext";
 const NODE_LIBRARY_IMAGE: &str = "libimage";
-const INPUT_NODES: [&str; 5] = [
+const NODE_PROJECT_IMAGE: &str = "projimage";
+const INPUT_NODES: [&str; 6] = [
     NODE_PROMPT,
     NODE_LIBRARY_IMAGE,
+    NODE_PROJECT_IMAGE,
     "note",
     "model",
     "character",
@@ -184,6 +187,7 @@ impl RunGraph {
 pub struct CanvasJob {
     workspace_dir: PathBuf,
     project_id: i64,
+    project_dir: PathBuf,
     files: CanvasFiles,
     library: LibraryWorkspace,
     browser: Arc<BrowserSessionService>,
@@ -343,6 +347,7 @@ impl CanvasJob {
     ) -> Result<PathBuf, TaskOutcome> {
         let path = match source.kind.as_str() {
             NODE_LIBRARY_IMAGE => self.library_image(source)?,
+            NODE_PROJECT_IMAGE => self.project_image(source)?,
             NODE_T2I => self.generated_image(node, source, cancel)?,
             _ => {
                 return Err(TaskOutcome::Failed(format!(
@@ -367,6 +372,27 @@ impl CanvasJob {
                 TaskOutcome::Failed(format!("{} has no library image.", label_of(source)))
             })?;
         self.library.image_path(id).map_err(library_failure)
+    }
+
+    fn project_image(&self, source: &CanvasNode) -> Result<PathBuf, TaskOutcome> {
+        let raw = text_value(source, IMAGE_ASSET_KEY)
+            .and_then(|value| value.strip_prefix(PROJECT_SOURCE))
+            .and_then(|value| value.strip_prefix(':'))
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                TaskOutcome::Failed(format!("{} has no project image.", label_of(source)))
+            })?;
+        let path = PathBuf::from(raw);
+        if !path.exists() {
+            return Ok(path);
+        }
+        if !is_inside(&self.project_dir, &path) {
+            return Err(TaskOutcome::Failed(format!(
+                "{} image is outside this project.",
+                label_of(source)
+            )));
+        }
+        Ok(path)
     }
 
     fn generated_image(
@@ -490,6 +516,7 @@ impl JobFactory for CanvasJobFactory {
             workspace_dir: projects.dir().to_path_buf(),
             project_id,
             files: CanvasFiles::new(&project_dir),
+            project_dir,
             library,
             browser: self.browser.clone(),
             codex: self.codex.clone(),
@@ -561,6 +588,13 @@ fn resource_id(value: &str, source: &str) -> Option<i64> {
         .strip_prefix(':')?
         .parse::<i64>()
         .ok()
+}
+
+fn is_inside(root: &Path, path: &Path) -> bool {
+    match (std::fs::canonicalize(root), std::fs::canonicalize(path)) {
+        (Ok(root), Ok(path)) => path.starts_with(root),
+        _ => false,
+    }
 }
 
 fn label_of(node: &CanvasNode) -> &str {

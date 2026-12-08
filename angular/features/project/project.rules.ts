@@ -29,7 +29,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'storybook',
     icon: 'image',
-    modules: ['lookbook', 'scripting', 'storyboard'],
+    modules: ['lookbook', 'scripting', 'storyboard', 'canvas'],
     enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.storybook',
@@ -89,7 +89,7 @@ export const PROJECT_MODULES: ProjectModule[] = [
   moduleDef('world', 'pre', 'cube', false, false),
   moduleDef('storyboard', 'pre', 'frames', true),
   moduleDef('audiobook', 'prod', 'mic', true),
-  moduleDef('canvas', 'prod', 'nodes', true, false),
+  moduleDef('canvas', 'prod', 'nodes', true),
   moduleDef('video', 'post', 'film', false, false),
 ];
 

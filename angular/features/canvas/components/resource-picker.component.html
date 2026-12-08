@@ -35,7 +35,7 @@
       class="input rp-search"
       autocomplete="off"
       spellcheck="false"
-      [placeholder]="'canvas.resource.search' | t"
+      [placeholder]="searchKey() | t"
       [value]="query()"
       data-testid="cv-resource-picker-search"
       (input)="changeQuery($event)"

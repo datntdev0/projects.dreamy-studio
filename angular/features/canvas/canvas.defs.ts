@@ -102,6 +102,10 @@ export const CANVAS_NODE_DEFS: CanvasNodeDef[] = [
     outputs: [required('image', 'IMAGE')],
     widgets: [resource('asset', 'image')],
   }),
+  nodeDef('projimage', 'input', {
+    outputs: [required('image', 'IMAGE')],
+    widgets: [resource('asset', 'project')],
+  }),
   nodeDef('t2i', 'generate', {
     inputs: [
       { ...required('model', 'MODEL'), optionalWhen: ON_REMOTE },

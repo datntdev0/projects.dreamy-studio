@@ -1,9 +1,10 @@
 import { PromptValues } from '@services/models/prompt.models';
 import { CastMember, speakerClass } from '@services/models/scripting.models';
 
-import { ChapterProgress, ChapterRow, ChapterStatus, EngineOption } from './storyboard.models';
+import { AssetPick, ChapterProgress, ChapterRow, ChapterStatus } from './storyboard.models';
+import { EngineOption } from './storyboard.models';
 import { FigureColor, FigureColorOption, FrameCell } from './storyboard.models';
-import { SelectedFrame, SheetLayout } from './storyboard.models';
+import { SelectedFrame, SelectedScene, SheetLayout } from './storyboard.models';
 import { Storyboard, StoryboardChapter, StoryboardCharacter } from './storyboard.models';
 import { StoryboardFrameRef, StoryboardScene } from './storyboard.models';
 import { StoryboardView } from './storyboard.models';
@@ -20,6 +21,7 @@ export const STORYBOARD_ENGINES: EngineOption[] = [
 export const EMPTY_BOARD_VIEW: StoryboardView = {
   tab: 'sketch',
   chapterId: null,
+  scene: null,
   frame: null,
   focus: null,
 };
@@ -172,6 +174,12 @@ export function sceneNoIn(board: Storyboard, sceneId: string): string {
   return chapter ? sceneNo(chapter, sceneId) : '';
 }
 
+export function selectedScene(board: Storyboard, view: StoryboardView): SelectedScene | null {
+  const sceneId = view.frame?.sceneId ?? view.scene;
+  const scene = sceneId ? findScene(board, sceneId) : null;
+  return scene ? { scene, sceneNo: sceneNoIn(board, scene.id) } : null;
+}
+
 export function selectedFrame(
   board: Storyboard,
   ref: StoryboardFrameRef | null,
@@ -255,7 +263,30 @@ export function newScene(id: string): StoryboardScene {
     stale: false,
     sheet: { state: 'none', path: null },
     frames: [],
+    setting: null,
+    outfits: {},
   };
+}
+
+function normalizedScene(scene: StoryboardScene): StoryboardScene {
+  return { ...scene, setting: scene.setting ?? null, outfits: scene.outfits ?? {} };
+}
+
+function normalizedChapter(chapter: StoryboardChapter): StoryboardChapter {
+  return { ...chapter, scenes: chapter.scenes.map(normalizedScene) };
+}
+
+export function normalizedBoard(board: Storyboard): Storyboard {
+  return mapChapters(board, normalizedChapter);
+}
+
+export function withOutfit(
+  outfits: Record<string, AssetPick>,
+  characterId: string,
+  pick: AssetPick | null,
+): Record<string, AssetPick> {
+  const rest = Object.fromEntries(Object.entries(outfits).filter(([id]) => id !== characterId));
+  return pick ? { ...rest, [characterId]: pick } : rest;
 }
 
 function isPending(scene: StoryboardScene): boolean {

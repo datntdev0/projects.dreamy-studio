@@ -9,15 +9,17 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 
-import { CutRequest, RenderRequest, RenderResult } from './storyboard.models';
+import { AssetPick, CutRequest, RenderRequest, RenderResult } from './storyboard.models';
 import { Storyboard, StoryboardCharacter, StoryboardContext } from './storyboard.models';
 import { StoryboardEngine, StoryboardFrame, StoryboardFrameRef } from './storyboard.models';
 import { StoryboardScene, StoryboardTab, StoryboardView } from './storyboard.models';
 import { activeChapter, appendScene, chapterRows, clearedBoard } from './storyboard.rules';
 import { editedStale, EMPTY_BOARD_VIEW, figureColors, findScene } from './storyboard.rules';
 import { hasDescription, newScene, patchScene, pendingScenes } from './storyboard.rules';
-import { progressOf, removeScene, sceneNoIn } from './storyboard.rules';
+import { normalizedBoard, progressOf, removeScene, sceneNoIn } from './storyboard.rules';
+import { withOutfit } from './storyboard.rules';
 import { selectedFrame, sheetPromptValues, storyboardCharacters } from './storyboard.rules';
+import { selectedScene } from './storyboard.rules';
 
 export type SceneTask = 'render' | 'cut';
 
@@ -69,6 +71,7 @@ export class StoryboardService {
       chapter,
       progress: chapter ? progressOf(chapter) : null,
       selected: selectedFrame(board, view.frame),
+      activeScene: selectedScene(board, view),
       characters: this.charactersOf(projectId),
       busy: this.busy()[projectId] ?? [],
       running: this.batches()[projectId] === true,
@@ -114,7 +117,7 @@ export class StoryboardService {
     const cleared = clearedBoard(board);
     await this.ipc.invoke('storyboard_save', { projectId, board: cleared });
     this.boards.set({ ...this.boards(), [projectId]: cleared });
-    this.patchView(projectId, { frame: null, focus: null });
+    this.patchView(projectId, { scene: null, frame: null, focus: null });
   }
 
   async ensureLoaded(projectId: number): Promise<void> {
@@ -134,7 +137,7 @@ export class StoryboardService {
     try {
       const board = await this.ipc.invoke<Storyboard | null>('storyboard_get', { projectId });
       if (board) {
-        this.boards.set({ ...this.boards(), [projectId]: board });
+        this.boards.set({ ...this.boards(), [projectId]: normalizedBoard(board) });
       }
     } catch (cause) {
       this.error.set(toProjectError(cause));
@@ -148,11 +151,19 @@ export class StoryboardService {
   }
 
   selectChapter(projectId: number, chapterId: string): void {
-    this.patchView(projectId, { chapterId, frame: null });
+    this.patchView(projectId, { chapterId, scene: null, frame: null });
+  }
+
+  selectScene(projectId: number, sceneId: string | null): void {
+    const view = this.viewOf(projectId);
+    if (view.scene !== sceneId || (view.frame && view.frame.sceneId !== sceneId)) {
+      const frame = view.frame?.sceneId === sceneId ? view.frame : null;
+      this.patchView(projectId, { scene: sceneId, frame });
+    }
   }
 
   selectFrame(projectId: number, frame: StoryboardFrameRef | null): void {
-    this.patchView(projectId, { frame });
+    this.patchView(projectId, frame ? { scene: frame.sceneId, frame } : { frame });
   }
 
   consumeFocus(projectId: number): string | null {
@@ -187,6 +198,9 @@ export class StoryboardService {
     const latest = this.boardOf(projectId);
     if (confirmed && latest) {
       this.clearSelection(projectId, sceneId);
+      if (this.viewOf(projectId).scene === sceneId) {
+        this.selectScene(projectId, null);
+      }
       this.commit(projectId, removeScene(latest, sceneId));
     }
   }
@@ -201,6 +215,19 @@ export class StoryboardService {
     const scene = this.sceneOf(projectId, sceneId);
     if (scene && scene.description !== description) {
       this.updateScene(projectId, sceneId, { description, stale: editedStale(scene) });
+    }
+  }
+
+  setSetting(projectId: number, sceneId: string, pick: AssetPick | null): void {
+    this.updateScene(projectId, sceneId, { setting: pick });
+  }
+
+  setOutfit(projectId: number, sceneId: string, characterId: string, pick: AssetPick | null): void {
+    const scene = this.sceneOf(projectId, sceneId);
+    if (scene) {
+      this.updateScene(projectId, sceneId, {
+        outfits: withOutfit(scene.outfits, characterId, pick),
+      });
     }
   }
 

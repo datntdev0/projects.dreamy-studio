@@ -14,6 +14,19 @@ function selectValue(event: Event): string | null {
   return target instanceof HTMLSelectElement && target.value ? target.value : null;
 }
 
+const CAST_PREFIX = 'cast';
+
+function resetSelect(event: Event): void {
+  if (event.target instanceof HTMLSelectElement) {
+    event.target.value = '';
+  }
+}
+
+function splitAsset(value: string): [string, string] {
+  const at = value.indexOf(':');
+  return [value.slice(0, at), value.slice(at + 1)];
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard-hifi-scene',
@@ -81,6 +94,33 @@ export class StoryboardHifiScene {
   assignLocationVariant(event: Event): void {
     const value = selectValue(event);
     this.hifi.assignLocationVariant(this.ctx().projectId, this.view().scene.id, value);
+  }
+
+  toggleCast(kbId: string): void {
+    const view = this.view();
+    this.hifi.toggleSceneCast(this.ctx().projectId, view.scene.id, kbId, view.castIds);
+  }
+
+  resetCast(): void {
+    this.hifi.resetSceneCast(this.ctx().projectId, this.view().scene.id);
+  }
+
+  toggleProp(entryId: string): void {
+    this.hifi.toggleProp(this.ctx().projectId, this.view().scene.id, entryId);
+  }
+
+  addAsset(event: Event): void {
+    const value = selectValue(event);
+    resetSelect(event);
+    if (!value) {
+      return;
+    }
+    const [kind, id] = splitAsset(value);
+    if (kind === CAST_PREFIX) {
+      this.toggleCast(id);
+    } else {
+      this.toggleProp(id);
+    }
   }
 
   ambiguousLooks(row: HifiRow): HifiLookRow[] {

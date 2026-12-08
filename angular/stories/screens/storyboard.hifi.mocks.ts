@@ -12,6 +12,7 @@ const FLAKY_KEY = 's1-2#3';
 const WREN = 'E1';
 const MARO = 'E3';
 const OILSKIN = 'oilskin';
+const LANTERN = 'E18';
 const PURPLE = '#9a7bd8';
 const ORANGE = '#e08a3c';
 const RESTYLED = 'restyled';
@@ -92,6 +93,9 @@ export const HIFI_LOOKBOOK: HifiLookbookWire = {
     entry('artifact', 'E14', 'Cuốn sổ cái', '#8a6b4a', [
       { id: 'base', name: 'Ảnh gốc', versions: 1 },
     ]),
+    entry('artifact', LANTERN, 'Ngọn đèn đồng', '#c99a3e', [
+      { id: 'base', name: 'Ảnh gốc', versions: 1 },
+    ]),
   ],
 };
 
@@ -137,7 +141,15 @@ function defaultDoc(projectId: number): StoryboardHifi {
   return {
     projectId,
     settings: { refPolicy: 'gate', approvePolicy: 'auto', continuity: true },
-    scenes: { 's1-1': { looks: { [WREN]: OILSKIN }, location: null, locationVariant: null } },
+    scenes: {
+      's1-1': {
+        looks: { [WREN]: OILSKIN },
+        location: null,
+        locationVariant: null,
+        cast: null,
+        props: [],
+      },
+    },
     frames: {
       's1-1#0': approvedFrame('s1-1', 0, refs, 'approved'),
       's1-1#1': approvedFrame('s1-1', 1, refs, 'approved'),

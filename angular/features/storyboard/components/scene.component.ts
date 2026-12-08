@@ -69,6 +69,14 @@ export class StoryboardSceneCard {
     void this.storyboards.cut(this.ctx().projectId, this.scene().id);
   }
 
+  activate(): void {
+    this.storyboards.selectScene(this.ctx().projectId, this.scene().id);
+  }
+
+  active(): boolean {
+    return this.ctx().activeScene?.scene.id === this.scene().id;
+  }
+
   select(frame: StoryboardFrame): void {
     this.storyboards.selectFrame(this.ctx().projectId, this.refOf(frame));
   }

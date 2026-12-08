@@ -1,9 +1,12 @@
 <section
   class="sb-scene grid gap-md min-w-0 p-lg border rounded-lg bg-card"
   [class.is-stale]="scene().stale"
+  [class.is-active]="active()"
   [attr.data-scene-id]="scene().id"
   [attr.aria-label]="'storyboard.scene.no' | t: { no: no() }"
   data-testid="sb-scene"
+  (click)="activate()"
+  (focusin)="activate()"
 >
   <header class="flex items-center gap-md" data-testid="sb-scene-head">
     <span class="flex-none eyebrow">{{ 'storyboard.scene.no' | t: { no: no() } }}</span>

@@ -12,12 +12,15 @@ import { HifiActivity, HifiCastMember, HifiContext } from './storyboard.hifi.mod
 import { HifiContinuity } from './storyboard.hifi.models';
 import { HifiFrameState, HifiGenerateRequest, HifiGenerateResult } from './storyboard.hifi.models';
 import { HifiLocationRow, HifiLookbookWire, HifiLookRow, HifiRow } from './storyboard.hifi.models';
+import { HifiLookEntryWire, SketchAssetGroups, SketchAssets } from './storyboard.hifi.models';
+import { SketchCastRow } from './storyboard.hifi.models';
 import { HifiRefSlot, HifiRunTarget, HifiSceneState } from './storyboard.hifi.models';
 import { HifiSceneView } from './storyboard.hifi.models';
 import { HifiSelection } from './storyboard.hifi.models';
 import { HifiSettings, HifiSubject, StoryboardHifi } from './storyboard.hifi.models';
 import { costumes, detectCast, emptyFrameState, emptyHifi } from './storyboard.hifi.rules';
-import { emptySceneState } from './storyboard.hifi.rules';
+import { detectProps, entryById, sceneStateOf } from './storyboard.hifi.rules';
+import { outfitOptions, settingOptions } from './storyboard.hifi.rules';
 import { entryOfKb, frameCast, HIFI_ACTIVITY_LIMIT, HIFI_MAX_REFS } from './storyboard.hifi.rules';
 import { hasLookImage, HIFI_LOOKBOOK_SCHEME, isLookbookRole } from './storyboard.hifi.rules';
 import { isStaticPath } from './storyboard.hifi.rules';
@@ -42,6 +45,16 @@ interface ChapterInputs {
   book: HifiLookbookWire;
   cast: HifiCastMember[];
   locations: HifiSubject[];
+  subjects: HifiSubject[];
+}
+
+interface SceneCast {
+  detected: HifiCastMember[];
+  members: HifiCastMember[];
+}
+
+function toggled(items: string[], id: string): string[] {
+  return items.includes(id) ? items.filter((item) => item !== id) : [...items, id];
 }
 
 function wait(ms: number): Promise<void> {
@@ -117,6 +130,25 @@ export class StoryboardHifiService {
     };
   }
 
+  sketchAssets(
+    projectId: number,
+    scene: StoryboardScene,
+    groups: SketchAssetGroups,
+  ): SketchAssets | null {
+    const inputs = this.inputsOf(projectId);
+    if (!inputs) {
+      return null;
+    }
+    const detected = new Set(detectCast(scene, inputs.cast).map((member) => member.kbId));
+    const members = inputs.cast.filter(
+      (member) => detected.has(member.kbId) || scene.outfits[member.kbId] !== undefined,
+    );
+    return {
+      settingOptions: settingOptions(inputs.book, inputs.locations, groups),
+      cast: members.map((member) => this.sketchCastRow(inputs, scene, member, groups)),
+    };
+  }
+
   chapterProgress(projectId: number, chapter: StoryboardChapter): HifiContext['progress'] | null {
     const inputs = this.inputsOf(projectId);
     if (!inputs) {
@@ -161,6 +193,22 @@ export class StoryboardHifiService {
 
   assignLocationVariant(projectId: number, sceneId: string, variantId: string | null): void {
     this.patchScene(projectId, sceneId, (scene) => ({ ...scene, locationVariant: variantId }));
+  }
+
+  toggleSceneCast(projectId: number, sceneId: string, kbId: string, current: string[]): void {
+    this.patchScene(projectId, sceneId, (scene) => ({ ...scene, cast: toggled(current, kbId) }));
+    this.unblockScene(projectId, sceneId);
+  }
+
+  resetSceneCast(projectId: number, sceneId: string): void {
+    this.patchScene(projectId, sceneId, (scene) => ({ ...scene, cast: null }));
+  }
+
+  toggleProp(projectId: number, sceneId: string, entryId: string): void {
+    this.patchScene(projectId, sceneId, (scene) => ({
+      ...scene,
+      props: toggled(scene.props, entryId),
+    }));
   }
 
   toggleCast(projectId: number, key: string, kbId: string, current: string[]): void {
@@ -446,6 +494,7 @@ export class StoryboardHifiService {
       book: this.books()[projectId] ?? EMPTY_BOOK,
       cast: hifiCast(this.storyboards.charactersOf(projectId), subjects),
       locations: subjects.filter((subject) => subject.kind === 'location'),
+      subjects,
     };
   }
 
@@ -467,7 +516,7 @@ export class StoryboardHifiService {
     const inherited: Record<string, string> = {};
     const views: HifiSceneView[] = [];
     for (const [index, scene] of chapter.scenes.entries()) {
-      const sceneState = inputs.doc.scenes[scene.id] ?? emptySceneState();
+      const sceneState = sceneStateOf(inputs.doc.scenes[scene.id]);
       const no = sceneNoOf(chapter, index);
       views.push(this.sceneView(inputs, scene, no, sceneState, { ...inherited }));
       Object.assign(inherited, sceneState.looks);
@@ -483,6 +532,7 @@ export class StoryboardHifiService {
     inherited: Record<string, string>,
   ): HifiSceneView {
     const detected = detectCast(scene, inputs.cast);
+    const sceneCast = frameCast(sceneState, detected, inputs.cast);
     const rows: HifiRow[] = [];
     let continuity: HifiContinuity | null = null;
     for (const frame of scene.frames) {
@@ -491,7 +541,7 @@ export class StoryboardHifiService {
         no,
         sceneState,
         inherited,
-        detected,
+        detected: sceneCast,
         frame,
         continuity,
       });
@@ -500,14 +550,54 @@ export class StoryboardHifiService {
         continuity = { index: frame.index, path: row.render.path };
       }
     }
-    const members = this.sceneMembers(rows, detected, inputs.cast);
+    const members = this.sceneMembers(rows, sceneCast, inputs.cast);
+    const cast: SceneCast = { detected, members };
     return {
       scene,
       no,
       rows,
-      looks: members.map((member) => this.lookRow(inputs, member, sceneState, inherited)),
+      looks: members.map((member) => this.lookRow(inputs, member, sceneState, inherited, cast)),
       location: this.locationRow(inputs, scene, no, sceneState),
       progress: hifiProgress(rows.map((row) => row.status)),
+      castCustom: sceneState.cast !== null,
+      castIds: sceneCast.map((member) => member.kbId),
+      ...this.propParts(inputs, scene, sceneState, members),
+    };
+  }
+
+  private sketchCastRow(
+    inputs: ChapterInputs,
+    scene: StoryboardScene,
+    member: HifiCastMember,
+    groups: SketchAssetGroups,
+  ): SketchCastRow {
+    return {
+      member,
+      pick: scene.outfits[member.kbId] ?? null,
+      options: outfitOptions(inputs.book, member, groups),
+    };
+  }
+
+  private propParts(
+    inputs: ChapterInputs,
+    scene: StoryboardScene,
+    sceneState: HifiSceneState,
+    members: HifiCastMember[],
+  ): Pick<HifiSceneView, 'props' | 'suggestions' | 'addableCast' | 'addableProps'> {
+    const props = sceneState.props
+      .map((id) => entryById(inputs.book, id))
+      .filter((entry): entry is HifiLookEntryWire => entry !== null);
+    const used = new Set(sceneState.props);
+    const present = new Set(members.map((member) => member.kbId));
+    return {
+      props,
+      suggestions: detectProps(scene, inputs.book, inputs.subjects).filter(
+        (entry) => !used.has(entry.id),
+      ),
+      addableCast: inputs.cast.filter((member) => !present.has(member.kbId)),
+      addableProps: lookEntries(inputs.book, 'artifact').filter(
+        (entry) => !used.has(entry.id) && hasLookImage(entry),
+      ),
     };
   }
 
@@ -573,6 +663,7 @@ export class StoryboardHifiService {
     member: HifiCastMember,
     sceneState: HifiSceneState,
     inherited: Record<string, string>,
+    cast: SceneCast,
   ): HifiLookRow {
     const entry = entryOfKb(inputs.book, member.kbId);
     return {
@@ -581,6 +672,7 @@ export class StoryboardHifiService {
       costumes: entry ? costumes(entry) : [],
       assigned: sceneState.looks[member.kbId] ?? null,
       inherited: inherited[member.kbId] ?? null,
+      detected: cast.detected.includes(member),
     };
   }
 
@@ -703,7 +795,7 @@ export class StoryboardHifiService {
   ): void {
     this.mutate(projectId, (doc) => ({
       ...doc,
-      scenes: { ...doc.scenes, [sceneId]: change(doc.scenes[sceneId] ?? emptySceneState()) },
+      scenes: { ...doc.scenes, [sceneId]: change(sceneStateOf(doc.scenes[sceneId])) },
     }));
   }
 

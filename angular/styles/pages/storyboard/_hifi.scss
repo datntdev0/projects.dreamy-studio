@@ -205,3 +205,8 @@
 .sb-hf-activity li[data-tone='muted'] .sb-hf-activity-text {
   color: var(--mute);
 }
+.sb-hf-add {
+  width: auto;
+  max-width: 200px;
+  flex: none;
+}

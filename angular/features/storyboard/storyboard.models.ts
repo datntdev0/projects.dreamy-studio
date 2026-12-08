@@ -25,6 +25,11 @@ export interface StoryboardFrame {
   path: string;
 }
 
+export interface AssetPick {
+  id: string | null;
+  name: string;
+}
+
 export interface StoryboardScene {
   id: string;
   title: string;
@@ -33,6 +38,8 @@ export interface StoryboardScene {
   stale: boolean;
   sheet: StoryboardSheet;
   frames: StoryboardFrame[];
+  setting: AssetPick | null;
+  outfits: Record<string, AssetPick>;
 }
 
 export interface StoryboardChapter {
@@ -56,6 +63,7 @@ export interface StoryboardFrameRef {
 export interface StoryboardView {
   tab: StoryboardTab;
   chapterId: string | null;
+  scene: string | null;
   frame: StoryboardFrameRef | null;
   focus: string | null;
 }
@@ -74,6 +82,11 @@ export interface ChapterRow {
   active: boolean;
 }
 
+export interface SelectedScene {
+  scene: StoryboardScene;
+  sceneNo: string;
+}
+
 export interface SelectedFrame {
   scene: StoryboardScene;
   sceneNo: string;
@@ -87,6 +100,7 @@ export interface StoryboardContext {
   chapter: StoryboardChapter | null;
   progress: ChapterProgress | null;
   selected: SelectedFrame | null;
+  activeScene: SelectedScene | null;
   characters: StoryboardCharacter[];
   busy: string[];
   running: boolean;

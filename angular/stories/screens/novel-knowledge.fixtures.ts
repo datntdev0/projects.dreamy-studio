@@ -134,6 +134,7 @@ export const KNOWLEDGE_ENTITIES: KnowledgeEntity[] = [
     id: 'E14',
     type: 'artifact',
     name: 'Cuốn sổ cái',
+    aliases: ['ledger'],
     stale: [STALE_CHAPTER],
     ev: [LEDGER, evidence(2, 2, 'cuốn sổ cái nằm mở trên bàn của Maro')],
   }),

@@ -61,6 +61,19 @@ pub struct StoryboardScene {
     pub sheet: StoryboardSheet,
     #[serde(default)]
     pub frames: Vec<StoryboardFrame>,
+    #[serde(default)]
+    pub setting: Option<AssetPick>,
+    #[serde(default)]
+    pub outfits: BTreeMap<String, AssetPick>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssetPick {
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub name: String,
 }
 
 impl StoryboardScene {

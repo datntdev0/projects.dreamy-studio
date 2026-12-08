@@ -61,7 +61,11 @@
     <app-scripting-editor-rail [ctx]="c" />
     <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="sc-main">
       <app-scripting-editor-banners [ctx]="c" />
-      <div class="sc-scroll flex-1 min-h-0 overflow-auto" data-testid="sc-scroll">
+      <div
+        class="sc-scroll flex-1 min-h-0 overflow-auto"
+        data-testid="sc-scroll"
+        (mousedown)="guardMarginPress($event)"
+      >
         <app-scripting-editor-body [ctx]="c" />
       </div>
     </div>

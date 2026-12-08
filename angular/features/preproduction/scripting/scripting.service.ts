@@ -16,7 +16,7 @@ import { buildContext } from './scripting.context';
 import * as edit from './scripting.edit';
 import { BlockPatch, MoveDirection, ScriptContext } from './scripting.models';
 import { ScriptSource, SourceParagraph } from './scripting.models';
-import { nextChapterRange, nextUnitChapters } from './scripting.rules';
+import { nextUnitChapters } from './scripting.rules';
 import { chapterParagraphs, unitSource } from './scripting.source';
 
 interface Editable {
@@ -144,20 +144,6 @@ export class ScriptingService {
     }
   }
 
-  setUnitChapter(projectId: number, index: 0 | 1, value: number): void {
-    const target = this.activeOf(projectId);
-    const script = this.scriptOf(projectId);
-    const project = this.projects.projectById(projectId);
-    if (!script || !target || !project || !script.cfg.ranges) {
-      return;
-    }
-    const max = this.chapterMax(project);
-    const range = nextChapterRange(target.chs, index, value, max);
-    const next = edit.setUnitChapters(script, target.id, range, stampNow());
-    this.context.commit(projectId, { script: next, view: {} }, this.unitPersist(target.id));
-    void this.ensureSources(projectId);
-  }
-
   startWriting(projectId: number): string | null {
     const target = this.activeOf(projectId);
     const script = this.scriptOf(projectId);
@@ -281,6 +267,10 @@ export class ScriptingService {
     return this.context.addCastMember(projectId, name);
   }
 
+  importKbCast(projectId: number): number {
+    return this.context.importKbCast(projectId);
+  }
+
   renameCastMember(projectId: number, id: string, name: string): void {
     this.context.renameCastMember(projectId, id, name);
   }
@@ -333,11 +323,6 @@ export class ScriptingService {
     return project && script && target
       ? unitSource(target, this.chapterMap(project, script))
       : null;
-  }
-
-  private chapterMax(project: ProjectSummary): number {
-    const total = this.novelChapters(project);
-    return total || 99;
   }
 
   private chapterMap(

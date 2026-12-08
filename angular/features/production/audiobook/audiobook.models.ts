@@ -22,7 +22,7 @@ export type RegenerateResult = 'started' | 'blocked' | 'running' | 'noop';
 
 export type SpeakerStatus = 'ready' | 'noVoice' | 'unused' | 'engine';
 
-export type SpeakerDeleteBlock = 'narrator' | 'kb' | 'inUse';
+export type SpeakerDeleteBlock = 'narrator' | 'inUse';
 
 export type PlayItemKind = 'segment' | 'pause' | 'preview';
 

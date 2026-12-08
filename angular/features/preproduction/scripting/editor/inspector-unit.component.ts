@@ -26,13 +26,6 @@ export class ScriptingEditorInspectorUnit {
     this.scripting.setUnitTitle(this.ctx().projectId, field.value);
   }
 
-  setChapter(event: Event, index: 0 | 1): void {
-    const field = event.target as HTMLInputElement;
-    const projectId = this.ctx().projectId;
-    this.scripting.setUnitChapter(projectId, index, parseInt(field.value, 10));
-    field.value = String(this.scripting.contextOf(projectId)?.unit?.chs?.[index] ?? '');
-  }
-
   private buildUnitName(): string {
     const ctx = this.ctx();
     return this.labels.unitNumber(ctx.config, ctx.unit?.no ?? 0);

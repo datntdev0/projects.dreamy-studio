@@ -56,10 +56,10 @@ pub async fn preproduction_scripting_unit_save<R: Runtime>(
 pub async fn preproduction_scripting_cast_save<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-    extra_cast: Vec<CastMember>,
+    cast: Vec<CastMember>,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {
-        scripting(service, session)?.cast_save(project_id, extra_cast)
+        scripting(service, session)?.cast_save(project_id, cast)
     })
     .await
 }

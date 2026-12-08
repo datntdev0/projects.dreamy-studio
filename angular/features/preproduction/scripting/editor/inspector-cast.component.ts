@@ -34,7 +34,27 @@ export class ScriptingEditorInspectorCast {
       setFieldValue(event, row.member.name);
       return;
     }
-    this.scripting.renameCastMember(this.ctx().projectId, row.member.id, name);
+    const projectId = this.ctx().projectId;
+    this.scripting.renameCastMember(projectId, row.member.id, name);
+    const saved = this.scripting
+      .contextOf(projectId)
+      ?.cast.find((member) => member.id === row.member.id);
+    if (saved && saved.name !== name) {
+      setFieldValue(event, saved.name);
+      this.toasts.show(this.language.translate('common.characterDuplicate'), 'warning');
+    }
+  }
+
+  importKb(): void {
+    const added = this.scripting.importKbCast(this.ctx().projectId);
+    if (added > 0) {
+      this.toasts.show(
+        this.language.translate('scripting.inspector.cast.imported', { n: added }),
+        'success',
+      );
+    } else {
+      this.toasts.show(this.language.translate('scripting.inspector.cast.importNone'), 'info');
+    }
   }
 
   remove(row: CastRow): void {

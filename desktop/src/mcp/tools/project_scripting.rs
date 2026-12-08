@@ -235,6 +235,9 @@ fn project_cast(
     script: &Script,
     sources: &Sources,
 ) -> Result<Vec<CastMember>, String> {
+    if let Some(cast) = &script.cast {
+        return Ok(cast_of(&script.cfg.preset, &[], cast));
+    }
     let knowledge = match project.novel_id {
         Some(novel_id) => Some(sources.knowledge.get(novel_id, knowledge_lang(project))?),
         None => None,

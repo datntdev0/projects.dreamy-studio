@@ -11,7 +11,7 @@ import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
-import { placeCaret } from '../scripting.caret';
+import { guardPageMargin, placeCaret } from '../scripting.caret';
 import { ScriptingDialogsService } from '../scripting.dialogs.service';
 import { ScriptingLabels } from '../scripting.labels';
 import { ScriptContext, ScriptPresetDef } from '../scripting.models';
@@ -73,6 +73,10 @@ export class ScriptingEditorPanel {
 
   reset(): void {
     this.dialogs.openReset(this.projectId());
+  }
+
+  guardMarginPress(event: MouseEvent): void {
+    guardPageMargin(event);
   }
 
   addBlock(value: string): void {

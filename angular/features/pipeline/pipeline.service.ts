@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { CANVAS_KIND } from '@features/canvas/canvas.run';
-import { CanvasService } from '@features/canvas/canvas.service';
+import { CANVAS_KIND } from '@features/production/canvas/canvas.run';
+import { CanvasService } from '@features/production/canvas/canvas.service';
 import { LayoutService } from '@layout/layout.service';
 import { displayName, NovelSummary, toNovelError } from '@services/models/novel.models';
 import { PipelineOwner, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';

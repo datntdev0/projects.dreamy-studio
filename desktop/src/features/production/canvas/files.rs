@@ -1,6 +1,6 @@
-use crate::features::canvas::models::CanvasFile;
-use crate::features::canvas::models::CanvasOutput;
-use crate::features::canvas::models::FlowProjectLink;
+use crate::features::production::canvas::models::CanvasFile;
+use crate::features::production::canvas::models::CanvasOutput;
+use crate::features::production::canvas::models::FlowProjectLink;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
 use crate::models::error::AppResult;

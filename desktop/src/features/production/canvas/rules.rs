@@ -1,8 +1,8 @@
-use crate::features::canvas::models::CanvasGraph;
-use crate::features::canvas::models::CanvasGroup;
-use crate::features::canvas::models::CanvasLink;
-use crate::features::canvas::models::CanvasNode;
-use crate::features::canvas::models::CanvasView;
+use crate::features::production::canvas::models::CanvasGraph;
+use crate::features::production::canvas::models::CanvasGroup;
+use crate::features::production::canvas::models::CanvasLink;
+use crate::features::production::canvas::models::CanvasNode;
+use crate::features::production::canvas::models::CanvasView;
 use crate::features::project::limits::require_count;
 use crate::features::project::limits::require_unique_ids;
 use crate::models::error::AppError;

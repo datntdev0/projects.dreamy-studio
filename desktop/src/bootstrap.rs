@@ -69,7 +69,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         .plugin(tauri_plugin_dialog::init());
     let builder = register_stream(builder, "dreamy-sound", StreamKind::Sound);
     let builder = register_stream(builder, "dreamy-video", StreamKind::Video);
-    let builder = register_media(builder, commands::canvas::CANVAS_MEDIA_SCHEME);
+    let builder = register_media(builder, commands::production_canvas::CANVAS_MEDIA_SCHEME);
     let builder = register_media(builder, commands::storyboard::STORYBOARD_MEDIA_SCHEME);
     let builder = register_media(
         builder,
@@ -88,11 +88,11 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::assistant::commands(),
         commands::pipeline::commands(),
         commands::project::commands(),
-        commands::canvas::commands(),
         commands::storyboard::commands(),
         commands::preproduction_lookbook::commands(),
         commands::preproduction_scripting::commands(),
         commands::production_audiobook::commands(),
+        commands::production_canvas::commands(),
         commands::library::commands(),
     ]))
 }

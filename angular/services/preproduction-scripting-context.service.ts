@@ -99,6 +99,13 @@ export class ScriptingContextService {
     return project ? this.kbOfProject(project) : null;
   }
 
+  knowledgeOf(projectId: number): NovelKnowledge | null {
+    const project = this.projects.projectById(projectId);
+    return project?.novelId == null
+      ? null
+      : this.novels.knowledge.of(project.novelId, knowledgeLangOf(project));
+  }
+
   castOf(projectId: number): CastMember[] {
     const project = this.projects.projectById(projectId);
     const script = this.scriptOf(projectId);

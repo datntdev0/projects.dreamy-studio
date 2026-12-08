@@ -1,0 +1,227 @@
+@let v = view();
+<section
+  class="sb-scene grid gap-md min-w-0 p-lg border rounded-lg bg-card"
+  [attr.data-scene-id]="v.scene.id"
+  [attr.aria-label]="'storyboard.scene.no' | t: { no: v.no }"
+  data-testid="sb-hf-scene"
+>
+  <header class="flex items-center gap-md" data-testid="sb-hf-scene-head">
+    <span class="flex-none eyebrow">{{ 'storyboard.scene.no' | t: { no: v.no } }}</span>
+    <span class="flex-1 min-w-0 fw-medium text-ink ellip">
+      {{ v.scene.title || ('storyboard.scene.untitled' | t) }}
+    </span>
+    @if (v.rows.length > 0) {
+      <span class="text-caps text-muted" data-testid="sb-hf-scene-count">
+        {{
+          'storyboard.hifi.scene.count' | t: { done: v.progress.approved, total: v.progress.total }
+        }}
+      </span>
+    }
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="ctx().running || pendingCount() === 0"
+      data-testid="sb-hf-scene-run-btn"
+      (click)="run()"
+    >
+      <ds-icon name="play" [size]="14" />
+      {{ 'storyboard.hifi.scene.run' | t: { n: pendingCount() } }}
+    </button>
+  </header>
+
+  @if (v.rows.length === 0) {
+    <p class="m-0 text-body-sm text-muted" data-testid="sb-hf-no-frames">
+      {{ 'storyboard.hifi.scene.noFrames' | t }}
+    </p>
+  } @else {
+    <div class="field" data-testid="sb-hf-looks">
+      <span class="eyebrow">{{ 'storyboard.hifi.looks.label' | t }}</span>
+      <div class="sb-hf-looks grid gap-sm">
+        @for (look of v.looks; track look.member.kbId) {
+          <div
+            class="sb-hf-look flex items-center gap-sm min-w-0 py-xs px-sm rounded-md bg-soft"
+            [class.is-open]="
+              look.entry && !look.assigned && !look.inherited && look.costumes.length > 1
+            "
+            [class.is-missing]="!look.entry"
+            [attr.data-kb-id]="look.member.kbId"
+            data-testid="sb-hf-look"
+          >
+            <i class="sc-dot flex-none {{ look.member.swatch }}"></i>
+            <span class="flex-1 min-w-0 text-ink ellip">{{ look.member.name }}</span>
+            @if (look.entry) {
+              <select
+                class="select sb-hf-look-select"
+                [attr.aria-label]="'storyboard.hifi.looks.costume' | t: { name: look.member.name }"
+                data-testid="sb-hf-look-select"
+                (change)="assignLook(look, $event)"
+              >
+                <option value="" [selected]="!look.assigned">
+                  @if (inheritedName(look); as inherited) {
+                    {{ 'storyboard.hifi.looks.inherited' | t: { name: inherited } }}
+                  } @else if (look.costumes.length > 1) {
+                    {{ 'storyboard.hifi.looks.unassigned' | t }}
+                  } @else {
+                    {{ 'storyboard.hifi.looks.auto' | t }}
+                  }
+                </option>
+                @for (variant of look.costumes; track variant.id) {
+                  <option [value]="variant.id" [selected]="variant.id === look.assigned">
+                    {{ variant.name }}
+                  </option>
+                }
+              </select>
+            } @else {
+              <span class="text-body-sm text-danger" data-testid="sb-hf-look-missing">
+                {{ 'storyboard.hifi.looks.missing' | t }}
+              </span>
+            }
+          </div>
+        }
+        <div
+          class="sb-hf-look flex items-center gap-sm min-w-0 py-xs px-sm rounded-md bg-soft"
+          [class.is-open]="!v.location.entry"
+          data-testid="sb-hf-location"
+        >
+          <ds-icon class="flex-none text-muted" name="globe" [size]="14" />
+          <select
+            class="select flex-1 min-w-0"
+            [attr.aria-label]="'storyboard.hifi.looks.location' | t"
+            data-testid="sb-hf-location-select"
+            (change)="assignLocation($event)"
+          >
+            <option value="" [selected]="!v.location.entry || v.location.detected">
+              @if (v.location.detected && v.location.entry) {
+                {{ 'storyboard.hifi.looks.detected' | t: { name: v.location.entry.name } }}
+              } @else {
+                {{ 'storyboard.hifi.looks.noLocation' | t }}
+              }
+            </option>
+            @for (entry of v.location.entries; track entry.id) {
+              <option
+                [value]="entry.id"
+                [selected]="!v.location.detected && entry.id === v.location.entry?.id"
+              >
+                {{ entry.name }}
+              </option>
+            }
+          </select>
+          @if (v.location.entry; as entry) {
+            <select
+              class="select sb-hf-look-select"
+              [attr.aria-label]="'storyboard.hifi.looks.locationVariant' | t"
+              data-testid="sb-hf-location-variant"
+              (change)="assignLocationVariant($event)"
+            >
+              @for (variant of entry.variants; track variant.id) {
+                <option [value]="variant.id" [selected]="variant.id === v.location.variantId">
+                  {{ variant.name }}
+                </option>
+              }
+            </select>
+          }
+        </div>
+      </div>
+      <span class="field-hint">{{ 'storyboard.hifi.looks.hint' | t }}</span>
+    </div>
+
+    <div class="grid gap-sm" role="list" data-testid="sb-hf-rows">
+      @for (row of v.rows; track row.key) {
+        @let m = meta(row.status);
+        <div
+          class="sb-hf-row grid items-start gap-md p-sm border rounded-md cursor-pointer"
+          role="listitem"
+          tabindex="0"
+          [class.is-sel]="selected(row)"
+          [class.is-current]="row.current"
+          [attr.data-status]="row.status"
+          [attr.data-frame-index]="row.frame.index"
+          [attr.aria-pressed]="selected(row)"
+          data-testid="sb-hf-row"
+          (click)="select(row)"
+          (keydown.enter)="select(row)"
+        >
+          <div class="grid gap-xs justify-items-center pt-xs">
+            <span class="text-caps text-ink">{{ row.frame.index + 1 }}</span>
+            <ds-icon class="sb-hf-st" [attr.data-status]="row.status" [name]="m.icon" [size]="14" />
+          </div>
+          <div class="sb-hf-thumb overflow-hidden rounded-sm border bg-soft">
+            <img class="block w-full h-full" [src]="frameUrl(row)" alt="" draggable="false" />
+          </div>
+          <div class="grid gap-xs min-w-0">
+            <div class="flex flex-wrap items-center gap-xs" data-testid="sb-hf-refs">
+              @for (slot of row.resolution.slots; track slot.key) {
+                <span
+                  class="sb-hf-ref relative overflow-hidden rounded-sm"
+                  [class.is-guess]="slot.guessed"
+                  [attr.data-role]="slot.role"
+                  [attr.title]="slot.no + ' · ' + (roleKeys[slot.role] | t) + ' · ' + slot.label"
+                >
+                  <img class="block w-full h-full" [src]="refUrl(slot)" alt="" draggable="false" />
+                  <b class="sb-hf-ref-no absolute">{{ slot.no }}</b>
+                </span>
+              }
+              @for (slot of row.resolution.dropped; track slot.key) {
+                <span
+                  class="sb-hf-ref is-dropped relative overflow-hidden rounded-sm"
+                  [attr.data-role]="slot.role"
+                  [attr.title]="'storyboard.hifi.refs.droppedTip' | t: { name: slot.label }"
+                >
+                  <img class="block w-full h-full" [src]="refUrl(slot)" alt="" draggable="false" />
+                </span>
+              }
+              <span class="text-caps text-muted">
+                {{ row.resolution.slots.length }}/{{ ctx().maxRefs }}
+              </span>
+            </div>
+            @for (issue of row.resolution.issues; track issue.code + issue.entryId) {
+              <div
+                class="sb-hf-issue flex items-center gap-xs text-body-sm"
+                [class.is-blocking]="issue.blocking"
+                data-testid="sb-hf-issue"
+              >
+                <ds-icon class="flex-none" [name]="issue.blocking ? 'alert' : 'info'" [size]="12" />
+                <span class="ellip">{{ issue.text.key | t: issue.text.params }}</span>
+              </div>
+            }
+            @for (look of ambiguousLooks(row); track look.member.kbId) {
+              <div class="flex flex-wrap items-center gap-xs" data-testid="sb-hf-quick">
+                <span class="text-body-sm text-muted">
+                  {{ 'storyboard.hifi.looks.quick' | t: { name: look.member.name } }}
+                </span>
+                @for (variant of look.costumes; track variant.id) {
+                  <button
+                    type="button"
+                    class="btn btn-xs"
+                    data-testid="sb-hf-quick-btn"
+                    (click)="$event.stopPropagation(); quickAssign(look.member.kbId, variant.id)"
+                  >
+                    {{ variant.name }}
+                  </button>
+                }
+              </div>
+            }
+            @if (row.state.note && row.status !== 'blocked') {
+              <div class="sb-hf-issue is-blocking flex items-center gap-xs text-body-sm">
+                <ds-icon class="flex-none" name="x-circle" [size]="12" />
+                <span class="ellip">{{ row.state.note }}</span>
+              </div>
+            }
+          </div>
+          <div
+            class="sb-hf-thumb sb-hf-out relative overflow-hidden rounded-sm border"
+            [class.is-loading]="active(row)"
+            [attr.data-status]="row.status"
+            data-testid="sb-hf-output"
+          >
+            @if (row.render) {
+              <img class="block w-full h-full" [src]="renderUrl(row)" alt="" draggable="false" />
+              <span class="sb-hf-ver absolute text-caps">v{{ row.render.no }}</span>
+            }
+            <span class="sb-hf-badge absolute badge {{ m.badge }}">{{ m.labelKey | t }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

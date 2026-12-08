@@ -4,14 +4,16 @@ import { Icon } from '@components/icon';
 import { CoreModule } from '@shared/core.module';
 
 import { SelectedFrame, StoryboardContext, StoryboardEngine } from '../storyboard.models';
+import { StoryboardTab } from '../storyboard.models';
 import { STORYBOARD_ENGINES } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
+import { StoryboardHifiInspector } from './hifi-inspector.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard-inspector',
   host: { 'data-testid': 'storyboard-inspector' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, CoreModule, StoryboardHifiInspector],
   templateUrl: './inspector.component.html',
 })
 export class StoryboardInspector {
@@ -20,6 +22,7 @@ export class StoryboardInspector {
   readonly projectId = input.required<number>();
   readonly ctx = computed(this.buildContext.bind(this));
   readonly engines = STORYBOARD_ENGINES;
+  readonly tab = computed(this.buildTab.bind(this));
 
   constructor() {
     effect(this.ensureData.bind(this));
@@ -38,6 +41,10 @@ export class StoryboardInspector {
 
   deselect(): void {
     this.storyboards.selectFrame(this.projectId(), null);
+  }
+
+  private buildTab(): StoryboardTab {
+    return this.storyboards.viewOf(this.projectId()).tab;
   }
 
   private buildContext(): StoryboardContext | null {

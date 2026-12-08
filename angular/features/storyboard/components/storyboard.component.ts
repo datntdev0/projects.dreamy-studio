@@ -7,22 +7,38 @@ import { TabsService } from '@layout/tabs.service';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
+import { LanguageKey } from '@shared/language/language.models';
 
-import { StoryboardChapter, StoryboardContext } from '../storyboard.models';
+import { HifiContext } from '../storyboard.hifi.models';
+import { StoryboardHifiService } from '../storyboard.hifi.service';
+import { StoryboardChapter, StoryboardContext, StoryboardTab } from '../storyboard.models';
 import { pendingScenes } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
+import { StoryboardHifiView } from './hifi.component';
 import { StoryboardRail } from './rail.component';
 import { sceneTitleId, StoryboardSceneCard } from './scene.component';
+
+interface StoryboardTabDef {
+  id: StoryboardTab;
+  icon: string;
+  labelKey: LanguageKey;
+}
+
+const STORYBOARD_TABS: StoryboardTabDef[] = [
+  { id: 'sketch', icon: 'frames', labelKey: 'storyboard.tab.sketch' },
+  { id: 'hifi', icon: 'image', labelKey: 'storyboard.tab.hifi' },
+];
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard',
   host: { 'data-testid': 'storyboard', class: 'contents' },
-  imports: [Icon, CoreModule, StoryboardRail, StoryboardSceneCard],
+  imports: [Icon, CoreModule, StoryboardRail, StoryboardSceneCard, StoryboardHifiView],
   templateUrl: './storyboard.component.html',
 })
 export class StoryboardModule {
   private readonly storyboards = inject(StoryboardService);
+  private readonly hifi = inject(StoryboardHifiService);
   private readonly projects = inject(ProjectContextService);
   private readonly projectLabels = inject(ProjectLabels);
   private readonly tabs = inject(TabsService);
@@ -38,6 +54,9 @@ export class StoryboardModule {
   readonly chapterId = computed(this.findChapterId.bind(this));
   readonly moduleLabel = projectModule('storyboard').labelKey;
   readonly loading = this.storyboards.loading;
+  readonly tabDefs = STORYBOARD_TABS;
+  readonly tab = computed(this.buildTab.bind(this));
+  readonly hifiCtx = computed(this.buildHifiContext.bind(this));
 
   constructor() {
     effect(this.ensureData.bind(this));
@@ -51,6 +70,34 @@ export class StoryboardModule {
       this.projects.selectOnly(project.id);
       this.tabs.openProject(project.id, project.name, this.projectLabels.iconOf(project.template));
     }
+  }
+
+  selectTab(tab: StoryboardTab): void {
+    this.storyboards.selectTab(this.projectId(), tab);
+    if (tab === 'hifi') {
+      void this.hifi.reloadLookbook(this.projectId());
+    }
+  }
+
+  tabCount(tab: StoryboardTab): string {
+    const progress = this.ctx()?.progress;
+    if (tab === 'sketch') {
+      return String(progress?.frames ?? 0);
+    }
+    const hifi = this.hifiCtx()?.progress;
+    return `${hifi?.approved ?? 0}/${hifi?.total ?? progress?.frames ?? 0}`;
+  }
+
+  runHifi(): void {
+    void this.hifi.runChapter(this.projectId());
+  }
+
+  pauseHifi(): void {
+    this.hifi.togglePause(this.projectId());
+  }
+
+  stopHifi(): void {
+    this.hifi.stop(this.projectId());
   }
 
   generate(): void {
@@ -75,6 +122,14 @@ export class StoryboardModule {
     return this.storyboards.contextOf(this.projectId());
   }
 
+  private buildTab(): StoryboardTab {
+    return this.storyboards.viewOf(this.projectId()).tab;
+  }
+
+  private buildHifiContext(): HifiContext | null {
+    return this.hifi.contextOf(this.projectId());
+  }
+
   private findProject(): ProjectSummary | undefined {
     return this.projects.projectById(this.projectId());
   }
@@ -92,7 +147,7 @@ export class StoryboardModule {
     const projectId = this.projectId();
     untracked(() => {
       void this.projects.ensureLoaded();
-      void this.storyboards.ensureLoaded(projectId);
+      void this.hifi.ensureLoaded(projectId);
     });
   }
 

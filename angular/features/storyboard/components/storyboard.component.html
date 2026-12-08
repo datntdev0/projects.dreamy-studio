@@ -20,9 +20,67 @@
           </span>
         }
       </span>
+      <div class="lk-tabs" role="tablist" data-testid="storyboard-tabs">
+        @for (item of tabDefs; track item.id) {
+          <button
+            type="button"
+            role="tab"
+            class="lk-tab"
+            [class.is-active]="item.id === tab()"
+            [attr.aria-selected]="item.id === tab()"
+            [attr.data-testid]="'sb-tab-' + item.id"
+            (click)="selectTab(item.id)"
+          >
+            <ds-icon [name]="item.icon" [size]="14" />
+            <span>{{ item.labelKey | t }}</span>
+            <span class="lk-tab-n">{{ tabCount(item.id) }}</span>
+          </button>
+        }
+      </div>
     </div>
     <span class="spacer"></span>
-    @if (ctx(); as c) {
+    @if (tab() === 'hifi') {
+      @if (hifiCtx(); as h) {
+        <div class="nv-bar-r" data-testid="storyboard-hifi-bar-right">
+          @if (h.running) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              data-testid="sb-hf-pause-btn"
+              (click)="pauseHifi()"
+            >
+              <ds-icon [name]="h.paused ? 'play' : 'pause'" [size]="14" />
+              {{ (h.paused ? 'storyboard.hifi.bar.resume' : 'storyboard.hifi.bar.pause') | t }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              data-testid="sb-hf-stop-btn"
+              (click)="stopHifi()"
+            >
+              <ds-icon name="stop" [size]="14" />
+              {{ 'common.stop' | t }}
+            </button>
+          }
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            [disabled]="h.running || h.runnable.length === 0"
+            data-testid="sb-hf-run-btn"
+            (click)="runHifi()"
+          >
+            <ds-icon name="play" [size]="14" />
+            @if (h.running) {
+              {{ 'common.generating' | t }}
+            } @else if (h.runnable.length > 0) {
+              {{ 'storyboard.hifi.bar.run' | t: { n: h.runnable.length } }}
+            } @else {
+              {{ 'storyboard.hifi.bar.allDone' | t }}
+            }
+          </button>
+        </div>
+      }
+    } @else if (ctx(); as c) {
       <div class="nv-bar-r" data-testid="storyboard-bar-right">
         @if (c.running) {
           <button type="button" class="btn btn-sm" data-testid="sb-stop-btn" (click)="stop()">
@@ -51,7 +109,13 @@
     @if (ctx(); as c) {
       <app-storyboard-rail [ctx]="c" />
       <div class="flex flex-col flex-1 min-w-0 min-h-0" data-testid="sb-main">
-        @if (c.chapter; as chapter) {
+        @if (tab() === 'hifi') {
+          @if (c.chapter; as chapter) {
+            @if (hifiCtx(); as h) {
+              <app-storyboard-hifi [ctx]="h" [chapter]="chapter" />
+            }
+          }
+        } @else if (c.chapter; as chapter) {
           <div
             #scroller
             class="sc-scroll flex-1 min-h-0 overflow-auto"

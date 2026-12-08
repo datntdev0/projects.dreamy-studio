@@ -79,6 +79,13 @@ export interface LookbookBook {
   seq: number;
 }
 
+export interface LookbookVersionNav {
+  index: number;
+  count: number;
+  prev: number | null;
+  next: number | null;
+}
+
 export interface LookbookImage {
   path: string;
   at: string;

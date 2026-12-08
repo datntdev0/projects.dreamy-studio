@@ -8,6 +8,7 @@ pub mod home;
 pub mod install;
 pub mod models;
 pub mod probe;
+pub mod prompts;
 pub mod repository;
 pub mod secrets;
 pub mod service;

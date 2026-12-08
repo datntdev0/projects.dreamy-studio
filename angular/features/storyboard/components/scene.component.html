@@ -40,33 +40,8 @@
     >
       <ds-icon name="alert" [size]="14" />
       <span class="text-body-sm text-ink">{{ 'storyboard.scene.stale' | t }}</span>
-      <span class="spacer"></span>
-      <button
-        type="button"
-        class="btn btn-sm"
-        [disabled]="!canRender()"
-        data-testid="sb-stale-render-btn"
-        (click)="render()"
-      >
-        <ds-icon name="refresh" [size]="14" />
-        {{ 'storyboard.scene.rerender' | t }}
-      </button>
     </div>
   }
-  <div class="field" data-testid="sb-description">
-    <label class="eyebrow" [for]="descriptionId()">{{ 'storyboard.description.label' | t }}</label>
-    <textarea
-      class="textarea sb-description"
-      rows="6"
-      [id]="descriptionId()"
-      [value]="scene().description"
-      [readOnly]="rendering()"
-      [placeholder]="'storyboard.description.placeholder' | t"
-      data-testid="sb-description-text"
-      (change)="editDescription($event)"
-    ></textarea>
-    <span class="field-hint">{{ 'storyboard.description.hint' | t: { total: total } }}</span>
-  </div>
   <div class="field" data-testid="sb-prompt">
     <div class="flex items-center gap-sm">
       <label class="eyebrow" [for]="promptId()">{{ 'storyboard.prompt.label' | t }}</label>
@@ -115,17 +90,6 @@
         {{ 'storyboard.frames.render' | t }}
       }
     </button>
-    <button
-      type="button"
-      class="btn btn-sm"
-      [disabled]="!scene().sheet.path || rendering() || cutting()"
-      [attr.title]="'storyboard.frames.cutHint' | t"
-      data-testid="sb-cut-btn"
-      (click)="cut()"
-    >
-      <ds-icon name="scissors" [size]="14" />
-      {{ 'storyboard.frames.cut' | t }}
-    </button>
   </div>
   <div class="sb-grid grid gap-sm" role="list" data-testid="sb-frames">
     @for (cell of cells(); track trackCell($index, cell)) {
@@ -134,11 +98,12 @@
           type="button"
           class="sb-cell is-frame relative block overflow-hidden p-0 border rounded-md bg-soft"
           role="listitem"
-          [class.is-sel]="isSelected(frame)"
-          [attr.aria-pressed]="isSelected(frame)"
           [attr.data-frame-index]="frame.index"
+          [attr.aria-label]="'storyboard.frames.preview' | t: { no: frame.index + 1 }"
+          [attr.title]="'storyboard.frames.preview' | t: { no: frame.index + 1 }"
           data-testid="sb-frame"
-          (click)="select(frame)"
+          (dblclick)="preview(frame)"
+          (keydown.enter)="preview(frame)"
         >
           <img class="block w-full h-full" [src]="frameUrl(frame)" alt="" draggable="false" />
           <span class="sb-cell-no absolute rounded-sm text-caps text-center">

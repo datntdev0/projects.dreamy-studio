@@ -174,4 +174,7 @@
       </div>
     }
   </div>
+  @if (tab() !== 'hifi') {
+    <app-storyboard-preview-dialog [projectId]="projectId()" />
+  }
 </div>

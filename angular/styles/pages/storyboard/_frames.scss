@@ -33,8 +33,7 @@
 .sb-cell.is-frame:hover {
   border-color: var(--hairline-strong);
 }
-.sb-cell.is-frame:focus-visible,
-.sb-cell.is-sel {
+.sb-cell.is-frame:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }

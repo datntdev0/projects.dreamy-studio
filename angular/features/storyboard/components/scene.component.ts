@@ -32,21 +32,15 @@ export class StoryboardSceneCard {
   readonly scene = input.required<StoryboardScene>();
   readonly no = input.required<string>();
   readonly rendering = computed(this.isBusy.bind(this, 'render'));
-  readonly cutting = computed(this.isBusy.bind(this, 'cut'));
   readonly cells = computed(this.buildCells.bind(this));
   readonly canRender = computed(this.buildCanRender.bind(this));
   readonly titleId = computed(this.buildTitleId.bind(this));
-  readonly descriptionId = computed(this.buildDescriptionId.bind(this));
   readonly promptId = computed(this.buildPromptId.bind(this));
   readonly canBuildPrompt = computed(this.buildCanBuildPrompt.bind(this));
   readonly total = SHEET_PANELS;
 
   editTitle(event: Event): void {
     this.storyboards.editTitle(this.ctx().projectId, this.scene().id, valueOf(event).trim());
-  }
-
-  editDescription(event: Event): void {
-    this.storyboards.editDescription(this.ctx().projectId, this.scene().id, valueOf(event));
   }
 
   editPrompt(event: Event): void {
@@ -65,10 +59,6 @@ export class StoryboardSceneCard {
     void this.storyboards.render(this.ctx().projectId, this.scene().id);
   }
 
-  cut(): void {
-    void this.storyboards.cut(this.ctx().projectId, this.scene().id);
-  }
-
   activate(): void {
     this.storyboards.selectScene(this.ctx().projectId, this.scene().id);
   }
@@ -77,13 +67,8 @@ export class StoryboardSceneCard {
     return this.ctx().activeScene?.scene.id === this.scene().id;
   }
 
-  select(frame: StoryboardFrame): void {
+  preview(frame: StoryboardFrame): void {
     this.storyboards.selectFrame(this.ctx().projectId, this.refOf(frame));
-  }
-
-  isSelected(frame: StoryboardFrame): boolean {
-    const selected = this.ctx().selected;
-    return selected?.scene.id === this.scene().id && selected.frame.index === frame.index;
   }
 
   frameUrl(frame: StoryboardFrame): string {
@@ -120,9 +105,5 @@ export class StoryboardSceneCard {
 
   private buildTitleId(): string {
     return sceneTitleId(this.scene().id);
-  }
-
-  private buildDescriptionId(): string {
-    return `sb-description-${this.scene().id}`;
   }
 }

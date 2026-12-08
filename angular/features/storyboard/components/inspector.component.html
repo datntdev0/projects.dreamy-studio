@@ -3,10 +3,12 @@
 } @else {
   @if (ctx(); as c) {
     @if (c.activeScene; as s) {
-      <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-scene">
+      <section class="ins-sec ins-form p-md border-b" data-testid="sb-ins-scene">
         <div class="flex items-center gap-sm">
-          <span class="eyebrow">{{ 'storyboard.scene.no' | t: { no: s.sceneNo } }}</span>
-          <span class="spacer"></span>
+          <span class="eyebrow flex-1 min-w-0 text-truncate">
+            {{ 'storyboard.scene.no' | t: { no: s.sceneNo } }} ·
+            {{ s.scene.title || ('storyboard.scene.untitled' | t) }}
+          </span>
           <button
             type="button"
             class="btn btn-icon btn-sm btn-ghost"
@@ -18,54 +20,107 @@
             <ds-icon name="x" [size]="14" />
           </button>
         </div>
-        <h3 class="m-0 text-ink">{{ s.scene.title || ('storyboard.scene.untitled' | t) }}</h3>
+        <div class="field" data-testid="sb-ins-description">
+          <label for="sb-ins-description-text">
+            {{ 'storyboard.description.label' | t }}
+          </label>
+          <textarea
+            id="sb-ins-description-text"
+            class="textarea sb-description"
+            rows="8"
+            [value]="s.scene.description"
+            [readOnly]="rendering()"
+            [placeholder]="'storyboard.description.placeholder' | t"
+            data-testid="sb-description-text"
+            (change)="editDescription(s, $event)"
+          ></textarea>
+          <span class="field-hint">{{ 'storyboard.description.hint' | t: { total: total } }}</span>
+        </div>
         @if (assets(); as a) {
-          <div class="field" data-testid="sb-ins-setting">
-            <span class="eyebrow">{{ 'storyboard.inspector.setting' | t }}</span>
-            <ds-combobox
-              [label]="'storyboard.inspector.setting' | t"
+          <div class="field" data-testid="sb-ins-location">
+            <label>{{ 'storyboard.inspector.location' | t }}</label>
+            <ds-picker
+              class="is-block min-w-0"
+              [label]="'storyboard.inspector.location' | t"
               [options]="a.settingOptions"
-              [value]="s.scene.setting?.id ?? null"
-              [text]="s.scene.setting?.name ?? ''"
-              [placeholder]="'storyboard.inspector.settingPlaceholder' | t"
-              [emptyText]="'storyboard.inspector.freeHint' | t"
-              (commit)="setSetting(s, $event)"
+              [value]="s.scene.setting?.id ?? ''"
+              [placeholder]="'storyboard.inspector.locationPlaceholder' | t"
+              [disabled]="a.settingOptions.length === 0"
+              [searchable]="true"
+              [searchPlaceholder]="'storyboard.inspector.lookbookSearch' | t"
+              [emptyText]="'storyboard.inspector.noLookbookMatch' | t"
+              (valueChange)="setLocation(s, a.settingOptions, $event)"
             />
           </div>
           <div class="field" data-testid="sb-ins-outfits">
-            <span class="eyebrow">
-              {{ 'storyboard.inspector.outfits' | t: { n: a.cast.length } }}
-            </span>
+            <label>{{ 'storyboard.inspector.outfits' | t: { n: a.cast.length } }}</label>
             @for (row of a.cast; track row.member.kbId) {
               <div
                 class="sb-ins-outfit grid items-center gap-sm"
                 [attr.data-testid]="'sb-ins-outfit-' + row.member.kbId"
               >
                 <i class="sc-dot {{ row.member.swatch }}"></i>
-                <span class="min-w-0 truncate text-ink fs-md">{{ row.member.name }}</span>
-                <ds-combobox
+                <ds-picker
+                  class="is-block min-w-0"
+                  [label]="'storyboard.inspector.characterLabel' | t"
+                  [options]="row.characterOptions"
+                  [value]="row.member.kbId"
+                  [searchable]="true"
+                  [searchPlaceholder]="'storyboard.inspector.characterSearch' | t"
+                  [emptyText]="'storyboard.inspector.noMoreCharacters' | t"
+                  (valueChange)="replaceCharacter(s, a, row.member.kbId, $event)"
+                />
+                <ds-picker
+                  class="is-block min-w-0"
                   [label]="'storyboard.inspector.outfitOf' | t: { name: row.member.name }"
                   [options]="row.options"
-                  [value]="row.pick?.id ?? null"
-                  [text]="row.pick?.name ?? ''"
+                  [value]="row.pick?.id ?? ''"
                   [placeholder]="'storyboard.inspector.outfitPlaceholder' | t"
-                  [emptyText]="'storyboard.inspector.freeHint' | t"
-                  (commit)="setOutfit(s, row.member.kbId, $event)"
+                  [disabled]="row.options.length === 0"
+                  (valueChange)="setOutfit(s, row, $event)"
                 />
+                <button
+                  type="button"
+                  class="btn btn-icon btn-sm btn-ghost"
+                  [attr.aria-label]="
+                    'storyboard.inspector.removeCharacter' | t: { name: row.member.name }
+                  "
+                  [attr.title]="
+                    'storyboard.inspector.removeCharacter' | t: { name: row.member.name }
+                  "
+                  data-testid="sb-ins-outfit-remove"
+                  (click)="removeCharacter(s, a, row.member.kbId)"
+                >
+                  <ds-icon name="trash" [size]="14" />
+                </button>
               </div>
             } @empty {
               <p class="m-0 text-body-sm text-muted" data-testid="sb-ins-outfits-empty">
                 {{ 'storyboard.inspector.noSceneCast' | t }}
               </p>
             }
+            <ds-picker
+              class="is-block"
+              icon="plus"
+              [label]="'storyboard.inspector.addCharacter' | t"
+              [placeholder]="'storyboard.inspector.addCharacter' | t"
+              [options]="a.addable"
+              [disabled]="a.addable.length === 0"
+              [searchable]="true"
+              [searchPlaceholder]="'storyboard.inspector.characterSearch' | t"
+              [emptyText]="'storyboard.inspector.noMoreCharacters' | t"
+              data-testid="sb-ins-outfit-add"
+              (valueChange)="addCharacter(s, a, $event)"
+            />
             <span class="field-hint">{{ 'storyboard.inspector.assetsHint' | t }}</span>
           </div>
         }
       </section>
     } @else if (c.chapter; as chapter) {
-      <section class="ins-sec grid gap-md p-md border-b" data-testid="sb-ins-chapter">
-        <span class="eyebrow">{{ 'storyboard.chapter.no' | t: { no: chapter.no } }}</span>
-        <h3 class="m-0 text-ink">{{ chapter.title }}</h3>
+      <section class="ins-sec ins-form p-md border-b" data-testid="sb-ins-chapter">
+        <span class="eyebrow text-truncate">
+          {{ 'storyboard.chapter.no' | t: { no: chapter.no } }} · {{ chapter.title }}
+        </span>
         <div class="field">
           <label for="sb-engine">{{ 'storyboard.inspector.engine' | t }}</label>
           <select
@@ -96,30 +151,8 @@
             <dd class="text-caps">{{ p.frames }}</dd>
           </dl>
         }
-        <p class="text-body-sm text-muted">{{ 'storyboard.inspector.hint' | t }}</p>
+        <span class="field-hint">{{ 'storyboard.inspector.hint' | t }}</span>
       </section>
     }
-    <section class="ins-sec grid gap-sm p-md border-b" data-testid="sb-ins-characters">
-      <span class="eyebrow">
-        {{ 'storyboard.inspector.characters' | t: { n: c.characters.length } }}
-      </span>
-      <ul class="grid gap-xs m-0 p-0" data-testid="sb-ins-character-list">
-        @for (character of c.characters; track character.id) {
-          <li
-            class="sb-ins-char flex items-center gap-sm fs-md"
-            [attr.data-testid]="'sb-ins-character-' + character.id"
-          >
-            <i class="sc-dot {{ character.swatch }}"></i>
-            <span class="flex-1 min-w-0 truncate text-ink">{{ character.name }}</span>
-            <span class="text-caps text-muted">{{ character.colorKey | t }}</span>
-          </li>
-        } @empty {
-          <li class="text-body-sm text-muted" data-testid="sb-ins-characters-empty">
-            {{ 'storyboard.inspector.noCharacters' | t }}
-          </li>
-        }
-      </ul>
-      <span class="field-hint">{{ 'storyboard.inspector.charactersHint' | t }}</span>
-    </section>
   }
 }

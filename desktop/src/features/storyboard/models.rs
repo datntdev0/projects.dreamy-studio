@@ -64,6 +64,8 @@ pub struct StoryboardScene {
     #[serde(default)]
     pub setting: Option<AssetPick>,
     #[serde(default)]
+    pub cast: Option<Vec<String>>,
+    #[serde(default)]
     pub outfits: BTreeMap<String, AssetPick>,
 }
 

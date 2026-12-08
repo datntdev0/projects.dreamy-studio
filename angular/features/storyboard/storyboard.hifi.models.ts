@@ -253,18 +253,16 @@ export interface HifiRunTarget {
   index: number;
 }
 
-export interface SketchAssetGroups {
-  lookbook: string;
-  knowledge: string;
-}
-
 export interface SketchCastRow {
   member: HifiCastMember;
   pick: AssetPick | null;
   options: PickerOption[];
+  characterOptions: PickerOption[];
 }
 
 export interface SketchAssets {
   settingOptions: PickerOption[];
+  castIds: string[];
   cast: SketchCastRow[];
+  addable: PickerOption[];
 }

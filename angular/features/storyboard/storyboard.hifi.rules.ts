@@ -10,7 +10,7 @@ import { HifiIssue, HifiLookEntryWire, HifiLookKind, HifiLookPick } from './stor
 import { HifiLookbookWire, HifiLookVariantWire, HifiPickSource } from './storyboard.hifi.models';
 import { HifiProgress, HifiRefRole, HifiRefSlot, HifiRender } from './storyboard.hifi.models';
 import { HifiResolution, HifiResolveInput, HifiSceneState } from './storyboard.hifi.models';
-import { HifiSettings, SketchAssetGroups } from './storyboard.hifi.models';
+import { HifiSettings } from './storyboard.hifi.models';
 import { HifiStatus, HifiSubject, StoryboardHifi } from './storyboard.hifi.models';
 import { StoryboardCharacter, StoryboardEngine, StoryboardScene } from './storyboard.models';
 
@@ -669,61 +669,68 @@ export function hifiProgress(statuses: HifiDisplayStatus[]): HifiProgress {
   };
 }
 
-function lookbookOption(
-  entry: HifiLookEntryWire,
-  variant: HifiLookVariantWire | null,
-  group: string,
-): PickerOption {
+function lookbookOption(entry: HifiLookEntryWire, variant: HifiLookVariantWire | null): PickerOption {
   return {
     value: variant ? `lb:${entry.id}/${variant.id}` : `lb:${entry.id}`,
     label: variant ? `${entry.name} · ${variant.name}` : entry.name,
-    group,
     icon: 'globe',
   };
 }
 
-function locationOptions(entry: HifiLookEntryWire, group: string): PickerOption[] {
+function locationOptions(entry: HifiLookEntryWire): PickerOption[] {
   const variants = entry.variants.filter((variant) => !variant.base);
-  return [
-    lookbookOption(entry, null, group),
-    ...variants.map((variant) => lookbookOption(entry, variant, group)),
-  ];
+  return [lookbookOption(entry, null), ...variants.map((variant) => lookbookOption(entry, variant))];
 }
 
-function knowledgeOption(subject: HifiSubject, group: string): PickerOption {
-  return { value: `kb:${subject.kbId}`, label: subject.name, group, icon: 'book' };
+function withNone(options: PickerOption[], none: string): PickerOption[] {
+  return options.length > 0 ? [{ value: '', label: none }, ...options] : [];
 }
 
-export function settingOptions(
-  book: HifiLookbookWire,
-  locations: HifiSubject[],
-  groups: SketchAssetGroups,
-): PickerOption[] {
+export function settingOptions(book: HifiLookbookWire, none: string): PickerOption[] {
   const entries = lookEntries(book, 'location');
-  const linked = new Set(entries.map((entry) => entry.kbId));
-  return [
-    ...entries.flatMap((entry) => locationOptions(entry, groups.lookbook)),
-    ...locations
-      .filter((subject) => !linked.has(subject.kbId))
-      .map((subject) => knowledgeOption(subject, groups.knowledge)),
-  ];
+  return withNone(
+    entries.flatMap((entry) => locationOptions(entry)),
+    none,
+  );
 }
 
 export function outfitOptions(
   book: HifiLookbookWire,
   member: HifiCastMember,
-  groups: SketchAssetGroups,
+  none: string,
 ): PickerOption[] {
   const entry = entryOfKb(book, member.kbId);
   if (!entry) {
     return [];
   }
-  return entry.variants
+  const variants = entry.variants
     .filter((variant) => !variant.base)
     .map((variant) => ({
       value: `lb:${entry.id}/${variant.id}`,
       label: variant.name,
-      group: groups.lookbook,
       icon: 'shirt',
+    }));
+  return withNone(variants, none);
+}
+
+export function sketchCast(scene: StoryboardScene, cast: HifiCastMember[]): HifiCastMember[] {
+  if (scene.cast !== null) {
+    return scene.cast
+      .map((id) => cast.find((member) => member.kbId === id))
+      .filter((member): member is HifiCastMember => member !== undefined);
+  }
+  const detected = new Set(detectCast(scene, cast).map((member) => member.kbId));
+  return cast.filter(
+    (member) => detected.has(member.kbId) || scene.outfits[member.kbId] !== undefined,
+  );
+}
+
+export function characterOptions(cast: HifiCastMember[], taken: Set<string>): PickerOption[] {
+  return cast
+    .filter((member) => !taken.has(member.kbId))
+    .map((member) => ({
+      value: member.kbId,
+      label: member.name,
+      keywords: member.names.join(' '),
     }));
 }

@@ -15,6 +15,7 @@ import { StoryboardChapter, StoryboardContext, StoryboardTab } from '../storyboa
 import { pendingScenes } from '../storyboard.rules';
 import { StoryboardService } from '../storyboard.service';
 import { StoryboardHifiView } from './hifi.component';
+import { StoryboardPreviewDialog } from './preview.dialog';
 import { StoryboardRail } from './rail.component';
 import { sceneTitleId, StoryboardSceneCard } from './scene.component';
 
@@ -33,7 +34,14 @@ const STORYBOARD_TABS: StoryboardTabDef[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storyboard',
   host: { 'data-testid': 'storyboard', class: 'contents' },
-  imports: [Icon, CoreModule, StoryboardRail, StoryboardSceneCard, StoryboardHifiView],
+  imports: [
+    Icon,
+    CoreModule,
+    StoryboardRail,
+    StoryboardSceneCard,
+    StoryboardHifiView,
+    StoryboardPreviewDialog,
+  ],
   templateUrl: './storyboard.component.html',
 })
 export class StoryboardModule {
@@ -114,7 +122,7 @@ export class StoryboardModule {
 
   clearSelection(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
-      this.storyboards.selectFrame(this.projectId(), null);
+      this.storyboards.selectScene(this.projectId(), null);
     }
   }
 

@@ -1,5 +1,5 @@
-use crate::features::postproduction::encoder::files::EncoderFiles;
-use crate::features::postproduction::encoder::progress::encoder_progress;
+use crate::features::postproduction::videoeditor::files::EncoderFiles;
+use crate::features::postproduction::videoeditor::progress::encoder_progress;
 use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::files::ScriptFiles;

@@ -1,8 +1,8 @@
-use crate::features::postproduction::encoder::models::EncoderClip;
-use crate::features::postproduction::encoder::models::EncoderTrack;
-use crate::features::postproduction::encoder::timeline::Placement;
-use crate::features::postproduction::encoder::timeline::RenderRange;
-use crate::features::postproduction::encoder::timeline::audible_tracks;
+use crate::features::postproduction::videoeditor::models::EncoderClip;
+use crate::features::postproduction::videoeditor::models::EncoderTrack;
+use crate::features::postproduction::videoeditor::timeline::Placement;
+use crate::features::postproduction::videoeditor::timeline::RenderRange;
+use crate::features::postproduction::videoeditor::timeline::audible_tracks;
 use crate::features::production::audiobook::subtitles::Cue;
 use std::collections::HashMap;
 

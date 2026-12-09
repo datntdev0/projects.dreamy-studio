@@ -1,6 +1,6 @@
-use crate::features::postproduction::encoder::models::EncoderSpectrum;
-use crate::features::postproduction::encoder::models::EncoderSpectrumDisplay;
-use crate::features::postproduction::encoder::models::EncoderSpectrumSide;
+use crate::features::postproduction::videoeditor::models::EncoderSpectrum;
+use crate::features::postproduction::videoeditor::models::EncoderSpectrumDisplay;
+use crate::features::postproduction::videoeditor::models::EncoderSpectrumSide;
 use std::f32::consts::TAU;
 
 const PERCENT: f32 = 100.0;

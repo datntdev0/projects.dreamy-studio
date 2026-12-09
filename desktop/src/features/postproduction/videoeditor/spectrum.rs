@@ -1,8 +1,8 @@
-use crate::features::postproduction::encoder::models::EncoderSpectrum;
-use crate::features::postproduction::encoder::models::EncoderSpectrumDisplay;
-use crate::features::postproduction::encoder::models::EncoderSpectrumSide;
-use crate::features::postproduction::encoder::peaks::cache_key;
-use crate::features::postproduction::encoder::peaks::decode_pcm;
+use crate::features::postproduction::videoeditor::models::EncoderSpectrum;
+use crate::features::postproduction::videoeditor::models::EncoderSpectrumDisplay;
+use crate::features::postproduction::videoeditor::models::EncoderSpectrumSide;
+use crate::features::postproduction::videoeditor::peaks::cache_key;
+use crate::features::postproduction::videoeditor::peaks::decode_pcm;
 use std::f32::consts::PI;
 use std::path::Path;
 use std::sync::Arc;

@@ -4,7 +4,7 @@ import { Icon } from '@components/icon';
 import { NovelOmniscient } from '@features/novel/knowledgebase/omniscient.component';
 import { PipelineListPanel } from '@features/pipeline/list/container.panel';
 import { PipelineLogPanel } from '@features/pipeline/log/container.panel';
-import { EncoderEditorRendersPanel } from '@features/postproduction/encoder/editor/renders.panel';
+import { EncoderEditorRendersPanel } from '@features/postproduction/videoeditor/editor/renders.panel';
 import { CanvasOutputs } from '@features/production/canvas/components/outputs.component';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';

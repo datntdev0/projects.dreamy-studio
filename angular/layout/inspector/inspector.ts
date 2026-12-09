@@ -23,7 +23,7 @@ import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
-import { EncoderEditorInspectorPanel } from '@features/postproduction/encoder/editor/inspector.panel';
+import { EncoderEditorInspectorPanel } from '@features/postproduction/videoeditor/editor/inspector.panel';
 import { LookbookBoardInspectorPanel } from '@features/preproduction/lookbook/board/inspector.panel';
 import { ScriptingEditorInspectorPanel } from '@features/preproduction/scripting/editor/inspector.panel';
 import { AudiobookProductionInspectorPanel } from '@features/production/audiobook/production/inspector.panel';

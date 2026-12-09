@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { signal } from '@angular/core';
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { SegmentOption, Segments } from '@components/segments';
 import { EncoderAcceleration, EncoderAudioCodec } from '@services/models/encoder.models';
 import { EncoderContainer, EncoderExportSettings } from '@services/models/encoder.models';
@@ -25,7 +26,7 @@ import { isAudioContainer, rangeSettings } from '../encoder.export';
 import { LOUDNESS_TARGETS } from '../encoder.export';
 import { parseResolution, rangeDuration, RESOLUTIONS, settingsSummary } from '../encoder.export';
 import { VIDEO_CODECS, withPreset } from '../encoder.export';
-import { EncoderMonitorFrame } from '../encoder.models';
+import { EncoderMonitorFrame, EncoderOption } from '../encoder.models';
 import { monitorFrame, shortTime, timecode } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 
@@ -41,17 +42,27 @@ function slug(name: string): string {
     .replace(/^-|-$/g, '');
 }
 
-interface AccelerationOption {
-  value: EncoderAcceleration;
-  label: string;
-  disabled: boolean;
+function pickerOptionOf(option: EncoderOption<string | number>): PickerOption {
+  return { value: String(option.value), label: option.label };
+}
+
+function pickerOptionsOf(options: EncoderOption<string | number>[]): PickerOption[] {
+  return options.map(pickerOptionOf);
+}
+
+function unitOptionOf(unit: string, value: number): PickerOption {
+  return { value: String(value), label: `${value} ${unit}` };
+}
+
+function unitOptionsOf(values: number[], unit: string): PickerOption[] {
+  return values.map(unitOptionOf.bind(null, unit));
 }
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-encoder-export-dialog',
   host: { 'data-testid': 'encoder-export-dialog' },
-  imports: [Icon, CoreModule, Segments],
+  imports: [Icon, CoreModule, Picker, Segments],
   templateUrl: './export.dialog.html',
 })
 export class EncoderExportDialog {
@@ -70,19 +81,18 @@ export class EncoderExportDialog {
   readonly summary = computed(this.buildSummary.bind(this));
   readonly poster = computed(this.buildPoster.bind(this));
   readonly rangeText = computed(this.buildRangeText.bind(this));
-  readonly hasMarks = computed(this.buildHasMarks.bind(this));
   readonly rateOptions = computed(this.buildRateOptions.bind(this));
   readonly rangeOptions = computed(this.buildRangeOptions.bind(this));
   readonly accelerationOptions = computed(this.buildAccelerationOptions.bind(this));
   readonly accelerationEnabled = computed(this.buildAccelerationEnabled.bind(this));
   readonly presets = EXPORT_PRESETS;
-  readonly containers = CONTAINERS;
-  readonly videoCodecs = VIDEO_CODECS;
-  readonly audioCodecs = AUDIO_CODECS;
-  readonly resolutions = RESOLUTIONS;
-  readonly frameRates = FRAME_RATES;
-  readonly audioBitrates = AUDIO_BITRATES;
-  readonly loudnessTargets = LOUDNESS_TARGETS;
+  readonly containerOptions = pickerOptionsOf(CONTAINERS);
+  readonly videoCodecOptions = pickerOptionsOf(VIDEO_CODECS);
+  readonly audioCodecOptions = pickerOptionsOf(AUDIO_CODECS);
+  readonly resolutionOptions = pickerOptionsOf(RESOLUTIONS);
+  readonly frameRateOptions = pickerOptionsOf(FRAME_RATES);
+  readonly audioBitrateOptions = unitOptionsOf(AUDIO_BITRATES, 'kbps');
+  readonly loudnessOptions = unitOptionsOf(LOUDNESS_TARGETS, 'LUFS');
   readonly extensionOf = extensionOf;
 
   constructor() {
@@ -101,36 +111,36 @@ export class EncoderExportDialog {
     this.patch({ fileName: fieldValue(event) });
   }
 
-  setContainer(event: Event): void {
-    this.patch(containerPatch(this.current(), fieldValue(event) as EncoderContainer));
+  setContainer(value: string): void {
+    this.patch(containerPatch(this.current(), value as EncoderContainer));
   }
 
-  setVideoCodec(event: Event): void {
-    this.patch({ videoCodec: fieldValue(event) as EncoderVideoCodec });
+  setVideoCodec(value: string): void {
+    this.patch({ videoCodec: value as EncoderVideoCodec });
   }
 
-  setAcceleration(event: Event): void {
-    this.patch({ acceleration: fieldValue(event) as EncoderAcceleration });
+  setAcceleration(value: string): void {
+    this.patch({ acceleration: value as EncoderAcceleration });
   }
 
-  setResolution(event: Event): void {
-    this.patch(parseResolution(fieldValue(event)));
+  setResolution(value: string): void {
+    this.patch(parseResolution(value));
   }
 
-  setFps(event: Event): void {
-    this.patch({ fps: Number(fieldValue(event)) });
+  setFps(value: string): void {
+    this.patch({ fps: Number(value) });
   }
 
   setRateMode(value: string): void {
     this.patch({ rateMode: value as EncoderRateMode });
   }
 
-  setNumber(field: 'crf' | 'bitrateKbps' | 'audioKbps' | 'loudness', event: Event): void {
-    this.patch({ [field]: Number(fieldValue(event)) });
+  setNumber(field: 'crf' | 'bitrateKbps' | 'audioKbps' | 'loudness', input: Event | string): void {
+    this.patch({ [field]: Number(typeof input === 'string' ? input : fieldValue(input)) });
   }
 
-  setAudioCodec(event: Event): void {
-    this.patch({ audioCodec: fieldValue(event) as EncoderAudioCodec });
+  setAudioCodec(value: string): void {
+    this.patch({ audioCodec: value as EncoderAudioCodec });
   }
 
   setRange(value: string): void {
@@ -230,15 +240,6 @@ export class EncoderExportDialog {
     return `${timecode(settings.rangeInMs, fps)} → ${timecode(settings.rangeOutMs, fps)}`;
   }
 
-  private buildHasMarks(): boolean {
-    const projectId = this.projectId();
-    if (projectId === null) {
-      return false;
-    }
-    const view = this.encoder.viewOf(projectId);
-    return view.markInMs !== null || view.markOutMs !== null;
-  }
-
   private buildRateOptions(): SegmentOption[] {
     return [
       { value: 'crf', label: this.language.translate('encoder.export.rate.crf') },
@@ -246,14 +247,10 @@ export class EncoderExportDialog {
     ];
   }
 
-  private buildRangeOptions(): SegmentOption[] {
+  private buildRangeOptions(): PickerOption[] {
     return [
       { value: 'all', label: this.language.translate('encoder.export.range.all') },
-      {
-        value: 'marks',
-        label: this.language.translate('encoder.export.range.marks'),
-        disabled: !this.hasMarks(),
-      },
+      { value: 'marks', label: this.language.translate('encoder.export.range.marks') },
     ];
   }
 
@@ -262,7 +259,7 @@ export class EncoderExportDialog {
     return !!settings && this.video() && supportsHardware(settings.videoCodec);
   }
 
-  private buildAccelerationOptions(): AccelerationOption[] {
+  private buildAccelerationOptions(): PickerOption[] {
     const settings = this.settings();
     const hardware = this.encoder.hardware();
     if (!settings) {
@@ -272,7 +269,7 @@ export class EncoderExportDialog {
     const resolved = hardwareFor(hardware, resolveAuto(hardware, codec));
     const auto = this.language.translate('encoder.export.accel.auto');
     const unavailable = this.language.translate('encoder.export.accel.unavailable');
-    const options: AccelerationOption[] = [
+    const options: PickerOption[] = [
       { value: 'auto', label: resolved ? `${auto} · ${resolved.label}` : auto, disabled: false },
     ];
     for (const id of HARDWARE_ORDER) {

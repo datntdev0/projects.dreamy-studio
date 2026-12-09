@@ -1,10 +1,10 @@
-use crate::features::postproduction::encoder::models::EncoderSpectrumFrameRequest;
-use crate::features::postproduction::encoder::rules::sanitize_spectrum;
-use crate::features::postproduction::encoder::service::EncoderWorkspace;
-use crate::features::postproduction::encoder::spectrum::SPECTRUM_RATE;
-use crate::features::postproduction::encoder::spectrum::cached_pcm;
-use crate::features::postproduction::encoder::spectrum::levels;
-use crate::features::postproduction::encoder::spectrum_draw::draw;
+use crate::features::postproduction::videoeditor::models::EncoderSpectrumFrameRequest;
+use crate::features::postproduction::videoeditor::rules::sanitize_spectrum;
+use crate::features::postproduction::videoeditor::service::EncoderWorkspace;
+use crate::features::postproduction::videoeditor::spectrum::SPECTRUM_RATE;
+use crate::features::postproduction::videoeditor::spectrum::cached_pcm;
+use crate::features::postproduction::videoeditor::spectrum::levels;
+use crate::features::postproduction::videoeditor::spectrum_draw::draw;
 use crate::models::error::AppError;
 use crate::models::error::AppErrorCode;
 use crate::models::error::AppResult;

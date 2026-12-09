@@ -12,9 +12,7 @@
     </span>
     @if (v.rows.length > 0) {
       <span class="text-caps text-muted" data-testid="sb-hf-scene-count">
-        {{
-          'storyboard.hifi.scene.count' | t: { done: v.progress.done, total: v.progress.total }
-        }}
+        {{ 'storyboard.hifi.scene.count' | t: { done: v.progress.done, total: v.progress.total } }}
       </span>
     }
     <button

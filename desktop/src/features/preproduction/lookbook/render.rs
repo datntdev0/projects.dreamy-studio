@@ -1,5 +1,4 @@
 use crate::features::browser::service::BrowserSessionService;
-use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::pipeline::codex_image::CodexImageGenerator;
 use crate::features::pipeline::jobs::image::WideImage;
 use crate::features::pipeline::jobs::image::WideImageEngines;
@@ -11,6 +10,7 @@ use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
 use crate::features::preproduction::lookbook::models::LookbookImage;
 use crate::features::preproduction::lookbook::models::LookbookSource;
 use crate::features::preproduction::scripting::files::require_safe_id;
+use crate::features::production::canvas::files::CanvasFiles;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppError;

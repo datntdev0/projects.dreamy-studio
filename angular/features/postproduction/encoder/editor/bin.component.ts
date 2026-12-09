@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Resizer } from '@components/resizer';
 import { EncoderMedia, EncoderTimeline } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
@@ -14,13 +15,15 @@ import { EncoderService } from '../encoder.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-encoder-editor-bin',
   host: { 'data-testid': 'encoder-editor-bin', class: 'enc-bin' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, Resizer, CoreModule],
   templateUrl: './bin.component.html',
 })
 export class EncoderEditorBin {
   private readonly encoder = inject(EncoderService);
 
   readonly projectId = input.required<number>();
+  readonly width = this.encoder.binWidth;
+  readonly limits = this.encoder.binLimits;
   readonly view = computed(this.buildView.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));

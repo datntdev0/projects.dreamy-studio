@@ -114,3 +114,10 @@
     </p>
   }
 </div>
+<ds-resizer
+  [(size)]="width"
+  [min]="limits.min"
+  [max]="limits.max"
+  [initial]="limits.initial"
+  [label]="'encoder.bin.resize' | t"
+/>

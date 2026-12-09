@@ -25,7 +25,8 @@ export type EditorTabKind =
   | 'voices'
   | 'collections'
   | 'collection'
-  | 'pipelines';
+  | 'pipelines'
+  | 'workflows';
 
 export interface RailItem {
   id: RailId;
@@ -69,6 +70,8 @@ export const VOICES_TAB_ID = 'voices';
 export const COLLECTIONS_TAB_ID = 'collections';
 
 export const PIPELINES_TAB_ID = 'pipelines';
+
+export const WORKFLOWS_TAB_ID = 'workflows';
 
 export const HOME_TAB: EditorTab = {
   id: HOME_TAB_ID,
@@ -187,6 +190,20 @@ export const PIPELINES_TAB: EditorTab = {
   kind: 'pipelines',
   icon: 'activity',
   labelKey: 'tabs.pipelines.title',
+  title: '',
+  novelId: null,
+  projectId: null,
+  collectionId: null,
+  moduleId: null,
+  rail: null,
+  closable: true,
+};
+
+export const WORKFLOWS_TAB: EditorTab = {
+  id: WORKFLOWS_TAB_ID,
+  kind: 'workflows',
+  icon: 'workflow',
+  labelKey: 'workflow.title',
   title: '',
   novelId: null,
   projectId: null,

@@ -8,6 +8,7 @@ import { HOME_TAB, HOME_TAB_ID, IMAGES_TAB, moduleTab, moduleTabId } from './lay
 import { NOVELS_TAB, novelTab, novelTabId, NovelToolKind, novelToolTab } from './layout.models';
 import { novelToolTabId, PIPELINES_TAB, PROJECTS_TAB, projectTab } from './layout.models';
 import { projectTabId, PROMPTS_TAB, SOUNDS_TAB, VIDEOS_TAB, VOICES_TAB } from './layout.models';
+import { WORKFLOWS_TAB } from './layout.models';
 
 function indexOfTab(tabs: EditorTab[], id: string): number {
   for (let index = 0; index < tabs.length; index++) {
@@ -85,6 +86,10 @@ export class TabsService {
 
   openPipelines(): void {
     this.open(PIPELINES_TAB);
+  }
+
+  openWorkflows(): void {
+    this.open(WORKFLOWS_TAB);
   }
 
   openCollection(id: number, name: string): void {

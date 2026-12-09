@@ -1,0 +1,18 @@
+<section
+  class="wf flex flex-1 min-w-0 min-h-0"
+  [attr.aria-label]="'workflow.title' | t"
+  data-testid="workflow-board"
+>
+  <aside class="wf-side flex flex-col flex-none min-h-0 bg-card border-r">
+    <app-workflow-board-runs />
+  </aside>
+  <div class="wf-main flex flex-col flex-1 min-w-0 min-h-0" data-testid="workflow-board-main">
+    @switch (workflows.view()) { @case ("compose") {
+    <app-workflow-board-compose />
+    } @case ("run") { @if (workflows.selected(); as run) {
+    <app-workflow-board-run [run]="run" />
+    } } @default {
+    <app-workflow-board-gallery />
+    } }
+  </div>
+</section>

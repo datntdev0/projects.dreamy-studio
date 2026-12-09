@@ -1,0 +1,18 @@
+<div class="wf-diag grid gap-xxs" [attr.data-order]="order()" aria-hidden="true">
+  <span class="wf-diag-h"></span>
+  <span class="wf-diag-h">S1</span>
+  <span class="wf-diag-h">S2</span>
+  <span class="wf-diag-h">S3</span>
+  @for (row of rows(); track $index; let rowIndex = $index) {
+    <span class="wf-diag-h">C{{ rowIndex + 1 }}</span>
+    @for (slot of row; track $index) {
+      <span
+        class="wf-diag-c grid place-center rounded-xs"
+        [attr.data-slot]="slot"
+        [style.background]="shadeOf(slot)"
+      >
+        {{ slot }}
+      </span>
+    }
+  }
+</div>

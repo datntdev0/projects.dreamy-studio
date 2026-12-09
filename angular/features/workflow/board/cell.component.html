@@ -1,0 +1,94 @@
+@if (cell(); as cell) {
+  @if (step(); as step) {
+    <section
+      class="wf-cellpane grid gap-md p-lg bg-card border rounded-md"
+      [attr.data-step]="cell.step"
+      [attr.data-state]="cell.state"
+    >
+      <header class="flex flex-wrap items-center gap-sm">
+        <span class="wf-step-i grid place-center size-28 bg-soft border rounded-md">
+          <ds-icon [name]="step.icon" />
+        </span>
+        <b class="text-ink">{{ step.labelKey | t }}</b>
+        @for (engine of step.engines; track engine) {
+          <span class="wf-eng" [class]="'is-' + engine">{{ engine }}</span>
+        }
+        <span class="text-muted">·</span>
+        <span class="text-ink text-truncate">
+          {{ 'workflow.chapter' | t: { seq: seq() } }} — {{ title() }}
+        </span>
+        <span class="spacer"></span>
+        @if (stateKey(); as key) {
+          <span
+            class="wf-cell wf-cell-sm grid place-center rounded-xs"
+            [class]="'is-' + cell.state"
+          ></span>
+          <span class="text-body-sm" data-testid="workflow-board-cell-state">{{ key | t }}</span>
+        }
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost btn-icon"
+          [attr.aria-label]="'common.close' | t"
+          data-testid="workflow-board-cell-close"
+          (click)="close()"
+        >
+          <ds-icon name="x" />
+        </button>
+      </header>
+      <dl class="kv wf-cell-kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
+        <dt>{{ 'workflow.cell.attempts' | t }}</dt>
+        <dd data-testid="workflow-board-cell-attempts">
+          {{
+            'workflow.cell.attemptsValue' | t: { count: cell.attempts, max: run().maxAttempts + 1 }
+          }}
+        </dd>
+        @if (waitKey(); as wait) {
+          <dt>{{ 'workflow.cell.waiting' | t }}</dt>
+          <dd data-testid="workflow-board-cell-wait">{{ wait | t }}</dd>
+        }
+        @if (cell.note) {
+          <dt>{{ 'workflow.cell.note' | t }}</dt>
+          <dd>{{ cell.note }}</dd>
+        }
+        <dt>{{ 'workflow.cell.pipeline' | t }}</dt>
+        <dd class="text-caps">{{ cell.pipelineId === null ? '—' : '#' + cell.pipelineId }}</dd>
+      </dl>
+      <div class="grid gap-xs">
+        <span class="eyebrow">{{ 'workflow.cell.checks' | t }}</span>
+        <app-workflow-board-checks [checks]="cell.checks" />
+      </div>
+      <div class="flex flex-wrap items-center gap-sm">
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-testid="workflow-board-cell-open"
+          (click)="open()"
+        >
+          <ds-icon name="external" />
+          {{ 'workflow.review.open' | t: { module: (step.moduleKey | t) } }}
+        </button>
+        <span class="spacer"></span>
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost"
+          [disabled]="!canSkip() || workflows.busy()"
+          data-testid="workflow-board-cell-skip"
+          (click)="skip()"
+        >
+          <ds-icon name="skip-fwd" />
+          {{ 'workflow.action.skip' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          [disabled]="!canRerun() || workflows.busy()"
+          data-testid="workflow-board-cell-rerun"
+          (click)="rerun()"
+        >
+          <ds-icon name="refresh" />
+          {{ 'workflow.action.rerun' | t }}
+        </button>
+      </div>
+    </section>
+  }
+}

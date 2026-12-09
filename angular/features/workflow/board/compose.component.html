@@ -1,0 +1,423 @@
+<div class="nv-bar" data-testid="workflow-board-compose-bar">
+  <div class="nv-bar-l">
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost"
+      data-testid="workflow-board-compose-back"
+      (click)="cancel()"
+    >
+      <ds-icon name="arrow-left" />
+      {{ 'workflow.title' | t }}
+    </button>
+    <span class="nv-ttl">
+      <ds-icon name="book" />
+      <span class="text-ink">{{ 'workflow.compose.title' | t }}</span>
+    </span>
+  </div>
+</div>
+<div class="nv-body">
+  <div class="nv-scroll" data-testid="workflow-board-compose-scroll">
+    <div class="wf-compose grid items-start gap-xl p-xl mx-auto">
+      <div class="grid gap-xl min-w-0">
+        <section class="wf-sec grid gap-md" data-testid="workflow-board-compose-project">
+          <header class="wf-sec-h flex items-baseline gap-sm">
+            <span class="wf-num">1</span>
+            <b class="text-ink">{{ 'workflow.compose.project' | t }}</b>
+          </header>
+          @if (projectOptions().length === 0) {
+            <p class="callout callout-sm m-0" data-testid="workflow-board-compose-noproject">
+              {{ 'workflow.compose.noProject' | t }}
+            </p>
+          } @else {
+            <div class="form-2 grid items-start gap-md">
+              <div class="field">
+                <span class="text-body text-label">{{ 'workflow.compose.project' | t }}</span>
+                <ds-picker
+                  class="is-block"
+                  data-testid="workflow-board-compose-project-picker"
+                  [label]="'workflow.compose.project' | t"
+                  [options]="projectOptions()"
+                  [value]="projectValue()"
+                  (valueChange)="onProject($event)"
+                />
+                <span class="field-hint">{{ 'workflow.compose.project.hint' | t }}</span>
+              </div>
+              <div class="field" data-testid="workflow-board-compose-source">
+                <span class="text-body text-label">{{ 'common.source' | t }}</span>
+                <div class="wf-source flex items-center gap-sm px-md bg-card border rounded-sm">
+                  <ds-icon name="book" />
+                  <span class="text-ink text-truncate">
+                    {{ workflows.draftNovelName() || '—' }}
+                  </span>
+                </div>
+                <span class="field-hint">
+                  {{ 'common.countChapters' | t: { count: workflows.draftChapters().length } }}
+                </span>
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="wf-sec grid gap-md" data-testid="workflow-board-compose-chapters">
+          <header class="wf-sec-h flex items-baseline gap-sm">
+            <span class="wf-num">2</span>
+            <b class="text-ink">{{ 'workflow.compose.chapters' | t }}</b>
+          </header>
+          <div
+            class="opts opts-3 items-stretch"
+            role="radiogroup"
+            [attr.aria-label]="'common.scope' | t"
+            data-testid="workflow-board-compose-scopes"
+          >
+            @for (item of scopes; track item) {
+              <ds-mode-option
+                class="grid min-w-0"
+                [mode]="item"
+                [active]="draft().scope === item"
+                [titleKey]="scopeKey(item)"
+                groupName="workflow-scope"
+                testid="workflow-board-compose-scope"
+                (picked)="onScope(item)"
+              >
+                @switch (item) {
+                  @case ('missing') {
+                    <span class="text-body-sm text-muted">
+                      @if (plan().missing.length > 0) {
+                        {{
+                          'workflow.scope.missing.count'
+                            | t: { count: plan().missing.length, range: rangeOf(plan().missing) }
+                        }}
+                      } @else {
+                        {{ 'workflow.scope.missing.none' | t }}
+                      }
+                    </span>
+                  }
+                  @case ('range') {
+                    <span class="text-body-sm text-muted">
+                      {{ 'novel.translation.run.mode.range.hint' | t }}
+                    </span>
+                    <ds-range-fields
+                      [from]="draft().fromSeq"
+                      [to]="draft().toSeq"
+                      [min]="firstSeq()"
+                      [max]="lastSeq()"
+                      testidPrefix="workflow-board-compose-range"
+                      fromKey="common.fromChapter"
+                      joinKey="novel.translation.run.to"
+                      toKey="common.toChapter"
+                      (fromChanged)="onFrom($event)"
+                      (toChanged)="onTo($event)"
+                    />
+                  }
+                  @case ('all') {
+                    <span class="text-body-sm text-muted">
+                      {{ 'common.countChapters' | t: { count: workflows.draftChapters().length } }}
+                    </span>
+                  }
+                }
+              </ds-mode-option>
+            }
+          </div>
+          @if (draft().scope !== 'missing') {
+            <label class="check" data-testid="workflow-board-compose-overwrite-field">
+              <input
+                type="checkbox"
+                data-testid="workflow-board-compose-overwrite"
+                [checked]="draft().overwrite"
+                (change)="onOverwrite($event)"
+              />
+              <span>
+                <b>{{ 'workflow.scope.overwrite' | t }}</b>
+                <br />
+                <span class="text-body-sm text-muted">
+                  {{ 'workflow.scope.overwrite.hint' | t }}
+                </span>
+              </span>
+            </label>
+          }
+          <div class="card grid gap-md wf-plan" data-testid="workflow-board-compose-plan">
+            <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md">
+              <dt>{{ 'workflow.scope.sum.run' | t }}</dt>
+              <dd data-testid="workflow-board-compose-plan-run">
+                @if (plan().run.length > 0) {
+                  <b class="text-ink">
+                    {{ 'common.countChapters' | t: { count: plan().run.length } }}
+                  </b>
+                  · {{ 'novel.knowledge.edit.chapters' | t: { range: rangeOf(runSeqs()) } }}
+                } @else {
+                  <span class="text-muted">{{ 'novel.translation.run.sum.none' | t }}</span>
+                }
+              </dd>
+              <dt>{{ 'workflow.scope.sum.keep' | t }}</dt>
+              <dd data-testid="workflow-board-compose-plan-keep">
+                @if (plan().keep.length > 0) {
+                  {{
+                    'workflow.scope.sum.keep.count'
+                      | t: { count: plan().keep.length, range: rangeOf(plan().keep) }
+                  }}
+                } @else {
+                  —
+                }
+              </dd>
+              <dt>{{ 'novel.list.col.words' | t }}</dt>
+              <dd data-testid="workflow-board-compose-plan-words">{{ count(runWords()) }}</dd>
+            </dl>
+            @if (plan().busy.length > 0) {
+              <div
+                class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+                data-testid="workflow-board-compose-plan-busy"
+              >
+                <ds-icon name="alert" />
+                <span>
+                  {{
+                    'workflow.scope.warn.busy'
+                      | t: { count: plan().busy.length, range: rangeOf(plan().busy) }
+                  }}
+                </span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="wf-sec grid gap-md" data-testid="workflow-board-compose-mode">
+          <header class="wf-sec-h flex items-baseline gap-sm">
+            <span class="wf-num">3</span>
+            <b class="text-ink">{{ 'workflow.compose.mode' | t }}</b>
+          </header>
+          <div
+            class="opts wf-opts-2 items-stretch"
+            role="radiogroup"
+            [attr.aria-label]="'workflow.compose.mode' | t"
+          >
+            @for (mode of modes; track mode) {
+              <ds-mode-option
+                class="grid min-w-0"
+                [mode]="mode"
+                [active]="draft().mode === mode"
+                [titleKey]="modeKey(mode)"
+                groupName="workflow-mode"
+                testid="workflow-board-compose-mode-option"
+                (picked)="onMode(mode)"
+              >
+                <span class="text-body-sm text-muted">{{ modeHintKey(mode) | t }}</span>
+              </ds-mode-option>
+            }
+          </div>
+          <div
+            class="wf-attempts flex flex-wrap items-center gap-md py-sm px-md bg-card border rounded-md"
+            data-testid="workflow-board-compose-attempts"
+          >
+            <ds-icon name="shield" />
+            <span class="grid gap-xxs min-w-0 flex-1">
+              <span class="text-ink">{{ 'workflow.compose.attempts' | t }}</span>
+              <span class="text-body-sm text-muted">
+                {{ 'workflow.compose.attempts.hint' | t }}
+              </span>
+            </span>
+            <ds-segments
+              [label]="'workflow.compose.attempts' | t"
+              [options]="attemptOptions"
+              [value]="attemptsValue()"
+              data-testid="workflow-board-compose-attempts-options"
+              (valueChange)="onAttempts($event)"
+            />
+          </div>
+        </section>
+
+        <section class="wf-sec grid gap-md" data-testid="workflow-board-compose-order">
+          <header class="wf-sec-h flex items-baseline gap-sm">
+            <span class="wf-num">4</span>
+            <b class="text-ink">{{ 'workflow.compose.order' | t }}</b>
+          </header>
+          <div
+            class="opts opts-3 items-stretch"
+            role="radiogroup"
+            [attr.aria-label]="'workflow.compose.order' | t"
+          >
+            @for (order of orders; track order) {
+              <ds-mode-option
+                class="grid min-w-0"
+                [mode]="order"
+                [active]="draft().order === order"
+                [titleKey]="orderKey(order)"
+                groupName="workflow-order"
+                testid="workflow-board-compose-order-option"
+                (picked)="onOrder(order)"
+              >
+                <span class="text-body-sm text-muted">{{ orderHintKey(order) | t }}</span>
+                <app-workflow-order-diagram class="mt-xs" [order]="order" />
+              </ds-mode-option>
+            }
+          </div>
+        </section>
+
+        <section class="wf-sec grid gap-md" data-testid="workflow-board-compose-steps">
+          <header class="wf-sec-h flex items-baseline gap-sm">
+            <span class="wf-num">5</span>
+            <b class="text-ink">{{ 'workflow.compose.steps' | t }}</b>
+          </header>
+          @for (stage of stages; track stage.id) {
+            <div
+              class="wf-stage grid bg-card border rounded-md"
+              [class.is-off]="!isStageOn(stage)"
+              [attr.data-stage]="stage.id"
+              data-testid="workflow-board-compose-stage"
+            >
+              <div class="wf-stage-h flex items-center gap-sm py-sm px-md border-b">
+                @if (stage.optional) {
+                  <label class="check items-center">
+                    <input
+                      type="checkbox"
+                      data-testid="workflow-board-compose-storybook"
+                      [checked]="draft().storybook"
+                      (change)="onStorybook($event)"
+                    />
+                    <b class="text-ink">{{ stage.labelKey | t }}</b>
+                  </label>
+                } @else {
+                  <b class="text-ink">{{ stage.labelKey | t }}</b>
+                  <span class="badge">{{ 'workflow.compose.required' | t }}</span>
+                }
+                <span class="spacer"></span>
+                <span class="text-body-sm text-muted text-truncate">{{ stage.hintKey | t }}</span>
+              </div>
+              @for (step of stepsOf(stage); track step.id; let index = $index) {
+                <div
+                  class="wf-step grid items-center gap-md py-sm px-md"
+                  [attr.data-step]="step.id"
+                  data-testid="workflow-board-compose-step"
+                >
+                  <span class="wf-step-i grid place-center size-28 bg-soft border rounded-md">
+                    <ds-icon [name]="step.icon" />
+                  </span>
+                  <span class="grid gap-xxs min-w-0">
+                    <span class="flex flex-wrap items-center gap-xs">
+                      <span class="text-ink">{{ step.labelKey | t }}</span>
+                      @for (engine of step.engines; track engine) {
+                        <span
+                          class="wf-eng"
+                          [class]="'is-' + engine"
+                          [attr.data-tip]="engineHintKey(engine) | t"
+                          [attr.data-engine]="engine"
+                          data-testid="workflow-board-compose-engine"
+                        >
+                          {{ engineKey(engine) | t }}
+                        </span>
+                      }
+                    </span>
+                    <span class="text-body-sm text-muted">{{ step.hintKey | t }}</span>
+                  </span>
+                  <label
+                    class="wf-gate check items-center text-nowrap"
+                    [class.is-on]="isGated(step)"
+                    [class.is-disabled]="draft().mode === 'auto' || !isStageOn(stage)"
+                  >
+                    <input
+                      type="checkbox"
+                      data-testid="workflow-board-compose-gate"
+                      [checked]="isGated(step)"
+                      [disabled]="draft().mode === 'auto' || !isStageOn(stage)"
+                      (change)="onGate(step.id)"
+                    />
+                    <ds-icon name="eye" [size]="14" />
+                    {{ 'workflow.compose.gate' | t }}
+                  </label>
+                </div>
+              }
+              @if (stage.id === 'storybook') {
+                <div
+                  class="wf-beat flex flex-wrap items-center gap-md py-sm px-md border-t"
+                  data-testid="workflow-board-compose-beat"
+                >
+                  <span class="grid gap-xxs min-w-0 flex-1">
+                    <span class="text-ink">{{ 'workflow.compose.beat' | t }}</span>
+                    <span class="text-body-sm text-muted">
+                      {{ 'workflow.compose.beat.hint' | t }}
+                    </span>
+                  </span>
+                  <ds-segments
+                    [label]="'workflow.compose.beat' | t"
+                    [options]="beatOptions"
+                    [value]="beatValue()"
+                    data-testid="workflow-board-compose-beat-options"
+                    (valueChange)="onBeat($event)"
+                  />
+                </div>
+              }
+            </div>
+          }
+        </section>
+      </div>
+
+      <aside
+        class="wf-summary sticky grid gap-md p-lg bg-card border rounded-md"
+        data-testid="workflow-board-compose-summary"
+      >
+        <span class="eyebrow">{{ 'workflow.compose.summary' | t }}</span>
+        <dl class="wf-est grid gap-sm m-0">
+          <div class="flex items-baseline gap-sm">
+            <dt class="text-body-sm text-muted">{{ 'common.chapters' | t }}</dt>
+            <dd class="m-0 ml-auto text-ink" data-testid="workflow-board-compose-est-chapters">
+              {{ workflows.estimate().chapters }}
+            </dd>
+          </div>
+          <div class="flex items-baseline gap-sm">
+            <dt class="text-body-sm text-muted">{{ 'workflow.est.words' | t }}</dt>
+            <dd class="m-0 ml-auto text-ink">{{ count(workflows.estimate().words) }}</dd>
+          </div>
+          <div class="divider"></div>
+          @for (row of engineRows(); track row.engine) {
+            <div
+              class="wf-est-row grid gap-xxs"
+              [attr.data-engine]="row.engine"
+              data-testid="workflow-board-compose-est-engine"
+            >
+              <div class="flex items-center gap-sm">
+                <dt class="wf-eng" [class]="'is-' + row.engine">{{ engineKey(row.engine) | t }}</dt>
+                <dd class="m-0 ml-auto text-ink text-end">{{ row.value }}</dd>
+              </div>
+              <span class="text-body-sm text-muted">{{ row.steps }}</span>
+            </div>
+          }
+          <div class="divider"></div>
+          <div class="flex items-baseline gap-sm">
+            <dt class="text-body-sm text-muted">{{ 'workflow.est.deliverables' | t }}</dt>
+            <dd
+              class="m-0 ml-auto fs-xl text-ink"
+              data-testid="workflow-board-compose-est-deliverables"
+            >
+              {{ workflows.estimate().deliverables }}
+            </dd>
+          </div>
+        </dl>
+        <p
+          class="wf-formula m-0 text-caption text-muted"
+          data-testid="workflow-board-compose-formula"
+        >
+          {{ formula() }}
+        </p>
+        <p class="m-0 text-body-sm text-muted">
+          {{ 'workflow.compose.saveNote' | t: { steps: stepCount() } }}
+        </p>
+        <button
+          type="button"
+          class="btn btn-primary btn-block"
+          [disabled]="!canStart()"
+          data-testid="workflow-board-compose-start"
+          (click)="start()"
+        >
+          <ds-icon name="play" />
+          {{ 'workflow.compose.start' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-block"
+          data-testid="workflow-board-compose-cancel"
+          (click)="cancel()"
+        >
+          {{ 'common.cancel' | t }}
+        </button>
+      </aside>
+    </div>
+  </div>
+</div>

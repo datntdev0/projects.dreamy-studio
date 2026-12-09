@@ -1,0 +1,81 @@
+<div class="nv-scroll" data-testid="workflow-board-gallery-scroll">
+  <div class="wf-page grid gap-xl p-xl mx-auto">
+    <header class="grid gap-sm">
+      <span class="eyebrow">{{ 'workflow.title' | t }}</span>
+      <h1 class="display-sm m-0">{{ 'workflow.gallery.title' | t }}</h1>
+      <p class="wf-lead m-0 text-body-sm text-muted">{{ 'workflow.gallery.lead' | t }}</p>
+    </header>
+    <section class="wf-cards grid gap-lg" data-testid="workflow-board-gallery-cards">
+      @for (card of cards; track card.id) {
+        <article
+          class="wf-card grid content-start gap-md p-lg bg-card border rounded-md"
+          [class.is-off]="!card.available"
+          [attr.data-card]="card.id"
+          data-testid="workflow-board-gallery-card"
+        >
+          <div class="flex items-center gap-sm">
+            <span class="wf-card-i grid flex-none place-center size-36 rounded-md">
+              <ds-icon [name]="card.icon" [size]="20" />
+            </span>
+            <b class="wf-card-t text-ink">{{ card.labelKey | t }}</b>
+            <span class="spacer"></span>
+            @if (!card.available) {
+              <span class="badge badge-info">{{ 'project.module.soon' | t }}</span>
+            }
+          </div>
+          <p class="m-0 text-body-sm text-muted">{{ card.blurbKey | t }}</p>
+          @if (card.steps.length > 0) {
+            <ol class="wf-chain flex flex-wrap items-center gap-xs m-0 p-0">
+              @for (step of card.steps; track step; let last = $last) {
+                <li
+                  class="wf-chip inline-flex items-center gap-xs rounded-sm text-body-sm"
+                  [class]="'is-' + stageOf(step)"
+                >
+                  <ds-icon [name]="iconOf(step)" [size]="14" />
+                  {{ labelOf(step) | t }}
+                </li>
+                @if (!last) {
+                  <li class="wf-chain-sep text-muted" aria-hidden="true">
+                    <ds-icon name="chev-r" [size]="14" />
+                  </li>
+                }
+              }
+            </ol>
+          }
+          <div class="flex items-center gap-sm mt-xs">
+            @if (card.steps.length > 0) {
+              <span class="text-body-sm text-muted">
+                {{ 'workflow.card.steps' | t: { count: card.steps.length } }}
+              </span>
+            }
+            <span class="spacer"></span>
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-primary]="card.available"
+              [disabled]="!card.available"
+              data-testid="workflow-board-gallery-start"
+              (click)="start(card)"
+            >
+              {{ 'workflow.gallery.start' | t }}
+              <ds-icon name="chev-r" />
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+    <section class="wf-how grid gap-lg" data-testid="workflow-board-gallery-how">
+      @for (item of principles; track item.id) {
+        <div class="flex items-start gap-md">
+          <span class="wf-how-i grid flex-none place-center size-28 bg-soft border rounded-md">
+            <ds-icon [name]="item.icon" />
+          </span>
+          <div class="grid gap-xxs min-w-0">
+            <b class="text-ink">{{ item.titleKey | t }}</b>
+            <p class="m-0 text-body-sm text-muted">{{ item.bodyKey | t }}</p>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+</div>

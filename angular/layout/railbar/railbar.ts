@@ -3,7 +3,7 @@ import { Icon } from '@components/icon';
 import { SettingsDialogsService } from '@features/settings/settings.dialogs.service';
 import { CoreModule } from '@shared/core.module';
 
-import { PIPELINES_TAB_ID, RAIL_ITEMS } from '../layout.models';
+import { PIPELINES_TAB_ID, RAIL_ITEMS, WORKFLOWS_TAB_ID } from '../layout.models';
 import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
 
@@ -19,5 +19,6 @@ export class Railbar {
   readonly settingsDialog = inject(SettingsDialogsService);
   readonly tabs = inject(TabsService);
   readonly pipelinesTabId = PIPELINES_TAB_ID;
+  readonly workflowsTabId = WORKFLOWS_TAB_ID;
   readonly items = RAIL_ITEMS;
 }

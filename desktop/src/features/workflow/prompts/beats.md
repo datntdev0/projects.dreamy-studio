@@ -12,7 +12,7 @@ Group the voiced blocks below into consecutive beats.
 - `shot` is one of wide, medium, close, extreme-close, over-shoulder.
 - `characters` lists the lookbook ids of the characters visible in the picture, at most 3, and nothing else. Use only ids from the lookbook list.
 - `location` is the lookbook id of the place where the beat happens, or null. Use only ids from the lookbook list.
-- `prompt` is an English illustration prompt for this exact moment: who is there, pose, expression, action, setting, lighting. Describe only what the audio of this beat tells; do not reveal anything that happens later. Never ask for text, captions, speech bubbles or letters. Do not write a drawing style; it is added later.
+- `prompt` is an English illustration prompt for this exact moment: who is there, pose, expression, action, setting, lighting. Describe only what the audio of this beat tells; do not reveal anything that happens later. Never ask for text, captions, speech bubbles or letters. Do not write a drawing style; it is added later. It is ONE frozen moment for one still picture: never a sequence (no "then", no change of expression over time, no several actions in a row); when the beat holds several moments, pick the most telling one. Show the character in the outfit they wear at that moment of the story.
 
 {{FEEDBACK}}
 ## Cast (id | name)

@@ -72,10 +72,11 @@ fn vision_check(items: Vec<VisionItem>) -> WorkflowCheck {
     for item in items {
         let failed = item.score < WARN_SCORE;
         let target = item.target.clone();
+        let scope = failed.then_some(target.as_str());
         issues.extend(
             item.issues
                 .into_iter()
-                .map(|issue| targeted(issue, &target)),
+                .map(|issue| scoped(issue, &target, scope)),
         );
         if failed {
             issues.push(WorkflowIssue::new(
@@ -94,10 +95,14 @@ fn vision_check(items: Vec<VisionItem>) -> WorkflowCheck {
     check
 }
 
-fn targeted(issue: ReplyIssue, target: &str) -> WorkflowIssue {
+fn scoped(issue: ReplyIssue, target: &str, scope: Option<&str>) -> WorkflowIssue {
     let mut issue = issue.into_issue();
-    if issue.target.is_none() {
-        issue.target = Some(target.to_string());
+    match scope {
+        Some(scope) => issue.target = Some(scope.to_string()),
+        None => {
+            issue.message = format!("[{target}] {}", issue.message);
+            issue.target = None;
+        }
     }
     issue
 }

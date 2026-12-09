@@ -1,0 +1,13 @@
+@if (request(); as tip) {
+  <div
+    #bubble
+    class="tip-layer"
+    role="tooltip"
+    [class.is-placed]="point() !== null"
+    [style.left.px]="point()?.left ?? 0"
+    [style.top.px]="point()?.top ?? 0"
+    data-testid="tooltip-layer-bubble"
+  >
+    {{ tip.text }}
+  </div>
+}

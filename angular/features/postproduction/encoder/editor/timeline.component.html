@@ -90,6 +90,29 @@
   >
     <ds-icon name="magnet" [size]="14" />
   </button>
+  <span class="cv-sep h-16 bg-hairline"></span>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost"
+    [disabled]="!canAddVideo()"
+    [attr.data-tip]="'encoder.timeline.addVideoTip' | t"
+    data-testid="encoder-track-add-video"
+    (click)="addTrack('video')"
+  >
+    <ds-icon name="film" [size]="14" />
+    {{ 'encoder.timeline.addVideo' | t }}
+  </button>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost"
+    [disabled]="!canAddAudio()"
+    [attr.data-tip]="'encoder.timeline.addAudioTip' | t"
+    data-testid="encoder-track-add-audio"
+    (click)="addTrack('audio')"
+  >
+    <ds-icon name="music" [size]="14" />
+    {{ 'encoder.timeline.addAudio' | t }}
+  </button>
   <span class="spacer"></span>
   <span class="enc-tl-tc font-mono" data-testid="encoder-timeline-timecode">{{ current() }}</span>
   <span class="cv-sep h-16 bg-hairline"></span>

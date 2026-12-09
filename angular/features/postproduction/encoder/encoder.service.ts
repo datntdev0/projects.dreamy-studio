@@ -3,13 +3,16 @@ import { LayoutService } from '@layout/layout.service';
 import { EncoderAssembleRequest, EncoderClip, EncoderMedia } from '@services/models/encoder.models';
 import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
 import { EncoderSequence, EncoderWaveform } from '@services/models/encoder.models';
-import { EncoderTimeline, EncoderTrack, EncoderUnit } from '@services/models/encoder.models';
+import { EncoderTimeline, EncoderTrack, EncoderTrackKind } from '@services/models/encoder.models';
+import { EncoderUnit } from '@services/models/encoder.models';
 import { EncoderContextService } from '@services/postproduction-encoder-context.service';
+import { LanguageService } from '@shared/language/language.service';
 
-import { canPlace, dragClip, firstTrackFor, insertMedia, isLockedClip } from './encoder.edit';
-import { patchClip, patchSequence, patchTrack, removeClip, snapPoints } from './encoder.edit';
-import { snapTo } from './encoder.edit';
-import { splitClip } from './encoder.edit';
+import { EncoderConfirmService } from './encoder.confirm.service';
+import { addTrack, canPlace, dragClip, emptyTimeline, firstTrackFor } from './encoder.edit';
+import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './encoder.edit';
+import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './encoder.edit';
+import { snapPoints, snapTo, splitClip, trackClipCount } from './encoder.edit';
 import { EncoderHistory, hasContentChange } from './encoder.history';
 import { EncoderClipDrag, EncoderView } from './encoder.models';
 import { EncoderPlayback } from './encoder.playback';
@@ -25,6 +28,8 @@ export class EncoderService {
   private readonly layout = inject(LayoutService);
   private readonly history = inject(EncoderHistory);
   private readonly playback = inject(EncoderPlayback);
+  private readonly confirm = inject(EncoderConfirmService);
+  private readonly language = inject(LanguageService);
   private readonly views = signal<Record<number, EncoderView>>({});
   private readonly players = new Map<number, ReturnType<typeof setInterval>>();
   private readonly clocks = new Map<number, number>();
@@ -90,6 +95,14 @@ export class EncoderService {
         markOutMs: null,
       });
     }
+  }
+
+  async createEmpty(projectId: number): Promise<void> {
+    const videoName = this.language.translate('encoder.track.defaultVideo', { n: 1 });
+    const audioName = this.language.translate('encoder.track.defaultAudio', { n: 1 });
+    const media = this.context.catalogOf(projectId);
+    await this.context.create(projectId, emptyTimeline(media, videoName, audioName));
+    this.history.clear(projectId);
   }
 
   canUndo(projectId: number): boolean {
@@ -273,7 +286,12 @@ export class EncoderService {
     }
   }
 
-  applyDrag(projectId: number, drag: EncoderClipDrag, deltaMs: number): void {
+  applyDrag(
+    projectId: number,
+    drag: EncoderClipDrag,
+    deltaMs: number,
+    targetTrackId: string | null,
+  ): void {
     const timeline = this.timelineOf(projectId);
     if (!timeline) {
       return;
@@ -282,7 +300,7 @@ export class EncoderService {
     const threshold = view.snapping ? pxToMs(SNAP_PX, view.pxPerSec) : 0;
     const points = snapPoints(timeline, drag.clipId, view.playheadMs);
     const snap = snapToPoints.bind(null, points, threshold);
-    this.commit(projectId, dragClip(timeline, drag, deltaMs, snap));
+    this.commit(projectId, dragClip(timeline, drag, deltaMs, snap, targetTrackId));
   }
 
   canDrop(projectId: number, mediaId: string, trackId: string): boolean {
@@ -327,6 +345,46 @@ export class EncoderService {
     }
   }
 
+  addTrack(projectId: number, kind: EncoderTrackKind): void {
+    const timeline = this.timelineOf(projectId);
+    if (timeline) {
+      const key = kind === 'video' ? 'encoder.track.defaultVideo' : 'encoder.track.defaultAudio';
+      const name = this.language.translate(key, { n: nextTrackNumber(timeline, kind) });
+      this.commit(projectId, addTrack(timeline, kind, name));
+    }
+  }
+
+  async removeTrack(projectId: number, trackId: string): Promise<void> {
+    const timeline = this.timelineOf(projectId);
+    const track = timeline ? trackById(timeline, trackId) : null;
+    if (!timeline || !track) {
+      return;
+    }
+    const count = trackClipCount(timeline, trackId);
+    if (count > 0 && !(await this.confirm.deleteTrack(track, count))) {
+      return;
+    }
+    const current = this.timelineOf(projectId);
+    if (current) {
+      this.commit(projectId, removeTrack(current, trackId));
+      this.dropSelectionIfGone(projectId);
+    }
+  }
+
+  moveTrack(projectId: number, trackId: string, direction: -1 | 1): void {
+    const timeline = this.timelineOf(projectId);
+    if (timeline) {
+      this.commit(projectId, moveTrack(timeline, trackId, direction));
+    }
+  }
+
+  renameTrack(projectId: number, trackId: string, name: string): void {
+    const timeline = this.timelineOf(projectId);
+    if (timeline) {
+      this.commit(projectId, renameTrack(timeline, trackId, name));
+    }
+  }
+
   updateSequence(projectId: number, patch: Partial<EncoderSequence>): void {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
@@ -361,7 +419,12 @@ export class EncoderService {
 
   private restore(projectId: number, target: EncoderTimeline, current: EncoderTimeline): void {
     this.context.commit(projectId, { ...target, media: current.media });
-    if (!clipById(target, this.viewOf(projectId).selectedClipId)) {
+    this.dropSelectionIfGone(projectId);
+  }
+
+  private dropSelectionIfGone(projectId: number): void {
+    const timeline = this.timelineOf(projectId);
+    if (timeline && !clipById(timeline, this.viewOf(projectId).selectedClipId)) {
       this.select(projectId, null);
     }
   }

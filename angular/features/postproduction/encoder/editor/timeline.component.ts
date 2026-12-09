@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from
 import { afterNextRender, DestroyRef, inject, signal } from '@angular/core';
 import { input, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderTimeline, EncoderTrackKind } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
+import { canAddTrack } from '../encoder.edit';
 import { EncoderRulerTick, EncoderTool, EncoderTrackRow, EncoderView } from '../encoder.models';
 import { EncoderViewport } from '../encoder.models';
 import { canvasWidth, msToPx, pxToMs, rulerTicks, timecode } from '../encoder.rules';
@@ -44,6 +45,8 @@ export class EncoderEditorTimeline {
   readonly marks = computed(this.buildMarks.bind(this));
   readonly current = computed(this.buildCurrent.bind(this));
   readonly hasSelection = computed(this.buildHasSelection.bind(this));
+  readonly canAddVideo = computed(this.buildCanAddVideo.bind(this));
+  readonly canAddAudio = computed(this.buildCanAddAudio.bind(this));
   readonly canUndo = computed(this.buildCanUndo.bind(this));
   readonly canRedo = computed(this.buildCanRedo.bind(this));
   readonly viewport = signal<EncoderViewport>({ left: 0, right: 0 });
@@ -86,6 +89,10 @@ export class EncoderEditorTimeline {
 
   remove(ripple: boolean): void {
     this.encoder.deleteSelected(this.projectId(), ripple);
+  }
+
+  addTrack(kind: EncoderTrackKind): void {
+    this.encoder.addTrack(this.projectId(), kind);
   }
 
   zoom(direction: 1 | -1): void {
@@ -225,6 +232,16 @@ export class EncoderEditorTimeline {
 
   private buildCurrent(): string {
     return timecode(this.view().playheadMs, this.timeline()?.sequence.fps ?? 24);
+  }
+
+  private buildCanAddVideo(): boolean {
+    const timeline = this.timeline();
+    return !!timeline && canAddTrack(timeline, 'video');
+  }
+
+  private buildCanAddAudio(): boolean {
+    const timeline = this.timeline();
+    return !!timeline && canAddTrack(timeline, 'audio');
   }
 
   private buildCanUndo(): boolean {

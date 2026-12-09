@@ -1,5 +1,6 @@
 .enc-tl {
   min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--canvas-card);
@@ -28,12 +29,13 @@
   accent-color: var(--primary);
 }
 .enc-tl-scroll {
-  --enc-head: 168px;
+  --enc-head: 216px;
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
   background: var(--canvas);
+  overscroll-behavior: contain;
 }
 .enc-tl-canvas {
   position: relative;
@@ -66,7 +68,34 @@
   border-right: 1px solid var(--hairline);
   background: var(--canvas-card);
 }
+.enc-track-head.is-menu {
+  z-index: 5;
+}
+.enc-track-rename {
+  flex: 1;
+  min-width: 0;
+  height: var(--ctl-h-sm);
+  padding: 0 var(--sp-xs);
+  font-size: var(--fs-sm);
+}
+.enc-track-menu {
+  min-width: 176px;
+}
+.enc-track-menu .menu-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.enc-track-menu .menu-row:hover:not(:disabled) {
+  background: var(--canvas-soft);
+}
+.enc-track-menu .menu-row.is-danger,
+.enc-track-menu .menu-row.is-danger .ic {
+  color: var(--danger);
+}
 .enc-track-code {
+  flex: none;
   padding: 1px var(--sp-xs);
   border-radius: var(--r-xs);
   background: var(--info-soft);

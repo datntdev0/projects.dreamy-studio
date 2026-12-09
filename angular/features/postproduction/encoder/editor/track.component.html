@@ -2,12 +2,35 @@
 <div
   class="enc-track-head"
   [class]="'is-' + r.track.kind"
+  [class.is-menu]="menu() !== null"
   [attr.data-track-id]="r.track.id"
   data-testid="encoder-track-head"
 >
   <span class="enc-track-code font-mono">{{ r.code }}</span>
-  <span class="enc-track-name text-truncate">{{ r.track.name }}</span>
-  <span class="spacer"></span>
+  @if (renaming()) {
+    <input
+      #renameBox
+      type="text"
+      class="input enc-track-rename"
+      [value]="r.track.name"
+      [attr.maxlength]="nameMax"
+      [attr.aria-label]="'encoder.track.rename' | t"
+      data-testid="encoder-track-rename-input"
+      (keydown.enter)="commitRename($event)"
+      (keydown.escape)="cancelRename()"
+      (blur)="commitRename($event)"
+    />
+  } @else {
+    <span
+      class="enc-track-name text-truncate"
+      [attr.title]="r.track.name"
+      data-testid="encoder-track-name"
+      (dblclick)="startRename()"
+    >
+      {{ r.track.name }}
+    </span>
+    <span class="spacer"></span>
+  }
   @if (r.track.kind === 'video') {
     <button
       type="button"
@@ -47,6 +70,73 @@
   >
     <ds-icon [name]="r.track.locked ? 'lock' : 'unlock'" [size]="14" />
   </button>
+  <button
+    #menuButton
+    type="button"
+    class="enc-track-btn"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="menu() !== null"
+    [attr.aria-label]="'encoder.track.more' | t"
+    [attr.data-tip]="'encoder.track.more' | t"
+    data-testid="encoder-track-menu-btn"
+    (click)="toggleMenu($event)"
+  >
+    <ds-icon name="more" [size]="14" />
+  </button>
+  @if (menu(); as position) {
+    <div
+      #menuBox
+      class="menu enc-track-menu"
+      role="menu"
+      [style.left.px]="position.left"
+      [style.top.px]="position.top"
+      data-testid="encoder-track-menu"
+    >
+      <button
+        type="button"
+        class="menu-row"
+        role="menuitem"
+        data-testid="encoder-track-rename"
+        (click)="startRename()"
+      >
+        <ds-icon name="pen" />
+        <span>{{ 'encoder.track.rename' | t }}</span>
+      </button>
+      <button
+        type="button"
+        class="menu-row"
+        role="menuitem"
+        [disabled]="!r.canMoveUp"
+        data-testid="encoder-track-move-up"
+        (click)="move(-1)"
+      >
+        <ds-icon name="arrow-up" />
+        <span>{{ 'encoder.track.moveUp' | t }}</span>
+      </button>
+      <button
+        type="button"
+        class="menu-row"
+        role="menuitem"
+        [disabled]="!r.canMoveDown"
+        data-testid="encoder-track-move-down"
+        (click)="move(1)"
+      >
+        <ds-icon name="arrow-down" />
+        <span>{{ 'encoder.track.moveDown' | t }}</span>
+      </button>
+      <hr class="divider" />
+      <button
+        type="button"
+        class="menu-row is-danger"
+        role="menuitem"
+        data-testid="encoder-track-delete"
+        (click)="remove()"
+      >
+        <ds-icon name="trash" />
+        <span>{{ 'encoder.track.delete' | t }}</span>
+      </button>
+    </div>
+  }
 </div>
 <div
   class="enc-lane"
@@ -73,9 +163,6 @@
       [attr.title]="box.label + ' · ' + secondsText(box.clip.durationMs)"
       data-testid="encoder-clip"
       (pointerdown)="clipDown(box, 'move', $event)"
-      (pointermove)="clipMove($event)"
-      (pointerup)="clipUp()"
-      (pointercancel)="clipUp()"
     >
       @if (box.thumb && box.media.kind !== 'title') {
         <span
@@ -116,17 +203,11 @@
         class="enc-clip-handle is-start"
         data-testid="encoder-clip-trim-start"
         (pointerdown)="clipDown(box, 'start', $event)"
-        (pointermove)="clipMove($event)"
-        (pointerup)="clipUp()"
-        (pointercancel)="clipUp()"
       ></span>
       <span
         class="enc-clip-handle is-end"
         data-testid="encoder-clip-trim-end"
         (pointerdown)="clipDown(box, 'end', $event)"
-        (pointermove)="clipMove($event)"
-        (pointerup)="clipUp()"
-        (pointercancel)="clipUp()"
       ></span>
     </div>
   }

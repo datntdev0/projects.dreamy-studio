@@ -4,8 +4,9 @@ use crate::features::postproduction::encoder::models::EncoderFile;
 use crate::features::postproduction::encoder::models::EncoderFit;
 use crate::features::postproduction::encoder::models::EncoderMotion;
 use crate::features::postproduction::encoder::models::EncoderSequence;
+use crate::features::postproduction::encoder::models::EncoderTrack;
+use crate::features::postproduction::encoder::models::EncoderTrackKind;
 use crate::features::postproduction::encoder::models::EncoderTransition;
-use crate::features::postproduction::encoder::rules::default_tracks;
 
 pub const PICTURE_TRACK: &str = "v1";
 pub const TITLE_TRACK: &str = "v2";
@@ -90,6 +91,29 @@ fn picture_clip(number: usize, media_id: &str, start_ms: i64, duration_ms: i64) 
     picture
 }
 
+fn track(id: &str, kind: EncoderTrackKind, name: &str) -> EncoderTrack {
+    EncoderTrack {
+        id: id.to_string(),
+        kind,
+        name: name.to_string(),
+        muted: false,
+        locked: false,
+        hidden: false,
+    }
+}
+
+fn assembled_tracks(has_frames: bool, has_narration: bool) -> Vec<EncoderTrack> {
+    let mut tracks = Vec::new();
+    if has_frames {
+        tracks.push(track(TITLE_TRACK, EncoderTrackKind::Video, "Video 2"));
+        tracks.push(track(PICTURE_TRACK, EncoderTrackKind::Video, "Video 1"));
+    }
+    if has_narration {
+        tracks.push(track(NARRATION_TRACK, EncoderTrackKind::Audio, "Audio 1"));
+    }
+    tracks
+}
+
 pub fn assemble_file(input: &AssembleInput<'_>) -> EncoderFile {
     let durations = frame_durations(
         input.frame_media_ids.len(),
@@ -116,7 +140,7 @@ pub fn assemble_file(input: &AssembleInput<'_>) -> EncoderFile {
     EncoderFile {
         schema: ENCODER_SCHEMA,
         sequence: EncoderSequence::default(),
-        tracks: default_tracks(),
+        tracks: assembled_tracks(!input.frame_media_ids.is_empty(), input.narration.is_some()),
         clips,
         updated_at: input.updated_at.clone(),
     }

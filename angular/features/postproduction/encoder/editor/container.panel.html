@@ -98,6 +98,16 @@
             <ds-icon name="spark" />
             {{ 'encoder.empty.assemble' | t }}
           </button>
+          <button
+            type="button"
+            class="btn"
+            [disabled]="loading()"
+            data-testid="encoder-empty-create-btn"
+            (click)="createEmpty()"
+          >
+            <ds-icon name="plus" />
+            {{ 'encoder.empty.create' | t }}
+          </button>
         </div>
       </div>
     </div>

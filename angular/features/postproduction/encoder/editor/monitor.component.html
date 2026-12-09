@@ -31,56 +31,60 @@
     (keydown)="nudge($event)"
   >
     @if (frame(); as f) {
-      @for (layer of f.layers; track layer.clipId) {
-        <div
-          class="enc-layer"
-          [style.left.%]="layer.bound.left"
-          [style.top.%]="layer.bound.top"
-          [style.width.%]="layer.bound.width"
-          [style.height.%]="layer.bound.height"
-          [style.opacity]="layer.opacity"
-          [attr.data-clip-id]="layer.clipId"
-          data-testid="encoder-monitor-layer"
-        >
-          @if (layer.video; as source) {
-            <video
-              #video
-              class="enc-layer-pic"
-              playsinline
-              preload="auto"
-              [src]="source.url"
-              [attr.poster]="layer.source"
-              [attr.data-clip-id]="layer.clipId"
-              [attr.data-fit]="layer.fit"
-              [style.transform]="layer.motion"
-              data-testid="encoder-monitor-video"
-            ></video>
-          } @else if (layer.source) {
-            <img
-              class="enc-layer-pic"
-              alt=""
-              [src]="layer.source"
-              [attr.data-fit]="layer.fit"
-              [style.transform]="layer.motion"
-              data-testid="encoder-monitor-picture"
-            />
-          }
-        </div>
-      }
-      @if (f.layers.length === 0 && !f.title) {
-        <span class="enc-screen-blank font-mono" data-testid="encoder-monitor-blank">
-          {{ 'encoder.monitor.blank' | t }}
-        </span>
-      }
-      @if (f.title) {
-        <div
-          class="enc-screen-title"
-          [style.opacity]="f.titleOpacity"
-          data-testid="encoder-monitor-title"
-        >
-          {{ f.title }}
-        </div>
-      }
+      <div class="enc-stack" data-testid="encoder-monitor-stack">
+        @for (layer of f.layers; track layer.clipId) {
+          <div
+            class="enc-layer"
+            [style.left.%]="layer.bound.left"
+            [style.top.%]="layer.bound.top"
+            [style.width.%]="layer.bound.width"
+            [style.height.%]="layer.bound.height"
+            [style.opacity]="layer.opacity"
+            [style.z-index]="layer.order"
+            [attr.data-clip-id]="layer.clipId"
+            data-testid="encoder-monitor-layer"
+          >
+            @if (layer.video; as source) {
+              <video
+                #video
+                class="enc-layer-pic"
+                playsinline
+                preload="auto"
+                [src]="source.url"
+                [attr.poster]="layer.source"
+                [attr.data-clip-id]="layer.clipId"
+                [attr.data-fit]="layer.fit"
+                [style.transform]="layer.motion"
+                data-testid="encoder-monitor-video"
+              ></video>
+            } @else if (layer.source) {
+              <img
+                class="enc-layer-pic"
+                alt=""
+                [src]="layer.source"
+                [attr.data-fit]="layer.fit"
+                [style.transform]="layer.motion"
+                data-testid="encoder-monitor-picture"
+              />
+            }
+          </div>
+        }
+        @if (f.layers.length === 0 && !f.title) {
+          <span class="enc-screen-blank font-mono" data-testid="encoder-monitor-blank">
+            {{ 'encoder.monitor.blank' | t }}
+          </span>
+        }
+        @if (f.title) {
+          <div
+            class="enc-screen-title"
+            [style.opacity]="f.titleOpacity"
+            [style.z-index]="f.titleOrder"
+            data-testid="encoder-monitor-title"
+          >
+            {{ f.title }}
+          </div>
+        }
+      </div>
     }
     @if (guides()) {
       <div class="enc-guide is-action" aria-hidden="true"></div>

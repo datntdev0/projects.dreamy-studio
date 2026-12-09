@@ -72,6 +72,14 @@ export const OverlayImage: Story = {
   },
 };
 
+export const ManyTracks: Story = {
+  ...encoderScreen('manyTracks'),
+  play: async ({ canvasElement }) => {
+    await openTimeline(canvasElement);
+    await waitFor(canvasElement, '[data-testid="encoder-track-head"][data-track-id="a4"]');
+  },
+};
+
 export const Playing: Story = {
   ...encoderScreen(),
   play: async ({ canvasElement }) => {

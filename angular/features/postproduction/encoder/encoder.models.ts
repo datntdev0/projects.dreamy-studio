@@ -1,5 +1,6 @@
 import { EncoderClip, EncoderExportSettings, EncoderMedia } from '@services/models/encoder.models';
 import { EncoderFit, EncoderMediaKind, EncoderMediaSource } from '@services/models/encoder.models';
+import { EncoderSpectrum, EncoderSpectrumFrameRequest } from '@services/models/encoder.models';
 import { EncoderTrack } from '@services/models/encoder.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -131,8 +132,30 @@ export interface EncoderMonitorLayer {
   opacity: number;
 }
 
+export type EncoderSpectrumSource = Pick<
+  EncoderSpectrumFrameRequest,
+  'mediaId' | 'mediaMs' | 'gain'
+>;
+
+export interface EncoderMonitorSpectrum {
+  clipId: string;
+  order: number;
+  opacity: number;
+  source: EncoderSpectrumSource;
+  spectrum: EncoderSpectrum;
+}
+
+export interface EncoderSpectrumHandles {
+  clipId: string;
+  start: EncoderPoint;
+  end: EncoderPoint;
+  polar: boolean;
+  locked: boolean;
+}
+
 export interface EncoderMonitorFrame {
   layers: EncoderMonitorLayer[];
+  spectra: EncoderMonitorSpectrum[];
   name: string;
   title: string | null;
   titleOpacity: number;

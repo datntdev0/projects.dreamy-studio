@@ -3,6 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { LibraryStoreService } from './library-store.service';
 import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
 import { EncoderHardware, EncoderMedia, EncoderRender } from './models/encoder.models';
+import { EncoderSpectrumFrameRequest } from './models/encoder.models';
 import { EncoderTimeline, EncoderUnit, EncoderWaveform } from './models/encoder.models';
 import { ProjectError, toProjectError } from './models/project.models';
 import { EncoderStoreService } from './postproduction-encoder-store.service';
@@ -224,6 +225,10 @@ export class EncoderContextService {
       this.waveformLoads.get(key) ?? this.enqueue(this.runWaveform.bind(this, projectId, mediaId));
     this.waveformLoads.set(key, pending);
     return pending;
+  }
+
+  spectrumFrame(projectId: number, request: EncoderSpectrumFrameRequest): Promise<ArrayBuffer> {
+    return this.store.spectrumFrame(projectId, request);
   }
 
   async openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {

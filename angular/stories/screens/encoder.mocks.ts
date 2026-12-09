@@ -217,6 +217,10 @@ function hasMediaId(id: string, media: EncoderMedia): boolean {
   return media.id === id;
 }
 
+function spectrumFrame(): ArrayBuffer {
+  return new ArrayBuffer(0);
+}
+
 function openRender(): void {
   return;
 }
@@ -297,6 +301,7 @@ export function encoderHandlers(variant: EncoderVariant = 'default'): IpcHandler
     library_image_pick: pickImages,
     postproduction_encoder_media_prepare: prepareMedia,
     postproduction_encoder_waveform: waveformMedia,
+    postproduction_encoder_spectrum_frame: spectrumFrame,
     postproduction_encoder_render_open: openRender,
     postproduction_encoder_renders: listRenders.bind(null, state),
     postproduction_encoder_render: startRender.bind(null, state),

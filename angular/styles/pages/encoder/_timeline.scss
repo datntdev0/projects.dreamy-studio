@@ -282,6 +282,40 @@
   background-size: auto 100%;
   opacity: 0.6;
 }
+.enc-clip-bars {
+  position: absolute;
+  inset: 14px 0 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--kc) 70%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+  mask: linear-gradient(to top, #000 20%, transparent 95%);
+  mask-size: 100% 100%;
+  clip-path: polygon(
+    0 70%,
+    6% 40%,
+    12% 60%,
+    18% 20%,
+    24% 50%,
+    30% 30%,
+    36% 65%,
+    42% 15%,
+    48% 45%,
+    54% 25%,
+    60% 55%,
+    66% 35%,
+    72% 60%,
+    78% 25%,
+    84% 50%,
+    90% 40%,
+    96% 65%,
+    100% 50%,
+    100% 100%,
+    0 100%
+  );
+  pointer-events: none;
+}
 .enc-clip-wave {
   position: absolute;
   inset: 14px 0 2px;

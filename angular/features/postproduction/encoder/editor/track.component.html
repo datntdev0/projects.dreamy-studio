@@ -124,6 +124,20 @@
         <ds-icon name="arrow-down" />
         <span>{{ 'encoder.track.moveDown' | t }}</span>
       </button>
+      @if (r.track.kind === 'audio') {
+        <hr class="divider" />
+        <button
+          type="button"
+          class="menu-row"
+          role="menuitem"
+          [disabled]="!canSpectrum()"
+          data-testid="encoder-track-create-spectrum"
+          (click)="createSpectrum()"
+        >
+          <ds-icon name="spectrum" />
+          <span>{{ 'encoder.spectrum.create' | t }}</span>
+        </button>
+      }
       <hr class="divider" />
       <button
         type="button"
@@ -170,6 +184,9 @@
       data-testid="encoder-clip"
       (pointerdown)="clipDown(box, 'move', $event)"
     >
+      @if (box.media.kind === 'spectrum') {
+        <span class="enc-clip-bars" aria-hidden="true"></span>
+      }
       @if (box.thumb && box.media.kind !== 'title') {
         <span
           class="enc-clip-strip"

@@ -69,7 +69,17 @@
             }
           </div>
         }
-        @if (f.layers.length === 0 && !f.title) {
+        @for (layer of f.spectra; track layer.clipId) {
+          <canvas
+            #spectrum
+            class="enc-spectrum"
+            [style.opacity]="layer.opacity"
+            [style.z-index]="layer.order"
+            [attr.data-clip-id]="layer.clipId"
+            data-testid="encoder-monitor-spectrum"
+          ></canvas>
+        }
+        @if (blank()) {
           <span class="enc-screen-blank font-mono" data-testid="encoder-monitor-blank">
             {{ 'encoder.monitor.blank' | t }}
           </span>
@@ -115,6 +125,51 @@
           }
         }
       </div>
+    }
+    @if (handles(); as h) {
+      <svg
+        class="enc-fx-path"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        data-testid="encoder-monitor-spectrum-path"
+      >
+        <line
+          [attr.x1]="h.start.x"
+          [attr.y1]="h.start.y"
+          [attr.x2]="h.end.x"
+          [attr.y2]="h.end.y"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <span
+        class="enc-fx-point"
+        [class.is-locked]="h.locked"
+        [style.left.%]="h.start.x"
+        [style.top.%]="h.start.y"
+        [attr.aria-label]="
+          (h.polar ? 'encoder.spectrum.center' : 'encoder.spectrum.startPoint') | t
+        "
+        [attr.data-tip]="(h.polar ? 'encoder.spectrum.center' : 'encoder.spectrum.startPoint') | t"
+        data-testid="encoder-monitor-spectrum-start"
+        (pointerdown)="startPoint($event, 'start')"
+        (pointermove)="movePoint($event)"
+        (pointerup)="endPoint()"
+        (pointercancel)="endPoint()"
+      ></span>
+      <span
+        class="enc-fx-point"
+        [class.is-locked]="h.locked"
+        [style.left.%]="h.end.x"
+        [style.top.%]="h.end.y"
+        [attr.aria-label]="'encoder.spectrum.endPoint' | t"
+        [attr.data-tip]="'encoder.spectrum.endPoint' | t"
+        data-testid="encoder-monitor-spectrum-end"
+        (pointerdown)="startPoint($event, 'end')"
+        (pointermove)="movePoint($event)"
+        (pointerup)="endPoint()"
+        (pointercancel)="endPoint()"
+      ></span>
     }
   </div>
 </div>

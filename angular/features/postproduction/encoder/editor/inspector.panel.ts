@@ -15,6 +15,7 @@ import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../encoder.ru
 import { EncoderService } from '../encoder.service';
 import { clampField, EncoderTransformField, SCALE_DEFAULT } from '../encoder.transform';
 import { TRANSFORM_CONTROLS } from '../encoder.transform';
+import { EncoderEditorSpectrum } from './spectrum.component';
 
 interface ClipDetail {
   clip: EncoderClip;
@@ -26,6 +27,9 @@ interface ClipDetail {
   transformable: boolean;
   audible: boolean;
   locked: boolean;
+  spectrum: boolean;
+  spectrumSource: boolean;
+  canSpectrum: boolean;
 }
 
 interface SequenceDetail {
@@ -45,7 +49,7 @@ type ClipNumberField = 'opacity' | 'volume' | 'transitionMs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-encoder-editor-inspector-panel',
   host: { 'data-testid': 'encoder-editor-inspector-panel', class: 'contents' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, CoreModule, EncoderEditorSpectrum],
   templateUrl: './inspector.panel.html',
 })
 export class EncoderEditorInspectorPanel {
@@ -122,6 +126,10 @@ export class EncoderEditorInspectorPanel {
     this.encoder.splitAtPlayhead(this.projectId());
   }
 
+  createSpectrum(clip: EncoderClip): void {
+    this.encoder.createSpectrum(this.projectId(), clip.trackId);
+  }
+
   remove(): void {
     this.encoder.deleteSelected(this.projectId(), false);
   }
@@ -143,6 +151,8 @@ export class EncoderEditorInspectorPanel {
     }
     const fps = timeline.sequence.fps;
     const index = timeline.tracks.findIndex(hasTrackId.bind(null, clip.trackId));
+    const track = trackById(timeline, clip.trackId);
+    const spectrumSource = media.kind === 'audio' && track?.kind === 'audio';
     return {
       clip,
       media,
@@ -152,7 +162,10 @@ export class EncoderEditorInspectorPanel {
       visual: media.kind !== 'audio',
       transformable: media.kind === 'image' || media.kind === 'video',
       audible: media.kind === 'audio' || media.kind === 'video',
-      locked: trackById(timeline, clip.trackId)?.locked ?? false,
+      locked: track?.locked ?? false,
+      spectrum: media.kind === 'spectrum',
+      spectrumSource,
+      canSpectrum: spectrumSource && this.encoder.canCreateSpectrum(this.projectId(), clip.trackId),
     };
   }
 

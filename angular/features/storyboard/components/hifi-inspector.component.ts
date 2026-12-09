@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { CoreModule } from '@shared/core.module';
@@ -34,6 +34,7 @@ export class StoryboardHifiInspector {
   readonly engine = computed(this.buildEngine.bind(this));
   readonly engineOptions = computed(this.buildEngineOptions.bind(this));
   readonly roleKeys = HIFI_ROLE_KEYS;
+  readonly previewing = signal(false);
 
   meta(status: HifiDisplayStatus): HifiStatusMeta {
     return HIFI_STATUS[status];
@@ -49,6 +50,14 @@ export class StoryboardHifiInspector {
 
   refUrl(slot: HifiRefSlot): string {
     return this.hifi.refUrl(slot);
+  }
+
+  openPreview(): void {
+    this.previewing.set(true);
+  }
+
+  closePreview(): void {
+    this.previewing.set(false);
   }
 
   deselect(): void {

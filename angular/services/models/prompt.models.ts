@@ -182,6 +182,11 @@ export const PROMPT_KINDS: PromptKindDef[] = [
       SCENE_VARIABLES[0],
       { key: 'frame.no', labelKey: 'prompts.var.frame.no', sample: '2' },
       {
+        key: 'frame.beat',
+        labelKey: 'prompts.var.frame.beat',
+        sample: 'Medium shot. Maro steps back, eyes wide with shock, hand raised to his chest.',
+      },
+      {
         key: 'characters.mapping',
         labelKey: 'prompts.var.characters.mapping',
         sample: '- orange figure → Maro Quill from Image 2',

@@ -16,7 +16,7 @@ import { HifiRefSlot, HifiRunTarget, HifiSceneState } from './storyboard.hifi.mo
 import { HifiSceneView } from './storyboard.hifi.models';
 import { HifiSelection } from './storyboard.hifi.models';
 import { HifiSettings, HifiSubject, StoryboardHifi } from './storyboard.hifi.models';
-import { detectCast, emptyHifi } from './storyboard.hifi.rules';
+import { beatCast, detectCast, emptyHifi } from './storyboard.hifi.rules';
 import { sceneStateOf } from './storyboard.hifi.rules';
 import { characterOptions, outfitOptions, settingOptions } from './storyboard.hifi.rules';
 import { sketchCast } from './storyboard.hifi.rules';
@@ -104,11 +104,7 @@ export class StoryboardHifiService {
     };
   }
 
-  sketchAssets(
-    projectId: number,
-    scene: StoryboardScene,
-    none: string,
-  ): SketchAssets | null {
+  sketchAssets(projectId: number, scene: StoryboardScene, none: string): SketchAssets | null {
     const inputs = this.inputsOf(projectId);
     if (!inputs) {
       return null;
@@ -452,7 +448,8 @@ export class StoryboardHifiService {
   ): HifiRow {
     const key = hifiFrameKey(part.scene.id, part.frame.index);
     const state = frameStateOf(inputs.doc.frames[key]);
-    const members = frameCast(state, part.detected, inputs.cast);
+    const beat = beatCast(part.scene, part.frame.index, part.detected);
+    const members = frameCast(state, beat, inputs.cast);
     const resolution = resolveHifiRefs(
       {
         book: inputs.book,

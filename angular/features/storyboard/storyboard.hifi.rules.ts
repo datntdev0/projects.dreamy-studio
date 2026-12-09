@@ -35,7 +35,6 @@ export const HIFI_LOOKBOOK_SCHEME = 'dreamy-lookbook';
 
 const STATIC_PREFIXES = ['data:', 'assets/', 'http:', 'https:', 'blob:'];
 
-
 export const EMPTY_LOOKBOOK: HifiLookbookWire = { entries: [] };
 
 export const HIFI_DEFAULT_SETTINGS: HifiSettings = {
@@ -634,6 +633,49 @@ function mappingLine(slot: HifiRefSlot): string {
   return `- ${slot.label} → match ${image}`;
 }
 
+const FRAME_HEADER = /^\s*(?:frame|khung|panel)\s*(\d+)\s*[:.\-–]/i;
+
+function frameNoOf(line: string): number | null {
+  const match = FRAME_HEADER.exec(line);
+  return match ? Number(match[1]) : null;
+}
+
+function frameBlock(lines: string[], start: number): string[] {
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => frameNoOf(line) !== null);
+  return [lines[start].replace(FRAME_HEADER, ''), ...(end < 0 ? rest : rest.slice(0, end))];
+}
+
+function compactLines(lines: string[]): string {
+  return lines
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join('\n');
+}
+
+function frameBlockText(description: string, no: number): string | null {
+  const lines = description.split('\n');
+  const start = lines.findIndex((line) => frameNoOf(line) === no);
+  return start < 0 ? null : compactLines(frameBlock(lines, start));
+}
+
+export function frameBeat(description: string, no: number): string {
+  return frameBlockText(description, no) ?? compactLines(description.split('\n'));
+}
+
+export function beatCast(
+  scene: StoryboardScene,
+  index: number,
+  sceneCast: HifiCastMember[],
+): HifiCastMember[] {
+  const text = frameBlockText(scene.description, index + 1);
+  if (text === null) {
+    return sceneCast;
+  }
+  const named = sceneCast.filter((member) => firstMention(text, member.names) >= 0);
+  return named.length > 0 ? named : sceneCast;
+}
+
 export function hifiPromptValues(
   scene: StoryboardScene,
   index: number,
@@ -642,6 +684,7 @@ export function hifiPromptValues(
   return {
     'scene.title': scene.title.trim(),
     'frame.no': String(index + 1),
+    'frame.beat': frameBeat(scene.description, index + 1),
     'characters.mapping': slots
       .filter((slot) => slot.role !== 'layout')
       .map(mappingLine)
@@ -682,7 +725,10 @@ export function hifiProgress(statuses: HifiDisplayStatus[]): HifiProgress {
   };
 }
 
-function lookbookOption(entry: HifiLookEntryWire, variant: HifiLookVariantWire | null): PickerOption {
+function lookbookOption(
+  entry: HifiLookEntryWire,
+  variant: HifiLookVariantWire | null,
+): PickerOption {
   return {
     value: variant ? `lb:${entry.id}/${variant.id}` : `lb:${entry.id}`,
     label: variant ? `${entry.name} · ${variant.name}` : entry.name,
@@ -692,7 +738,10 @@ function lookbookOption(entry: HifiLookEntryWire, variant: HifiLookVariantWire |
 
 function locationOptions(entry: HifiLookEntryWire): PickerOption[] {
   const variants = entry.variants.filter((variant) => !variant.base);
-  return [lookbookOption(entry, null), ...variants.map((variant) => lookbookOption(entry, variant))];
+  return [
+    lookbookOption(entry, null),
+    ...variants.map((variant) => lookbookOption(entry, variant)),
+  ];
 }
 
 function withNone(options: PickerOption[], none: string): PickerOption[] {

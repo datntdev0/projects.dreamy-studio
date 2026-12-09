@@ -151,3 +151,18 @@
 .sb-hf-role {
   color: var(--primary-text);
 }
+
+.sb-hf-tools {
+  top: var(--sp-sm);
+  right: var(--sp-sm);
+  z-index: 1;
+  padding: 1px;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  pointer-events: none;
+}
+.sb-hf-viewer:hover .sb-hf-tools,
+.sb-hf-tools:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}

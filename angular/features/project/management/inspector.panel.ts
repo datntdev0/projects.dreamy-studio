@@ -14,7 +14,7 @@ import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectLabels } from '../project.labels';
 import { ProjectField, ProjectModule } from '../project.models';
 import { doneModuleCount, enabledModuleStates, isModuleEnabled } from '../project.rules';
-import { AVAILABLE_PROJECT_MODULES, isModuleRequired, projectCode } from '../project.rules';
+import { isModuleRequired, projectCode, templateAllowedModules } from '../project.rules';
 import { projectFieldPatch, projectPercent } from '../project.rules';
 import { ProjectService } from '../project.service';
 
@@ -45,7 +45,7 @@ export class ProjectManagementInspector {
   readonly project = computed(this.buildProject.bind(this));
   readonly hasCover = computed(this.buildHasCover.bind(this));
   readonly progress = computed(this.buildProgress.bind(this));
-  readonly modules = AVAILABLE_PROJECT_MODULES;
+  readonly modules = computed(this.buildModules.bind(this));
 
   constructor() {
     effect(this.syncModules.bind(this));
@@ -181,6 +181,11 @@ export class ProjectManagementInspector {
 
   private buildHasCover(): boolean {
     return this.projects.coverUrl(this.projectId()) !== null;
+  }
+
+  private buildModules(): ProjectModule[] {
+    const project = this.project();
+    return project ? templateAllowedModules(project.template) : [];
   }
 
   private buildProject(): ProjectSummary | undefined {

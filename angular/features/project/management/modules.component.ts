@@ -49,7 +49,7 @@ export class ProjectManagementModules {
   private buildRows(): ProjectModuleRow[] {
     return enabledModuleRows(
       this.project(),
-      moduleRows(this.projects.moduleStates(this.project().id)),
+      moduleRows(this.project().template, this.projects.moduleStates(this.project().id)),
     );
   }
 }

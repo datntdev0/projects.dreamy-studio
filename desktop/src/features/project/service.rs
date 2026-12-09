@@ -30,7 +30,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
 
-pub const TEMPLATES: [&str; 4] = ["audiobook", "filmseries", "storybook", "blank"];
+pub const CREATABLE_TEMPLATES: [&str; 1] = ["audiobook"];
 
 fn now_text() -> String {
     format_timestamp(Utc::now())
@@ -117,7 +117,7 @@ impl ProjectWorkspace {
 
     pub fn create(&self, input: ProjectInput) -> ProjectResult<ProjectSummary> {
         let name = clean_name(&input.name)?;
-        if !TEMPLATES.contains(&input.template.as_str()) {
+        if !CREATABLE_TEMPLATES.contains(&input.template.as_str()) {
             return Err(ProjectError::invalid("unsupported project template"));
         }
         if input.novel_id.is_none() && input.src_kind.is_some() {

@@ -12,6 +12,7 @@ use std::sync::Mutex;
 
 use crate::commands;
 use crate::commands::production_audiobook::AppSynthesizer;
+use crate::commands::workflow::AppWorkflowHost;
 use crate::container::AppContainer;
 use crate::features::assistant::service::AssistantService;
 use crate::features::assistant::service::CliAssistantAgent;
@@ -42,6 +43,8 @@ use crate::features::settings::install::CliInstaller;
 use crate::features::settings::models::Theme;
 use crate::features::settings::service::SettingsService;
 use crate::features::storyboard::render::StoryboardGenerator;
+use crate::features::workflow::service::WorkflowService;
+use crate::features::workflow::steps::catalog;
 use crate::features::workspace::loader::WorkspaceLoader;
 use crate::features::workspace::repository::WorkspaceRepository;
 use crate::features::workspace::service::WorkspaceService;
@@ -98,6 +101,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::production_canvas::commands(),
         commands::postproduction_encoder::commands(),
         commands::library::commands(),
+        commands::workflow::commands(),
     ]))
 }
 
@@ -169,6 +173,7 @@ pub fn install<R: Runtime>(app: &App<R>, container: AppContainer) {
     let browser = manage_browser(app, &container);
     manage_workspace(app, &container, browser);
     manage_assistant(app, &container);
+    manage_workflow(app);
     manage_backend(app, &container);
     manage_setup(app, &container);
     app.manage(container);
@@ -336,6 +341,11 @@ fn manage_pipeline<R: Runtime>(
         browser,
         CodexImageGenerator::new(container.settings_repository()),
     ));
+}
+
+fn manage_workflow<R: Runtime>(app: &App<R>) {
+    let host = Arc::new(AppWorkflowHost(app.handle().clone()));
+    app.manage(WorkflowService::new(host, catalog()));
 }
 
 fn log_startup<R: Runtime>(app: &App<R>, container: &AppContainer) {

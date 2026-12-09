@@ -101,6 +101,13 @@ export interface WorkflowRun {
   updatedAt: string;
 }
 
+export interface WorkflowRunUpdatedEvent {
+  type: 'runUpdated';
+  run: WorkflowRun;
+}
+
+export type WorkflowEvent = WorkflowRunUpdatedEvent;
+
 export interface WorkflowStartRequest {
   projectId: number;
   template: WorkflowTemplateId;

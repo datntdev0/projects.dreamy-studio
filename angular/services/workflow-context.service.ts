@@ -3,7 +3,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { NovelError, toNovelError } from './models/novel.models';
 import { compareWorkflowsNewestFirst, isWorkflowActive } from './models/workflow.models';
 import { WorkflowControl, WorkflowDecision, WorkflowRun } from './models/workflow.models';
-import { WorkflowControlTarget, WorkflowStartRequest } from './models/workflow.models';
+import { WorkflowControlTarget, WorkflowEvent } from './models/workflow.models';
+import { WorkflowStartRequest } from './models/workflow.models';
 import { WorkflowStoreService } from './workflow-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
@@ -131,7 +132,22 @@ export class WorkflowContextService {
   private applyWorkspace(path: string | null): void {
     this.reset();
     if (path !== null) {
+      void this.subscribe();
       void this.load();
+    }
+  }
+
+  private async subscribe(): Promise<void> {
+    try {
+      await this.store.subscribe(this.applyEvent.bind(this, this.epoch));
+    } catch (cause) {
+      this.error.set(toNovelError(cause));
+    }
+  }
+
+  private applyEvent(epoch: number, event: WorkflowEvent): void {
+    if (epoch === this.epoch && event.type === 'runUpdated') {
+      this.records.set(replaceRun(this.records(), event.run));
     }
   }
 }

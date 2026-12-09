@@ -108,16 +108,20 @@ impl AgentClient {
         progress: &dyn Fn(u8),
         cancel: &AtomicBool,
     ) -> Result<String, ClientError> {
+        self.complete_with(purpose, prompt, log, progress, cancel, &Extras::default())
+    }
+
+    pub(crate) fn complete_with(
+        &self,
+        purpose: &str,
+        prompt: String,
+        log: &TaskLog,
+        progress: &dyn Fn(u8),
+        cancel: &AtomicBool,
+        extras: &Extras,
+    ) -> Result<String, ClientError> {
         Ok(self
-            .exchange(
-                Mode::Once,
-                purpose,
-                prompt,
-                log,
-                progress,
-                cancel,
-                &Extras::default(),
-            )?
+            .exchange(Mode::Once, purpose, prompt, log, progress, cancel, extras)?
             .text)
     }
 

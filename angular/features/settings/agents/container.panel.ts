@@ -24,12 +24,16 @@ const FEATURE_NAME_KEYS: Record<AgentCapability, LanguageKey> = {
   translation: 'common.translationFeature',
   knowledge: 'settings.agents.feature.knowledge',
   assistant: 'settings.agents.feature.assistant',
+  workflow: 'settings.agents.feature.workflow',
+  verifier: 'settings.agents.feature.verifier',
 };
 
 const FEATURE_HINT_KEYS: Record<AgentCapability, LanguageKey> = {
   translation: 'settings.agents.feature.translation.hint',
   knowledge: 'settings.agents.feature.knowledge.hint',
   assistant: 'settings.agents.feature.assistant.hint',
+  workflow: 'settings.agents.feature.workflow.hint',
+  verifier: 'settings.agents.feature.verifier.hint',
 };
 
 export interface EffortOption {

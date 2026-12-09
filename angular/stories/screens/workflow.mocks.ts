@@ -241,6 +241,7 @@ function workflowHandlers(state: WorkflowState): IpcHandlers {
     novel_chapters: (args) =>
       Number(args['novelId']) === 1 ? workflowChapterRows() : workflowChapterRows().slice(0, 8),
     workflow_run_list: () => clone(state.runs),
+    workflow_run_subscribe: () => undefined,
     workflow_run_start: (args) => clone(startRun(state, args as unknown as WorkflowStartRequest)),
     workflow_run_control: (args) =>
       clone(

@@ -12,14 +12,13 @@ use crate::features::preproduction::scripting::review::BlockIssue;
 use crate::features::preproduction::scripting::review::PROVISIONAL_PREFIX;
 use crate::features::preproduction::scripting::review::ReviewBasis;
 use crate::features::preproduction::scripting::review::block_template;
-use crate::features::preproduction::scripting::review::cast_of;
 use crate::features::preproduction::scripting::review::fill_ids;
-use crate::features::preproduction::scripting::review::kb_characters;
 use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::review::validate_blocks;
 use crate::features::project::models::ProjectSummary;
 use crate::mcp::contract::ToolEffect;
 use crate::mcp::sources::Sources;
+use crate::mcp::sources::project_cast;
 use crate::mcp::tools::ToolContext;
 use crate::mcp::tools::ToolOutput;
 use crate::mcp::tools::helpers::args::block_value;
@@ -36,10 +35,6 @@ use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
 
-const TRANSLATION_KIND: &str = "translation";
-const SOURCE_LANG: &str = "src";
-const ENGLISH: &str = "EN";
-const VIETNAMESE: &str = "VI";
 const KEPT_FIELDS: [&str; 2] = ["id", "type"];
 
 struct UnitScope {
@@ -228,33 +223,6 @@ fn unit_scope(args: &Value, ctx: &ToolContext, sources: &Sources) -> Result<Unit
         unit,
         cast,
     })
-}
-
-fn project_cast(
-    project: &ProjectSummary,
-    script: &Script,
-    sources: &Sources,
-) -> Result<Vec<CastMember>, String> {
-    if let Some(cast) = &script.cast {
-        return Ok(cast_of(&script.cfg.preset, &[], cast));
-    }
-    let knowledge = match project.novel_id {
-        Some(novel_id) => Some(sources.knowledge.get(novel_id, knowledge_lang(project))?),
-        None => None,
-    };
-    let characters = knowledge.as_ref().map(kb_characters).unwrap_or_default();
-    Ok(cast_of(&script.cfg.preset, &characters, &script.extra_cast))
-}
-
-fn knowledge_lang(project: &ProjectSummary) -> &'static str {
-    if project.src_kind.as_deref() != Some(TRANSLATION_KIND) {
-        return SOURCE_LANG;
-    }
-    if project.src_lang.as_deref() == Some(ENGLISH) {
-        ENGLISH
-    } else {
-        VIETNAMESE
-    }
 }
 
 fn compact_block(block: &ScriptBlock, template: &Map<String, Value>) -> Result<Value, String> {

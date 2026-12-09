@@ -1,0 +1,57 @@
+use crate::features::postproduction::videoeditor::narration::NarrationStep;
+use crate::features::postproduction::videoeditor::narration::narration_plan;
+use crate::features::preproduction::scripting::files::ScriptFiles;
+use crate::features::preproduction::scripting::models::ScriptUnit;
+use crate::features::production::audiobook::files::AudiobookFiles;
+use crate::models::error::AppResult;
+use std::path::Path;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockTime {
+    pub id: String,
+    pub start_ms: i64,
+    pub end_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChapterTiming {
+    pub blocks: Vec<BlockTime>,
+    pub total_ms: i64,
+}
+
+impl ChapterTiming {
+    pub fn position(&self, id: &str) -> Option<usize> {
+        self.blocks.iter().position(|block| block.id == id)
+    }
+}
+
+pub fn chapter_timing(project_dir: &Path, unit_id: &str) -> AppResult<Option<ChapterTiming>> {
+    let audiobook = AudiobookFiles::new(project_dir);
+    let unit = ScriptUnit {
+        blocks: ScriptFiles::new(project_dir).read_unit(unit_id)?.blocks,
+        ..ScriptUnit::default()
+    };
+    let records = audiobook.read_unit(unit_id)?.audio;
+    let Some(plan) = narration_plan(&unit, &records, &audiobook.mix()?) else {
+        return Ok(None);
+    };
+    let mut cursor = 0;
+    let mut blocks = Vec::new();
+    for step in &plan.steps {
+        match step {
+            NarrationStep::Silence { ms } => cursor += ms,
+            NarrationStep::Segment { block_id, dur_ms } => {
+                blocks.push(BlockTime {
+                    id: block_id.clone(),
+                    start_ms: cursor,
+                    end_ms: cursor + dur_ms,
+                });
+                cursor += dur_ms;
+            }
+        }
+    }
+    Ok(Some(ChapterTiming {
+        blocks,
+        total_ms: plan.total_ms(),
+    }))
+}

@@ -66,6 +66,7 @@ fn clip(
         transition: EncoderTransition::Cut,
         transition_ms: DISSOLVE_MS,
         text: String::new(),
+        spectrum: None,
     }
 }
 

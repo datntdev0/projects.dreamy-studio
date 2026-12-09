@@ -15,10 +15,12 @@ use crate::features::postproduction::encoder::models::EncoderExportSettings;
 use crate::features::postproduction::encoder::models::EncoderHardware;
 use crate::features::postproduction::encoder::models::EncoderMedia;
 use crate::features::postproduction::encoder::models::EncoderRender;
+use crate::features::postproduction::encoder::models::EncoderSpectrumFrameRequest;
 use crate::features::postproduction::encoder::models::EncoderTimeline;
 use crate::features::postproduction::encoder::models::EncoderUnit;
 use crate::features::postproduction::encoder::models::EncoderWaveform;
 use crate::features::postproduction::encoder::service::EncoderWorkspace;
+use crate::features::postproduction::encoder::spectrum_preview::spectrum_frame;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppError;
@@ -31,6 +33,7 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tauri::Manager;
 use tauri::Runtime;
+use tauri::ipc::Response;
 use tauri_plugin_opener::OpenerExt;
 
 fn encoder(service: &ProjectService, session: &WorkspaceSession) -> AppResult<EncoderWorkspace> {
@@ -202,6 +205,19 @@ pub async fn postproduction_encoder_waveform<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn postproduction_encoder_spectrum_frame<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+    request: EncoderSpectrumFrameRequest,
+) -> AppResult<Response> {
+    let bytes = run_blocking(app, move |service, session| {
+        spectrum_frame(&encoder(service, session)?, project_id, request)
+    })
+    .await?;
+    Ok(Response::new(bytes))
+}
+
+#[tauri::command]
 pub async fn postproduction_encoder_assemble<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -268,6 +284,7 @@ command_set!(
     postproduction_encoder_media_import,
     postproduction_encoder_media_prepare,
     postproduction_encoder_waveform,
+    postproduction_encoder_spectrum_frame,
     postproduction_encoder_assemble,
     postproduction_encoder_renders,
     postproduction_encoder_render,

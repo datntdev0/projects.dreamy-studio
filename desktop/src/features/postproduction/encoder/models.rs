@@ -16,6 +16,7 @@ pub enum EncoderMediaKind {
     Image,
     Audio,
     Title,
+    Spectrum,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +28,7 @@ pub enum EncoderMediaSource {
     Library,
     Import,
     Title,
+    Effect,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -157,6 +159,65 @@ pub enum EncoderFit {
     Contain,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EncoderSpectrumDisplay {
+    #[default]
+    Digital,
+    Lines,
+    Dots,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EncoderSpectrumSide {
+    #[default]
+    A,
+    B,
+    Both,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EncoderSpectrum {
+    pub track_id: String,
+    pub start_x: f64,
+    pub start_y: f64,
+    pub end_x: f64,
+    pub end_y: f64,
+    pub polar: bool,
+    pub start_hz: f64,
+    pub end_hz: f64,
+    pub bands: u32,
+    pub max_height: f64,
+    pub duration_ms: f64,
+    pub offset_ms: f64,
+    pub thickness: f64,
+    pub softness: f64,
+    pub inside_color: String,
+    pub outside_color: String,
+    pub blend: bool,
+    pub hue_shift: f64,
+    pub dynamic_hue: bool,
+    pub symmetry: bool,
+    pub display: EncoderSpectrumDisplay,
+    pub side: EncoderSpectrumSide,
+    pub averaging: bool,
+    pub composite: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EncoderSpectrumFrameRequest {
+    pub media_id: Option<String>,
+    pub media_ms: f64,
+    pub gain: f64,
+    pub spectrum: EncoderSpectrum,
+    pub width: u32,
+    pub height: u32,
+    pub reference_height: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EncoderClip {
@@ -180,6 +241,8 @@ pub struct EncoderClip {
     pub transition_ms: i64,
     #[serde(default)]
     pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spectrum: Option<EncoderSpectrum>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

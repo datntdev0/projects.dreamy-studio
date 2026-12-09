@@ -57,8 +57,12 @@ pub const LIBRARY_SOUND_PREFIX: &str = "lib:sound:";
 pub const LIBRARY_VIDEO_PREFIX: &str = "lib:video:";
 pub const IMPORT_PREFIX: &str = "imp:";
 pub const TITLE_PREFIX: &str = "title:";
+pub const EFFECT_PREFIX: &str = "effect:";
+pub const SPECTRUM_MEDIA: &str = "effect:spectrum";
 
 const TITLE_GROUP: &str = "Titles";
+const EFFECT_GROUP: &str = "Effects";
+const SPECTRUM_NAME: &str = "Audio Spectrum";
 const IMAGE_GROUP: &str = "Library images";
 const IMPORT_GROUP: &str = "Imported images";
 const SOUND_GROUP: &str = "Library sounds";
@@ -592,6 +596,18 @@ fn title_items() -> Vec<CatalogItem> {
         .collect()
 }
 
+fn effect_items() -> Vec<CatalogItem> {
+    let mut media = EncoderMedia::new(
+        SPECTRUM_MEDIA.to_string(),
+        EncoderMediaKind::Spectrum,
+        EncoderMediaSource::Effect,
+        SPECTRUM_MEDIA[EFFECT_PREFIX.len()..].to_string(),
+        SPECTRUM_NAME.to_string(),
+    );
+    media.group = EFFECT_GROUP.to_string();
+    vec![CatalogItem::plain(media, None)]
+}
+
 pub fn build_catalog(input: &CatalogInput) -> AppResult<Vec<CatalogItem>> {
     let current_dir = input.current_dir();
     let units = project_units(&input.workspace_dir, &input.current, &current_dir)?;
@@ -604,5 +620,6 @@ pub fn build_catalog(input: &CatalogInput) -> AppResult<Vec<CatalogItem>> {
     items.extend(import_items(&EncoderFiles::new(&current_dir)));
     items.extend(library_items(&input.workspace_dir)?);
     items.extend(title_items());
+    items.extend(effect_items());
     Ok(items)
 }

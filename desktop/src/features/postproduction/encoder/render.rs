@@ -16,6 +16,8 @@ use crate::features::postproduction::encoder::models::EncoderTransition;
 use crate::features::postproduction::encoder::models::EncoderVideoCodec;
 use crate::features::postproduction::encoder::rules::clamped_transform;
 use crate::features::postproduction::encoder::service::ResolvedMedia;
+use crate::features::postproduction::encoder::spectrum_draw::Region;
+use crate::features::postproduction::encoder::spectrum_export::SpectrumRender;
 use crate::features::postproduction::encoder::timeline::Placement;
 use crate::features::postproduction::encoder::timeline::RenderRange;
 use crate::features::postproduction::encoder::timeline::audible_tracks;
@@ -60,6 +62,7 @@ pub struct RenderInput<'a> {
     pub range: RenderRange,
     pub burn_subtitles: bool,
     pub backend: EncoderBackend,
+    pub spectra: &'a HashMap<String, SpectrumRender>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -120,6 +123,13 @@ struct Shot<'a> {
     layout: Option<Layout>,
     start_frame: i64,
     frames: i64,
+}
+
+struct Source<'a> {
+    kind: EncoderMediaKind,
+    file: &'a Path,
+    place: Placement,
+    layout: Option<Layout>,
 }
 
 struct Title<'a> {
@@ -262,11 +272,9 @@ fn track_shots<'a>(
     let mut shots = Vec::new();
     let mut cursor = 0;
     for (clip, place) in placed {
-        let media = media_of(input, clip)?;
-        let kind = media.media.kind;
-        if !matches!(kind, EncoderMediaKind::Image | EncoderMediaKind::Video) {
+        let Some(source) = shot_source(input, clip, place, frame)? else {
             continue;
-        }
+        };
         let start_frame = frame_at(place.start_ms, frame.fps).max(cursor);
         let end_frame = frame_at(place.start_ms + place.duration_ms, frame.fps);
         if end_frame <= start_frame {
@@ -275,15 +283,56 @@ fn track_shots<'a>(
         cursor = end_frame;
         shots.push(Shot {
             clip,
-            kind,
-            file: media_file(media)?,
-            place,
-            layout: layout_of(clip, frame),
+            kind: source.kind,
+            file: source.file,
+            place: source.place,
+            layout: source.layout,
             start_frame,
             frames: end_frame - start_frame,
         });
     }
     Ok(shots)
+}
+
+fn shot_source<'a>(
+    input: &RenderInput<'a>,
+    clip: &EncoderClip,
+    place: Placement,
+    frame: Frame,
+) -> AppResult<Option<Source<'a>>> {
+    let media = media_of(input, clip)?;
+    let kind = media.media.kind;
+    match kind {
+        EncoderMediaKind::Image | EncoderMediaKind::Video => Ok(Some(Source {
+            kind,
+            file: media_file(media)?,
+            place,
+            layout: layout_of(clip, frame),
+        })),
+        EncoderMediaKind::Spectrum => Ok(input
+            .spectra
+            .get(&clip.id)
+            .map(|render| spectrum_source(render, place))),
+        EncoderMediaKind::Audio | EncoderMediaKind::Title => Ok(None),
+    }
+}
+
+fn spectrum_source(render: &SpectrumRender, place: Placement) -> Source<'_> {
+    Source {
+        kind: EncoderMediaKind::Video,
+        file: &render.file,
+        place: Placement { in_ms: 0, ..place },
+        layout: Some(region_layout(render.region)),
+    }
+}
+
+fn region_layout(region: Region) -> Layout {
+    Layout {
+        width: region.width,
+        height: region.height,
+        left: i64::from(region.left),
+        top: i64::from(region.top),
+    }
 }
 
 fn even_size(value: f64) -> u32 {

@@ -1,0 +1,267 @@
+@if (detail(); as d) {
+<section class="ins-sec p-md border-b" data-testid="encoder-inspector-clip">
+  <div class="ins-title flex items-center gap-sm">
+    <span class="enc-ins-icon" [class]="'k-' + d.media.kind">
+      <ds-icon [name]="mediaIcons[d.media.kind]" />
+    </span>
+    <div class="grid flex-1 gap-xxs min-w-0">
+      <span class="eyebrow">{{ kindKey(d.media.kind) | t }} · {{ d.trackCode }}</span>
+      <span class="fs-md text-truncate text-ink" data-testid="encoder-inspector-name">
+        {{ d.media.name }}
+      </span>
+    </div>
+    @if (d.locked) {
+    <span class="badge badge-warning">
+      <ds-icon name="lock" [size]="12" />
+      {{ 'encoder.track.locked' | t }}
+    </span>
+    }
+  </div>
+  <span class="text-caption text-muted">
+    <ds-icon [name]="sourceIcons[d.media.source]" [size]="12" />
+    {{ sourceKey(d.media.source) | t }} · {{ d.media.group }}
+  </span>
+</section>
+<fieldset
+  class="ins-sec p-md border-b enc-ins-fields"
+  [disabled]="d.locked"
+  data-testid="encoder-inspector-timing"
+>
+  <span class="eyebrow">{{ 'encoder.inspector.timing' | t }}</span>
+  <div class="enc-ins-grid">
+    <div class="field">
+      <label>{{ 'encoder.inspector.start' | t }}</label>
+      <button
+        type="button"
+        class="input enc-ins-tc font-mono"
+        data-testid="encoder-inspector-start"
+        (click)="seekTo(d.clip.startMs)"
+      >
+        {{ d.start }}
+      </button>
+    </div>
+    <div class="field">
+      <label>{{ 'encoder.inspector.end' | t }}</label>
+      <button
+        type="button"
+        class="input enc-ins-tc font-mono"
+        data-testid="encoder-inspector-end"
+        (click)="seekTo(d.clip.startMs + d.clip.durationMs)"
+      >
+        {{ d.end }}
+      </button>
+    </div>
+  </div>
+  <div class="field">
+    <label for="encoder-inspector-duration">{{ 'encoder.inspector.duration' | t }}</label>
+    <input
+      id="encoder-inspector-duration"
+      class="input"
+      type="number"
+      min="0.2"
+      step="0.1"
+      [value]="seconds(d.clip.durationMs)"
+      data-testid="encoder-inspector-duration"
+      (change)="setDuration(d.clip, $event)"
+    />
+  </div>
+</fieldset>
+@if (d.media.kind === 'title') {
+<fieldset
+  class="ins-sec p-md border-b enc-ins-fields"
+  [disabled]="d.locked"
+  data-testid="encoder-inspector-text"
+>
+  <span class="eyebrow">{{ 'encoder.inspector.text' | t }}</span>
+  <textarea
+    class="input enc-ins-textarea"
+    rows="3"
+    [value]="d.clip.text"
+    [attr.aria-label]="'encoder.inspector.text' | t"
+    data-testid="encoder-inspector-text-input"
+    (input)="setText(d.clip, $event)"
+  ></textarea>
+</fieldset>
+} @if (d.visual) {
+<fieldset
+  class="ins-sec p-md border-b enc-ins-fields"
+  [disabled]="d.locked"
+  data-testid="encoder-inspector-visual"
+>
+  <span class="eyebrow">{{ 'encoder.inspector.visual' | t }}</span>
+  @if (d.media.kind !== 'title') {
+  <div class="field">
+    <label for="encoder-inspector-motion">{{ 'encoder.inspector.motion' | t }}</label>
+    <select
+      id="encoder-inspector-motion"
+      class="input"
+      data-testid="encoder-inspector-motion"
+      (change)="setMotion(d.clip, $event)"
+    >
+      @for (motion of motions; track motion) {
+      <option [value]="motion" [selected]="motion === d.clip.motion">
+        {{ motionKey(motion) | t }}
+      </option>
+      }
+    </select>
+  </div>
+  <label class="enc-ins-range" data-testid="encoder-inspector-scale">
+    <span>{{ 'encoder.inspector.scale' | t }}</span>
+    <input
+      type="range"
+      min="50"
+      max="200"
+      step="1"
+      [value]="d.clip.scale"
+      (input)="setNumber(d.clip, 'scale', $event)"
+    />
+    <span class="font-mono">{{ d.clip.scale }}%</span>
+  </label>
+  }
+  <label class="enc-ins-range" data-testid="encoder-inspector-opacity">
+    <span>{{ 'encoder.inspector.opacity' | t }}</span>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      step="1"
+      [value]="d.clip.opacity"
+      (input)="setNumber(d.clip, 'opacity', $event)"
+    />
+    <span class="font-mono">{{ d.clip.opacity }}%</span>
+  </label>
+</fieldset>
+<fieldset
+  class="ins-sec p-md border-b enc-ins-fields"
+  [disabled]="d.locked"
+  data-testid="encoder-inspector-transition"
+>
+  <span class="eyebrow">{{ 'encoder.inspector.transition' | t }}</span>
+  <div class="enc-ins-grid">
+    <div class="field">
+      <label for="encoder-inspector-transition-kind">
+        {{ 'encoder.inspector.transitionIn' | t }}
+      </label>
+      <select
+        id="encoder-inspector-transition-kind"
+        class="input"
+        data-testid="encoder-inspector-transition-kind"
+        (change)="setTransition(d.clip, $event)"
+      >
+        @for (transition of transitions; track transition) {
+        <option [value]="transition" [selected]="transition === d.clip.transition">
+          {{ transitionKey(transition) | t }}
+        </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="encoder-inspector-transition-ms">
+        {{ 'encoder.inspector.transitionMs' | t }}
+      </label>
+      <input
+        id="encoder-inspector-transition-ms"
+        class="input"
+        type="number"
+        min="0"
+        step="100"
+        [disabled]="d.clip.transition === 'cut'"
+        [value]="d.clip.transitionMs"
+        data-testid="encoder-inspector-transition-ms"
+        (change)="setNumber(d.clip, 'transitionMs', $event)"
+      />
+    </div>
+  </div>
+</fieldset>
+} @if (d.audible) {
+<fieldset
+  class="ins-sec p-md border-b enc-ins-fields"
+  [disabled]="d.locked"
+  data-testid="encoder-inspector-audio"
+>
+  <span class="eyebrow">{{ 'encoder.inspector.audio' | t }}</span>
+  <label class="enc-ins-range" data-testid="encoder-inspector-volume">
+    <span>{{ 'encoder.inspector.volume' | t }}</span>
+    <input
+      type="range"
+      min="0"
+      max="150"
+      step="1"
+      [value]="d.clip.volume"
+      (input)="setNumber(d.clip, 'volume', $event)"
+    />
+    <span class="font-mono">{{ d.clip.volume }}%</span>
+  </label>
+</fieldset>
+}
+<section class="ins-sec p-md flex gap-sm" data-testid="encoder-inspector-actions">
+  <button
+    type="button"
+    class="btn btn-sm"
+    [disabled]="d.locked"
+    data-testid="encoder-inspector-split"
+    (click)="split()"
+  >
+    <ds-icon name="scissors" [size]="14" />
+    {{ 'encoder.timeline.split' | t }}
+  </button>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost"
+    [disabled]="d.locked"
+    data-testid="encoder-inspector-delete"
+    (click)="remove()"
+  >
+    <ds-icon name="trash" [size]="14" />
+    {{ 'common.delete' | t }}
+  </button>
+</section>
+} @else if (sequence(); as s) {
+<section class="ins-sec p-md border-b" data-testid="encoder-inspector-sequence">
+  <span class="eyebrow">{{ 'encoder.inspector.sequence' | t }}</span>
+  <div class="field">
+    <label for="encoder-inspector-resolution">{{ 'encoder.export.resolution' | t }}</label>
+    <select
+      id="encoder-inspector-resolution"
+      class="input"
+      data-testid="encoder-inspector-resolution"
+      (change)="setResolution($event)"
+    >
+      @for (option of resolutions; track option.value) {
+      <option [value]="option.value" [selected]="option.value === s.resolution">
+        {{ option.label }}
+      </option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="encoder-inspector-fps">{{ 'encoder.export.fps' | t }}</label>
+    <select
+      id="encoder-inspector-fps"
+      class="input"
+      data-testid="encoder-inspector-fps"
+      (change)="setFps($event)"
+    >
+      @for (option of frameRates; track option.value) {
+      <option [value]="option.value" [selected]="option.value === s.fps">{{ option.label }}</option>
+      }
+    </select>
+  </div>
+</section>
+<section class="ins-sec p-md border-b" data-testid="encoder-inspector-stats">
+  <span class="eyebrow">{{ 'encoder.inspector.overview' | t }}</span>
+  <dl class="enc-ins-stats">
+    <dt>{{ 'encoder.inspector.duration' | t }}</dt>
+    <dd class="font-mono">{{ s.duration }}</dd>
+    <dt>{{ 'encoder.inspector.clips' | t }}</dt>
+    <dd class="font-mono">{{ s.clips }}</dd>
+    <dt>{{ 'encoder.inspector.tracks' | t }}</dt>
+    <dd class="font-mono">{{ s.tracks }}</dd>
+    <dt>{{ 'encoder.bin.title' | t }}</dt>
+    <dd class="font-mono">{{ s.media }}</dd>
+  </dl>
+</section>
+<p class="p-md text-caption text-muted" data-testid="encoder-inspector-hint">
+  {{ 'encoder.inspector.hint' | t }}
+</p>
+}

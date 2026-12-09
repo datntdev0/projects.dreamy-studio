@@ -1,0 +1,199 @@
+import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
+import { EncoderTimeline } from '@services/models/encoder.models';
+
+import { encoderRenders, encoderTimeline, EncoderVariant } from './encoder.fixtures';
+import { IpcHandlers } from './screen.mocks';
+
+const RENDER_MS = 14000;
+const ASSEMBLE_DELAY_MS = 600;
+const BYTES_PER_SECOND = 1_450_000;
+const SECOND = 1000;
+const FIRST_RENDER_ID = 100;
+
+interface ActiveRender {
+  render: EncoderRender;
+  startedAt: number | null;
+}
+
+interface EncoderMockState {
+  timeline: EncoderTimeline | null;
+  history: EncoderRender[];
+  active: ActiveRender[];
+  nextId: number;
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise(resolveLater.bind(null, ms));
+}
+
+function resolveLater(ms: number, resolve: () => void): void {
+  setTimeout(resolve, ms);
+}
+
+function timelineEnd(timeline: EncoderTimeline | null): number {
+  let end = 0;
+  for (const clip of timeline?.clips ?? []) {
+    end = Math.max(end, clip.startMs + clip.durationMs);
+  }
+  return end;
+}
+
+function summaryOf(settings: EncoderExportSettings): string {
+  const audio = `${settings.audioCodec.toUpperCase()} ${settings.audioKbps}k`;
+  if (settings.videoCodec === 'none') {
+    return audio;
+  }
+  return `${settings.videoCodec.toUpperCase()} · ${settings.width}×${settings.height} · ${settings.fps}fps · ${audio}`;
+}
+
+function queuedRender(state: EncoderMockState, settings: EncoderExportSettings): EncoderRender {
+  const durationMs =
+    settings.range === 'marks'
+      ? settings.rangeOutMs - settings.rangeInMs
+      : timelineEnd(state.timeline);
+  return {
+    id: state.nextId++,
+    fileName: `${settings.fileName}.${settings.container}`,
+    presetId: settings.presetId,
+    summary: summaryOf(settings),
+    status: 'queued',
+    progress: 0,
+    etaSec: Math.round(RENDER_MS / SECOND),
+    sizeBytes: 0,
+    durationMs,
+    createdAt: new Date().toISOString(),
+    error: null,
+  };
+}
+
+function advance(state: EncoderMockState, now: number): void {
+  const finished: EncoderRender[] = [];
+  let clock = now;
+  for (const entry of state.active) {
+    entry.startedAt ??= clock;
+    const progress = Math.min(1, (clock - entry.startedAt) / RENDER_MS);
+    entry.render = {
+      ...entry.render,
+      status: progress >= 1 ? 'done' : 'running',
+      progress,
+      etaSec: Math.ceil(((1 - progress) * RENDER_MS) / SECOND),
+      sizeBytes: Math.round((entry.render.durationMs / SECOND) * BYTES_PER_SECOND * progress),
+    };
+    if (progress < 1) {
+      break;
+    }
+    finished.push(entry.render);
+    clock = entry.startedAt + RENDER_MS;
+  }
+  state.active = state.active.slice(finished.length);
+  state.history = [...finished.reverse(), ...state.history];
+}
+
+function listRenders(state: EncoderMockState): EncoderRender[] {
+  advance(state, Date.now());
+  const active = state.active.map(renderOf).reverse();
+  return structuredClone([...active, ...state.history]);
+}
+
+function renderOf(entry: ActiveRender): EncoderRender {
+  return entry.render;
+}
+
+function startRender(state: EncoderMockState, args: Record<string, unknown>): EncoderRender {
+  const render = queuedRender(state, args['settings'] as EncoderExportSettings);
+  state.active.push({ render, startedAt: null });
+  advance(state, Date.now());
+  return structuredClone(render);
+}
+
+function cancelRender(state: EncoderMockState, args: Record<string, unknown>): void {
+  const id = Number(args['renderId']);
+  const index = state.active.findIndex(hasRenderId.bind(null, id));
+  if (index < 0) {
+    return;
+  }
+  const [entry] = state.active.splice(index, 1);
+  state.history = [{ ...entry.render, status: 'cancelled', etaSec: 0 }, ...state.history];
+  if (index === 0 && state.active[0]) {
+    state.active[0].startedAt = Date.now();
+  }
+}
+
+function hasRenderId(id: number, entry: ActiveRender): boolean {
+  return entry.render.id === id;
+}
+
+async function assemble(state: EncoderMockState): Promise<EncoderTimeline> {
+  await pause(ASSEMBLE_DELAY_MS);
+  state.timeline = encoderTimeline();
+  return structuredClone(state.timeline);
+}
+
+function saveTimeline(state: EncoderMockState, args: Record<string, unknown>): void {
+  state.timeline = structuredClone(args['timeline'] as EncoderTimeline);
+}
+
+function getTimeline(state: EncoderMockState): EncoderTimeline | null {
+  return state.timeline ? structuredClone(state.timeline) : null;
+}
+
+function initialState(variant: EncoderVariant): EncoderMockState {
+  const state: EncoderMockState = {
+    timeline: variant === 'empty' ? null : encoderTimeline(),
+    history: encoderRenders(variant),
+    active: [],
+    nextId: FIRST_RENDER_ID,
+  };
+  if (variant === 'rendering') {
+    seedRendering(state);
+  }
+  return state;
+}
+
+function seedRendering(state: EncoderMockState): void {
+  const base = { range: 'all', rangeInMs: 0, rangeOutMs: 0, loudness: -14 } as const;
+  const youtube = {
+    ...base,
+    presetId: 'youtube-1080',
+    fileName: 'harrowmere-phim-ep1',
+    container: 'mp4',
+    videoCodec: 'h264',
+    width: 1920,
+    height: 1080,
+    fps: 24,
+    audioCodec: 'aac',
+    audioKbps: 320,
+  };
+  const audio = {
+    ...base,
+    presetId: 'audio-only',
+    fileName: 'harrowmere-phim-ep1-mix',
+    container: 'wav',
+    videoCodec: 'none',
+    width: 0,
+    height: 0,
+    fps: 24,
+    audioCodec: 'pcm',
+    audioKbps: 1536,
+  };
+  state.active.push({
+    render: queuedRender(state, youtube as EncoderExportSettings),
+    startedAt: Date.now() - RENDER_MS * 0.38,
+  });
+  state.active.push({
+    render: queuedRender(state, audio as EncoderExportSettings),
+    startedAt: null,
+  });
+}
+
+export function encoderHandlers(variant: EncoderVariant = 'default'): IpcHandlers {
+  const state = initialState(variant);
+  return {
+    postproduction_encoder_get: getTimeline.bind(null, state),
+    postproduction_encoder_save: saveTimeline.bind(null, state),
+    postproduction_encoder_assemble: assemble.bind(null, state),
+    postproduction_encoder_renders: listRenders.bind(null, state),
+    postproduction_encoder_render: startRender.bind(null, state),
+    postproduction_encoder_render_cancel: cancelRender.bind(null, state),
+  };
+}

@@ -1,0 +1,161 @@
+<div class="enc-tl-bar" data-testid="encoder-timeline-bar">
+  <div class="seg" role="group" [attr.aria-label]="'encoder.timeline.tools' | t">
+    <button
+      type="button"
+      [class.is-active]="view().tool === 'select'"
+      [attr.aria-pressed]="view().tool === 'select'"
+      [attr.data-tip]="('encoder.timeline.select' | t) + ' · V'"
+      data-testid="encoder-tool-select"
+      (click)="setTool('select')"
+    >
+      <ds-icon name="pointer" [size]="14" />
+    </button>
+    <button
+      type="button"
+      [class.is-active]="view().tool === 'razor'"
+      [attr.aria-pressed]="view().tool === 'razor'"
+      [attr.data-tip]="('encoder.timeline.razor' | t) + ' · C'"
+      data-testid="encoder-tool-razor"
+      (click)="setTool('razor')"
+    >
+      <ds-icon name="scissors" [size]="14" />
+    </button>
+  </div>
+  <span class="cv-sep h-16 bg-hairline"></span>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost"
+    [attr.data-tip]="'S'"
+    data-testid="encoder-split"
+    (click)="split()"
+  >
+    <ds-icon name="scissors" [size]="14" />
+    {{ 'encoder.timeline.split' | t }}
+  </button>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost"
+    [disabled]="!hasSelection()"
+    data-tip="Delete"
+    data-testid="encoder-delete"
+    (click)="remove(false)"
+  >
+    <ds-icon name="trash" [size]="14" />
+    {{ 'common.delete' | t }}
+  </button>
+  <button
+    type="button"
+    class="btn btn-sm btn-ghost"
+    [disabled]="!hasSelection()"
+    data-tip="Shift Delete"
+    data-testid="encoder-ripple-delete"
+    (click)="remove(true)"
+  >
+    <ds-icon name="merge" [size]="14" />
+    {{ 'encoder.timeline.ripple' | t }}
+  </button>
+  <span class="cv-sep h-16 bg-hairline"></span>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [class.is-active]="view().snapping"
+    [attr.aria-pressed]="view().snapping"
+    [attr.aria-label]="'encoder.timeline.snap' | t"
+    [attr.data-tip]="'encoder.timeline.snap' | t"
+    data-testid="encoder-snap"
+    (click)="toggleSnapping()"
+  >
+    <ds-icon name="magnet" [size]="14" />
+  </button>
+  <span class="spacer"></span>
+  <span class="enc-tl-tc font-mono" data-testid="encoder-timeline-timecode">{{ current() }}</span>
+  <span class="cv-sep h-16 bg-hairline"></span>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [attr.aria-label]="'encoder.timeline.zoomOut' | t"
+    data-tip="−"
+    data-testid="encoder-zoom-out"
+    (click)="zoom(-1)"
+  >
+    <ds-icon name="minus" [size]="14" />
+  </button>
+  <input
+    class="enc-zoom"
+    type="range"
+    [min]="zoomMin"
+    [max]="zoomMax"
+    step="1"
+    [value]="view().pxPerSec"
+    [attr.aria-label]="'encoder.timeline.zoom' | t"
+    data-testid="encoder-zoom"
+    (input)="setZoom($event)"
+  />
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [attr.aria-label]="'encoder.timeline.zoomIn' | t"
+    data-tip="+"
+    data-testid="encoder-zoom-in"
+    (click)="zoom(1)"
+  >
+    <ds-icon name="plus" [size]="14" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [attr.aria-label]="'encoder.timeline.fit' | t"
+    [attr.data-tip]="'encoder.timeline.fit' | t"
+    data-testid="encoder-zoom-fit"
+    (click)="fit()"
+  >
+    <ds-icon name="fit" [size]="14" />
+  </button>
+</div>
+<div
+  #scroller
+  class="enc-tl-scroll"
+  [class.is-razor]="view().tool === 'razor'"
+  data-testid="encoder-timeline-scroll"
+  (wheel)="onWheel($event)"
+>
+  <div class="enc-tl-canvas" [style.--enc-lanes.px]="width()">
+    <div class="enc-tl-row is-ruler">
+      <div class="enc-tl-corner">
+        <span class="eyebrow">{{ 'encoder.timeline.tracks' | t }}</span>
+      </div>
+      <div
+        class="enc-ruler"
+        data-testid="encoder-ruler"
+        (pointerdown)="rulerDown($event)"
+        (pointermove)="rulerMove($event)"
+        (pointerup)="rulerUp()"
+        (pointercancel)="rulerUp()"
+      >
+        @if (marks(); as m) {
+          <span
+            class="enc-ruler-marks"
+            [style.left.px]="m.left"
+            [style.width.px]="m.width"
+            data-testid="encoder-ruler-marks"
+          ></span>
+        }
+        @for (tick of ticks(); track tick.left) {
+          <span class="enc-tick" [class.is-major]="tick.label !== null" [style.left.px]="tick.left">
+            @if (tick.label !== null) {
+              <span class="enc-tick-label font-mono">{{ tick.label }}</span>
+            }
+          </span>
+        }
+      </div>
+    </div>
+    @for (row of rows(); track row.track.id) {
+      <app-encoder-editor-track [projectId]="projectId()" [row]="row" />
+    }
+    <div
+      class="enc-playhead"
+      [style.left]="'calc(var(--enc-head) + ' + playheadPx() + 'px)'"
+      data-testid="encoder-playhead"
+    ></div>
+  </div>
+</div>

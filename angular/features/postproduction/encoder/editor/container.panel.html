@@ -1,0 +1,96 @@
+<div class="nv enc" tabindex="-1" data-testid="encoder-root" (keydown)="onKeyDown($event)">
+  <div class="nv-bar" data-testid="encoder-bar">
+    <div class="nv-bar-l" data-testid="encoder-bar-left">
+      <button
+        type="button"
+        class="btn btn-icon btn-sm"
+        [attr.aria-label]="'project.module.back' | t: { name: project()?.name ?? '' }"
+        [attr.data-tip]="'project.module.back' | t: { name: project()?.name ?? '' }"
+        data-testid="encoder-back-btn"
+        (click)="back()"
+      >
+        <ds-icon name="arrow-left" />
+      </button>
+      <span class="nv-ttl" data-testid="encoder-title">
+        <ds-icon name="film" />
+        <span class="text-ink">{{ moduleLabel | t }}</span>
+        @if (project(); as p) {
+        <span class="badge badge-primary" data-testid="encoder-template-badge">
+          {{ templateKey(p.template) | t }}
+        </span>
+        }
+      </span>
+      @if (timeline(); as tl) {
+      <span class="enc-seq fs-sm font-mono text-muted" data-testid="encoder-sequence">
+        {{ tl.sequence.width }}×{{ tl.sequence.height }} · {{ tl.sequence.fps }}fps · {{ duration()
+        }}
+      </span>
+      }
+    </div>
+    <div class="nv-bar-r" data-testid="encoder-bar-right">
+      @if (timeline()) {
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        data-testid="encoder-renders-btn"
+        (click)="showRenders()"
+      >
+        <ds-icon name="list" />
+        {{ 'encoder.bar.renders' | t }} @if (activeRenders() > 0) {
+        <span class="badge badge-running" data-testid="encoder-renders-count">
+          {{ activeRenders() }}
+        </span>
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        data-testid="encoder-export-btn"
+        (click)="openExport()"
+      >
+        <ds-icon name="upload" />
+        {{ 'encoder.bar.export' | t }}
+      </button>
+      }
+    </div>
+  </div>
+  @if (!loaded()) {
+  <div class="nv-body">
+    <div class="empty" data-testid="encoder-loading">
+      <div class="empty-inner">
+        <p class="text-body-sm text-muted">{{ 'encoder.loading' | t }}</p>
+      </div>
+    </div>
+  </div>
+  } @else if (timeline()) {
+  <div class="enc-body" data-testid="encoder-body">
+    <div class="enc-top">
+      <app-encoder-editor-bin [projectId]="projectId()" />
+      <app-encoder-editor-monitor [projectId]="projectId()" />
+    </div>
+    <app-encoder-editor-timeline [projectId]="projectId()" />
+  </div>
+  } @else {
+  <div class="nv-body">
+    <div class="empty" data-testid="encoder-empty">
+      <div class="empty-inner">
+        <ds-icon name="film" [size]="40" />
+        <h4 class="display-xs">{{ 'encoder.empty.title' | t }}</h4>
+        <p class="text-body-sm text-muted">{{ 'encoder.empty.description' | t }}</p>
+        <div class="empty-act">
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="loading()"
+            data-testid="encoder-assemble-btn"
+            (click)="assemble()"
+          >
+            <ds-icon name="spark" />
+            {{ 'encoder.empty.assemble' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>

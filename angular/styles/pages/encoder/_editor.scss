@@ -1,0 +1,304 @@
+:is(.enc-media, .enc-clip, .enc-ins-icon).k-image,
+:is(.enc-media, .enc-clip, .enc-ins-icon).k-video {
+  --kc: var(--info);
+}
+:is(.enc-media, .enc-clip, .enc-ins-icon).k-audio {
+  --kc: var(--success);
+}
+:is(.enc-media, .enc-clip, .enc-ins-icon).k-title {
+  --kc: var(--secondary);
+}
+
+.enc {
+  outline: none;
+}
+.enc .btn.is-active {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.enc-seq {
+  padding-left: var(--sp-sm);
+  border-left: 1px solid var(--hairline);
+}
+
+.enc-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(240px, 1fr) minmax(220px, 44%);
+}
+.enc-top {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  border-bottom: 1px solid var(--hairline);
+}
+.enc-pane-head {
+  flex: none;
+  height: var(--size-32);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: 0 var(--sp-md);
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+
+.enc-bin {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas-card);
+  border-right: 1px solid var(--hairline);
+}
+.enc-bin-search .input {
+  width: 128px;
+  height: var(--ctl-h-sm);
+}
+.enc-bin-filters {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-xs);
+  padding: var(--sp-sm) var(--sp-md);
+  border-bottom: 1px solid var(--hairline);
+}
+.enc-chip {
+  padding: var(--sp-xxs) var(--sp-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-full);
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.enc-chip:hover {
+  color: var(--ink);
+}
+.enc-chip.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.enc-bin-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-sm) var(--sp-md) var(--sp-lg);
+}
+.enc-bin-group + .enc-bin-group {
+  margin-top: var(--sp-lg);
+}
+.enc-bin-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  margin: 0 0 var(--sp-sm);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--body);
+}
+.enc-bin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--sp-md) var(--sp-sm);
+}
+.enc-bin-none {
+  margin: var(--sp-lg) 0;
+  text-align: center;
+}
+.enc-media {
+  display: grid;
+  gap: var(--sp-xxs);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--body);
+  font: inherit;
+  text-align: start;
+  cursor: grab;
+}
+.enc-media-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background-color: color-mix(in srgb, var(--kc) 14%, var(--canvas-soft));
+  background-position: center;
+  background-size: cover;
+  color: var(--kc);
+}
+.enc-media:hover .enc-media-thumb,
+.enc-media:focus-visible .enc-media-thumb {
+  border-color: var(--primary);
+}
+.enc-media:focus-visible {
+  outline: none;
+}
+.enc-media-dur {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 3px;
+  border-radius: var(--r-xs);
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 10px;
+}
+.enc-media-used {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-full);
+  background: var(--success);
+  color: var(--canvas);
+}
+.enc-media-name {
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+.enc-media-meta {
+  font-size: 10px;
+}
+
+.enc-monitor {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+}
+.enc-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-md);
+  overflow: hidden;
+  container-type: size;
+}
+.enc-screen {
+  --enc-ar: 1.7778;
+  position: relative;
+  width: min(100cqw, 100cqh * var(--enc-ar));
+  aspect-ratio: var(--enc-ar);
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+.enc-screen-pic {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+}
+.enc-screen-blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: var(--fs-sm);
+}
+.enc-screen-title {
+  position: absolute;
+  right: 8%;
+  bottom: 12%;
+  left: 8%;
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: clamp(14px, 5cqh, 34px);
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+.enc-guide {
+  position: absolute;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+.enc-guide.is-action {
+  inset: 5%;
+}
+.enc-guide.is-title {
+  inset: 10%;
+}
+.enc-scrub {
+  position: relative;
+  flex: none;
+  height: 14px;
+  margin: 0 var(--sp-lg);
+  cursor: pointer;
+  touch-action: none;
+}
+.enc-scrub::before,
+.enc-scrub-fill,
+.enc-scrub-marks {
+  position: absolute;
+  top: 5px;
+  height: 4px;
+  border-radius: var(--r-xs);
+}
+.enc-scrub::before {
+  content: '';
+  right: 0;
+  left: 0;
+  background: var(--canvas-mid);
+}
+.enc-scrub-fill {
+  left: 0;
+  background: var(--primary);
+}
+.enc-scrub-marks {
+  top: 2px;
+  height: 10px;
+  background: var(--primary-soft);
+  box-shadow:
+    inset 1px 0 var(--primary),
+    inset -1px 0 var(--primary);
+}
+.enc-scrub-knob {
+  position: absolute;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: var(--r-full);
+  background: var(--ink);
+}
+.enc-transport {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--sp-md);
+  padding: var(--sp-xs) var(--sp-lg) var(--sp-sm);
+}
+.enc-transport-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xxs);
+}
+.enc-tc {
+  font-size: var(--fs-md);
+}
+.enc-tc + .enc-transport-btns + .enc-tc {
+  justify-self: end;
+}
+.enc-play {
+  width: 34px;
+  height: 34px;
+  margin: 0 var(--sp-xs);
+  border-radius: var(--r-full);
+}

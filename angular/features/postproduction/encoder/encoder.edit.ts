@@ -1,0 +1,286 @@
+import { EncoderClip, EncoderMedia, EncoderSequence } from '@services/models/encoder.models';
+import { EncoderTimeline, EncoderTrack } from '@services/models/encoder.models';
+
+import { EncoderClipDrag } from './encoder.models';
+import { clipById, clipEnd, isTimed, mediaById, MIN_CLIP_MS, STILL_MS } from './encoder.rules';
+import { TITLE_MS, trackById, trackKindOf } from './encoder.rules';
+
+interface Gap {
+  from: number;
+  to: number;
+}
+
+function stamped(timeline: EncoderTimeline, clips: EncoderClip[]): EncoderTimeline {
+  return { ...timeline, clips, updatedAt: new Date().toISOString() };
+}
+
+function byStart(a: EncoderClip, b: EncoderClip): number {
+  return a.startMs - b.startMs;
+}
+
+export function nextClipId(timeline: EncoderTimeline): string {
+  let max = 0;
+  for (const clip of timeline.clips) {
+    max = Math.max(max, Number(clip.id.replace(/\D/g, '')) || 0);
+  }
+  return `c${max + 1}`;
+}
+
+function siblings(timeline: EncoderTimeline, trackId: string, exceptId: string): EncoderClip[] {
+  const result: EncoderClip[] = [];
+  for (const clip of timeline.clips) {
+    if (clip.trackId === trackId && clip.id !== exceptId) {
+      result.push(clip);
+    }
+  }
+  return result.sort(byStart);
+}
+
+function gapAround(clips: EncoderClip[], origin: EncoderClip): Gap {
+  let from = 0;
+  let to = Number.POSITIVE_INFINITY;
+  for (const clip of clips) {
+    if (clipEnd(clip) <= origin.startMs) {
+      from = Math.max(from, clipEnd(clip));
+    } else if (clip.startMs >= clipEnd(origin)) {
+      to = Math.min(to, clip.startMs);
+    }
+  }
+  return { from, to };
+}
+
+export function snapTo(ms: number, points: number[], thresholdMs: number): number {
+  let best = ms;
+  let distance = thresholdMs;
+  for (const point of points) {
+    const delta = Math.abs(point - ms);
+    if (delta < distance) {
+      best = point;
+      distance = delta;
+    }
+  }
+  return best;
+}
+
+export function snapPoints(
+  timeline: EncoderTimeline,
+  exceptId: string,
+  playheadMs: number,
+): number[] {
+  const points = [0, playheadMs];
+  for (const clip of timeline.clips) {
+    if (clip.id !== exceptId) {
+      points.push(clip.startMs, clipEnd(clip));
+    }
+  }
+  return points;
+}
+
+function replaceClip(timeline: EncoderTimeline, next: EncoderClip): EncoderTimeline {
+  return stamped(timeline, timeline.clips.map(swapClip.bind(null, next)));
+}
+
+function swapClip(next: EncoderClip, clip: EncoderClip): EncoderClip {
+  return clip.id === next.id ? next : clip;
+}
+
+function movedClip(origin: EncoderClip, gap: Gap, startMs: number): EncoderClip {
+  const max = gap.to - origin.durationMs;
+  return { ...origin, startMs: Math.round(Math.max(gap.from, Math.min(max, startMs))) };
+}
+
+function trimmedStart(origin: EncoderClip, gap: Gap, startMs: number, timed: boolean): EncoderClip {
+  const floor = timed ? Math.max(gap.from, origin.startMs - origin.inMs) : gap.from;
+  const start = Math.round(Math.max(floor, Math.min(clipEnd(origin) - MIN_CLIP_MS, startMs)));
+  const shift = start - origin.startMs;
+  return {
+    ...origin,
+    startMs: start,
+    inMs: origin.inMs + shift,
+    durationMs: origin.durationMs - shift,
+  };
+}
+
+function trimmedEnd(origin: EncoderClip, gap: Gap, endMs: number, limitMs: number): EncoderClip {
+  const ceiling = Math.min(gap.to, origin.startMs + limitMs - origin.inMs);
+  const end = Math.round(Math.max(origin.startMs + MIN_CLIP_MS, Math.min(ceiling, endMs)));
+  return { ...origin, durationMs: end - origin.startMs };
+}
+
+export function dragClip(
+  timeline: EncoderTimeline,
+  drag: EncoderClipDrag,
+  deltaMs: number,
+  snap: (ms: number) => number,
+): EncoderTimeline {
+  const origin = drag.origin;
+  const media = mediaById(timeline, origin.mediaId);
+  if (!media) {
+    return timeline;
+  }
+  const gap = gapAround(siblings(timeline, origin.trackId, origin.id), origin);
+  const timed = isTimed(media.kind);
+  if (drag.edge === 'start') {
+    return replaceClip(timeline, trimmedStart(origin, gap, snap(origin.startMs + deltaMs), timed));
+  }
+  if (drag.edge === 'end') {
+    const limit = timed ? media.durationMs : Number.POSITIVE_INFINITY;
+    return replaceClip(timeline, trimmedEnd(origin, gap, snap(clipEnd(origin) + deltaMs), limit));
+  }
+  const start = snapMove(origin, deltaMs, snap);
+  return replaceClip(timeline, movedClip(origin, gap, start));
+}
+
+function snapMove(origin: EncoderClip, deltaMs: number, snap: (ms: number) => number): number {
+  const start = origin.startMs + deltaMs;
+  const snappedStart = snap(start);
+  if (snappedStart !== start) {
+    return snappedStart;
+  }
+  const end = start + origin.durationMs;
+  return snap(end) - origin.durationMs;
+}
+
+export function splitClip(timeline: EncoderTimeline, clipId: string, ms: number): EncoderTimeline {
+  const clip = clipById(timeline, clipId);
+  if (!clip || ms - clip.startMs < MIN_CLIP_MS || clipEnd(clip) - ms < MIN_CLIP_MS) {
+    return timeline;
+  }
+  const head = { ...clip, durationMs: ms - clip.startMs };
+  const tail: EncoderClip = {
+    ...clip,
+    id: nextClipId(timeline),
+    startMs: ms,
+    inMs: clip.inMs + head.durationMs,
+    durationMs: clip.durationMs - head.durationMs,
+    transition: 'cut',
+  };
+  const clips = timeline.clips.map(swapClip.bind(null, head));
+  return stamped(timeline, [...clips, tail]);
+}
+
+export function removeClip(
+  timeline: EncoderTimeline,
+  clipId: string,
+  ripple: boolean,
+): EncoderTimeline {
+  const removed = clipById(timeline, clipId);
+  if (!removed) {
+    return timeline;
+  }
+  const clips: EncoderClip[] = [];
+  for (const clip of timeline.clips) {
+    if (clip.id === clipId) {
+      continue;
+    }
+    const shift = ripple && clip.trackId === removed.trackId && clip.startMs >= clipEnd(removed);
+    clips.push(shift ? { ...clip, startMs: clip.startMs - removed.durationMs } : clip);
+  }
+  return stamped(timeline, clips);
+}
+
+function defaultDuration(media: EncoderMedia): number {
+  if (media.kind === 'title') {
+    return TITLE_MS;
+  }
+  return isTimed(media.kind) ? media.durationMs : STILL_MS;
+}
+
+function freeStart(clips: EncoderClip[], startMs: number, durationMs: number): number {
+  let start = startMs;
+  for (const clip of clips) {
+    if (start < clipEnd(clip) && clip.startMs < start + durationMs) {
+      start = clipEnd(clip);
+    }
+  }
+  return start;
+}
+
+export function canPlace(track: EncoderTrack, media: EncoderMedia): boolean {
+  return !track.locked && track.kind === trackKindOf(media.kind);
+}
+
+export function insertMedia(
+  timeline: EncoderTimeline,
+  mediaId: string,
+  trackId: string,
+  startMs: number,
+): { timeline: EncoderTimeline; clipId: string | null } {
+  const media = mediaById(timeline, mediaId);
+  const track = trackById(timeline, trackId);
+  if (!media || !track || !canPlace(track, media)) {
+    return { timeline, clipId: null };
+  }
+  const durationMs = defaultDuration(media);
+  const placed = siblings(timeline, trackId, '');
+  const clip: EncoderClip = {
+    id: nextClipId(timeline),
+    trackId,
+    mediaId,
+    startMs: Math.round(freeStart(placed, Math.max(0, startMs), durationMs)),
+    inMs: 0,
+    durationMs,
+    volume: media.kind === 'audio' ? 100 : 0,
+    opacity: 100,
+    scale: 100,
+    motion: media.kind === 'image' ? 'zoom-in' : 'none',
+    transition: 'cut',
+    transitionMs: 500,
+    text: media.kind === 'title' ? media.name : '',
+  };
+  return { timeline: stamped(timeline, [...timeline.clips, clip]), clipId: clip.id };
+}
+
+export function firstTrackFor(timeline: EncoderTimeline, media: EncoderMedia): EncoderTrack | null {
+  const kind = trackKindOf(media.kind);
+  const candidates = timeline.tracks.filter(isUnlockedOf.bind(null, kind));
+  if (candidates.length === 0) {
+    return null;
+  }
+  return media.kind === 'title' ? candidates[0] : candidates[candidates.length - 1];
+}
+
+function isUnlockedOf(kind: EncoderTrack['kind'], track: EncoderTrack): boolean {
+  return track.kind === kind && !track.locked;
+}
+
+export function patchClip(
+  timeline: EncoderTimeline,
+  clipId: string,
+  patch: Partial<EncoderClip>,
+): EncoderTimeline {
+  const clip = clipById(timeline, clipId);
+  return clip ? replaceClip(timeline, { ...clip, ...patch, id: clip.id }) : timeline;
+}
+
+export function patchTrack(
+  timeline: EncoderTimeline,
+  trackId: string,
+  patch: Partial<EncoderTrack>,
+): EncoderTimeline {
+  const tracks = timeline.tracks.map(swapTrack.bind(null, trackId, patch));
+  return { ...timeline, tracks, updatedAt: new Date().toISOString() };
+}
+
+function swapTrack(
+  trackId: string,
+  patch: Partial<EncoderTrack>,
+  track: EncoderTrack,
+): EncoderTrack {
+  return track.id === trackId ? { ...track, ...patch, id: track.id } : track;
+}
+
+export function patchSequence(
+  timeline: EncoderTimeline,
+  patch: Partial<EncoderSequence>,
+): EncoderTimeline {
+  return {
+    ...timeline,
+    sequence: { ...timeline.sequence, ...patch },
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function isLockedClip(timeline: EncoderTimeline, clip: EncoderClip): boolean {
+  return trackById(timeline, clip.trackId)?.locked ?? true;
+}

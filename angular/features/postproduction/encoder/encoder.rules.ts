@@ -1,0 +1,404 @@
+import { EncoderClip, EncoderMedia, EncoderMediaKind } from '@services/models/encoder.models';
+import { EncoderMediaSource, EncoderMotion } from '@services/models/encoder.models';
+import { EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderTrack, EncoderTrackKind, EncoderTransition } from '@services/models/encoder.models';
+import { LanguageKey } from '@shared/language/language.models';
+
+import { EncoderBinFilter, EncoderBinGroup, EncoderClipBox } from './encoder.models';
+import { EncoderMonitorFrame } from './encoder.models';
+import { EncoderRulerTick, EncoderTrackRow, EncoderView } from './encoder.models';
+
+export const ZOOM_MIN = 4;
+export const ZOOM_MAX = 160;
+export const ZOOM_STEP = 1.5;
+export const ZOOM_DEFAULT = 24;
+export const TAIL_SECONDS = 20;
+export const SNAP_PX = 8;
+export const MIN_CLIP_MS = 200;
+export const STILL_MS = 4000;
+export const TITLE_MS = 3000;
+export const MEDIA_MIME = 'application/x-encoder-media';
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const TICK_MIN_PX = 72;
+const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+const TICK_DIVISIONS = 4;
+const WAVE_HEIGHT = 100;
+const MOTION_GAIN = 0.12;
+const PAN_GAIN = 6;
+
+export const BIN_SOURCES: EncoderMediaSource[] = [
+  'storyboard',
+  'canvas',
+  'audiobook',
+  'library',
+  'title',
+];
+
+export const BIN_FILTERS: EncoderBinFilter[] = ['all', 'image', 'video', 'audio', 'title'];
+
+export const MOTIONS: EncoderMotion[] = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
+
+export const TRANSITIONS: EncoderTransition[] = ['cut', 'fade', 'dissolve', 'wipe'];
+
+export const MEDIA_ICONS: Record<EncoderMediaKind, string> = {
+  video: 'film',
+  image: 'image',
+  audio: 'music',
+  title: 'page',
+};
+
+export const SOURCE_ICONS: Record<EncoderMediaSource, string> = {
+  storyboard: 'frames',
+  canvas: 'nodes',
+  audiobook: 'mic',
+  library: 'library',
+  title: 'page',
+};
+
+export function defaultView(): EncoderView {
+  return {
+    selectedClipId: null,
+    playheadMs: 0,
+    pxPerSec: ZOOM_DEFAULT,
+    playing: false,
+    snapping: true,
+    tool: 'select',
+    binFilter: 'all',
+    binQuery: '',
+    markInMs: null,
+    markOutMs: null,
+  };
+}
+
+function pad(value: number, length = 2): string {
+  return String(Math.floor(value)).padStart(length, '0');
+}
+
+export function timecode(ms: number, fps: number): string {
+  const safe = Math.max(0, ms);
+  const frames = Math.floor(((safe % SECOND) / SECOND) * fps);
+  return `${pad(safe / HOUR)}:${pad((safe % HOUR) / MINUTE)}:${pad((safe % MINUTE) / SECOND)}:${pad(frames)}`;
+}
+
+export function shortTime(ms: number): string {
+  const safe = Math.max(0, Math.round(ms / SECOND));
+  return `${Math.floor(safe / 60)}:${pad(safe % 60)}`;
+}
+
+export function secondsText(ms: number): string {
+  return `${(ms / SECOND).toFixed(1)}s`;
+}
+
+export function msToPx(ms: number, pxPerSec: number): number {
+  return (ms / SECOND) * pxPerSec;
+}
+
+export function pxToMs(px: number, pxPerSec: number): number {
+  return (px / pxPerSec) * SECOND;
+}
+
+export function frameMs(fps: number): number {
+  return SECOND / fps;
+}
+
+export function clampZoom(pxPerSec: number): number {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, pxPerSec));
+}
+
+export function clipEnd(clip: EncoderClip): number {
+  return clip.startMs + clip.durationMs;
+}
+
+export function timelineDuration(timeline: EncoderTimeline): number {
+  let end = 0;
+  for (const clip of timeline.clips) {
+    end = Math.max(end, clipEnd(clip));
+  }
+  return end;
+}
+
+export function canvasWidth(durationMs: number, pxPerSec: number): number {
+  return msToPx(durationMs + TAIL_SECONDS * SECOND, pxPerSec);
+}
+
+export function mediaById(timeline: EncoderTimeline, id: string): EncoderMedia | null {
+  for (const media of timeline.media) {
+    if (media.id === id) {
+      return media;
+    }
+  }
+  return null;
+}
+
+export function clipById(timeline: EncoderTimeline, id: string | null): EncoderClip | null {
+  for (const clip of timeline.clips) {
+    if (clip.id === id) {
+      return clip;
+    }
+  }
+  return null;
+}
+
+export function trackById(timeline: EncoderTimeline, id: string): EncoderTrack | null {
+  for (const track of timeline.tracks) {
+    if (track.id === id) {
+      return track;
+    }
+  }
+  return null;
+}
+
+export function trackKindOf(kind: EncoderMediaKind): EncoderTrackKind {
+  return kind === 'audio' ? 'audio' : 'video';
+}
+
+export function isTimed(kind: EncoderMediaKind): boolean {
+  return kind === 'video' || kind === 'audio';
+}
+
+function tickStep(pxPerSec: number): number {
+  for (const step of TICK_STEPS) {
+    if (step * pxPerSec >= TICK_MIN_PX) {
+      return step;
+    }
+  }
+  return TICK_STEPS[TICK_STEPS.length - 1];
+}
+
+export function rulerTicks(widthPx: number, pxPerSec: number): EncoderRulerTick[] {
+  const step = tickStep(pxPerSec);
+  const minor = (step * pxPerSec) / TICK_DIVISIONS;
+  const ticks: EncoderRulerTick[] = [];
+  for (let index = 0; index * minor <= widthPx; index++) {
+    const major = index % TICK_DIVISIONS === 0;
+    const label = major ? shortTime((index / TICK_DIVISIONS) * step * SECOND) : null;
+    ticks.push({ left: index * minor, label });
+  }
+  return ticks;
+}
+
+export function trackCodes(tracks: EncoderTrack[]): string[] {
+  const videoCount = tracks.filter(isVideoTrack).length;
+  let video = videoCount;
+  let audio = 0;
+  const codes: string[] = [];
+  for (const track of tracks) {
+    codes.push(track.kind === 'video' ? `V${video--}` : `A${++audio}`);
+  }
+  return codes;
+}
+
+function isVideoTrack(track: EncoderTrack): boolean {
+  return track.kind === 'video';
+}
+
+export function waveformPath(peaks: number[], fromRatio: number, toRatio: number): string {
+  const first = Math.floor(fromRatio * peaks.length);
+  const last = Math.max(first + 1, Math.ceil(toRatio * peaks.length));
+  const slice = peaks.slice(first, last);
+  const mid = WAVE_HEIGHT / 2;
+  let top = '';
+  let bottom = '';
+  for (let index = 0; index < slice.length; index++) {
+    const amp = slice[index] * mid;
+    top += `L${index} ${mid - amp}`;
+    bottom = `L${index} ${mid + amp}` + bottom;
+  }
+  return `M0 ${mid}${top}${bottom}Z`;
+}
+
+export function waveViewBox(peaks: number[], fromRatio: number, toRatio: number): string {
+  const count = Math.max(
+    1,
+    Math.ceil(toRatio * peaks.length) - Math.floor(fromRatio * peaks.length),
+  );
+  return `0 0 ${count - 1} ${WAVE_HEIGHT}`;
+}
+
+function waveRange(clip: EncoderClip, media: EncoderMedia): [number, number] {
+  return [clip.inMs / media.durationMs, (clip.inMs + clip.durationMs) / media.durationMs];
+}
+
+function waveOf(clip: EncoderClip, media: EncoderMedia): string | null {
+  if (!media.peaks || media.peaks.length === 0) {
+    return null;
+  }
+  const [from, to] = waveRange(clip, media);
+  return waveformPath(media.peaks, from, to);
+}
+
+function waveBoxOf(clip: EncoderClip, media: EncoderMedia): string {
+  const [from, to] = waveRange(clip, media);
+  return media.peaks ? waveViewBox(media.peaks, from, to) : '0 0 1 100';
+}
+
+function boxLabel(clip: EncoderClip, media: EncoderMedia): string {
+  return media.kind === 'title' && clip.text ? clip.text : media.name;
+}
+
+function boxOf(
+  timeline: EncoderTimeline,
+  view: EncoderView,
+  clip: EncoderClip,
+): EncoderClipBox | null {
+  const media = mediaById(timeline, clip.mediaId);
+  if (!media) {
+    return null;
+  }
+  const fade = clip.transition === 'cut' ? 0 : clip.transitionMs;
+  return {
+    clip,
+    media,
+    left: msToPx(clip.startMs, view.pxPerSec),
+    width: Math.max(2, msToPx(clip.durationMs, view.pxPerSec)),
+    selected: clip.id === view.selectedClipId,
+    thumb: media.thumb,
+    wave: waveOf(clip, media),
+    waveBox: waveBoxOf(clip, media),
+    fadeWidth: msToPx(fade, view.pxPerSec),
+    label: boxLabel(clip, media),
+  };
+}
+
+export function trackRows(timeline: EncoderTimeline, view: EncoderView): EncoderTrackRow[] {
+  const codes = trackCodes(timeline.tracks);
+  const rows: EncoderTrackRow[] = [];
+  timeline.tracks.forEach(pushRow.bind(null, rows, codes, timeline, view));
+  return rows;
+}
+
+function pushRow(
+  rows: EncoderTrackRow[],
+  codes: string[],
+  timeline: EncoderTimeline,
+  view: EncoderView,
+  track: EncoderTrack,
+  index: number,
+): void {
+  const boxes: EncoderClipBox[] = [];
+  for (const clip of timeline.clips) {
+    const box = clip.trackId === track.id ? boxOf(timeline, view, clip) : null;
+    if (box) {
+      boxes.push(box);
+    }
+  }
+  rows.push({ track, code: codes[index], boxes });
+}
+
+function covers(clip: EncoderClip, ms: number): boolean {
+  return clip.startMs <= ms && ms < clipEnd(clip);
+}
+
+export function clipsAt(timeline: EncoderTimeline, ms: number): EncoderClip[] {
+  return timeline.clips.filter(isCovering.bind(null, ms));
+}
+
+function isCovering(ms: number, clip: EncoderClip): boolean {
+  return covers(clip, ms);
+}
+
+function motionTransform(clip: EncoderClip, progress: number): string {
+  const gain = progress * MOTION_GAIN;
+  const pan = progress * PAN_GAIN;
+  const scale = clip.scale / 100;
+  const moves: Record<EncoderMotion, string> = {
+    none: `scale(${scale})`,
+    'zoom-in': `scale(${scale * (1 + gain)})`,
+    'zoom-out': `scale(${scale * (1 + MOTION_GAIN - gain)})`,
+    'pan-left': `scale(${scale * (1 + MOTION_GAIN)}) translateX(${PAN_GAIN / 2 - pan}%)`,
+    'pan-right': `scale(${scale * (1 + MOTION_GAIN)}) translateX(${pan - PAN_GAIN / 2}%)`,
+  };
+  return moves[clip.motion];
+}
+
+function fadeOf(clip: EncoderClip, ms: number): number {
+  if (clip.transition === 'cut' || clip.transitionMs <= 0) {
+    return 1;
+  }
+  return Math.min(1, (ms - clip.startMs) / clip.transitionMs);
+}
+
+function visualAt(
+  timeline: EncoderTimeline,
+  ms: number,
+  kind: 'title' | 'picture',
+): EncoderClip | null {
+  for (const track of timeline.tracks) {
+    if (track.kind !== 'video' || track.hidden) {
+      continue;
+    }
+    for (const clip of timeline.clips) {
+      const media =
+        clip.trackId === track.id && covers(clip, ms) ? mediaById(timeline, clip.mediaId) : null;
+      if (media && (media.kind === 'title') === (kind === 'title')) {
+        return clip;
+      }
+    }
+  }
+  return null;
+}
+
+export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMonitorFrame {
+  const picture = visualAt(timeline, ms, 'picture');
+  const title = visualAt(timeline, ms, 'title');
+  const media = picture ? mediaById(timeline, picture.mediaId) : null;
+  const progress = picture ? (ms - picture.startMs) / picture.durationMs : 0;
+  return {
+    thumb: media?.thumb ?? null,
+    kind: media?.kind ?? null,
+    name: media?.name ?? '',
+    transform: picture ? motionTransform(picture, progress) : 'none',
+    opacity: picture ? (fadeOf(picture, ms) * picture.opacity) / 100 : 0,
+    title: title ? title.text : null,
+    titleOpacity: title ? fadeOf(title, ms) : 0,
+  };
+}
+
+function matchesBin(filter: EncoderBinFilter, needle: string, media: EncoderMedia): boolean {
+  const kindOk = filter === 'all' || media.kind === filter;
+  return kindOk && (!needle || media.name.toLocaleLowerCase().includes(needle));
+}
+
+export function binGroups(timeline: EncoderTimeline, view: EncoderView): EncoderBinGroup[] {
+  const needle = view.binQuery.trim().toLocaleLowerCase();
+  const items = timeline.media.filter(matchesBin.bind(null, view.binFilter, needle));
+  const groups: EncoderBinGroup[] = [];
+  for (const source of BIN_SOURCES) {
+    const inSource = items.filter(isFromSource.bind(null, source));
+    if (inSource.length > 0) {
+      groups.push({ source, labelKey: sourceKey(source), items: inSource });
+    }
+  }
+  return groups;
+}
+
+function isFromSource(source: EncoderMediaSource, media: EncoderMedia): boolean {
+  return media.source === source;
+}
+
+export function sourceKey(source: EncoderMediaSource): LanguageKey {
+  return `encoder.source.${source}` as LanguageKey;
+}
+
+export function kindKey(kind: EncoderBinFilter): LanguageKey {
+  return `encoder.kind.${kind}` as LanguageKey;
+}
+
+export function motionKey(motion: EncoderMotion): LanguageKey {
+  return `encoder.motion.${motion}` as LanguageKey;
+}
+
+export function transitionKey(transition: EncoderTransition): LanguageKey {
+  return `encoder.transition.${transition}` as LanguageKey;
+}
+
+export function usageCount(timeline: EncoderTimeline, mediaId: string): number {
+  let count = 0;
+  for (const clip of timeline.clips) {
+    count += clip.mediaId === mediaId ? 1 : 0;
+  }
+  return count;
+}

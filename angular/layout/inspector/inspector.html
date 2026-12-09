@@ -95,6 +95,8 @@
       <app-audiobook-production-inspector-panel [projectId]="projectId" />
       } } @else if (editorTabs.active().moduleId === "canvas") {
       <app-canvas-inspector [projectId]="projectId" />
+      } @else if (editorTabs.active().moduleId === "video") {
+      <app-encoder-editor-inspector-panel [projectId]="projectId" />
       } @else {
       <app-project-management-inspector [projectId]="projectId" />
       } }

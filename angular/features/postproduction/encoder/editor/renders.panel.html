@@ -1,0 +1,74 @@
+@if (renders().length > 0) {
+<ul class="enc-renders" data-testid="encoder-renders-list">
+  @for (render of renders(); track render.id) {
+  <li class="enc-render" [attr.data-status]="render.status" data-testid="encoder-render">
+    <span class="enc-render-icon">
+      <ds-icon [name]="iconOf(render)" />
+    </span>
+    <span class="enc-render-main">
+      <span class="enc-render-line">
+        <span class="fs-md text-truncate text-ink" data-testid="encoder-render-name">
+          {{ render.fileName }}
+        </span>
+        <span class="badge" [class]="statusTone(render.status)" data-testid="encoder-render-status">
+          {{ statusKey(render.status) | t }}
+        </span>
+      </span>
+      <span class="text-code text-truncate text-muted">{{ render.summary }}</span>
+      @if (isActive(render)) {
+      <span class="enc-render-progress">
+        <span class="progress flex-1" aria-hidden="true">
+          <i [style.width.%]="percent(render)"></i>
+        </span>
+        <span class="font-mono fs-sm text-muted" data-testid="encoder-render-percent">
+          {{ percent(render) }}% · {{ 'encoder.render.eta' | t: { time: shortTime(render.etaSec *
+          1000) } }}
+        </span>
+      </span>
+      } @else if (render.error) {
+      <span class="text-caption text-danger">{{ render.error }}</span>
+      }
+    </span>
+    <span class="enc-render-meta text-code text-muted">
+      <span>{{ shortTime(render.durationMs) }}</span>
+      @if (render.sizeBytes > 0) {
+      <span>{{ formatBytes(render.sizeBytes) }}</span>
+      }
+      <span>{{ formatStamp(render.createdAt) }}</span>
+    </span>
+    @if (isActive(render)) {
+    <button
+      type="button"
+      class="btn btn-icon btn-sm btn-ghost"
+      [attr.aria-label]="'common.cancel' | t"
+      [attr.data-tip]="'common.cancel' | t"
+      data-testid="encoder-render-cancel"
+      (click)="cancel(render)"
+    >
+      <ds-icon name="x" [size]="14" />
+    </button>
+    } @else {
+    <span class="enc-render-spacer"></span>
+    }
+  </li>
+  }
+</ul>
+} @else {
+<div class="empty" data-testid="encoder-renders-empty">
+  <div class="empty-inner">
+    <h4 class="display-xs">{{ 'encoder.render.empty.title' | t }}</h4>
+    <p class="text-body-sm text-muted">{{ 'encoder.render.empty.description' | t }}</p>
+    <div class="empty-act">
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-testid="encoder-renders-export"
+        (click)="openExport()"
+      >
+        <ds-icon name="upload" [size]="14" />
+        {{ 'encoder.bar.export' | t }}
+      </button>
+    </div>
+  </div>
+</div>
+}

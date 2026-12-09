@@ -1,6 +1,7 @@
 use crate::features::postproduction::encoder::models::ENCODER_SCHEMA;
 use crate::features::postproduction::encoder::models::EncoderClip;
 use crate::features::postproduction::encoder::models::EncoderFile;
+use crate::features::postproduction::encoder::models::EncoderFit;
 use crate::features::postproduction::encoder::models::EncoderMotion;
 use crate::features::postproduction::encoder::models::EncoderSequence;
 use crate::features::postproduction::encoder::models::EncoderTransition;
@@ -57,6 +58,9 @@ fn clip(
         volume: 0.0,
         opacity: FULL_LEVEL,
         scale: FULL_LEVEL,
+        x: 0.0,
+        y: 0.0,
+        fit: EncoderFit::Cover,
         motion: EncoderMotion::None,
         transition: EncoderTransition::Cut,
         transition_ms: DISSOLVE_MS,

@@ -1,4 +1,6 @@
 use crate::features::postproduction::encoder::catalog::CANVAS_PREFIX;
+use crate::features::postproduction::encoder::catalog::IMPORT_PREFIX;
+use crate::features::postproduction::encoder::catalog::LIBRARY_IMAGE_PREFIX;
 use crate::features::postproduction::encoder::catalog::LIBRARY_SOUND_PREFIX;
 use crate::features::postproduction::encoder::catalog::LIBRARY_VIDEO_PREFIX;
 use crate::features::postproduction::encoder::catalog::NARRATION_PREFIX;
@@ -19,6 +21,10 @@ use std::collections::HashSet;
 const MEDIA_ID_MAX: usize = 160;
 const TEXT_MAX: usize = 2000;
 
+pub const SCALE_MIN: f64 = 5.0;
+pub const SCALE_MAX: f64 = 400.0;
+pub const OFFSET_LIMIT: f64 = 100.0;
+
 pub fn track_kind_of(kind: EncoderMediaKind) -> EncoderTrackKind {
     match kind {
         EncoderMediaKind::Audio => EncoderTrackKind::Audio,
@@ -33,6 +39,10 @@ pub fn guess_media(id: &str) -> (EncoderMediaKind, EncoderMediaSource) {
         (EncoderMediaKind::Audio, EncoderMediaSource::Audiobook)
     } else if id.starts_with(LIBRARY_SOUND_PREFIX) {
         (EncoderMediaKind::Audio, EncoderMediaSource::Library)
+    } else if id.starts_with(LIBRARY_IMAGE_PREFIX) {
+        (EncoderMediaKind::Image, EncoderMediaSource::Library)
+    } else if id.starts_with(IMPORT_PREFIX) {
+        (EncoderMediaKind::Image, EncoderMediaSource::Import)
     } else if id.starts_with(LIBRARY_VIDEO_PREFIX) {
         (EncoderMediaKind::Video, EncoderMediaSource::Library)
     } else if id.starts_with(TITLE_PREFIX) {
@@ -161,7 +171,9 @@ fn require_valid_numbers(clip: &EncoderClip) -> AppResult<()> {
     let valid = times.iter().all(|time| *time >= 0)
         && levels
             .iter()
-            .all(|level| level.is_finite() && *level >= 0.0);
+            .all(|level| level.is_finite() && *level >= 0.0)
+        && clip.x.is_finite()
+        && clip.y.is_finite();
     if valid {
         Ok(())
     } else {
@@ -170,6 +182,18 @@ fn require_valid_numbers(clip: &EncoderClip) -> AppResult<()> {
             clip.id
         )))
     }
+}
+
+pub fn clamped_transform(clip: &EncoderClip) -> (f64, f64, f64) {
+    (
+        clip.x.clamp(-OFFSET_LIMIT, OFFSET_LIMIT),
+        clip.y.clamp(-OFFSET_LIMIT, OFFSET_LIMIT),
+        clip.scale.clamp(SCALE_MIN, SCALE_MAX),
+    )
+}
+
+pub fn normalize_transform(clip: &mut EncoderClip) {
+    (clip.x, clip.y, clip.scale) = clamped_transform(clip);
 }
 
 fn require_no_overlap(timeline: &EncoderTimeline) -> AppResult<()> {

@@ -166,6 +166,18 @@ pub async fn postproduction_encoder_media<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn postproduction_encoder_media_import<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+    paths: Vec<String>,
+) -> AppResult<Vec<EncoderMedia>> {
+    run_blocking(app, move |service, session| {
+        encoder(service, session)?.media_import(project_id, &paths)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn postproduction_encoder_media_prepare<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -253,6 +265,7 @@ command_set!(
     postproduction_encoder_units,
     postproduction_encoder_hardware,
     postproduction_encoder_media,
+    postproduction_encoder_media_import,
     postproduction_encoder_media_prepare,
     postproduction_encoder_waveform,
     postproduction_encoder_assemble,

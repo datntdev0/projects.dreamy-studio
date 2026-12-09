@@ -1,14 +1,16 @@
 import { EncoderClip, EncoderMedia, EncoderMediaKind } from '@services/models/encoder.models';
-import { EncoderMediaSource, EncoderMotion } from '@services/models/encoder.models';
+import { EncoderFit, EncoderMediaSource, EncoderMotion } from '@services/models/encoder.models';
 import { EncoderTimeline, EncoderUnit } from '@services/models/encoder.models';
 import { EncoderTrack, EncoderTrackKind, EncoderTransition } from '@services/models/encoder.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { EncoderBinFilter, EncoderBinGroup, EncoderBinSection } from './encoder.models';
-import { EncoderClipBox, EncoderMonitorFrame, EncoderMonitorVideo } from './encoder.models';
+import { EncoderClipBox, EncoderMonitorBox, EncoderMonitorFrame } from './encoder.models';
+import { EncoderMonitorLayer, EncoderMonitorVideo } from './encoder.models';
 import { EncoderNarrationGroup } from './encoder.models';
 import { EncoderRulerTick, EncoderSpan, EncoderTrackRow } from './encoder.models';
 import { EncoderView, EncoderViewport } from './encoder.models';
+import { boundRect, pictureRect } from './encoder.transform';
 
 export const ZOOM_MIN = 4;
 export const ZOOM_MAX = 160;
@@ -39,12 +41,15 @@ export const BIN_SOURCES: EncoderMediaSource[] = [
   'canvas',
   'audiobook',
   'library',
+  'import',
   'title',
 ];
 
 export const BIN_FILTERS: EncoderBinFilter[] = ['all', 'image', 'video', 'audio', 'title'];
 
 export const MOTIONS: EncoderMotion[] = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
+
+export const FITS: EncoderFit[] = ['cover', 'contain'];
 
 export const TRANSITIONS: EncoderTransition[] = ['cut', 'fade', 'dissolve', 'wipe'];
 
@@ -60,6 +65,7 @@ export const SOURCE_ICONS: Record<EncoderMediaSource, string> = {
   canvas: 'nodes',
   audiobook: 'mic',
   library: 'library',
+  import: 'upload',
   title: 'page',
 };
 
@@ -349,13 +355,12 @@ function isCovering(ms: number, clip: EncoderClip): boolean {
 function motionTransform(clip: EncoderClip, progress: number): string {
   const gain = progress * MOTION_GAIN;
   const pan = progress * PAN_GAIN;
-  const scale = clip.scale / 100;
   const moves: Record<EncoderMotion, string> = {
-    none: `scale(${scale})`,
-    'zoom-in': `scale(${scale * (1 + gain)})`,
-    'zoom-out': `scale(${scale * (1 + MOTION_GAIN - gain)})`,
-    'pan-left': `scale(${scale * (1 + MOTION_GAIN)}) translateX(${PAN_GAIN / 2 - pan}%)`,
-    'pan-right': `scale(${scale * (1 + MOTION_GAIN)}) translateX(${pan - PAN_GAIN / 2}%)`,
+    none: 'none',
+    'zoom-in': `scale(${1 + gain})`,
+    'zoom-out': `scale(${1 + MOTION_GAIN - gain})`,
+    'pan-left': `scale(${1 + MOTION_GAIN}) translateX(${PAN_GAIN / 2 - pan}%)`,
+    'pan-right': `scale(${1 + MOTION_GAIN}) translateX(${pan - PAN_GAIN / 2}%)`,
   };
   return moves[clip.motion];
 }
@@ -367,11 +372,11 @@ function fadeOf(clip: EncoderClip, ms: number): number {
   return Math.min(1, (ms - clip.startMs) / clip.transitionMs);
 }
 
-function visualAt(
-  timeline: EncoderTimeline,
-  ms: number,
-  kind: 'title' | 'picture',
-): EncoderClip | null {
+function isVisualMedia(media: EncoderMedia | null): media is EncoderMedia {
+  return media !== null && (media.kind === 'image' || media.kind === 'video');
+}
+
+function titleAt(timeline: EncoderTimeline, ms: number): EncoderClip | null {
   for (const track of timeline.tracks) {
     if (track.kind !== 'video' || track.hidden) {
       continue;
@@ -379,7 +384,7 @@ function visualAt(
     for (const clip of timeline.clips) {
       const media =
         clip.trackId === track.id && covers(clip, ms) ? mediaById(timeline, clip.mediaId) : null;
-      if (media && (media.kind === 'title') === (kind === 'title')) {
+      if (media?.kind === 'title') {
         return clip;
       }
     }
@@ -387,42 +392,90 @@ function visualAt(
   return null;
 }
 
-function pictureSource(media: EncoderMedia | null): string | null {
-  if (!media) {
-    return null;
-  }
+function pictureSource(media: EncoderMedia): string | null {
   return media.kind === 'image' ? (media.url ?? media.thumb) : media.thumb;
 }
 
-function videoOf(
-  media: EncoderMedia | null,
-  picture: EncoderClip | null,
-  ms: number,
-): EncoderMonitorVideo | null {
-  if (!media || !picture || media.kind !== 'video' || !media.url) {
+function videoOf(media: EncoderMedia, clip: EncoderClip, ms: number): EncoderMonitorVideo | null {
+  if (media.kind !== 'video' || !media.url) {
     return null;
   }
   return {
     url: media.url,
-    mediaMs: picture.inMs + ms - picture.startMs,
-    volume: Math.min(1, picture.volume / FULL_VOLUME),
+    mediaMs: clip.inMs + ms - clip.startMs,
+    volume: Math.min(1, clip.volume / FULL_VOLUME),
   };
 }
 
-export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMonitorFrame {
-  const picture = visualAt(timeline, ms, 'picture');
-  const title = visualAt(timeline, ms, 'title');
-  const media = picture ? mediaById(timeline, picture.mediaId) : null;
-  const progress = picture ? (ms - picture.startMs) / picture.durationMs : 0;
+export function frameRatio(timeline: EncoderTimeline): number {
+  return timeline.sequence.width / timeline.sequence.height;
+}
+
+function layerOf(
+  timeline: EncoderTimeline,
+  ms: number,
+  clip: EncoderClip,
+  media: EncoderMedia,
+): EncoderMonitorLayer {
+  const progress = (ms - clip.startMs) / clip.durationMs;
   return {
-    thumb: pictureSource(media),
-    video: videoOf(media, picture, ms),
-    kind: media?.kind ?? null,
-    name: media?.name ?? '',
-    transform: picture ? motionTransform(picture, progress) : 'none',
-    opacity: picture ? (fadeOf(picture, ms) * picture.opacity) / 100 : 0,
+    clipId: clip.id,
+    name: media.name,
+    kind: media.kind,
+    fit: clip.fit,
+    source: pictureSource(media),
+    video: videoOf(media, clip, ms),
+    bound: boundRect(clip),
+    picture: pictureRect(clip, media, frameRatio(timeline)),
+    motion: motionTransform(clip, progress),
+    opacity: (fadeOf(clip, ms) * clip.opacity) / FULL_VOLUME,
+  };
+}
+
+function layersAt(timeline: EncoderTimeline, ms: number): EncoderMonitorLayer[] {
+  const layers: EncoderMonitorLayer[] = [];
+  for (const track of [...timeline.tracks].reverse()) {
+    if (track.kind !== 'video' || track.hidden) {
+      continue;
+    }
+    for (const clip of timeline.clips) {
+      const media = clip.trackId === track.id && covers(clip, ms) ? mediaOf(timeline, clip) : null;
+      if (isVisualMedia(media) && !media.missing) {
+        layers.push(layerOf(timeline, ms, clip, media));
+      }
+    }
+  }
+  return layers;
+}
+
+function mediaOf(timeline: EncoderTimeline, clip: EncoderClip): EncoderMedia | null {
+  return mediaById(timeline, clip.mediaId);
+}
+
+export function monitorFrame(timeline: EncoderTimeline, ms: number): EncoderMonitorFrame {
+  const layers = layersAt(timeline, ms);
+  const title = titleAt(timeline, ms);
+  return {
+    layers,
+    name: layers.length > 0 ? layers[layers.length - 1].name : '',
     title: title ? title.text : null,
     titleOpacity: title ? fadeOf(title, ms) : 0,
+  };
+}
+
+export function monitorBox(
+  timeline: EncoderTimeline,
+  clip: EncoderClip | null,
+  ms: number,
+): EncoderMonitorBox | null {
+  const media = clip ? mediaOf(timeline, clip) : null;
+  if (!clip || !isVisualMedia(media) || media.missing || !covers(clip, ms)) {
+    return null;
+  }
+  return {
+    clipId: clip.id,
+    picture: pictureRect(clip, media, frameRatio(timeline)),
+    locked: trackById(timeline, clip.trackId)?.locked ?? true,
   };
 }
 
@@ -482,6 +535,10 @@ export function kindKey(kind: EncoderBinFilter): LanguageKey {
 
 export function motionKey(motion: EncoderMotion): LanguageKey {
   return `encoder.motion.${motion}` as LanguageKey;
+}
+
+export function fitKey(fit: EncoderFit): LanguageKey {
+  return `encoder.fit.${fit}` as LanguageKey;
 }
 
 export function transitionKey(transition: EncoderTransition): LanguageKey {

@@ -25,6 +25,7 @@ pub enum EncoderMediaSource {
     Canvas,
     Audiobook,
     Library,
+    Import,
     Title,
 }
 
@@ -40,6 +41,8 @@ pub struct EncoderMedia {
     pub group: String,
     pub unit_id: Option<String>,
     pub duration_ms: i64,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
     pub thumb: Option<String>,
     pub url: Option<String>,
     pub peaks: Option<Vec<f32>>,
@@ -79,6 +82,8 @@ impl EncoderMedia {
             group: String::new(),
             unit_id: None,
             duration_ms: 0,
+            width: None,
+            height: None,
             thumb: None,
             url: None,
             peaks: None,
@@ -144,6 +149,14 @@ pub enum EncoderMotion {
     PanRight,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EncoderFit {
+    #[default]
+    Cover,
+    Contain,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EncoderClip {
@@ -156,6 +169,12 @@ pub struct EncoderClip {
     pub volume: f64,
     pub opacity: f64,
     pub scale: f64,
+    #[serde(default)]
+    pub x: f64,
+    #[serde(default)]
+    pub y: f64,
+    #[serde(default)]
+    pub fit: EncoderFit,
     pub motion: EncoderMotion,
     pub transition: EncoderTransition,
     pub transition_ms: i64,

@@ -62,6 +62,10 @@ export class EncoderService {
     return this.context.refreshMedia(projectId);
   }
 
+  importImages(projectId: number): Promise<EncoderMedia[]> {
+    return this.context.importImages(projectId);
+  }
+
   prepareWaveforms(projectId: number, timeline: EncoderTimeline | null): void {
     for (const mediaId of timeline ? unpreparedAudioIds(timeline) : []) {
       void this.context.prepare(projectId, mediaId);

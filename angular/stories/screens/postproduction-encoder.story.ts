@@ -61,6 +61,17 @@ export const TitleSelected: Story = {
   },
 };
 
+export const OverlayImage: Story = {
+  ...encoderScreen('overlay'),
+  play: async ({ canvasElement }) => {
+    await openTimeline(canvasElement);
+    pressClip(canvasElement, 'c22');
+    await waitFor(canvasElement, '[data-testid="encoder-inspector-transform"]');
+    await click(canvasElement, '[data-testid="encoder-inspector-start"]');
+    await waitFor(canvasElement, '[data-testid="encoder-monitor-box"]');
+  },
+};
+
 export const Playing: Story = {
   ...encoderScreen(),
   play: async ({ canvasElement }) => {

@@ -1,16 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderClip, EncoderMedia, EncoderMotion } from '@services/models/encoder.models';
+import { EncoderClip, EncoderFit, EncoderMedia } from '@services/models/encoder.models';
+import { EncoderMotion } from '@services/models/encoder.models';
 import { EncoderTimeline, EncoderTransition } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
 import { FRAME_RATES, parseResolution, RESOLUTIONS } from '../encoder.export';
-import { clipEnd, kindKey, MEDIA_ICONS, mediaById, MIN_CLIP_MS, motionKey } from '../encoder.rules';
+import { clipEnd, fitKey, FITS, kindKey, MEDIA_ICONS, mediaById } from '../encoder.rules';
+import { MIN_CLIP_MS, motionKey } from '../encoder.rules';
 import { MOTIONS, shortTime, SOURCE_ICONS, sourceKey, timecode } from '../encoder.rules';
 import { timelineDuration } from '../encoder.rules';
 import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
+import { clampField, EncoderTransformField, SCALE_DEFAULT } from '../encoder.transform';
+import { TRANSFORM_CONTROLS } from '../encoder.transform';
 
 interface ClipDetail {
   clip: EncoderClip;
@@ -19,6 +23,7 @@ interface ClipDetail {
   start: string;
   end: string;
   visual: boolean;
+  transformable: boolean;
   audible: boolean;
   locked: boolean;
 }
@@ -34,7 +39,7 @@ interface SequenceDetail {
 
 const SECOND = 1000;
 
-type ClipNumberField = 'opacity' | 'scale' | 'volume' | 'transitionMs';
+type ClipNumberField = 'opacity' | 'volume' | 'transitionMs';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,12 +56,15 @@ export class EncoderEditorInspectorPanel {
   readonly detail = computed(this.buildDetail.bind(this));
   readonly sequence = computed(this.buildSequence.bind(this));
   readonly motions = MOTIONS;
+  readonly fits = FITS;
+  readonly transformControls = TRANSFORM_CONTROLS;
   readonly transitions = TRANSITIONS;
   readonly resolutions = RESOLUTIONS;
   readonly frameRates = FRAME_RATES;
   readonly mediaIcons = MEDIA_ICONS;
   readonly sourceIcons = SOURCE_ICONS;
   readonly motionKey = motionKey;
+  readonly fitKey = fitKey;
   readonly transitionKey = transitionKey;
   readonly kindKey = kindKey;
   readonly sourceKey = sourceKey;
@@ -72,6 +80,18 @@ export class EncoderEditorInspectorPanel {
 
   setNumber(clip: EncoderClip, field: ClipNumberField, event: Event): void {
     this.update(clip, { [field]: Number(fieldValue(event)) });
+  }
+
+  setFit(clip: EncoderClip, event: Event): void {
+    this.update(clip, { fit: fieldValue(event) as EncoderFit });
+  }
+
+  setTransform(clip: EncoderClip, field: EncoderTransformField, event: Event): void {
+    this.update(clip, { [field]: clampField(field, Number(fieldValue(event))) });
+  }
+
+  resetTransform(clip: EncoderClip): void {
+    this.update(clip, { x: 0, y: 0, scale: SCALE_DEFAULT });
   }
 
   setMotion(clip: EncoderClip, event: Event): void {
@@ -130,6 +150,7 @@ export class EncoderEditorInspectorPanel {
       start: timecode(clip.startMs, fps),
       end: timecode(clipEnd(clip), fps),
       visual: media.kind !== 'audio',
+      transformable: media.kind === 'image' || media.kind === 'video',
       audible: media.kind === 'audio' || media.kind === 'video',
       locked: trackById(timeline, clip.trackId)?.locked ?? false,
     };

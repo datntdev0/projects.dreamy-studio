@@ -7,12 +7,14 @@ use crate::features::postproduction::encoder::models::EncoderBackend;
 use crate::features::postproduction::encoder::models::EncoderClip;
 use crate::features::postproduction::encoder::models::EncoderContainer;
 use crate::features::postproduction::encoder::models::EncoderExportSettings;
+use crate::features::postproduction::encoder::models::EncoderFit;
 use crate::features::postproduction::encoder::models::EncoderMediaKind;
 use crate::features::postproduction::encoder::models::EncoderMotion;
 use crate::features::postproduction::encoder::models::EncoderRateMode;
 use crate::features::postproduction::encoder::models::EncoderTrack;
 use crate::features::postproduction::encoder::models::EncoderTransition;
 use crate::features::postproduction::encoder::models::EncoderVideoCodec;
+use crate::features::postproduction::encoder::rules::clamped_transform;
 use crate::features::postproduction::encoder::service::ResolvedMedia;
 use crate::features::postproduction::encoder::timeline::Placement;
 use crate::features::postproduction::encoder::timeline::RenderRange;
@@ -41,6 +43,8 @@ const SCRIPT_HEIGHT: f64 = 288.0;
 const SUBTITLE_SIZE: f64 = 0.045;
 const SUBTITLE_MARGIN: f64 = 0.05;
 const SCALE_EPSILON: f64 = 0.001;
+const OFFSET_EPSILON: f64 = 0.01;
+const EVEN: i64 = 2;
 const FULL_PERCENT: f64 = 100.0;
 const NVENC_QUALITY_OFFSET: u32 = 5;
 const QSV_QUALITY_OFFSET: u32 = 3;
@@ -100,11 +104,20 @@ struct Frame {
     fps: f64,
 }
 
+#[derive(Clone, Copy)]
+struct Layout {
+    width: u32,
+    height: u32,
+    left: i64,
+    top: i64,
+}
+
 struct Shot<'a> {
     clip: &'a EncoderClip,
     kind: EncoderMediaKind,
     file: &'a Path,
     place: Placement,
+    layout: Option<Layout>,
     start_frame: i64,
     frames: i64,
 }
@@ -265,6 +278,7 @@ fn track_shots<'a>(
             kind,
             file: media_file(media)?,
             place,
+            layout: layout_of(clip, frame),
             start_frame,
             frames: end_frame - start_frame,
         });
@@ -272,42 +286,104 @@ fn track_shots<'a>(
     Ok(shots)
 }
 
-fn fit_canvas(frame: Frame, factor: u32) -> String {
-    let (width, height) = (frame.width * factor, frame.height * factor);
-    format!(
-        "format=yuva420p,scale={width}:{height}:force_original_aspect_ratio=decrease:\
-         force_divisible_by=2,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1"
-    )
+fn even_size(value: f64) -> u32 {
+    ((value / 2.0).round() as u32 * 2).max(2)
 }
 
-fn scale_adjust(scale: f64, frame: Frame) -> Option<String> {
+fn even_position(value: f64) -> i64 {
+    (value / 2.0).round() as i64 * EVEN
+}
+
+fn layout_of(clip: &EncoderClip, frame: Frame) -> Option<Layout> {
+    let (x, y, scale) = clamped_transform(clip);
     let factor = scale / FULL_PERCENT;
-    if !factor.is_finite() || factor <= 0.0 || (factor - 1.0).abs() < SCALE_EPSILON {
+    let plain = clip.fit == EncoderFit::Cover
+        && x.abs() < OFFSET_EPSILON
+        && y.abs() < OFFSET_EPSILON
+        && (factor - 1.0).abs() < SCALE_EPSILON;
+    if plain {
         return None;
     }
-    let resize = format!("scale=trunc(iw*{factor:.4}/2)*2:trunc(ih*{factor:.4}/2)*2");
-    if factor > 1.0 {
-        Some(format!("{resize},crop={}:{}", frame.width, frame.height))
-    } else {
-        Some(format!(
-            "{resize},pad={}:{}:(ow-iw)/2:(oh-ih)/2:color=black@0",
-            frame.width, frame.height
-        ))
+    let (frame_width, frame_height) = (f64::from(frame.width), f64::from(frame.height));
+    let width = even_size(frame_width * factor);
+    let height = even_size(frame_height * factor);
+    let centre_x = frame_width / 2.0 + x / FULL_PERCENT * frame_width;
+    let centre_y = frame_height / 2.0 + y / FULL_PERCENT * frame_height;
+    Some(Layout {
+        width,
+        height,
+        left: even_position(centre_x - f64::from(width) / 2.0),
+        top: even_position(centre_y - f64::from(height) / 2.0),
+    })
+}
+
+impl Layout {
+    fn visible(&self, frame: Frame) -> (i64, i64, i64, i64) {
+        let from_x = (-self.left).max(0);
+        let from_y = (-self.top).max(0);
+        let to_x = (i64::from(self.width)).min(i64::from(frame.width) - self.left);
+        let to_y = (i64::from(self.height)).min(i64::from(frame.height) - self.top);
+        (
+            from_x,
+            from_y,
+            (to_x - from_x).max(EVEN),
+            (to_y - from_y).max(EVEN),
+        )
+    }
+
+    fn crop_filter(&self, frame: Frame) -> Option<String> {
+        let (from_x, from_y, width, height) = self.visible(frame);
+        let trimmed = width < i64::from(self.width) || height < i64::from(self.height);
+        trimmed.then(|| format!("crop={width}:{height}:{from_x}:{from_y}"))
+    }
+
+    fn origin(&self) -> (i64, i64) {
+        (self.left.max(0), self.top.max(0))
     }
 }
 
-fn motion_expressions(motion: EncoderMotion, base: f64, frames: i64) -> (String, String, String) {
-    let zoomed = base * (1.0 + ZOOM_DELTA);
+fn box_size(layout: Option<&Layout>, frame: Frame) -> (u32, u32) {
+    layout.map_or((frame.width, frame.height), |layout| {
+        (layout.width, layout.height)
+    })
+}
+
+fn canvas_filter(fit: EncoderFit, width: u32, height: u32) -> String {
+    match fit {
+        EncoderFit::Cover => format!(
+            "format=yuva420p,scale={width}:{height}:force_original_aspect_ratio=increase:\
+             force_divisible_by=2,crop={width}:{height},setsar=1"
+        ),
+        EncoderFit::Contain => format!(
+            "format=yuva420p,scale={width}:{height}:force_original_aspect_ratio=decrease:\
+             force_divisible_by=2,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1"
+        ),
+    }
+}
+
+fn box_filters(shot: &Shot<'_>, frame: Frame, factor: u32) -> Vec<String> {
+    let (width, height) = box_size(shot.layout.as_ref(), frame);
+    vec![canvas_filter(
+        shot.clip.fit,
+        width * factor,
+        height * factor,
+    )]
+}
+
+fn visible_filter(shot: &Shot<'_>, frame: Frame) -> Option<String> {
+    shot.layout.as_ref()?.crop_filter(frame)
+}
+
+fn motion_expressions(motion: EncoderMotion, frames: i64) -> (String, String, String) {
+    let zoomed = 1.0 + ZOOM_DELTA;
     let centre_x = "iw/2-iw/zoom/2".to_string();
     let centre_y = "ih/2-ih/zoom/2".to_string();
     match motion {
-        EncoderMotion::ZoomIn | EncoderMotion::None => (
-            format!("{base:.4}*(1+{ZOOM_DELTA}*on/{frames})"),
-            centre_x,
-            centre_y,
-        ),
+        EncoderMotion::ZoomIn | EncoderMotion::None => {
+            (format!("1+{ZOOM_DELTA}*on/{frames}"), centre_x, centre_y)
+        }
         EncoderMotion::ZoomOut => (
-            format!("{base:.4}*(1+{ZOOM_DELTA}*(1-on/{frames}))"),
+            format!("1+{ZOOM_DELTA}*(1-on/{frames})"),
             centre_x,
             centre_y,
         ),
@@ -327,31 +403,31 @@ fn motion_expressions(motion: EncoderMotion, base: f64, frames: i64) -> (String,
 fn image_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
     let clip = shot.clip;
     if clip.motion == EncoderMotion::None {
-        let mut filters = vec![fit_canvas(frame, 1)];
-        filters.extend(scale_adjust(clip.scale, frame));
+        let mut filters = box_filters(shot, frame, 1);
+        filters.extend(visible_filter(shot, frame));
         filters.push(format!("loop=loop={}:size=1:start=0", shot.frames));
         filters.push(format!("setpts=N/({}*TB)", frame.fps));
         filters.push(format!("fps={}", frame.fps));
         return filters;
     }
-    let base = (clip.scale / FULL_PERCENT).max(1.0);
-    let (zoom, x, y) = motion_expressions(clip.motion, base, shot.frames);
-    vec![
-        fit_canvas(frame, CANVAS_OVERSAMPLE),
-        format!(
-            "zoompan=z='{zoom}':x='{x}':y='{y}':d={}:s={}x{}:fps={}",
-            shot.frames, frame.width, frame.height, frame.fps
-        ),
-    ]
+    let (width, height) = box_size(shot.layout.as_ref(), frame);
+    let (zoom, x, y) = motion_expressions(clip.motion, shot.frames);
+    let mut filters = box_filters(shot, frame, CANVAS_OVERSAMPLE);
+    filters.push(format!(
+        "zoompan=z='{zoom}':x='{x}':y='{y}':d={}:s={width}x{height}:fps={}",
+        shot.frames, frame.fps
+    ));
+    filters.extend(visible_filter(shot, frame));
+    filters
 }
 
-fn video_filters(frame: Frame, clip: &EncoderClip) -> Vec<String> {
+fn video_filters(shot: &Shot<'_>, frame: Frame) -> Vec<String> {
     let mut filters = vec![
         "setpts=PTS-STARTPTS".to_string(),
         format!("fps={}", frame.fps),
-        fit_canvas(frame, 1),
     ];
-    filters.extend(scale_adjust(clip.scale, frame));
+    filters.extend(box_filters(shot, frame, 1));
+    filters.extend(visible_filter(shot, frame));
     filters.push("tpad=stop=-1:stop_mode=clone".to_string());
     filters
 }
@@ -391,26 +467,57 @@ fn shot_input_args(shot: &Shot<'_>) -> Vec<OsString> {
     args
 }
 
+fn transparent_source(frame: Frame, frames: i64) -> String {
+    let duration = (frames as f64 + 0.5) / frame.fps;
+    format!(
+        "color=c=black@0:s={}x{}:r={}:d={duration:.4},format=yuva420p",
+        frame.width, frame.height, frame.fps
+    )
+}
+
+fn place_shot(
+    graph: &mut Graph,
+    shot: &Shot<'_>,
+    frame: Frame,
+    layout: &Layout,
+    picture: &str,
+) -> String {
+    let canvas = graph.label("k");
+    graph.line(format!(
+        "{}[{canvas}]",
+        transparent_source(frame, shot.frames)
+    ));
+    let (x, y) = layout.origin();
+    let label = graph.label("s");
+    graph.line(format!(
+        "[{canvas}][{picture}]overlay=x={x}:y={y}:eof_action=pass:format=auto,\
+         trim=end_frame={},setpts=PTS-STARTPTS[{label}]",
+        shot.frames
+    ));
+    label
+}
+
 fn add_shot(graph: &mut Graph, shot: &Shot<'_>, frame: Frame) -> String {
     let index = graph.input(shot_input_args(shot));
     let mut filters = if shot.kind == EncoderMediaKind::Image {
         image_filters(shot, frame)
     } else {
-        video_filters(frame, shot.clip)
+        video_filters(shot, frame)
     };
     filters.extend(finishing_filters(shot));
     let label = graph.label("s");
     graph.line(format!("[{index}:v]{}[{label}]", filters.join(",")));
-    label
+    match &shot.layout {
+        Some(layout) => place_shot(graph, shot, frame, layout, &label),
+        None => label,
+    }
 }
 
 fn add_gap(graph: &mut Graph, frames: i64, frame: Frame) -> String {
     let label = graph.label("g");
-    let duration = (frames as f64 + 0.5) / frame.fps;
     graph.line(format!(
-        "color=c=black@0:s={}x{}:r={}:d={duration:.4},format=yuva420p,\
-         trim=end_frame={frames},setpts=PTS-STARTPTS[{label}]",
-        frame.width, frame.height, frame.fps
+        "{},trim=end_frame={frames},setpts=PTS-STARTPTS[{label}]",
+        transparent_source(frame, frames)
     ));
     label
 }

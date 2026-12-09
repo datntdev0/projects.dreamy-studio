@@ -1,5 +1,5 @@
 import { EncoderClip, EncoderExportSettings, EncoderMedia } from '@services/models/encoder.models';
-import { EncoderMediaKind, EncoderMediaSource } from '@services/models/encoder.models';
+import { EncoderFit, EncoderMediaKind, EncoderMediaSource } from '@services/models/encoder.models';
 import { EncoderTrack } from '@services/models/encoder.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -79,15 +79,64 @@ export interface EncoderNarrationGroup {
   items: EncoderMedia[];
 }
 
-export interface EncoderMonitorFrame {
-  thumb: string | null;
-  video: EncoderMonitorVideo | null;
-  kind: EncoderMediaKind | null;
+export interface EncoderRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface EncoderPoint {
+  x: number;
+  y: number;
+}
+
+export interface EncoderStageSize {
+  width: number;
+  height: number;
+}
+
+export type EncoderCorner = 'nw' | 'ne' | 'sw' | 'se';
+
+export type EncoderTransformMode = 'move' | 'resize';
+
+export interface EncoderTransformDrag {
+  mode: EncoderTransformMode;
+  origin: EncoderClip;
+  picture: EncoderRect;
+  start: EncoderPoint;
+}
+
+export interface EncoderTransformPatch {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface EncoderMonitorLayer {
+  clipId: string;
   name: string;
-  transform: string;
+  kind: EncoderMediaKind;
+  fit: EncoderFit;
+  source: string | null;
+  video: EncoderMonitorVideo | null;
+  bound: EncoderRect;
+  picture: EncoderRect;
+  motion: string;
   opacity: number;
+}
+
+export interface EncoderMonitorFrame {
+  layers: EncoderMonitorLayer[];
+  name: string;
   title: string | null;
   titleOpacity: number;
+}
+
+export interface EncoderMonitorBox {
+  clipId: string;
+  picture: EncoderRect;
+  locked: boolean;
 }
 
 export interface EncoderClipDrag {

@@ -7,7 +7,7 @@ import { hifiArt } from './storyboard.hifi.art';
 
 export const ENCODER_PROJECT = 3;
 
-export type EncoderVariant = 'default' | 'empty' | 'rendering';
+export type EncoderVariant = 'default' | 'empty' | 'rendering' | 'overlay';
 
 const PEAK_COUNT = 240;
 const SECOND = 1000;
@@ -18,6 +18,17 @@ const VIOLET = '#8b5cf6';
 const TEAL = '#2dd4bf';
 const ROSE = '#f472b6';
 const SLATE = '#94a3b8';
+const LOGO_SIZE = 512;
+const IMPORT_FILE = 'harbor-badge-3fa91c07de.png';
+
+function badgeArt(fill: string, label: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">` +
+    `<circle cx="128" cy="128" r="116" fill="${fill}" stroke="#fff" stroke-width="8"/>` +
+    `<text x="128" y="152" font-size="72" font-family="serif" text-anchor="middle" fill="#fff">` +
+    `${label}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
 
 interface MediaSeed {
   id: string;
@@ -28,6 +39,8 @@ interface MediaSeed {
   seconds: number;
   unitId?: string;
   art?: [string[], boolean, number];
+  image?: string;
+  size?: [number, number];
 }
 
 type ClipSeed = [string, string, string, number, number, Partial<EncoderClip>?];
@@ -53,8 +66,10 @@ function mediaOf(seed: MediaSeed, index: number): EncoderMedia {
     group: seed.group,
     unitId: seed.unitId ?? null,
     durationMs: seed.seconds * SECOND,
-    thumb: art ? hifiArt(art[0], art[1], art[2]) : null,
-    url: null,
+    width: seed.size?.[0] ?? null,
+    height: seed.size?.[1] ?? null,
+    thumb: art ? hifiArt(art[0], art[1], art[2]) : (seed.image ?? null),
+    url: seed.image ?? null,
     missing: false,
     peaks: seed.kind === 'audio' ? peaksOf(index, seed.source === 'audiobook' ? 0.8 : 1) : null,
   };
@@ -177,6 +192,26 @@ const MEDIA_SEEDS: MediaSeed[] = [
     group: 'Image → Video · 5s',
     seconds: 5,
     art: [[ROSE, VIOLET], false, 10],
+  },
+  {
+    id: 'lib:image:1',
+    kind: 'image',
+    source: 'library',
+    name: 'Dreamy logo',
+    group: 'Library images',
+    seconds: 0,
+    image: badgeArt(VIOLET, 'D'),
+    size: [LOGO_SIZE, LOGO_SIZE],
+  },
+  {
+    id: `imp:${IMPORT_FILE}`,
+    kind: 'image',
+    source: 'import',
+    name: IMPORT_FILE,
+    group: 'Imported images',
+    seconds: 0,
+    image: badgeArt(TEAL, 'H'),
+    size: [LOGO_SIZE, LOGO_SIZE],
   },
   {
     id: 'n1',
@@ -329,6 +364,9 @@ function clipOf([id, trackId, mediaId, start, seconds, patch]: ClipSeed): Encode
     volume: 0,
     opacity: 100,
     scale: 100,
+    x: 0,
+    y: 0,
+    fit: 'cover',
     motion: 'none',
     transition: 'cut',
     transitionMs: 500,
@@ -337,12 +375,22 @@ function clipOf([id, trackId, mediaId, start, seconds, patch]: ClipSeed): Encode
   };
 }
 
-export function encoderTimeline(): EncoderTimeline {
+const OVERLAY_SEED: ClipSeed = [
+  'c22',
+  'v2',
+  'lib:image:1',
+  4.5,
+  14,
+  { x: 35, y: -35, scale: 25, fit: 'contain' },
+];
+
+export function encoderTimeline(variant: EncoderVariant = 'default'): EncoderTimeline {
+  const seeds = variant === 'overlay' ? [...CLIP_SEEDS, OVERLAY_SEED] : CLIP_SEEDS;
   return {
     sequence: { width: 1920, height: 1080, fps: 24, sampleRate: 48000 },
     media: encoderMedia(),
     tracks: structuredClone(TRACKS),
-    clips: CLIP_SEEDS.map(clipOf),
+    clips: seeds.map(clipOf),
     updatedAt: STAMP,
   };
 }
@@ -371,6 +419,23 @@ export function encoderHardware(): EncoderHardware[] {
 
 export function encoderMedia(): EncoderMedia[] {
   return MEDIA_SEEDS.map(mediaOf);
+}
+
+export function encoderImported(path: string): EncoderMedia {
+  const fileName = path.split(/[\\/]/).pop() ?? IMPORT_FILE;
+  return mediaOf(
+    {
+      id: `imp:${fileName}`,
+      kind: 'image',
+      source: 'import',
+      name: fileName,
+      group: 'Imported images',
+      seconds: 0,
+      image: badgeArt(ROSE, 'I'),
+      size: [LOGO_SIZE, LOGO_SIZE],
+    },
+    0,
+  );
 }
 
 export function encoderRenders(variant: EncoderVariant): EncoderRender[] {

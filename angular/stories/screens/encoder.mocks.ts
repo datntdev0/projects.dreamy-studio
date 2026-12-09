@@ -3,7 +3,8 @@ import { EncoderExportSettings, EncoderHardware } from '@services/models/encoder
 import { EncoderMedia, EncoderRender, EncoderTimeline } from '@services/models/encoder.models';
 import { EncoderUnit, EncoderWaveform } from '@services/models/encoder.models';
 
-import { encoderHardware, encoderMedia, encoderRenders } from './encoder.fixtures';
+import { encoderHardware, encoderImported, encoderMedia } from './encoder.fixtures';
+import { encoderRenders } from './encoder.fixtures';
 import { encoderTimeline } from './encoder.fixtures';
 import { encoderUnits, EncoderVariant } from './encoder.fixtures';
 import { IpcHandlers } from './screen.mocks';
@@ -177,6 +178,15 @@ function listMedia(): EncoderMedia[] {
   return encoderMedia();
 }
 
+function importMedia(args: Record<string, unknown>): EncoderMedia[] {
+  const paths = args['paths'] as string[];
+  return paths.map(encoderImported);
+}
+
+function pickImages(): string[] {
+  return ['D:\\Dreamy\\badges\\harbor-badge.png'];
+}
+
 function prepareMedia(args: Record<string, unknown>): EncoderMedia {
   const mediaId = String(args['mediaId']);
   return structuredClone(encoderMedia().find(hasMediaId.bind(null, mediaId)) as EncoderMedia);
@@ -221,7 +231,7 @@ function getTimeline(state: EncoderMockState): EncoderTimeline | null {
 
 function initialState(variant: EncoderVariant): EncoderMockState {
   const state: EncoderMockState = {
-    timeline: variant === 'empty' ? null : encoderTimeline(),
+    timeline: variant === 'empty' ? null : encoderTimeline(variant),
     history: encoderRenders(variant),
     active: [],
     nextId: FIRST_RENDER_ID,
@@ -283,6 +293,8 @@ export function encoderHandlers(variant: EncoderVariant = 'default'): IpcHandler
     postproduction_encoder_units: listUnits,
     postproduction_encoder_hardware: listHardware,
     postproduction_encoder_media: listMedia,
+    postproduction_encoder_media_import: importMedia,
+    library_image_pick: pickImages,
     postproduction_encoder_media_prepare: prepareMedia,
     postproduction_encoder_waveform: waveformMedia,
     postproduction_encoder_render_open: openRender,

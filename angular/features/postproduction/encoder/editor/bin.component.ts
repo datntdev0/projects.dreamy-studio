@@ -26,6 +26,7 @@ export class EncoderEditorBin {
   readonly groups = computed(this.buildGroups.bind(this));
   readonly total = computed(this.buildTotal.bind(this));
   readonly refreshing = signal(false);
+  readonly importing = signal(false);
   readonly filters = BIN_FILTERS;
   readonly kindKey = kindKey;
   readonly mediaIcons = MEDIA_ICONS;
@@ -49,6 +50,15 @@ export class EncoderEditorBin {
       await this.encoder.refreshMedia(this.projectId());
     } finally {
       this.refreshing.set(false);
+    }
+  }
+
+  async importImage(): Promise<void> {
+    this.importing.set(true);
+    try {
+      await this.encoder.importImages(this.projectId());
+    } finally {
+      this.importing.set(false);
     }
   }
 

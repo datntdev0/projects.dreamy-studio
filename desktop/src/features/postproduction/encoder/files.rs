@@ -16,6 +16,7 @@ const ENCODER_DIR: &str = "encoder";
 const TIMELINE_FILE: &str = "timeline.json";
 const RENDERS_FILE: &str = "renders.json";
 const CACHE_DIR: &str = "cache";
+const MEDIA_DIR: &str = "media";
 const NARRATION_DIR: &str = "narration";
 const PEAKS_DIR: &str = "peaks";
 const WAVEFORM_DIR: &str = "waveform";
@@ -68,6 +69,10 @@ impl EncoderFiles {
 
     pub fn write_renders(&self, file: &RendersFile) -> AppResult<()> {
         write_json(&self.dir.join(RENDERS_FILE), file)
+    }
+
+    pub fn media_dir(&self) -> PathBuf {
+        self.dir.join(MEDIA_DIR)
     }
 
     pub fn exports_dir(&self) -> PathBuf {

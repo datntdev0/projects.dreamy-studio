@@ -43,6 +43,22 @@
   width: 100%;
   accent-color: var(--primary);
 }
+.enc-ins-slider {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: var(--sp-sm);
+  font-size: var(--fs-sm);
+  color: var(--body);
+}
+.enc-ins-slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.enc-ins-slider .input {
+  height: var(--ctl-h-sm);
+  padding-inline: var(--sp-xs);
+}
 .enc-ins-stats {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

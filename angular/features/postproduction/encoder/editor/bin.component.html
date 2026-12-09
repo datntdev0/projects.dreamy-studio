@@ -5,6 +5,17 @@
   <button
     type="button"
     class="btn btn-icon btn-sm btn-ghost"
+    [disabled]="importing()"
+    [attr.aria-label]="'encoder.bin.import' | t"
+    [attr.data-tip]="'encoder.bin.import' | t"
+    data-testid="encoder-bin-import"
+    (click)="importImage()"
+  >
+    <ds-icon name="upload" [size]="14" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
     [disabled]="refreshing()"
     [attr.aria-label]="'encoder.bin.refresh' | t"
     [attr.data-tip]="'encoder.bin.refresh' | t"

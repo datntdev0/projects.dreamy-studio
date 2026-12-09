@@ -1,3 +1,6 @@
+use crate::features::library::images;
+use crate::features::library::images::ImageFiles;
+use crate::features::library::models::LibraryImage;
 use crate::features::library::models::LibrarySound;
 use crate::features::library::models::LibraryVideo;
 use crate::features::library::sounds;
@@ -40,18 +43,24 @@ use crate::models::error::AppResult;
 use crate::models::media::image::ImageFormat;
 use crate::models::media::sound::SoundFormat;
 use crate::models::media::video::VideoFormat;
+use image::ImageReader;
 use std::collections::BTreeMap;
+use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
 pub const STORYBOARD_PREFIX: &str = "sb:";
 pub const CANVAS_PREFIX: &str = "cv:";
 pub const NARRATION_PREFIX: &str = "ab:";
+pub const LIBRARY_IMAGE_PREFIX: &str = "lib:image:";
 pub const LIBRARY_SOUND_PREFIX: &str = "lib:sound:";
 pub const LIBRARY_VIDEO_PREFIX: &str = "lib:video:";
+pub const IMPORT_PREFIX: &str = "imp:";
 pub const TITLE_PREFIX: &str = "title:";
 
 const TITLE_GROUP: &str = "Titles";
+const IMAGE_GROUP: &str = "Library images";
+const IMPORT_GROUP: &str = "Imported images";
 const SOUND_GROUP: &str = "Library sounds";
 const VIDEO_GROUP: &str = "Library videos";
 const CANVAS_GROUP: &str = "Canvas";
@@ -240,6 +249,7 @@ fn story_item(frame: StoryFrame) -> CatalogItem {
     let url = encoder_url(&frame.path);
     media.thumb = Some(url.clone());
     media.url = Some(url);
+    set_size(&mut media, image_size(&frame.path));
     CatalogItem::plain(media, Some(frame.path))
 }
 
@@ -282,9 +292,12 @@ fn canvas_item(node_id: &str, title: &str, path: PathBuf) -> Option<CatalogItem>
     media.url = Some(encoder_url(&path));
     if let Some(format) = VideoFormat::from_extension(&extension) {
         media.kind = EncoderMediaKind::Video;
-        media.duration_ms = videos::probe(&path, format).map_or(0, |info| info.duration_ms);
+        let info = videos::probe(&path, format).ok();
+        media.duration_ms = info.as_ref().map_or(0, |info| info.duration_ms);
+        set_size(&mut media, info.map(|info| (info.width, info.height)));
     } else if ImageFormat::from_extension(&extension).is_some() {
         media.thumb.clone_from(&media.url);
+        set_size(&mut media, image_size(&path));
     } else {
         return None;
     }
@@ -445,6 +458,9 @@ pub fn apply_prepared(files: &EncoderFiles, item: &mut CatalogItem, narration: &
 fn library_items(workspace_dir: &Path) -> AppResult<Vec<CatalogItem>> {
     let db = Database::open_read_only(&workspace_dir.join(WORKSPACE_DB_FILE))?;
     let mut items = Vec::new();
+    for image in images::list(db.connection()).map_err(voice_error)? {
+        items.extend(library_image_item(workspace_dir, &image));
+    }
     for sound in sounds::list(db.connection()).map_err(voice_error)? {
         items.push(sound_item(workspace_dir, &sound));
     }
@@ -452,6 +468,29 @@ fn library_items(workspace_dir: &Path) -> AppResult<Vec<CatalogItem>> {
         items.push(video_item(workspace_dir, &video));
     }
     Ok(items)
+}
+
+fn library_image_item(workspace_dir: &Path, image: &LibraryImage) -> Option<CatalogItem> {
+    let format = ImageFormat::from_extension(&image.ext)?;
+    let mut media = EncoderMedia::new(
+        format!("{LIBRARY_IMAGE_PREFIX}{}", image.id),
+        EncoderMediaKind::Image,
+        EncoderMediaSource::Library,
+        image.id.to_string(),
+        image.name.clone(),
+    );
+    media.group = IMAGE_GROUP.to_string();
+    set_size(&mut media, Some((image.width, image.height)));
+    let files = ImageFiles::new(workspace_dir.to_path_buf());
+    let original = files.original_path(image.id, format);
+    let thumb = files.thumb_path(image.id, format);
+    media.url = Some(encoder_url(&original));
+    media.thumb = Some(encoder_url(if thumb.is_file() {
+        &thumb
+    } else {
+        &original
+    }));
+    Some(CatalogItem::plain(media, Some(original)))
 }
 
 fn sound_item(workspace_dir: &Path, sound: &LibrarySound) -> CatalogItem {
@@ -480,6 +519,7 @@ fn video_item(workspace_dir: &Path, video: &LibraryVideo) -> CatalogItem {
     );
     media.group = VIDEO_GROUP.to_string();
     media.duration_ms = video.duration_ms;
+    set_size(&mut media, Some((video.width, video.height)));
     media.url = Some(scheme_url(VIDEO_SCHEME, &video.id.to_string()));
     let files = VideoFiles::new(workspace_dir.to_path_buf());
     if video.has_poster {
@@ -488,6 +528,50 @@ fn video_item(workspace_dir: &Path, video: &LibraryVideo) -> CatalogItem {
     let file =
         VideoFormat::from_extension(&video.ext).map(|format| files.original_path(video.id, format));
     CatalogItem::plain(media, file)
+}
+
+pub fn import_item(path: &Path) -> Option<CatalogItem> {
+    let name = path.file_name()?.to_str()?.to_string();
+    ImageFormat::from_extension(path.extension()?.to_str()?)?;
+    let mut media = EncoderMedia::new(
+        format!("{IMPORT_PREFIX}{name}"),
+        EncoderMediaKind::Image,
+        EncoderMediaSource::Import,
+        name.clone(),
+        name,
+    );
+    media.group = IMPORT_GROUP.to_string();
+    let url = encoder_url(path);
+    media.thumb = Some(url.clone());
+    media.url = Some(url);
+    set_size(&mut media, image_size(path));
+    Some(CatalogItem::plain(media, Some(path.to_path_buf())))
+}
+
+fn import_items(files: &EncoderFiles) -> Vec<CatalogItem> {
+    let Ok(entries) = fs::read_dir(files.media_dir()) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .collect();
+    paths.sort();
+    paths.iter().filter_map(|path| import_item(path)).collect()
+}
+
+fn image_size(path: &Path) -> Option<(u32, u32)> {
+    ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?
+        .into_dimensions()
+        .ok()
+}
+
+fn set_size(media: &mut EncoderMedia, size: Option<(u32, u32)>) {
+    media.width = size.map(|(width, _)| width);
+    media.height = size.map(|(_, height)| height);
 }
 
 fn title_items() -> Vec<CatalogItem> {
@@ -517,6 +601,7 @@ pub fn build_catalog(input: &CatalogInput) -> AppResult<Vec<CatalogItem>> {
         .collect();
     items.extend(canvas_items(&current_dir)?);
     items.extend(narration_items(input, &units)?);
+    items.extend(import_items(&EncoderFiles::new(&current_dir)));
     items.extend(library_items(&input.workspace_dir)?);
     items.extend(title_items());
     Ok(items)

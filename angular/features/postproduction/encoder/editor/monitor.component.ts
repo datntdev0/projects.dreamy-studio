@@ -1,13 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect } from '@angular/core';
 import { ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { viewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
 import { EncoderTimeline } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 
-import { EncoderMonitorFrame, EncoderView } from '../encoder.models';
+import { EncoderCorner, EncoderMonitorBox, EncoderMonitorFrame } from '../encoder.models';
+import { EncoderMonitorLayer, EncoderPoint, EncoderStageSize } from '../encoder.models';
+import { EncoderTransformDrag, EncoderTransformMode, EncoderView } from '../encoder.models';
 import { EncoderPlayback } from '../encoder.playback';
-import { monitorFrame, timecode, timelineDuration } from '../encoder.rules';
+import { monitorBox, monitorFrame, timecode, timelineDuration } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
+import { movedTransform, NUDGE_STEP, NUDGE_STEP_COARSE } from '../encoder.transform';
+import { nudgedTransform, resizedTransform } from '../encoder.transform';
 
 interface ScrubRange {
   left: number;
@@ -15,6 +20,17 @@ interface ScrubRange {
 }
 
 const PERCENT = 100;
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+function hasClipId(clipId: string | undefined, layer: EncoderMonitorLayer): boolean {
+  return layer.clipId === clipId;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +42,8 @@ const PERCENT = 100;
 export class EncoderEditorMonitor {
   private readonly encoder = inject(EncoderService);
   private readonly playback = inject(EncoderPlayback);
-  private readonly videoElement = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private readonly videoElements = viewChildren<ElementRef<HTMLVideoElement>>('video');
+  private readonly screen = viewChild<ElementRef<HTMLElement>>('screen');
 
   readonly projectId = input.required<number>();
   readonly view = computed(this.buildView.bind(this));
@@ -38,8 +55,11 @@ export class EncoderEditorMonitor {
   readonly ratio = computed(this.buildRatio.bind(this));
   readonly progress = computed(this.buildProgress.bind(this));
   readonly marks = computed(this.buildMarks.bind(this));
+  readonly box = computed(this.buildBox.bind(this));
   readonly guides = signal(false);
+  readonly corners: EncoderCorner[] = ['nw', 'ne', 'sw', 'se'];
   private scrubbing = false;
+  private drag: EncoderTransformDrag | null = null;
 
   constructor() {
     effect(this.syncVideo.bind(this));
@@ -92,16 +112,89 @@ export class EncoderEditorMonitor {
     this.scrubbing = false;
   }
 
+  startTransform(event: PointerEvent, mode: EncoderTransformMode): void {
+    const box = this.box();
+    const clip = this.encoder.selectedClip(this.projectId());
+    if (!box || box.locked || !clip || event.button !== 0) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    if (!this.encoder.beginDrag(this.projectId(), clip.id, 'move')) {
+      return;
+    }
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.drag = { mode, origin: clip, picture: box.picture, start: this.pointerOf(event) };
+  }
+
+  moveTransform(event: PointerEvent): void {
+    const drag = this.drag;
+    if (!drag) {
+      return;
+    }
+    const pointer = this.pointerOf(event);
+    const stage = this.stageSize();
+    const snap = !event.shiftKey;
+    const patch =
+      drag.mode === 'move'
+        ? movedTransform(drag, pointer, stage, snap)
+        : resizedTransform(drag, pointer, stage, snap);
+    this.encoder.updateClip(this.projectId(), drag.origin.id, patch);
+  }
+
+  endTransform(): void {
+    if (this.drag) {
+      this.drag = null;
+      this.encoder.endDrag(this.projectId());
+    }
+  }
+
+  nudge(event: KeyboardEvent): void {
+    const delta: [number, number] | undefined = ARROWS[event.key];
+    const box = this.box();
+    const clip = this.encoder.selectedClip(this.projectId());
+    if (!delta || !box || box.locked || !clip) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const step = event.shiftKey ? NUDGE_STEP_COARSE : NUDGE_STEP;
+    const patch = nudgedTransform(clip, delta[0] * step, delta[1] * step);
+    this.encoder.updateClip(this.projectId(), clip.id, patch);
+  }
+
+  private pointerOf(event: PointerEvent): EncoderPoint {
+    const rect = this.screen()?.nativeElement.getBoundingClientRect();
+    return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
+  }
+
+  private stageSize(): EncoderStageSize {
+    const rect = this.screen()?.nativeElement.getBoundingClientRect();
+    return { width: rect?.width ?? 1, height: rect?.height ?? 1 };
+  }
+
   private release(): void {
     this.encoder.pause(this.projectId());
   }
 
   private syncVideo(): void {
-    const element = this.videoElement()?.nativeElement;
-    const source = this.frame()?.video;
+    const elements = this.videoElements();
+    const layers = this.frame()?.layers ?? [];
     const playing = this.view().playing;
-    if (element && source) {
-      untracked(this.playback.syncVideo.bind(this.playback, element, source, playing));
+    untracked(this.syncLayers.bind(this, elements, layers, playing));
+  }
+
+  private syncLayers(
+    elements: readonly ElementRef<HTMLVideoElement>[],
+    layers: EncoderMonitorLayer[],
+    playing: boolean,
+  ): void {
+    for (const reference of elements) {
+      const element = reference.nativeElement;
+      const source = layers.find(hasClipId.bind(null, element.dataset['clipId']))?.video;
+      if (source) {
+        this.playback.syncVideo(element, source, playing);
+      }
     }
   }
 
@@ -122,6 +215,18 @@ export class EncoderEditorMonitor {
   private buildFrame(): EncoderMonitorFrame | null {
     const timeline = this.timeline();
     return timeline ? monitorFrame(timeline, this.view().playheadMs) : null;
+  }
+
+  private buildBox(): EncoderMonitorBox | null {
+    const timeline = this.timeline();
+    if (!timeline) {
+      return null;
+    }
+    return monitorBox(
+      timeline,
+      this.encoder.selectedClip(this.projectId()),
+      this.view().playheadMs,
+    );
   }
 
   private buildDuration(): number {

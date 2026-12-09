@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 
+import { LibraryStoreService } from './library-store.service';
 import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
 import { EncoderHardware, EncoderMedia, EncoderRender } from './models/encoder.models';
 import { EncoderTimeline, EncoderUnit, EncoderWaveform } from './models/encoder.models';
@@ -47,6 +48,21 @@ function staleIds(current: EncoderMedia[], incoming: EncoderMedia[]): string[] {
   return stale;
 }
 
+function idOf(media: EncoderMedia): string {
+  return media.id;
+}
+
+function mergeImported(current: EncoderMedia[], imported: EncoderMedia[]): EncoderMedia[] {
+  const incoming = new Set(imported.map(idOf));
+  const kept: EncoderMedia[] = [];
+  for (const media of current) {
+    if (!incoming.has(media.id)) {
+      kept.push(media);
+    }
+  }
+  return [...kept, ...imported];
+}
+
 function replaceMedia(items: EncoderMedia[], next: EncoderMedia): EncoderMedia[] {
   return items.map(swapMedia.bind(null, next));
 }
@@ -75,6 +91,7 @@ function withoutMedia(timeline: EncoderTimeline): EncoderTimeline {
 @Injectable({ providedIn: 'root' })
 export class EncoderContextService {
   private readonly store = inject(EncoderStoreService);
+  private readonly library = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly timelines = signal<Record<number, EncoderTimeline | null>>({});
   private readonly renders = signal<Record<number, EncoderRender[]>>({});
@@ -170,6 +187,21 @@ export class EncoderContextService {
       this.mergeIntoTimeline(projectId, catalog);
     } catch (cause) {
       this.failure.set(toProjectError(cause));
+    }
+  }
+
+  async importImages(projectId: number): Promise<EncoderMedia[]> {
+    try {
+      const paths = await this.library.pick('image');
+      if (paths.length === 0) {
+        return [];
+      }
+      const imported = await this.store.mediaImport(projectId, paths);
+      this.addImported(projectId, imported);
+      return imported;
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+      return [];
     }
   }
 
@@ -305,6 +337,16 @@ export class EncoderContextService {
     const timeline = this.timelineOf(projectId);
     if (timeline) {
       this.storeTimeline(projectId, { ...timeline, media: replaceMedia(timeline.media, media) });
+    }
+  }
+
+  private addImported(projectId: number, imported: EncoderMedia[]): void {
+    const catalog = mergeImported(this.catalogOf(projectId), imported);
+    this.catalogs.set({ ...this.catalogs(), [projectId]: catalog });
+    const timeline = this.timelineOf(projectId);
+    if (timeline) {
+      const media = mergeImported(timeline.media, imported);
+      this.storeTimeline(projectId, { ...timeline, media });
     }
   }
 

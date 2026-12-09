@@ -105,18 +105,6 @@
       }
     </select>
   </div>
-  <label class="enc-ins-range" data-testid="encoder-inspector-scale">
-    <span>{{ 'encoder.inspector.scale' | t }}</span>
-    <input
-      type="range"
-      min="50"
-      max="200"
-      step="1"
-      [value]="d.clip.scale"
-      (input)="setNumber(d.clip, 'scale', $event)"
-    />
-    <span class="font-mono">{{ d.clip.scale }}%</span>
-  </label>
   }
   <label class="enc-ins-range" data-testid="encoder-inspector-opacity">
     <span>{{ 'encoder.inspector.opacity' | t }}</span>
@@ -131,6 +119,65 @@
     <span class="font-mono">{{ d.clip.opacity }}%</span>
   </label>
 </fieldset>
+@if (d.transformable) {
+<fieldset
+  class="ins-sec p-md border-b enc-ins-fields"
+  [disabled]="d.locked"
+  data-testid="encoder-inspector-transform"
+>
+  <span class="eyebrow">{{ 'encoder.inspector.transform' | t }}</span>
+  <div class="field">
+    <label for="encoder-inspector-fit">{{ 'encoder.inspector.fit' | t }}</label>
+    <select
+      id="encoder-inspector-fit"
+      class="input"
+      data-testid="encoder-inspector-fit"
+      (change)="setFit(d.clip, $event)"
+    >
+      @for (fit of fits; track fit) {
+      <option [value]="fit" [selected]="fit === d.clip.fit">{{ fitKey(fit) | t }}</option>
+      }
+    </select>
+  </div>
+  @for (control of transformControls; track control.field) {
+  <div class="enc-ins-slider">
+    <label [for]="'encoder-inspector-' + control.field + '-number'">
+      {{ control.labelKey | t }}
+    </label>
+    <input
+      type="range"
+      [min]="control.min"
+      [max]="control.max"
+      [step]="control.step"
+      [value]="d.clip[control.field]"
+      [attr.aria-label]="control.labelKey | t"
+      [attr.data-testid]="'encoder-inspector-' + control.field"
+      (input)="setTransform(d.clip, control.field, $event)"
+    />
+    <input
+      class="input"
+      type="number"
+      [id]="'encoder-inspector-' + control.field + '-number'"
+      [min]="control.min"
+      [max]="control.max"
+      [step]="control.step"
+      [value]="d.clip[control.field]"
+      [attr.data-testid]="'encoder-inspector-' + control.field + '-number'"
+      (change)="setTransform(d.clip, control.field, $event)"
+    />
+  </div>
+  }
+  <button
+    type="button"
+    class="btn btn-sm"
+    data-testid="encoder-inspector-reset"
+    (click)="resetTransform(d.clip)"
+  >
+    <ds-icon name="refresh" [size]="14" />
+    {{ 'encoder.inspector.reset' | t }}
+  </button>
+</fieldset>
+}
 <fieldset
   class="ins-sec p-md border-b enc-ins-fields"
   [disabled]="d.locked"

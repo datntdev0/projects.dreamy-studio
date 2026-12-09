@@ -1,10 +1,13 @@
 export type EncoderMediaKind = 'video' | 'image' | 'audio' | 'title';
 
-export type EncoderMediaSource = 'storyboard' | 'canvas' | 'audiobook' | 'library' | 'title';
+export type EncoderMediaSource =
+  'storyboard' | 'canvas' | 'audiobook' | 'library' | 'import' | 'title';
 
 export type EncoderTrackKind = 'video' | 'audio';
 
 export type EncoderTransition = 'cut' | 'fade' | 'dissolve' | 'wipe';
+
+export type EncoderFit = 'cover' | 'contain';
 
 export type EncoderMotion = 'none' | 'zoom-in' | 'zoom-out' | 'pan-left' | 'pan-right';
 
@@ -17,6 +20,8 @@ export interface EncoderMedia {
   group: string;
   unitId: string | null;
   durationMs: number;
+  width: number | null;
+  height: number | null;
   thumb: string | null;
   url: string | null;
   peaks: number[] | null;
@@ -65,6 +70,9 @@ export interface EncoderClip {
   volume: number;
   opacity: number;
   scale: number;
+  x: number;
+  y: number;
+  fit: EncoderFit;
   motion: EncoderMotion;
   transition: EncoderTransition;
   transitionMs: number;

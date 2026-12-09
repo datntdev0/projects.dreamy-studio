@@ -4,6 +4,7 @@ import { EncoderTimeline, EncoderTrack } from '@services/models/encoder.models';
 import { EncoderClipDrag } from './encoder.models';
 import { clipById, clipEnd, isTimed, mediaById, MIN_CLIP_MS, STILL_MS } from './encoder.rules';
 import { TITLE_MS, trackById, trackKindOf } from './encoder.rules';
+import { OVERLAY_SCALE, SCALE_DEFAULT } from './encoder.transform';
 
 interface Gap {
   from: number;
@@ -196,6 +197,34 @@ function freeStart(clips: EncoderClip[], startMs: number, durationMs: number): n
   return start;
 }
 
+function isBottomVideoTrack(timeline: EncoderTimeline, trackId: string): boolean {
+  const videoTracks = timeline.tracks.filter(isVideoTrack);
+  return videoTracks[videoTracks.length - 1]?.id === trackId;
+}
+
+function isVideoTrack(track: EncoderTrack): boolean {
+  return track.kind === 'video';
+}
+
+function isStandaloneImage(media: EncoderMedia): boolean {
+  return media.kind === 'image' && (media.source === 'library' || media.source === 'import');
+}
+
+function pictureDefaults(
+  timeline: EncoderTimeline,
+  media: EncoderMedia,
+  trackId: string,
+): Pick<EncoderClip, 'scale' | 'fit' | 'motion'> {
+  if (isStandaloneImage(media) && !isBottomVideoTrack(timeline, trackId)) {
+    return { scale: OVERLAY_SCALE, fit: 'contain', motion: 'none' };
+  }
+  return {
+    scale: SCALE_DEFAULT,
+    fit: 'cover',
+    motion: media.kind === 'image' ? 'zoom-in' : 'none',
+  };
+}
+
 export function canPlace(track: EncoderTrack, media: EncoderMedia): boolean {
   return !track.locked && !media.missing && track.kind === trackKindOf(media.kind);
 }
@@ -222,8 +251,9 @@ export function insertMedia(
     durationMs,
     volume: media.kind === 'audio' ? 100 : 0,
     opacity: 100,
-    scale: 100,
-    motion: media.kind === 'image' ? 'zoom-in' : 'none',
+    x: 0,
+    y: 0,
+    ...pictureDefaults(timeline, media, trackId),
     transition: 'cut',
     transitionMs: 500,
     text: media.kind === 'title' ? media.name : '',

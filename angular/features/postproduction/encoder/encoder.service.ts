@@ -9,12 +9,13 @@ import { EncoderContextService } from '@services/postproduction-encoder-context.
 import { LanguageService } from '@shared/language/language.service';
 
 import { EncoderConfirmService } from './encoder.confirm.service';
-import { addTrack, canPlace, dragClip, emptyTimeline, firstTrackFor } from './encoder.edit';
+import { addTrack, dragClip, dropSlot, emptyTimeline } from './encoder.edit';
+import { firstTrackFor } from './encoder.edit';
 import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './encoder.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './encoder.edit';
 import { snapPoints, snapTo, splitClip, trackClipCount } from './encoder.edit';
 import { EncoderHistory, hasContentChange } from './encoder.history';
-import { EncoderClipDrag, EncoderView } from './encoder.models';
+import { EncoderClipDrag, EncoderDropSlot, EncoderMediaDrag, EncoderView } from './encoder.models';
 import { EncoderPlayback } from './encoder.playback';
 import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './encoder.rules';
 import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './encoder.rules';
@@ -36,6 +37,7 @@ export class EncoderService {
   private readonly clocks = new Map<number, number>();
   private readonly gestures = new Map<number, EncoderTimeline>();
 
+  readonly mediaDrag = signal<EncoderMediaDrag | null>(null);
   readonly binWidth = signal(BIN_WIDTH_LIMITS.initial);
   readonly timelineHeight = signal(TIMELINE_HEIGHT_LIMITS.initial);
   readonly binLimits = BIN_WIDTH_LIMITS;
@@ -308,13 +310,6 @@ export class EncoderService {
     this.commit(projectId, dragClip(timeline, drag, deltaMs, snap, targetTrackId));
   }
 
-  canDrop(projectId: number, mediaId: string, trackId: string): boolean {
-    const timeline = this.timelineOf(projectId);
-    const media = timeline ? mediaById(timeline, mediaId) : null;
-    const track = timeline ? trackById(timeline, trackId) : null;
-    return !!media && !!track && canPlace(track, media);
-  }
-
   drop(projectId: number, mediaId: string, trackId: string, ms: number): void {
     const timeline = this.timelineOf(projectId);
     if (!timeline) {
@@ -325,6 +320,35 @@ export class EncoderService {
       this.commit(projectId, result.timeline);
       this.select(projectId, result.clipId);
     }
+  }
+
+  dropSlotOf(
+    projectId: number,
+    mediaId: string,
+    trackId: string,
+    ms: number,
+  ): EncoderDropSlot | null {
+    const timeline = this.timelineOf(projectId);
+    return timeline ? dropSlot(timeline, mediaId, trackId, ms) : null;
+  }
+
+  moveMediaDrag(drag: Omit<EncoderMediaDrag, 'slot'>, ms: number): void {
+    const slot = drag.trackId
+      ? this.dropSlotOf(drag.projectId, drag.media.id, drag.trackId, ms)
+      : null;
+    this.mediaDrag.set({ ...drag, slot });
+  }
+
+  endMediaDrag(): void {
+    const drag = this.mediaDrag();
+    this.mediaDrag.set(null);
+    if (drag?.trackId && drag.slot) {
+      this.drop(drag.projectId, drag.media.id, drag.trackId, drag.slot.startMs);
+    }
+  }
+
+  cancelMediaDrag(): void {
+    this.mediaDrag.set(null);
   }
 
   append(projectId: number, mediaId: string): void {

@@ -18,6 +18,7 @@ export interface EncoderView {
   tool: EncoderTool;
   binFilter: EncoderBinFilter;
   binQuery: string;
+  binCollapsed: EncoderMediaSource[];
   markInMs: number | null;
   markOutMs: number | null;
 }
@@ -68,6 +69,7 @@ export interface EncoderBinGroup {
   labelKey: LanguageKey;
   items: EncoderMedia[];
   sections: EncoderBinSection[];
+  collapsed: boolean;
 }
 
 export interface EncoderMonitorVideo {
@@ -141,6 +143,20 @@ export interface EncoderMonitorBox {
   clipId: string;
   picture: EncoderRect;
   locked: boolean;
+}
+
+export interface EncoderDropSlot {
+  startMs: number;
+  durationMs: number;
+}
+
+export interface EncoderMediaDrag {
+  projectId: number;
+  media: EncoderMedia;
+  clientX: number;
+  clientY: number;
+  trackId: string | null;
+  slot: EncoderDropSlot | null;
 }
 
 export interface EncoderClipDrag {

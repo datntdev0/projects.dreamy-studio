@@ -143,14 +143,20 @@
   [class]="'is-' + r.track.kind"
   [class.is-locked]="r.track.locked"
   [class.is-off]="r.track.hidden || r.track.muted"
-  [class.is-drop]="dropping()"
+  [class.is-drop]="dropBox() !== null"
+  [class.is-reject]="dropTarget() && dropBox() === null"
   [attr.data-track-id]="r.track.id"
   data-testid="encoder-lane"
   (pointerdown)="laneDown($event)"
-  (dragover)="dragOver($event)"
-  (dragleave)="dragLeave()"
-  (drop)="drop($event)"
 >
+  @if (dropBox(); as slot) {
+    <span
+      class="enc-drop-slot"
+      [style.left.px]="slot.offset"
+      [style.width.px]="slot.width"
+      data-testid="encoder-drop-slot"
+    ></span>
+  }
   @for (box of r.boxes; track box.clip.id) {
     <div
       class="enc-clip"

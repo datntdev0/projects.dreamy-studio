@@ -1,7 +1,7 @@
 import { EncoderClip, EncoderMedia, EncoderSequence } from '@services/models/encoder.models';
 import { EncoderTimeline, EncoderTrack, EncoderTrackKind } from '@services/models/encoder.models';
 
-import { EncoderClipDrag } from './encoder.models';
+import { EncoderClipDrag, EncoderDropSlot } from './encoder.models';
 import { clipById, clipEnd, isTimed, mediaById, MIN_CLIP_MS, STILL_MS } from './encoder.rules';
 import { TITLE_MS, TRACK_NAME_MAX, TRACKS_PER_KIND_MAX } from './encoder.rules';
 import { neighborTrackIndex, trackById, trackKindOf } from './encoder.rules';
@@ -252,6 +252,22 @@ export function canPlace(track: EncoderTrack, media: EncoderMedia): boolean {
   return !track.locked && !media.missing && track.kind === trackKindOf(media.kind);
 }
 
+export function dropSlot(
+  timeline: EncoderTimeline,
+  mediaId: string,
+  trackId: string,
+  startMs: number,
+): EncoderDropSlot | null {
+  const media = mediaById(timeline, mediaId);
+  const track = trackById(timeline, trackId);
+  if (!media || !track || !canPlace(track, media)) {
+    return null;
+  }
+  const durationMs = defaultDuration(media);
+  const placed = siblings(timeline, trackId, '');
+  return { startMs: Math.round(freeStart(placed, Math.max(0, startMs), durationMs)), durationMs };
+}
+
 export function insertMedia(
   timeline: EncoderTimeline,
   mediaId: string,
@@ -259,19 +275,17 @@ export function insertMedia(
   startMs: number,
 ): { timeline: EncoderTimeline; clipId: string | null } {
   const media = mediaById(timeline, mediaId);
-  const track = trackById(timeline, trackId);
-  if (!media || !track || !canPlace(track, media)) {
+  const slot = dropSlot(timeline, mediaId, trackId, startMs);
+  if (!media || !slot) {
     return { timeline, clipId: null };
   }
-  const durationMs = defaultDuration(media);
-  const placed = siblings(timeline, trackId, '');
   const clip: EncoderClip = {
     id: nextClipId(timeline),
     trackId,
     mediaId,
-    startMs: Math.round(freeStart(placed, Math.max(0, startMs), durationMs)),
+    startMs: slot.startMs,
     inMs: 0,
-    durationMs,
+    durationMs: slot.durationMs,
     volume: media.kind === 'audio' ? 100 : 0,
     opacity: 100,
     x: 0,

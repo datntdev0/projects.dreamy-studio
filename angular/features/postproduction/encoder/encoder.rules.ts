@@ -25,7 +25,6 @@ export const TIMELINE_HEIGHT_LIMITS = { min: 160, max: 960, initial: 320 };
 export const TITLE_MS = 3000;
 export const TRACKS_PER_KIND_MAX = 32;
 export const TRACK_NAME_MAX = 40;
-export const MEDIA_MIME = 'application/x-encoder-media';
 export const WAVEFORM_LEVEL_MAX = 255;
 
 const SECOND = 1000;
@@ -46,10 +45,9 @@ export const BIN_SOURCES: EncoderMediaSource[] = [
   'audiobook',
   'library',
   'import',
-  'title',
 ];
 
-export const BIN_FILTERS: EncoderBinFilter[] = ['all', 'image', 'video', 'audio', 'title'];
+export const BIN_FILTERS: EncoderBinFilter[] = ['all', 'image', 'video', 'audio'];
 
 export const MOTIONS: EncoderMotion[] = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
 
@@ -83,6 +81,7 @@ export function defaultView(): EncoderView {
     tool: 'select',
     binFilter: 'all',
     binQuery: '',
+    binCollapsed: [],
     markInMs: null,
     markOutMs: null,
   };
@@ -527,6 +526,9 @@ export function monitorBox(
 }
 
 function matchesBin(filter: EncoderBinFilter, needle: string, media: EncoderMedia): boolean {
+  if (!isBinMedia(media)) {
+    return false;
+  }
   const kindOk = filter === 'all' || media.kind === filter;
   return kindOk && (!needle || media.name.toLocaleLowerCase().includes(needle));
 }
@@ -539,10 +541,15 @@ export function binGroups(timeline: EncoderTimeline, view: EncoderView): Encoder
     const inSource = items.filter(isFromSource.bind(null, source));
     if (inSource.length > 0) {
       const sections = sectionsOf(source, inSource);
-      groups.push({ source, labelKey: sourceKey(source), items: inSource, sections });
+      const collapsed = view.binCollapsed.includes(source);
+      groups.push({ source, labelKey: sourceKey(source), items: inSource, sections, collapsed });
     }
   }
   return groups;
+}
+
+export function isBinMedia(media: EncoderMedia): boolean {
+  return media.kind !== 'title' && BIN_SOURCES.includes(media.source);
 }
 
 function sectionsOf(source: EncoderMediaSource, items: EncoderMedia[]): EncoderBinSection[] {

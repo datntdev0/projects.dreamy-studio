@@ -7,17 +7,11 @@ import { CoreModule } from '@shared/core.module';
 
 import { EncoderClipBox, EncoderClipDrag, EncoderClipEdge } from '../encoder.models';
 import { EncoderTrackRow, EncoderView, EncoderViewport } from '../encoder.models';
-import { MEDIA_ICONS, MEDIA_MIME, pxToMs, secondsText, TRACK_NAME_MAX } from '../encoder.rules';
+import { EncoderSpan } from '../encoder.models';
+import { capturePointer, laneAt } from '../encoder.pointer';
+import { MEDIA_ICONS, msToPx, pxToMs, secondsText, TRACK_NAME_MAX } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 import { EncoderEditorWave } from './wave.component';
-
-function capturePointer(element: HTMLElement, pointerId: number): void {
-  try {
-    element.setPointerCapture(pointerId);
-  } catch {
-    return;
-  }
-}
 
 interface ActiveDrag {
   drag: EncoderClipDrag;
@@ -33,11 +27,6 @@ const MENU_WIDTH = 176;
 const MENU_HEIGHT = 148;
 const MENU_GAP = 2;
 const VIEWPORT_MARGIN = 8;
-
-function laneUnder(clientX: number, clientY: number): string | null {
-  const lane = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('.enc-lane');
-  return lane?.dataset['trackId'] ?? null;
-}
 
 function menuPosition(anchor: HTMLElement): MenuPosition {
   const rect = anchor.getBoundingClientRect();
@@ -72,7 +61,8 @@ export class EncoderEditorTrack {
   readonly viewport = input.required<EncoderViewport>();
   readonly view = computed(this.buildView.bind(this));
   readonly waveforms = computed(this.buildWaveforms.bind(this));
-  readonly dropping = signal(false);
+  readonly dropTarget = computed(this.buildDropTarget.bind(this));
+  readonly dropBox = computed(this.buildDropBox.bind(this));
   readonly menu = signal<MenuPosition | null>(null);
   readonly renaming = signal(false);
   readonly nameMax = TRACK_NAME_MAX;
@@ -165,7 +155,7 @@ export class EncoderEditorTrack {
     }
     const delta = pxToMs(event.clientX - this.active.startX, this.view().pxPerSec);
     const moving = this.active.drag.edge === 'move';
-    const target = moving ? laneUnder(event.clientX, event.clientY) : null;
+    const target = moving ? (laneAt(event.clientX, event.clientY)?.trackId ?? null) : null;
     this.encoder.applyDrag(this.projectId(), this.active.drag, delta, target);
   }
 
@@ -197,40 +187,24 @@ export class EncoderEditorTrack {
     input?.select();
   }
 
-  dragOver(event: DragEvent): void {
-    if (!event.dataTransfer?.types.includes(MEDIA_MIME) || this.row().track.locked) {
-      return;
-    }
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-    this.dropping.set(true);
-  }
-
-  dragLeave(): void {
-    this.dropping.set(false);
-  }
-
-  drop(event: DragEvent): void {
-    this.dropping.set(false);
-    const mediaId = event.dataTransfer?.getData(MEDIA_MIME);
-    const lane = event.currentTarget as HTMLElement;
-    if (!mediaId || !this.encoder.canDrop(this.projectId(), mediaId, this.row().track.id)) {
-      return;
-    }
-    event.preventDefault();
-    const x = event.clientX - lane.getBoundingClientRect().left;
-    this.encoder.drop(
-      this.projectId(),
-      mediaId,
-      this.row().track.id,
-      pxToMs(x, this.view().pxPerSec),
-    );
-  }
-
   private razor(box: EncoderClipBox, event: PointerEvent): void {
     const lane = (event.currentTarget as HTMLElement).closest('.enc-lane') as HTMLElement;
     const x = event.clientX - lane.getBoundingClientRect().left;
     this.encoder.splitAt(this.projectId(), box.clip.id, pxToMs(x, this.view().pxPerSec));
+  }
+
+  private buildDropTarget(): boolean {
+    const drag = this.encoder.mediaDrag();
+    return drag?.projectId === this.projectId() && drag.trackId === this.row().track.id;
+  }
+
+  private buildDropBox(): EncoderSpan | null {
+    const slot = this.dropTarget() ? this.encoder.mediaDrag()?.slot : null;
+    if (!slot) {
+      return null;
+    }
+    const pxPerSec = this.view().pxPerSec;
+    return { offset: msToPx(slot.startMs, pxPerSec), width: msToPx(slot.durationMs, pxPerSec) };
   }
 
   private buildView(): EncoderView {

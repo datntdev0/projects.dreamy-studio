@@ -10,6 +10,7 @@ Read the chapter below and list the characters, locations and important artifact
 - `name` is the Vietnamese name exactly as the text writes it.
 - `kbId` is the id from the knowledge base list when the entity is there, otherwise null.
 - `description` is Vietnamese and purely visual. For a character: age, gender, build, face, hair, outfit, colours. For a place: architecture, scenery, mood. For an artifact: shape, material, colours.
+- The text rarely describes looks: design them yourself. Always give concrete, specific details (hair colour and style, eye colour, exact outfit pieces and colours) that fit the character's role, age and status; never write that the text does not describe them.
 - `prompt` is English, one or two sentences, for an image generator. It repeats the same visual facts. Do not write a style, a layout or the words "reference sheet"; those are added later. Never ask for text, captions or letters in the picture.
 - Use only facts the text supports. When the text does not say something (for example the age), pick a plausible value that fits the story and keep it consistent.
 - If nothing is missing, return an empty list.
@@ -41,6 +42,7 @@ For every entry listed below, return an improved `description` and `prompt`.
 
 - Fix every problem listed in the feedback and keep the entry consistent with the chapter text.
 - `description` is Vietnamese and purely visual. For a character: age, gender, build, face, hair, outfit, colours. For a place: architecture, scenery, mood. For an artifact: shape, material, colours.
+- The text rarely describes looks: design them yourself. Always give concrete, specific details (hair colour and style, eye colour, exact outfit pieces and colours) that fit the character's role, age and status; never write that the text does not describe them.
 - `prompt` is English, one or two sentences, for an image generator. Describe one single clear subject. Do not write a style, a layout or the words "reference sheet"; those are added later. Never ask for text, captions or letters in the picture.
 - Keep `id` unchanged and return exactly one item per listed entry.
 

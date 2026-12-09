@@ -30,6 +30,11 @@
     (click)="tabs.openWorkflows()"
   >
     <ds-icon name="workflow" [size]="20" />
+    @if (workflows.reviewCount() > 0) {
+    <span class="rail-badge" data-testid="railbar-workflows-reviews">
+      {{ workflows.reviewCount() }}
+    </span>
+    }
   </button>
   <button
     type="button"

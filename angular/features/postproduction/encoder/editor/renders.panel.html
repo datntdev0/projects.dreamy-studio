@@ -13,6 +13,21 @@
         <span class="badge" [class]="statusTone(render.status)" data-testid="encoder-render-status">
           {{ statusKey(render.status) | t }}
         </span>
+        @if (encoderBadge(render.videoEncoder); as encoder) {
+        <span
+          class="badge"
+          [class]="encoder.tone"
+          [attr.data-tip]="render.videoEncoder"
+          data-testid="encoder-render-encoder"
+        >
+          {{ encoder.label }}
+        </span>
+        } @if (render.subtitlePath) {
+        <span class="badge" data-testid="encoder-render-subtitles">
+          <ds-icon name="page" [size]="12" />
+          {{ 'encoder.render.subtitles' | t }}
+        </span>
+        }
       </span>
       <span class="text-code text-truncate text-muted">{{ render.summary }}</span>
       @if (isActive(render)) {
@@ -47,8 +62,27 @@
     >
       <ds-icon name="x" [size]="14" />
     </button>
-    } @else {
-    <span class="enc-render-spacer"></span>
+    } @else if (isDone(render)) {
+    <span class="enc-render-actions">
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        data-testid="encoder-render-open"
+        (click)="open(render, false)"
+      >
+        <ds-icon name="play" [size]="14" />
+        {{ 'encoder.render.open' | t }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        data-testid="encoder-render-reveal"
+        (click)="open(render, true)"
+      >
+        <ds-icon name="folder-open" [size]="14" />
+        {{ 'encoder.render.reveal' | t }}
+      </button>
+    </span>
     }
   </li>
   }

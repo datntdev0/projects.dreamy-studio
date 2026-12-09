@@ -74,7 +74,10 @@ export class EncoderEditorTrack {
   }
 
   clipUp(): void {
-    this.active = null;
+    if (this.active) {
+      this.active = null;
+      this.encoder.endDrag(this.projectId());
+    }
   }
 
   dragOver(event: DragEvent): void {

@@ -12,11 +12,27 @@ export interface EncoderMedia {
   id: string;
   kind: EncoderMediaKind;
   source: EncoderMediaSource;
+  ref: string;
   name: string;
   group: string;
+  unitId: string | null;
   durationMs: number;
   thumb: string | null;
+  url: string | null;
   peaks: number[] | null;
+  missing: boolean;
+}
+
+export interface EncoderUnit {
+  id: string;
+  no: number;
+  title: string;
+  frames: number;
+}
+
+export interface EncoderAssembleRequest {
+  unitId: string;
+  narrationMediaId: string | null;
 }
 
 export interface EncoderTrack {
@@ -59,15 +75,24 @@ export interface EncoderTimeline {
   updatedAt: string;
 }
 
-export type EncoderContainer = 'mp4' | 'mov' | 'webm' | 'wav';
+export type EncoderContainer = 'mp4' | 'mov' | 'webm' | 'wav' | 'm4a' | 'mp3';
 
 export type EncoderVideoCodec = 'h264' | 'h265' | 'prores' | 'vp9' | 'none';
 
-export type EncoderAudioCodec = 'aac' | 'opus' | 'pcm';
+export type EncoderAudioCodec = 'aac' | 'opus' | 'pcm' | 'mp3';
 
 export type EncoderRateMode = 'crf' | 'vbr';
 
 export type EncoderRange = 'all' | 'marks';
+
+export type EncoderAcceleration = 'auto' | 'cpu' | 'nvenc' | 'qsv' | 'amf';
+
+export interface EncoderHardware {
+  id: Exclude<EncoderAcceleration, 'auto'>;
+  label: string;
+  codecs: EncoderVideoCodec[];
+  available: boolean;
+}
 
 export interface EncoderExportSettings {
   presetId: string;
@@ -88,6 +113,7 @@ export interface EncoderExportSettings {
   rangeOutMs: number;
   burnSubtitles: boolean;
   sidecarSubtitles: boolean;
+  acceleration: EncoderAcceleration;
 }
 
 export type EncoderRenderStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -104,4 +130,7 @@ export interface EncoderRender {
   durationMs: number;
   createdAt: string;
   error: string | null;
+  path: string | null;
+  subtitlePath: string | null;
+  videoEncoder: string | null;
 }

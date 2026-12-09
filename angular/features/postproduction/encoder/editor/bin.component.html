@@ -2,6 +2,17 @@
   <span class="eyebrow">{{ 'encoder.bin.title' | t }}</span>
   <span class="badge" data-testid="encoder-bin-total">{{ total() }}</span>
   <span class="spacer"></span>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [disabled]="refreshing()"
+    [attr.aria-label]="'encoder.bin.refresh' | t"
+    [attr.data-tip]="'encoder.bin.refresh' | t"
+    data-testid="encoder-bin-refresh"
+    (click)="refresh()"
+  >
+    <ds-icon name="refresh" [size]="14" />
+  </button>
   <label class="search enc-bin-search" data-testid="encoder-bin-search">
     <span class="sr-only">{{ 'encoder.bin.search' | t }}</span>
     <input
@@ -41,37 +52,50 @@
         <span>{{ group.labelKey | t }}</span>
         <span class="text-muted">{{ group.items.length }}</span>
       </h5>
-      <div class="enc-bin-grid">
-        @for (media of group.items; track media.id) {
-          <button
-            type="button"
-            class="enc-media"
-            draggable="true"
-            [class]="'k-' + media.kind"
-            [attr.data-media-id]="media.id"
-            [attr.data-tip]="'encoder.bin.hint' | t"
-            data-testid="encoder-bin-item"
-            (dragstart)="dragStart(media, $event)"
-            (dblclick)="append(media)"
+      @for (section of group.sections; track section.label) {
+        @if (section.label) {
+          <h6
+            class="enc-bin-section-head text-truncate text-muted"
+            data-testid="encoder-bin-section"
           >
-            <span class="enc-media-thumb" [style.background-image]="thumbOf(media)">
-              @if (!media.thumb) {
-                <ds-icon [name]="mediaIcons[media.kind]" [size]="20" />
-              }
-              @if (durationOf(media); as d) {
-                <span class="enc-media-dur font-mono">{{ d }}</span>
-              }
-              @if (usesOf(media) > 0) {
-                <span class="enc-media-used" data-testid="encoder-bin-item-used">
-                  <ds-icon name="check" [size]="12" />
-                </span>
-              }
-            </span>
-            <span class="enc-media-name text-truncate">{{ media.name }}</span>
-            <span class="enc-media-meta text-truncate text-muted">{{ media.group }}</span>
-          </button>
+            {{ section.label }}
+          </h6>
         }
-      </div>
+        <div class="enc-bin-grid">
+          @for (media of section.items; track media.id) {
+            <button
+              type="button"
+              class="enc-media"
+              [class]="'k-' + media.kind"
+              [class.is-missing]="media.missing"
+              [attr.draggable]="media.missing ? 'false' : 'true'"
+              [attr.data-media-id]="media.id"
+              [attr.data-tip]="(media.missing ? 'encoder.bin.missing' : 'encoder.bin.hint') | t"
+              data-testid="encoder-bin-item"
+              (dragstart)="dragStart(media, $event)"
+              (dblclick)="append(media)"
+            >
+              <span class="enc-media-thumb" [style.background-image]="thumbOf(media)">
+                @if (media.missing) {
+                  <ds-icon name="alert" [size]="20" />
+                } @else if (!media.thumb) {
+                  <ds-icon [name]="mediaIcons[media.kind]" [size]="20" />
+                }
+                @if (durationOf(media); as d) {
+                  <span class="enc-media-dur font-mono">{{ d }}</span>
+                }
+                @if (usesOf(media) > 0) {
+                  <span class="enc-media-used" data-testid="encoder-bin-item-used">
+                    <ds-icon name="check" [size]="12" />
+                  </span>
+                }
+              </span>
+              <span class="enc-media-name text-truncate">{{ media.name }}</span>
+              <span class="enc-media-meta text-truncate text-muted">{{ media.group }}</span>
+            </button>
+          }
+        </div>
+      }
     </section>
   } @empty {
     <p class="enc-bin-none text-body-sm text-muted" data-testid="encoder-bin-empty">

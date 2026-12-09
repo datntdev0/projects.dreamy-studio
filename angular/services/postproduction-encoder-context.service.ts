@@ -1,6 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
 
-import { EncoderExportSettings, EncoderRender, EncoderTimeline } from './models/encoder.models';
+import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
+import { EncoderHardware, EncoderMedia, EncoderRender } from './models/encoder.models';
+import { EncoderTimeline, EncoderUnit } from './models/encoder.models';
 import { ProjectError, toProjectError } from './models/project.models';
 import { EncoderStoreService } from './postproduction-encoder-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
@@ -12,18 +14,70 @@ function isActive(render: EncoderRender): boolean {
   return render.status === 'queued' || render.status === 'running';
 }
 
+function carryPrepared(prior: Map<string, EncoderMedia>, media: EncoderMedia): EncoderMedia {
+  const before = prior.get(media.id);
+  if (!before || before.durationMs !== media.durationMs) {
+    return media;
+  }
+  return { ...media, url: media.url ?? before.url, peaks: media.peaks ?? before.peaks };
+}
+
+function indexById(items: EncoderMedia[]): Map<string, EncoderMedia> {
+  return new Map(items.map(entryOf));
+}
+
+function entryOf(media: EncoderMedia): [string, EncoderMedia] {
+  return [media.id, media];
+}
+
+function mergeCatalog(current: EncoderMedia[], incoming: EncoderMedia[]): EncoderMedia[] {
+  const prior = indexById(current);
+  return incoming.map(carryPrepared.bind(null, prior));
+}
+
+function staleIds(current: EncoderMedia[], incoming: EncoderMedia[]): string[] {
+  const prior = indexById(current);
+  const stale: string[] = [];
+  for (const media of incoming) {
+    const before = prior.get(media.id);
+    if (before && before.durationMs !== media.durationMs) {
+      stale.push(media.id);
+    }
+  }
+  return stale;
+}
+
+function replaceMedia(items: EncoderMedia[], next: EncoderMedia): EncoderMedia[] {
+  return items.map(swapMedia.bind(null, next));
+}
+
+function swapMedia(next: EncoderMedia, media: EncoderMedia): EncoderMedia {
+  return media.id === next.id ? next : media;
+}
+
+function withoutMedia(timeline: EncoderTimeline): EncoderTimeline {
+  return { ...timeline, media: [] };
+}
+
 @Injectable({ providedIn: 'root' })
 export class EncoderContextService {
   private readonly store = inject(EncoderStoreService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly timelines = signal<Record<number, EncoderTimeline | null>>({});
   private readonly renders = signal<Record<number, EncoderRender[]>>({});
+  private readonly units = signal<Record<number, EncoderUnit[]>>({});
+  private readonly catalogs = signal<Record<number, EncoderMedia[]>>({});
   private readonly loadedIds = signal<Record<number, true>>({});
+  private readonly hardwareList = signal<EncoderHardware[]>([]);
   private readonly busy = signal(false);
   private readonly failure = signal<ProjectError | null>(null);
   private readonly saveTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly pollTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly preparing = new Map<string, Promise<void>>();
+  private hardwareLoad: Promise<void> | null = null;
+  private prepareQueue: Promise<void> = Promise.resolve();
 
+  readonly hardware = this.hardwareList.asReadonly();
   readonly loading = this.busy.asReadonly();
   readonly error = this.failure.asReadonly();
 
@@ -43,6 +97,14 @@ export class EncoderContextService {
     return this.renders()[projectId] ?? [];
   }
 
+  unitsOf(projectId: number): EncoderUnit[] {
+    return this.units()[projectId] ?? [];
+  }
+
+  catalogOf(projectId: number): EncoderMedia[] {
+    return this.catalogs()[projectId] ?? [];
+  }
+
   async ensureLoaded(projectId: number): Promise<void> {
     if (!this.isLoaded(projectId)) {
       await this.load(projectId);
@@ -55,14 +117,55 @@ export class EncoderContextService {
     this.saveTimers.set(projectId, setTimeout(this.persist.bind(this, projectId), SAVE_DELAY_MS));
   }
 
-  async assemble(projectId: number): Promise<void> {
-    this.busy.set(true);
+  loadHardware(): Promise<void> {
+    this.hardwareLoad ??= this.fetchHardware();
+    return this.hardwareLoad;
+  }
+
+  async loadUnits(projectId: number): Promise<void> {
     try {
-      this.storeTimeline(projectId, await this.store.timelineAssemble(projectId));
+      this.units.set({ ...this.units(), [projectId]: await this.store.units(projectId) });
     } catch (cause) {
       this.failure.set(toProjectError(cause));
+    }
+  }
+
+  async assemble(projectId: number, request: EncoderAssembleRequest): Promise<boolean> {
+    this.busy.set(true);
+    try {
+      this.storeTimeline(projectId, await this.store.timelineAssemble(projectId, request));
+      this.forgetPrepared(projectId);
+      return true;
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+      return false;
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  async refreshMedia(projectId: number): Promise<void> {
+    try {
+      const catalog = await this.store.mediaList(projectId);
+      this.catalogs.set({ ...this.catalogs(), [projectId]: catalog });
+      this.mergeIntoTimeline(projectId, catalog);
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+    }
+  }
+
+  prepare(projectId: number, mediaId: string): Promise<void> {
+    const key = `${projectId}:${mediaId}`;
+    const pending = this.preparing.get(key) ?? this.enqueuePrepare(projectId, mediaId);
+    this.preparing.set(key, pending);
+    return pending;
+  }
+
+  async openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {
+    try {
+      await this.store.renderOpen(projectId, renderId, reveal);
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
     }
   }
 
@@ -86,7 +189,11 @@ export class EncoderContextService {
     this.pollTimers.forEach(clearTimeout);
     this.saveTimers.clear();
     this.pollTimers.clear();
+    this.preparing.clear();
+    this.prepareQueue = Promise.resolve();
     this.timelines.set({});
+    this.units.set({});
+    this.catalogs.set({});
     this.renders.set({});
     this.loadedIds.set({});
     this.busy.set(false);
@@ -112,6 +219,15 @@ export class EncoderContextService {
     }
   }
 
+  private async fetchHardware(): Promise<void> {
+    try {
+      this.hardwareList.set(await this.store.hardware());
+    } catch (cause) {
+      this.hardwareLoad = null;
+      this.failure.set(toProjectError(cause));
+    }
+  }
+
   private async persist(projectId: number): Promise<void> {
     this.saveTimers.delete(projectId);
     const timeline = this.timelineOf(projectId);
@@ -119,9 +235,49 @@ export class EncoderContextService {
       return;
     }
     try {
-      await this.store.timelineSave(projectId, timeline);
+      await this.store.timelineSave(projectId, withoutMedia(timeline));
     } catch (cause) {
       this.failure.set(toProjectError(cause));
+    }
+  }
+
+  private enqueuePrepare(projectId: number, mediaId: string): Promise<void> {
+    const run = this.prepareQueue.then(this.runPrepare.bind(this, projectId, mediaId));
+    this.prepareQueue = run;
+    return run;
+  }
+
+  private async runPrepare(projectId: number, mediaId: string): Promise<void> {
+    try {
+      this.patchMedia(projectId, await this.store.mediaPrepare(projectId, mediaId));
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+    }
+  }
+
+  private patchMedia(projectId: number, media: EncoderMedia): void {
+    const timeline = this.timelineOf(projectId);
+    if (timeline) {
+      this.storeTimeline(projectId, { ...timeline, media: replaceMedia(timeline.media, media) });
+    }
+  }
+
+  private mergeIntoTimeline(projectId: number, catalog: EncoderMedia[]): void {
+    const timeline = this.timelineOf(projectId);
+    if (!timeline) {
+      return;
+    }
+    for (const id of staleIds(timeline.media, catalog)) {
+      this.preparing.delete(`${projectId}:${id}`);
+    }
+    this.storeTimeline(projectId, { ...timeline, media: mergeCatalog(timeline.media, catalog) });
+  }
+
+  private forgetPrepared(projectId: number): void {
+    for (const key of [...this.preparing.keys()]) {
+      if (key.startsWith(`${projectId}:`)) {
+        this.preparing.delete(key);
+      }
     }
   }
 

@@ -197,7 +197,7 @@ function freeStart(clips: EncoderClip[], startMs: number, durationMs: number): n
 }
 
 export function canPlace(track: EncoderTrack, media: EncoderMedia): boolean {
-  return !track.locked && track.kind === trackKindOf(media.kind);
+  return !track.locked && !media.missing && track.kind === trackKindOf(media.kind);
 }
 
 export function insertMedia(

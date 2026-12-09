@@ -1,4 +1,27 @@
 <div class="enc-tl-bar" data-testid="encoder-timeline-bar">
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [disabled]="!canUndo()"
+    [attr.aria-label]="'encoder.timeline.undo' | t"
+    [attr.data-tip]="('encoder.timeline.undo' | t) + ' · Ctrl+Z'"
+    data-testid="encoder-undo"
+    (click)="undo()"
+  >
+    <ds-icon name="undo" [size]="14" />
+  </button>
+  <button
+    type="button"
+    class="btn btn-icon btn-sm btn-ghost"
+    [disabled]="!canRedo()"
+    [attr.aria-label]="'encoder.timeline.redo' | t"
+    [attr.data-tip]="('encoder.timeline.redo' | t) + ' · Ctrl+Shift+Z'"
+    data-testid="encoder-redo"
+    (click)="redo()"
+  >
+    <ds-icon name="redo" [size]="14" />
+  </button>
+  <span class="cv-sep h-16 bg-hairline"></span>
   <div class="seg" role="group" [attr.aria-label]="'encoder.timeline.tools' | t">
     <button
       type="button"

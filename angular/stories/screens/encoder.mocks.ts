@@ -1,7 +1,11 @@
-import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
-import { EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderAssembleRequest, EncoderClip } from '@services/models/encoder.models';
+import { EncoderExportSettings, EncoderHardware } from '@services/models/encoder.models';
+import { EncoderMedia, EncoderRender, EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderUnit } from '@services/models/encoder.models';
 
-import { encoderRenders, encoderTimeline, EncoderVariant } from './encoder.fixtures';
+import { encoderHardware, encoderMedia, encoderRenders } from './encoder.fixtures';
+import { encoderTimeline } from './encoder.fixtures';
+import { encoderUnits, EncoderVariant } from './encoder.fixtures';
 import { IpcHandlers } from './screen.mocks';
 
 const RENDER_MS = 14000;
@@ -9,6 +13,15 @@ const ASSEMBLE_DELAY_MS = 600;
 const BYTES_PER_SECOND = 1_450_000;
 const SECOND = 1000;
 const FIRST_RENDER_ID = 100;
+const EXPORT_DIR = 'D:\\Dreamy\\exports';
+const NARRATION_TRACK = 'a1';
+const SOFTWARE_ENCODERS: Record<string, string> = {
+  h264: 'libx264',
+  h265: 'libx265',
+  prores: 'prores_ks',
+  vp9: 'libvpx-vp9',
+};
+const HARDWARE_ENCODERS: Record<string, string> = { h264: 'h264_nvenc', h265: 'hevc_nvenc' };
 
 interface ActiveRender {
   render: EncoderRender;
@@ -46,6 +59,12 @@ function summaryOf(settings: EncoderExportSettings): string {
   return `${settings.videoCodec.toUpperCase()} · ${settings.width}×${settings.height} · ${settings.fps}fps · ${audio}`;
 }
 
+function videoEncoderOf(settings: EncoderExportSettings): string | null {
+  const software = SOFTWARE_ENCODERS[settings.videoCodec] ?? null;
+  const hardware = HARDWARE_ENCODERS[settings.videoCodec] ?? software;
+  return settings.acceleration === 'cpu' ? software : hardware;
+}
+
 function queuedRender(state: EncoderMockState, settings: EncoderExportSettings): EncoderRender {
   const durationMs =
     settings.range === 'marks'
@@ -63,6 +82,9 @@ function queuedRender(state: EncoderMockState, settings: EncoderExportSettings):
     durationMs,
     createdAt: new Date().toISOString(),
     error: null,
+    path: null,
+    subtitlePath: null,
+    videoEncoder: videoEncoderOf(settings),
   };
 }
 
@@ -78,6 +100,7 @@ function advance(state: EncoderMockState, now: number): void {
       progress,
       etaSec: Math.ceil(((1 - progress) * RENDER_MS) / SECOND),
       sizeBytes: Math.round((entry.render.durationMs / SECOND) * BYTES_PER_SECOND * progress),
+      path: progress >= 1 ? `${EXPORT_DIR}\\${entry.render.fileName}` : null,
     };
     if (progress < 1) {
       break;
@@ -123,10 +146,46 @@ function hasRenderId(id: number, entry: ActiveRender): boolean {
   return entry.render.id === id;
 }
 
-async function assemble(state: EncoderMockState): Promise<EncoderTimeline> {
+async function assemble(
+  state: EncoderMockState,
+  args: Record<string, unknown>,
+): Promise<EncoderTimeline> {
+  const request = args['request'] as EncoderAssembleRequest;
   await pause(ASSEMBLE_DELAY_MS);
-  state.timeline = encoderTimeline();
+  const timeline = encoderTimeline();
+  state.timeline = request.narrationMediaId
+    ? timeline
+    : { ...timeline, clips: timeline.clips.filter(isNotNarration) };
   return structuredClone(state.timeline);
+}
+
+function isNotNarration(clip: EncoderClip): boolean {
+  return clip.trackId !== NARRATION_TRACK;
+}
+
+function listUnits(): EncoderUnit[] {
+  return encoderUnits();
+}
+
+function listHardware(): EncoderHardware[] {
+  return encoderHardware();
+}
+
+function listMedia(): EncoderMedia[] {
+  return encoderMedia();
+}
+
+function prepareMedia(args: Record<string, unknown>): EncoderMedia {
+  const mediaId = String(args['mediaId']);
+  return structuredClone(encoderMedia().find(hasMediaId.bind(null, mediaId)) as EncoderMedia);
+}
+
+function hasMediaId(id: string, media: EncoderMedia): boolean {
+  return media.id === id;
+}
+
+function openRender(): void {
+  return;
 }
 
 function saveTimeline(state: EncoderMockState, args: Record<string, unknown>): void {
@@ -151,7 +210,13 @@ function initialState(variant: EncoderVariant): EncoderMockState {
 }
 
 function seedRendering(state: EncoderMockState): void {
-  const base = { range: 'all', rangeInMs: 0, rangeOutMs: 0, loudness: -14 } as const;
+  const base = {
+    range: 'all',
+    rangeInMs: 0,
+    rangeOutMs: 0,
+    loudness: -14,
+    acceleration: 'auto',
+  } as const;
   const youtube = {
     ...base,
     presetId: 'youtube-1080',
@@ -192,6 +257,11 @@ export function encoderHandlers(variant: EncoderVariant = 'default'): IpcHandler
     postproduction_encoder_get: getTimeline.bind(null, state),
     postproduction_encoder_save: saveTimeline.bind(null, state),
     postproduction_encoder_assemble: assemble.bind(null, state),
+    postproduction_encoder_units: listUnits,
+    postproduction_encoder_hardware: listHardware,
+    postproduction_encoder_media: listMedia,
+    postproduction_encoder_media_prepare: prepareMedia,
+    postproduction_encoder_render_open: openRender,
     postproduction_encoder_renders: listRenders.bind(null, state),
     postproduction_encoder_render: startRender.bind(null, state),
     postproduction_encoder_render_cancel: cancelRender.bind(null, state),

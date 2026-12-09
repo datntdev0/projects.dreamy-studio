@@ -1,6 +1,9 @@
 import { EncoderAudioCodec, EncoderContainer } from '@services/models/encoder.models';
+import { EncoderHardware } from '@services/models/encoder.models';
 import { EncoderExportSettings } from '@services/models/encoder.models';
-import { EncoderRenderStatus, EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderRange, EncoderRenderStatus } from '@services/models/encoder.models';
+import { EncoderMedia, EncoderMediaKind, EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderTrack } from '@services/models/encoder.models';
 import { EncoderVideoCodec } from '@services/models/encoder.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -12,10 +15,21 @@ const KILO = 1000;
 const SECOND = 1000;
 const PRORES_KBPS = 147000;
 const CRF_BASE_KBPS = 9000;
+const STILL_BITRATE_SHARE = 0.3;
+const GPU_ORDER: EncoderHardware['id'][] = ['nvenc', 'qsv', 'amf'];
 const CRF_REFERENCE = 20;
 const CRF_HALVING = 6;
 const REFERENCE_PIXELS = 1920 * 1080;
-const PCM_KBPS = 1536;
+const PCM_SAMPLE_RATE = 48000;
+const PCM_CHANNELS = 2;
+const PCM_BITS = 24;
+const PCM_KBPS = (PCM_SAMPLE_RATE * PCM_CHANNELS * PCM_BITS) / KILO;
+
+const CONTAINER_AUDIO: Partial<Record<EncoderContainer, Partial<EncoderExportSettings>>> = {
+  wav: { audioCodec: 'pcm', audioKbps: PCM_KBPS },
+  m4a: { audioCodec: 'aac', audioKbps: 192 },
+  mp3: { audioCodec: 'mp3', audioKbps: 192 },
+};
 
 export const EXPORT_PRESETS: EncoderPreset[] = [
   {
@@ -92,11 +106,12 @@ export const EXPORT_PRESETS: EncoderPreset[] = [
     labelKey: 'encoder.preset.audio',
     hintKey: 'encoder.preset.audio.hint',
     settings: {
-      container: 'wav',
+      container: 'm4a',
       videoCodec: 'none',
-      audioCodec: 'pcm',
-      audioKbps: PCM_KBPS,
+      audioCodec: 'aac',
+      audioKbps: 192,
       loudness: -16,
+      sidecarSubtitles: true,
     },
   },
 ];
@@ -106,6 +121,8 @@ export const CONTAINERS: EncoderOption<EncoderContainer>[] = [
   { value: 'mov', label: 'QuickTime MOV' },
   { value: 'webm', label: 'WebM' },
   { value: 'wav', label: 'WAV' },
+  { value: 'm4a', label: 'M4A (AAC)' },
+  { value: 'mp3', label: 'MP3' },
 ];
 
 export const VIDEO_CODECS: EncoderOption<EncoderVideoCodec>[] = [
@@ -120,6 +137,7 @@ export const AUDIO_CODECS: EncoderOption<EncoderAudioCodec>[] = [
   { value: 'aac', label: 'AAC' },
   { value: 'opus', label: 'Opus' },
   { value: 'pcm', label: 'PCM 24-bit' },
+  { value: 'mp3', label: 'MP3' },
 ];
 
 export const RESOLUTIONS: EncoderOption<string>[] = [
@@ -168,13 +186,24 @@ export function presetById(id: string): EncoderPreset {
   return EXPORT_PRESETS[0];
 }
 
+export function rangeSettings(
+  timeline: EncoderTimeline,
+  view: EncoderView,
+  range: EncoderRange,
+): Pick<EncoderExportSettings, 'range' | 'rangeInMs' | 'rangeOutMs'> {
+  return {
+    range,
+    rangeInMs: view.markInMs ?? 0,
+    rangeOutMs: view.markOutMs ?? timelineDuration(timeline),
+  };
+}
+
 function baseSettings(
   timeline: EncoderTimeline,
   view: EncoderView,
   name: string,
 ): EncoderExportSettings {
-  const duration = timelineDuration(timeline);
-  const marked = view.markInMs !== null && view.markOutMs !== null;
+  const marked = view.markInMs !== null || view.markOutMs !== null;
   return {
     presetId: EXPORT_PRESETS[0].id,
     fileName: name,
@@ -189,11 +218,10 @@ function baseSettings(
     audioCodec: 'aac',
     audioKbps: 320,
     loudness: -14,
-    range: marked ? 'marks' : 'all',
-    rangeInMs: view.markInMs ?? 0,
-    rangeOutMs: view.markOutMs ?? duration,
+    ...rangeSettings(timeline, view, marked ? 'marks' : 'all'),
     burnSubtitles: false,
     sidecarSubtitles: true,
+    acceleration: 'auto',
   };
 }
 
@@ -212,8 +240,27 @@ export function withPreset(
   return { ...settings, ...presetById(presetId).settings, presetId };
 }
 
+export function isAudioContainer(container: EncoderContainer): boolean {
+  return container in CONTAINER_AUDIO;
+}
+
+export function containerPatch(
+  settings: EncoderExportSettings,
+  container: EncoderContainer,
+): Partial<EncoderExportSettings> {
+  const audio = CONTAINER_AUDIO[container];
+  if (audio) {
+    return { container, videoCodec: 'none', ...audio };
+  }
+  const videoCodec = settings.videoCodec === 'none' ? 'h264' : settings.videoCodec;
+  const leaving: Partial<EncoderExportSettings> = isAudioContainer(settings.container)
+    ? { audioCodec: 'aac', audioKbps: 320 }
+    : {};
+  return { container, videoCodec, ...leaving };
+}
+
 export function hasVideo(settings: EncoderExportSettings): boolean {
-  return settings.videoCodec !== 'none' && settings.container !== 'wav';
+  return settings.videoCodec !== 'none' && !isAudioContainer(settings.container);
 }
 
 export function rangeDuration(settings: EncoderExportSettings, timeline: EncoderTimeline): number {
@@ -223,7 +270,7 @@ export function rangeDuration(settings: EncoderExportSettings, timeline: Encoder
   return timelineDuration(timeline);
 }
 
-function videoKbps(settings: EncoderExportSettings): number {
+function videoKbps(settings: EncoderExportSettings, motionShare: number): number {
   if (!hasVideo(settings)) {
     return 0;
   }
@@ -232,13 +279,54 @@ function videoKbps(settings: EncoderExportSettings): number {
   }
   const pixels = (settings.width * settings.height) / REFERENCE_PIXELS;
   const codecGain = settings.videoCodec === 'h265' || settings.videoCodec === 'vp9' ? 0.6 : 1;
+  const content = STILL_BITRATE_SHARE + (1 - STILL_BITRATE_SHARE) * motionShare;
   return (
-    CRF_BASE_KBPS * pixels * codecGain * Math.pow(2, (CRF_REFERENCE - settings.crf) / CRF_HALVING)
+    CRF_BASE_KBPS *
+    pixels *
+    codecGain *
+    content *
+    Math.pow(2, (CRF_REFERENCE - settings.crf) / CRF_HALVING)
   );
 }
 
-export function estimateBytes(settings: EncoderExportSettings, durationMs: number): number {
-  const kbps = videoKbps(settings) + settings.audioKbps;
+export function motionShare(timeline: EncoderTimeline): number {
+  const mediaKinds = new Map(timeline.media.map(kindEntry));
+  const tracks = new Set(timeline.tracks.filter(isVideoTrack).map(trackIdOf));
+  let moving = 0;
+  let total = 0;
+  for (const clip of timeline.clips) {
+    const kind = mediaKinds.get(clip.mediaId);
+    if (!tracks.has(clip.trackId) || (kind !== 'video' && kind !== 'image')) {
+      continue;
+    }
+    total += clip.durationMs;
+    moving += kind === 'video' ? clip.durationMs : 0;
+  }
+  return total > 0 ? moving / total : 1;
+}
+
+function kindEntry(media: EncoderMedia): [string, EncoderMediaKind] {
+  return [media.id, media.kind];
+}
+
+function isVideoTrack(track: EncoderTrack): boolean {
+  return track.kind === 'video';
+}
+
+function trackIdOf(track: EncoderTrack): string {
+  return track.id;
+}
+
+function audioKbps(settings: EncoderExportSettings): number {
+  return settings.audioCodec === 'pcm' ? PCM_KBPS : settings.audioKbps;
+}
+
+export function estimateBytes(
+  settings: EncoderExportSettings,
+  durationMs: number,
+  motion: number,
+): number {
+  const kbps = videoKbps(settings, motion) + audioKbps(settings);
   return Math.round(((kbps * KILO) / BITS_PER_BYTE) * (durationMs / SECOND));
 }
 
@@ -246,8 +334,15 @@ export function extensionOf(settings: EncoderExportSettings): string {
   return settings.container;
 }
 
+function audioSummary(settings: EncoderExportSettings): string {
+  if (settings.audioCodec === 'pcm') {
+    return `PCM ${PCM_BITS}-bit`;
+  }
+  return `${settings.audioCodec.toUpperCase()} ${settings.audioKbps}k`;
+}
+
 export function settingsSummary(settings: EncoderExportSettings): string {
-  const audio = `${settings.audioCodec.toUpperCase()} ${settings.audioKbps}k`;
+  const audio = audioSummary(settings);
   if (!hasVideo(settings)) {
     return audio;
   }
@@ -262,4 +357,73 @@ function hasValue<T>(value: T, option: EncoderOption<string | number>): boolean 
 export function parseResolution(value: string): { width: number; height: number } {
   const [width, height] = value.split('x').map(Number);
   return { width, height };
+}
+
+export function supportsHardware(codec: EncoderVideoCodec): boolean {
+  return codec === 'h264' || codec === 'h265';
+}
+
+export function hardwareFor(
+  hardware: EncoderHardware[],
+  id: EncoderHardware['id'],
+): EncoderHardware | undefined {
+  return hardware.find(matchesId.bind(null, id));
+}
+
+function matchesId(id: EncoderHardware['id'], item: EncoderHardware): boolean {
+  return item.id === id;
+}
+
+export function canEncodeWith(
+  hardware: EncoderHardware[],
+  codec: EncoderVideoCodec,
+  id: EncoderHardware['id'],
+): boolean {
+  const item = hardwareFor(hardware, id);
+  return id === 'cpu' || (!!item && item.available && item.codecs.includes(codec));
+}
+
+export function resolveAuto(
+  hardware: EncoderHardware[],
+  codec: EncoderVideoCodec,
+): EncoderHardware['id'] {
+  if (!supportsHardware(codec)) {
+    return 'cpu';
+  }
+  return GPU_ORDER.find(canEncodeWith.bind(null, hardware, codec)) ?? 'cpu';
+}
+
+export function normalizeAcceleration(
+  settings: EncoderExportSettings,
+  hardware: EncoderHardware[],
+): EncoderExportSettings {
+  const wanted = settings.acceleration;
+  const codec = settings.videoCodec;
+  if (wanted === 'auto' || hardware.length === 0 || !supportsHardware(codec)) {
+    return settings;
+  }
+  return canEncodeWith(hardware, codec, wanted) ? settings : { ...settings, acceleration: 'auto' };
+}
+
+export interface EncoderBadge {
+  label: string;
+  tone: string;
+}
+
+const ENCODER_BADGES: [string, string][] = [
+  ['nvenc', 'NVENC'],
+  ['qsv', 'QSV'],
+  ['amf', 'AMF'],
+];
+
+export function encoderBadge(videoEncoder: string | null): EncoderBadge | null {
+  if (!videoEncoder) {
+    return null;
+  }
+  const hardware = ENCODER_BADGES.find(encoderMatches.bind(null, videoEncoder));
+  return hardware ? { label: hardware[1], tone: 'badge-info' } : { label: 'CPU', tone: '' };
+}
+
+function encoderMatches(videoEncoder: string, entry: [string, string]): boolean {
+  return videoEncoder.includes(entry[0]);
 }

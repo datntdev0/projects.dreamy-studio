@@ -78,6 +78,16 @@ export const ExportDialog: Story = {
   },
 };
 
+export const AssembleDialog: Story = {
+  ...encoderScreen(),
+  play: async ({ canvasElement }) => {
+    await openTimeline(canvasElement);
+    await click(canvasElement, '[data-testid="encoder-bar-assemble-btn"]');
+    await waitFor(canvasElement, '[data-testid="encoder-assemble-modal"]');
+    await waitFor(canvasElement, '[data-testid="encoder-assemble-warning"]');
+  },
+};
+
 export const Rendering: Story = {
   ...encoderScreen('rendering'),
   play: async ({ canvasElement }) => {

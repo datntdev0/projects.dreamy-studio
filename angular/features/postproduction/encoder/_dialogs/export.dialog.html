@@ -71,7 +71,7 @@
             <select
               id="encoder-export-codec"
               class="input"
-              [disabled]="s.container === 'wav'"
+              [disabled]="audioOnly()"
               data-testid="encoder-export-codec"
               (change)="setVideoCodec($event)"
             >
@@ -109,6 +109,26 @@
             >
               @for (option of frameRates; track option.value) {
               <option [value]="option.value" [selected]="option.value === s.fps">
+                {{ option.label }}
+              </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="encoder-export-accel">{{ 'encoder.export.accel' | t }}</label>
+            <select
+              id="encoder-export-accel"
+              class="input"
+              [disabled]="!accelerationEnabled()"
+              data-testid="encoder-export-accel"
+              (change)="setAcceleration($event)"
+            >
+              @for (option of accelerationOptions(); track option.value) {
+              <option
+                [value]="option.value"
+                [disabled]="option.disabled"
+                [selected]="option.value === s.acceleration"
+              >
                 {{ option.label }}
               </option>
               }
@@ -162,6 +182,7 @@
             <select
               id="encoder-export-acodec"
               class="input"
+              [disabled]="audioOnly()"
               data-testid="encoder-export-acodec"
               (change)="setAudioCodec($event)"
             >

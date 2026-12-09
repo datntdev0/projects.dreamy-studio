@@ -1,7 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { EncoderExportSettings, EncoderRender, EncoderTimeline } from './models/encoder.models';
+import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
+import { EncoderHardware } from './models/encoder.models';
+import { EncoderMedia, EncoderRender, EncoderTimeline, EncoderUnit } from './models/encoder.models';
 
 @Injectable({ providedIn: 'root' })
 export class EncoderStoreService {
@@ -15,8 +17,30 @@ export class EncoderStoreService {
     return this.ipc.invoke<void>('postproduction_encoder_save', { projectId, timeline });
   }
 
-  timelineAssemble(projectId: number): Promise<EncoderTimeline> {
-    return this.ipc.invoke<EncoderTimeline>('postproduction_encoder_assemble', { projectId });
+  timelineAssemble(projectId: number, request: EncoderAssembleRequest): Promise<EncoderTimeline> {
+    return this.ipc.invoke<EncoderTimeline>('postproduction_encoder_assemble', {
+      projectId,
+      request,
+    });
+  }
+
+  units(projectId: number): Promise<EncoderUnit[]> {
+    return this.ipc.invoke<EncoderUnit[]>('postproduction_encoder_units', { projectId });
+  }
+
+  mediaList(projectId: number): Promise<EncoderMedia[]> {
+    return this.ipc.invoke<EncoderMedia[]>('postproduction_encoder_media', { projectId });
+  }
+
+  mediaPrepare(projectId: number, mediaId: string): Promise<EncoderMedia> {
+    return this.ipc.invoke<EncoderMedia>('postproduction_encoder_media_prepare', {
+      projectId,
+      mediaId,
+    });
+  }
+
+  hardware(): Promise<EncoderHardware[]> {
+    return this.ipc.invoke<EncoderHardware[]>('postproduction_encoder_hardware');
   }
 
   renderList(projectId: number): Promise<EncoderRender[]> {
@@ -32,5 +56,13 @@ export class EncoderStoreService {
 
   renderCancel(projectId: number, renderId: number): Promise<void> {
     return this.ipc.invoke<void>('postproduction_encoder_render_cancel', { projectId, renderId });
+  }
+
+  renderOpen(projectId: number, renderId: number, reveal: boolean): Promise<void> {
+    return this.ipc.invoke<void>('postproduction_encoder_render_open', {
+      projectId,
+      renderId,
+      reveal,
+    });
   }
 }

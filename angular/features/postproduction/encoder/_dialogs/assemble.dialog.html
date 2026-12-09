@@ -1,0 +1,92 @@
+@if (projectId() !== null) {
+<ds-dialog
+  [title]="'encoder.assemble.title' | t"
+  [eyebrow]="'encoder.export.eyebrow' | t"
+  [closeLabel]="'common.close' | t"
+  data-testid="encoder-assemble-modal"
+  (closed)="close()"
+>
+  <div class="grid gap-md" data-testid="encoder-assemble-body">
+    <p class="text-body-sm text-muted">{{ 'encoder.assemble.description' | t }}</p>
+    @if (replaces()) {
+    <div
+      class="callout is-bar flex gap-md items-start py-md px-lg rounded-md"
+      data-testid="encoder-assemble-warning"
+    >
+      <ds-icon name="alert" />
+      <span class="text-body-sm">{{ 'encoder.assemble.replace' | t }}</span>
+    </div>
+    }
+    <div class="field">
+      <label for="encoder-assemble-unit">{{ 'encoder.assemble.chapter' | t }}</label>
+      <select
+        id="encoder-assemble-unit"
+        class="input"
+        [disabled]="units().length === 0"
+        data-testid="encoder-assemble-unit"
+        (change)="pickUnit($event)"
+      >
+        @for (option of units(); track option.id) {
+        <option [value]="option.id" [selected]="option.id === unit()?.id">
+          {{ 'encoder.assemble.unitOption' | t: { no: option.no, title: option.title, frames:
+          option.frames } }}
+        </option>
+        }
+      </select>
+      @if (units().length === 0) {
+      <span class="text-caption text-muted" data-testid="encoder-assemble-no-units">
+        {{ 'encoder.assemble.noUnits' | t }}
+      </span>
+      } @else if (unit()?.frames === 0) {
+      <span
+        class="text-caption"
+        [class.text-danger]="narrationId() === null"
+        [class.text-muted]="narrationId() !== null"
+        data-testid="encoder-assemble-no-frames"
+      >
+        {{ 'encoder.assemble.noFrames' | t }}
+      </span>
+      }
+    </div>
+    <div class="field">
+      <label for="encoder-assemble-narration">{{ 'encoder.assemble.narration' | t }}</label>
+      <select
+        id="encoder-assemble-narration"
+        class="input"
+        data-testid="encoder-assemble-narration"
+        (change)="pickNarration($event)"
+      >
+        <option value="" [selected]="narrationId() === null">
+          {{ 'encoder.assemble.noNarration' | t }}
+        </option>
+        @for (group of narrationGroups(); track group.label) {
+        <optgroup [label]="group.label">
+          @for (media of group.items; track media.id) {
+          <option [value]="media.id" [selected]="media.id === narrationId()">
+            {{ media.name }}
+          </option>
+          }
+        </optgroup>
+        }
+      </select>
+      <span class="text-caption text-muted">{{ 'encoder.assemble.narrationHint' | t }}</span>
+    </div>
+  </div>
+  <div dialogFoot class="flex items-center gap-sm w-full">
+    <span class="spacer"></span>
+    <button type="button" class="btn" data-testid="encoder-assemble-cancel" (click)="close()">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="!canSubmit()"
+      data-testid="encoder-assemble-submit"
+      (click)="submit()"
+    >
+      <ds-icon name="spark" />
+      {{ 'encoder.assemble.submit' | t }}
+    </button>
+  </div>
+</ds-dialog>
+}

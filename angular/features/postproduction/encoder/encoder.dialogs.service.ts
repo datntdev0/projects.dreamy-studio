@@ -5,7 +5,12 @@ export interface EncoderDialogRequestExport {
   projectId: number;
 }
 
-export type EncoderDialogRequest = EncoderDialogRequestExport;
+export interface EncoderDialogRequestAssemble {
+  kind: 'assemble';
+  projectId: number;
+}
+
+export type EncoderDialogRequest = EncoderDialogRequestExport | EncoderDialogRequestAssemble;
 
 export type EncoderDialogKind = EncoderDialogRequest['kind'];
 
@@ -15,6 +20,10 @@ export class EncoderDialogsService {
 
   openExport(projectId: number): void {
     this.request.set({ kind: 'export', projectId });
+  }
+
+  openAssemble(projectId: number): void {
+    this.request.set({ kind: 'assemble', projectId });
   }
 
   close(): void {

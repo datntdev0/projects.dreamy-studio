@@ -46,14 +46,32 @@ export interface EncoderRulerTick {
   label: string | null;
 }
 
+export interface EncoderBinSection {
+  label: string | null;
+  items: EncoderMedia[];
+}
+
 export interface EncoderBinGroup {
   source: EncoderMediaSource;
   labelKey: LanguageKey;
+  items: EncoderMedia[];
+  sections: EncoderBinSection[];
+}
+
+export interface EncoderMonitorVideo {
+  url: string;
+  mediaMs: number;
+  volume: number;
+}
+
+export interface EncoderNarrationGroup {
+  label: string;
   items: EncoderMedia[];
 }
 
 export interface EncoderMonitorFrame {
   thumb: string | null;
+  video: EncoderMonitorVideo | null;
   kind: EncoderMediaKind | null;
   name: string;
   transform: string;

@@ -84,7 +84,7 @@ pub fn start_pipeline(
     executor.start(job, tasks, sink)
 }
 
-fn start_limited_pipeline<R: Runtime>(
+pub fn start_limited_pipeline<R: Runtime>(
     app: &AppHandle<R>,
     executor: &PipelineExecutor,
     registry: &JobRegistry,

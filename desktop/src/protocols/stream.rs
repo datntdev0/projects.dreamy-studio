@@ -1,5 +1,6 @@
 use crate::features::library::service::LibraryService;
 use crate::features::workspace::session::WorkspaceSession;
+use crate::models::media::stream::StreamChunk;
 use crate::models::media::stream::StreamKind;
 use tauri::AppHandle;
 use tauri::Manager;
@@ -77,8 +78,16 @@ pub fn respond<R: Runtime>(
         },
         None => first,
     };
+    chunk_response(&request, range.is_some(), chunk)
+}
+
+pub fn chunk_response(
+    request: &Request<Vec<u8>>,
+    partial: bool,
+    chunk: StreamChunk,
+) -> Response<Vec<u8>> {
     let mut response = Response::builder()
-        .status(if range.is_some() {
+        .status(if partial {
             StatusCode::PARTIAL_CONTENT
         } else {
             StatusCode::OK
@@ -91,7 +100,7 @@ pub fn respond<R: Runtime>(
             "Access-Control-Expose-Headers",
             "Content-Range, Accept-Ranges, Content-Length",
         );
-    if range.is_some() {
+    if partial {
         response = response.header(
             "Content-Range",
             format!("bytes {}-{}/{}", chunk.start, chunk.end, chunk.total),
@@ -106,7 +115,7 @@ pub fn respond<R: Runtime>(
         .expect("stream response is valid")
 }
 
-fn options() -> Response<Vec<u8>> {
+pub fn options() -> Response<Vec<u8>> {
     Response::builder()
         .status(StatusCode::NO_CONTENT)
         .header("Access-Control-Allow-Origin", "*")
@@ -116,7 +125,7 @@ fn options() -> Response<Vec<u8>> {
         .expect("options response is valid")
 }
 
-fn not_found() -> Response<Vec<u8>> {
+pub fn not_found() -> Response<Vec<u8>> {
     Response::builder()
         .status(StatusCode::NOT_FOUND)
         .header("Access-Control-Allow-Origin", "*")
@@ -124,7 +133,7 @@ fn not_found() -> Response<Vec<u8>> {
         .expect("sound response is valid")
 }
 
-fn range_not_satisfiable(total: u64) -> Response<Vec<u8>> {
+pub fn range_not_satisfiable(total: u64) -> Response<Vec<u8>> {
     Response::builder()
         .status(StatusCode::RANGE_NOT_SATISFIABLE)
         .header("Accept-Ranges", "bytes")

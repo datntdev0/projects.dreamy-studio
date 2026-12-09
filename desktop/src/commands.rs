@@ -59,6 +59,7 @@ pub mod novel;
 pub mod novel_knowledge;
 pub mod novel_translation;
 pub mod pipeline;
+pub mod postproduction_encoder;
 pub mod preproduction_lookbook;
 pub mod preproduction_scripting;
 pub mod production_audiobook;

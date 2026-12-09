@@ -1,0 +1,50 @@
+use crate::features::postproduction::encoder::models::EncoderClip;
+use crate::features::postproduction::encoder::models::EncoderTrack;
+use crate::features::postproduction::encoder::timeline::Placement;
+use crate::features::postproduction::encoder::timeline::RenderRange;
+use crate::features::postproduction::encoder::timeline::audible_tracks;
+use crate::features::production::audiobook::subtitles::Cue;
+use std::collections::HashMap;
+
+const MILLIS: f64 = 1000.0;
+
+pub fn timeline_cues(
+    tracks: &[EncoderTrack],
+    clips: &[EncoderClip],
+    cues_by_media: &HashMap<String, Vec<Cue>>,
+    range: &RenderRange,
+) -> Vec<Cue> {
+    let audible = audible_tracks(tracks);
+    let mut cues = Vec::new();
+    for clip in clips {
+        let cues_of_media = cues_by_media.get(&clip.media_id);
+        let placed = range.place(clip);
+        if let (Some(source), Some(place), true) = (
+            cues_of_media,
+            placed,
+            audible.contains(clip.track_id.as_str()),
+        ) {
+            cues.extend(clip_cues(source, &place));
+        }
+    }
+    cues.sort_by(|left, right| left.start.total_cmp(&right.start));
+    cues
+}
+
+fn clip_cues(source: &[Cue], place: &Placement) -> Vec<Cue> {
+    let window_start = place.in_ms as f64;
+    let window_end = window_start + place.duration_ms as f64;
+    let origin = place.start_ms as f64;
+    source
+        .iter()
+        .filter_map(|cue| {
+            let start = (cue.start * MILLIS).max(window_start);
+            let end = (cue.end * MILLIS).min(window_end);
+            (end > start).then(|| Cue {
+                start: (origin + start - window_start) / MILLIS,
+                end: (origin + end - window_start) / MILLIS,
+                text: cue.text.clone(),
+            })
+        })
+        .collect()
+}

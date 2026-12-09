@@ -56,6 +56,8 @@ pub struct InstallMarker {
     pub digest: String,
     #[serde(default)]
     pub packages: Vec<String>,
+    #[serde(default)]
+    pub variant: String,
 }
 
 impl InstallMarker {
@@ -65,6 +67,7 @@ impl InstallMarker {
             build: item.build.clone(),
             digest: item.digest().to_string(),
             packages: item.packages.clone(),
+            variant: item.variant.clone(),
         }
     }
 }

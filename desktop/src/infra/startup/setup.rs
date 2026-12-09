@@ -14,6 +14,7 @@ use crate::features::settings::check::AgentChecker;
 use crate::infra::logging::Logger;
 use crate::infra::startup::download::Fetch;
 use crate::infra::startup::download::FetchStop;
+use crate::infra::startup::gpu::hardware;
 use crate::infra::startup::install::Installation;
 use crate::infra::startup::install::is_installed;
 use crate::infra::startup::manifest::ItemGroup;
@@ -101,6 +102,14 @@ impl SetupService {
             self.logger.info(LOG_TARGET, "all components are installed");
             return Ok(None);
         }
+        self.logger.info(
+            LOG_TARGET,
+            &format!(
+                "{} components pending, hardware: {}",
+                pending.len(),
+                hardware().summary()
+            ),
+        );
         sink.emit(SetupEvent::Phase {
             status: SetupPhase::Running,
         });
@@ -161,6 +170,7 @@ impl SetupService {
             id: item.id.clone(),
             group: group_of(item),
             version: Some(item.version.clone()),
+            variant: (!item.variant.is_empty()).then(|| item.variant.clone()),
             state: if installed {
                 ItemState::Ready
             } else {

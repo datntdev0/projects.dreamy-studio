@@ -32,19 +32,12 @@ pub const SCALE_MIN: f64 = 5.0;
 pub const SCALE_MAX: f64 = 400.0;
 pub const OFFSET_LIMIT: f64 = 100.0;
 
-const POINT_MIN: f64 = -50.0;
-const POINT_MAX: f64 = 150.0;
-const HZ_MIN: f64 = 1.0;
-const HZ_MAX: f64 = 22050.0;
-const BANDS_MIN: u32 = 1;
-const BANDS_MAX: u32 = 512;
-const MAX_HEIGHT_MAX: f64 = 4000.0;
-const DURATION_MIN: f64 = 1.0;
-const DURATION_MAX: f64 = 1000.0;
-const OFFSET_MS_LIMIT: f64 = 5000.0;
-const THICKNESS_MAX: f64 = 50.0;
+const POINT_MIN: f64 = 0.0;
+const POINT_MAX: f64 = 100.0;
+const BARS_MIN: u32 = 4;
+const BARS_MAX: u32 = 256;
+const BAR_HEIGHT_MAX: f64 = 4000.0;
 const FULL_PERCENT: f64 = 100.0;
-const HUE_SHIFT_LIMIT: f64 = 1440.0;
 const FALLBACK_COLOR: &str = "#ffffff";
 
 pub fn track_kind_of(kind: EncoderMediaKind) -> EncoderTrackKind {
@@ -158,7 +151,7 @@ fn require_valid_clip(
             clip.id, clip.track_id
         )));
     };
-    if clip.media_id.is_empty() || clip.media_id.len() > MEDIA_ID_MAX {
+    if !is_valid_media_id(&clip.media_id) {
         return Err(AppError::invalid(format!(
             "clip {} has a malformed media id",
             clip.id
@@ -218,6 +211,20 @@ pub fn normalize_transform(clip: &mut EncoderClip) {
     (clip.x, clip.y, clip.scale) = clamped_transform(clip);
 }
 
+fn is_valid_media_id(media_id: &str) -> bool {
+    !media_id.is_empty() && media_id.len() <= MEDIA_ID_MAX
+}
+
+pub fn require_media_id(media_id: &str) -> AppResult<()> {
+    if is_valid_media_id(media_id) {
+        Ok(())
+    } else {
+        Err(AppError::invalid(format!(
+            "media id {media_id:?} is malformed"
+        )))
+    }
+}
+
 pub fn normalize_spectrum(clip: &mut EncoderClip) {
     if let Some(spectrum) = clip.spectrum.as_mut() {
         sanitize_spectrum(spectrum);
@@ -242,19 +249,11 @@ pub fn sanitize_spectrum(spectrum: &mut EncoderSpectrum) {
     ] {
         *point = bounded(*point, POINT_MIN, POINT_MAX);
     }
-    spectrum.start_hz = bounded(spectrum.start_hz, HZ_MIN, HZ_MAX - 1.0);
-    spectrum.end_hz = bounded(spectrum.end_hz, spectrum.start_hz + 1.0, HZ_MAX);
-    spectrum.bands = spectrum.bands.clamp(BANDS_MIN, BANDS_MAX);
-    spectrum.max_height = bounded(spectrum.max_height, 0.0, MAX_HEIGHT_MAX);
-    spectrum.duration_ms = bounded(spectrum.duration_ms, DURATION_MIN, DURATION_MAX);
-    spectrum.offset_ms = bounded(spectrum.offset_ms, -OFFSET_MS_LIMIT, OFFSET_MS_LIMIT);
-    spectrum.thickness = bounded(spectrum.thickness, 0.0, THICKNESS_MAX);
-    spectrum.softness = bounded(spectrum.softness, 0.0, FULL_PERCENT);
-    spectrum.hue_shift = bounded(spectrum.hue_shift, -HUE_SHIFT_LIMIT, HUE_SHIFT_LIMIT);
-    for color in [&mut spectrum.inside_color, &mut spectrum.outside_color] {
-        if !is_hex_color(color) {
-            *color = FALLBACK_COLOR.to_string();
-        }
+    spectrum.bars = spectrum.bars.clamp(BARS_MIN, BARS_MAX);
+    spectrum.bar_height = bounded(spectrum.bar_height, 0.0, BAR_HEIGHT_MAX);
+    spectrum.bar_opacity = bounded(spectrum.bar_opacity, 0.0, FULL_PERCENT);
+    if !is_hex_color(&spectrum.bar_color) {
+        spectrum.bar_color = FALLBACK_COLOR.to_string();
     }
 }
 

@@ -15,12 +15,11 @@ use crate::features::postproduction::videoeditor::models::EncoderExportSettings;
 use crate::features::postproduction::videoeditor::models::EncoderHardware;
 use crate::features::postproduction::videoeditor::models::EncoderMedia;
 use crate::features::postproduction::videoeditor::models::EncoderRender;
-use crate::features::postproduction::videoeditor::models::EncoderSpectrumFrameRequest;
 use crate::features::postproduction::videoeditor::models::EncoderTimeline;
 use crate::features::postproduction::videoeditor::models::EncoderUnit;
 use crate::features::postproduction::videoeditor::models::EncoderWaveform;
 use crate::features::postproduction::videoeditor::service::EncoderWorkspace;
-use crate::features::postproduction::videoeditor::spectrum_preview::spectrum_frame;
+use crate::features::postproduction::videoeditor::spectrum::spectrum_pcm;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::error::AppError;
@@ -205,13 +204,13 @@ pub async fn postproduction_encoder_waveform<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn postproduction_encoder_spectrum_frame<R: Runtime>(
+pub async fn postproduction_encoder_spectrum_pcm<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
-    request: EncoderSpectrumFrameRequest,
+    media_id: String,
 ) -> AppResult<Response> {
     let bytes = run_blocking(app, move |service, session| {
-        spectrum_frame(&encoder(service, session)?, project_id, request)
+        spectrum_pcm(&encoder(service, session)?, project_id, &media_id)
     })
     .await?;
     Ok(Response::new(bytes))
@@ -284,7 +283,7 @@ command_set!(
     postproduction_encoder_media_import,
     postproduction_encoder_media_prepare,
     postproduction_encoder_waveform,
-    postproduction_encoder_spectrum_frame,
+    postproduction_encoder_spectrum_pcm,
     postproduction_encoder_assemble,
     postproduction_encoder_renders,
     postproduction_encoder_render,

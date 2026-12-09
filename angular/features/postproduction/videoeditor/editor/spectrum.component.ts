@@ -2,22 +2,16 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
 import { EncoderClip, EncoderSpectrum } from '@services/models/encoder.models';
-import { EncoderSpectrumDisplay, EncoderSpectrumSide } from '@services/models/encoder.models';
 import { EncoderTrack } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
-import { fieldChecked, fieldValue, setFieldValue } from '@shared/utils/dom';
+import { fieldValue, setFieldValue } from '@shared/utils/dom';
 
 import { trackCodes } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
-import { defaultSpectrum, EncoderSpectrumColorField } from '../encoder.spectrum';
-import { EncoderSpectrumLimit } from '../encoder.spectrum';
-import { EncoderSpectrumFlagField, EncoderSpectrumNumberField } from '../encoder.spectrum';
-import { patchSpectrum, resetSpectrum, SPECTRUM_COLOR_FLAGS } from '../encoder.spectrum';
-import { SPECTRUM_DISPLAY_CONTROLS, SPECTRUM_DISPLAYS } from '../encoder.spectrum';
-import { SPECTRUM_FREQUENCY_CONTROLS, SPECTRUM_HUE_CONTROLS } from '../encoder.spectrum';
-import { SPECTRUM_LIMITS, SPECTRUM_PATH_FLAGS, SPECTRUM_SIDES } from '../encoder.spectrum';
-import { SPECTRUM_SOURCE_CONTROLS, SPECTRUM_SOURCE_FLAGS } from '../encoder.spectrum';
+import { defaultSpectrum, EncoderSpectrumLimit } from '../encoder.spectrum';
+import { EncoderSpectrumNumberField, patchSpectrum } from '../encoder.spectrum';
+import { resetSpectrum, SPECTRUM_BAR_CONTROLS, SPECTRUM_LIMITS } from '../encoder.spectrum';
 
 interface AudioTrackOption {
   id: string;
@@ -28,12 +22,6 @@ interface SpectrumPoint {
   x: EncoderSpectrumNumberField;
   y: EncoderSpectrumNumberField;
   labelKey: LanguageKey;
-  polarKey: LanguageKey;
-}
-
-interface SpectrumColor {
-  field: EncoderSpectrumColorField;
-  labelKey: LanguageKey;
 }
 
 const POINTS: SpectrumPoint[] = [
@@ -41,19 +29,12 @@ const POINTS: SpectrumPoint[] = [
     x: 'startX',
     y: 'startY',
     labelKey: 'encoder.spectrum.startPoint',
-    polarKey: 'encoder.spectrum.center',
   },
   {
     x: 'endX',
     y: 'endY',
     labelKey: 'encoder.spectrum.endPoint',
-    polarKey: 'encoder.spectrum.endPoint',
   },
-];
-
-const COLORS: SpectrumColor[] = [
-  { field: 'insideColor', labelKey: 'encoder.spectrum.insideColor' },
-  { field: 'outsideColor', labelKey: 'encoder.spectrum.outsideColor' },
 ];
 
 @Component({
@@ -74,22 +55,9 @@ export class EncoderEditorSpectrum {
   readonly linked = computed(this.buildLinked.bind(this));
   readonly limits = SPECTRUM_LIMITS;
   readonly points = POINTS;
-  readonly colors = COLORS;
-  readonly sourceControls = SPECTRUM_SOURCE_CONTROLS;
-  readonly frequencyControls = SPECTRUM_FREQUENCY_CONTROLS;
-  readonly displayControls = SPECTRUM_DISPLAY_CONTROLS;
-  readonly hueControls = SPECTRUM_HUE_CONTROLS;
-  readonly sourceFlags = SPECTRUM_SOURCE_FLAGS;
-  readonly pathFlags = SPECTRUM_PATH_FLAGS;
-  readonly colorFlags = SPECTRUM_COLOR_FLAGS;
-  readonly displays = SPECTRUM_DISPLAYS;
-  readonly sides = SPECTRUM_SIDES;
+  readonly barControls = SPECTRUM_BAR_CONTROLS;
 
   numberOf(field: EncoderSpectrumNumberField): number {
-    return this.spectrum()[field];
-  }
-
-  flagOf(field: EncoderSpectrumFlagField): boolean {
     return this.spectrum()[field];
   }
 
@@ -105,20 +73,8 @@ export class EncoderEditorSpectrum {
     this.apply(event, field, { [field]: Number(fieldValue(event)) });
   }
 
-  setFlag(field: EncoderSpectrumFlagField, event: Event): void {
-    this.patch({ [field]: fieldChecked(event) });
-  }
-
-  setColor(field: EncoderSpectrumColorField, event: Event): void {
-    this.apply(event, field, { [field]: fieldValue(event) });
-  }
-
-  setDisplay(display: EncoderSpectrumDisplay): void {
-    this.patch({ display });
-  }
-
-  setSide(side: EncoderSpectrumSide): void {
-    this.patch({ side });
+  setColor(event: Event): void {
+    this.apply(event, 'barColor', { barColor: fieldValue(event) });
   }
 
   reset(): void {
@@ -135,7 +91,7 @@ export class EncoderEditorSpectrum {
 
   private apply(
     event: Event,
-    field: EncoderSpectrumNumberField | EncoderSpectrumColorField,
+    field: EncoderSpectrumNumberField | 'barColor',
     patch: Partial<EncoderSpectrum>,
   ): void {
     const next = patchSpectrum(this.spectrum(), patch);

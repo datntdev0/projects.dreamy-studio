@@ -1,107 +1,123 @@
-import { EncoderSpectrumFrameRequest } from '@services/models/encoder.models';
+import { EncoderSpectrum } from '@services/models/encoder.models';
 
-import { EncoderMonitorSpectrum } from './encoder.models';
-import { SPECTRUM_PREVIEW_MAX_WIDTH } from './encoder.spectrum';
+import { EncoderMonitorSpectrum, EncoderStageSize } from './encoder.models';
+import { EncoderSpectrumAnalyzer } from './encoder.spectrum-analysis';
 
-export type EncoderSpectrumFetch = (request: EncoderSpectrumFrameRequest) => Promise<ArrayBuffer>;
+export type EncoderSpectrumPcmFetch = (mediaId: string) => Promise<ArrayBuffer>;
 
-interface PreviewJob {
-  canvas: HTMLCanvasElement;
-  request: EncoderSpectrumFrameRequest;
-  key: string;
+interface BarFrame {
+  width: number;
+  height: number;
+  scale: number;
 }
 
-interface PreviewSlot {
-  busy: boolean;
-  pending: PreviewJob | null;
-  drawnKey: string | null;
-  canvas: HTMLCanvasElement | null;
+const PCM_CACHE_MAX = 3;
+const PERCENT = 100;
+const BAR_FILL = 0.7;
+const MIN_LEVEL = 0.04;
+const DEGENERATE = 1e-6;
+
+function canvasSide(css: number, ratio: number): number {
+  return Math.max(1, Math.round(css * ratio));
 }
 
-const PNG = 'image/png';
-
-export function previewRequest(
-  layer: EncoderMonitorSpectrum,
-  cssWidth: number,
-  cssHeight: number,
-  referenceHeight: number,
-): EncoderSpectrumFrameRequest | null {
-  if (cssWidth <= 0 || cssHeight <= 0) {
-    return null;
+function resizeCanvas(canvas: HTMLCanvasElement, size: EncoderStageSize): void {
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvasSide(size.width, ratio);
+  const height = canvasSide(size.height, ratio);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
   }
-  const scale = window.devicePixelRatio || 1;
-  const width = Math.max(1, Math.round(Math.min(SPECTRUM_PREVIEW_MAX_WIDTH, cssWidth * scale)));
-  const height = Math.max(1, Math.round((width * cssHeight) / cssWidth));
-  return { ...layer.source, spectrum: layer.spectrum, width, height, referenceHeight };
 }
 
-function emptySlot(): PreviewSlot {
-  return { busy: false, pending: null, drawnKey: null, canvas: null };
-}
-
-function clearCanvas(canvas: HTMLCanvasElement): void {
-  canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
-}
-
-function paint(canvas: HTMLCanvasElement, bitmap: ImageBitmap): void {
-  if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+function drawBars(
+  context: CanvasRenderingContext2D,
+  levels: number[],
+  spectrum: EncoderSpectrum,
+  frame: BarFrame,
+): void {
+  const startX = (spectrum.startX / PERCENT) * frame.width;
+  const startY = (spectrum.startY / PERCENT) * frame.height;
+  const deltaX = (spectrum.endX / PERCENT) * frame.width - startX;
+  const deltaY = (spectrum.endY / PERCENT) * frame.height - startY;
+  const length = Math.hypot(deltaX, deltaY);
+  if (length < DEGENERATE || levels.length === 0) {
+    return;
   }
-  const context = canvas.getContext('2d');
-  context?.clearRect(0, 0, canvas.width, canvas.height);
-  context?.drawImage(bitmap, 0, 0);
-  bitmap.close();
+  const slot = length / levels.length;
+  const barWidth = Math.max(1, slot * BAR_FILL);
+  const reach = spectrum.barHeight * frame.scale;
+  context.save();
+  context.translate(startX, startY);
+  context.rotate(Math.atan2(deltaY, deltaX));
+  context.globalAlpha = spectrum.barOpacity / PERCENT;
+  context.fillStyle = spectrum.barColor;
+  for (let index = 0; index < levels.length; index++) {
+    const barLength = Math.max(MIN_LEVEL, levels[index]) * reach;
+    context.fillRect(slot * (index + 0.5) - barWidth / 2, -barLength, barWidth, barLength);
+  }
+  context.restore();
 }
 
 export class EncoderSpectrumPreview {
-  private readonly slots = new Map<string, PreviewSlot>();
+  private readonly analyzer = new EncoderSpectrumAnalyzer();
+  private readonly pcm = new Map<string, Int16Array | null>();
+  private readonly loading = new Set<string>();
 
-  constructor(private readonly fetchFrame: EncoderSpectrumFetch) {}
+  constructor(
+    private readonly fetchPcm: EncoderSpectrumPcmFetch,
+    private readonly loaded: () => void,
+  ) {}
 
-  draw(clipId: string, canvas: HTMLCanvasElement, request: EncoderSpectrumFrameRequest): void {
-    const slot = this.slots.get(clipId) ?? emptySlot();
-    this.slots.set(clipId, slot);
-    const key = JSON.stringify(request);
-    if (slot.canvas === canvas && (slot.drawnKey === key || slot.pending?.key === key)) {
+  draw(
+    canvas: HTMLCanvasElement,
+    layer: EncoderMonitorSpectrum,
+    size: EncoderStageSize,
+    referenceHeight: number,
+  ): void {
+    if (size.width <= 0 || size.height <= 0) {
       return;
     }
-    const job: PreviewJob = { canvas, request, key };
-    if (slot.busy) {
-      slot.pending = job;
+    resizeCanvas(canvas, size);
+    const context = canvas.getContext('2d');
+    if (!context) {
       return;
     }
-    void this.run(slot, job);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    const { spectrum, source } = layer;
+    const pcm = source.mediaId ? this.pcmOf(source.mediaId) : null;
+    const levels = this.analyzer.levels(pcm, source.mediaMs, source.gain, spectrum.bars);
+    const scale = canvas.height / Math.max(1, referenceHeight);
+    drawBars(context, levels, spectrum, { width: canvas.width, height: canvas.height, scale });
   }
 
-  retain(clipIds: string[]): void {
-    for (const clipId of [...this.slots.keys()]) {
-      if (!clipIds.includes(clipId)) {
-        this.slots.delete(clipId);
-      }
+  private pcmOf(mediaId: string): Int16Array | null {
+    const cached = this.pcm.get(mediaId);
+    if (cached !== undefined) {
+      this.pcm.delete(mediaId);
+      this.pcm.set(mediaId, cached);
+      return cached;
     }
+    if (!this.loading.has(mediaId)) {
+      this.loading.add(mediaId);
+      void this.load(mediaId);
+    }
+    return null;
   }
 
-  private async run(slot: PreviewSlot, job: PreviewJob): Promise<void> {
-    slot.busy = true;
-    slot.canvas = job.canvas;
-    slot.drawnKey = job.key;
+  private async load(mediaId: string): Promise<void> {
+    let samples: Int16Array | null = null;
     try {
-      const buffer = await this.fetchFrame(job.request);
-      paint(job.canvas, await createImageBitmap(new Blob([buffer], { type: PNG })));
+      samples = new Int16Array(await this.fetchPcm(mediaId));
     } catch {
-      clearCanvas(job.canvas);
-    } finally {
-      slot.busy = false;
-      this.runPending(slot);
+      samples = null;
     }
-  }
-
-  private runPending(slot: PreviewSlot): void {
-    const next = slot.pending;
-    slot.pending = null;
-    if (next && (next.key !== slot.drawnKey || next.canvas !== slot.canvas)) {
-      void this.run(slot, next);
+    this.loading.delete(mediaId);
+    this.pcm.set(mediaId, samples);
+    for (const key of [...this.pcm.keys()].slice(0, Math.max(0, this.pcm.size - PCM_CACHE_MAX))) {
+      this.pcm.delete(key);
     }
+    this.loaded();
   }
 }

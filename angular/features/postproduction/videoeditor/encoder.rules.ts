@@ -551,7 +551,7 @@ function spectrumOf(
     clipId: clip.id,
     order,
     opacity: (fadeOf(clip, ms) * clip.opacity) / FULL_VOLUME,
-    source: audioSourceAt(timeline, spectrum.trackId, ms + spectrum.offsetMs),
+    source: audioSourceAt(timeline, spectrum.trackId, ms),
     spectrum,
   };
 }
@@ -586,7 +586,6 @@ export function spectrumHandles(
     clipId: clip.id,
     start: { x: spectrum.startX, y: spectrum.startY },
     end: { x: spectrum.endX, y: spectrum.endY },
-    polar: spectrum.polar,
     locked: trackById(timeline, clip.trackId)?.locked ?? true,
   };
 }

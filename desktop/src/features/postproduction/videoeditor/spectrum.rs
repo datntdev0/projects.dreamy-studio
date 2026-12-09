@@ -1,53 +1,53 @@
 use crate::features::postproduction::videoeditor::models::EncoderSpectrum;
-use crate::features::postproduction::videoeditor::models::EncoderSpectrumDisplay;
-use crate::features::postproduction::videoeditor::models::EncoderSpectrumSide;
+use crate::features::postproduction::videoeditor::models::spectrum_defaults;
 use crate::features::postproduction::videoeditor::peaks::cache_key;
 use crate::features::postproduction::videoeditor::peaks::decode_pcm;
-use std::f32::consts::PI;
+use crate::features::postproduction::videoeditor::rules::require_media_id;
+use crate::features::postproduction::videoeditor::service::EncoderWorkspace;
+use crate::models::error::AppError;
+use crate::models::error::AppErrorCode;
+use crate::models::error::AppResult;
+use std::f64::consts::PI;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::Mutex;
 
 pub const SPECTRUM_RATE: u32 = 44_100;
 
-const PREVIEW_CACHE_MAX: usize = 3;
-const MIN_FFT_SIZE: usize = 256;
-const PCM_SCALE: f32 = 32768.0;
-const FLOOR_DB: f32 = -60.0;
-const MIN_MAGNITUDE: f32 = 1e-9;
-const AVERAGE_STEPS: [f64; 4] = [0.0, 0.5, 1.0, 1.5];
+const PCM_CACHE_MAX: usize = 3;
+const PCM_SCALE: f64 = 32768.0;
+const FFT_SIZE: usize = 2048;
+const BINS: usize = FFT_SIZE / 2;
+const SMOOTHING: f64 = 0.55;
+const STEPS: usize = 4;
+const STEP_MS: f64 = 1000.0 / 60.0;
+const MIN_DB: f64 = -100.0;
+const MAX_DB: f64 = -30.0;
+const MIN_MAGNITUDE: f64 = 1e-12;
+const BYTE_MAX: f64 = 255.0;
+const MIN_HZ: f64 = 60.0;
+const MAX_HZ: f64 = 16_000.0;
+const AVERAGE_WEIGHT: f64 = 0.4;
+const PEAK_WEIGHT: f64 = 0.6;
+const CONTRAST_FLOOR: f64 = 0.35;
+const CONTRAST_GAMMA: f64 = 1.7;
 const MS_PER_SECOND: f64 = 1000.0;
 
 type PcmCache = Vec<(String, Arc<Vec<i16>>)>;
 
-static PREVIEW_CACHE: Mutex<PcmCache> = Mutex::new(Vec::new());
+static PCM_CACHE: Mutex<PcmCache> = Mutex::new(Vec::new());
 
 pub fn default_spectrum() -> EncoderSpectrum {
     EncoderSpectrum {
         track_id: String::new(),
-        start_x: 10.0,
-        start_y: 50.0,
-        end_x: 90.0,
-        end_y: 50.0,
-        polar: false,
-        start_hz: 20.0,
-        end_hz: 2000.0,
-        bands: 64,
-        max_height: 200.0,
-        duration_ms: 90.0,
-        offset_ms: 0.0,
-        thickness: 3.0,
-        softness: 50.0,
-        inside_color: "#ffffff".to_string(),
-        outside_color: "#2f80ff".to_string(),
-        blend: false,
-        hue_shift: 0.0,
-        dynamic_hue: false,
-        symmetry: false,
-        display: EncoderSpectrumDisplay::Digital,
-        side: EncoderSpectrumSide::A,
-        averaging: false,
-        composite: true,
+        start_x: spectrum_defaults::start_x(),
+        start_y: spectrum_defaults::start_y(),
+        end_x: spectrum_defaults::end_x(),
+        end_y: spectrum_defaults::end_y(),
+        bars: spectrum_defaults::bars(),
+        bar_height: spectrum_defaults::bar_height(),
+        bar_color: spectrum_defaults::bar_color(),
+        bar_opacity: spectrum_defaults::bar_opacity(),
     }
 }
 
@@ -71,8 +71,26 @@ pub fn cached_pcm(path: &Path) -> Result<Arc<Vec<i16>>, String> {
     Ok(pcm)
 }
 
+pub fn spectrum_pcm(
+    workspace: &EncoderWorkspace,
+    project_id: i64,
+    media_id: &str,
+) -> AppResult<Vec<u8>> {
+    require_media_id(media_id)?;
+    let resolved = workspace.resolve_media(project_id, &[media_id.to_string()])?;
+    let Some(path) = resolved
+        .get(media_id)
+        .filter(|item| !item.media.missing)
+        .and_then(|item| item.file.as_deref())
+    else {
+        return Ok(Vec::new());
+    };
+    let pcm = cached_pcm(path).map_err(|error| AppError::new(AppErrorCode::Io, error))?;
+    Ok(pcm.iter().flat_map(|sample| sample.to_le_bytes()).collect())
+}
+
 fn cache_lookup(key: &str) -> Option<Arc<Vec<i16>>> {
-    let mut cache = PREVIEW_CACHE
+    let mut cache = PCM_CACHE
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let position = cache.iter().position(|(cached, _)| cached == key)?;
@@ -83,150 +101,185 @@ fn cache_lookup(key: &str) -> Option<Arc<Vec<i16>>> {
 }
 
 fn cache_store(key: String, pcm: Arc<Vec<i16>>) {
-    let mut cache = PREVIEW_CACHE
+    let mut cache = PCM_CACHE
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     cache.retain(|(cached, _)| *cached != key);
     cache.push((key, pcm));
-    let excess = cache.len().saturating_sub(PREVIEW_CACHE_MAX);
+    let excess = cache.len().saturating_sub(PCM_CACHE_MAX);
     cache.drain(..excess);
 }
 
-pub fn levels(
-    pcm: &[i16],
-    rate: u32,
-    center_ms: f64,
-    spectrum: &EncoderSpectrum,
-    gain: f64,
-) -> Vec<f32> {
-    Analyzer::new(spectrum, rate).levels(pcm, center_ms, gain)
+enum BandRange {
+    Span(usize, usize),
+    Point(f64),
 }
 
 pub struct Analyzer {
-    rate: u32,
-    window: Vec<f32>,
-    size: usize,
-    twiddles: Vec<(f32, f32)>,
-    norm: f32,
-    bands: Vec<(f32, f32)>,
-    duration_ms: f64,
-    averaging: bool,
+    window: Vec<f64>,
+    twiddles: Vec<(f64, f64)>,
+    weights: [f64; STEPS],
+    bands: Vec<BandRange>,
+    real: Vec<f64>,
+    imaginary: Vec<f64>,
+    smoothed: Vec<f64>,
+    bytes: Vec<u8>,
+    levels: Vec<f32>,
 }
 
 impl Analyzer {
-    pub fn new(spectrum: &EncoderSpectrum, rate: u32) -> Self {
-        let length =
-            ((spectrum.duration_ms * f64::from(rate) / MS_PER_SECOND).round() as usize).max(2);
-        let window = hann(length);
-        let size = length.next_power_of_two().max(MIN_FFT_SIZE);
-        let norm = (window.iter().sum::<f32>() * 0.5).max(MIN_MAGNITUDE);
+    pub fn new(bars: u32) -> Self {
+        let count = bars.max(1) as usize;
         Self {
-            rate,
-            size,
-            twiddles: twiddles(size),
-            norm,
-            bands: band_ranges(spectrum),
-            duration_ms: spectrum.duration_ms,
-            averaging: spectrum.averaging,
-            window,
+            window: blackman(FFT_SIZE),
+            twiddles: twiddles(FFT_SIZE),
+            weights: step_weights(),
+            bands: band_ranges(count),
+            real: vec![0.0; FFT_SIZE],
+            imaginary: vec![0.0; FFT_SIZE],
+            smoothed: vec![0.0; BINS],
+            bytes: vec![0; BINS],
+            levels: vec![0.0; count],
         }
     }
 
-    pub fn levels(&self, pcm: &[i16], center_ms: f64, gain: f64) -> Vec<f32> {
-        if !self.averaging {
-            return self.levels_at(pcm, center_ms, gain);
-        }
-        let mut sum = vec![0.0; self.bands.len()];
-        for step in AVERAGE_STEPS {
-            let levels = self.levels_at(pcm, center_ms - step * self.duration_ms, gain);
-            sum.iter_mut()
-                .zip(levels)
-                .for_each(|(total, level)| *total += level);
-        }
-        let count = AVERAGE_STEPS.len() as f32;
-        sum.into_iter().map(|total| total / count).collect()
+    pub fn silence(&mut self) -> &[f32] {
+        self.levels.fill(0.0);
+        &self.levels
     }
 
-    fn levels_at(&self, pcm: &[i16], center_ms: f64, gain: f64) -> Vec<f32> {
-        let magnitudes = self.magnitudes(pcm, center_ms, gain as f32);
-        let bin_hz = self.rate as f32 / self.size as f32;
-        self.bands
-            .iter()
-            .map(|band| level_of(band_magnitude(&magnitudes, *band, bin_hz)))
-            .collect()
+    pub fn levels(&mut self, pcm: &[i16], time_ms: f64, gain: f64) -> &[f32] {
+        self.smoothed.fill(0.0);
+        for step in 0..STEPS {
+            self.accumulate(
+                pcm,
+                time_ms - step as f64 * STEP_MS,
+                gain,
+                self.weights[step],
+            );
+        }
+        for (byte, magnitude) in self.bytes.iter_mut().zip(&self.smoothed) {
+            *byte = to_byte(*magnitude);
+        }
+        for (level, band) in self.levels.iter_mut().zip(&self.bands) {
+            *level = contrast(band_value(&self.bytes, band)) as f32;
+        }
+        &self.levels
     }
 
-    fn magnitudes(&self, pcm: &[i16], center_ms: f64, gain: f32) -> Vec<f32> {
-        let mut real = vec![0.0; self.size];
-        let mut imaginary = vec![0.0; self.size];
-        let center = (center_ms * f64::from(self.rate) / MS_PER_SECOND).round() as i64;
-        let start = center - (self.window.len() / 2) as i64;
-        for (index, weight) in self.window.iter().enumerate() {
-            real[index] = sample_at(pcm, start + index as i64) * weight;
+    fn accumulate(&mut self, pcm: &[i16], time_ms: f64, gain: f64, weight: f64) {
+        let end = js_round(time_ms * f64::from(SPECTRUM_RATE) / MS_PER_SECOND) as i64;
+        let start = end - FFT_SIZE as i64;
+        for (index, window) in self.window.iter().enumerate() {
+            self.real[index] = sample_at(pcm, start + index as i64) * gain * window;
         }
-        fft(&mut real, &mut imaginary, &self.twiddles);
-        let scale = gain / self.norm;
-        (0..=self.size / 2)
-            .map(|bin| real[bin].hypot(imaginary[bin]) * scale)
-            .collect()
+        self.imaginary.fill(0.0);
+        fft(&mut self.real, &mut self.imaginary, &self.twiddles);
+        let scale = weight / FFT_SIZE as f64;
+        for (bin, total) in self.smoothed.iter_mut().enumerate() {
+            *total += self.real[bin].hypot(self.imaginary[bin]) * scale;
+        }
     }
 }
 
-fn sample_at(pcm: &[i16], index: i64) -> f32 {
+fn js_round(value: f64) -> f64 {
+    (value + 0.5).floor()
+}
+
+fn sample_at(pcm: &[i16], index: i64) -> f64 {
     usize::try_from(index)
         .ok()
         .and_then(|index| pcm.get(index))
-        .map_or(0.0, |sample| f32::from(*sample) / PCM_SCALE)
+        .map_or(0.0, |sample| f64::from(*sample) / PCM_SCALE)
 }
 
-fn hann(length: usize) -> Vec<f32> {
-    let span = (length - 1) as f32;
-    (0..length)
-        .map(|index| 0.5 - 0.5 * (2.0 * PI * index as f32 / span).cos())
-        .collect()
-}
-
-fn twiddles(size: usize) -> Vec<(f32, f32)> {
-    (0..size / 2)
+fn blackman(size: usize) -> Vec<f64> {
+    let length = size as f64;
+    (0..size)
         .map(|index| {
-            let angle = -2.0 * std::f64::consts::PI * index as f64 / size as f64;
-            (angle.cos() as f32, angle.sin() as f32)
+            let phase = 2.0 * PI * index as f64 / length;
+            0.42 - 0.5 * phase.cos() + 0.08 * (2.0 * phase).cos()
         })
         .collect()
 }
 
-fn band_ranges(spectrum: &EncoderSpectrum) -> Vec<(f32, f32)> {
-    let count = spectrum.bands.max(1);
-    let low = spectrum.start_hz as f32;
-    let width = (spectrum.end_hz - spectrum.start_hz) as f32 / count as f32;
+fn step_weights() -> [f64; STEPS] {
+    let mut weights = [0.0; STEPS];
+    for (step, weight) in weights.iter_mut().enumerate() {
+        *weight = (1.0 - SMOOTHING) * SMOOTHING.powi(step as i32);
+    }
+    let total: f64 = weights.iter().sum();
+    weights.map(|weight| weight / total)
+}
+
+fn to_byte(magnitude: f64) -> u8 {
+    let db = 20.0 * magnitude.max(MIN_MAGNITUDE).log10();
+    (BYTE_MAX * (db - MIN_DB) / (MAX_DB - MIN_DB))
+        .floor()
+        .clamp(0.0, BYTE_MAX) as u8
+}
+
+fn band_ranges(count: usize) -> Vec<BandRange> {
+    let rate = f64::from(SPECTRUM_RATE);
+    let per_bin = rate / 2.0 / BINS as f64;
+    let maximum = MAX_HZ.min(rate / 2.0);
+    let ratio = maximum / MIN_HZ;
     (0..count)
         .map(|index| {
-            let from = low + width * index as f32;
-            (from, from + width)
+            let low = MIN_HZ * ratio.powf(index as f64 / count as f64);
+            let high = MIN_HZ * ratio.powf((index + 1) as f64 / count as f64);
+            band_range(low, high, per_bin)
         })
         .collect()
 }
 
-fn band_magnitude(magnitudes: &[f32], band: (f32, f32), bin_hz: f32) -> f32 {
-    let last = magnitudes.len() - 1;
-    let first = ((band.0 / bin_hz).ceil() as usize).min(last);
-    let end = ((band.1 / bin_hz).floor() as usize).min(last);
-    if end >= first {
-        return magnitudes[first..=end].iter().copied().fold(0.0, f32::max);
+fn band_range(low: f64, high: f64, per_bin: f64) -> BandRange {
+    let start = ((low / per_bin).floor() as usize).min(BINS - 1);
+    let end = ((high / per_bin).ceil() as usize).max(start + 1).min(BINS);
+    if end - start > 1 {
+        return BandRange::Span(start, end);
     }
-    let position = ((band.0 + band.1) * 0.5 / bin_hz).clamp(0.0, last as f32);
+    let position = ((low * high).sqrt() / per_bin - 0.5).clamp(0.0, (BINS - 1) as f64);
+    BandRange::Point(position)
+}
+
+fn band_value(bytes: &[u8], band: &BandRange) -> f64 {
+    match *band {
+        BandRange::Span(start, end) => {
+            let slice = &bytes[start..end];
+            let sum: f64 = slice.iter().map(|byte| f64::from(*byte)).sum();
+            let peak = slice.iter().copied().max().unwrap_or(0);
+            let average = sum / slice.len() as f64;
+            (average * AVERAGE_WEIGHT + f64::from(peak) * PEAK_WEIGHT) / BYTE_MAX
+        }
+        BandRange::Point(position) => interpolate(bytes, position) / BYTE_MAX,
+    }
+}
+
+fn interpolate(bytes: &[u8], position: f64) -> f64 {
     let lower = position.floor() as usize;
-    let upper = (lower + 1).min(last);
-    let fraction = position - lower as f32;
-    magnitudes[lower] + (magnitudes[upper] - magnitudes[lower]) * fraction
+    let upper = (lower + 1).min(bytes.len() - 1);
+    let fraction = position - lower as f64;
+    let from = f64::from(bytes[lower]);
+    from + (f64::from(bytes[upper]) - from) * fraction
 }
 
-fn level_of(magnitude: f32) -> f32 {
-    let db = 20.0 * magnitude.max(MIN_MAGNITUDE).log10();
-    ((db - FLOOR_DB) / -FLOOR_DB).clamp(0.0, 1.0)
+fn contrast(raw: f64) -> f64 {
+    ((raw - CONTRAST_FLOOR) / (1.0 - CONTRAST_FLOOR))
+        .clamp(0.0, 1.0)
+        .powf(CONTRAST_GAMMA)
 }
 
-fn fft(real: &mut [f32], imaginary: &mut [f32], twiddles: &[(f32, f32)]) {
+fn twiddles(size: usize) -> Vec<(f64, f64)> {
+    (0..size / 2)
+        .map(|index| {
+            let angle = -2.0 * PI * index as f64 / size as f64;
+            (angle.cos(), angle.sin())
+        })
+        .collect()
+}
+
+fn fft(real: &mut [f64], imaginary: &mut [f64], twiddles: &[(f64, f64)]) {
     let size = real.len();
     reverse_bits(real, imaginary);
     let mut span = 2;
@@ -240,9 +293,9 @@ fn fft(real: &mut [f32], imaginary: &mut [f32], twiddles: &[(f32, f32)]) {
 }
 
 fn butterflies(
-    real: &mut [f32],
-    imaginary: &mut [f32],
-    twiddles: &[(f32, f32)],
+    real: &mut [f64],
+    imaginary: &mut [f64],
+    twiddles: &[(f64, f64)],
     start: usize,
     span: usize,
     stride: usize,
@@ -260,7 +313,7 @@ fn butterflies(
     }
 }
 
-fn reverse_bits(real: &mut [f32], imaginary: &mut [f32]) {
+fn reverse_bits(real: &mut [f64], imaginary: &mut [f64]) {
     let size = real.len();
     let bits = size.trailing_zeros();
     for index in 0..size {

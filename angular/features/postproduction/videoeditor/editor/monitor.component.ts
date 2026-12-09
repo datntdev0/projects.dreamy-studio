@@ -3,7 +3,7 @@ import { DestroyRef, effect } from '@angular/core';
 import { ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { viewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
-import { EncoderSpectrumFrameRequest, EncoderTimeline } from '@services/models/encoder.models';
+import { EncoderTimeline } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 
 import { EncoderCorner, EncoderMonitorBox, EncoderMonitorFrame } from '../encoder.models';
@@ -15,7 +15,7 @@ import { monitorBox, monitorFrame, spectrumHandles, timecode } from '../encoder.
 import { timelineDuration } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
 import { EncoderSpectrumPointEnd, patchSpectrum } from '../encoder.spectrum';
-import { EncoderSpectrumPreview, previewRequest } from '../encoder.spectrum-preview';
+import { EncoderSpectrumPreview } from '../encoder.spectrum-preview';
 import { movedTransform, NUDGE_STEP, NUDGE_STEP_COARSE } from '../encoder.transform';
 import { nudgedTransform, resizedTransform } from '../encoder.transform';
 
@@ -38,8 +38,8 @@ function hasClipId(clipId: string | undefined, layer: { clipId: string }): boole
   return layer.clipId === clipId;
 }
 
-function clipIdOf(layer: EncoderMonitorSpectrum): string {
-  return layer.clipId;
+function increment(value: number): number {
+  return value + 1;
 }
 
 function percentOf(pixels: number, extent: number): number {
@@ -61,7 +61,11 @@ export class EncoderEditorMonitor {
   private readonly screen = viewChild<ElementRef<HTMLElement>>('screen');
   private readonly spectrumCanvases = viewChildren<ElementRef<HTMLCanvasElement>>('spectrum');
   private readonly screenSize = signal<EncoderStageSize>({ width: 0, height: 0 });
-  private readonly preview = new EncoderSpectrumPreview(this.fetchSpectrum.bind(this));
+  private readonly pcmVersion = signal(0);
+  private readonly preview = new EncoderSpectrumPreview(
+    this.fetchPcm.bind(this),
+    this.pcmLoaded.bind(this),
+  );
   private resizeObserver: ResizeObserver | null = null;
 
   readonly projectId = input.required<number>();
@@ -254,8 +258,12 @@ export class EncoderEditorMonitor {
     }
   }
 
-  private fetchSpectrum(request: EncoderSpectrumFrameRequest): Promise<ArrayBuffer> {
-    return this.encoder.spectrumFrame(this.projectId(), request);
+  private fetchPcm(mediaId: string): Promise<ArrayBuffer> {
+    return this.encoder.spectrumPcm(this.projectId(), mediaId);
+  }
+
+  private pcmLoaded(): void {
+    this.pcmVersion.update(increment);
   }
 
   private syncSpectra(): void {
@@ -263,6 +271,7 @@ export class EncoderEditorMonitor {
     const spectra = this.frame()?.spectra ?? [];
     const size = this.screenSize();
     const referenceHeight = this.timeline()?.sequence.height ?? 0;
+    this.pcmVersion();
     untracked(this.drawSpectra.bind(this, canvases, spectra, size, referenceHeight));
   }
 
@@ -272,15 +281,11 @@ export class EncoderEditorMonitor {
     size: EncoderStageSize,
     referenceHeight: number,
   ): void {
-    this.preview.retain(spectra.map(clipIdOf));
     for (const reference of canvases) {
       const canvas = reference.nativeElement;
       const layer = spectra.find(hasClipId.bind(null, canvas.dataset['clipId']));
-      const request = layer
-        ? previewRequest(layer, size.width, size.height, referenceHeight)
-        : null;
-      if (layer && request) {
-        this.preview.draw(layer.clipId, canvas, request);
+      if (layer) {
+        this.preview.draw(canvas, layer, size, referenceHeight);
       }
     }
   }

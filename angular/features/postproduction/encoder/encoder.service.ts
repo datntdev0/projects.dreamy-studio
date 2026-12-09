@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { LayoutService } from '@layout/layout.service';
 import { EncoderAssembleRequest, EncoderClip, EncoderMedia } from '@services/models/encoder.models';
 import { EncoderExportSettings, EncoderRender } from '@services/models/encoder.models';
-import { EncoderSequence } from '@services/models/encoder.models';
+import { EncoderSequence, EncoderWaveform } from '@services/models/encoder.models';
 import { EncoderTimeline, EncoderTrack, EncoderUnit } from '@services/models/encoder.models';
 import { EncoderContextService } from '@services/postproduction-encoder-context.service';
 
@@ -15,7 +15,7 @@ import { EncoderClipDrag, EncoderView } from './encoder.models';
 import { EncoderPlayback } from './encoder.playback';
 import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './encoder.rules';
 import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './encoder.rules';
-import { unpreparedAudioIds } from './encoder.rules';
+import { audioMediaIds, unpreparedAudioIds } from './encoder.rules';
 
 const PLAY_TICK_MS = 40;
 
@@ -66,6 +66,13 @@ export class EncoderService {
     for (const mediaId of timeline ? unpreparedAudioIds(timeline) : []) {
       void this.context.prepare(projectId, mediaId);
     }
+    for (const mediaId of timeline ? audioMediaIds(timeline) : []) {
+      void this.context.loadWaveform(projectId, mediaId);
+    }
+  }
+
+  waveformOf(projectId: number, mediaId: string): EncoderWaveform | null {
+    return this.context.waveformOf(projectId, mediaId);
   }
 
   async assemble(projectId: number, request: EncoderAssembleRequest): Promise<void> {

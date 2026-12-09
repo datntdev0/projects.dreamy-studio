@@ -83,7 +83,15 @@
           [style.background-image]="'url(&quot;' + box.thumb + '&quot;)'"
         ></span>
       }
-      @if (box.wave) {
+      @if (waveforms()[box.media.id]; as waveform) {
+        <app-encoder-editor-wave
+          [box]="box"
+          [waveform]="waveform"
+          [viewport]="viewport()"
+          [pxPerSec]="view().pxPerSec"
+          [muted]="r.track.muted"
+        />
+      } @else if (box.wave) {
         <svg
           class="enc-clip-wave"
           [attr.viewBox]="box.waveBox"

@@ -31,12 +31,14 @@ use crate::features::postproduction::encoder::models::EncoderRender;
 use crate::features::postproduction::encoder::models::EncoderRenderStatus;
 use crate::features::postproduction::encoder::models::EncoderTimeline;
 use crate::features::postproduction::encoder::models::EncoderUnit;
+use crate::features::postproduction::encoder::models::EncoderWaveform;
 use crate::features::postproduction::encoder::models::RenderJobFile;
 use crate::features::postproduction::encoder::models::RendersFile;
 use crate::features::postproduction::encoder::peaks;
 use crate::features::postproduction::encoder::rules::missing_media;
 use crate::features::postproduction::encoder::rules::require_valid_timeline;
 use crate::features::postproduction::encoder::timeline::render_range;
+use crate::features::postproduction::encoder::waveform;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
@@ -140,6 +142,17 @@ impl EncoderWorkspace {
         ensure_narration(&files, &mut item)?;
         fill_peaks(&input, &files, &mut item);
         Ok(item.media)
+    }
+
+    pub fn media_waveform(&self, project_id: i64, media_id: &str) -> AppResult<EncoderWaveform> {
+        let input = self.input(project_id)?;
+        let files = EncoderFiles::new(&input.current_dir());
+        let mut item = find_item(build_catalog(&input)?, media_id)?;
+        if !has_timed_audio(&item.media) {
+            return Ok(EncoderWaveform::empty(waveform::WAVEFORM_RATE));
+        }
+        ensure_narration(&files, &mut item)?;
+        Ok(waveform::resolve(&files, item.file.as_deref()))
     }
 
     pub fn resolve_media(
@@ -486,12 +499,15 @@ fn build_when_stale(files: &EncoderFiles, narration: &NarrationSource) -> AppRes
     build_mixdown(files, &request).map(|_| ())
 }
 
-fn fill_peaks(input: &CatalogInput, files: &EncoderFiles, item: &mut CatalogItem) {
-    let timed = matches!(
-        item.media.kind,
+fn has_timed_audio(media: &EncoderMedia) -> bool {
+    matches!(
+        media.kind,
         EncoderMediaKind::Audio | EncoderMediaKind::Video
-    );
-    if !timed || item.media.peaks.is_some() {
+    )
+}
+
+fn fill_peaks(input: &CatalogInput, files: &EncoderFiles, item: &mut CatalogItem) {
+    if !has_timed_audio(&item.media) || item.media.peaks.is_some() {
         return;
     }
     item.media.peaks = library_peaks(input, &item.media).or_else(|| decoded_peaks(files, item));

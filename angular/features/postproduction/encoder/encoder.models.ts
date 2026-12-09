@@ -22,6 +22,16 @@ export interface EncoderView {
   markOutMs: number | null;
 }
 
+export interface EncoderViewport {
+  left: number;
+  right: number;
+}
+
+export interface EncoderSpan {
+  offset: number;
+  width: number;
+}
+
 export interface EncoderClipBox {
   clip: EncoderClip;
   media: EncoderMedia;

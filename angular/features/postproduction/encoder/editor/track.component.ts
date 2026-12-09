@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
+import { EncoderWaveform } from '@services/models/encoder.models';
 import { CoreModule } from '@shared/core.module';
 
 import { EncoderClipBox, EncoderClipDrag, EncoderClipEdge } from '../encoder.models';
-import { EncoderTrackRow, EncoderView } from '../encoder.models';
+import { EncoderTrackRow, EncoderView, EncoderViewport } from '../encoder.models';
 import { MEDIA_ICONS, MEDIA_MIME, pxToMs, secondsText } from '../encoder.rules';
 import { EncoderService } from '../encoder.service';
+import { EncoderEditorWave } from './wave.component';
 
 function capturePointer(element: HTMLElement, pointerId: number): void {
   try {
@@ -24,7 +26,7 @@ interface ActiveDrag {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-encoder-editor-track',
   host: { 'data-testid': 'encoder-editor-track', class: 'enc-tl-row' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, CoreModule, EncoderEditorWave],
   templateUrl: './track.component.html',
 })
 export class EncoderEditorTrack {
@@ -32,7 +34,9 @@ export class EncoderEditorTrack {
 
   readonly projectId = input.required<number>();
   readonly row = input.required<EncoderTrackRow>();
+  readonly viewport = input.required<EncoderViewport>();
   readonly view = computed(this.buildView.bind(this));
+  readonly waveforms = computed(this.buildWaveforms.bind(this));
   readonly dropping = signal(false);
   readonly mediaIcons = MEDIA_ICONS;
   readonly secondsText = secondsText;
@@ -118,5 +122,16 @@ export class EncoderEditorTrack {
 
   private buildView(): EncoderView {
     return this.encoder.viewOf(this.projectId());
+  }
+
+  private buildWaveforms(): Record<string, EncoderWaveform> {
+    const waveforms: Record<string, EncoderWaveform> = {};
+    for (const box of this.row().boxes) {
+      const waveform = this.encoder.waveformOf(this.projectId(), box.media.id);
+      if (waveform && waveform.peaks.length > 0) {
+        waveforms[box.media.id] = waveform;
+      }
+    }
+    return waveforms;
   }
 }

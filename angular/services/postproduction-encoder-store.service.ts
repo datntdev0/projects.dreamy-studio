@@ -4,6 +4,7 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
 import { EncoderHardware } from './models/encoder.models';
 import { EncoderMedia, EncoderRender, EncoderTimeline, EncoderUnit } from './models/encoder.models';
+import { EncoderWaveform } from './models/encoder.models';
 
 @Injectable({ providedIn: 'root' })
 export class EncoderStoreService {
@@ -34,6 +35,13 @@ export class EncoderStoreService {
 
   mediaPrepare(projectId: number, mediaId: string): Promise<EncoderMedia> {
     return this.ipc.invoke<EncoderMedia>('postproduction_encoder_media_prepare', {
+      projectId,
+      mediaId,
+    });
+  }
+
+  waveform(projectId: number, mediaId: string): Promise<EncoderWaveform> {
+    return this.ipc.invoke<EncoderWaveform>('postproduction_encoder_waveform', {
       projectId,
       mediaId,
     });

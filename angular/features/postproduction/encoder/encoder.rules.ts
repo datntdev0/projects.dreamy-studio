@@ -7,7 +7,8 @@ import { LanguageKey } from '@shared/language/language.models';
 import { EncoderBinFilter, EncoderBinGroup, EncoderBinSection } from './encoder.models';
 import { EncoderClipBox, EncoderMonitorFrame, EncoderMonitorVideo } from './encoder.models';
 import { EncoderNarrationGroup } from './encoder.models';
-import { EncoderRulerTick, EncoderTrackRow, EncoderView } from './encoder.models';
+import { EncoderRulerTick, EncoderSpan, EncoderTrackRow } from './encoder.models';
+import { EncoderView, EncoderViewport } from './encoder.models';
 
 export const ZOOM_MIN = 4;
 export const ZOOM_MAX = 160;
@@ -19,6 +20,7 @@ export const MIN_CLIP_MS = 200;
 export const STILL_MS = 4000;
 export const TITLE_MS = 3000;
 export const MEDIA_MIME = 'application/x-encoder-media';
+export const WAVEFORM_LEVEL_MAX = 255;
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -28,6 +30,7 @@ const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
 const TICK_DIVISIONS = 4;
 const WAVE_HEIGHT = 100;
 const FULL_VOLUME = 100;
+const WAVE_BLEED_PX = 64;
 const MOTION_GAIN = 0.12;
 const PAN_GAIN = 6;
 
@@ -218,6 +221,47 @@ export function waveViewBox(peaks: number[], fromRatio: number, toRatio: number)
     Math.ceil(toRatio * peaks.length) - Math.floor(fromRatio * peaks.length),
   );
   return `0 0 ${count - 1} ${WAVE_HEIGHT}`;
+}
+
+export function waveGain(volume: number): number {
+  return Math.max(0, volume) / FULL_VOLUME;
+}
+
+export function visibleSpan(left: number, width: number, viewport: EncoderViewport): EncoderSpan {
+  const start = Math.max(left, viewport.left - WAVE_BLEED_PX);
+  const end = Math.min(left + width, viewport.right + WAVE_BLEED_PX);
+  const offset = Math.floor(start - left);
+  return { offset, width: Math.max(0, Math.ceil(end - left) - offset) };
+}
+
+function bucketLevel(peaks: number[], first: number, last: number): number {
+  const end = Math.min(last, peaks.length);
+  let top = 0;
+  for (let index = Math.max(0, first); index < end; index++) {
+    top = Math.max(top, peaks[index]);
+  }
+  return top / WAVEFORM_LEVEL_MAX;
+}
+
+export function waveColumns(
+  peaks: number[],
+  rate: number,
+  fromMs: number,
+  toMs: number,
+  columns: number,
+): number[] {
+  const levels = new Array<number>(Math.max(0, columns)).fill(0);
+  if (levels.length === 0 || peaks.length === 0 || toMs <= fromMs) {
+    return levels;
+  }
+  const origin = (fromMs / SECOND) * rate;
+  const perColumn = (((toMs - fromMs) / SECOND) * rate) / levels.length;
+  for (let column = 0; column < levels.length; column++) {
+    const first = Math.floor(origin + column * perColumn);
+    const last = Math.max(first + 1, Math.ceil(origin + (column + 1) * perColumn));
+    levels[column] = bucketLevel(peaks, first, last);
+  }
+  return levels;
 }
 
 function waveRange(clip: EncoderClip, media: EncoderMedia): [number, number] {
@@ -473,6 +517,17 @@ export function unpreparedAudioIds(timeline: EncoderTimeline): string[] {
   for (const clip of timeline.clips) {
     const media = mediaById(timeline, clip.mediaId);
     if (media?.kind === 'audio' && !media.missing && !media.peaks) {
+      ids.add(media.id);
+    }
+  }
+  return [...ids];
+}
+
+export function audioMediaIds(timeline: EncoderTimeline): string[] {
+  const ids = new Set<string>();
+  for (const clip of timeline.clips) {
+    const media = mediaById(timeline, clip.mediaId);
+    if (media?.kind === 'audio' && !media.missing) {
       ids.add(media.id);
     }
   }

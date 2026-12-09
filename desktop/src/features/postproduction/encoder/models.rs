@@ -46,6 +46,22 @@ pub struct EncoderMedia {
     pub missing: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EncoderWaveform {
+    pub rate: u32,
+    pub peaks: Vec<u8>,
+}
+
+impl EncoderWaveform {
+    pub fn empty(rate: u32) -> Self {
+        Self {
+            rate,
+            peaks: Vec::new(),
+        }
+    }
+}
+
 impl EncoderMedia {
     pub fn new(
         id: String,

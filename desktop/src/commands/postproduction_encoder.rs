@@ -17,6 +17,7 @@ use crate::features::postproduction::encoder::models::EncoderMedia;
 use crate::features::postproduction::encoder::models::EncoderRender;
 use crate::features::postproduction::encoder::models::EncoderTimeline;
 use crate::features::postproduction::encoder::models::EncoderUnit;
+use crate::features::postproduction::encoder::models::EncoderWaveform;
 use crate::features::postproduction::encoder::service::EncoderWorkspace;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
@@ -177,6 +178,18 @@ pub async fn postproduction_encoder_media_prepare<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn postproduction_encoder_waveform<R: Runtime>(
+    app: AppHandle<R>,
+    project_id: i64,
+    media_id: String,
+) -> AppResult<EncoderWaveform> {
+    run_blocking(app, move |service, session| {
+        encoder(service, session)?.media_waveform(project_id, &media_id)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn postproduction_encoder_assemble<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -241,6 +254,7 @@ command_set!(
     postproduction_encoder_hardware,
     postproduction_encoder_media,
     postproduction_encoder_media_prepare,
+    postproduction_encoder_waveform,
     postproduction_encoder_assemble,
     postproduction_encoder_renders,
     postproduction_encoder_render,

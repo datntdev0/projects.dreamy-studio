@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 
 import { EncoderAssembleRequest, EncoderExportSettings } from './models/encoder.models';
 import { EncoderHardware, EncoderMedia, EncoderRender } from './models/encoder.models';
-import { EncoderTimeline, EncoderUnit } from './models/encoder.models';
+import { EncoderTimeline, EncoderUnit, EncoderWaveform } from './models/encoder.models';
 import { ProjectError, toProjectError } from './models/project.models';
 import { EncoderStoreService } from './postproduction-encoder-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
@@ -55,6 +55,19 @@ function swapMedia(next: EncoderMedia, media: EncoderMedia): EncoderMedia {
   return media.id === next.id ? next : media;
 }
 
+function waveformKey(projectId: number, mediaId: string): string {
+  return `${projectId}:${mediaId}`;
+}
+
+function withoutKey(
+  waveforms: Record<string, EncoderWaveform>,
+  key: string,
+): Record<string, EncoderWaveform> {
+  const rest = { ...waveforms };
+  delete rest[key];
+  return rest;
+}
+
 function withoutMedia(timeline: EncoderTimeline): EncoderTimeline {
   return { ...timeline, media: [] };
 }
@@ -67,6 +80,7 @@ export class EncoderContextService {
   private readonly renders = signal<Record<number, EncoderRender[]>>({});
   private readonly units = signal<Record<number, EncoderUnit[]>>({});
   private readonly catalogs = signal<Record<number, EncoderMedia[]>>({});
+  private readonly waveforms = signal<Record<string, EncoderWaveform>>({});
   private readonly loadedIds = signal<Record<number, true>>({});
   private readonly hardwareList = signal<EncoderHardware[]>([]);
   private readonly busy = signal(false);
@@ -74,8 +88,9 @@ export class EncoderContextService {
   private readonly saveTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly pollTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly preparing = new Map<string, Promise<void>>();
+  private readonly waveformLoads = new Map<string, Promise<void>>();
   private hardwareLoad: Promise<void> | null = null;
-  private prepareQueue: Promise<void> = Promise.resolve();
+  private fetchQueue: Promise<void> = Promise.resolve();
 
   readonly hardware = this.hardwareList.asReadonly();
   readonly loading = this.busy.asReadonly();
@@ -103,6 +118,10 @@ export class EncoderContextService {
 
   catalogOf(projectId: number): EncoderMedia[] {
     return this.catalogs()[projectId] ?? [];
+  }
+
+  waveformOf(projectId: number, mediaId: string): EncoderWaveform | null {
+    return this.waveforms()[waveformKey(projectId, mediaId)] ?? null;
   }
 
   async ensureLoaded(projectId: number): Promise<void> {
@@ -161,6 +180,14 @@ export class EncoderContextService {
     return pending;
   }
 
+  loadWaveform(projectId: number, mediaId: string): Promise<void> {
+    const key = waveformKey(projectId, mediaId);
+    const pending =
+      this.waveformLoads.get(key) ?? this.enqueue(this.runWaveform.bind(this, projectId, mediaId));
+    this.waveformLoads.set(key, pending);
+    return pending;
+  }
+
   async openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {
     try {
       await this.store.renderOpen(projectId, renderId, reveal);
@@ -190,10 +217,12 @@ export class EncoderContextService {
     this.saveTimers.clear();
     this.pollTimers.clear();
     this.preparing.clear();
-    this.prepareQueue = Promise.resolve();
+    this.waveformLoads.clear();
+    this.fetchQueue = Promise.resolve();
     this.timelines.set({});
     this.units.set({});
     this.catalogs.set({});
+    this.waveforms.set({});
     this.renders.set({});
     this.loadedIds.set({});
     this.busy.set(false);
@@ -242,9 +271,26 @@ export class EncoderContextService {
   }
 
   private enqueuePrepare(projectId: number, mediaId: string): Promise<void> {
-    const run = this.prepareQueue.then(this.runPrepare.bind(this, projectId, mediaId));
-    this.prepareQueue = run;
+    return this.enqueue(this.runPrepare.bind(this, projectId, mediaId));
+  }
+
+  private enqueue(task: () => Promise<void>): Promise<void> {
+    const run = this.fetchQueue.then(task);
+    this.fetchQueue = run;
     return run;
+  }
+
+  private async runWaveform(projectId: number, mediaId: string): Promise<void> {
+    const key = waveformKey(projectId, mediaId);
+    try {
+      this.waveforms.set({
+        ...this.waveforms(),
+        [key]: await this.store.waveform(projectId, mediaId),
+      });
+    } catch (cause) {
+      this.waveforms.set({ ...this.waveforms(), [key]: { rate: 1, peaks: [] } });
+      this.failure.set(toProjectError(cause));
+    }
   }
 
   private async runPrepare(projectId: number, mediaId: string): Promise<void> {
@@ -269,8 +315,15 @@ export class EncoderContextService {
     }
     for (const id of staleIds(timeline.media, catalog)) {
       this.preparing.delete(`${projectId}:${id}`);
+      this.forgetWaveform(projectId, id);
     }
     this.storeTimeline(projectId, { ...timeline, media: mergeCatalog(timeline.media, catalog) });
+  }
+
+  private forgetWaveform(projectId: number, mediaId: string): void {
+    const key = waveformKey(projectId, mediaId);
+    this.waveformLoads.delete(key);
+    this.waveforms.set(withoutKey(this.waveforms(), key));
   }
 
   private forgetPrepared(projectId: number): void {

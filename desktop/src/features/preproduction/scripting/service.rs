@@ -1,5 +1,7 @@
 use crate::features::postproduction::videoeditor::files::EncoderFiles;
 use crate::features::postproduction::videoeditor::progress::encoder_progress;
+use crate::features::preproduction::scripting::candidates::KB_KIND;
+use crate::features::preproduction::scripting::candidates::same_name;
 use crate::features::preproduction::scripting::chapters::derives_chapters;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::files::ScriptFiles;
@@ -31,8 +33,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 const NO_SCRIPT: &str = "this project has no script yet";
-const EXTRA_KIND: &str = "extra";
-const KB_KIND: &str = "kb";
+pub(super) const EXTRA_KIND: &str = "extra";
 const CAST_ID_PREFIX: &str = "spk";
 
 #[derive(Debug, Clone)]
@@ -297,18 +298,14 @@ fn speaks_in_units(files: &ScriptFiles, stored: &ScriptFile, id: &str) -> AppRes
     Ok(false)
 }
 
-fn same_name(first: &str, second: &str) -> bool {
-    first.trim().to_lowercase() == second.trim().to_lowercase()
-}
-
-fn next_color(cast: &[CastMember]) -> i64 {
+pub(super) fn next_color(cast: &[CastMember]) -> i64 {
     cast.iter()
         .map(|member| member.c)
         .max()
         .map_or(0, |max| max + 1)
 }
 
-fn new_cast_id(cast: &[CastMember]) -> String {
+pub(super) fn new_cast_id(cast: &[CastMember]) -> String {
     let mut id = format!("{CAST_ID_PREFIX}{:x}", Utc::now().timestamp_millis());
     while cast.iter().any(|member| member.id == id) {
         id.push('x');
@@ -316,7 +313,7 @@ fn new_cast_id(cast: &[CastMember]) -> String {
     id
 }
 
-fn commit_unit(
+pub(super) fn commit_unit(
     files: &ScriptFiles,
     stored: &mut ScriptFile,
     known: &HashSet<String>,
@@ -401,7 +398,7 @@ fn current_body(files: &ScriptFiles, stored: &ScriptFile, unit_id: &str) -> AppR
     }
 }
 
-fn existing_unit(
+pub(super) fn existing_unit(
     root: &Path,
     project: &ProjectSummary,
     files: &ScriptFiles,
@@ -473,7 +470,7 @@ fn require_unit(unit: &ScriptUnit) -> AppResult<()> {
     }
 }
 
-fn require_script(files: &ScriptFiles) -> AppResult<ScriptFile> {
+pub(super) fn require_script(files: &ScriptFiles) -> AppResult<ScriptFile> {
     files
         .read_script()?
         .ok_or_else(|| AppError::not_found(NO_SCRIPT))

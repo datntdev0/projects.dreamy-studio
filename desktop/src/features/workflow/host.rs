@@ -31,4 +31,5 @@ pub trait WorkflowHost: Send + Sync {
     fn cancel_pipeline(&self, pipeline_id: i64);
     fn render_lookbook(&self, request: LookbookGenerateRequest) -> AppResult<LookbookImage>;
     fn render_frame(&self, request: HifiGenerateRequest) -> AppResult<HifiGenerateResult>;
+    fn scripting_changed(&self, project_id: i64);
 }

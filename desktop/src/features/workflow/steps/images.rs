@@ -221,7 +221,7 @@ fn variant_image(variant: &LookbookVariant) -> Option<String> {
         .then(|| version.path.clone())
 }
 
-fn entry_image(entry: &LookbookEntry) -> Option<String> {
+pub fn entry_image(entry: &LookbookEntry) -> Option<String> {
     let mut variants: Vec<&LookbookVariant> = entry.variants.iter().collect();
     variants.sort_by_key(|variant| !variant.base);
     variants.into_iter().find_map(variant_image)

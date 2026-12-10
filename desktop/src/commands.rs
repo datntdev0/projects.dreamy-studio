@@ -64,6 +64,7 @@ pub mod preproduction_lookbook;
 pub mod preproduction_scripting;
 pub mod production_audiobook;
 pub mod production_canvas;
+pub mod production_storybook;
 pub mod project;
 pub mod settings;
 pub mod setup;

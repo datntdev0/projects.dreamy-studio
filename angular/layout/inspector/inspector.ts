@@ -29,6 +29,7 @@ import { ScriptingEditorInspectorPanel } from '@features/preproduction/scripting
 import { AudiobookProductionInspectorPanel } from '@features/production/audiobook/production/inspector.panel';
 import { AudiobookVoicesInspectorPanel } from '@features/production/audiobook/voices/inspector.panel';
 import { CanvasInspector } from '@features/production/canvas/components/inspector.component';
+import { StorybookBookInspectorPanel } from '@features/production/storybook/book/inspector.panel';
 import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { NovelContextService } from '@services/novel-context.service';
@@ -59,6 +60,7 @@ import { TabsService } from '../tabs.service';
     AudiobookProductionInspectorPanel,
     AudiobookVoicesInspectorPanel,
     CanvasInspector,
+    StorybookBookInspectorPanel,
     EncoderEditorInspectorPanel,
     LibraryManagementInspectorPanel,
     LibraryManagementCollectionPanel,

@@ -1,0 +1,39 @@
+<section class="grid gap-sm" data-testid="stb-strip">
+  <span class="eyebrow">{{ 'storybook.strip.title' | t: { count: ctx().beats.length } }}</span>
+  <div class="stb-grid grid gap-md" role="listbox" data-testid="stb-beats">
+    @for (row of ctx().beats; track row.beat.no) {
+      <div
+        class="stb-card grid gap-xs p-xs rounded-md cursor-pointer"
+        role="option"
+        tabindex="0"
+        [class.is-focus]="row.focused"
+        [attr.aria-selected]="row.focused"
+        [attr.data-testid]="'stb-beat-' + row.beat.no"
+        (click)="select(row)"
+        (keydown.enter)="selectOnKey($event, row)"
+        (keydown.space)="selectOnKey($event, row)"
+      >
+        <div class="stb-thumb relative overflow-hidden rounded-sm" data-testid="stb-beat-thumb">
+          @if (row.beat.image; as image) {
+            <img [src]="url(image)" [alt]="row.beat.summary" loading="lazy" />
+          } @else {
+            <span class="stb-blank grid place-center text-muted">
+              <ds-icon name="image" [size]="20" />
+            </span>
+          }
+          <span class="stb-no badge" data-testid="stb-beat-no">{{ row.beat.no }}</span>
+        </div>
+        <div class="flex items-center gap-xs text-caps text-muted" data-testid="stb-beat-meta">
+          <span class="stb-clock">{{ start(row) }}</span>
+          @if (row.beat.shot) {
+            <span>·</span>
+            <span class="ellip">{{ row.beat.shot }}</span>
+          }
+        </div>
+        <p class="stb-sum m-0 text-body-sm text-ink" data-testid="stb-beat-summary">
+          {{ row.beat.summary }}
+        </p>
+      </div>
+    }
+  </div>
+</section>

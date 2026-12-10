@@ -99,6 +99,7 @@ pub fn configure<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         commands::preproduction_scripting::commands(),
         commands::production_audiobook::commands(),
         commands::production_canvas::commands(),
+        commands::production_storybook::commands(),
         commands::postproduction_encoder::commands(),
         commands::library::commands(),
         commands::workflow::commands(),

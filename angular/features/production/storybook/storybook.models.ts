@@ -1,0 +1,57 @@
+import { StorybookBeat, StorybookChapter, StorybookEntry } from '@services/models/storybook.models';
+
+export type StorybookChapterState = 'idle' | 'doing' | 'done';
+
+export type StorybookPlayerStatus = 'idle' | 'loading' | 'ready' | 'failed';
+
+export interface StorybookPlayerState {
+  projectId: number | null;
+  chapterId: string | null;
+  status: StorybookPlayerStatus;
+  playing: boolean;
+  positionMs: number;
+  durationMs: number;
+}
+
+export interface StorybookRailRow {
+  chapter: StorybookChapter;
+  active: boolean;
+  drawn: number;
+  total: number;
+  state: StorybookChapterState;
+}
+
+export interface StorybookRailSummary {
+  done: number;
+  total: number;
+  percent: number;
+}
+
+export interface StorybookBeatRow {
+  beat: StorybookBeat;
+  index: number;
+  focused: boolean;
+  share: number;
+}
+
+export interface StorybookStage {
+  status: StorybookPlayerStatus;
+  playing: boolean;
+  positionMs: number;
+  totalMs: number;
+  percent: number;
+}
+
+export interface StorybookContext {
+  projectId: number;
+  loading: boolean;
+  rail: StorybookRailRow[];
+  railSummary: StorybookRailSummary;
+  chapter: StorybookChapter | null;
+  beats: StorybookBeatRow[];
+  focus: StorybookBeat | null;
+  focusIndex: number;
+  drawn: number;
+  stage: StorybookStage;
+  entries: Record<string, StorybookEntry>;
+}

@@ -1,0 +1,23 @@
+<div class="empty" data-testid="stb-empty">
+  <div class="empty-inner">
+    <div class="illus"></div>
+    @if (ctx().rail.length === 0) {
+      <h3 class="display-xs">{{ 'storybook.empty.chapters.title' | t }}</h3>
+      <p class="text-body-sm text-muted">{{ 'storybook.empty.chapters.text' | t }}</p>
+    } @else {
+      <h3 class="display-xs">{{ 'storybook.empty.beats.title' | t }}</h3>
+      <p class="text-body-sm text-muted">{{ 'storybook.empty.beats.text' | t }}</p>
+    }
+    <div class="empty-act">
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-testid="stb-empty-workflows-btn"
+        (click)="openWorkflows()"
+      >
+        <ds-icon name="workflow" />
+        {{ 'storybook.openWorkflows' | t }}
+      </button>
+    </div>
+  </div>
+</div>

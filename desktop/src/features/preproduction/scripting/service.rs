@@ -1,6 +1,5 @@
 use crate::features::postproduction::videoeditor::files::EncoderFiles;
 use crate::features::postproduction::videoeditor::progress::encoder_progress;
-use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::files::ScriptFiles;
 use crate::features::preproduction::scripting::files::require_unit_id;
@@ -11,6 +10,9 @@ use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::preproduction::scripting::models::UnitHead;
 use crate::features::preproduction::scripting::progress::module_states;
 use crate::features::production::audiobook::files::AudiobookFiles;
+use crate::features::production::storybook::progress::storybook_progress;
+use crate::features::production::storybook::service::read_lookbook;
+use crate::features::production::storybook::service::storybook_chapters;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::storyboard::files::StoryboardFiles;
@@ -59,12 +61,13 @@ impl ScriptingWorkspace {
             let chapters = project_chapters(&root, project)?;
             let script = read_script(&ScriptFiles::new(dir))?;
             let book = AudiobookFiles::new(dir).read_book()?.unwrap_or_default();
-            let lookbook = LookbookFiles::new(dir)
-                .read_book()?
-                .map(|file| file.book)
-                .unwrap_or_default();
+            let lookbook = read_lookbook(dir)?;
             let board = StoryboardFiles::new(dir).read_board()?;
             let mut states = module_states(&chapters, script.as_ref(), &book, &lookbook, &board);
+            if script.is_some() {
+                let chapters = storybook_chapters(&root, project, dir, &lookbook)?;
+                states.push(storybook_progress(&chapters));
+            }
             states.push(encoder_progress(&EncoderFiles::new(dir))?);
             Ok(states)
         })

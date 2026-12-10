@@ -93,7 +93,9 @@
       <app-audiobook-voices-inspector-panel [projectId]="projectId" />
       } @else {
       <app-audiobook-production-inspector-panel [projectId]="projectId" />
-      } } @else if (editorTabs.active().moduleId === "canvas") {
+      } } @else if (editorTabs.active().moduleId === "storybook") {
+      <app-storybook-book-inspector-panel [projectId]="projectId" />
+      } @else if (editorTabs.active().moduleId === "canvas") {
       <app-canvas-inspector [projectId]="projectId" />
       } @else if (editorTabs.active().moduleId === "video") {
       <app-encoder-editor-inspector-panel [projectId]="projectId" />

@@ -1,0 +1,97 @@
+<section
+  class="grid gap-sm"
+  [attr.aria-label]="'storybook.stage.label' | t"
+  data-testid="stb-stage"
+>
+  <div class="stb-screen relative overflow-hidden rounded-md" data-testid="stb-screen">
+    @for (beat of shown(); track beat.no) {
+      @if (beat.image; as image) {
+        <img class="stb-shot" [src]="url(image)" [alt]="beat.summary" data-testid="stb-shot" />
+      } @else {
+        <div class="stb-missing grid place-center gap-sm text-muted" data-testid="stb-missing">
+          <ds-icon name="image" [size]="32" />
+          <span class="text-body-sm">{{ 'storybook.stage.noImage' | t }}</span>
+        </div>
+      }
+      @if (beat.summary) {
+        <p class="stb-caption m-0 text-body" data-testid="stb-caption">{{ beat.summary }}</p>
+      }
+    }
+    @if (ctx().stage.status === 'loading') {
+      <div class="stb-veil grid place-center gap-sm" data-testid="stb-loading">
+        <ds-icon class="stb-spin" name="refresh" [size]="20" />
+        <span class="text-body-sm">{{ 'storybook.stage.loading' | t }}</span>
+      </div>
+    }
+  </div>
+  @if (ctx().stage.status === 'failed') {
+    <p
+      class="callout is-bar is-danger flex items-center gap-sm m-0 py-sm px-md rounded-md text-body-sm"
+      data-testid="stb-failed"
+    >
+      <ds-icon name="alert" [size]="14" />
+      {{ 'storybook.stage.failed' | t }}
+    </p>
+  }
+  <div class="flex items-center gap-sm" data-testid="stb-transport">
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [disabled]="ctx().focusIndex === 0"
+      [attr.aria-label]="'storybook.stage.prev' | t"
+      [attr.data-tip]="'storybook.stage.prev' | t"
+      data-testid="stb-prev-btn"
+      (click)="previous()"
+    >
+      <ds-icon name="skip-back" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-primary"
+      [disabled]="ctx().stage.status === 'loading'"
+      [attr.aria-label]="(ctx().stage.playing ? 'common.pause' : 'common.play') | t"
+      data-testid="stb-play-btn"
+      (click)="toggle()"
+    >
+      <ds-icon [name]="ctx().stage.playing ? 'pause' : 'play'" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon btn-sm"
+      [disabled]="ctx().focusIndex >= ctx().beats.length - 1"
+      [attr.aria-label]="'storybook.stage.next' | t"
+      [attr.data-tip]="'storybook.stage.next' | t"
+      data-testid="stb-next-btn"
+      (click)="next()"
+    >
+      <ds-icon name="skip-fwd" />
+    </button>
+    <span class="stb-clock text-caps text-muted" data-testid="stb-clock">{{ clock() }}</span>
+    <span class="spacer"></span>
+    <span class="text-caps text-muted" data-testid="stb-beat-no">
+      {{ 'storybook.stage.beat' | t: { no: ctx().focusIndex + 1, total: ctx().beats.length } }}
+    </span>
+  </div>
+  <div
+    class="stb-track relative flex"
+    role="group"
+    [attr.aria-label]="'storybook.stage.timeline' | t"
+    data-testid="stb-track"
+  >
+    @for (row of ctx().beats; track row.beat.no) {
+      <button
+        type="button"
+        class="stb-tick"
+        [class.is-focus]="row.focused"
+        [class.is-missing]="!row.beat.image"
+        [style.flex-grow]="row.share"
+        [attr.aria-label]="'storybook.beat.no' | t: { no: row.beat.no }"
+        [attr.aria-pressed]="row.focused"
+        [attr.data-tip]="'storybook.beat.no' | t: { no: row.beat.no }"
+        [attr.data-testid]="'stb-tick-' + row.beat.no"
+        (click)="select(row)"
+      ></button>
+    }
+    <i class="stb-head" [style.left.%]="ctx().stage.percent" aria-hidden="true"></i>
+  </div>
+</section>

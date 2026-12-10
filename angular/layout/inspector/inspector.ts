@@ -27,13 +27,11 @@ import { EncoderEditorInspectorPanel } from '@features/postproduction/videoedito
 import { LookbookBoardInspectorPanel } from '@features/preproduction/lookbook/board/inspector.panel';
 import { ScriptingEditorInspectorPanel } from '@features/preproduction/scripting/editor/inspector.panel';
 import { AudiobookProductionInspectorPanel } from '@features/production/audiobook/production/inspector.panel';
-import { AudiobookVoicesInspectorPanel } from '@features/production/audiobook/voices/inspector.panel';
 import { CanvasInspector } from '@features/production/canvas/components/inspector.component';
 import { StorybookBookInspectorPanel } from '@features/production/storybook/book/inspector.panel';
 import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
 import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { NovelContextService } from '@services/novel-context.service';
-import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
 
@@ -58,7 +56,6 @@ import { TabsService } from '../tabs.service';
     ScriptingEditorInspectorPanel,
     StoryboardInspector,
     AudiobookProductionInspectorPanel,
-    AudiobookVoicesInspectorPanel,
     CanvasInspector,
     StorybookBookInspectorPanel,
     EncoderEditorInspectorPanel,
@@ -87,5 +84,4 @@ export class Inspector {
   readonly prompts = inject(LibraryPromptService);
   readonly voices = inject(LibraryVoiceService);
   readonly reader = inject(NovelChaptersService);
-  readonly audiobooks = inject(AudiobookContextService);
 }

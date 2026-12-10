@@ -1,7 +1,6 @@
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::production::audiobook::models::AudioRecord;
-use crate::features::production::audiobook::models::MixSettings;
 use crate::features::production::audiobook::rules::is_voiced;
 use sha2::Digest;
 use sha2::Sha256;
@@ -10,6 +9,9 @@ use std::fmt::Write;
 
 const PAUSE_TYPE: &str = "pause";
 const SIGNATURE_LENGTH: usize = 32;
+const INTRO_MS: i64 = 800;
+const GAP_MS: i64 = 600;
+const OUTRO_MS: i64 = 1500;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NarrationStep {
@@ -58,11 +60,8 @@ fn pause_step(block: &ScriptBlock) -> Option<NarrationStep> {
 pub fn narration_plan(
     unit: &ScriptUnit,
     audio: &BTreeMap<String, AudioRecord>,
-    mix: &MixSettings,
 ) -> Option<NarrationPlan> {
-    let mut steps = vec![NarrationStep::Silence {
-        ms: seconds_to_ms(mix.intro),
-    }];
+    let mut steps = vec![NarrationStep::Silence { ms: INTRO_MS }];
     let mut segments = 0;
     for block in unit.blocks.iter().flatten() {
         if let Some(pause) = pause_step(block) {
@@ -70,9 +69,7 @@ pub fn narration_plan(
         } else if is_voiced(block) {
             let record = audio.get(&block.id)?;
             if segments > 0 {
-                steps.push(NarrationStep::Silence {
-                    ms: seconds_to_ms(mix.gap),
-                });
+                steps.push(NarrationStep::Silence { ms: GAP_MS });
             }
             steps.push(NarrationStep::Segment {
                 block_id: block.id.clone(),
@@ -81,14 +78,12 @@ pub fn narration_plan(
             segments += 1;
         }
     }
-    steps.push(NarrationStep::Silence {
-        ms: seconds_to_ms(mix.outro),
-    });
+    steps.push(NarrationStep::Silence { ms: OUTRO_MS });
     (segments > 0).then_some(NarrationPlan { steps })
 }
 
-pub fn plan_signature(plan: &NarrationPlan, vol: f64, stamps: &[FileStamp]) -> String {
-    let mut text = format!("vol={vol};");
+pub fn plan_signature(plan: &NarrationPlan, stamps: &[FileStamp]) -> String {
+    let mut text = String::new();
     for step in &plan.steps {
         match step {
             NarrationStep::Silence { ms } => {

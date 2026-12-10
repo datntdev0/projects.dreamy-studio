@@ -9,7 +9,6 @@ use crate::features::library::service::LibraryService;
 use crate::features::production::audiobook::models::AudioRecord;
 use crate::features::production::audiobook::models::Audiobook;
 use crate::features::production::audiobook::models::AudiobookConfig;
-use crate::features::production::audiobook::models::MixSettings;
 use crate::features::production::audiobook::models::SegmentRequest;
 use crate::features::production::audiobook::models::UnitAudio;
 use crate::features::production::audiobook::service::AudiobookWorkspace;
@@ -142,18 +141,6 @@ pub async fn production_audiobook_config_save<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn production_audiobook_mix_save<R: Runtime>(
-    app: AppHandle<R>,
-    project_id: i64,
-    mix: MixSettings,
-) -> AppResult<MixSettings> {
-    run_blocking(app, move |service, session| {
-        audiobook(service, session)?.mix_save(project_id, mix)
-    })
-    .await
-}
-
-#[tauri::command]
 pub async fn production_audiobook_segment_generate<R: Runtime>(
     app: AppHandle<R>,
     project_id: i64,
@@ -209,7 +196,6 @@ command_set!(
     production_audiobook_get,
     production_audiobook_unit_get,
     production_audiobook_config_save,
-    production_audiobook_mix_save,
     production_audiobook_segment_generate,
     production_audiobook_segment_audio,
     production_audiobook_voice_preview,

@@ -1,13 +1,12 @@
 import { voiceGenderKey, voiceLanguageText } from '@features/library/library.voices.rules';
-import { MixField } from '@services/models/audiobook.models';
 import { VoiceEngineKind } from '@services/models/library.models';
 import { LanguageKey } from '@shared/language/language.models';
 
-import { MixFieldDef, SegmentAction, SegmentDisplayState } from './audiobook.models';
+import { SegmentAction, SegmentDisplayState, SegmentStateIcon } from './audiobook.models';
 import { SegmentRow, SpeakerDeleteBlock, SpeakerRow, VoiceChoice } from './audiobook.models';
 import { VoiceChoiceGroup, VoiceChoiceTexts, VoiceOption } from './audiobook.models';
 import { VoiceOptionGroup } from './audiobook.models';
-import { isInProgress, MIX_LIMITS } from './audiobook.rules';
+import { isInProgress } from './audiobook.rules';
 
 const GROUP_KEYS: Record<VoiceEngineKind, LanguageKey> = {
   local: 'audiobook.inspector.localTts',
@@ -27,30 +26,13 @@ const STATUS_KEYS = {
   local: 'audiobook.voices.status.modelRequired',
 } as const;
 
-export const STATE_BADGES: Record<SegmentDisplayState, string> = {
-  none: 'badge',
-  queued: 'badge',
-  generating: 'badge badge-running',
-  done: 'badge badge-success',
-  stale: 'badge badge-warning',
+export const STATE_ICONS: Record<SegmentDisplayState, SegmentStateIcon> = {
+  none: { icon: 'minus', tone: 'text-muted' },
+  queued: { icon: 'clock', tone: 'text-secondary' },
+  generating: { icon: 'refresh', tone: 'text-secondary ab-spin' },
+  done: { icon: 'check-circle', tone: 'text-success' },
+  stale: { icon: 'alert', tone: 'text-warning' },
 };
-
-function mixDef(
-  field: MixField,
-  labelKey: LanguageKey,
-  unitKey: LanguageKey,
-  step: number,
-): MixFieldDef {
-  const [min, max] = MIX_LIMITS[field];
-  return { field, labelKey, unitKey, min, max, step };
-}
-
-export const MIX_FIELDS: MixFieldDef[] = [
-  mixDef('gap', 'audiobook.inspector.mix.gap', 'common.seconds', 0.1),
-  mixDef('intro', 'audiobook.inspector.mix.intro', 'common.seconds', 0.1),
-  mixDef('outro', 'audiobook.inspector.mix.outro', 'common.seconds', 0.1),
-  mixDef('vol', 'audiobook.inspector.mix.vol', 'audiobook.inspector.mix.db', 1),
-];
 
 export function segmentActions(row: SegmentRow): SegmentAction[] {
   const running = isInProgress(row.state);

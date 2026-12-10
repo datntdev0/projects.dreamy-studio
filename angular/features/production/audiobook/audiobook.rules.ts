@@ -1,12 +1,12 @@
 import { engineName, engineReady, voiceById } from '@features/library/library.voices.rules';
-import { Audiobook, AudioRecord, MetaState, MixField } from '@services/models/audiobook.models';
-import { MixSettings, SpeakerVoice, UnitAudio } from '@services/models/audiobook.models';
+import { Audiobook, AudioRecord, MetaState } from '@services/models/audiobook.models';
+import { SpeakerVoice, UnitAudio } from '@services/models/audiobook.models';
 import { LibraryVoice } from '@services/models/library.models';
 import { ProjectModuleState } from '@services/models/project.models';
 import { CastMember, countWords, Script } from '@services/models/scripting.models';
 import { ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 
-import { AudiobookMessage, AudioEnv, Blocker, SegmentDisplayState } from './audiobook.models';
+import { AudiobookMessage, AudioEnv, SegmentDisplayState } from './audiobook.models';
 import { SegmentInfo, SegmentState, StaleReason, UnitAudioState } from './audiobook.models';
 import { UnitStat, UnitSummary, VoiceAvailability, VoiceIssue, Voicing } from './audiobook.models';
 
@@ -32,12 +32,11 @@ export const COST_PER_CHAR = 0.000016;
 
 export const TITLE_EXCERPT = 48;
 
-export const MIX_LIMITS: Record<MixField, [number, number]> = {
-  gap: [0, 5],
-  intro: [0, 10],
-  outro: [0, 10],
-  vol: [-12, 6],
-};
+export const NARRATION_INTRO_SECONDS = 0.8;
+
+export const NARRATION_GAP_SECONDS = 0.6;
+
+export const NARRATION_OUTRO_SECONDS = 1.5;
 
 export const REASON_KEYS: Record<StaleReason, AudiobookMessage['key']> = {
   text: 'audiobook.reason.text',
@@ -165,17 +164,18 @@ export function unitStat(env: AudioEnv, unit: ScriptUnit): UnitStat {
   return { ...base, state: unitStateOf(base), meta: false };
 }
 
-export function unitDuration(stat: UnitStat, mix: MixSettings): number {
-  return stat.dur + Math.max(0, stat.total - 1) * mix.gap + mix.intro + mix.outro;
+export function unitDuration(stat: UnitStat): number {
+  const gaps = Math.max(0, stat.total - 1) * NARRATION_GAP_SECONDS;
+  return stat.dur + gaps + NARRATION_INTRO_SECONDS + NARRATION_OUTRO_SECONDS;
 }
 
-export function summaryOf(stat: UnitStat, mix: MixSettings, running: number): UnitSummary {
+export function summaryOf(stat: UnitStat, running: number): UnitSummary {
   return {
     segments: stat.total,
     generated: stat.done,
     running,
     pending: stat.stale + stat.none,
-    duration: unitDuration(stat, mix),
+    duration: unitDuration(stat),
   };
 }
 
@@ -201,66 +201,6 @@ export function countLostDialogues(script: Script, cast: CastMember[]): number {
   );
 }
 
-function speakerBlocker(
-  env: AudioEnv,
-  availability: VoiceAvailability,
-  speaker: CastMember,
-): Blocker | null {
-  const config = env.book.voices[speaker.id];
-  const voice = config && config.voice !== null ? voiceById(env.voices, config.voice) : null;
-  if (!voice) {
-    return {
-      kind: 'voice',
-      speakerId: speaker.id,
-      blockId: null,
-      message: { key: 'audiobook.blocker.voice', params: { speaker: speaker.name } },
-    };
-  }
-  const issue = voiceIssueOf(voice, availability);
-  if (!issue) {
-    return null;
-  }
-  return {
-    kind: 'engine',
-    speakerId: speaker.id,
-    blockId: null,
-    message: {
-      key: `audiobook.blocker.engine.${issue.kind}`,
-      params: { speaker: speaker.name, voice: voice.name, engine: issue.engine },
-    },
-  };
-}
-
-export function blockersOf(
-  env: AudioEnv,
-  availability: VoiceAvailability,
-  unit: ScriptUnit,
-): Blocker[] {
-  const out: Blocker[] = [];
-  const segments = voicedBlocks(unit);
-  const lost = lostDialogues(env.cast, segments);
-  if (lost.length > 0) {
-    out.push({
-      kind: 'who',
-      speakerId: null,
-      blockId: lost[0].id,
-      message: { key: 'audiobook.blocker.who', params: { count: lost.length } },
-    });
-  }
-  const seen = new Set<string>();
-  for (const block of segments) {
-    const speaker = speakerFor(env.cast, block);
-    if (speaker && !seen.has(speaker.id)) {
-      seen.add(speaker.id);
-      const found = speakerBlocker(env, availability, speaker);
-      if (found) {
-        out.push(found);
-      }
-    }
-  }
-  return out;
-}
-
 export function speakerUseCount(script: Script, speaker: CastMember): number {
   let count = 0;
   for (const unit of script.units) {
@@ -282,11 +222,6 @@ export function clampSpeed(value: number): number {
   const parsed = Number.isFinite(value) && value !== 0 ? value : SPEED_DEFAULT;
   const stepped = Math.round(parsed / SPEED_STEP) * SPEED_STEP;
   return Number(Math.max(SPEED_MIN, Math.min(SPEED_MAX, stepped)).toFixed(2));
-}
-
-export function clampMix(field: MixField, value: number): number {
-  const [low, high] = MIX_LIMITS[field];
-  return Math.max(low, Math.min(high, Number.isFinite(value) ? value : 0));
 }
 
 export function speakerVoiceOf(book: Audiobook, speakerId: string): SpeakerVoice {

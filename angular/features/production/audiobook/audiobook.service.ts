@@ -2,8 +2,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { LibraryVoiceService } from '@features/library/library.voices.service';
 import { IntegrationContextService } from '@services/integration-context.service';
 import { LibraryContextService } from '@services/library-context.service';
-import { Audiobook, AudiobookMode, AudiobookView } from '@services/models/audiobook.models';
-import { AudioRecord, AudioStart, MixField } from '@services/models/audiobook.models';
+import { Audiobook, AudiobookView } from '@services/models/audiobook.models';
+import { AudioRecord, AudioStart } from '@services/models/audiobook.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { toProjectError } from '@services/models/project.models';
@@ -27,10 +27,10 @@ import { buildContext } from './audiobook.context';
 import * as edit from './audiobook.edit';
 import { AUDIO_KIND, audioJobsOf, audioStartOf, generateChaptersOf } from './audiobook.generate';
 import { generatePlanOf, pipelineUnits, segmentRequestOf } from './audiobook.generate';
-import { AudiobookContext, AudiobookMessage, AudioEnv, GenerateChapter } from './audiobook.models';
+import { AudiobookContext, AudioEnv, GenerateChapter } from './audiobook.models';
 import { GeneratePlan, GenerationJob, RegenerateResult, StaleReason } from './audiobook.models';
 import { VoiceAvailability, VoiceIssue } from './audiobook.models';
-import { blockersOf, isInProgress, REASON_KEYS } from './audiobook.rules';
+import { isInProgress, REASON_KEYS } from './audiobook.rules';
 
 function sameJob(left: GenerationJob, right: GenerationJob): boolean {
   return left.unitId === right.unitId && left.blockId === right.blockId;
@@ -114,7 +114,7 @@ export class AudiobookService {
 
   generateChaptersOf(projectId: number): GenerateChapter[] {
     const ctx = this.contextOf(projectId);
-    return ctx ? generateChaptersOf(envOf(ctx), ctx.availability, ctx.script.units) : [];
+    return ctx ? generateChaptersOf(envOf(ctx), ctx.script.units) : [];
   }
 
   generatePlanOf(projectId: number, unitIds: string[], overwrite = false): GeneratePlan | null {
@@ -132,10 +132,6 @@ export class AudiobookService {
     );
   }
 
-  messageText(message: AudiobookMessage): string {
-    return this.languageService.translate(message.key, message.params);
-  }
-
   reasonText(reason: StaleReason): string {
     return this.languageService.translate(REASON_KEYS[reason]);
   }
@@ -146,22 +142,16 @@ export class AudiobookService {
     });
   }
 
-  async load(projectId: number): Promise<void> {
-    await this.scripting.ensureLoaded(projectId);
-    await this.library.voices.ensureLoaded();
-    await this.context.load(projectId);
-    this.pinUnit(projectId);
-  }
-
   open(projectId: number): void {
     void this.projects.ensureLoaded();
     void this.ensureLoaded(projectId);
   }
 
   async ensureLoaded(projectId: number): Promise<void> {
-    if (!this.isLoaded(projectId)) {
-      await this.load(projectId);
-    }
+    await this.scripting.ensureLoaded(projectId);
+    await this.library.voices.ensureLoaded();
+    await this.context.ensureLoaded(projectId);
+    this.pinUnit(projectId);
   }
 
   async reload(projectId: number): Promise<void> {
@@ -185,12 +175,8 @@ export class AudiobookService {
     }
   }
 
-  setMode(projectId: number, mode: AudiobookMode): void {
-    this.context.patchView(projectId, { mode });
-  }
-
   gotoSegment(projectId: number, blockId: string): void {
-    this.context.patchView(projectId, { mode: 'prod', goto: blockId });
+    this.context.patchView(projectId, { goto: blockId });
   }
 
   consumeGoto(projectId: number): string | null {
@@ -201,14 +187,12 @@ export class AudiobookService {
 
   setSpeakerVoice(projectId: number, speakerId: string, voiceId: number | null): void {
     this.mutate(projectId, (book) => edit.setSpeakerVoice(book, speakerId, voiceId), {
-      persist: 'config',
       progress: true,
     });
   }
 
   setSpeakerSpeed(projectId: number, speakerId: string, speed: number): void {
     this.mutate(projectId, (book) => edit.setSpeakerSpeed(book, speakerId, speed), {
-      persist: 'config',
       progress: true,
     });
   }
@@ -231,17 +215,9 @@ export class AudiobookService {
       return false;
     }
     this.mutate(projectId, (book) => edit.removeSpeakerVoice(book, speakerId), {
-      persist: 'config',
       progress: false,
     });
     return true;
-  }
-
-  setMix(projectId: number, field: MixField, value: number): void {
-    this.mutate(projectId, (book) => edit.setMix(book, field, value), {
-      persist: 'mix',
-      progress: false,
-    });
   }
 
   async generate(projectId: number, unitIds: string[], overwrite = false): Promise<number> {
@@ -268,9 +244,6 @@ export class AudiobookService {
     const row = ctx?.segments.find((item) => item.block.id === blockId);
     if (!ctx || !ctx.unit || !row) {
       return 'noop';
-    }
-    if (ctx.blockers.length > 0) {
-      return 'blocked';
     }
     if (isInProgress(row.state)) {
       return 'running';
@@ -363,10 +336,7 @@ export class AudiobookService {
   }
 
   private isStartable(ctx: AudiobookContext, unit: ScriptUnit): boolean {
-    return (
-      !this.isGenerating(ctx.projectId, unit.id) &&
-      blockersOf(envOf(ctx), ctx.availability, unit).length === 0
-    );
+    return !this.isGenerating(ctx.projectId, unit.id);
   }
 
   private setSingles(projectId: number, list: GenerationJob[]): void {

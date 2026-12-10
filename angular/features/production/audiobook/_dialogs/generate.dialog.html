@@ -53,15 +53,7 @@
     </ds-mode-option>
     }
   </div>
-  @if (skipped().length > 0) {
-  <div class="sc-ban is-warn fs-md" data-testid="ab-gen-skipped">
-    <ds-icon name="alert" />
-    <span>
-      {{ "audiobook.dialog.generate.skipped" | t: { count: skipped().length, range:
-      rangeOf(skipped()) } }}
-    </span>
-  </div>
-  } @if (mode() !== "missing") {
+  @if (mode() !== "missing") {
   <label class="check" data-testid="ab-gen-overwrite-field">
     <input
       type="checkbox"
@@ -120,7 +112,7 @@
       [innerHTML]="estimateHtml()"
     ></div>
   </div>
-  } @else if (scope().length > skipped().length) {
+  } @else if (scope().length > 0) {
   <p class="text-body-sm text-muted" data-testid="ab-gen-nothing">
     {{ "audiobook.dialog.generate.nothing" | t }}
   </p>

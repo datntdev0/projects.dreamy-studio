@@ -6,20 +6,45 @@
   [attr.data-id]="row().block.id"
   [attr.data-testid]="'ab-seg-' + row().block.id"
 >
-  <button
-    type="button"
-    class="ab-play grid place-center size-28 p-0 border-strong rounded-full bg-transparent cursor-pointer text-ink"
-    [disabled]="!row().record"
-    [attr.title]="'audiobook.editor.seg.listen' | t"
-    [attr.aria-label]="'audiobook.editor.seg.listen' | t"
-    [attr.data-testid]="'ab-play-' + row().block.id"
-    (click)="play()"
-  >
-    <ds-icon name="play" [size]="14" />
-  </button>
+  <div class="ab-seg-rail" data-testid="audiobook-segment-rail">
+    <button
+      type="button"
+      class="ab-play grid place-center size-28 p-0 border-strong rounded-full bg-transparent cursor-pointer text-ink"
+      [disabled]="!row().record"
+      [attr.title]="'audiobook.editor.seg.listen' | t"
+      [attr.aria-label]="'audiobook.editor.seg.listen' | t"
+      [attr.data-testid]="'ab-play-' + row().block.id"
+      (click)="play()"
+    >
+      <ds-icon name="play" [size]="14" />
+    </button>
+    <span class="ab-act" data-testid="audiobook-segment-actions">
+      @for (action of actions(); track action.kind) {
+        <button
+          type="button"
+          class="btn btn-icon btn-sm"
+          [disabled]="action.disabled"
+          [attr.title]="action.labelKey | t"
+          [attr.aria-label]="action.labelKey | t"
+          [attr.data-testid]="'ab-' + action.kind + '-' + row().block.id"
+          (click)="run(action.kind)"
+        >
+          <ds-icon [name]="action.icon" />
+        </button>
+      }
+    </span>
+  </div>
   <div class="grid gap-xs min-w-0" data-testid="audiobook-segment-body">
     <div class="ab-seg-h flex flex-wrap items-center gap-sm" data-testid="audiobook-segment-head">
       <span class="text-caps text-muted">{{ labels.pad(row().n) }}</span>
+      <span
+        class="ab-state inline-flex"
+        [class]="stateIcon().tone"
+        [attr.title]="stateLabel()"
+        [attr.data-testid]="'audiobook-segment-state-' + row().block.id"
+      >
+        <ds-icon [name]="stateIcon().icon" [size]="14" [label]="stateLabel()" />
+      </span>
       <span class="type-tag">
         <ds-icon [name]="definition().icon" [size]="14" />
         {{ definition().labelKey | t }}
@@ -46,6 +71,9 @@
       data-testid="audiobook-segment-text"
       [textContent]="row().block.text"
     ></p>
+    <span class="text-caps text-muted" data-testid="audiobook-segment-duration">
+      {{ duration() }}
+    </span>
     @if (row().reasons.length > 0) {
       <div
         class="ab-why flex flex-wrap items-center gap-sm fs-sm text-warning"
@@ -59,28 +87,5 @@
         }
       </div>
     }
-  </div>
-  <div class="grid justify-items-end gap-xs" data-testid="audiobook-segment-right">
-    <span class="text-caps text-muted" data-testid="audiobook-segment-duration">
-      {{ duration() }}
-    </span>
-    <span [class]="stateClass()" [attr.data-testid]="'audiobook-segment-state-' + row().block.id">
-      {{ stateLabel() }}
-    </span>
-    <span class="ab-act flex" data-testid="audiobook-segment-actions">
-      @for (action of actions(); track action.kind) {
-        <button
-          type="button"
-          class="btn btn-icon btn-sm"
-          [disabled]="action.disabled"
-          [attr.title]="action.labelKey | t"
-          [attr.aria-label]="action.labelKey | t"
-          [attr.data-testid]="'ab-' + action.kind + '-' + row().block.id"
-          (click)="run(action.kind)"
-        >
-          <ds-icon [name]="action.icon" />
-        </button>
-      }
-    </span>
   </div>
 </div>

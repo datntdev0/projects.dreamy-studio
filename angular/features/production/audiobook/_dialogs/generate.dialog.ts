@@ -17,15 +17,11 @@ import { AudiobookDialogBase } from './dialog.base';
 const MODES: GenerateMode[] = ['missing', 'range', 'all'];
 
 function isSelectable(chapter: GenerateChapter): boolean {
-  return !chapter.blocked && chapter.total > 0;
+  return chapter.total > 0;
 }
 
 function isMissing(chapter: GenerateChapter): boolean {
   return chapter.total > 0 && !chapter.complete;
-}
-
-function isBlocked(chapter: GenerateChapter): boolean {
-  return chapter.blocked;
 }
 
 function unitIdOf(chapter: GenerateChapter): string {
@@ -57,7 +53,6 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
   readonly firstNo = computed(this.buildFirstNo.bind(this));
   readonly lastNo = computed(this.buildLastNo.bind(this));
   readonly scope = computed(this.buildScope.bind(this));
-  readonly skipped = computed(this.buildSkipped.bind(this));
   readonly plan = computed(this.buildPlan.bind(this));
   readonly canRun = computed(this.buildCanRun.bind(this));
   readonly introHtml = computed(this.buildIntroHtml.bind(this));
@@ -187,10 +182,6 @@ export class AudiobookGenerateDialog extends AudiobookDialogBase {
 
   private isInRange(chapter: GenerateChapter): boolean {
     return chapter.unit.no >= this.from() && chapter.unit.no <= this.to();
-  }
-
-  private buildSkipped(): GenerateChapter[] {
-    return this.scope().filter(isBlocked);
   }
 
   private buildPlan(): GeneratePlan | null {

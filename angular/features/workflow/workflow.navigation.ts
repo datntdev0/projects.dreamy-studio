@@ -4,7 +4,6 @@ import { AudiobookService } from '@features/production/audiobook/audiobook.servi
 import { StoryboardTab } from '@features/storyboard/storyboard.models';
 import { StoryboardService } from '@features/storyboard/storyboard.service';
 import { TabsService } from '@layout/tabs.service';
-import { AudiobookMode } from '@services/models/audiobook.models';
 import { narrationMediaId } from '@services/models/storybook.models';
 import { WorkflowStepId } from '@services/models/workflow.models';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
@@ -38,9 +37,8 @@ export class WorkflowNavigation {
       case 'script':
         return this.focusScript(projectId, chapterId);
       case 'voices':
-        return this.focusAudiobook(projectId, chapterId, 'voices');
       case 'audio':
-        return this.focusAudiobook(projectId, chapterId, 'prod');
+        return this.focusAudiobook(projectId, chapterId);
       case 'beats':
         return this.focusStoryboard(projectId, chapterId, 'sketch');
       case 'images':
@@ -55,14 +53,9 @@ export class WorkflowNavigation {
     this.scripting.selectUnit(projectId, chapterId);
   }
 
-  private async focusAudiobook(
-    projectId: number,
-    chapterId: string,
-    mode: AudiobookMode,
-  ): Promise<void> {
+  private async focusAudiobook(projectId: number, chapterId: string): Promise<void> {
     await this.scripting.ensureLoaded(projectId);
     this.audiobook.selectUnit(projectId, chapterId);
-    this.audiobook.setMode(projectId, mode);
   }
 
   private focusStoryboard(projectId: number, chapterId: string, tab: StoryboardTab): void {

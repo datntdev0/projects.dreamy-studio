@@ -3,7 +3,6 @@ use crate::features::preproduction::scripting::files::require_safe_id;
 use crate::features::preproduction::scripting::files::require_unit_id;
 use crate::features::production::audiobook::models::Audiobook;
 use crate::features::production::audiobook::models::AudiobookConfig;
-use crate::features::production::audiobook::models::MixSettings;
 use crate::features::production::audiobook::models::UnitAudioFile;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
@@ -48,10 +47,6 @@ impl AudiobookFiles {
         Ok(config)
     }
 
-    pub fn mix(&self) -> AppResult<MixSettings> {
-        Ok(self.read_config()?.unwrap_or_default().mix.clamped())
-    }
-
     pub fn write_config(&self, config: &AudiobookConfig) -> AppResult<()> {
         write_json(&self.config_path(), config)
     }
@@ -78,7 +73,6 @@ impl AudiobookFiles {
         let config = config.unwrap_or_default();
         Ok(Some(Audiobook {
             voices: config.voices,
-            mix: config.mix.clamped(),
             units,
         }))
     }

@@ -1,25 +1,47 @@
+.ab-spk-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--sp-sm);
+}
+.ab-spk-card {
+  display: grid;
+  gap: var(--sp-sm);
+  align-content: start;
+  min-width: 0;
+  padding: var(--sp-sm);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
 .ab-spk .input {
-  width: 160px;
+  flex: 1;
+  min-width: 0;
 }
-.ab-vsel {
-  min-width: 200px;
+.ab-spk .sc-dot,
+.ab-spk .badge,
+.ab-spk .btn {
+  flex: none;
 }
-.ab-speed {
-  width: 84px;
+.ab-spk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-xs) var(--sp-sm);
 }
-.ab-spk-table td {
-  vertical-align: middle;
+.ab-spk-speed .input {
+  width: 72px;
 }
-.ab-add {
-  max-width: 420px;
+.ab-spk-status {
+  display: inline-flex;
+  align-items: center;
 }
 .ab-spk-play {
   min-width: 96px;
+  margin-left: auto;
 }
 .ab-spk-play.is-busy .ic {
-  animation: ab-spk-spin 1s linear infinite;
+  animation: ab-spin 1s linear infinite;
 }
-@keyframes ab-spk-spin {
+@keyframes ab-spin {
   to {
     transform: rotate(360deg);
   }

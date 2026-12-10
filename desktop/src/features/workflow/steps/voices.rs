@@ -102,7 +102,7 @@ impl StepRunner for VoicesStep {
                 &library,
                 &mut casting,
             )?;
-            save_voices(ctx, &book, casting.voices.clone())?;
+            save_voices(ctx, casting.voices.clone())?;
         }
         Ok(voices_output(&speakers, &casting.assigned))
     }
@@ -318,14 +318,10 @@ fn speaker_section(unit: &ScriptUnit, cast: &[CastMember], speaker: &str) -> Str
 
 fn save_voices(
     ctx: &StepContext,
-    book: &Audiobook,
     voices: BTreeMap<String, SpeakerVoice>,
 ) -> Result<(), StepFailure> {
     let workspace = AudiobookWorkspace::new(ctx.host.projects().map_err(steps::failure)?);
-    let config = AudiobookConfig {
-        voices,
-        mix: book.mix,
-    };
+    let config = AudiobookConfig { voices };
     workspace
         .config_save(ctx.job.project_id, config)
         .map_err(steps::failure)

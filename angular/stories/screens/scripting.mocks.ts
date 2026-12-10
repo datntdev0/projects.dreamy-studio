@@ -1,7 +1,8 @@
 import { replaceUnit, scriptProgress } from '@features/preproduction/scripting/scripting.rules';
 import { WireChapter, WireKnowledge, WireTranslation } from '@services/models/novel.models';
 import { ProjectModuleState } from '@services/models/project.models';
-import { CastMember, findUnit, Script, ScriptUnit } from '@services/models/scripting.models';
+import { CastMember, findUnit, Script, ScriptBlock } from '@services/models/scripting.models';
+import { ScriptUnit } from '@services/models/scripting.models';
 
 import { LANTERN_CHAPTERS, LANTERN_VI, LANTERN_VI_TITLES } from './novel-translation.fixtures';
 import { projectModuleStatesFor } from './project-management.fixtures';
@@ -63,14 +64,54 @@ function saveScript(state: ScriptingState, args: Record<string, unknown>): void 
   store(state, numberArg(args, 'projectId'), clone(args['script'] as Script));
 }
 
-function saveUnit(state: ScriptingState, args: Record<string, unknown>): void {
+function createScript(state: ScriptingState, args: Record<string, unknown>): Script {
+  const projectId = numberArg(args, 'projectId');
+  state.scripts[projectId] ??= { ...clone(args['script'] as Script), cast: [] };
+  refreshProgress(state, projectId);
+  return clone(state.scripts[projectId]);
+}
+
+function requireUnchanged(sent: ScriptUnit, current: ScriptUnit | undefined): void {
+  if (sent.updated !== (current?.updated ?? '')) {
+    throw { code: 'invalid_input', detail: `Unit ${sent.id} changed since it was read.` };
+  }
+}
+
+function allocatedBlocks(
+  sent: ScriptUnit,
+  current: ScriptUnit | undefined,
+  seq: number,
+): { blocks: ScriptBlock[] | null; seq: number } {
+  const known = new Set((current?.blocks ?? []).map((block) => block.id));
+  let next = seq;
+  const blocks =
+    sent.blocks?.map((block) => {
+      if (known.has(block.id)) {
+        return block;
+      }
+      next += 1;
+      return { ...block, id: `B${next}` };
+    }) ?? null;
+  return { blocks, seq: next };
+}
+
+function saveUnit(state: ScriptingState, args: Record<string, unknown>): ScriptUnit {
   const projectId = numberArg(args, 'projectId');
   const script = scriptOf(state, args);
-  const unit: ScriptUnit = { ...BLANK_UNIT, ...clone(args['unit'] as Partial<ScriptUnit>) };
-  const next = findUnit(script, unit.id)
-    ? replaceUnit(script, unit)
-    : { ...script, units: [...script.units, unit] };
-  store(state, projectId, { ...next, seq: numberArg(args, 'seq') });
+  const sent: ScriptUnit = { ...BLANK_UNIT, ...clone(args['unit'] as Partial<ScriptUnit>) };
+  const current = findUnit(script, sent.id);
+  requireUnchanged(sent, current);
+  const allocated = allocatedBlocks(sent, current, script.seq);
+  const saved: ScriptUnit = {
+    ...sent,
+    blocks: allocated.blocks,
+    updated: new Date().toISOString(),
+  };
+  const next = current
+    ? replaceUnit(script, saved)
+    : { ...script, units: [...script.units, saved] };
+  store(state, projectId, { ...next, seq: allocated.seq });
+  return clone(saved);
 }
 
 function saveCast(state: ScriptingState, args: Record<string, unknown>): void {
@@ -132,6 +173,7 @@ export function scriptingHandlers(
       const script = state.scripts[numberArg(args, 'projectId')];
       return script ? clone(script) : null;
     },
+    preproduction_scripting_create: (args) => createScript(state, args),
     preproduction_scripting_save: (args) => saveScript(state, args),
     preproduction_scripting_unit_save: (args) => saveUnit(state, args),
     preproduction_scripting_cast_save: (args) => saveCast(state, args),

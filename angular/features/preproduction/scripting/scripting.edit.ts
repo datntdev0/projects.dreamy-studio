@@ -31,9 +31,8 @@ function withBlocks(
   unit: ScriptUnit,
   blocks: ScriptBlock[],
   ids: BlockIds,
-  stamp: string,
 ): Script {
-  return { ...replaceUnit(script, { ...unit, blocks, updated: stamp }), seq: ids.seq };
+  return { ...replaceUnit(script, { ...unit, blocks }), seq: ids.seq };
 }
 
 function lastDialogueSpeaker(blocks: ScriptBlock[]): string | null {
@@ -90,7 +89,6 @@ export function insertBlock(
   afterId: string | null,
   type: BlockType,
   cast: CastMember[],
-  stamp: string,
   extra: Partial<ScriptBlock> = {},
 ): ScriptChange {
   const unit = findUnit(script, unitId);
@@ -99,7 +97,7 @@ export function insertBlock(
   }
   const after = findBlock(unit, afterId);
   const at = after ? unit.blocks.indexOf(after) + 1 : unit.blocks.length;
-  return insertAt(script, { unit, blocks: unit.blocks, at, type, cast, stamp, extra });
+  return insertAt(script, { unit, blocks: unit.blocks, at, type, cast, extra });
 }
 
 export function insertBlockBefore(
@@ -108,7 +106,6 @@ export function insertBlockBefore(
   beforeId: string,
   type: BlockType,
   cast: CastMember[],
-  stamp: string,
 ): ScriptChange {
   const unit = findUnit(script, unitId);
   const before = findBlock(unit, beforeId);
@@ -116,7 +113,7 @@ export function insertBlockBefore(
     return unchanged(script);
   }
   const at = unit.blocks.indexOf(before);
-  return insertAt(script, { unit, blocks: unit.blocks, at, type, cast, stamp, extra: {} });
+  return insertAt(script, { unit, blocks: unit.blocks, at, type, cast, extra: {} });
 }
 
 interface InsertPlan {
@@ -125,7 +122,6 @@ interface InsertPlan {
   at: number;
   type: BlockType;
   cast: CastMember[];
-  stamp: string;
   extra: Partial<ScriptBlock>;
 }
 
@@ -141,17 +137,12 @@ function insertAt(script: Script, plan: InsertPlan): ScriptChange {
   });
   const blocks = [...plan.blocks.slice(0, at), block, ...plan.blocks.slice(at)];
   return {
-    script: withBlocks(script, unit, blocks, ids, plan.stamp),
+    script: withBlocks(script, unit, blocks, ids),
     view: { sel: block.id, focus: block.id },
   };
 }
 
-export function removeBlock(
-  script: Script,
-  unitId: string,
-  blockId: string,
-  stamp: string,
-): ScriptChange {
+export function removeBlock(script: Script, unitId: string, blockId: string): ScriptChange {
   const unit = findUnit(script, unitId);
   const block = findBlock(unit, blockId);
   if (!unit?.blocks || !block) {
@@ -161,7 +152,7 @@ export function removeBlock(
   const blocks = unit.blocks.filter((item) => item !== block);
   const near = blocks[Math.max(0, at - 1)];
   return {
-    script: withBlocks(script, unit, blocks, idsOf(script), stamp),
+    script: withBlocks(script, unit, blocks, idsOf(script)),
     view: {
       sel: near ? near.id : null,
       focus: near && BLOCK_TYPES[near.type].text ? near.id : null,
@@ -175,7 +166,6 @@ export function setBlockType(
   blockId: string,
   type: BlockType,
   cast: CastMember[],
-  stamp: string,
 ): ScriptChange {
   const unit = findUnit(script, unitId);
   const block = findBlock(unit, blockId);
@@ -190,7 +180,7 @@ export function setBlockType(
   };
   const blocks = unit.blocks.map((item) => (item === block ? next : item));
   return {
-    script: withBlocks(script, unit, blocks, idsOf(script), stamp),
+    script: withBlocks(script, unit, blocks, idsOf(script)),
     view: { focus: BLOCK_TYPES[type].text ? block.id : null },
   };
 }
@@ -222,7 +212,6 @@ export function patchBlock(
   unitId: string,
   blockId: string,
   patch: BlockPatch,
-  stamp: string,
 ): ScriptChange {
   const unit = findUnit(script, unitId);
   const block = findBlock(unit, blockId);
@@ -230,7 +219,7 @@ export function patchBlock(
     return unchanged(script);
   }
   const blocks = unit.blocks.map((item) => (item === block ? applyPatch(block, patch) : item));
-  return { script: withBlocks(script, unit, blocks, idsOf(script), stamp), view: NO_VIEW };
+  return { script: withBlocks(script, unit, blocks, idsOf(script)), view: NO_VIEW };
 }
 
 export function moveBlock(
@@ -238,7 +227,6 @@ export function moveBlock(
   unitId: string,
   blockId: string,
   direction: MoveDirection,
-  stamp: string,
 ): ScriptChange {
   const unit = findUnit(script, unitId);
   const block = findBlock(unit, blockId);
@@ -254,7 +242,7 @@ export function moveBlock(
   blocks[from] = unit.blocks[to];
   blocks[to] = block;
   return {
-    script: withBlocks(script, unit, blocks, idsOf(script), stamp),
+    script: withBlocks(script, unit, blocks, idsOf(script)),
     view: { sel: block.id },
   };
 }
@@ -275,23 +263,18 @@ export function cycleType(config: ScriptConfig, type: BlockType, backwards: bool
   return texts[(at + (backwards ? -1 : 1) + texts.length) % texts.length];
 }
 
-export function startUnit(
-  script: Script,
-  unitId: string,
-  cast: CastMember[],
-  stamp: string,
-): ScriptChange {
+export function startUnit(script: Script, unitId: string, cast: CastMember[]): ScriptChange {
   const unit = findUnit(script, unitId);
   if (!unit) {
     return unchanged(script);
   }
   const emptied: Script = replaceUnit(script, { ...unit, blocks: [], meta: null });
-  return insertBlock(emptied, unitId, null, script.cfg.types[0], cast, stamp);
+  return insertBlock(emptied, unitId, null, script.cfg.types[0], cast);
 }
 
-export function setUnitTitle(script: Script, unitId: string, title: string, stamp: string): Script {
+export function setUnitTitle(script: Script, unitId: string, title: string): Script {
   const unit = findUnit(script, unitId);
-  return unit ? replaceUnit(script, { ...unit, title: title.trim(), updated: stamp }) : script;
+  return unit ? replaceUnit(script, { ...unit, title: title.trim() }) : script;
 }
 
 export function addUnitWith(script: Script, chs: ChapterRange | null): Script {
@@ -337,7 +320,6 @@ export function applyDefault(
   script: Script,
   unitId: string,
   source: ScriptSource | null,
-  stamp: string,
 ): Script | null {
   const unit = findUnit(script, unitId);
   if (!unit || !source) {
@@ -349,7 +331,6 @@ export function applyDefault(
     ...unit,
     blocks: reuseIds(fresh, unit.blocks ?? []),
     meta: null,
-    updated: stamp,
   };
   return { ...replaceUnit(script, next), seq: ids.seq };
 }

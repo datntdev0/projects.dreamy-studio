@@ -394,6 +394,55 @@ export function normalizedScript(script: Script): Script {
   };
 }
 
+export type BlockIdMap = ReadonlyMap<string, string>;
+
+export function savedIdMap(sent: ScriptUnit, saved: ScriptUnit): BlockIdMap {
+  const ids = new Map<string, string>();
+  const before = sent.blocks ?? [];
+  const after = saved.blocks ?? [];
+  if (before.length === after.length) {
+    before.forEach((block, index) => {
+      if (block.id !== after[index].id) {
+        ids.set(block.id, after[index].id);
+      }
+    });
+  }
+  return ids;
+}
+
+function idNumber(id: string): number {
+  return Number(/\d+$/.exec(id)?.[0] ?? 0);
+}
+
+function highestId(unit: ScriptUnit): number {
+  return Math.max(0, ...(unit.blocks ?? []).map((block) => idNumber(block.id)));
+}
+
+function remappedBlocks(blocks: ScriptBlock[] | null, ids: BlockIdMap): ScriptBlock[] | null {
+  return blocks?.map((block) => ({ ...block, id: ids.get(block.id) ?? block.id })) ?? null;
+}
+
+export function withSavedUnit(script: Script, saved: ScriptUnit, ids: BlockIdMap): Script {
+  const units = script.units.map((unit) =>
+    unit.id === saved.id
+      ? { ...unit, blocks: remappedBlocks(unit.blocks, ids), updated: saved.updated }
+      : unit,
+  );
+  return { ...script, units, seq: Math.max(script.seq, highestId(saved)) };
+}
+
+export function remappedView(view: ScriptView, ids: BlockIdMap): Partial<ScriptView> {
+  const patch: Partial<ScriptView> = {};
+  for (const key of ['sel', 'focus', 'goto'] as const) {
+    const current = view[key];
+    const next = current === null ? undefined : ids.get(current);
+    if (next !== undefined) {
+      patch[key] = next;
+    }
+  }
+  return patch;
+}
+
 export function wireUnit(unit: ScriptUnit): WireUnit {
   if (unit.chapterId === null) {
     return unit;

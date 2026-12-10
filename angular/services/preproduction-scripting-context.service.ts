@@ -2,7 +2,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 
 import { NovelKnowledge, ParagraphRow } from './models/novel.models';
 import { ProjectError, ProjectSummary, toProjectError } from './models/project.models';
-import { activeUnit, addCastMember, castFor, chaptersOf } from './models/scripting.models';
+import { activeUnit, addCastMember, BlockIdMap, castFor } from './models/scripting.models';
+import { chaptersOf } from './models/scripting.models';
 import {
   CastAddResult,
   CastMember,
@@ -12,7 +13,8 @@ import {
 import { emptyView, findBlock, findUnit, initialScript } from './models/scripting.models';
 import { kbSnapshotOf } from './models/scripting.models';
 import { importKbCast, knowledgeLangOf, normalizedScript } from './models/scripting.models';
-import { removeCastMember, renameCastMember } from './models/scripting.models';
+import { remappedView, removeCastMember, renameCastMember } from './models/scripting.models';
+import { savedIdMap, ScriptUnit, withSavedUnit } from './models/scripting.models';
 import { storedScript, targetOf } from './models/scripting.models';
 import { KbSnapshot, Script, ScriptChange, ScriptView, ViewFocus } from './models/scripting.models';
 import { usesTranslation, wireScript, wireUnit, withChapterUnits } from './models/scripting.models';
@@ -241,7 +243,7 @@ export class ScriptingContextService {
     const next = storedScript(previous, change.script);
     this.stored.set({ ...this.stored(), [projectId]: next });
     this.patchView(projectId, { ...pinned, ...change.view });
-    this.enqueue(projectId, this.persist.bind(this, projectId, next, persist));
+    this.enqueue(projectId, this.persist.bind(this, projectId, persist));
   }
 
   addCastMember(projectId: number, name: string): CastAddResult {
@@ -352,13 +354,9 @@ export class ScriptingContextService {
     this.chains.set(projectId, previous.then(task));
   }
 
-  private async persist(
-    projectId: number,
-    script: Script,
-    persist: ScriptingPersist,
-  ): Promise<void> {
+  private async persist(projectId: number, persist: ScriptingPersist): Promise<void> {
     try {
-      await this.write(projectId, script, persist);
+      await this.write(projectId, persist);
       if (persist.progress) {
         await this.projects.refreshModules(projectId);
       }
@@ -367,7 +365,11 @@ export class ScriptingContextService {
     }
   }
 
-  private async write(projectId: number, script: Script, persist: ScriptingPersist): Promise<void> {
+  private async write(projectId: number, persist: ScriptingPersist): Promise<void> {
+    const script = this.stored()[projectId];
+    if (!script) {
+      return;
+    }
     if (persist.kind === 'script') {
       await this.store.scriptingSave(projectId, wireScript(script));
     } else if (persist.kind === 'cast') {
@@ -380,14 +382,26 @@ export class ScriptingContextService {
   private async writeUnit(projectId: number, script: Script, unitId: string | null): Promise<void> {
     const unit = findUnit(script, unitId);
     if (unit) {
-      await this.store.scriptingUnitSave(projectId, wireUnit(unit), script.seq);
+      const saved = await this.store.scriptingUnitSave(projectId, wireUnit(unit));
+      this.applySaved(projectId, savedIdMap(unit, saved), saved);
     }
   }
 
+  private applySaved(projectId: number, ids: BlockIdMap, saved: ScriptUnit): void {
+    const current = this.stored()[projectId];
+    if (!current) {
+      return;
+    }
+    this.stored.set({ ...this.stored(), [projectId]: withSavedUnit(current, saved, ids) });
+    this.patchView(projectId, remappedView(this.viewOf(projectId), ids));
+  }
+
   private async createScript(project: ProjectSummary): Promise<Script> {
-    const script = initialScript(project);
-    await this.store.scriptingSave(project.id, wireScript(script));
-    return script;
+    const created = await this.store.scriptingCreate(
+      project.id,
+      wireScript(initialScript(project)),
+    );
+    return normalizedScript(created);
   }
 
   private buildScripts(): Record<number, Script> {

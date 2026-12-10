@@ -51,6 +51,7 @@ export class ScriptingEditorBlock {
 
   readonly ctx = input.required<ScriptContext>();
   readonly block = input.required<ScriptBlock>();
+  readonly no = input.required<number>();
   readonly shotOptions = computed(this.buildShotOptions.bind(this));
   readonly timeOptions = computed(this.buildTimeOptions.bind(this));
   readonly definition = computed(this.buildDefinition.bind(this));

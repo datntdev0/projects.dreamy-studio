@@ -34,6 +34,8 @@ pub trait StepChecks: Send + Sync {
     fn vision(&self, _ctx: &StepContext, _output: &StepOutput) -> Option<VisionRequest> {
         None
     }
+
+    fn label(&self, _ctx: &StepContext, _results: &mut [WorkflowCheck]) {}
 }
 
 #[derive(Default)]
@@ -53,21 +55,27 @@ impl Verifier for LayeredVerifier {
         let Some(checks) = self.checks.get(&ctx.job.step) else {
             return Vec::new();
         };
-        let mut results = vec![checks.code(ctx, output)];
-        if !results[0].pass {
-            return results;
-        }
-        if let Some(request) = checks.review(ctx, output) {
-            let check = review(ctx, &request);
-            let passed = check.pass;
-            results.push(check);
-            if !passed {
-                return results;
-            }
-        }
-        if let Some(request) = checks.vision(ctx, output) {
-            results.extend(inspect(ctx, &request));
-        }
+        let mut results = layered(checks.as_ref(), ctx, output);
+        checks.label(ctx, &mut results);
         results
     }
+}
+
+fn layered(checks: &dyn StepChecks, ctx: &StepContext, output: &StepOutput) -> Vec<WorkflowCheck> {
+    let mut results = vec![checks.code(ctx, output)];
+    if !results[0].pass {
+        return results;
+    }
+    if let Some(request) = checks.review(ctx, output) {
+        let check = review(ctx, &request);
+        let passed = check.pass;
+        results.push(check);
+        if !passed {
+            return results;
+        }
+    }
+    if let Some(request) = checks.vision(ctx, output) {
+        results.extend(inspect(ctx, &request));
+    }
+    results
 }

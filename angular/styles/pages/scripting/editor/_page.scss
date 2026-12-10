@@ -19,7 +19,7 @@
   @include type.text(body-sm, $leading: loose);
 }
 .sc-page .sc-blk {
-  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-columns: 28px 30px minmax(0, 1fr);
   gap: var(--sp-sm);
 }
 .sc-page .sc-gut {
@@ -29,10 +29,10 @@
   display: none;
 }
 .sc-ptitle {
-  padding-left: 30px;
+  padding-left: calc(58px + var(--sp-sm));
 }
 .sc-pempty {
-  padding-left: 38px;
+  padding-left: calc(66px + var(--sp-sm));
 }
 .sc-page .sc-gut {
   opacity: 0.4;

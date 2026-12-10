@@ -27,8 +27,13 @@ impl ReplyIssue {
             },
             message: self.message,
             target: self.target.filter(|target| !target.trim().is_empty()),
+            label: None,
         }
     }
+}
+
+pub fn is_app_note(code: &str) -> bool {
+    code == LOW_SCORE || code == UNAVAILABLE
 }
 
 pub fn scored_check(

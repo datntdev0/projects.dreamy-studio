@@ -12,6 +12,7 @@ use crate::features::workflow::steps::lookbook::knowledge_lines;
 use crate::features::workflow::steps::lookbook::listing;
 use crate::features::workflow::steps::lookbook::load_material;
 use crate::features::workflow::steps::lookbook::name_key;
+use crate::features::workflow::steps::lookbook::unrendered_entries;
 use crate::features::workflow::steps::reference_of;
 use crate::features::workflow::verify::plan::ReviewRequest;
 use crate::features::workflow::verify::plan::StepChecks;
@@ -132,9 +133,15 @@ fn lookbook_issues(book: &LookbookBook, reference: &LookbookReference) -> Vec<Wo
 }
 
 fn missing_images(book: &LookbookBook, reference: &LookbookReference) -> Vec<WorkflowIssue> {
+    let unrendered = unrendered_entries(book);
     reference
         .rendered
         .iter()
+        .chain(
+            unrendered
+                .iter()
+                .filter(|id| !reference.failed.contains(id)),
+        )
         .filter(|id| {
             !book
                 .entries

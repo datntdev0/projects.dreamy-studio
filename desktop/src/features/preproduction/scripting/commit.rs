@@ -34,6 +34,42 @@ pub struct ChapterDraft {
     pub candidates: Vec<Candidate>,
 }
 
+impl ChapterDraft {
+    pub fn speakers(&self) -> Vec<CastMember> {
+        let mut members: Vec<CastMember> = self
+            .candidates
+            .iter()
+            .enumerate()
+            .map(|(index, person)| person.to_member(index as i64))
+            .collect();
+        let spoken = self.blocks.iter().map(|block| block.who.as_str());
+        let declared = self.new_cast.iter().map(String::as_str);
+        for who in spoken.chain(declared) {
+            if !is_listed(&members, who) {
+                members.push(new_speaker(speaker_name(who)));
+            }
+        }
+        members
+    }
+}
+
+fn is_listed(members: &[CastMember], who: &str) -> bool {
+    let name = speaker_name(who);
+    name.is_empty()
+        || members
+            .iter()
+            .any(|member| member.id == who.trim() || same_name(&member.name, name))
+}
+
+fn new_speaker(name: &str) -> CastMember {
+    CastMember {
+        id: format!("{NEW_SPEAKER_PREFIX}{name}"),
+        name: name.to_string(),
+        kind: EXTRA_KIND.to_string(),
+        c: 0,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChapterCommit {
     pub unit: ScriptUnit,

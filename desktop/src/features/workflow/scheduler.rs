@@ -11,6 +11,7 @@ use crate::features::workflow::rules::engine_limit;
 use crate::features::workflow::rules::engines_of;
 use crate::features::workflow::rules::lane_limit;
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -82,8 +83,14 @@ impl StepContext<'_> {
     }
 }
 
+pub type IdRemap = BTreeMap<String, String>;
+
 pub trait StepRunner: Send + Sync {
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure>;
+
+    fn commit(&self, _ctx: &StepContext, _output: &mut StepOutput) -> Result<IdRemap, StepFailure> {
+        Ok(IdRemap::new())
+    }
 }
 
 pub trait Verifier: Send + Sync {
@@ -112,6 +119,17 @@ impl StepCatalog {
         match self.runners.get(&ctx.job.step) {
             Some(runner) => runner.run(ctx),
             None => Err(StepFailure::failed(UNSUPPORTED_STEP)),
+        }
+    }
+
+    pub fn commit(
+        &self,
+        ctx: &StepContext,
+        output: &mut StepOutput,
+    ) -> Result<IdRemap, StepFailure> {
+        match self.runners.get(&ctx.job.step) {
+            Some(runner) => runner.commit(ctx, output),
+            None => Ok(IdRemap::new()),
         }
     }
 

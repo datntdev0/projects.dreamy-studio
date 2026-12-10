@@ -61,13 +61,13 @@ export class ScriptingEditorInspectorCast {
     this.scripting.removeCastMember(this.ctx().projectId, row.member.id);
   }
 
-  add(field: HTMLInputElement): void {
+  async add(field: HTMLInputElement): Promise<void> {
     const name = field.value.trim();
     if (!name) {
       field.focus();
       return;
     }
-    const result = this.scripting.addCastMember(this.ctx().projectId, name);
+    const result = await this.scripting.addCastMember(this.ctx().projectId, name);
     if (result === 'duplicate') {
       this.toasts.show(this.language.translate('common.characterDuplicate'), 'warning');
       return;

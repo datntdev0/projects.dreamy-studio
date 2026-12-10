@@ -1,7 +1,14 @@
 import { replaceUnit, scriptProgress } from '@features/preproduction/scripting/scripting.rules';
 import { WireChapter, WireKnowledge, WireTranslation } from '@services/models/novel.models';
 import { ProjectModuleState } from '@services/models/project.models';
-import { CastMember, findUnit, Script, ScriptBlock } from '@services/models/scripting.models';
+import {
+  addCastMember,
+  CastCandidate,
+  CastMember,
+  findUnit,
+} from '@services/models/scripting.models';
+import { importKbCast, KbSnapshot, removeCastMember } from '@services/models/scripting.models';
+import { renameCastMember, Script, ScriptBlock } from '@services/models/scripting.models';
 import { ScriptUnit } from '@services/models/scripting.models';
 
 import { LANTERN_CHAPTERS, LANTERN_VI, LANTERN_VI_TITLES } from './novel-translation.fixtures';
@@ -114,10 +121,44 @@ function saveUnit(state: ScriptingState, args: Record<string, unknown>): ScriptU
   return clone(saved);
 }
 
-function saveCast(state: ScriptingState, args: Record<string, unknown>): void {
+function stringArg(args: Record<string, unknown>, key: string): string {
+  return String(args[key]);
+}
+
+function storeCast(
+  state: ScriptingState,
+  args: Record<string, unknown>,
+  next: Script,
+): CastMember[] {
+  store(state, numberArg(args, 'projectId'), next);
+  return clone(next.cast);
+}
+
+function addCast(state: ScriptingState, args: Record<string, unknown>): CastMember[] {
   const script = scriptOf(state, args);
-  const cast = clone(args['cast'] as CastMember[]);
-  store(state, numberArg(args, 'projectId'), { ...script, cast });
+  const id = `spk${script.cast.length}`;
+  return storeCast(state, args, addCastMember(script, stringArg(args, 'name'), id).script);
+}
+
+function renameCast(state: ScriptingState, args: Record<string, unknown>): CastMember[] {
+  const script = scriptOf(state, args);
+  const next = renameCastMember(script, stringArg(args, 'id'), stringArg(args, 'name'));
+  return storeCast(state, args, next);
+}
+
+function removeCast(state: ScriptingState, args: Record<string, unknown>): CastMember[] {
+  const script = scriptOf(state, args);
+  return storeCast(state, args, removeCastMember(script, stringArg(args, 'id')));
+}
+
+function importCast(state: ScriptingState, args: Record<string, unknown>): CastMember[] {
+  const script = scriptOf(state, args);
+  const characters = (args['candidates'] as CastCandidate[]).map((candidate) => ({
+    ...candidate,
+    refs: [],
+  }));
+  const kb: KbSnapshot = { analyzed: [], characters, places: [] };
+  return storeCast(state, args, importKbCast(script, kb).script);
 }
 
 function modulesOf(state: ScriptingState, args: Record<string, unknown>): ProjectModuleState[] {
@@ -176,7 +217,10 @@ export function scriptingHandlers(
     preproduction_scripting_create: (args) => createScript(state, args),
     preproduction_scripting_save: (args) => saveScript(state, args),
     preproduction_scripting_unit_save: (args) => saveUnit(state, args),
-    preproduction_scripting_cast_save: (args) => saveCast(state, args),
+    preproduction_scripting_cast_add: (args) => addCast(state, args),
+    preproduction_scripting_cast_rename: (args) => renameCast(state, args),
+    preproduction_scripting_cast_remove: (args) => removeCast(state, args),
+    preproduction_scripting_cast_import: (args) => importCast(state, args),
     project_modules: (args) => modulesOf(state, args),
     ...knowledgeHandlers(base),
     novel_translation_get: (args) =>

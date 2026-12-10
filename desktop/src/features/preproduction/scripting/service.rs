@@ -4,6 +4,7 @@ use crate::features::preproduction::scripting::chapters::derives_chapters;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::preproduction::scripting::files::ScriptFiles;
 use crate::features::preproduction::scripting::files::require_unit_id;
+use crate::features::preproduction::scripting::models::CastCandidate;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::Script;
 use crate::features::preproduction::scripting::models::ScriptBlock;
@@ -30,6 +31,9 @@ use std::collections::HashSet;
 use std::path::Path;
 
 const NO_SCRIPT: &str = "this project has no script yet";
+const EXTRA_KIND: &str = "extra";
+const KB_KIND: &str = "kb";
+const CAST_ID_PREFIX: &str = "spk";
 
 #[derive(Debug, Clone)]
 pub struct ScriptingWorkspace {
@@ -73,12 +77,30 @@ impl ScriptingWorkspace {
         })
     }
 
-    pub fn cast_save(&self, project_id: i64, cast: Vec<CastMember>) -> AppResult<()> {
+    pub fn cast_add(&self, project_id: i64, name: &str) -> AppResult<Vec<CastMember>> {
         self.projects.with_project(project_id, |_, dir| {
-            let files = ScriptFiles::new(dir);
-            let mut stored = require_script(&files)?;
-            stored.cast = cast;
-            files.write_script(&stored)
+            update_cast(dir, |cast| add_member(cast, name))
+        })
+    }
+
+    pub fn cast_rename(&self, project_id: i64, id: &str, name: &str) -> AppResult<Vec<CastMember>> {
+        self.projects.with_project(project_id, |_, dir| {
+            update_cast(dir, |cast| rename_member(cast, id, name))
+        })
+    }
+
+    pub fn cast_remove(&self, project_id: i64, id: &str) -> AppResult<Vec<CastMember>> {
+        self.projects
+            .with_project(project_id, |_, dir| remove_member(dir, id))
+    }
+
+    pub fn cast_import(
+        &self,
+        project_id: i64,
+        candidates: Vec<CastCandidate>,
+    ) -> AppResult<Vec<CastMember>> {
+        self.projects.with_project(project_id, |_, dir| {
+            update_cast(dir, |cast| import_members(cast, candidates))
         })
     }
 
@@ -192,6 +214,106 @@ fn apply_unit(
         ..current
     };
     commit_unit(&files, &mut stored, &known, unit)
+}
+
+fn update_cast(
+    dir: &Path,
+    change: impl FnOnce(&mut Vec<CastMember>) -> AppResult<()>,
+) -> AppResult<Vec<CastMember>> {
+    let files = ScriptFiles::new(dir);
+    let mut stored = require_script(&files)?;
+    change(&mut stored.cast)?;
+    files.write_script(&stored)?;
+    Ok(stored.cast)
+}
+
+fn add_member(cast: &mut Vec<CastMember>, name: &str) -> AppResult<()> {
+    let clean = name.trim();
+    if clean.is_empty() {
+        return Err(AppError::invalid("cast member name is empty"));
+    }
+    if !cast.iter().any(|member| same_name(&member.name, clean)) {
+        let member = CastMember {
+            id: new_cast_id(cast),
+            name: clean.to_string(),
+            kind: EXTRA_KIND.to_string(),
+            c: next_color(cast),
+        };
+        cast.push(member);
+    }
+    Ok(())
+}
+
+fn rename_member(cast: &mut [CastMember], id: &str, name: &str) -> AppResult<()> {
+    let clean = name.trim();
+    if clean.is_empty() {
+        return Err(AppError::invalid("cast member name is empty"));
+    }
+    let clash = cast
+        .iter()
+        .any(|member| member.id != id && same_name(&member.name, clean));
+    if !clash && let Some(member) = cast.iter_mut().find(|member| member.id == id) {
+        member.name = clean.to_string();
+    }
+    Ok(())
+}
+
+fn remove_member(dir: &Path, id: &str) -> AppResult<Vec<CastMember>> {
+    let files = ScriptFiles::new(dir);
+    let mut stored = require_script(&files)?;
+    if !speaks_in_units(&files, &stored, id)? {
+        stored.cast.retain(|member| member.id != id);
+        files.write_script(&stored)?;
+    }
+    Ok(stored.cast)
+}
+
+fn import_members(cast: &mut Vec<CastMember>, candidates: Vec<CastCandidate>) -> AppResult<()> {
+    for candidate in candidates {
+        let name = candidate.name.trim();
+        let taken = cast
+            .iter()
+            .any(|member| member.id == candidate.id || same_name(&member.name, name));
+        if !name.is_empty() && !taken {
+            let member = CastMember {
+                id: candidate.id.clone(),
+                name: name.to_string(),
+                kind: KB_KIND.to_string(),
+                c: next_color(cast),
+            };
+            cast.push(member);
+        }
+    }
+    Ok(())
+}
+
+fn speaks_in_units(files: &ScriptFiles, stored: &ScriptFile, id: &str) -> AppResult<bool> {
+    for head in &stored.units {
+        let blocks = files.read_unit(&head.id)?.blocks;
+        if blocks.iter().flatten().any(|block| block.who == id) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn same_name(first: &str, second: &str) -> bool {
+    first.trim().to_lowercase() == second.trim().to_lowercase()
+}
+
+fn next_color(cast: &[CastMember]) -> i64 {
+    cast.iter()
+        .map(|member| member.c)
+        .max()
+        .map_or(0, |max| max + 1)
+}
+
+fn new_cast_id(cast: &[CastMember]) -> String {
+    let mut id = format!("{CAST_ID_PREFIX}{:x}", Utc::now().timestamp_millis());
+    while cast.iter().any(|member| member.id == id) {
+        id.push('x');
+    }
+    id
 }
 
 fn commit_unit(

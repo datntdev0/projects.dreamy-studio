@@ -240,7 +240,7 @@ export class ScriptingService {
     return true;
   }
 
-  addCastMember(projectId: number, name: string): CastAddResult {
+  addCastMember(projectId: number, name: string): Promise<CastAddResult> {
     return this.context.addCastMember(projectId, name);
   }
 

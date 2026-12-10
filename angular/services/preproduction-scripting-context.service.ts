@@ -1,8 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { NovelKnowledge, ParagraphRow } from './models/novel.models';
 import { ProjectError, ProjectSummary, toProjectError } from './models/project.models';
-import { activeUnit, addCastMember, BlockIdMap, castFor } from './models/scripting.models';
+import { activeUnit, BlockIdMap, castAddResult, castCandidatesOf } from './models/scripting.models';
+import { castFor } from './models/scripting.models';
 import { chaptersOf } from './models/scripting.models';
 import {
   CastAddResult,
@@ -24,7 +26,7 @@ import { ScriptingStoreService } from './preproduction-scripting-store.service';
 import { ProjectContextService } from './project-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
-export type ScriptingPersistKind = 'unit' | 'script' | 'cast';
+export type ScriptingPersistKind = 'unit' | 'script';
 
 export interface ScriptingPersist {
   kind: ScriptingPersistKind;
@@ -32,7 +34,8 @@ export interface ScriptingPersist {
   progress: boolean;
 }
 
-const CAST_PERSIST: ScriptingPersist = { kind: 'cast', unitId: null, progress: false };
+const UNIT_CONFLICT_MARKER = 'changed since it was read';
+const SCRIPTING_CHANGED_EVENT = 'scripting-changed';
 
 const snapshots = new WeakMap<NovelKnowledge, KbSnapshot>();
 
@@ -50,16 +53,17 @@ function originalKey(novelId: number, seq: number): string {
   return `${novelId}:${seq}`;
 }
 
-function newCastId(cast: CastMember[]): string {
-  let id = `spk${Date.now().toString(36)}`;
-  while (cast.some((member) => member.id === id)) {
-    id = `${id}x`;
-  }
-  return id;
+interface ScriptingChangedPayload {
+  projectId: number;
+}
+
+function isUnitConflict(cause: unknown): boolean {
+  return toProjectError(cause).detail.includes(UNIT_CONFLICT_MARKER);
 }
 
 @Injectable({ providedIn: 'root' })
 export class ScriptingContextService {
+  private readonly ipc = inject(DesktopIpcService);
   private readonly store = inject(ScriptingStoreService);
   private readonly novelStore = inject(NovelStoreService);
   private readonly projects = inject(ProjectContextService);
@@ -79,6 +83,10 @@ export class ScriptingContextService {
 
   constructor() {
     watchWorkspacePath(this.workspace.current, this.reset.bind(this));
+    void this.ipc.onEvent<ScriptingChangedPayload>(
+      SCRIPTING_CHANGED_EVENT,
+      this.onScriptingChanged.bind(this),
+    );
   }
 
   isLoaded(projectId: number): boolean {
@@ -246,15 +254,14 @@ export class ScriptingContextService {
     this.enqueue(projectId, this.persist.bind(this, projectId, persist));
   }
 
-  addCastMember(projectId: number, name: string): CastAddResult {
+  async addCastMember(projectId: number, name: string): Promise<CastAddResult> {
     const script = this.scriptOf(projectId);
-    if (!script) {
-      return 'empty';
+    const result = script ? castAddResult(script.cast, name) : 'empty';
+    if (result === 'added') {
+      this.enqueueCast(projectId, () => this.store.scriptingCastAdd(projectId, name));
+      await this.flush(projectId);
     }
-    const cast = this.castOf(projectId);
-    const added = addCastMember(script, name, newCastId(cast));
-    this.commit(projectId, { script: added.script, view: {} }, CAST_PERSIST);
-    return added.result;
+    return result;
   }
 
   importKbCast(projectId: number): number {
@@ -262,19 +269,23 @@ export class ScriptingContextService {
     if (!script) {
       return 0;
     }
-    const imported = importKbCast(script, this.kbOf(projectId));
-    this.commit(projectId, { script: imported.script, view: {} }, CAST_PERSIST);
+    const kb = this.kbOf(projectId);
+    const imported = importKbCast(script, kb);
+    const candidates = castCandidatesOf(kb);
+    this.applyCast(projectId, imported.script.cast);
+    this.enqueueCast(projectId, () => this.store.scriptingCastImport(projectId, candidates));
     return imported.added;
   }
 
   renameCastMember(projectId: number, id: string, name: string): void {
     const script = this.scriptOf(projectId);
-    if (script) {
-      this.commit(
-        projectId,
-        { script: renameCastMember(script, id, name), view: {} },
-        CAST_PERSIST,
-      );
+    if (!script) {
+      return;
+    }
+    const next = renameCastMember(script, id, name);
+    if (next !== script) {
+      this.applyCast(projectId, next.cast);
+      this.enqueueCast(projectId, () => this.store.scriptingCastRename(projectId, id, name));
     }
   }
 
@@ -284,8 +295,12 @@ export class ScriptingContextService {
       return false;
     }
     const next = removeCastMember(script, id);
-    this.commit(projectId, { script: next, view: {} }, CAST_PERSIST);
-    return next !== script;
+    if (next === script) {
+      return false;
+    }
+    this.applyCast(projectId, next.cast);
+    this.enqueueCast(projectId, () => this.store.scriptingCastRemove(projectId, id));
+    return true;
   }
 
   fail(cause: unknown): void {
@@ -361,7 +376,39 @@ export class ScriptingContextService {
         await this.projects.refreshModules(projectId);
       }
     } catch (cause) {
+      await this.recover(projectId, cause);
+    }
+  }
+
+  private async recover(projectId: number, cause: unknown): Promise<void> {
+    if (isUnitConflict(cause)) {
+      await this.load(projectId);
+      this.settleView(projectId);
+    } else {
       this.fail(cause);
+    }
+  }
+
+  private onScriptingChanged(payload: ScriptingChangedPayload): void {
+    void this.reload(payload.projectId);
+  }
+
+  private enqueueCast(projectId: number, call: () => Promise<CastMember[]>): void {
+    this.enqueue(projectId, this.persistCast.bind(this, projectId, call));
+  }
+
+  private async persistCast(projectId: number, call: () => Promise<CastMember[]>): Promise<void> {
+    try {
+      this.applyCast(projectId, await call());
+    } catch (cause) {
+      this.fail(cause);
+    }
+  }
+
+  private applyCast(projectId: number, cast: CastMember[]): void {
+    const current = this.stored()[projectId];
+    if (current) {
+      this.stored.set({ ...this.stored(), [projectId]: { ...current, cast } });
     }
   }
 
@@ -372,8 +419,6 @@ export class ScriptingContextService {
     }
     if (persist.kind === 'script') {
       await this.store.scriptingSave(projectId, wireScript(script));
-    } else if (persist.kind === 'cast') {
-      await this.store.scriptingCastSave(projectId, script.cast);
     } else {
       await this.writeUnit(projectId, script, persist.unitId);
     }

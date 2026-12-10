@@ -79,6 +79,11 @@ export interface CastMember {
   c: number;
 }
 
+export interface CastCandidate {
+  id: string;
+  name: string;
+}
+
 export interface Script {
   cfg: ScriptConfig;
   choose: boolean;
@@ -585,21 +590,29 @@ export function kbSnapshotOf(knowledge: NovelKnowledge): KbSnapshot {
   };
 }
 
+export function castAddResult(cast: CastMember[], name: string): CastAddResult {
+  const clean = name.trim();
+  if (!clean) {
+    return 'empty';
+  }
+  return cast.some((member) => sameName(member.name, clean)) ? 'duplicate' : 'added';
+}
+
 export function addCastMember(
   script: Script,
   name: string,
   id: string,
 ): { script: Script; result: CastAddResult } {
-  const clean = name.trim();
-  if (!clean) {
-    return { script, result: 'empty' };
+  const result = castAddResult(script.cast, name);
+  if (result !== 'added') {
+    return { script, result };
   }
-  const cast = script.cast;
-  if (cast.some((member) => sameName(member.name, clean))) {
-    return { script, result: 'duplicate' };
-  }
-  const member: CastMember = { id, name: clean, kind: 'extra', c: nextColor(cast) };
-  return { script: withCast(script, [...cast, member]), result: 'added' };
+  const member: CastMember = { id, name: name.trim(), kind: 'extra', c: nextColor(script.cast) };
+  return { script: withCast(script, [...script.cast, member]), result };
+}
+
+export function castCandidatesOf(kb: KbSnapshot | null): CastCandidate[] {
+  return kbCharactersOf(kb).map((character) => ({ id: character.id, name: character.name }));
 }
 
 export function renameCastMember(script: Script, id: string, name: string): Script {

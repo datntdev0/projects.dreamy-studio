@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Channel, convertFileSrc, invoke as tauriInvoke } from '@tauri-apps/api/core';
-import { Event as TauriEvent } from '@tauri-apps/api/event';
+import { Event as TauriEvent, listen } from '@tauri-apps/api/event';
 import { DragDropEvent, getCurrentWebview } from '@tauri-apps/api/webview';
 
 import { noop } from '../utils/noop';
@@ -31,6 +31,17 @@ export class DesktopIpcService {
   async onDragDrop(handler: (event: DesktopDragDropEvent) => void): Promise<DesktopUnlisten> {
     try {
       return await getCurrentWebview().onDragDropEvent(this.dropHandler(handler));
+    } catch {
+      return noop;
+    }
+  }
+
+  async onEvent<TPayload>(
+    name: string,
+    handler: (payload: TPayload) => void,
+  ): Promise<DesktopUnlisten> {
+    try {
+      return await listen<TPayload>(name, (event) => handler(event.payload));
     } catch {
       return noop;
     }

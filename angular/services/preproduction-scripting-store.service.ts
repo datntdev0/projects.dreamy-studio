@@ -1,7 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { CastMember, Script, ScriptUnit, WireScript, WireUnit } from './models/scripting.models';
+import {
+  CastCandidate,
+  CastMember,
+  Script,
+  ScriptUnit,
+  WireScript,
+  WireUnit,
+} from './models/scripting.models';
 
 @Injectable({ providedIn: 'root' })
 export class ScriptingStoreService {
@@ -19,8 +26,27 @@ export class ScriptingStoreService {
     return this.ipc.invoke<void>('preproduction_scripting_save', { projectId, script });
   }
 
-  scriptingCastSave(projectId: number, cast: CastMember[]): Promise<void> {
-    return this.ipc.invoke<void>('preproduction_scripting_cast_save', { projectId, cast });
+  scriptingCastAdd(projectId: number, name: string): Promise<CastMember[]> {
+    return this.ipc.invoke<CastMember[]>('preproduction_scripting_cast_add', { projectId, name });
+  }
+
+  scriptingCastRename(projectId: number, id: string, name: string): Promise<CastMember[]> {
+    return this.ipc.invoke<CastMember[]>('preproduction_scripting_cast_rename', {
+      projectId,
+      id,
+      name,
+    });
+  }
+
+  scriptingCastRemove(projectId: number, id: string): Promise<CastMember[]> {
+    return this.ipc.invoke<CastMember[]>('preproduction_scripting_cast_remove', { projectId, id });
+  }
+
+  scriptingCastImport(projectId: number, candidates: CastCandidate[]): Promise<CastMember[]> {
+    return this.ipc.invoke<CastMember[]>('preproduction_scripting_cast_import', {
+      projectId,
+      candidates,
+    });
   }
 
   scriptingUnitSave(projectId: number, unit: WireUnit): Promise<ScriptUnit> {

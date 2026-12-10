@@ -317,7 +317,6 @@ pub fn synthesis_request(
     voice: &LibraryVoice,
     reference: Option<&Path>,
     text: &str,
-    sentence_pause_ms: i64,
 ) -> LibraryResult<SynthesisRequest> {
     if voice.engine_kind == VoiceEngineKind::Cloud && !cloud::supports(&voice.engine) {
         return Err(LibraryError::new(
@@ -335,7 +334,6 @@ pub fn synthesis_request(
         reference_path: reference
             .map(|path| path.to_string_lossy().into_owned())
             .unwrap_or_default(),
-        sentence_pause_ms,
         ..SynthesisRequest::default()
     })
 }
@@ -360,9 +358,8 @@ pub fn synthesize(
     voice: &LibraryVoice,
     reference: Option<&Path>,
     text: &str,
-    sentence_pause_ms: i64,
 ) -> LibraryResult<SynthesizedAudio> {
-    let request = synthesis_request(voice, reference, text, sentence_pause_ms)?;
+    let request = synthesis_request(voice, reference, text)?;
     synthesizer.synthesize(&request).map_err(synthesis_error)
 }
 

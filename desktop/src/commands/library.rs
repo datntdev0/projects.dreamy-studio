@@ -22,7 +22,6 @@ use crate::features::library::models::VoiceInput;
 use crate::features::library::models::VoicePatch;
 use crate::features::library::service::LibraryService;
 use crate::features::library::voices;
-use crate::features::production::audiobook::models::MixSettings;
 use crate::features::workspace::session::WorkspaceSession;
 use crate::models::media::image::IMAGE_EXTENSIONS;
 use crate::models::media::sound::SOUND_EXTENSIONS;
@@ -60,13 +59,7 @@ pub fn preview_voice(
     if let Some(bytes) = workspace.voice_cached_preview(&voice) {
         return Ok(bytes);
     }
-    let audio = voices::synthesize(
-        backend,
-        &voice,
-        reference.as_deref(),
-        &voice.sample_text,
-        MixSettings::default().sentence_pause_ms(),
-    )?;
+    let audio = voices::synthesize(backend, &voice, reference.as_deref(), &voice.sample_text)?;
     workspace.voice_store_preview(&voice, &audio.bytes)?;
     Ok(audio.bytes)
 }

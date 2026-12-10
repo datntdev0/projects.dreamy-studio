@@ -16,7 +16,7 @@ pub struct Speech {
 }
 
 pub trait SegmentVoice: Send + Sync {
-    fn speak(&self, voice_id: i64, text: &str, pause_ms: i64) -> AppResult<Speech>;
+    fn speak(&self, voice_id: i64, text: &str) -> AppResult<Speech>;
 }
 
 pub struct LibrarySpeaker {
@@ -34,7 +34,7 @@ impl LibrarySpeaker {
 }
 
 impl SegmentVoice for LibrarySpeaker {
-    fn speak(&self, voice_id: i64, text: &str, pause_ms: i64) -> AppResult<Speech> {
+    fn speak(&self, voice_id: i64, text: &str) -> AppResult<Speech> {
         let (voice, reference) = self
             .library
             .voice_for_synthesis(voice_id)
@@ -44,7 +44,6 @@ impl SegmentVoice for LibrarySpeaker {
             &voice,
             reference.as_deref(),
             text,
-            pause_ms,
         )
         .map(|audio| Speech {
             wav: audio.bytes,

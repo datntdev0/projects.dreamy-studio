@@ -2011,7 +2011,6 @@
   "audiobook.inspector.mix.intro": "Khoảng lặng đầu chương",
   "audiobook.inspector.mix.outro": "Khoảng lặng cuối chương",
   "audiobook.inspector.mix.vol": "Âm lượng",
-  "audiobook.inspector.mix.sentence": "Nghỉ giữa các câu",
   "audiobook.inspector.mix.db": "dB",
   "audiobook.inspector.mix.hint": "Áp dụng cho mọi chương của dự án. Quãng nghỉ trong kịch bản được cộng thêm vào quãng nghỉ giữa các đoạn.",
   "audiobook.inspector.blockers": "Cần xử lý · {count}",

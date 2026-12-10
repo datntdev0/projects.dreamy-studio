@@ -2011,7 +2011,6 @@
   "audiobook.inspector.mix.intro": "Silence at chapter start",
   "audiobook.inspector.mix.outro": "Silence at chapter end",
   "audiobook.inspector.mix.vol": "Volume",
-  "audiobook.inspector.mix.sentence": "Pause between sentences",
   "audiobook.inspector.mix.db": "dB",
   "audiobook.inspector.mix.hint": "Applies to every chapter of this project. Pauses in the script are added on top of the segment pause.",
   "audiobook.inspector.blockers": "Needs attention · {count}",

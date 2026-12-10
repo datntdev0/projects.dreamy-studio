@@ -4,7 +4,7 @@ import { WorkflowCell, WorkflowCellState, WorkflowChapter } from '@services/mode
 import { WorkflowDeliverable, WorkflowMode, WorkflowRun } from '@services/models/workflow.models';
 import { isWorkflowActive, WorkflowRunStatus } from '@services/models/workflow.models';
 import { WorkflowCheckLayer, WorkflowOrder } from '@services/models/workflow.models';
-import { WorkflowStepId } from '@services/models/workflow.models';
+import { WorkflowNarration, WorkflowStepId } from '@services/models/workflow.models';
 import { WorkflowWaitReason } from '@services/models/workflow.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -12,7 +12,8 @@ import { WorkflowCardDef, WorkflowDraft, WorkflowEngine } from './workflow.model
 import { WorkflowEstimate } from './workflow.models';
 import { WorkflowMatrixRow, WorkflowPlan, WorkflowScope } from './workflow.models';
 import { WorkflowProgress, WorkflowRunGroup, WorkflowStage } from './workflow.models';
-import { WorkflowStageDef, WorkflowStageSpan, WorkflowStepDef } from './workflow.models';
+import { WorkflowStageDef, WorkflowStageSpan, WorkflowStageState } from './workflow.models';
+import { WorkflowStepDef } from './workflow.models';
 
 export const WORDS_PER_MINUTE = 150;
 export const TTS_CHARS_PER_WORD = 6;
@@ -130,13 +131,11 @@ export const WORKFLOW_STAGES: WorkflowStageDef[] = [
     id: 'audio',
     labelKey: 'workflow.stage.audio',
     hintKey: 'workflow.stage.audio.hint',
-    optional: false,
   },
   {
     id: 'storybook',
     labelKey: 'workflow.stage.storybook',
     hintKey: 'workflow.stage.storybook.hint',
-    optional: true,
   },
 ];
 
@@ -181,6 +180,13 @@ export const DEFAULT_MAX_ATTEMPTS = 2;
 export const MAX_ATTEMPTS: number[] = [0, 1, 2, 3];
 
 export const WORKFLOW_ORDERS: WorkflowOrder[] = ['pipelined', 'chapter', 'step'];
+
+export const WORKFLOW_NARRATIONS: WorkflowNarration[] = ['narrator', 'cast'];
+
+export const WORKFLOW_NARRATION_KEYS: Record<WorkflowNarration, LanguageKey> = {
+  narrator: 'workflow.narration.narrator',
+  cast: 'workflow.narration.cast',
+};
 
 export const WORKFLOW_ORDER_KEYS: Record<WorkflowOrder, LanguageKey> = {
   pipelined: 'workflow.order.pipelined',
@@ -303,7 +309,26 @@ export function stageSteps(stage: WorkflowStage): WorkflowStepId[] {
 }
 
 export function draftSteps(draft: WorkflowDraft): WorkflowStepId[] {
-  return draft.storybook ? [...AUDIOBOOK_STEPS] : stageSteps('audio');
+  return AUDIOBOOK_STEPS.filter(isListed.bind(null, draft.steps));
+}
+
+export function stageState(steps: WorkflowStepId[], stage: WorkflowStage): WorkflowStageState {
+  const own = stageSteps(stage);
+  const enabled = own.filter(isListed.bind(null, steps)).length;
+  if (enabled === 0) {
+    return 'off';
+  }
+  return enabled === own.length ? 'on' : 'mixed';
+}
+
+export function toggleStage(steps: WorkflowStepId[], stage: WorkflowStage): WorkflowStepId[] {
+  const own = stageSteps(stage);
+  const rest = steps.filter(isUnlisted.bind(null, own));
+  return stageState(steps, stage) === 'on' ? rest : [...rest, ...own];
+}
+
+function isUnlisted(steps: WorkflowStepId[], step: WorkflowStepId): boolean {
+  return !steps.includes(step);
 }
 
 export function draftGates(draft: WorkflowDraft): WorkflowStepId[] {
@@ -338,17 +363,18 @@ export function emptyDraft(projectId: number | null): WorkflowDraft {
     mode: 'checkpoint',
     order: 'pipelined',
     maxAttempts: DEFAULT_MAX_ATTEMPTS,
-    storybook: true,
+    steps: [...AUDIOBOOK_STEPS],
     beatSeconds: DEFAULT_BEAT_SECONDS,
+    narration: 'cast',
     gates: defaultGates(),
   };
 }
 
-export function toggleGate(gates: WorkflowStepId[], step: WorkflowStepId): WorkflowStepId[] {
-  if (gates.includes(step)) {
-    return gates.filter(isOtherStep.bind(null, step));
+export function toggleStep(steps: WorkflowStepId[], step: WorkflowStepId): WorkflowStepId[] {
+  if (steps.includes(step)) {
+    return steps.filter(isOtherStep.bind(null, step));
   }
-  return [...gates, step];
+  return [...steps, step];
 }
 
 function isOtherStep(step: WorkflowStepId, candidate: WorkflowStepId): boolean {
@@ -478,7 +504,7 @@ export function estimateOf(rows: ChapterRow[], draft: WorkflowDraft): WorkflowEs
   let images = 0;
   for (const row of rows) {
     words += row.wordCount;
-    if (draft.storybook) {
+    if (steps.includes('images')) {
       images += Math.ceil(audioSecondsOf(row.wordCount) / draft.beatSeconds);
     }
   }

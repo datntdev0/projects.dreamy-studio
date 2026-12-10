@@ -256,37 +256,45 @@
             <span class="wf-num">5</span>
             <b class="text-ink">{{ 'workflow.compose.steps' | t }}</b>
           </header>
+          <p class="m-0 text-body-sm text-muted" data-testid="workflow-board-compose-steps-hint">
+            {{ 'workflow.compose.steps.hint' | t }}
+          </p>
           @for (stage of stages; track stage.id) {
             <div
               class="wf-stage grid bg-card border rounded-md"
-              [class.is-off]="!isStageOn(stage)"
+              [class.is-off]="stageState(stage) === 'off'"
               [attr.data-stage]="stage.id"
               data-testid="workflow-board-compose-stage"
             >
               <div class="wf-stage-h flex items-center gap-sm py-sm px-md border-b">
-                @if (stage.optional) {
-                  <label class="check items-center">
-                    <input
-                      type="checkbox"
-                      data-testid="workflow-board-compose-storybook"
-                      [checked]="draft().storybook"
-                      (change)="onStorybook($event)"
-                    />
-                    <b class="text-ink">{{ stage.labelKey | t }}</b>
-                  </label>
-                } @else {
+                <label class="check items-center">
+                  <input
+                    type="checkbox"
+                    [attr.data-testid]="'workflow-board-compose-stage-' + stage.id"
+                    [checked]="stageState(stage) === 'on'"
+                    [indeterminate]="stageState(stage) === 'mixed'"
+                    (change)="onStage(stage)"
+                  />
                   <b class="text-ink">{{ stage.labelKey | t }}</b>
-                  <span class="badge">{{ 'workflow.compose.required' | t }}</span>
-                }
+                </label>
                 <span class="spacer"></span>
                 <span class="text-body-sm text-muted text-truncate">{{ stage.hintKey | t }}</span>
               </div>
               @for (step of stepsOf(stage); track step.id; let index = $index) {
                 <div
                   class="wf-step grid items-center gap-md py-sm px-md"
+                  [class.is-off]="!isStepOn(step.id)"
                   [attr.data-step]="step.id"
                   data-testid="workflow-board-compose-step"
                 >
+                  <input
+                    type="checkbox"
+                    class="wf-step-on"
+                    [attr.aria-label]="step.labelKey | t"
+                    [checked]="isStepOn(step.id)"
+                    data-testid="workflow-board-compose-step-on"
+                    (change)="onStep(step.id)"
+                  />
                   <span class="wf-step-i grid place-center size-28 bg-soft border rounded-md">
                     <ds-icon [name]="step.icon" />
                   </span>
@@ -310,13 +318,13 @@
                   <label
                     class="wf-gate check items-center text-nowrap"
                     [class.is-on]="isGated(step)"
-                    [class.is-disabled]="draft().mode === 'auto' || !isStageOn(stage)"
+                    [class.is-disabled]="draft().mode === 'auto' || !isStepOn(step.id)"
                   >
                     <input
                       type="checkbox"
                       data-testid="workflow-board-compose-gate"
                       [checked]="isGated(step)"
-                      [disabled]="draft().mode === 'auto' || !isStageOn(stage)"
+                      [disabled]="draft().mode === 'auto' || !isStepOn(step.id)"
                       (change)="onGate(step.id)"
                     />
                     <ds-icon name="eye" [size]="14" />
@@ -324,9 +332,31 @@
                   </label>
                 </div>
               }
+              @if (stage.id === 'audio') {
+                <div
+                  class="wf-beat flex flex-wrap items-center gap-md py-sm px-md border-t"
+                  [class.is-off]="!isStepOn('script')"
+                  data-testid="workflow-board-compose-narration"
+                >
+                  <span class="grid gap-xxs min-w-0 flex-1">
+                    <span class="text-ink">{{ 'workflow.compose.narration' | t }}</span>
+                    <span class="text-body-sm text-muted">
+                      {{ 'workflow.compose.narration.hint' | t }}
+                    </span>
+                  </span>
+                  <ds-segments
+                    [label]="'workflow.compose.narration' | t"
+                    [options]="narrationOptions()"
+                    [value]="draft().narration"
+                    data-testid="workflow-board-compose-narration-options"
+                    (valueChange)="onNarration($event)"
+                  />
+                </div>
+              }
               @if (stage.id === 'storybook') {
                 <div
                   class="wf-beat flex flex-wrap items-center gap-md py-sm px-md border-t"
+                  [class.is-off]="!isStepOn('beats')"
                   data-testid="workflow-board-compose-beat"
                 >
                   <span class="grid gap-xxs min-w-0 flex-1">

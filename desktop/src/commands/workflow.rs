@@ -23,6 +23,7 @@ use crate::features::workflow::host::PipelineRequest;
 use crate::features::workflow::host::WorkflowHost;
 use crate::features::workflow::models::ControlAction;
 use crate::features::workflow::models::ControlTarget;
+use crate::features::workflow::models::Narration;
 use crate::features::workflow::models::ReviewDecision;
 use crate::features::workflow::models::RunOrder;
 use crate::features::workflow::models::WorkflowEvent;
@@ -164,6 +165,7 @@ pub async fn workflow_run_start<R: Runtime>(
     max_attempts: u32,
     chapter_ids: Vec<String>,
     beat_seconds: u32,
+    narration: Narration,
     steps: Vec<WorkflowStep>,
     gates: Vec<WorkflowStep>,
 ) -> AppResult<WorkflowRun> {
@@ -175,6 +177,7 @@ pub async fn workflow_run_start<R: Runtime>(
         max_attempts,
         chapter_ids,
         beat_seconds,
+        narration,
         steps,
         gates,
     };

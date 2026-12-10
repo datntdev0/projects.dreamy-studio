@@ -13,6 +13,8 @@ export type WorkflowCellState =
 
 export type WorkflowOrder = 'pipelined' | 'chapter' | 'step';
 
+export type WorkflowNarration = 'narrator' | 'cast';
+
 export type WorkflowWaitReason = 'previous' | 'checkpoint' | 'lane' | 'chapter' | 'step';
 
 export type WorkflowCheckLayer = 'code' | 'llm' | 'vision';
@@ -90,6 +92,7 @@ export interface WorkflowRun {
   order: WorkflowOrder;
   maxAttempts: number;
   beatSeconds: number;
+  narration: WorkflowNarration;
   chapters: WorkflowChapter[];
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
@@ -116,6 +119,7 @@ export interface WorkflowStartRequest {
   maxAttempts: number;
   chapterIds: string[];
   beatSeconds: number;
+  narration: WorkflowNarration;
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
 }

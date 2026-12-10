@@ -29,6 +29,11 @@ macro_rules! wire_enum {
 
 wire_enum!(WorkflowTemplate { Audiobook => "audiobook" });
 
+wire_enum!(Narration {
+    Narrator => "narrator",
+    Cast => "cast",
+});
+
 wire_enum!(WorkflowMode {
     Auto => "auto",
     Checkpoint => "checkpoint",
@@ -216,6 +221,7 @@ pub struct WorkflowRun {
     pub order: RunOrder,
     pub max_attempts: u32,
     pub beat_seconds: u32,
+    pub narration: Narration,
     pub chapters: Vec<WorkflowChapter>,
     pub steps: Vec<WorkflowStep>,
     pub gates: Vec<WorkflowStep>,
@@ -255,6 +261,7 @@ pub struct WorkflowStartRequest {
     pub max_attempts: u32,
     pub chapter_ids: Vec<String>,
     pub beat_seconds: u32,
+    pub narration: Narration,
     pub steps: Vec<WorkflowStep>,
     pub gates: Vec<WorkflowStep>,
 }

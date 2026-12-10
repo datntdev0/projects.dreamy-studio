@@ -14,6 +14,7 @@ use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::production::audiobook::rules::DIALOGUE_TYPE;
 use crate::features::project::models::ProjectSummary;
 use crate::features::workflow::agent::ask_json;
+use crate::features::workflow::models::Narration;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepOutput;
@@ -29,9 +30,11 @@ use serde_json::json;
 use uuid::Uuid;
 
 const SCRIPT_PROMPT: &str = include_str!("../prompts/script.md");
+const NARRATOR_VOICING: &str = include_str!("../prompts/script-narrator.md");
+const CAST_VOICING: &str = include_str!("../prompts/script-cast.md");
+const NARRATION_TYPE: &str = "narration";
 const PURPOSE: &str = "workflow script";
 const NEW_SPEAKER_PREFIX: &str = "new:";
-const NO_CURRENT_SCRIPT: &str = "(none: write the script from scratch)";
 const EXTRA_KIND: &str = "extra";
 const MEMBER_ID_PREFIX: &str = "spk";
 const MEMBER_ID_LENGTH: usize = 9;
@@ -95,13 +98,16 @@ impl StepRunner for ScriptStep {
             source::chapter_source(&sources, &project, unit_id).map_err(steps::failure)?;
         ctx.reporter.progress(5, "Đọc chương nguồn");
         let cast = project_cast(&project, &script, &sources).map_err(steps::failure)?;
-        let prompt = script_prompt(ctx, &chapter, &cast, &script)?;
+        let prompt = script_prompt(ctx, &chapter, &cast);
         ctx.reporter.progress(10, "Viết kịch bản");
         let draft: Draft = ask_json(ctx, PURPOSE, &prompt)?;
         ctx.check_cancel()?;
         ctx.reporter.progress(80, "Lưu kịch bản");
-        let (script, cast) = register_speakers(ctx, &sources, &project, &draft, &cast)?;
-        let blocks = script_blocks(draft.blocks, &cast);
+        let (script, cast) = match ctx.job.narration {
+            Narration::Narrator => (script, cast),
+            Narration::Cast => register_speakers(ctx, &sources, &project, &draft, &cast)?,
+        };
+        let blocks = script_blocks(draft.blocks, &cast, ctx.job.narration);
         let unit = script_unit(&script, project_id, unit_id).map_err(steps::failure)?;
         let saved = apply_blocks(
             sources.details.as_ref(),
@@ -170,29 +176,19 @@ fn ensure_script(ctx: &StepContext, sources: &Sources) -> Result<Script, StepFai
     stored_script(sources.details.as_ref(), project_id).map_err(steps::failure)
 }
 
-fn script_prompt(
-    ctx: &StepContext,
-    chapter: &ChapterSource,
-    cast: &[CastMember],
-    script: &Script,
-) -> Result<String, StepFailure> {
-    let unit =
-        script_unit(script, ctx.job.project_id, &ctx.job.chapter.id).map_err(steps::failure)?;
-    let current = revision_lines(ctx, &unit, cast);
-    Ok(SCRIPT_PROMPT
-        .replace("{{CAST}}", &cast_lines(cast))
-        .replace("{{CURRENT}}", &current)
+fn script_prompt(ctx: &StepContext, chapter: &ChapterSource, cast: &[CastMember]) -> String {
+    SCRIPT_PROMPT
+        .replace("{{VOICING}}", &voicing(ctx.job.narration, cast))
+        .replace("{{LANGUAGE}}", &chapter.language())
         .replace("{{FEEDBACK}}", &steps::feedback_text(&ctx.job.feedback))
         .replace("{{TITLE}}", &chapter.title)
-        .replace("{{SOURCE}}", &numbered_paragraphs(chapter)))
+        .replace("{{SOURCE}}", &numbered_paragraphs(chapter))
 }
 
-fn revision_lines(ctx: &StepContext, unit: &ScriptUnit, cast: &[CastMember]) -> String {
-    let blocks = blocks_of(unit);
-    if ctx.job.attempt > 1 && ctx.job.output.is_some() && !blocks.is_empty() {
-        script_lines(blocks, cast)
-    } else {
-        NO_CURRENT_SCRIPT.to_string()
+fn voicing(narration: Narration, cast: &[CastMember]) -> String {
+    match narration {
+        Narration::Narrator => NARRATOR_VOICING.to_string(),
+        Narration::Cast => CAST_VOICING.replace("{{CAST}}", &cast_lines(cast)),
     }
 }
 
@@ -324,15 +320,32 @@ fn extra_member(name: &str, index: i64) -> CastMember {
     }
 }
 
-fn script_blocks(draft: Vec<DraftBlock>, cast: &[CastMember]) -> Vec<ScriptBlock> {
+fn script_blocks(
+    draft: Vec<DraftBlock>,
+    cast: &[CastMember],
+    narration: Narration,
+) -> Vec<ScriptBlock> {
     draft
         .into_iter()
-        .filter_map(|block| script_block(block, cast))
+        .filter_map(|block| script_block(block, cast, narration))
         .collect()
 }
 
-fn script_block(draft: DraftBlock, cast: &[CastMember]) -> Option<ScriptBlock> {
+fn block_kind(draft: &DraftBlock, narration: Narration) -> String {
     let kind = draft.kind();
+    if narration == Narration::Narrator && kind == DIALOGUE_TYPE {
+        NARRATION_TYPE.to_string()
+    } else {
+        kind
+    }
+}
+
+fn script_block(
+    draft: DraftBlock,
+    cast: &[CastMember],
+    narration: Narration,
+) -> Option<ScriptBlock> {
+    let kind = block_kind(&draft, narration);
     let text = draft.text.as_deref().unwrap_or_default().trim().to_string();
     if text.is_empty() && kind != PAUSE_TYPE {
         return None;

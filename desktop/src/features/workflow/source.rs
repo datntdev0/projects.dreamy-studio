@@ -5,14 +5,20 @@ use crate::mcp::sources::Sources;
 use crate::mcp::sources::knowledge_lang;
 
 const TRANSLATION_KIND: &str = "translation";
+const UNKNOWN_LANGUAGE: &str = "the language of the source text";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChapterSource {
     pub title: String,
+    pub lang: String,
     pub paragraphs: Vec<String>,
 }
 
 impl ChapterSource {
+    pub fn language(&self) -> String {
+        language_name(&self.lang)
+    }
+
     pub fn text(&self) -> String {
         self.paragraphs.join("\n")
     }
@@ -59,6 +65,7 @@ pub fn chapter_source(
         })?;
         return Ok(ChapterSource {
             title: chapter.title,
+            lang: target.as_str().to_string(),
             paragraphs: chapter
                 .paragraphs
                 .into_iter()
@@ -79,7 +86,33 @@ pub fn chapter_source(
         .into_iter()
         .map(|row| row.text)
         .collect();
-    Ok(ChapterSource { title, paragraphs })
+    Ok(ChapterSource {
+        title,
+        lang: novel_lang(sources, novel_id)?,
+        paragraphs,
+    })
+}
+
+fn novel_lang(sources: &Sources, novel_id: i64) -> Result<String, String> {
+    Ok(sources
+        .novels
+        .list()?
+        .into_iter()
+        .find(|novel| novel.id == novel_id)
+        .map(|novel| novel.lang)
+        .unwrap_or_default())
+}
+
+pub fn language_name(code: &str) -> String {
+    match code.trim().to_ascii_uppercase().as_str() {
+        "VI" => "Vietnamese".to_string(),
+        "EN" => "English".to_string(),
+        "ZH" => "Chinese".to_string(),
+        "JA" => "Japanese".to_string(),
+        "KO" => "Korean".to_string(),
+        "" => UNKNOWN_LANGUAGE.to_string(),
+        other => other.to_string(),
+    }
 }
 
 pub fn knowledge_of(sources: &Sources, project: &ProjectSummary) -> Result<WireKnowledge, String> {

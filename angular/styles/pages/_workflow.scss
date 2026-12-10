@@ -115,11 +115,14 @@
 .wf-stage {
   overflow: hidden;
 }
-.wf-stage.is-off .wf-step {
+.wf-step.is-off > :not(.wf-step-on) {
   opacity: 0.45;
 }
 .wf-step {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+.wf-step-on {
+  margin: 0;
 }
 .wf-step + .wf-step {
   border-top: 1px solid var(--hairline);
@@ -176,10 +179,14 @@
 .wf-del + .wf-del {
   border-top: 1px solid var(--hairline);
 }
+.wf-activity {
+  grid-template-rows: auto minmax(0, 1fr);
+}
 .wf-console {
   display: flex;
   flex-direction: column-reverse;
-  max-height: 360px;
+  height: 0;
+  min-height: max(100%, 200px);
   overflow: auto;
   padding: var(--sp-sm) 0;
   background: var(--canvas);
@@ -257,7 +264,7 @@
 .wf-plan .kv {
   grid-template-columns: 110px minmax(0, 1fr);
 }
-.wf-stage.is-off .wf-beat {
+.wf-beat.is-off {
   opacity: 0.45;
   pointer-events: none;
 }
@@ -472,5 +479,9 @@
   }
   .wf-summary {
     position: static;
+  }
+  .wf-console {
+    height: auto;
+    max-height: 360px;
   }
 }

@@ -79,6 +79,7 @@ function startRun(state: WorkflowState, request: WorkflowStartRequest): Workflow
     maxAttempts: request.maxAttempts,
     status: 'running',
     beatSeconds: request.beatSeconds,
+    narration: request.narration,
     chapters,
     steps: request.steps,
     gates: request.gates,

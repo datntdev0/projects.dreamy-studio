@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { Resizer } from '@components/resizer';
-import { UnitRailService } from '@layout/unit-rail.service';
+import { UnitRail } from '@components/unit-rail';
+import { UnitRow } from '@components/unit-row';
 import { CoreModule } from '@shared/core.module';
 import { durationText } from '@shared/utils/format';
 
@@ -13,11 +13,10 @@ import { StorybookService } from '../storybook.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storybook-book-rail',
   host: { 'data-testid': 'storybook-book-rail', class: 'contents' },
-  imports: [Icon, Resizer, CoreModule],
+  imports: [Icon, UnitRail, UnitRow, CoreModule],
   templateUrl: './rail.component.html',
 })
 export class StorybookBookRail {
-  protected readonly rail = inject(UnitRailService);
   private readonly storybook = inject(StorybookService);
 
   readonly ctx = input.required<StorybookContext>();
@@ -25,15 +24,6 @@ export class StorybookBookRail {
 
   select(row: StorybookRailRow): void {
     this.storybook.selectChapter(this.ctx().projectId, row.chapter.id);
-  }
-
-  selectOnKey(event: Event, row: StorybookRailRow): void {
-    event.preventDefault();
-    this.select(row);
-  }
-
-  pad(no: number): string {
-    return String(no).padStart(2, '0');
   }
 
   duration(row: StorybookRailRow): string {

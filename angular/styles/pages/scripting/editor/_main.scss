@@ -1,6 +1,12 @@
 .sc-scroll {
   counter-reset: scn;
 }
+.sc-scroll .sc-pagewrap,
+.sc-scroll .sc-empty,
+.sc-scroll .lk-page,
+.sc-scroll .sb-page {
+  min-width: 480px;
+}
 .sc-ban {
   flex: none;
   display: flex;

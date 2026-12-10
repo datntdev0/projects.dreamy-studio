@@ -1,50 +1,26 @@
-<aside
-  class="sc-rail"
-  [attr.aria-label]="'scripting.editor.rail.label' | t: { unit: unitLower() }"
-  data-testid="sc-rail"
-  [style.width.px]="rail.width()"
+<ds-unit-rail
+  testId="sc"
+  headTestId="scripting-rail"
+  listTestId="sc-units"
+  [heading]="unit()"
+  [done]="ctx().railSummary.done"
+  [total]="ctx().railSummary.total"
+  [percent]="ctx().railSummary.percent"
 >
-  <div class="flex items-center justify-between px-xs" data-testid="scripting-rail-head">
-    <span class="eyebrow">{{ unit() }}</span>
-    <span class="text-caps text-muted" data-testid="sc-rail-count">
-      {{
-        'scripting.editor.rail.count'
-          | t: { done: ctx().railSummary.done, total: ctx().railSummary.total }
-      }}
-    </span>
-  </div>
-  <div class="progress is-done mx-xs mb-xs" data-testid="scripting-rail-progress">
-    <i [style.width.%]="ctx().railSummary.percent"></i>
-  </div>
-  <div
-    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
-    role="tree"
-    data-testid="sc-units"
-  >
-    @for (row of ctx().rail; track row.unit.id) {
-      <div
-        class="sc-unit flex items-center gap-sm min-w-0 p-sm rounded-sm cursor-pointer"
-        role="treeitem"
-        tabindex="0"
-        [class.is-active]="row.active"
-        [attr.aria-selected]="row.active"
-        [attr.data-testid]="'sc-unit-' + row.unit.id"
-        (click)="select(row)"
-        (keydown.enter)="selectOnKey($event, row)"
-        (keydown.space)="selectOnKey($event, row)"
-      >
-        <span class="sc-un flex-none w-20 text-caps text-muted">{{ labels.pad(row.unit.no) }}</span>
-        <div class="grid flex-1 min-w-0">
-          <div class="text-ink ellip">
-            {{ labels.unitTitle(ctx().config, row.unit.no, row.unit.title) }}
-          </div>
-          <div class="text-body-sm text-muted ellip">{{ labels.railMeta(row, ctx().config) }}</div>
-        </div>
-      </div>
-    }
-  </div>
+  @for (row of ctx().rail; track row.unit.id) {
+    <ds-unit-row
+      [active]="row.active"
+      [no]="row.unit.no"
+      [name]="labels.unitTitle(ctx().config, row.unit.no, row.unit.title)"
+      [attr.data-testid]="'sc-unit-' + row.unit.id"
+      (picked)="select(row)"
+    >
+      <ng-container row-meta>{{ labels.railMeta(row, ctx().config) }}</ng-container>
+    </ds-unit-row>
+  }
   @if (ctx().config.freeUnits) {
     <button
+      rail-footer
       type="button"
       class="btn btn-sm btn-ghost w-full"
       data-testid="sc-unit-add-btn"
@@ -54,11 +30,4 @@
       {{ 'scripting.editor.rail.add' | t: { unit: unitLower() } }}
     </button>
   }
-  <ds-resizer
-    [(size)]="rail.width"
-    [min]="rail.limits.min"
-    [max]="rail.limits.max"
-    [initial]="rail.limits.initial"
-    [label]="'scripting.editor.rail.resize' | t: { unit: unitLower() }"
-  />
-</aside>
+</ds-unit-rail>

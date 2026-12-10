@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { Resizer } from '@components/resizer';
-import { UnitRailService } from '@layout/unit-rail.service';
+import { UnitRail } from '@components/unit-rail';
+import { UnitRow } from '@components/unit-row';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
@@ -14,11 +14,10 @@ import { ScriptingService } from '../scripting.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-scripting-editor-rail',
   host: { 'data-testid': 'scripting-editor-rail', class: 'contents' },
-  imports: [Icon, Resizer, CoreModule],
+  imports: [Icon, UnitRail, UnitRow, CoreModule],
   templateUrl: './rail.component.html',
 })
 export class ScriptingEditorRail {
-  protected readonly rail = inject(UnitRailService);
   protected readonly labels = inject(ScriptingLabels);
   private readonly scripting = inject(ScriptingService);
   private readonly toasts = inject(ToastService);
@@ -30,11 +29,6 @@ export class ScriptingEditorRail {
 
   select(row: RailRow): void {
     this.scripting.selectUnit(this.ctx().projectId, row.unit.id);
-  }
-
-  selectOnKey(event: Event, row: RailRow): void {
-    event.preventDefault();
-    this.select(row);
   }
 
   addUnit(): void {

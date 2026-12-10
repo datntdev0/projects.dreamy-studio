@@ -1,79 +1,49 @@
-<aside
-  class="sc-rail"
-  [attr.aria-label]="'storybook.rail.label' | t"
-  data-testid="stb-rail"
-  [style.width.px]="rail.width()"
+<ds-unit-rail
+  testId="stb"
+  headTestId="stb-rail"
+  listTestId="stb-units"
+  [heading]="'common.chapters' | t"
+  [done]="ctx().railSummary.done"
+  [total]="ctx().railSummary.total"
+  [percent]="ctx().railSummary.percent"
 >
-  <div class="flex items-center justify-between px-xs" data-testid="stb-rail-head">
-    <span class="eyebrow">{{ 'storybook.rail.title' | t }}</span>
-    <span class="text-caps text-muted" data-testid="stb-rail-count">
-      {{
-        'storybook.rail.count' | t: { done: ctx().railSummary.done, total: ctx().railSummary.total }
-      }}
-    </span>
-  </div>
-  <div class="progress is-done mx-xs mb-xs" data-testid="stb-rail-progress">
-    <i [style.width.%]="ctx().railSummary.percent"></i>
-  </div>
-  <div
-    class="grid content-start flex-1 min-h-0 overflow-auto gap-xxs"
-    role="tree"
-    data-testid="stb-units"
-  >
-    @for (row of ctx().rail; track row.chapter.id) {
-      <div
-        class="sc-unit flex items-center gap-sm min-w-0 p-sm rounded-sm cursor-pointer"
-        role="treeitem"
-        tabindex="0"
-        [class.is-active]="row.active"
-        [attr.aria-selected]="row.active"
-        [attr.data-testid]="'stb-unit-' + row.chapter.id"
-        (click)="select(row)"
-        (keydown.enter)="selectOnKey($event, row)"
-        (keydown.space)="selectOnKey($event, row)"
-      >
-        <span class="sc-un flex-none w-20 text-caps text-muted">{{ pad(row.chapter.no) }}</span>
-        <div class="grid flex-1 min-w-0">
-          <div class="text-ink ellip">{{ chapterTitle(row.chapter) }}</div>
-          <div class="text-body-sm text-muted ellip">
-            @if (row.total > 0) {
-              {{
-                'storybook.rail.meta'
-                  | t: { drawn: row.drawn, total: row.total, time: duration(row) }
-              }}
-            } @else {
-              {{ 'storybook.rail.none' | t }}
-            }
-          </div>
-        </div>
-        @switch (row.state) {
-          @case ('done') {
-            <span
-              class="sc-mk is-ok inline-grid flex-none"
-              [attr.title]="'storybook.chapter.done' | t"
-              data-testid="stb-rail-mark"
-            >
-              <ds-icon name="check-circle" [size]="14" />
-            </span>
-          }
-          @case ('doing') {
-            <span
-              class="sc-mk is-warn inline-grid flex-none"
-              [attr.title]="'storybook.chapter.doing' | t"
-              data-testid="stb-rail-mark"
-            >
-              <ds-icon name="alert" [size]="14" />
-            </span>
-          }
+  @for (row of ctx().rail; track row.chapter.id) {
+    <ds-unit-row
+      [active]="row.active"
+      [no]="row.chapter.no"
+      [name]="chapterTitle(row.chapter)"
+      [attr.data-testid]="'stb-unit-' + row.chapter.id"
+      (picked)="select(row)"
+    >
+      <ng-container row-meta>
+        @if (row.total > 0) {
+          {{
+            'storybook.rail.meta' | t: { drawn: row.drawn, total: row.total, time: duration(row) }
+          }}
+        } @else {
+          {{ 'storybook.rail.none' | t }}
         }
-      </div>
-    }
-  </div>
-  <ds-resizer
-    [(size)]="rail.width"
-    [min]="rail.limits.min"
-    [max]="rail.limits.max"
-    [initial]="rail.limits.initial"
-    [label]="'storybook.rail.resize' | t"
-  />
-</aside>
+      </ng-container>
+      @switch (row.state) {
+        @case ('done') {
+          <span
+            class="unit-mark is-ok inline-grid flex-none"
+            [attr.title]="'storybook.chapter.done' | t"
+            data-testid="stb-rail-mark"
+          >
+            <ds-icon name="check-circle" [size]="14" />
+          </span>
+        }
+        @case ('doing') {
+          <span
+            class="unit-mark is-warn inline-grid flex-none"
+            [attr.title]="'storybook.chapter.doing' | t"
+            data-testid="stb-rail-mark"
+          >
+            <ds-icon name="alert" [size]="14" />
+          </span>
+        }
+      }
+    </ds-unit-row>
+  }
+</ds-unit-rail>

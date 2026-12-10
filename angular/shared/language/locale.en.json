@@ -2583,6 +2583,8 @@
   "workflow.chapter": "Ch. {seq}",
   "workflow.runs.empty": "No workflows yet. Pick a template to start.",
   "workflow.runs.loading": "Loading…",
+  "workflow.runs.resize": "Resize workflow list",
+  "workflow.clearAll": "Clear history",
   "workflow.group.review": "Needs review",
   "workflow.group.running": "Running",
   "workflow.group.recent": "Recent",

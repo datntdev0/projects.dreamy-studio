@@ -1,6 +1,6 @@
 <div class="wf-matrix overflow-x-auto bg-card border rounded-md">
   <div class="wf-grid grid" [style.grid-template-columns]="columns()" role="table">
-    <div class="wf-mh wf-mh-stage" role="columnheader"></div>
+    <div class="wf-mh wf-col-fixed" role="columnheader"></div>
     @for (item of spans(); track item.stage.id) {
       <div
         class="wf-mh wf-mh-stage eyebrow"
@@ -11,7 +11,9 @@
         {{ item.stage.labelKey | t }}
       </div>
     }
-    <div class="wf-mh text-body-sm text-muted" role="columnheader">{{ 'common.chapters' | t }}</div>
+    <div class="wf-mh wf-col-fixed text-body-sm text-muted" role="columnheader">
+      {{ 'common.chapters' | t }}
+    </div>
     @for (step of steps(); track step.id) {
       <div
         class="wf-mh wf-mh-step grid place-center gap-xxs"
@@ -34,7 +36,7 @@
     }
     @for (row of rows(); track row.chapter.id) {
       <div
-        class="wf-mrow-h flex items-center gap-sm min-w-0"
+        class="wf-mrow-h wf-col-fixed flex items-center gap-sm min-w-0"
         role="rowheader"
         [attr.data-chapter-seq]="row.chapter.seq"
         data-testid="workflow-board-matrix-row"
@@ -95,16 +97,16 @@
       }
     }
   </div>
-  <div class="wf-legend flex flex-wrap items-center gap-md py-sm px-md border-t">
-    @for (state of legend; track state) {
-      <span class="flex items-center gap-xs text-body-sm text-muted">
-        <span class="wf-cell wf-cell-sm grid place-center rounded-xs" [class]="'is-' + state">
-          @if (cellIcon(state)) {
-            <ds-icon [name]="cellIcon(state)" [size]="12" />
-          }
-        </span>
-        {{ cellKey(state) | t }}
+</div>
+<div class="wf-legend flex flex-wrap items-center gap-md pt-sm">
+  @for (state of legend; track state) {
+    <span class="flex items-center gap-xs text-body-sm text-muted">
+      <span class="wf-cell wf-cell-sm grid place-center rounded-xs" [class]="'is-' + state">
+        @if (cellIcon(state)) {
+          <ds-icon [name]="cellIcon(state)" [size]="12" />
+        }
       </span>
-    }
-  </div>
+      {{ cellKey(state) | t }}
+    </span>
+  }
 </div>

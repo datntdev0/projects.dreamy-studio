@@ -9,16 +9,6 @@
     <span class="badge" [class]="statusBadge()" data-testid="workflow-board-run-status">
       {{ statusKey() | t }}
     </span>
-    <span class="badge" data-testid="workflow-board-run-mode">{{ modeKey() | t }}</span>
-    <ds-picker
-      data-testid="workflow-board-run-order"
-      icon="layers"
-      [label]="'workflow.compose.order' | t"
-      [options]="orderOptions()"
-      [value]="run().order"
-      [disabled]="!canCancel() || workflows.busy()"
-      (valueChange)="onReorder($event)"
-    />
   </div>
   <div class="nv-bar-r">
     @if (canRetry()) {
@@ -138,64 +128,69 @@
           </header>
           @for (review of run().reviews; track review.id) {
             <article
-              class="wf-review grid items-center gap-md py-md px-lg rounded-md"
+              class="wf-review grid gap-sm py-md px-lg rounded-md"
               [attr.data-review-id]="review.id"
               data-testid="workflow-board-run-review"
             >
-              <span class="wf-review-i grid place-center size-36 rounded-md">
-                <ds-icon [name]="stepIcon(review.step)" [size]="20" />
-              </span>
-              <div class="grid gap-xxs min-w-0">
-                <div class="flex items-center gap-sm min-w-0">
-                  <b class="text-ink">{{ stepLabel(review.step) | t }}</b>
+              <div class="flex items-center gap-md min-w-0">
+                <span class="wf-review-i grid flex-none place-center size-36 rounded-md">
+                  <ds-icon [name]="stepIcon(review.step)" [size]="20" />
+                </span>
+                <div class="flex flex-1 items-center gap-sm min-w-0">
+                  <b class="text-ink text-nowrap">{{ stepLabel(review.step) | t }}</b>
                   <span class="text-muted">·</span>
                   <span class="text-ink text-truncate">
                     {{ 'workflow.chapter' | t: { seq: seqOf(review.chapterId) ?? '?' } }} —
                     {{ chapterTitle(review.chapterId) }}
                   </span>
                 </div>
-                <p class="m-0 text-body-sm text-muted">{{ review.summary }}</p>
-                @if (review.checks.length > 0) {
-                  <app-workflow-board-checks class="mt-xs" [checks]="review.checks" />
-                }
+                <div class="flex flex-none items-center gap-sm">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost btn-icon"
+                    [attr.aria-label]="
+                      'workflow.review.open' | t: { module: (moduleKey(review.step) | t) }
+                    "
+                    [attr.data-tip]="
+                      'workflow.review.open' | t: { module: (moduleKey(review.step) | t) }
+                    "
+                    data-testid="workflow-board-run-review-open"
+                    (click)="open(review.step, review.chapterId)"
+                  >
+                    <ds-icon name="external" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [disabled]="workflows.busy()"
+                    data-testid="workflow-board-run-review-regenerate"
+                    (click)="resolve(review, 'regenerate')"
+                  >
+                    <ds-icon name="refresh" />
+                    {{ 'workflow.review.regenerate' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="workflows.busy()"
+                    data-testid="workflow-board-run-review-approve"
+                    (click)="resolve(review, 'approve')"
+                  >
+                    <ds-icon name="check" />
+                    {{ 'workflow.review.approve' | t }}
+                  </button>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-sm">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-ghost"
-                  data-testid="workflow-board-run-review-open"
-                  (click)="open(review.step)"
-                >
-                  <ds-icon name="external" />
-                  {{ 'workflow.review.open' | t: { module: (moduleKey(review.step) | t) } }}
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  [disabled]="workflows.busy()"
-                  data-testid="workflow-board-run-review-regenerate"
-                  (click)="resolve(review, 'regenerate')"
-                >
-                  <ds-icon name="refresh" />
-                  {{ 'workflow.review.regenerate' | t }}
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-primary"
-                  [disabled]="workflows.busy()"
-                  data-testid="workflow-board-run-review-approve"
-                  (click)="resolve(review, 'approve')"
-                >
-                  <ds-icon name="check" />
-                  {{ 'workflow.review.approve' | t }}
-                </button>
-              </div>
+              <p class="m-0 text-body-sm text-muted">{{ review.summary }}</p>
+              @if (review.checks.length > 0) {
+                <app-workflow-board-checks [checks]="review.checks" />
+              }
             </article>
           }
         </section>
       }
 
-      <section class="grid gap-sm" data-testid="workflow-board-run-matrix-section">
+      <section class="grid gap-sm min-w-0" data-testid="workflow-board-run-matrix-section">
         <header class="flex items-center gap-sm">
           <b class="text-ink">{{ 'workflow.run.matrix' | t }}</b>
           <span class="text-body-sm text-muted">{{ 'workflow.run.matrixHint' | t }}</span>
@@ -242,7 +237,7 @@
                     'workflow.review.open' | t: { module: (moduleKey(item.step) | t) }
                   "
                   data-testid="workflow-board-run-deliverable-open"
-                  (click)="open(item.step)"
+                  (click)="open(item.step, item.chapterId)"
                 >
                   <ds-icon name="external" />
                 </button>

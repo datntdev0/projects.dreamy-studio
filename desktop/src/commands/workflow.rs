@@ -155,6 +155,11 @@ pub async fn workflow_run_list<R: Runtime>(app: AppHandle<R>) -> AppResult<Vec<W
 }
 
 #[tauri::command]
+pub async fn workflow_history_clear<R: Runtime>(app: AppHandle<R>) -> AppResult<usize> {
+    run_blocking(app, WorkflowWorkspace::clear_history).await
+}
+
+#[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn workflow_run_start<R: Runtime>(
     app: AppHandle<R>,
@@ -229,4 +234,5 @@ command_set!(
     workflow_run_control,
     workflow_review_resolve,
     workflow_run_subscribe,
+    workflow_history_clear,
 );

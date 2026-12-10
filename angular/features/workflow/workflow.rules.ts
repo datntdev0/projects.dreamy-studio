@@ -430,6 +430,8 @@ export function planChapters(
   return plan;
 }
 
+export const WORKFLOW_SIDE_LIMITS = { min: 220, max: 480, initial: 272 };
+
 export function coveredChapterIds(
   runs: WorkflowRun[],
   projectId: number | null,

@@ -129,6 +129,12 @@ impl WorkflowWorkspace {
         Ok(runs)
     }
 
+    pub fn clear_history(&self) -> AppResult<usize> {
+        let _gate = self.scheduler().gate();
+        let db = self.database()?;
+        Ok(WorkflowRepository::new(db.connection()).clear_history()?)
+    }
+
     pub fn start(&self, request: WorkflowStartRequest) -> AppResult<WorkflowRun> {
         let request = normalized(request)?;
         let chapters = self.chapters_of(&request)?;

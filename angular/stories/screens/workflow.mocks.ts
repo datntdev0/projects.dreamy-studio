@@ -1,4 +1,5 @@
-import { WorkflowCell, WorkflowControl, WorkflowDecision } from '@services/models/workflow.models';
+import { isWorkflowActive, WorkflowCell } from '@services/models/workflow.models';
+import { WorkflowControl, WorkflowDecision } from '@services/models/workflow.models';
 import { WorkflowControlTarget, WorkflowReview } from '@services/models/workflow.models';
 import { WorkflowRun, WorkflowStartRequest } from '@services/models/workflow.models';
 import { WorkflowStepId } from '@services/models/workflow.models';
@@ -237,12 +238,19 @@ function isOtherReview(id: number, review: { id: number }): boolean {
   return review.id !== id;
 }
 
+function clearFinishedRuns(state: WorkflowState): number {
+  const total = state.runs.length;
+  state.runs = state.runs.filter(isWorkflowActive);
+  return total - state.runs.length;
+}
+
 function workflowHandlers(state: WorkflowState): IpcHandlers {
   return {
     novel_chapters: (args) =>
       Number(args['novelId']) === 1 ? workflowChapterRows() : workflowChapterRows().slice(0, 8),
     workflow_run_list: () => clone(state.runs),
     workflow_run_subscribe: () => undefined,
+    workflow_history_clear: () => clearFinishedRuns(state),
     workflow_run_start: (args) => clone(startRun(state, args as unknown as WorkflowStartRequest)),
     workflow_run_control: (args) =>
       clone(

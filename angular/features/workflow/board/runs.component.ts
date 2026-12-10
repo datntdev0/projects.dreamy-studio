@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Icon } from '@components/icon';
-import { WorkflowRun } from '@services/models/workflow.models';
+import { isWorkflowActive, WorkflowRun } from '@services/models/workflow.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { rangeText } from '@shared/utils/format';
@@ -26,6 +26,7 @@ const STATUS_DOTS: Record<WorkflowRun['status'], string> = {
 })
 export class WorkflowBoardRuns {
   readonly workflows = inject(WorkflowService);
+  readonly canClear = computed(this.buildCanClear.bind(this));
 
   isActive(run: WorkflowRun): boolean {
     return this.workflows.view() === 'run' && this.workflows.selectedId() === run.id;
@@ -37,6 +38,10 @@ export class WorkflowBoardRuns {
 
   newRun(): void {
     this.workflows.openGallery();
+  }
+
+  clearHistory(): void {
+    void this.workflows.clearHistory();
   }
 
   projectName(run: WorkflowRun): string {
@@ -61,5 +66,10 @@ export class WorkflowBoardRuns {
 
   dotClass(run: WorkflowRun): string {
     return STATUS_DOTS[run.status];
+  }
+
+  private buildCanClear(): boolean {
+    const busy = this.workflows.busy() || this.workflows.loading();
+    return !busy && !this.workflows.runs().every(isWorkflowActive);
   }
 }

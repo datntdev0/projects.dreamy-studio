@@ -3,8 +3,19 @@
   [attr.aria-label]="'workflow.title' | t"
   data-testid="workflow-board"
 >
-  <aside class="wf-side flex flex-col flex-none min-h-0 bg-card border-r">
+  <aside
+    class="relative flex flex-col flex-none min-h-0 bg-card border-r"
+    [style.width.px]="workflows.sideWidth()"
+    data-testid="workflow-board-side"
+  >
     <app-workflow-board-runs />
+    <ds-resizer
+      [(size)]="workflows.sideWidth"
+      [min]="sideLimits.min"
+      [max]="sideLimits.max"
+      [initial]="sideLimits.initial"
+      [label]="'workflow.runs.resize' | t"
+    />
   </aside>
   <div class="wf-main flex flex-col flex-1 min-w-0 min-h-0" data-testid="workflow-board-main">
     @switch (workflows.view()) { @case ("compose") {

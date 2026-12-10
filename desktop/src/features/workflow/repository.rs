@@ -36,6 +36,17 @@ const CELL_COLUMNS: &str =
 
 const REVIEW_COLUMNS: &str = "id, chapter_id, step, summary, checks, created_at";
 
+const FINISHED_RUNS: &str = "status NOT IN ('running', 'review', 'paused')";
+
+const RUN_TABLES: [&str; 6] = [
+    "ws_workflow_chapters",
+    "ws_workflow_cells",
+    "ws_workflow_checks",
+    "ws_workflow_deliverables",
+    "ws_workflow_reviews",
+    "ws_workflow_log",
+];
+
 pub struct NewRun<'a> {
     pub project_id: i64,
     pub template: WorkflowTemplate,
@@ -111,6 +122,25 @@ impl<'a> WorkflowRepository<'a> {
             [],
             |row| row.get(0),
         )
+    }
+
+    pub fn clear_history(&self) -> rusqlite::Result<usize> {
+        let transaction = self.conn.unchecked_transaction()?;
+        for table in RUN_TABLES {
+            transaction.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE run_id IN \
+                     (SELECT id FROM ws_workflow_runs WHERE {FINISHED_RUNS})"
+                ),
+                [],
+            )?;
+        }
+        let removed = transaction.execute(
+            &format!("DELETE FROM ws_workflow_runs WHERE {FINISHED_RUNS}"),
+            [],
+        )?;
+        transaction.commit()?;
+        Ok(removed)
     }
 
     pub fn load(&self, run_id: i64) -> rusqlite::Result<Option<WorkflowRun>> {

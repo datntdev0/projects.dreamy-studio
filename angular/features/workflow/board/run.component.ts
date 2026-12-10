@@ -1,21 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { WorkflowControl, WorkflowDecision } from '@services/models/workflow.models';
 import { WorkflowLogEntry } from '@services/models/workflow.models';
 import { WorkflowDeliverable, WorkflowReview, WorkflowRun } from '@services/models/workflow.models';
-import { WorkflowOrder, WorkflowStepId } from '@services/models/workflow.models';
+import { WorkflowStepId } from '@services/models/workflow.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
-import { LanguageService } from '@shared/language/language.service';
 import { formatClock, formatStamp, rangeText } from '@shared/utils/format';
 
 import { WorkflowProgress } from '../workflow.models';
 import { canCancel, canPause, canResume, canRetry, chapterOf } from '../workflow.rules';
 import { recentDeliverables } from '../workflow.rules';
-import { runningCell, runProgress, runSeqs, stepDef, WORKFLOW_MODE_KEYS } from '../workflow.rules';
+import { runningCell, runProgress, runSeqs, stepDef } from '../workflow.rules';
 import { WORKFLOW_STATUS_BADGES, WORKFLOW_STATUS_KEYS } from '../workflow.rules';
-import { WORKFLOW_ORDER_KEYS, WORKFLOW_ORDERS } from '../workflow.rules';
 import { WorkflowService } from '../workflow.service';
 import { WorkflowBoardCell } from './cell.component';
 import { WorkflowBoardChecks } from './checks.component';
@@ -39,12 +36,10 @@ interface WorkflowCurrent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-workflow-board-run',
   host: { 'data-testid': 'workflow-board-run', class: 'contents' },
-  imports: [Icon, Picker, CoreModule, WorkflowBoardCell, WorkflowBoardChecks, WorkflowBoardMatrix],
+  imports: [Icon, CoreModule, WorkflowBoardCell, WorkflowBoardChecks, WorkflowBoardMatrix],
   templateUrl: './run.component.html',
 })
 export class WorkflowBoardRun {
-  private readonly language = inject(LanguageService);
-
   readonly workflows = inject(WorkflowService);
 
   readonly run = input.required<WorkflowRun>();
@@ -52,7 +47,6 @@ export class WorkflowBoardRun {
   readonly current = computed(this.buildCurrent.bind(this));
   readonly deliverables = computed(this.buildDeliverables.bind(this));
   readonly lastSaved = computed(this.buildLastSaved.bind(this));
-  readonly orderOptions = computed(this.buildOrderOptions.bind(this));
 
   projectName(): string {
     return this.workflows.projectName(this.run().projectId);
@@ -68,10 +62,6 @@ export class WorkflowBoardRun {
 
   statusBadge(): string {
     return WORKFLOW_STATUS_BADGES[this.run().status];
-  }
-
-  modeKey(): LanguageKey {
-    return WORKFLOW_MODE_KEYS[this.run().mode];
   }
 
   stepLabel(step: WorkflowStepId): LanguageKey {
@@ -128,10 +118,6 @@ export class WorkflowBoardRun {
     return canCancel(this.run());
   }
 
-  onReorder(value: string): void {
-    void this.workflows.control('reorder', { order: value as WorkflowOrder });
-  }
-
   control(action: WorkflowControl): void {
     void this.workflows.control(action);
   }
@@ -140,16 +126,8 @@ export class WorkflowBoardRun {
     void this.workflows.resolve(review.id, decision);
   }
 
-  open(step: WorkflowStepId): void {
-    this.workflows.openStep(this.run(), step);
-  }
-
-  private buildOrderOptions(): PickerOption[] {
-    return toPickerOptions(WORKFLOW_ORDERS, this.orderLabel.bind(this));
-  }
-
-  private orderLabel(order: WorkflowOrder): string {
-    return this.language.translate(WORKFLOW_ORDER_KEYS[order]);
+  open(step: WorkflowStepId, chapterId: string): void {
+    this.workflows.openStep(this.run(), step, chapterId);
   }
 
   private buildProgress(): WorkflowProgress {

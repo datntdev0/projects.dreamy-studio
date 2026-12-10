@@ -8,7 +8,7 @@ import { LibraryVoice } from '@services/models/library.models';
 import { castFor, Script, ScriptBlock, ScriptUnit } from '@services/models/scripting.models';
 
 import { libraryVoiceFixtures } from './library-management.mocks';
-import { MOCK_KB, seedScripts } from './scripting.fixtures';
+import { seedScripts } from './scripting.fixtures';
 
 export const AUDIOBOOK_NARRATOR_VOICE = 1;
 
@@ -46,7 +46,7 @@ function narratorVoice(voice: LibraryVoice): LibraryVoice {
 }
 
 export function audiobookEnvOf(script: Script, book: Audiobook): AudioEnv {
-  return { book, cast: castFor(script, MOCK_KB), voices: audiobookVoices() };
+  return { book, cast: castFor(script), voices: audiobookVoices() };
 }
 
 function fillUnit(book: Audiobook, env: AudioEnv, unit: ScriptUnit, options: FillOptions): void {

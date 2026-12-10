@@ -53,7 +53,7 @@ function railOf(script: Script, cast: CastMember[], activeId: string | null): Ra
 export function buildContext(input: ContextInput): ScriptContext {
   const { script, view, kb } = input;
   const config = script.cfg;
-  const cast = castFor(script, kb);
+  const cast = castFor(script);
   const unit = script.choose ? null : activeUnit(script, view.unit);
   const sources = unitSources(script, input.chapters);
   const source = unit ? (sources[unit.id] ?? null) : null;

@@ -13,7 +13,6 @@ use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::Script;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::preproduction::scripting::review::cast_of;
-use crate::features::preproduction::scripting::review::kb_characters;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::models::ProjectSummary;
@@ -168,20 +167,8 @@ impl ProjectDetailSource for ProjectDetails {
     }
 }
 
-pub fn project_cast(
-    project: &ProjectSummary,
-    script: &Script,
-    sources: &Sources,
-) -> Result<Vec<CastMember>, String> {
-    if let Some(cast) = &script.cast {
-        return Ok(cast_of(&script.cfg.preset, &[], cast));
-    }
-    let knowledge = match project.novel_id {
-        Some(novel_id) => Some(sources.knowledge.get(novel_id, knowledge_lang(project))?),
-        None => None,
-    };
-    let characters = knowledge.as_ref().map(kb_characters).unwrap_or_default();
-    Ok(cast_of(&script.cfg.preset, &characters, &script.extra_cast))
+pub fn project_cast(script: &Script) -> Vec<CastMember> {
+    cast_of(&script.cfg.preset, &script.cast)
 }
 
 pub fn knowledge_lang(project: &ProjectSummary) -> &'static str {

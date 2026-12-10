@@ -12,7 +12,6 @@ use crate::features::preproduction::scripting::review::block_template;
 use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::production::audiobook::rules::DIALOGUE_TYPE;
-use crate::features::project::models::ProjectSummary;
 use crate::features::workflow::agent::FollowUp;
 use crate::features::workflow::agent::ask_session_json;
 use crate::features::workflow::agent::session_of;
@@ -112,7 +111,7 @@ impl StepRunner for ScriptStep {
         let chapter =
             source::chapter_source(&sources, &project, unit_id).map_err(steps::failure)?;
         ctx.reporter.progress(5, "Đọc chương nguồn");
-        let cast = project_cast(&project, &script, &sources).map_err(steps::failure)?;
+        let cast = project_cast(&script);
         let prompt = script_prompt(ctx, &chapter, &cast);
         let follow_up = follow_up(ctx, &script)?;
         ctx.reporter.progress(10, "Viết kịch bản");
@@ -122,7 +121,7 @@ impl StepRunner for ScriptStep {
         ctx.reporter.progress(80, "Lưu kịch bản");
         let cast = match ctx.job.narration {
             Narration::Narrator => cast,
-            Narration::Cast => register_speakers(ctx, &sources, &project, &draft, &cast)?,
+            Narration::Cast => register_speakers(ctx, &sources, &draft, &cast)?,
         };
         let blocks = script_blocks(draft.blocks, &cast, ctx.job);
         let saved = apply_to_unit(sources.details.as_ref(), project_id, unit_id, blocks)
@@ -323,7 +322,6 @@ fn unresolved_names(draft: &Draft, cast: &[CastMember]) -> Vec<String> {
 fn register_speakers(
     ctx: &StepContext,
     sources: &Sources,
-    project: &ProjectSummary,
     draft: &Draft,
     cast: &[CastMember],
 ) -> Result<Vec<CastMember>, StepFailure> {
@@ -334,7 +332,7 @@ fn register_speakers(
     }
     let script =
         stored_script(sources.details.as_ref(), ctx.job.project_id).map_err(steps::failure)?;
-    project_cast(project, &script, sources).map_err(steps::failure)
+    Ok(project_cast(&script))
 }
 
 fn add_members(ctx: &StepContext, names: &[String], first: i64) -> Result<(), StepFailure> {
@@ -352,16 +350,17 @@ fn add_members(ctx: &StepContext, names: &[String], first: i64) -> Result<(), St
 }
 
 fn append_members(stored: &mut ScriptFile, names: &[String], first: i64) {
-    let target = match stored.cast.as_mut() {
-        Some(cast) => cast,
-        None => &mut stored.extra_cast,
-    };
     let fresh: Vec<&String> = names
         .iter()
-        .filter(|name| !target.iter().any(|member| same_name(&member.name, name)))
+        .filter(|name| {
+            !stored
+                .cast
+                .iter()
+                .any(|member| same_name(&member.name, name))
+        })
         .collect();
     for (offset, name) in fresh.into_iter().enumerate() {
-        target.push(extra_member(name, first + offset as i64));
+        stored.cast.push(extra_member(name, first + offset as i64));
     }
 }
 

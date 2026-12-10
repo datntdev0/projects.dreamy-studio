@@ -50,7 +50,7 @@ impl ScriptingWorkspace {
         self.projects.with_project(project_id, |_, dir| {
             let files = ScriptFiles::new(dir);
             let mut stored = require_script(&files)?;
-            stored.cast = Some(cast);
+            stored.cast = cast;
             files.write_script(&stored)
         })
     }
@@ -86,7 +86,6 @@ fn read_script(files: &ScriptFiles) -> AppResult<Option<Script>> {
     Ok(Some(Script {
         cfg: stored.cfg,
         choose: stored.choose,
-        extra_cast: stored.extra_cast,
         cast: stored.cast,
         units,
         seq: stored.seq,
@@ -111,7 +110,6 @@ fn write_script(dir: &Path, script: Script) -> AppResult<()> {
     files.write_script(&ScriptFile {
         cfg: script.cfg,
         choose: script.choose,
-        extra_cast: script.extra_cast,
         cast: script.cast,
         units: heads,
         seq: script.seq,

@@ -149,8 +149,7 @@ pub struct CastMember {
 pub struct Script {
     pub cfg: ScriptConfig,
     pub choose: bool,
-    pub extra_cast: Vec<CastMember>,
-    pub cast: Option<Vec<CastMember>>,
+    pub cast: Vec<CastMember>,
     pub units: Vec<ScriptUnit>,
     pub seq: i64,
     pub useq: i64,
@@ -161,8 +160,7 @@ pub struct Script {
 pub struct ScriptFile {
     pub cfg: ScriptConfig,
     pub choose: bool,
-    pub extra_cast: Vec<CastMember>,
-    pub cast: Option<Vec<CastMember>>,
+    pub cast: Vec<CastMember>,
     pub units: Vec<UnitHead>,
     pub seq: i64,
     pub useq: i64,

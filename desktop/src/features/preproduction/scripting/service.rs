@@ -37,7 +37,7 @@ const CAST_ID_PREFIX: &str = "spk";
 
 #[derive(Debug, Clone)]
 pub struct ScriptingWorkspace {
-    projects: ProjectWorkspace,
+    pub(super) projects: ProjectWorkspace,
 }
 
 impl ScriptingWorkspace {

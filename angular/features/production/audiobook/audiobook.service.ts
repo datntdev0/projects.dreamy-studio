@@ -7,7 +7,7 @@ import { AudioRecord, AudioStart } from '@services/models/audiobook.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
 import { trackPipeline, withoutPipeline, withStarted } from '@services/models/pipeline.models';
 import { toProjectError } from '@services/models/project.models';
-import { CastAddResult, findBlock, findUnit, ScriptUnit } from '@services/models/scripting.models';
+import { findBlock, findUnit, ScriptUnit } from '@services/models/scripting.models';
 import { PipelineContextService } from '@services/pipeline-context.service';
 import { PipelineStoreService } from '@services/pipeline-store.service';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
@@ -195,29 +195,6 @@ export class AudiobookService {
     this.mutate(projectId, (book) => edit.setSpeakerSpeed(book, speakerId, speed), {
       progress: true,
     });
-  }
-
-  addSpeaker(projectId: number, name: string): CastAddResult {
-    return this.scripting.addCastMember(projectId, name);
-  }
-
-  renameSpeaker(projectId: number, speakerId: string, name: string): void {
-    this.scripting.renameCastMember(projectId, speakerId, name);
-  }
-
-  removeSpeaker(projectId: number, speakerId: string): boolean {
-    const row = this.contextOf(projectId)?.speakers.find((item) => item.member.id === speakerId);
-    if (
-      !row ||
-      row.deleteBlock !== null ||
-      !this.scripting.removeCastMember(projectId, speakerId)
-    ) {
-      return false;
-    }
-    this.mutate(projectId, (book) => edit.removeSpeakerVoice(book, speakerId), {
-      progress: false,
-    });
-    return true;
   }
 
   async generate(projectId: number, unitIds: string[], overwrite = false): Promise<number> {

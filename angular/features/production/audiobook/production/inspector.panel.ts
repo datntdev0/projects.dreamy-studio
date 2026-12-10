@@ -8,7 +8,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import { fieldValue, setFieldValue } from '@shared/utils/dom';
 
-import { speakerDeleteKey, speakerStatusKey, voiceChoiceGroups } from '../audiobook.editor.rules';
+import { speakerStatusKey, voiceChoiceGroups } from '../audiobook.editor.rules';
 import { AudiobookContext, SpeakerRow, VoiceChoice, VoiceChoiceGroup } from '../audiobook.models';
 import { AudiobookNavigation } from '../audiobook.navigation';
 import { AudiobookPlayerService } from '../audiobook.player.service';
@@ -30,7 +30,6 @@ export class AudiobookProductionInspectorPanel {
   private readonly language = inject(LanguageService);
   protected readonly labels = inject(ScriptingLabels);
   protected readonly statusKey = speakerStatusKey;
-  protected readonly deleteKey = speakerDeleteKey;
   protected readonly speedMin = SPEED_MIN;
   protected readonly speedMax = SPEED_MAX;
   protected readonly speedStep = SPEED_STEP;
@@ -64,34 +63,6 @@ export class AudiobookProductionInspectorPanel {
     const speed = clampSpeed(parseFloat(fieldValue(event)));
     this.audiobook.setSpeakerSpeed(this.projectId(), row.member.id, speed);
     setFieldValue(event, String(speed));
-  }
-
-  rename(row: SpeakerRow, event: Event): void {
-    const name = fieldValue(event).trim();
-    if (!name) {
-      setFieldValue(event, row.member.name);
-      return;
-    }
-    this.audiobook.renameSpeaker(this.projectId(), row.member.id, name);
-    setFieldValue(event, name);
-  }
-
-  remove(row: SpeakerRow): void {
-    this.audiobook.removeSpeaker(this.projectId(), row.member.id);
-  }
-
-  add(field: HTMLInputElement): void {
-    const name = field.value.trim();
-    if (!name) {
-      field.focus();
-      return;
-    }
-    if (this.audiobook.addSpeaker(this.projectId(), name) === 'duplicate') {
-      this.toasts.show(this.language.translate('audiobook.voices.duplicate'), 'warning');
-      return;
-    }
-    field.value = '';
-    field.focus();
   }
 
   async preview(row: SpeakerRow): Promise<void> {

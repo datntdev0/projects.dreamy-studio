@@ -3,7 +3,7 @@ import { VoiceEngineKind } from '@services/models/library.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { SegmentAction, SegmentDisplayState, SegmentStateIcon } from './audiobook.models';
-import { SegmentRow, SpeakerDeleteBlock, SpeakerRow, VoiceChoice } from './audiobook.models';
+import { SegmentRow, SpeakerRow, VoiceChoice } from './audiobook.models';
 import { VoiceChoiceGroup, VoiceChoiceTexts, VoiceOption } from './audiobook.models';
 import { VoiceOptionGroup } from './audiobook.models';
 import { isInProgress } from './audiobook.rules';
@@ -11,11 +11,6 @@ import { isInProgress } from './audiobook.rules';
 const GROUP_KEYS: Record<VoiceEngineKind, LanguageKey> = {
   local: 'audiobook.inspector.localTts',
   cloud: 'audiobook.inspector.cloudSpeech',
-};
-
-const DELETE_KEYS: Record<SpeakerDeleteBlock, LanguageKey> = {
-  narrator: 'audiobook.voices.delete.narrator',
-  inUse: 'common.inUse',
 };
 
 const STATUS_KEYS = {
@@ -56,6 +51,7 @@ function choiceOf(texts: VoiceChoiceTexts, option: VoiceOption): VoiceChoice {
   const { voice } = option;
   const base = [
     voice.name,
+    option.engineName,
     voiceLanguageText(voice.language, texts.translate),
     texts.translate(voiceGenderKey(voice.gender)),
   ].join(' · ');
@@ -82,10 +78,6 @@ export function speakerStatusKey(row: SpeakerRow): LanguageKey {
     return STATUS_KEYS[row.issue?.kind === 'cloud' ? 'cloud' : 'local'];
   }
   return STATUS_KEYS[row.status];
-}
-
-export function speakerDeleteKey(row: SpeakerRow): LanguageKey {
-  return row.deleteBlock ? DELETE_KEYS[row.deleteBlock] : 'common.delete';
 }
 
 export function stateKey(state: SegmentDisplayState): LanguageKey {

@@ -19,15 +19,6 @@ export function setSpeakerSpeed(book: Audiobook, speakerId: string, speed: numbe
   };
 }
 
-export function removeSpeakerVoice(book: Audiobook, speakerId: string): Audiobook {
-  if (!(speakerId in book.voices)) {
-    return book;
-  }
-  const voices = { ...book.voices };
-  delete voices[speakerId];
-  return { ...book, voices };
-}
-
 export function putRecord(
   book: Audiobook,
   unitId: string,

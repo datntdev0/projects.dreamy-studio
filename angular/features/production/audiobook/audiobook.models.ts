@@ -20,8 +20,6 @@ export type RegenerateResult = 'started' | 'running' | 'noop';
 
 export type SpeakerStatus = 'ready' | 'noVoice' | 'unused' | 'engine';
 
-export type SpeakerDeleteBlock = 'narrator' | 'inUse';
-
 export type PlayItemKind = 'segment' | 'pause' | 'preview';
 
 export type PreviewResult = 'started' | 'unavailable' | 'failed';
@@ -132,11 +130,9 @@ export interface SpeakerRow {
   uses: number;
   status: SpeakerStatus;
   issue: VoiceIssue | null;
-  nameEditable: boolean;
   canPreview: boolean;
   previewSendsText: boolean;
   engineName: string | null;
-  deleteBlock: SpeakerDeleteBlock | null;
 }
 
 export interface AudiobookContext {

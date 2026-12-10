@@ -1,7 +1,7 @@
 @use '../../../utilities/type';
 
 .sc-pagewrap {
-  padding: var(--sp-2xl) var(--sp-lg) var(--sp-4xl);
+  padding: var(--sp-2xl) 0 var(--sp-4xl);
 }
 .sc-page {
   max-width: calc(840px + var(--sp-2xl));

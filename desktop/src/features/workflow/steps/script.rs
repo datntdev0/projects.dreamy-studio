@@ -1,4 +1,4 @@
-use crate::features::preproduction::scripting::apply::apply_blocks;
+use crate::features::preproduction::scripting::apply::apply_to_unit;
 use crate::features::preproduction::scripting::apply::script_unit;
 use crate::features::preproduction::scripting::apply::stored_script;
 use crate::features::preproduction::scripting::files::ScriptFiles;
@@ -13,10 +13,14 @@ use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::production::audiobook::rules::DIALOGUE_TYPE;
 use crate::features::project::models::ProjectSummary;
-use crate::features::workflow::agent::ask_json;
+use crate::features::workflow::agent::FollowUp;
+use crate::features::workflow::agent::ask_session_json;
+use crate::features::workflow::agent::session_of;
 use crate::features::workflow::models::Narration;
+use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
+use crate::features::workflow::scheduler::StepJob;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepRunner;
 use crate::features::workflow::source;
@@ -32,13 +36,24 @@ use uuid::Uuid;
 const SCRIPT_PROMPT: &str = include_str!("../prompts/script.md");
 const NARRATOR_VOICING: &str = include_str!("../prompts/script-narrator.md");
 const CAST_VOICING: &str = include_str!("../prompts/script-cast.md");
-const NARRATION_TYPE: &str = "narration";
+const RETRY_PROMPT: &str = include_str!("../prompts/script-retry.md");
+const HEADING_RULE: &str =
+    "  - `heading`: used exactly once, as the first block, with the chapter title.";
+const NO_HEADING_RULE: &str = "  - Never use `heading` blocks and do not read the chapter title.";
+const PAUSE_RULE: &str =
+    "  - `pause`: a silence of `ms` milliseconds (600 to 1500), only at scene changes.";
+const NO_PAUSE_RULE: &str =
+    "  - Never use `pause` blocks. A scene change still starts a new block.";
+const BLOCK_TARGET_PREFIX: &str = "block:";
+const QUOTE_WORDS: usize = 12;
+pub const NARRATION_TYPE: &str = "narration";
+pub const HEADING_TYPE: &str = "heading";
 const PURPOSE: &str = "workflow script";
 const NEW_SPEAKER_PREFIX: &str = "new:";
 const EXTRA_KIND: &str = "extra";
 const MEMBER_ID_PREFIX: &str = "spk";
 const MEMBER_ID_LENGTH: usize = 9;
-const PAUSE_TYPE: &str = "pause";
+pub const PAUSE_TYPE: &str = "pause";
 const PAUSE_MS_MIN: i64 = 600;
 const PAUSE_MS_MAX: i64 = 1500;
 const BLOCK_TYPES: [&str; 5] = ["heading", "narration", "dialogue", "pause", "note"];
@@ -99,25 +114,20 @@ impl StepRunner for ScriptStep {
         ctx.reporter.progress(5, "Đọc chương nguồn");
         let cast = project_cast(&project, &script, &sources).map_err(steps::failure)?;
         let prompt = script_prompt(ctx, &chapter, &cast);
+        let follow_up = follow_up(ctx, &script)?;
         ctx.reporter.progress(10, "Viết kịch bản");
-        let draft: Draft = ask_json(ctx, PURPOSE, &prompt)?;
+        let reply = ask_session_json::<Draft>(ctx, PURPOSE, &prompt, follow_up)?;
+        let draft = reply.value;
         ctx.check_cancel()?;
         ctx.reporter.progress(80, "Lưu kịch bản");
-        let (script, cast) = match ctx.job.narration {
-            Narration::Narrator => (script, cast),
+        let cast = match ctx.job.narration {
+            Narration::Narrator => cast,
             Narration::Cast => register_speakers(ctx, &sources, &project, &draft, &cast)?,
         };
-        let blocks = script_blocks(draft.blocks, &cast, ctx.job.narration);
-        let unit = script_unit(&script, project_id, unit_id).map_err(steps::failure)?;
-        let saved = apply_blocks(
-            sources.details.as_ref(),
-            project_id,
-            unit,
-            script.seq,
-            blocks,
-        )
-        .map_err(steps::failure)?;
-        Ok(script_output(&saved, chapter.words()))
+        let blocks = script_blocks(draft.blocks, &cast, ctx.job);
+        let saved = apply_to_unit(sources.details.as_ref(), project_id, unit_id, blocks)
+            .map_err(steps::failure)?;
+        Ok(script_output(&saved, chapter.words(), &reply.session))
     }
 }
 
@@ -179,10 +189,61 @@ fn ensure_script(ctx: &StepContext, sources: &Sources) -> Result<Script, StepFai
 fn script_prompt(ctx: &StepContext, chapter: &ChapterSource, cast: &[CastMember]) -> String {
     SCRIPT_PROMPT
         .replace("{{VOICING}}", &voicing(ctx.job.narration, cast))
+        .replace("{{HEADING_RULE}}", heading_rule(ctx.job.heading))
+        .replace("{{PAUSE_RULE}}", pause_rule(ctx.job.pause))
         .replace("{{LANGUAGE}}", &chapter.language())
         .replace("{{FEEDBACK}}", &steps::feedback_text(&ctx.job.feedback))
         .replace("{{TITLE}}", &chapter.title)
         .replace("{{SOURCE}}", &numbered_paragraphs(chapter))
+}
+
+fn heading_rule(heading: bool) -> &'static str {
+    if heading {
+        HEADING_RULE
+    } else {
+        NO_HEADING_RULE
+    }
+}
+
+fn pause_rule(pause: bool) -> &'static str {
+    if pause { PAUSE_RULE } else { NO_PAUSE_RULE }
+}
+
+fn follow_up<'a>(
+    ctx: &'a StepContext,
+    script: &Script,
+) -> Result<Option<FollowUp<'a>>, StepFailure> {
+    let session = session_of(ctx.job.output.as_ref());
+    let Some(session) = session.filter(|_| !ctx.job.feedback.is_empty()) else {
+        return Ok(None);
+    };
+    let unit =
+        script_unit(script, ctx.job.project_id, &ctx.job.chapter.id).map_err(steps::failure)?;
+    let feedback = quoted_feedback(&ctx.job.feedback, blocks_of(&unit));
+    Ok(Some(FollowUp {
+        session,
+        prompt: RETRY_PROMPT.replace("{{FEEDBACK}}", &steps::feedback_text(&feedback)),
+    }))
+}
+
+fn quoted_feedback(feedback: &[WorkflowIssue], blocks: &[ScriptBlock]) -> Vec<WorkflowIssue> {
+    feedback
+        .iter()
+        .map(|issue| quoted_issue(issue, blocks))
+        .collect()
+}
+
+fn quoted_issue(issue: &WorkflowIssue, blocks: &[ScriptBlock]) -> WorkflowIssue {
+    let mut quoted = issue.clone();
+    let id = issue
+        .target
+        .as_deref()
+        .and_then(|target| target.strip_prefix(BLOCK_TARGET_PREFIX));
+    if let Some(block) = blocks.iter().find(|block| Some(block.id.as_str()) == id) {
+        let words: Vec<&str> = block.text.split_whitespace().take(QUOTE_WORDS).collect();
+        quoted.message = format!("{} (block text: \"{}\")", issue.message, words.join(" "));
+    }
+    quoted
 }
 
 fn voicing(narration: Narration, cast: &[CastMember]) -> String {
@@ -265,7 +326,7 @@ fn register_speakers(
     project: &ProjectSummary,
     draft: &Draft,
     cast: &[CastMember],
-) -> Result<(Script, Vec<CastMember>), StepFailure> {
+) -> Result<Vec<CastMember>, StepFailure> {
     let names = unresolved_names(draft, cast);
     if !names.is_empty() {
         let first = cast.iter().map(|member| member.c).max().unwrap_or(-1) + 1;
@@ -273,8 +334,7 @@ fn register_speakers(
     }
     let script =
         stored_script(sources.details.as_ref(), ctx.job.project_id).map_err(steps::failure)?;
-    let cast = project_cast(project, &script, sources).map_err(steps::failure)?;
-    Ok((script, cast))
+    project_cast(project, &script, sources).map_err(steps::failure)
 }
 
 fn add_members(ctx: &StepContext, names: &[String], first: i64) -> Result<(), StepFailure> {
@@ -320,15 +380,20 @@ fn extra_member(name: &str, index: i64) -> CastMember {
     }
 }
 
-fn script_blocks(
-    draft: Vec<DraftBlock>,
-    cast: &[CastMember],
-    narration: Narration,
-) -> Vec<ScriptBlock> {
+fn script_blocks(draft: Vec<DraftBlock>, cast: &[CastMember], job: &StepJob) -> Vec<ScriptBlock> {
     draft
         .into_iter()
-        .filter_map(|block| script_block(block, cast, narration))
+        .filter_map(|block| script_block(block, cast, job.narration))
+        .filter(|block| is_wanted(block, job))
         .collect()
+}
+
+fn is_wanted(block: &ScriptBlock, job: &StepJob) -> bool {
+    match block.kind.as_str() {
+        HEADING_TYPE => job.heading,
+        PAUSE_TYPE => job.pause,
+        _ => true,
+    }
 }
 
 fn block_kind(draft: &DraftBlock, narration: Narration) -> String {
@@ -372,7 +437,7 @@ fn script_block(
     })
 }
 
-fn script_output(saved: &ScriptUnit, source_words: usize) -> StepOutput {
+fn script_output(saved: &ScriptUnit, source_words: usize, session: &str) -> StepOutput {
     let blocks = blocks_of(saved);
     let words = spoken_words(blocks);
     StepOutput {
@@ -381,6 +446,7 @@ fn script_output(saved: &ScriptUnit, source_words: usize) -> StepOutput {
             "unitId": saved.id,
             "blocks": blocks.len(),
             "words": words,
+            "session": session,
             "sourceWords": source_words,
         }),
     }

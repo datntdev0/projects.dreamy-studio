@@ -8,7 +8,6 @@ use crate::features::workflow::models::WorkflowStep;
 use std::cmp::Reverse;
 
 pub const SERIAL_STEPS: [WorkflowStep; 2] = [WorkflowStep::Voices, WorkflowStep::Lookbook];
-const LANE_LIMIT: usize = 2;
 const SERIAL_LANE_LIMIT: usize = 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -46,19 +45,19 @@ pub fn engines_of(step: WorkflowStep) -> &'static [Engine] {
     }
 }
 
-pub fn engine_limit(engine: Engine) -> usize {
+pub fn engine_limit(engine: Engine, parallel: usize) -> usize {
     match engine {
-        Engine::Llm => 2,
+        Engine::Llm => parallel,
         Engine::Tts | Engine::Tti => 1,
         Engine::Code => 4,
     }
 }
 
-pub fn lane_limit(step: WorkflowStep) -> usize {
+pub fn lane_limit(step: WorkflowStep, parallel: usize) -> usize {
     if SERIAL_STEPS.contains(&step) {
         SERIAL_LANE_LIMIT
     } else {
-        LANE_LIMIT
+        parallel
     }
 }
 

@@ -81,6 +81,8 @@ function startRun(state: WorkflowState, request: WorkflowStartRequest): Workflow
     status: 'running',
     beatSeconds: request.beatSeconds,
     narration: request.narration,
+    heading: request.heading,
+    pause: request.pause,
     chapters,
     steps: request.steps,
     gates: request.gates,

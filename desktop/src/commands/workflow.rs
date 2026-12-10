@@ -171,6 +171,8 @@ pub async fn workflow_run_start<R: Runtime>(
     chapter_ids: Vec<String>,
     beat_seconds: u32,
     narration: Narration,
+    heading: bool,
+    pause: bool,
     steps: Vec<WorkflowStep>,
     gates: Vec<WorkflowStep>,
 ) -> AppResult<WorkflowRun> {
@@ -183,6 +185,8 @@ pub async fn workflow_run_start<R: Runtime>(
         chapter_ids,
         beat_seconds,
         narration,
+        heading,
+        pause,
         steps,
         gates,
     };

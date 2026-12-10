@@ -14,6 +14,9 @@ use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::source;
+use crate::features::workflow::source::count_words;
+use crate::features::workflow::steps::script::HEADING_TYPE;
+use crate::features::workflow::steps::script::NARRATION_TYPE;
 use crate::features::workflow::steps::script::SavedUnit;
 use crate::features::workflow::steps::script::blocks_of;
 use crate::features::workflow::steps::script::numbered_paragraphs;
@@ -30,8 +33,12 @@ const NARRATOR_CRITERIA: &str = include_str!("../../prompts/review-script-narrat
 const CAST_CRITERIA: &str = include_str!("../../prompts/review-script-cast.md");
 const REVIEW_PURPOSE: &str = "workflow script review";
 const COVERAGE_RANGE: (f64, f64) = (0.85, 1.20);
-const LONG_BLOCK_WORDS: usize = 120;
-const HEADING_TYPE: &str = "heading";
+const BLOCK_WORDS: (usize, usize) = (15, 80);
+const BLOCK_LENGTH: &str = "block_length";
+const HEADING_NOTE: &str = "the first `heading` block reads the chapter title (it comes from the chapter metadata, not the paragraphs)";
+const NO_HEADING_NOTE: &str = "there is no `heading` block and the chapter title is not read";
+const PAUSE_NOTE: &str = "`pause` blocks between scenes";
+const NO_PAUSE_NOTE: &str = "there are no `pause` blocks between scenes";
 
 pub struct ScriptChecks;
 
@@ -97,9 +104,14 @@ fn script_issues(ctx: &StepContext) -> Result<Vec<WorkflowIssue>, String> {
         .into_iter()
         .map(block_issue)
         .collect();
-    issues.extend(heading_issue(blocks));
+    if ctx.job.heading {
+        issues.extend(heading_issue(blocks));
+    }
     issues.extend(coverage_issue(ctx, &loaded, blocks)?);
     issues.extend(long_block_issues(blocks));
+    if ctx.job.pause {
+        issues.extend(short_block_issues(blocks));
+    }
     Ok(issues)
 }
 
@@ -150,21 +162,54 @@ fn coverage_issue(
 }
 
 fn long_block_issues(blocks: &[ScriptBlock]) -> Vec<WorkflowIssue> {
+    let max = BLOCK_WORDS.1;
     blocks
         .iter()
-        .filter(|block| is_voiced(block))
-        .filter(|block| block.text.split_whitespace().count() > LONG_BLOCK_WORDS)
+        .filter(|block| is_voiced(block) && count_words(&block.text) > max)
         .map(|block| {
-            WorkflowIssue::new(
-                "long_block",
-                format!(
-                    "Block {} dài hơn {LONG_BLOCK_WORDS} từ, hãy tách tại cuối câu",
-                    block.id
-                ),
-                Some(format!("block:{}", block.id)),
+            length_issue(
+                block,
+                format!("Block {} dài hơn {max} từ, hãy tách tại cuối câu", block.id),
             )
         })
         .collect()
+}
+
+fn short_block_issues(blocks: &[ScriptBlock]) -> Vec<WorkflowIssue> {
+    let min = BLOCK_WORDS.0;
+    blocks
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| is_mergeable(blocks, *index))
+        .map(|(_, block)| {
+            length_issue(
+                block,
+                format!(
+                    "Block {} ngắn hơn {min} từ, hãy gộp với block narration liền kề",
+                    block.id
+                ),
+            )
+        })
+        .collect()
+}
+
+fn is_mergeable(blocks: &[ScriptBlock], index: usize) -> bool {
+    let block = &blocks[index];
+    let words = count_words(&block.text);
+    if block.kind != NARRATION_TYPE || words >= BLOCK_WORDS.0 {
+        return false;
+    }
+    let previous = index.checked_sub(1).and_then(|before| blocks.get(before));
+    [previous, blocks.get(index + 1)]
+        .into_iter()
+        .flatten()
+        .any(|other| {
+            other.kind == NARRATION_TYPE && words + count_words(&other.text) <= BLOCK_WORDS.1
+        })
+}
+
+fn length_issue(block: &ScriptBlock, message: String) -> WorkflowIssue {
+    WorkflowIssue::new(BLOCK_LENGTH, message, Some(format!("block:{}", block.id)))
 }
 
 fn review_prompt(ctx: &StepContext) -> Result<String, String> {
@@ -176,10 +221,24 @@ fn review_prompt(ctx: &StepContext) -> Result<String, String> {
     };
     Ok(REVIEW_PROMPT
         .replace("{{VOICING}}", criteria.trim_end())
+        .replace("{{HEADING_NOTE}}", heading_note(ctx.job.heading))
+        .replace("{{PAUSE_NOTE}}", pause_note(ctx.job.pause))
         .replace("{{LANGUAGE}}", &chapter.language())
         .replace(
             "{{SCRIPT}}",
             &script_lines(blocks_of(&loaded.unit), &loaded.cast),
         )
         .replace("{{SOURCE}}", &numbered_paragraphs(&chapter)))
+}
+
+fn heading_note(heading: bool) -> &'static str {
+    if heading {
+        HEADING_NOTE
+    } else {
+        NO_HEADING_NOTE
+    }
+}
+
+fn pause_note(pause: bool) -> &'static str {
+    if pause { PAUSE_NOTE } else { NO_PAUSE_NOTE }
 }

@@ -13,6 +13,7 @@ use crate::features::pipeline::models::PipelineTask;
 use crate::features::pipeline::models::TaskRequest;
 use crate::features::pipeline::models::TaskStatus;
 use crate::features::pipeline::repository::PipelineRepository;
+use crate::features::settings::models::PipelineSettings;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::infra::storage::database::Database;
@@ -49,6 +50,18 @@ impl Default for PipelineLimits {
             max_pipelines: MAX_PARALLEL_PIPELINES,
             max_tasks: MAX_PARALLEL_TASKS,
         }
+    }
+}
+
+impl From<PipelineSettings> for PipelineLimits {
+    fn from(settings: PipelineSettings) -> Self {
+        let defaults = Self::default();
+        Self::new(
+            settings
+                .max_pipelines
+                .map_or(defaults.max_pipelines, usize::from),
+            settings.max_tasks.map_or(defaults.max_tasks, usize::from),
+        )
     }
 }
 

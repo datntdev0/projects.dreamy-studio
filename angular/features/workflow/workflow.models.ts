@@ -59,6 +59,8 @@ export interface WorkflowDraft {
   steps: WorkflowStepId[];
   beatSeconds: number;
   narration: WorkflowNarration;
+  heading: boolean;
+  pause: boolean;
   gates: WorkflowStepId[];
 }
 

@@ -31,6 +31,8 @@ pub struct StepJob {
     pub attempt: u32,
     pub beat_seconds: u32,
     pub narration: Narration,
+    pub heading: bool,
+    pub pause: bool,
     pub feedback: Vec<WorkflowIssue>,
     pub output: Option<Value>,
 }
@@ -137,13 +139,13 @@ impl Scheduler {
         lock(&self.gate)
     }
 
-    pub fn has_slot(&self, step: WorkflowStep) -> bool {
+    pub fn has_slot(&self, step: WorkflowStep, parallel: usize) -> bool {
         let active = lock(&self.active);
         let lane = active.keys().filter(|key| key.cell.step == step).count();
-        lane < lane_limit(step)
+        lane < lane_limit(step, parallel)
             && engines_of(step)
                 .iter()
-                .all(|engine| engine_load(&active, *engine) < engine_limit(*engine))
+                .all(|engine| engine_load(&active, *engine) < engine_limit(*engine, parallel))
     }
 
     pub fn claim(&self, key: ActiveKey) -> Arc<AtomicBool> {

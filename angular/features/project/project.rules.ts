@@ -11,8 +11,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'audiobook',
     icon: 'mic',
-    modules: ['scripting', 'audiobook', 'storybook'],
-    allowedModules: ['scripting', 'lookbook', 'audiobook', 'storybook'],
+    modules: ['scripting', 'lookbook', 'audiobook', 'storybook'],
     enabled: true,
     requiresNovel: true,
     labelKey: 'project.template.audiobook',
@@ -22,7 +21,6 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     id: 'filmseries',
     icon: 'film',
     modules: ['scripting', 'world', 'storyboard', 'lookbook', 'canvas', 'video'],
-    allowedModules: null,
     enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.filmseries',
@@ -32,7 +30,6 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
     id: 'blank',
     icon: 'folder',
     modules: [],
-    allowedModules: null,
     enabled: false,
     requiresNovel: false,
     labelKey: 'project.template.blank',
@@ -192,7 +189,7 @@ export function moduleRows(
   states: ProjectModuleState[],
 ): ProjectModuleRow[] {
   const rows: ProjectModuleRow[] = [];
-  for (const module of templateAllowedModules(template)) {
+  for (const module of projectModules(template)) {
     rows.push(moduleRowOf(states, module));
   }
   return rows;
@@ -241,69 +238,23 @@ export function stageModuleRows(
 }
 
 export function templateModules(id: ProjectTemplateId): ProjectModuleId[] {
-  return PROJECT_TEMPLATES.find(hasTemplateId.bind(null, id))?.modules ?? [];
-}
-
-function hasTemplateId(id: ProjectTemplateId, template: ProjectTemplate): boolean {
-  return template.id === id;
-}
-
-export function isModuleRequired(project: ProjectSummary, id: ProjectModuleId): boolean {
-  return templateModules(project.template).includes(id);
-}
-
-function isModuleSelected(project: ProjectSummary, id: ProjectModuleId): boolean {
-  return isModuleRequired(project, id) || project.modules.includes(id);
+  return templateDef(id)?.modules ?? [];
 }
 
 export function isModuleAvailable(id: ProjectModuleId): boolean {
   return projectModule(id).available;
 }
 
-export function isModuleAllowed(template: ProjectTemplateId, id: ProjectModuleId): boolean {
-  const allowed = templateDef(template)?.allowedModules ?? null;
-  return isModuleAvailable(id) && (allowed === null || allowed.includes(id));
+function isTemplateModule(template: ProjectTemplateId, module: ProjectModule): boolean {
+  return module.available && templateModules(template).includes(module.id);
 }
 
-function isAllowedIn(template: ProjectTemplateId, module: ProjectModule): boolean {
-  return isModuleAllowed(template, module.id);
-}
-
-export function templateAllowedModules(template: ProjectTemplateId): ProjectModule[] {
-  return PROJECT_MODULES.filter(isAllowedIn.bind(null, template));
+export function projectModules(template: ProjectTemplateId): ProjectModule[] {
+  return PROJECT_MODULES.filter(isTemplateModule.bind(null, template));
 }
 
 export function isModuleEnabled(project: ProjectSummary, id: ProjectModuleId): boolean {
-  return isModuleAllowed(project.template, id) && isModuleSelected(project, id);
-}
-
-export function withModuleEnabled(
-  project: ProjectSummary,
-  id: ProjectModuleId,
-  enabled: boolean,
-): ProjectModuleId[] {
-  const next: ProjectModuleId[] = [];
-  for (const module of PROJECT_MODULES) {
-    const on =
-      module.id === id
-        ? enabled && isModuleAllowed(project.template, id)
-        : isModuleSelected(project, module.id);
-    if (on || isModuleRequired(project, module.id)) {
-      next.push(module.id);
-    }
-  }
-  return next;
-}
-
-function isRowEnabled(project: ProjectSummary, row: ProjectModuleRow): boolean {
-  return isModuleEnabled(project, row.module.id);
-}
-
-export function enabledModuleRows(
-  project: ProjectSummary,
-  rows: ProjectModuleRow[],
-): ProjectModuleRow[] {
-  return rows.filter(isRowEnabled.bind(null, project));
+  return isTemplateModule(project.template, projectModule(id));
 }
 
 function isStateEnabled(project: ProjectSummary, state: ProjectModuleState): boolean {

@@ -19,7 +19,6 @@ export interface ProjectTemplate {
   id: ProjectTemplateId;
   icon: string;
   modules: ProjectModuleId[];
-  allowedModules: ProjectModuleId[] | null;
   enabled: boolean;
   requiresNovel: boolean;
   labelKey: `project.template.${ProjectTemplateId}`;

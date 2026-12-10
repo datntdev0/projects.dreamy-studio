@@ -150,30 +150,48 @@
   <span class="field-hint">{{ "project.view.sourceNote" | t }}</span>
 </section>
 <section class="ins-sec grid gap-sm p-md border-b" data-testid="project-panel-modules">
-  <span class="eyebrow">{{ "project.view.modulesTitle" | t }}</span>
-  <div class="pj-ins-mods grid gap-xxs" data-testid="project-panel-module-list">
-    @for (module of modules(); track module.id) {
-    <label
-      class="check pj-chk-row pj-ins-chk"
-      [attr.data-module-id]="module.id"
-      [attr.title]="moduleHint(item, module)"
+  <header class="flex items-center justify-between gap-sm min-w-0">
+    <span class="eyebrow">{{ "project.view.modulesTitle" | t }}</span>
+    <span
+      class="pj-ins-lock flex items-center gap-xxs min-w-0 text-body-sm text-muted"
+      data-testid="project-panel-module-lock"
+    >
+      <ds-icon name="lock" [size]="12" />
+      <span class="text-truncate">{{ fixedNote(item) }}</span>
+    </span>
+  </header>
+  <ol class="pj-ins-mods grid m-0 p-0" data-testid="project-panel-module-list">
+    @for (row of modules(); track row.module.id; let index = $index) {
+    <li
+      class="pj-ins-mod grid items-center"
+      [class]="'is-' + row.state.state"
+      [attr.data-module-id]="row.module.id"
+      [attr.data-state]="row.state.state"
+      [attr.title]="row.module.blurbKey | t"
       data-testid="project-panel-module"
     >
-      <input
-        type="checkbox"
-        [checked]="isEnabled(item, module)"
-        [disabled]="isRequired(item, module)"
-        data-testid="project-panel-module-toggle"
-        (change)="toggleModule(item, module, $event)"
-      />
-      <ds-icon [name]="module.icon" />
-      <span class="text-ink text-truncate">{{ module.labelKey | t }}</span>
-      <span class="pj-ins-chk-hint text-body-sm text-muted" data-testid="project-panel-module-hint">
-        {{ moduleHint(item, module) }}
+      <span class="pj-ins-mod-n grid place-center text-caps fs-xs">{{ step(index) }}</span>
+      <span class="grid gap-xxs min-w-0">
+        <span class="flex items-center gap-xs min-w-0 text-ink">
+          <ds-icon [name]="row.module.icon" [size]="14" />
+          <span class="text-truncate">{{ row.module.labelKey | t }}</span>
+        </span>
+        <span
+          class="pj-ins-mod-hint text-body-sm text-muted"
+          data-testid="project-panel-module-hint"
+        >
+          {{ row.module.blurbKey | t }}
+        </span>
       </span>
-    </label>
+      <span class="flex items-center gap-xs">
+        <span class="pj-ins-mod-stage text-caps fs-xs text-muted">{{ stageKey(row) | t }}</span>
+        <span class="badge" [class]="badgeClass(row)" data-testid="project-panel-module-state">
+          {{ stateKey(row) | t }}
+        </span>
+      </span>
+    </li>
     }
-  </div>
+  </ol>
 </section>
 <section class="ins-sec p-md border-b" data-testid="project-panel-details">
   <dl class="kv grid items-baseline gap-y-xs gap-x-sm m-0 fs-md" data-testid="project-panel-meta">

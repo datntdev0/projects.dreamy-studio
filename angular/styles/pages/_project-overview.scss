@@ -38,36 +38,6 @@ app-project-overview-dashboard {
 .pw-mod.is-stale {
   border-left-color: var(--warning);
 }
-.pw-mod.is-off {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-sm);
-  min-height: var(--size-40);
-  border-style: dashed;
-  border-left-width: 1px;
-  background: transparent;
-  color: var(--mute);
-  font: inherit;
-  font-size: var(--fs-md);
-}
-.pw-mod.is-off:hover {
-  border-color: var(--primary);
-  color: var(--ink);
-}
-.check.pj-chk-row {
-  display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sp-sm);
-  padding: var(--sp-xs) 0;
-}
-.check.pj-chk-row input {
-  margin: 0;
-}
-.check.pj-chk-row .ic {
-  color: var(--primary-text);
-}
 .pw-mod-h .ic {
   color: var(--primary-text);
 }

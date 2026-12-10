@@ -121,9 +121,6 @@
 .wf-step {
   grid-template-columns: auto auto minmax(0, 1fr) auto;
 }
-.wf-step-on {
-  margin: 0;
-}
 .wf-step + .wf-step {
   border-top: 1px solid var(--hairline);
 }

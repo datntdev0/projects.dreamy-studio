@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Picker, PickerOption } from '@components/picker';
+import { projectModules } from '@features/project/project.rules';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
@@ -90,7 +91,7 @@ export class AssistantChatScopePicker {
       group: this.languageService.translate('common.projects'),
       icon: 'folder',
       meta: this.languageService.translate('assistant.scope.projectShort', {
-        count: project.modules.length,
+        count: projectModules(project.template).length,
       }),
     };
   }

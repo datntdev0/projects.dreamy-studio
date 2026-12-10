@@ -12,9 +12,9 @@ import { checkCoverFile, prepareCover } from '@shared/utils/cover';
 import { ProjectThumb } from '../_components/thumb.component';
 import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectLabels } from '../project.labels';
-import { ProjectField, ProjectModule } from '../project.models';
-import { doneModuleCount, enabledModuleStates, isModuleEnabled } from '../project.rules';
-import { isModuleRequired, projectCode, templateAllowedModules } from '../project.rules';
+import { ProjectField, ProjectModuleRow } from '../project.models';
+import { doneModuleCount, enabledModuleStates, moduleBadgeClass } from '../project.rules';
+import { moduleRows, moduleStateKey, projectCode } from '../project.rules';
 import { projectFieldPatch, projectPercent } from '../project.rules';
 import { ProjectService } from '../project.service';
 
@@ -72,20 +72,25 @@ export class ProjectManagementInspector {
     return this.hasCover() ? 'common.changeCover' : 'common.chooseCover';
   }
 
-  isEnabled(project: ProjectSummary, module: ProjectModule): boolean {
-    return isModuleEnabled(project, module.id);
-  }
-
-  isRequired(project: ProjectSummary, module: ProjectModule): boolean {
-    return isModuleRequired(project, module.id);
-  }
-
-  moduleHint(project: ProjectSummary, module: ProjectModule): string {
-    if (!this.isRequired(project, module)) {
-      return this.languageService.translate(module.blurbKey);
-    }
+  fixedNote(project: ProjectSummary): string {
     const template = this.languageService.translate(this.labels.templateKey(project.template));
-    return this.languageService.translate('project.view.moduleRequired', { template });
+    return this.languageService.translate('project.view.modulesFixed', { template });
+  }
+
+  step(index: number): string {
+    return String(index + 1).padStart(2, '0');
+  }
+
+  stageKey(row: ProjectModuleRow): LanguageKey {
+    return `project.module.stage.${row.module.stage}`;
+  }
+
+  stateKey(row: ProjectModuleRow): LanguageKey {
+    return moduleStateKey(row.state.state);
+  }
+
+  badgeClass(row: ProjectModuleRow): string {
+    return moduleBadgeClass(row.state.state);
   }
 
   async onField(project: ProjectSummary, field: ProjectField, event: Event): Promise<void> {
@@ -101,16 +106,6 @@ export class ProjectManagementInspector {
       return;
     }
     await this.save(project, field, patch, element);
-  }
-
-  async toggleModule(project: ProjectSummary, module: ProjectModule, event: Event): Promise<void> {
-    const element = event.target as HTMLInputElement;
-    try {
-      await this.projects.setModuleEnabled(project, module.id, element.checked);
-    } catch (cause) {
-      element.checked = isModuleEnabled(project, module.id);
-      this.fail(cause);
-    }
   }
 
   async onCoverFile(project: ProjectSummary, event: Event): Promise<void> {
@@ -183,9 +178,9 @@ export class ProjectManagementInspector {
     return this.projects.coverUrl(this.projectId()) !== null;
   }
 
-  private buildModules(): ProjectModule[] {
+  private buildModules(): ProjectModuleRow[] {
     const project = this.project();
-    return project ? templateAllowedModules(project.template) : [];
+    return project ? moduleRows(project.template, this.projects.moduleStates(project.id)) : [];
   }
 
   private buildProject(): ProjectSummary | undefined {

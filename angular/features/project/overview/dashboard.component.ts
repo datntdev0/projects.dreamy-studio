@@ -4,19 +4,17 @@ import { Icon } from '@components/icon';
 import { TabsService } from '@layout/tabs.service';
 import { NovelSummary } from '@services/models/novel.models';
 import { ProjectModuleState, ProjectSummary } from '@services/models/project.models';
-import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { AudiobookContextService } from '@services/production-audiobook-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
-import { ToastService } from '@shared/toast/toast.service';
 import { durationText } from '@shared/utils/format';
 
 import { ProjectLabels } from '../project.labels';
-import { ProjectModule, ProjectModuleRow, ProjectModuleStage } from '../project.models';
-import { doneModuleCount, enabledModuleRows, enabledModuleStates } from '../project.rules';
-import { isModuleEnabled, moduleBadgeClass, moduleFraction, moduleRows } from '../project.rules';
+import { ProjectModuleRow, ProjectModuleStage } from '../project.models';
+import { doneModuleCount, enabledModuleStates } from '../project.rules';
+import { moduleBadgeClass, moduleFraction, moduleRows } from '../project.rules';
 import { moduleStateKey, PROJECT_MODULE_STAGES, projectPercent } from '../project.rules';
 import { stageModuleRows } from '../project.rules';
 import { ProjectService } from '../project.service';
@@ -31,9 +29,8 @@ export interface ProjectOverviewMetric {
 export interface ProjectOverviewStage {
   id: ProjectModuleStage;
   labelKey: LanguageKey;
-  total: number;
+  done: number;
   rows: ProjectModuleRow[];
-  available: ProjectModule[];
 }
 
 const UNMEASURED = '--';
@@ -51,7 +48,6 @@ export class ProjectOverviewDashboard {
   private readonly audiobooks = inject(AudiobookContextService);
   private readonly tabs = inject(TabsService);
   private readonly languageService = inject(LanguageService);
-  private readonly toasts = inject(ToastService);
   readonly labels = inject(ProjectLabels);
 
   readonly project = input.required<ProjectSummary>();
@@ -68,15 +64,6 @@ export class ProjectOverviewDashboard {
 
   open(row: ProjectModuleRow): void {
     this.tabs.openModule(this.project().id, this.project().name, row.module.id);
-  }
-
-  async enable(module: ProjectModule): Promise<void> {
-    try {
-      await this.projects.setModuleEnabled(this.project(), module.id, true);
-    } catch (cause) {
-      const detail = toProjectError(cause).detail;
-      this.toasts.show(this.languageService.translate('common.errorGeneric', { detail }), 'danger');
-    }
   }
 
   onKeydown(row: ProjectModuleRow, event: KeyboardEvent): void {
@@ -172,17 +159,17 @@ export class ProjectOverviewDashboard {
   }
 
   private buildStages(): ProjectOverviewStage[] {
-    const project = this.project();
     const stages: ProjectOverviewStage[] = [];
     for (const stage of PROJECT_MODULE_STAGES) {
-      const stageRows = stageModuleRows(this.rows(), stage);
-      stages.push({
-        id: stage,
-        labelKey: `project.module.stage.${stage}`,
-        total: stageRows.length,
-        rows: enabledModuleRows(project, stageRows),
-        available: stageRows.filter(isRowDisabled.bind(null, project)).map(toModule),
-      });
+      const rows = stageModuleRows(this.rows(), stage);
+      if (rows.length > 0) {
+        stages.push({
+          id: stage,
+          labelKey: `project.module.stage.${stage}`,
+          done: doneModuleCount(rows.map(toState)),
+          rows,
+        });
+      }
     }
     return stages;
   }
@@ -197,10 +184,6 @@ export class ProjectOverviewDashboard {
   }
 }
 
-function isRowDisabled(project: ProjectSummary, row: ProjectModuleRow): boolean {
-  return !isModuleEnabled(project, row.module.id);
-}
-
-function toModule(row: ProjectModuleRow): ProjectModule {
-  return row.module;
+function toState(row: ProjectModuleRow): ProjectModuleState {
+  return row.state;
 }

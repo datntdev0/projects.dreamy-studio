@@ -122,19 +122,58 @@ app-project-management-inspector .ins-panel-actions {
 .pj-ins-hero .ins-hero-t {
   overflow-wrap: break-word;
 }
-.check.pj-chk-row.pj-ins-chk {
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-content: start;
-  column-gap: var(--sp-sm);
-  row-gap: 0;
+.pj-ins-lock .ic {
+  flex: none;
 }
-.pj-chk-row.pj-ins-chk .pj-ins-chk-hint {
+.pj-ins-mods {
+  list-style: none;
+}
+.pj-ins-mod {
+  position: relative;
+  grid-template-columns: var(--size-24) minmax(0, 1fr) auto;
+  column-gap: var(--sp-sm);
+  padding: var(--sp-xs) 0;
+}
+.pj-ins-mod + .pj-ins-mod::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--sp-xs) * -1 - 2px);
+  left: calc(var(--size-24) / 2);
+  height: calc(var(--sp-xs) * 2 + 4px);
+  border-left: 1px solid var(--hairline-strong);
+}
+.pj-ins-mod-n {
+  position: relative;
+  z-index: 1;
+  width: var(--size-24);
+  height: var(--size-24);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--mute);
+}
+.pj-ins-mod.is-doing .pj-ins-mod-n {
+  border-color: var(--secondary);
+  color: var(--ink);
+}
+.pj-ins-mod.is-done .pj-ins-mod-n {
+  border-color: var(--success);
+  color: var(--success);
+}
+.pj-ins-mod.is-stale .pj-ins-mod-n {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+.pj-ins-mod .ic {
+  flex: none;
+  color: var(--primary-text);
+}
+.pj-ins-mod-hint,
+.pj-ins-mod-stage {
   display: none;
-  grid-column: 3;
-  max-width: none;
-  margin-left: 0;
+}
+.pj-ins-mod-hint {
   overflow: hidden;
-  text-align: start;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -154,25 +193,16 @@ app-project-management-inspector .ins-panel-actions {
   .pj-ins-hero .pj-ins-thumb .pj-mono {
     font-size: var(--fs-3xl);
   }
-  .check.pj-chk-row.pj-ins-chk {
-    align-items: start;
-    padding: var(--sp-xs) 0;
-  }
-  .pj-ins-chk input,
-  .pj-ins-chk .ic {
-    margin-top: 2px;
-  }
-  .pj-chk-row.pj-ins-chk .pj-ins-chk-hint {
+  .pj-ins-mod-hint {
     display: -webkit-box;
+  }
+  .pj-ins-mod-stage {
+    display: inline;
   }
 }
 @container pj-ins (min-width: 600px) {
   .ins-hero.pj-ins-hero {
     grid-template-columns: 200px minmax(0, 1fr);
-  }
-  .pj-ins-mods {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--sp-lg);
   }
 }
 .table td .ellip {

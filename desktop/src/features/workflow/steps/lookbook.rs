@@ -25,6 +25,9 @@ const MAX_KNOWLEDGE_LINES: usize = 60;
 const KNOWLEDGE_TYPES: [&str; 4] = ["character", "persona", "location", "artifact"];
 const NOTHING: &str = "(none)";
 const NO_CHAPTERS: &str = "-";
+const NO_VARIANTS: &str = "-";
+const VARIANT_SEPARATOR: &str = " ; ";
+const VARIANT_PREFIX: &str = "v-";
 
 pub fn describe(error: impl Display) -> String {
     error.to_string()
@@ -56,13 +59,27 @@ pub fn kind_label(kind: LookbookKind) -> &'static str {
 
 pub fn entry_line(entry: &LookbookEntry, chapters: &[WorkflowChapter]) -> String {
     format!(
-        "- {} | {} | {} | {} | {}",
+        "- {} | {} | {} | {} | {} | {}",
         entry.id,
         kind_label(entry.kind),
         entry.name,
         entry.description,
+        variant_names(entry),
         chapter_numbers(entry, chapters)
     )
+}
+
+pub fn extra_variants(entry: &LookbookEntry) -> impl Iterator<Item = &LookbookVariant> {
+    entry.variants.iter().filter(|variant| !variant.base)
+}
+
+pub fn named_variant(book: &mut LookbookBook, name: &str) -> LookbookVariant {
+    book.seq += 1;
+    LookbookVariant {
+        id: format!("{VARIANT_PREFIX}{}", book.seq),
+        name: name.trim().to_string(),
+        ..LookbookVariant::default()
+    }
 }
 
 pub fn knowledge_lines(knowledge: &WireKnowledge, text: &str) -> String {
@@ -123,6 +140,17 @@ pub fn art_style_of(ctx: &StepContext) -> Result<String, StepFailure> {
 pub fn resolved_style_of(ctx: &StepContext) -> Result<ResolvedStyle, StepFailure> {
     let projects = ctx.host.projects().map_err(failure)?;
     project_art_style(projects, ctx.job.project_id).map_err(failure)
+}
+
+fn variant_names(entry: &LookbookEntry) -> String {
+    let names: Vec<&str> = extra_variants(entry)
+        .map(|variant| variant.name.as_str())
+        .collect();
+    if names.is_empty() {
+        NO_VARIANTS.to_string()
+    } else {
+        names.join(VARIANT_SEPARATOR)
+    }
 }
 
 fn chapter_numbers(entry: &LookbookEntry, chapters: &[WorkflowChapter]) -> String {

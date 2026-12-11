@@ -1,5 +1,6 @@
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
+use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
@@ -8,6 +9,7 @@ use crate::features::workflow::steps::lookbook::describe;
 use crate::features::workflow::steps::lookbook::description::DescriptionReference;
 use crate::features::workflow::steps::lookbook::description::load_batch;
 use crate::features::workflow::steps::lookbook::entry_line;
+use crate::features::workflow::steps::lookbook::extra_variants;
 use crate::features::workflow::steps::lookbook::knowledge_lines;
 use crate::features::workflow::steps::lookbook::listing;
 use crate::features::workflow::steps::lookbook::name_key;
@@ -118,6 +120,13 @@ fn missing_parts(entry: &LookbookEntry) -> Vec<WorkflowIssue> {
         issues.push(WorkflowIssue::new(
             "missing_description",
             format!("mục {} chưa có mô tả", entry.id),
+            target_of(&entry.id),
+        ));
+    }
+    if entry.kind != LookbookKind::Artifact && extra_variants(entry).next().is_none() {
+        issues.push(WorkflowIssue::new(
+            "missing_variants",
+            format!("mục {} chưa có biến thể", entry.id),
             target_of(&entry.id),
         ));
     }

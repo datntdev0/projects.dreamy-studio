@@ -1,4 +1,6 @@
 use crate::features::novel::translation::service::TranslatedRun;
+use crate::features::pipeline::attachments::image_args;
+use crate::features::pipeline::attachments::stdin_of;
 use crate::features::pipeline::job::TaskOutcome;
 use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::translator::TranslateError;
@@ -274,13 +276,14 @@ impl AgentClient {
         let number = log.next_exchange();
         record_call(log, number, purpose, mode, &command, &prompt);
         let started = Instant::now();
-        let output = run(command, prompt, self.timeout, cancel)?;
+        let input = stdin_of(provider.cli.id, prompt, &extras.images).map_err(failed)?;
+        let output = run(command, input, self.timeout, cancel)?;
         record_output(log, number, purpose, &output, started.elapsed());
         if !output.success {
             return Err(failed(failure_detail(provider.cli, &output)));
         }
         let mut reply =
-            reply_of(provider.cli, mode, provider.streamed, output.stdout).map_err(failed)?;
+            reply_of(provider.cli, mode, provider.stream_out, output.stdout).map_err(failed)?;
         if provider.streamed {
             self.read_rollout(provider.cli, mode, &mut reply);
             self.remember(provider.cli, reply.usage.quota.take());
@@ -352,24 +355,19 @@ impl AgentClient {
         let Selection { feature, cli } = self.select()?;
         let path = installed(cli).map_err(failed)?;
         let streamed = self.feature == ASSISTANT_FEATURE;
-        let args = build_args(
-            cli,
-            &feature,
-            self.label,
-            mode,
-            Flags {
-                tools_off: !streamed,
-                streamed,
-            },
-            &extras.args,
-        )
-        .map_err(failed)?;
+        let flags = Flags {
+            tools_off: !streamed,
+            streamed,
+            images: !extras.images.is_empty(),
+        };
+        let args = build_args(cli, &feature, self.label, mode, flags, extras).map_err(failed)?;
         Ok(Provider {
             cli,
             path,
             args,
             env: extras.env.clone(),
             streamed,
+            stream_out: streams_out(cli, mode, flags),
         })
     }
 
@@ -428,6 +426,7 @@ struct Answer {
 struct Flags {
     tools_off: bool,
     streamed: bool,
+    images: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -441,6 +440,7 @@ enum Mode<'a> {
 pub(crate) struct Extras {
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
+    pub images: Vec<PathBuf>,
 }
 
 struct Selection {
@@ -454,6 +454,7 @@ struct Provider {
     args: Vec<String>,
     env: Vec<(String, String)>,
     streamed: bool,
+    stream_out: bool,
 }
 
 pub(crate) struct Captured {
@@ -491,13 +492,10 @@ pub(crate) fn launcher(cli: &CliSpec, path: &Path, data_dir: &Path) -> Result<Co
 }
 
 fn base_args(cli: &CliSpec, label: &str, mode: Mode, flags: Flags) -> Result<Vec<String>, String> {
-    let format = if flags.streamed {
-        "stream-json"
-    } else {
-        "text"
-    };
+    let stream_out = streams_out(cli, mode, flags);
+    let format = if stream_out { "stream-json" } else { "text" };
     let args: Vec<&str> = match (cli.id, mode) {
-        ("claude", Mode::Once) => vec!["-p", "--output-format", "text", "--no-session-persistence"],
+        ("claude", Mode::Once) => vec!["-p", "--output-format", format, "--no-session-persistence"],
         ("claude", Mode::Start(id)) => vec!["-p", "--output-format", format, "--session-id", id],
         ("claude", Mode::Resume(id)) => vec!["-p", "--output-format", format, "--resume", id],
         ("codex", Mode::Once) => vec![
@@ -525,7 +523,7 @@ fn base_args(cli: &CliSpec, label: &str, mode: Mode, flags: Flags) -> Result<Vec
         _ => return Err(format!("{} cannot be used for {label} yet.", cli.name)),
     };
     let mut args: Vec<String> = args.into_iter().map(String::from).collect();
-    if cli.id == "claude" && flags.streamed && !matches!(mode, Mode::Once) {
+    if stream_out {
         args.push("--verbose".to_string());
     }
     if cli.id == "claude" && flags.tools_off {
@@ -534,13 +532,17 @@ fn base_args(cli: &CliSpec, label: &str, mode: Mode, flags: Flags) -> Result<Vec
     Ok(args)
 }
 
+fn streams_out(cli: &CliSpec, mode: Mode, flags: Flags) -> bool {
+    cli.id == "claude" && (flags.images || (flags.streamed && !matches!(mode, Mode::Once)))
+}
+
 fn build_args(
     cli: &CliSpec,
     feature: &FeatureSettings,
     label: &str,
     mode: Mode,
     flags: Flags,
-    extras: &[String],
+    extras: &Extras,
 ) -> Result<Vec<String>, String> {
     let mut args = base_args(cli, label, mode, flags)?;
     if let Some(model) = &feature.model {
@@ -552,7 +554,8 @@ fn build_args(
     if let Some(extra) = &feature.args {
         args.extend(split_args(extra));
     }
-    args.extend(extras.iter().cloned());
+    args.extend(extras.args.iter().cloned());
+    args.extend(image_args(cli.id, &extras.images));
     if let (Mode::Resume(id), "codex") = (mode, cli.id) {
         args.push(id.to_string());
     }
@@ -565,13 +568,13 @@ fn build_args(
 fn reply_of(
     cli: &CliSpec,
     mode: Mode,
-    streamed: bool,
+    stream_out: bool,
     stdout: String,
 ) -> Result<usage::StreamReply, String> {
     let reply = match (cli.id, mode) {
+        ("claude", _) if stream_out => usage::claude_stream(&stdout),
         (_, Mode::Once) => return Ok(plain(stdout)),
         ("codex", _) => codex_events(&stdout),
-        ("claude", _) if streamed => usage::claude_stream(&stdout),
         _ => return Ok(plain(stdout)),
     };
     match reply.text {

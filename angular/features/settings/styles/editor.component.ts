@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { PickerOption } from '@components/picker';
-import { DEFAULT_STYLE_ID, PromptStyle } from '@services/models/prompt.models';
+import { PromptStyle } from '@services/models/prompt.models';
 import { PromptContextService } from '@services/prompt-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
@@ -64,7 +64,7 @@ export class SettingsStylesEditor {
   }
 
   private buildStyle(): PromptStyle {
-    return this.prompts.styleById(this.viewedId() ?? DEFAULT_STYLE_ID);
+    return this.prompts.styleById(this.viewedId() ?? this.prompts.defaultStyleId());
   }
 
   private buildOptions(): PickerOption[] {

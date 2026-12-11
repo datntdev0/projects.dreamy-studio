@@ -1,19 +1,28 @@
 import { ChapterRow } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
-import { WorkflowCell, WorkflowCellState, WorkflowChapter } from '@services/models/workflow.models';
-import { WorkflowDeliverable, WorkflowMode, WorkflowRun } from '@services/models/workflow.models';
-import { isWorkflowActive, WorkflowRunStatus } from '@services/models/workflow.models';
-import { WorkflowCheckLayer, WorkflowOrder } from '@services/models/workflow.models';
-import { WorkflowNarration, WorkflowStepId } from '@services/models/workflow.models';
-import { WorkflowWaitReason } from '@services/models/workflow.models';
+import {
+  WorkflowChapter,
+  WorkflowDeliverable,
+  WorkflowMode,
+} from '@services/models/workflow.models';
+import { isWorkflowActive, WorkflowRun, WorkflowRunStatus } from '@services/models/workflow.models';
+import {
+  WorkflowCheckLayer,
+  WorkflowNarration,
+  WorkflowStepId,
+} from '@services/models/workflow.models';
+import {
+  WorkflowTask,
+  WorkflowTaskState,
+  WorkflowWaitReason,
+} from '@services/models/workflow.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { WorkflowCardDef, WorkflowDraft, WorkflowEngine } from './workflow.models';
 import { WorkflowEstimate } from './workflow.models';
-import { WorkflowMatrixRow, WorkflowPlan, WorkflowScope } from './workflow.models';
-import { WorkflowProgress, WorkflowRunGroup, WorkflowStage } from './workflow.models';
-import { WorkflowStageDef, WorkflowStageSpan, WorkflowStageState } from './workflow.models';
-import { WorkflowStepDef } from './workflow.models';
+import { WorkflowPlan, WorkflowProgress, WorkflowRunGroup } from './workflow.models';
+import { WorkflowScope, WorkflowStage, WorkflowStageDef } from './workflow.models';
+import { WorkflowStageState, WorkflowStepDef, WorkflowStepRow } from './workflow.models';
 
 export const WORDS_PER_MINUTE = 150;
 export const TTS_CHARS_PER_WORD = 6;
@@ -179,8 +188,6 @@ export const WORKFLOW_CARDS: WorkflowCardDef[] = [
 export const DEFAULT_MAX_ATTEMPTS = 2;
 export const MAX_ATTEMPTS: number[] = [0, 1, 2, 3];
 
-export const WORKFLOW_ORDERS: WorkflowOrder[] = ['pipelined', 'chapter', 'step'];
-
 export const WORKFLOW_NARRATIONS: WorkflowNarration[] = ['narrator', 'cast'];
 
 export const WORKFLOW_NARRATION_KEYS: Record<WorkflowNarration, LanguageKey> = {
@@ -188,24 +195,10 @@ export const WORKFLOW_NARRATION_KEYS: Record<WorkflowNarration, LanguageKey> = {
   cast: 'workflow.narration.cast',
 };
 
-export const WORKFLOW_ORDER_KEYS: Record<WorkflowOrder, LanguageKey> = {
-  pipelined: 'workflow.order.pipelined',
-  chapter: 'workflow.order.chapter',
-  step: 'workflow.order.step',
-};
-
-export const WORKFLOW_ORDER_HINT_KEYS: Record<WorkflowOrder, LanguageKey> = {
-  pipelined: 'workflow.order.pipelined.hint',
-  chapter: 'workflow.order.chapter.hint',
-  step: 'workflow.order.step.hint',
-};
-
 export const WORKFLOW_WAIT_KEYS: Record<WorkflowWaitReason, LanguageKey> = {
-  previous: 'workflow.wait.previous',
+  step: 'workflow.wait.step',
   checkpoint: 'workflow.wait.checkpoint',
   lane: 'workflow.wait.lane',
-  chapter: 'workflow.wait.chapter',
-  step: 'workflow.wait.step',
 };
 
 export const WORKFLOW_LAYER_KEYS: Record<WorkflowCheckLayer, LanguageKey> = {
@@ -213,30 +206,6 @@ export const WORKFLOW_LAYER_KEYS: Record<WorkflowCheckLayer, LanguageKey> = {
   llm: 'workflow.layer.llm',
   vision: 'workflow.layer.vision',
 };
-
-const DIAGRAM_SIZE = 3;
-
-export function orderDiagram(order: WorkflowOrder): number[][] {
-  const rows: number[][] = [];
-  for (let row = 0; row < DIAGRAM_SIZE; row++) {
-    const cells: number[] = [];
-    for (let column = 0; column < DIAGRAM_SIZE; column++) {
-      cells.push(diagramSlot(order, row, column));
-    }
-    rows.push(cells);
-  }
-  return rows;
-}
-
-function diagramSlot(order: WorkflowOrder, row: number, column: number): number {
-  if (order === 'chapter') {
-    return row * DIAGRAM_SIZE + column + 1;
-  }
-  if (order === 'step') {
-    return column * DIAGRAM_SIZE + row + 1;
-  }
-  return row + column + 1;
-}
 
 export const WORKFLOW_MODES: WorkflowMode[] = ['checkpoint', 'auto'];
 
@@ -268,18 +237,18 @@ export const WORKFLOW_STATUS_BADGES: Record<WorkflowRunStatus, string> = {
   cancelled: '',
 };
 
-export const WORKFLOW_CELL_KEYS: Record<WorkflowCellState, LanguageKey> = {
-  pending: 'workflow.cell.pending',
-  queued: 'workflow.cell.queued',
-  running: 'workflow.cell.running',
-  verifying: 'workflow.cell.verifying',
-  review: 'workflow.cell.review',
-  done: 'workflow.cell.done',
-  failed: 'workflow.cell.failed',
-  skipped: 'workflow.cell.skipped',
+export const WORKFLOW_TASK_KEYS: Record<WorkflowTaskState, LanguageKey> = {
+  pending: 'workflow.task.pending',
+  queued: 'workflow.task.queued',
+  running: 'workflow.task.running',
+  verifying: 'workflow.task.verifying',
+  review: 'workflow.task.review',
+  done: 'workflow.task.done',
+  failed: 'workflow.task.failed',
+  skipped: 'workflow.task.skipped',
 };
 
-export const WORKFLOW_CELL_ICONS: Record<WorkflowCellState, string> = {
+export const WORKFLOW_TASK_ICONS: Record<WorkflowTaskState, string> = {
   pending: '',
   queued: 'clock',
   running: '',
@@ -361,7 +330,6 @@ export function emptyDraft(projectId: number | null): WorkflowDraft {
     toSeq: 1,
     overwrite: false,
     mode: 'checkpoint',
-    order: 'pipelined',
     maxAttempts: DEFAULT_MAX_ATTEMPTS,
     steps: [...AUDIOBOOK_STEPS],
     beatSeconds: DEFAULT_BEAT_SECONDS,
@@ -442,11 +410,7 @@ export function coveredChapterIds(
   const done = new Set<string>();
   for (const run of runs) {
     if (run.projectId === projectId) {
-      for (const cell of run.cells) {
-        if (cell.state === 'done') {
-          done.add(cellKey(cell.chapterId, cell.step));
-        }
-      }
+      collectDoneKeys(run, done);
     }
   }
   const out: string[] = [];
@@ -456,6 +420,16 @@ export function coveredChapterIds(
     }
   }
   return out;
+}
+
+function collectDoneKeys(run: WorkflowRun, done: Set<string>): void {
+  for (const task of run.tasks) {
+    if (task.state === 'done') {
+      for (const chapterId of task.scope.chapterIds) {
+        done.add(coverageKey(chapterId, task.step));
+      }
+    }
+  }
 }
 
 export function busyChapterIds(runs: WorkflowRun[], projectId: number | null): string[] {
@@ -482,12 +456,12 @@ function chapterIdsOf(runs: WorkflowRun[], projectId: number | null): Set<string
   return ids;
 }
 
-function cellKey(chapterId: string, step: WorkflowStepId): string {
+function coverageKey(chapterId: string, step: WorkflowStepId): string {
   return `${chapterId}:${step}`;
 }
 
 function isDoneStep(done: Set<string>, chapterId: string, step: WorkflowStepId): boolean {
-  return done.has(cellKey(chapterId, step));
+  return done.has(coverageKey(chapterId, step));
 }
 
 export function audioSecondsOf(words: number): number {
@@ -539,81 +513,135 @@ function seqOfChapter(chapter: WorkflowChapter): number {
   return chapter.seq;
 }
 
-export function cellOf(run: WorkflowRun, chapterId: string, step: WorkflowStepId): WorkflowCell {
-  for (const cell of run.cells) {
-    if (cell.chapterId === chapterId && cell.step === step) {
-      return cell;
+const STATE_PRECEDENCE: WorkflowTaskState[] = [
+  'failed',
+  'review',
+  'running',
+  'verifying',
+  'queued',
+  'pending',
+];
+
+export function tasksOf(run: WorkflowRun, step: WorkflowStepId): WorkflowTask[] {
+  return run.tasks.filter(isTaskOfStep.bind(null, step));
+}
+
+function isTaskOfStep(step: WorkflowStepId, task: WorkflowTask): boolean {
+  return task.step === step;
+}
+
+export function taskOf(
+  run: WorkflowRun,
+  step: WorkflowStepId | null,
+  taskId: string | null,
+): WorkflowTask | null {
+  for (const task of run.tasks) {
+    if (task.step === step && task.id === taskId) {
+      return task;
     }
   }
+  return null;
+}
+
+export function taskChapterId(task: WorkflowTask): string | null {
+  return task.scope.chapterIds[0] ?? null;
+}
+
+function isSettledState(state: WorkflowTaskState): boolean {
+  return state === 'done' || state === 'skipped';
+}
+
+function isOpenTask(task: WorkflowTask): boolean {
+  return !isSettledState(task.state);
+}
+
+function isCountedTask(task: WorkflowTask): boolean {
+  return task.state !== 'skipped';
+}
+
+function isInState(state: WorkflowTaskState, task: WorkflowTask): boolean {
+  return task.state === state;
+}
+
+function isSkippedTask(task: WorkflowTask): boolean {
+  return task.state === 'skipped';
+}
+
+export function stepState(tasks: WorkflowTask[]): WorkflowTaskState {
+  if (tasks.length === 0) {
+    return 'done';
+  }
+  if (tasks.every(isSkippedTask)) {
+    return 'skipped';
+  }
+  const open = tasks.filter(isOpenTask);
+  for (const state of STATE_PRECEDENCE) {
+    if (open.some(isInState.bind(null, state))) {
+      return state;
+    }
+  }
+  return 'done';
+}
+
+function isUnplanned(planned: WorkflowStepId[], step: WorkflowStepId): boolean {
+  return !planned.includes(step);
+}
+
+function taskWeight(task: WorkflowTask): number {
+  if (task.state === 'done') {
+    return 1;
+  }
+  return task.state === 'running' ? task.progress / 100 : 0;
+}
+
+function sumWeights(tasks: WorkflowTask[]): number {
+  let weight = 0;
+  for (const task of tasks) {
+    weight += taskWeight(task);
+  }
+  return weight;
+}
+
+function stepRowOf(
+  run: WorkflowRun,
+  next: number,
+  step: WorkflowStepId,
+  index: number,
+): WorkflowStepRow {
+  const planned = run.planned.includes(step);
+  const tasks = planned ? tasksOf(run, step) : [];
+  const counted = tasks.filter(isCountedTask);
+  const state = planned ? stepState(tasks) : 'pending';
+  const done = counted.filter(isInState.bind(null, 'done')).length;
+  const weight = sumWeights(counted);
+  const percent = counted.length > 0 ? Math.round((weight / counted.length) * 100) : 100;
   return {
-    chapterId,
-    step,
-    state: 'pending',
-    progress: 0,
-    note: '',
-    attempts: 0,
-    waitReason: null,
-    pipelineId: null,
-    checks: [],
+    step: WORKFLOW_STEPS[step],
+    state,
+    waiting: !planned && index === next,
+    tasks,
+    done,
+    total: counted.length,
+    percent: planned ? percent : 0,
   };
 }
 
-export function matrixRows(run: WorkflowRun): WorkflowMatrixRow[] {
-  const rows: WorkflowMatrixRow[] = [];
-  for (const chapter of run.chapters) {
-    const cells: WorkflowCell[] = [];
-    for (const step of run.steps) {
-      cells.push(cellOf(run, chapter.id, step));
-    }
-    rows.push({ chapter, cells });
-  }
-  return rows;
-}
-
-export function stageSpans(steps: WorkflowStepId[]): WorkflowStageSpan[] {
-  const spans: WorkflowStageSpan[] = [];
-  for (const step of steps) {
-    const stage = WORKFLOW_STEPS[step].stage;
-    const last = spans[spans.length - 1];
-    if (last && last.stage.id === stage) {
-      last.span += 1;
-    } else {
-      spans.push({ stage: stageDef(stage), span: 1 });
-    }
-  }
-  return spans;
+export function stepRows(run: WorkflowRun): WorkflowStepRow[] {
+  const next = isWorkflowActive(run)
+    ? run.steps.findIndex(isUnplanned.bind(null, run.planned))
+    : -1;
+  return run.steps.map(stepRowOf.bind(null, run, next));
 }
 
 export function runProgress(run: WorkflowRun): WorkflowProgress {
-  let done = 0;
-  let total = 0;
-  for (const row of matrixRows(run)) {
-    for (const cell of row.cells) {
-      if (cell.state !== 'skipped') {
-        total += 1;
-        done += cell.state === 'done' ? 1 : 0;
-      }
-    }
-  }
+  const counted = run.tasks.filter(isCountedTask);
+  const done = counted.filter(isInState.bind(null, 'done')).length;
+  const total = counted.length;
   return { done, total, percent: total > 0 ? Math.round((done / total) * 100) : 0 };
 }
 
-export function runningCell(run: WorkflowRun): WorkflowCell | null {
-  for (const cell of run.cells) {
-    if (cell.state === 'running') {
-      return cell;
-    }
-  }
-  return null;
-}
-
-export function chapterOf(run: WorkflowRun, chapterId: string): WorkflowChapter | null {
-  for (const chapter of run.chapters) {
-    if (chapter.id === chapterId) {
-      return chapter;
-    }
-  }
-  return null;
+export function runningTask(run: WorkflowRun): WorkflowTask | null {
+  return run.tasks.find(isInState.bind(null, 'running')) ?? null;
 }
 
 export function recentDeliverables(run: WorkflowRun): WorkflowDeliverable[] {

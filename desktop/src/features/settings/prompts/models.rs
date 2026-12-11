@@ -69,3 +69,18 @@ pub struct PromptDefault {
     pub kind: String,
     pub body: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PromptStyleDef {
+    pub id: String,
+    pub text: String,
+    pub avoid: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PromptBuiltinStyles {
+    pub default_id: String,
+    pub styles: Vec<PromptStyleDef>,
+}

@@ -1,7 +1,9 @@
+import { PickerOption } from '@components/picker';
 import { idleModuleState, moduleStateById } from '@services/models/project.models';
 import { ProjectModuleId, ProjectModuleState } from '@services/models/project.models';
 import { ProjectModuleStatus, ProjectPatch, ProjectSummary } from '@services/models/project.models';
 import { ProjectTemplateId } from '@services/models/project.models';
+import { PromptStyle } from '@services/models/prompt.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { ProjectField, ProjectFilters, ProjectModule, ProjectModuleRow } from './project.models';
@@ -38,6 +40,8 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
 ];
 
 export const DEFAULT_TEMPLATE: ProjectTemplateId = 'audiobook';
+
+const ART_STYLE_MODULES: ProjectModuleId[] = ['lookbook', 'storyboard'];
 
 export function templateDef(id: ProjectTemplateId): ProjectTemplate | null {
   for (const template of PROJECT_TEMPLATES) {
@@ -243,6 +247,22 @@ export function templateModules(id: ProjectTemplateId): ProjectModuleId[] {
 
 export function isModuleAvailable(id: ProjectModuleId): boolean {
   return projectModule(id).available;
+}
+
+function isArtStyleModule(id: ProjectModuleId): boolean {
+  return ART_STYLE_MODULES.includes(id);
+}
+
+export function templateUsesArtStyle(id: ProjectTemplateId): boolean {
+  return templateModules(id).some(isArtStyleModule);
+}
+
+function artStyleOption(style: PromptStyle): PickerOption {
+  return { value: style.id, label: style.name };
+}
+
+export function artStyleOptions(styles: PromptStyle[]): PickerOption[] {
+  return styles.map(artStyleOption);
 }
 
 function isTemplateModule(template: ProjectTemplateId, module: ProjectModule): boolean {

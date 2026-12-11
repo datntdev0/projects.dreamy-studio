@@ -4,13 +4,14 @@ use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::workflow::agent::forget_session;
 use crate::features::workflow::agent::session_of;
 use crate::features::workflow::host::WorkflowHost;
-use crate::features::workflow::models::CellState;
 use crate::features::workflow::models::CheckLayer;
 use crate::features::workflow::models::ControlAction;
 use crate::features::workflow::models::ControlTarget;
 use crate::features::workflow::models::LogLevel;
 use crate::features::workflow::models::ReviewDecision;
 use crate::features::workflow::models::RunStatus;
+use crate::features::workflow::models::TaskPlan;
+use crate::features::workflow::models::TaskState;
 use crate::features::workflow::models::WorkflowChapter;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowEvent;
@@ -20,16 +21,17 @@ use crate::features::workflow::models::WorkflowRun;
 use crate::features::workflow::models::WorkflowSink;
 use crate::features::workflow::models::WorkflowStartRequest;
 use crate::features::workflow::models::WorkflowStep;
-use crate::features::workflow::repository::CellRecord;
 use crate::features::workflow::repository::NewRun;
+use crate::features::workflow::repository::TaskRecord;
 use crate::features::workflow::repository::WorkflowRepository;
-use crate::features::workflow::rules::CellKey;
+use crate::features::workflow::rules::TaskKey;
+use crate::features::workflow::rules::current_step;
 use crate::features::workflow::rules::derive_status;
-use crate::features::workflow::rules::next_priority;
-use crate::features::workflow::rules::ready_cells;
+use crate::features::workflow::rules::ready_tasks;
 use crate::features::workflow::rules::with_wait_reasons;
 use crate::features::workflow::scheduler::ActiveKey;
 use crate::features::workflow::scheduler::IdRemap;
+use crate::features::workflow::scheduler::PlanContext;
 use crate::features::workflow::scheduler::Scheduler;
 use crate::features::workflow::scheduler::StepCatalog;
 use crate::features::workflow::scheduler::StepContext;
@@ -48,6 +50,7 @@ use chrono::SecondsFormat;
 use chrono::Utc;
 use serde_json::Value;
 use serde_json::json;
+use std::collections::HashSet;
 use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -64,6 +67,7 @@ const PANICKED: &str = "the step stopped unexpectedly";
 enum Outcome {
     Cancelled,
     Failed(String),
+    Skipped(String),
     Verified(StepOutput, Vec<WorkflowCheck>),
 }
 
@@ -160,7 +164,7 @@ impl WorkflowWorkspace {
                 project_id: request.project_id,
                 template: request.template,
                 mode: request.mode,
-                order: request.order,
+                overwrite: request.overwrite,
                 max_attempts: request.max_attempts,
                 beat_seconds: request.beat_seconds,
                 narration: request.narration,
@@ -172,12 +176,11 @@ impl WorkflowWorkspace {
                 now: &now,
             })?;
             let text = format!(
-                "bắt đầu {} chương, {} bước, thứ tự {}",
+                "bắt đầu {} chương, {} bước",
                 chapters.len(),
-                request.steps.len(),
-                request.order.as_str()
+                request.steps.len()
             );
-            log(&repo, run_id, LogLevel::Info, None, &text)?;
+            log(&repo, run_id, LogLevel::Info, &text)?;
             run_id
         };
         self.tick(run_id);
@@ -215,23 +218,23 @@ impl WorkflowWorkspace {
             let review = repo
                 .open_review(run_id, review_id)?
                 .ok_or_else(|| AppError::not_found(format!("review {review_id} is closed")))?;
-            let mut cell = require_cell(&repo, run_id, &review.chapter_id, review.step)?;
+            let mut task = require_task(&repo, run_id, review.step, &review.task_id)?;
             let now = now_text();
             match decision {
                 ReviewDecision::Approve => {
-                    cell.state = CellState::Done;
-                    cell.progress = 100;
-                    save_deliverable(&repo, run_id, &cell, &now)?;
-                    log_cell(&repo, run_id, &cell, LogLevel::Ok, "đã duyệt và lưu")?;
+                    task.state = TaskState::Done;
+                    task.progress = 100;
+                    save_deliverable(&repo, run_id, &task, &now)?;
+                    log_task(&repo, run_id, &task, LogLevel::Ok, "đã duyệt và lưu")?;
                 }
                 ReviewDecision::Regenerate => {
                     let issues = review_feedback(&review.checks);
-                    restart(&repo, run_id, &mut cell, issues)?;
-                    log_cell(&repo, run_id, &cell, LogLevel::Info, "làm lại theo góp ý")?;
+                    restart(&repo, run_id, &mut task, issues)?;
+                    log_task(&repo, run_id, &task, LogLevel::Info, "làm lại theo góp ý")?;
                 }
             }
             repo.close_review(review_id, decision, &now)?;
-            repo.save_cell(run_id, &cell, &now)?;
+            repo.save_task(run_id, &task, &now)?;
             self.refresh(&repo, run_id)?;
         }
         self.tick(run_id);
@@ -248,47 +251,31 @@ impl WorkflowWorkspace {
         let now = now_text();
         match action {
             ControlAction::Pause => {
-                repo.save_run(run.id, RunStatus::Paused, run.order, &now)?;
+                repo.save_run(run.id, RunStatus::Paused, &now)?;
                 self.scheduler().cancel(&self.dir, run.id, None);
             }
             ControlAction::Cancel => {
-                repo.save_run(run.id, RunStatus::Cancelled, run.order, &now)?;
+                repo.save_run(run.id, RunStatus::Cancelled, &now)?;
                 self.scheduler().cancel(&self.dir, run.id, None);
             }
-            ControlAction::Resume => repo.save_run(run.id, RunStatus::Running, run.order, &now)?,
+            ControlAction::Resume => repo.save_run(run.id, RunStatus::Running, &now)?,
             ControlAction::Retry => {
-                for mut cell in repo.cells(run.id)? {
-                    if cell.state == CellState::Failed {
-                        restart(repo, run.id, &mut cell, Vec::new())?;
-                        repo.save_cell(run.id, &cell, &now)?;
+                for mut task in repo.tasks(run.id)? {
+                    if task.state == TaskState::Failed {
+                        restart(repo, run.id, &mut task, Vec::new())?;
+                        repo.save_task(run.id, &task, &now)?;
                     }
                 }
-                repo.save_run(run.id, RunStatus::Running, run.order, &now)?;
-            }
-            ControlAction::Reorder => {
-                let order = target
-                    .order
-                    .ok_or_else(|| AppError::invalid("reorder needs an order"))?;
-                repo.save_run(run.id, run.status, order, &now)?;
-            }
-            ControlAction::Prioritize => {
-                let chapter_id = require_chapter(run, target)?;
-                repo.set_priority(run.id, chapter_id, next_priority(run))?;
+                repo.save_run(run.id, RunStatus::Running, &now)?;
             }
             ControlAction::Skip | ControlAction::Rerun => {
-                self.reset_cell(repo, run, action, target, &now)?;
+                self.reset_task(repo, run, action, target, &now)?;
             }
         }
-        log(
-            repo,
-            run.id,
-            LogLevel::Info,
-            None,
-            &control_text(action, target),
-        )
+        log(repo, run.id, LogLevel::Info, &control_text(action, target))
     }
 
-    fn reset_cell(
+    fn reset_task(
         &self,
         repo: &WorkflowRepository,
         run: &WorkflowRun,
@@ -296,30 +283,64 @@ impl WorkflowWorkspace {
         target: &ControlTarget,
         now: &str,
     ) -> AppResult<()> {
-        let chapter_id = require_chapter(run, target)?;
-        let step = target
-            .step
-            .ok_or_else(|| AppError::invalid("this action needs a step"))?;
-        let mut cell = require_cell(repo, run.id, chapter_id, step)?;
-        if cell.state.is_active() {
-            return Err(AppError::invalid("the cell is running"));
+        let (step, task_id) = require_target(target)?;
+        let mut task = require_task(repo, run.id, step, task_id)?;
+        if task.state.is_active() {
+            return Err(AppError::invalid("the task is running"));
         }
-        if let Some(review) = repo.open_review_of(run.id, chapter_id, step)? {
-            repo.close_review(review.id, ReviewDecision::Regenerate, now)?;
-        }
+        close_open_review(repo, run.id, &task, now)?;
         if action == ControlAction::Skip {
-            cell.state = CellState::Skipped;
+            task.state = TaskState::Skipped;
         } else {
             let comments = run
-                .cell(chapter_id, step)
-                .map_or_else(Vec::new, |cell| comments_of(&cell.checks));
-            restart(repo, run.id, &mut cell, comments)?;
+                .task(step, task_id)
+                .map_or_else(Vec::new, |task| comments_of(&task.checks));
+            restart(repo, run.id, &mut task, comments)?;
         }
-        repo.save_cell(run.id, &cell, now)?;
+        repo.save_task(run.id, &task, now)?;
+        if action == ControlAction::Rerun {
+            self.reset_downstream(repo, run, &task, now)?;
+        }
         if matches!(run.status, RunStatus::Completed | RunStatus::Failed) {
-            repo.save_run(run.id, RunStatus::Running, run.order, now)?;
+            repo.save_run(run.id, RunStatus::Running, now)?;
         }
         Ok(())
+    }
+
+    fn reset_downstream(
+        &self,
+        repo: &WorkflowRepository,
+        run: &WorkflowRun,
+        origin: &TaskRecord,
+        now: &str,
+    ) -> AppResult<()> {
+        let downstream: Vec<TaskRecord> = repo
+            .tasks(run.id)?
+            .into_iter()
+            .filter(|task| is_downstream(run, origin, task))
+            .collect();
+        for mut task in downstream.iter().cloned() {
+            if task.state.is_active() {
+                let key = TaskKey {
+                    step: task.step,
+                    task_id: task.id.clone(),
+                };
+                self.scheduler().cancel(&self.dir, run.id, Some(&key));
+                continue;
+            }
+            close_open_review(repo, run.id, &task, now)?;
+            restart(repo, run.id, &mut task, Vec::new())?;
+            repo.save_task(run.id, &task, now)?;
+        }
+        if downstream.is_empty() {
+            return Ok(());
+        }
+        let text = format!(
+            "đặt lại {} task ở các bước sau do chạy lại {}",
+            downstream.len(),
+            origin.label
+        );
+        log_step(repo, run.id, LogLevel::Info, origin.step, &text)
     }
 
     fn resume(&self) -> AppResult<()> {
@@ -345,11 +366,11 @@ impl WorkflowWorkspace {
 
     fn requeue_interrupted(&self, repo: &WorkflowRepository, run_id: i64) -> AppResult<()> {
         let now = now_text();
-        for mut cell in repo.cells(run_id)? {
-            let key = self.active_key(run_id, &cell.chapter_id, cell.step);
-            if cell.state.is_active() && !self.scheduler().is_active(&key) {
-                interrupt(&mut cell);
-                repo.save_cell(run_id, &cell, &now)?;
+        for mut task in repo.tasks(run_id)? {
+            let key = self.active_key(run_id, task.step, &task.id);
+            if task.state.is_active() && !self.scheduler().is_active(&key) {
+                interrupt(&mut task);
+                repo.save_task(run_id, &task, &now)?;
             }
         }
         Ok(())
@@ -365,17 +386,83 @@ impl WorkflowWorkspace {
         let _gate = self.scheduler().gate();
         let db = self.database()?;
         let repo = WorkflowRepository::new(db.connection());
-        let run = require_run(&repo, run_id)?;
+        let run = self.plan_ahead(&repo, run_id)?;
         if matches!(run.status, RunStatus::Running | RunStatus::Review) {
-            let ready: Vec<CellKey> = ready_cells(&run).into_iter().map(CellKey::of).collect();
-            let parallel = self.parallel_tasks();
-            for key in ready {
-                if self.scheduler().has_slot(key.step, parallel) {
-                    self.launch(&repo, &run, key)?;
-                }
-            }
+            self.launch_ready(&repo, &run)?;
         }
         self.refresh(&repo, run_id)
+    }
+
+    fn plan_ahead(&self, repo: &WorkflowRepository, run_id: i64) -> AppResult<WorkflowRun> {
+        loop {
+            let run = require_run(repo, run_id)?;
+            if !matches!(run.status, RunStatus::Running | RunStatus::Review) {
+                return Ok(run);
+            }
+            match current_step(&run) {
+                Some(step) if !run.is_planned(step) => self.plan_step(repo, &run, step)?,
+                _ => return Ok(run),
+            }
+        }
+    }
+
+    fn plan_step(
+        &self,
+        repo: &WorkflowRepository,
+        run: &WorkflowRun,
+        step: WorkflowStep,
+    ) -> AppResult<()> {
+        let host = self.service.inner.host.clone();
+        let ctx = PlanContext {
+            host: host.as_ref(),
+            run_id: run.id,
+            project_id: run.project_id,
+            step,
+            chapters: &run.chapters,
+            overwrite: run.overwrite,
+            beat_seconds: run.beat_seconds,
+            narration: run.narration,
+            heading: run.heading,
+            pause: run.pause,
+        };
+        let planned = self
+            .service
+            .inner
+            .catalog
+            .plan(&ctx)
+            .and_then(|plans| validated(run, plans));
+        match planned {
+            Ok(plans) => {
+                repo.save_plan(run.id, step, &plans, &now_text())?;
+                let text = format!("đã lập kế hoạch: {} task", plans.len());
+                log_step(repo, run.id, LogLevel::Info, step, &text)
+            }
+            Err(StepFailure::Skipped(reason)) => {
+                repo.save_plan(run.id, step, &[], &now_text())?;
+                log_step(repo, run.id, LogLevel::Warn, step, &reason)
+            }
+            Err(failure) => {
+                let text = format!("không lập được kế hoạch: {}", failure.message());
+                log_step(repo, run.id, LogLevel::Err, step, &text)?;
+                repo.save_run(run.id, RunStatus::Failed, &now_text())?;
+                Ok(())
+            }
+        }
+    }
+
+    fn launch_ready(&self, repo: &WorkflowRepository, run: &WorkflowRun) -> AppResult<()> {
+        let Some(step) = current_step(run) else {
+            return Ok(());
+        };
+        let parallel = self.parallel_tasks();
+        let concurrency = self.service.inner.catalog.concurrency(step, parallel);
+        for task in ready_tasks(run) {
+            if !self.scheduler().has_slot(step, concurrency, parallel) {
+                break;
+            }
+            self.launch(repo, run, &TaskKey::of(task))?;
+        }
+        Ok(())
     }
 
     fn parallel_tasks(&self) -> usize {
@@ -390,41 +477,48 @@ impl WorkflowWorkspace {
         forget_session(self.service.inner.host.settings(), session);
     }
 
-    fn forget_replaced(&self, previous: Option<&str>, cell: &CellRecord) {
-        let current = session_of(cell.output.as_ref());
+    fn forget_replaced(&self, previous: Option<&str>, task: &TaskRecord) {
+        let current = session_of(task.output.as_ref());
         if let Some(session) = previous.filter(|session| current != Some(*session)) {
             self.forget(session);
         }
     }
 
-    fn launch(&self, repo: &WorkflowRepository, run: &WorkflowRun, key: CellKey) -> AppResult<()> {
-        let mut cell = require_cell(repo, run.id, &key.chapter_id, key.step)?;
-        cell.state = CellState::Running;
-        cell.attempts += 1;
-        cell.progress = 0;
-        cell.note.clear();
-        cell.pipeline_id = None;
-        repo.save_cell(run.id, &cell, &now_text())?;
-        let text = format!("bắt đầu, lần {}", cell.attempts);
-        log_cell(repo, run.id, &cell, LogLevel::Info, &text)?;
+    fn launch(&self, repo: &WorkflowRepository, run: &WorkflowRun, key: &TaskKey) -> AppResult<()> {
+        let mut task = require_task(repo, run.id, key.step, &key.task_id)?;
+        let chapters = run
+            .scope_chapters(&task.scope)
+            .filter(|chapters| !chapters.is_empty())
+            .ok_or_else(|| AppError::not_found("task chapters are not in the run"))?;
+        task.state = TaskState::Running;
+        task.attempts += 1;
+        task.progress = 0;
+        task.note.clear();
+        task.pipeline_id = None;
+        repo.save_task(run.id, &task, &now_text())?;
+        let text = format!("bắt đầu, lần {}", task.attempts);
+        log_task(repo, run.id, &task, LogLevel::Info, &text)?;
         let job = StepJob {
             run_id: run.id,
             project_id: run.project_id,
-            chapter: run
-                .chapter(&key.chapter_id)
-                .cloned()
-                .ok_or_else(|| AppError::not_found("chapter is not in the run"))?,
-            chapters: run.chapters.clone(),
-            step: key.step,
-            attempt: cell.attempts,
+            task: TaskPlan {
+                id: task.id.clone(),
+                label: task.label.clone(),
+                scope: task.scope.clone(),
+            },
+            chapters,
+            run_chapters: run.chapters.clone(),
+            step: task.step,
+            attempt: task.attempts,
             beat_seconds: run.beat_seconds,
             narration: run.narration,
             heading: run.heading,
             pause: run.pause,
-            feedback: cell.feedback.clone(),
-            output: cell.output.clone(),
+            overwrite: run.overwrite,
+            feedback: task.feedback.clone(),
+            output: task.output.clone(),
         };
-        let active = self.active_key(run.id, &key.chapter_id, key.step);
+        let active = self.active_key(run.id, key.step, &key.task_id);
         let cancel = self.scheduler().claim(active.clone());
         let workspace = self.clone();
         std::thread::spawn(move || workspace.execute(job, active, cancel));
@@ -432,10 +526,10 @@ impl WorkflowWorkspace {
     }
 
     fn execute(self, job: StepJob, key: ActiveKey, cancel: Arc<AtomicBool>) {
-        let reporter = CellReporter {
+        let reporter = TaskReporter {
             workspace: self.clone(),
             run_id: job.run_id,
-            cell: key.cell.clone(),
+            task: key.task_key(),
         };
         let host = self.service.inner.host.clone();
         let ctx = StepContext {
@@ -447,13 +541,18 @@ impl WorkflowWorkspace {
         let outcome = std::panic::catch_unwind(AssertUnwindSafe(|| self.perform(&ctx, &reporter)))
             .unwrap_or_else(|_| Outcome::Failed(PANICKED.to_string()));
         if let Err(error) = self.finish(&job, outcome) {
-            let _ = self.write_log(job.run_id, LogLevel::Err, Some(&key.cell), &error.detail);
+            let _ = self.write_log(
+                job.run_id,
+                LogLevel::Err,
+                Some(&key.task_key()),
+                &error.detail,
+            );
         }
         self.scheduler().release(&key);
         self.tick(job.run_id);
     }
 
-    fn perform(&self, ctx: &StepContext, reporter: &CellReporter) -> Outcome {
+    fn perform(&self, ctx: &StepContext, reporter: &TaskReporter) -> Outcome {
         let catalog = &self.service.inner.catalog;
         match catalog.run(ctx) {
             Err(failure) => failed_outcome(failure),
@@ -490,8 +589,8 @@ impl WorkflowWorkspace {
         let db = self.database()?;
         let repo = WorkflowRepository::new(db.connection());
         let run = require_run(&repo, job.run_id)?;
-        let cell = require_cell(&repo, job.run_id, &job.chapter.id, job.step)?;
-        Ok(settlement(&run, &cell, checks) != Settlement::Retry)
+        let task = require_task(&repo, job.run_id, job.step, &job.task.id)?;
+        Ok(settlement(&run, &task, checks) != Settlement::Retry)
     }
 
     fn finish(&self, job: &StepJob, outcome: Outcome) -> AppResult<()> {
@@ -499,36 +598,35 @@ impl WorkflowWorkspace {
         let db = self.database()?;
         let repo = WorkflowRepository::new(db.connection());
         let run = require_run(&repo, job.run_id)?;
-        let mut cell = require_cell(&repo, job.run_id, &job.chapter.id, job.step)?;
+        let mut task = require_task(&repo, job.run_id, job.step, &job.task.id)?;
         let now = now_text();
         match outcome {
             Outcome::Cancelled => {
-                interrupt(&mut cell);
-                log_cell(&repo, run.id, &cell, LogLevel::Warn, "đã dừng giữa chừng")?;
+                interrupt(&mut task);
+                log_task(&repo, run.id, &task, LogLevel::Warn, "đã dừng giữa chừng")?;
             }
             Outcome::Failed(message) => {
-                cell.state = CellState::Failed;
-                cell.note.clone_from(&message);
-                log_cell(&repo, run.id, &cell, LogLevel::Err, &message)?;
+                task.state = TaskState::Failed;
+                task.note.clone_from(&message);
+                log_task(&repo, run.id, &task, LogLevel::Err, &message)?;
+            }
+            Outcome::Skipped(reason) => {
+                task.state = TaskState::Skipped;
+                task.progress = 0;
+                task.note.clone_from(&reason);
+                log_task(&repo, run.id, &task, LogLevel::Warn, &reason)?;
             }
             Outcome::Verified(output, checks) => {
-                repo.insert_checks(
-                    run.id,
-                    &cell.chapter_id,
-                    cell.step,
-                    job.attempt,
-                    &checks,
-                    &now,
-                )?;
+                repo.insert_checks(run.id, task.step, &task.id, job.attempt, &checks, &now)?;
                 if !checks.is_empty() {
-                    log_cell(&repo, run.id, &cell, LogLevel::Check, &check_text(&checks))?;
+                    log_task(&repo, run.id, &task, LogLevel::Check, &check_text(&checks))?;
                 }
-                let previous = session_of(cell.output.as_ref()).map(String::from);
-                settle(&repo, &run, &mut cell, output, &checks, &now)?;
-                self.forget_replaced(previous.as_deref(), &cell);
+                let previous = session_of(task.output.as_ref()).map(String::from);
+                settle(&repo, &run, &mut task, output, &checks, &now)?;
+                self.forget_replaced(previous.as_deref(), &task);
             }
         }
-        repo.save_cell(run.id, &cell, &now)?;
+        repo.save_task(run.id, &task, &now)?;
         self.refresh(&repo, run.id)
     }
 
@@ -536,7 +634,7 @@ impl WorkflowWorkspace {
         let run = require_run(repo, run_id)?;
         let status = derive_status(&run, self.scheduler().active_count(&self.dir, run_id));
         if status != run.status {
-            repo.save_run(run_id, status, run.order, &now_text())?;
+            repo.save_run(run_id, status, &now_text())?;
         }
         self.publish(repo, run_id)
     }
@@ -547,22 +645,22 @@ impl WorkflowWorkspace {
         Ok(())
     }
 
-    fn update_cell(&self, run_id: i64, key: &CellKey, change: &dyn Fn(&mut CellRecord)) {
-        let _ = self.try_update_cell(run_id, key, change);
+    fn update_task(&self, run_id: i64, key: &TaskKey, change: &dyn Fn(&mut TaskRecord)) {
+        let _ = self.try_update_task(run_id, key, change);
     }
 
-    fn try_update_cell(
+    fn try_update_task(
         &self,
         run_id: i64,
-        key: &CellKey,
-        change: &dyn Fn(&mut CellRecord),
+        key: &TaskKey,
+        change: &dyn Fn(&mut TaskRecord),
     ) -> AppResult<()> {
         let _gate = self.scheduler().gate();
         let db = self.database()?;
         let repo = WorkflowRepository::new(db.connection());
-        let mut cell = require_cell(&repo, run_id, &key.chapter_id, key.step)?;
-        change(&mut cell);
-        repo.save_cell(run_id, &cell, &now_text())?;
+        let mut task = require_task(&repo, run_id, key.step, &key.task_id)?;
+        change(&mut task);
+        repo.save_task(run_id, &task, &now_text())?;
         self.publish(&repo, run_id)
     }
 
@@ -570,21 +668,19 @@ impl WorkflowWorkspace {
         &self,
         run_id: i64,
         level: LogLevel,
-        cell: Option<&CellKey>,
+        task: Option<&TaskKey>,
         text: &str,
     ) -> AppResult<()> {
         let _gate = self.scheduler().gate();
         let db = self.database()?;
         let repo = WorkflowRepository::new(db.connection());
-        repo.append_log(
+        append_entry(
+            &repo,
             run_id,
-            &WorkflowLogEntry {
-                time: now_text(),
-                level,
-                step: cell.map(|cell| cell.step),
-                chapter_id: cell.map(|cell| cell.chapter_id.clone()),
-                text: text.to_string(),
-            },
+            level,
+            task.map(|task| task.step),
+            task.map(|task| task.task_id.clone()),
+            text,
         )?;
         self.publish(&repo, run_id)
     }
@@ -608,14 +704,12 @@ impl WorkflowWorkspace {
             .collect()
     }
 
-    fn active_key(&self, run_id: i64, chapter_id: &str, step: WorkflowStep) -> ActiveKey {
+    fn active_key(&self, run_id: i64, step: WorkflowStep, task_id: &str) -> ActiveKey {
         ActiveKey {
             dir: self.dir.clone(),
             run_id,
-            cell: CellKey {
-                chapter_id: chapter_id.to_string(),
-                step,
-            },
+            step,
+            task_id: task_id.to_string(),
         }
     }
 
@@ -630,45 +724,45 @@ impl WorkflowWorkspace {
     }
 }
 
-struct CellReporter {
+struct TaskReporter {
     workspace: WorkflowWorkspace,
     run_id: i64,
-    cell: CellKey,
+    task: TaskKey,
 }
 
-impl CellReporter {
+impl TaskReporter {
     fn verifying(&self) {
         self.workspace
-            .update_cell(self.run_id, &self.cell, &mark_verifying);
+            .update_task(self.run_id, &self.task, &mark_verifying);
     }
 }
 
-impl StepReporter for CellReporter {
+impl StepReporter for TaskReporter {
     fn progress(&self, value: u8, note: &str) {
         let note = note.to_string();
         self.workspace
-            .update_cell(self.run_id, &self.cell, &|cell| {
-                cell.progress = value.min(100);
-                cell.note.clone_from(&note);
+            .update_task(self.run_id, &self.task, &|task| {
+                task.progress = value.min(100);
+                task.note.clone_from(&note);
             });
     }
 
     fn log(&self, level: LogLevel, text: &str) {
         let _ = self
             .workspace
-            .write_log(self.run_id, level, Some(&self.cell), text);
+            .write_log(self.run_id, level, Some(&self.task), text);
     }
 
     fn pipeline(&self, pipeline_id: i64) {
         self.workspace
-            .update_cell(self.run_id, &self.cell, &|cell| {
-                cell.pipeline_id = Some(pipeline_id);
+            .update_task(self.run_id, &self.task, &|task| {
+                task.pipeline_id = Some(pipeline_id);
             });
     }
 }
 
-fn mark_verifying(cell: &mut CellRecord) {
-    cell.state = CellState::Verifying;
+fn mark_verifying(task: &mut TaskRecord) {
+    task.state = TaskState::Verifying;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -679,13 +773,13 @@ enum Settlement {
     Exhausted,
 }
 
-fn settlement(run: &WorkflowRun, cell: &CellRecord, checks: &[WorkflowCheck]) -> Settlement {
+fn settlement(run: &WorkflowRun, task: &TaskRecord, checks: &[WorkflowCheck]) -> Settlement {
     let passed = checks.iter().all(|check| check.pass);
-    if passed && run.is_gate(cell.step) {
+    if passed && run.is_gate(task.step) {
         Settlement::Checkpoint
     } else if passed {
         Settlement::Done
-    } else if cell.attempts <= run.max_attempts {
+    } else if task.attempts <= run.max_attempts {
         Settlement::Retry
     } else {
         Settlement::Exhausted
@@ -696,6 +790,7 @@ fn failed_outcome(failure: StepFailure) -> Outcome {
     match failure {
         StepFailure::Cancelled => Outcome::Cancelled,
         StepFailure::Failed(message) => Outcome::Failed(message),
+        StepFailure::Skipped(reason) => Outcome::Skipped(reason),
     }
 }
 
@@ -718,42 +813,42 @@ fn remap_block_targets(checks: &mut [WorkflowCheck], remap: &IdRemap) {
 fn settle(
     repo: &WorkflowRepository,
     run: &WorkflowRun,
-    cell: &mut CellRecord,
+    task: &mut TaskRecord,
     output: StepOutput,
     checks: &[WorkflowCheck],
     now: &str,
 ) -> AppResult<()> {
-    let settlement = settlement(run, cell, checks);
+    let settlement = settlement(run, task, checks);
     let summary = output.summary.clone();
-    cell.output = Some(json!({ "summary": output.summary, "reference": output.reference }));
-    cell.progress = 100;
+    task.output = Some(json!({ "summary": output.summary, "reference": output.reference }));
+    task.progress = 100;
     match settlement {
         Settlement::Checkpoint => {
-            cell.state = CellState::Review;
-            cell.note.clone_from(&summary);
-            repo.insert_review(run.id, &cell.chapter_id, cell.step, &summary, checks, now)?;
-            log_cell(repo, run.id, cell, LogLevel::Info, "chờ duyệt checkpoint")
+            task.state = TaskState::Review;
+            task.note.clone_from(&summary);
+            repo.insert_review(run.id, task.step, &task.id, &summary, checks, now)?;
+            log_task(repo, run.id, task, LogLevel::Info, "chờ duyệt checkpoint")
         }
         Settlement::Done => {
-            cell.state = CellState::Done;
-            cell.note.clone_from(&summary);
-            cell.feedback.clear();
-            save_deliverable(repo, run.id, cell, now)?;
+            task.state = TaskState::Done;
+            task.note.clone_from(&summary);
+            task.feedback.clear();
+            save_deliverable(repo, run.id, task, now)?;
             let text = format!("đã lưu: {summary}");
-            log_cell(repo, run.id, cell, LogLevel::Ok, &text)
+            log_task(repo, run.id, task, LogLevel::Ok, &text)
         }
         Settlement::Retry => {
-            requeue(cell, failed_issues(checks), false);
-            cell.progress = 0;
-            let text = format!("verify chưa đạt, chạy lại lần {}", cell.attempts + 1);
-            log_cell(repo, run.id, cell, LogLevel::Warn, &text)
+            requeue(task, failed_issues(checks), false);
+            task.progress = 0;
+            let text = format!("verify chưa đạt, chạy lại lần {}", task.attempts + 1);
+            log_task(repo, run.id, task, LogLevel::Warn, &text)
         }
         Settlement::Exhausted => {
-            cell.state = CellState::Review;
-            cell.note = format!("verify chưa đạt sau {} lần", cell.attempts);
-            let text = format!("{} · {summary}", cell.note);
-            repo.insert_review(run.id, &cell.chapter_id, cell.step, &text, checks, now)?;
-            log_cell(repo, run.id, cell, LogLevel::Warn, &cell.note.clone())
+            task.state = TaskState::Review;
+            task.note = format!("verify chưa đạt sau {} lần", task.attempts);
+            let text = format!("{} · {summary}", task.note);
+            repo.insert_review(run.id, task.step, &task.id, &text, checks, now)?;
+            log_task(repo, run.id, task, LogLevel::Warn, &task.note.clone())
         }
     }
 }
@@ -761,54 +856,70 @@ fn settle(
 fn save_deliverable(
     repo: &WorkflowRepository,
     run_id: i64,
-    cell: &CellRecord,
+    task: &TaskRecord,
     now: &str,
 ) -> AppResult<()> {
-    let output = cell.output.clone().unwrap_or(Value::Null);
+    let output = task.output.clone().unwrap_or(Value::Null);
     let summary = output
         .get("summary")
         .and_then(Value::as_str)
-        .unwrap_or(&cell.note)
+        .unwrap_or(&task.note)
         .to_string();
     let reference = output.get("reference").cloned().unwrap_or(Value::Null);
-    repo.insert_deliverable(
-        run_id,
-        &cell.chapter_id,
-        cell.step,
-        &summary,
-        &reference,
-        now,
-    )?;
+    repo.insert_deliverable(run_id, task.step, &task.id, &summary, &reference, now)?;
     Ok(())
 }
 
 fn restart(
     repo: &WorkflowRepository,
     run_id: i64,
-    cell: &mut CellRecord,
+    task: &mut TaskRecord,
     feedback: Vec<WorkflowIssue>,
 ) -> AppResult<()> {
-    repo.delete_checks(run_id, &cell.chapter_id, cell.step)?;
-    requeue(cell, feedback, true);
+    repo.delete_checks(run_id, task.step, &task.id)?;
+    requeue(task, feedback, true);
     Ok(())
 }
 
-fn requeue(cell: &mut CellRecord, feedback: Vec<WorkflowIssue>, reset: bool) {
-    cell.state = CellState::Queued;
-    cell.progress = 0;
-    cell.note.clear();
-    cell.feedback = feedback;
+fn requeue(task: &mut TaskRecord, feedback: Vec<WorkflowIssue>, reset: bool) {
+    task.state = TaskState::Queued;
+    task.progress = 0;
+    task.note.clear();
+    task.feedback = feedback;
     if reset {
-        cell.attempts = 0;
-        cell.output = session_of(cell.output.as_ref())
+        task.attempts = 0;
+        task.output = session_of(task.output.as_ref())
             .map(|session| json!({ "reference": { "session": session } }));
     }
 }
 
-fn interrupt(cell: &mut CellRecord) {
-    cell.state = CellState::Queued;
-    cell.attempts = cell.attempts.saturating_sub(1);
-    cell.progress = 0;
+fn interrupt(task: &mut TaskRecord) {
+    task.state = TaskState::Queued;
+    task.attempts = task.attempts.saturating_sub(1);
+    task.progress = 0;
+}
+
+fn close_open_review(
+    repo: &WorkflowRepository,
+    run_id: i64,
+    task: &TaskRecord,
+    now: &str,
+) -> AppResult<()> {
+    if let Some(review) = repo.open_review_of(run_id, task.step, &task.id)? {
+        repo.close_review(review.id, ReviewDecision::Regenerate, now)?;
+    }
+    Ok(())
+}
+
+fn is_downstream(run: &WorkflowRun, origin: &TaskRecord, task: &TaskRecord) -> bool {
+    let position = |step: WorkflowStep| run.steps.iter().position(|candidate| *candidate == step);
+    position(task.step) > position(origin.step)
+        && task.state != TaskState::Queued
+        && task
+            .scope
+            .chapter_ids
+            .iter()
+            .any(|id| origin.scope.chapter_ids.contains(id))
 }
 
 fn failed_issues(checks: &[WorkflowCheck]) -> Vec<WorkflowIssue> {
@@ -872,23 +983,21 @@ fn check_part(check: &WorkflowCheck) -> String {
 
 fn control_text(action: ControlAction, target: &ControlTarget) -> String {
     let mut text = format!("điều khiển: {}", action.as_str());
-    if let Some(order) = target.order {
-        text.push_str(&format!(" → {}", order.as_str()));
-    }
-    if let Some(chapter_id) = &target.chapter_id {
-        text.push_str(&format!(" chương {chapter_id}"));
-    }
     if let Some(step) = target.step {
         text.push_str(&format!(" bước {}", step.as_str()));
+    }
+    if let Some(task_id) = &target.task_id {
+        text.push_str(&format!(" task {task_id}"));
     }
     text
 }
 
-fn log(
+fn append_entry(
     repo: &WorkflowRepository,
     run_id: i64,
     level: LogLevel,
-    cell: Option<&CellRecord>,
+    step: Option<WorkflowStep>,
+    task_id: Option<String>,
     text: &str,
 ) -> AppResult<()> {
     repo.append_log(
@@ -896,22 +1005,43 @@ fn log(
         &WorkflowLogEntry {
             time: now_text(),
             level,
-            step: cell.map(|cell| cell.step),
-            chapter_id: cell.map(|cell| cell.chapter_id.clone()),
+            step,
+            task_id,
             text: text.to_string(),
         },
     )?;
     Ok(())
 }
 
-fn log_cell(
+fn log(repo: &WorkflowRepository, run_id: i64, level: LogLevel, text: &str) -> AppResult<()> {
+    append_entry(repo, run_id, level, None, None, text)
+}
+
+fn log_step(
     repo: &WorkflowRepository,
     run_id: i64,
-    cell: &CellRecord,
+    level: LogLevel,
+    step: WorkflowStep,
+    text: &str,
+) -> AppResult<()> {
+    append_entry(repo, run_id, level, Some(step), None, text)
+}
+
+fn log_task(
+    repo: &WorkflowRepository,
+    run_id: i64,
+    task: &TaskRecord,
     level: LogLevel,
     text: &str,
 ) -> AppResult<()> {
-    log(repo, run_id, level, Some(cell), text)
+    append_entry(
+        repo,
+        run_id,
+        level,
+        Some(task.step),
+        Some(task.id.clone()),
+        text,
+    )
 }
 
 fn require_run(repo: &WorkflowRepository, run_id: i64) -> AppResult<WorkflowRun> {
@@ -919,28 +1049,44 @@ fn require_run(repo: &WorkflowRepository, run_id: i64) -> AppResult<WorkflowRun>
         .ok_or_else(|| AppError::not_found(format!("workflow run {run_id} does not exist")))
 }
 
-fn require_cell(
+fn require_task(
     repo: &WorkflowRepository,
     run_id: i64,
-    chapter_id: &str,
     step: WorkflowStep,
-) -> AppResult<CellRecord> {
-    repo.cell(run_id, chapter_id, step)?.ok_or_else(|| {
-        AppError::not_found(format!(
-            "cell {chapter_id}/{} does not exist",
-            step.as_str()
-        ))
+    task_id: &str,
+) -> AppResult<TaskRecord> {
+    repo.task(run_id, step, task_id)?.ok_or_else(|| {
+        AppError::not_found(format!("task {}/{task_id} does not exist", step.as_str()))
     })
 }
 
-fn require_chapter<'a>(run: &WorkflowRun, target: &'a ControlTarget) -> AppResult<&'a str> {
-    let chapter_id = target
-        .chapter_id
+fn require_target(target: &ControlTarget) -> AppResult<(WorkflowStep, &str)> {
+    let step = target
+        .step
+        .ok_or_else(|| AppError::invalid("this action needs a step"))?;
+    let task_id = target
+        .task_id
         .as_deref()
-        .ok_or_else(|| AppError::invalid("this action needs a chapter"))?;
-    run.chapter(chapter_id)
-        .map(|_| chapter_id)
-        .ok_or_else(|| AppError::not_found(format!("chapter {chapter_id} is not in the run")))
+        .ok_or_else(|| AppError::invalid("this action needs a task"))?;
+    Ok((step, task_id))
+}
+
+fn validated(run: &WorkflowRun, plans: Vec<TaskPlan>) -> Result<Vec<TaskPlan>, StepFailure> {
+    let mut seen = HashSet::new();
+    for plan in &plans {
+        if !seen.insert(plan.id.as_str()) {
+            return Err(StepFailure::failed(format!("task {} bị trùng", plan.id)));
+        }
+        let covered =
+            !plan.scope.chapter_ids.is_empty() && run.scope_chapters(&plan.scope).is_some();
+        if !covered {
+            return Err(StepFailure::failed(format!(
+                "task {} không thuộc chương nào của run",
+                plan.id
+            )));
+        }
+    }
+    Ok(plans)
 }
 
 fn run_chapter(available: &[ProjectChapter], id: &str) -> AppResult<WorkflowChapter> {
@@ -951,7 +1097,6 @@ fn run_chapter(available: &[ProjectChapter], id: &str) -> AppResult<WorkflowChap
             id: chapter.id.clone(),
             seq: chapter.seq,
             title: chapter.title.clone(),
-            priority: 0,
         })
         .ok_or_else(|| AppError::not_found(format!("chapter {id} is not in the project")))
 }

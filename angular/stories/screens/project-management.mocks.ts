@@ -49,10 +49,16 @@ function findProject(projects: ProjectSummary[], id: number): ProjectSummary | u
   return undefined;
 }
 
+function patchedProject(projects: ProjectSummary[], args: Record<string, unknown>): ProjectSummary {
+  const project = findProject(projects, Number(args['id'])) as ProjectSummary;
+  return { ...project, ...(args['patch'] as Partial<ProjectSummary>) };
+}
+
 function projectHandlers(projects: ProjectSummary[]): IpcHandlers {
   return {
     project_list: () => projects,
     project_open: (args) => findProject(projects, Number(args['id'])),
+    project_update: (args) => patchedProject(projects, args),
     project_modules: (args) => projectModuleStatesFor(Number(args['projectId'])),
     project_cover_get: (args) => projectCoverFor(Number(args['id'])),
   };

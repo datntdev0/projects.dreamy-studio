@@ -28,8 +28,7 @@ pub fn review(ctx: &StepContext, request: &ReviewRequest) -> WorkflowCheck {
     match ask(&agent, ctx, request.purpose, prompt.clone()) {
         Ok(Some(reply)) => reply_check(reply),
         Ok(None) => retry(&agent, ctx, request.purpose, prompt),
-        Err(StepFailure::Failed(message)) => unavailable(CheckLayer::Llm, &message),
-        Err(StepFailure::Cancelled) => unavailable(CheckLayer::Llm, "cancelled"),
+        Err(failure) => unavailable(CheckLayer::Llm, failure.message()),
     }
 }
 
@@ -54,8 +53,7 @@ fn retry(agent: &WorkflowAgent, ctx: &StepContext, purpose: &str, prompt: String
                 .into_issue(),
             ],
         },
-        Err(StepFailure::Failed(message)) => unavailable(CheckLayer::Llm, &message),
-        Err(StepFailure::Cancelled) => unavailable(CheckLayer::Llm, "cancelled"),
+        Err(failure) => unavailable(CheckLayer::Llm, failure.message()),
     }
 }
 

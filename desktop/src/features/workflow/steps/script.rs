@@ -13,6 +13,7 @@ use crate::features::preproduction::scripting::review::block_template;
 use crate::features::preproduction::scripting::review::spoken_words;
 use crate::features::preproduction::scripting::service::ScriptingWorkspace;
 use crate::features::production::audiobook::rules::DIALOGUE_TYPE;
+use crate::features::production::audiobook::rules::voiced_blocks;
 use crate::features::project::models::ProjectSummary;
 use crate::features::workflow::agent::FollowUp;
 use crate::features::workflow::agent::ask_session_json;
@@ -50,6 +51,8 @@ const QUOTE_WORDS: usize = 12;
 pub const NARRATION_TYPE: &str = "narration";
 pub const HEADING_TYPE: &str = "heading";
 const PURPOSE: &str = "workflow script";
+const NO_SCRIPT: &str = "chương chưa có script";
+const EMPTY_SOURCE: &str = "chương nguồn không có nội dung";
 const TEMP_ID_PREFIX: &str = "tmp";
 const DRAFT_POINTER: &str = "/reference/draft";
 pub const PAUSE_TYPE: &str = "pause";
@@ -117,11 +120,14 @@ impl StepRunner for ScriptStep {
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let sources = steps::sources(ctx)?;
         let project_id = ctx.job.project_id;
-        let unit_id = ctx.job.chapter.id.as_str();
+        let unit_id = ctx.job.chapter().id.as_str();
         let project = source::project_of(&sources, project_id).map_err(steps::failure)?;
         let script = ensure_script(ctx, &sources)?;
         let chapter =
             source::chapter_source(&sources, &project, unit_id).map_err(steps::failure)?;
+        if chapter.paragraphs.is_empty() {
+            return Err(StepFailure::skipped(EMPTY_SOURCE));
+        }
         ctx.reporter.progress(5, "Đọc chương nguồn");
         let candidates = candidates_of(ctx, &sources, &project, &script, &chapter)?;
         let prompt = script_prompt(ctx, &chapter, &candidates);
@@ -148,6 +154,19 @@ impl StepRunner for ScriptStep {
 pub fn saved_unit(sources: &Sources, project_id: i64, unit_id: &str) -> Result<SavedUnit, String> {
     let script = stored_script(sources.details.as_ref(), project_id)?;
     let unit = script_unit(&script, project_id, unit_id)?;
+    Ok(SavedUnit { script, unit })
+}
+
+pub fn voiced_unit(
+    sources: &Sources,
+    project_id: i64,
+    unit_id: &str,
+) -> Result<SavedUnit, StepFailure> {
+    let script = stored_script(sources.details.as_ref(), project_id).map_err(steps::failure)?;
+    let unit = script_unit(&script, project_id, unit_id)
+        .ok()
+        .filter(|unit| voiced_blocks(unit).next().is_some())
+        .ok_or_else(|| StepFailure::skipped(NO_SCRIPT))?;
     Ok(SavedUnit { script, unit })
 }
 
@@ -224,7 +243,7 @@ fn candidates_of(
 fn commit_draft(ctx: &StepContext, draft: ChapterDraft) -> Result<ChapterCommit, StepFailure> {
     let workspace = ScriptingWorkspace::new(ctx.host.projects().map_err(steps::failure)?);
     let saved = workspace
-        .chapter_commit(ctx.job.project_id, &ctx.job.chapter.id, draft)
+        .chapter_commit(ctx.job.project_id, &ctx.job.chapter().id, draft)
         .map_err(steps::failure)?;
     ctx.host.scripting_changed(ctx.job.project_id);
     Ok(saved)
@@ -280,7 +299,7 @@ fn previous_blocks(ctx: &StepContext, script: &Script) -> Result<Vec<ScriptBlock
         return Ok(draft.blocks);
     }
     let unit =
-        script_unit(script, ctx.job.project_id, &ctx.job.chapter.id).map_err(steps::failure)?;
+        script_unit(script, ctx.job.project_id, &ctx.job.chapter().id).map_err(steps::failure)?;
     Ok(blocks_of(&unit).to_vec())
 }
 
@@ -432,7 +451,7 @@ fn script_output(
         thousands(words)
     );
     let reference = ScriptReference {
-        unit_id: ctx.job.chapter.id.clone(),
+        unit_id: ctx.job.chapter().id.clone(),
         blocks: draft.blocks.len(),
         words,
         session: session.to_string(),

@@ -77,7 +77,7 @@ impl StepChecks for BeatsChecks {
 fn load(ctx: &StepContext) -> Result<Loaded, String> {
     let projects = ctx.host.projects().map_err(describe)?;
     let dir = projects.project_dir(ctx.job.project_id).map_err(describe)?;
-    let chapter_id = ctx.job.chapter.id.as_str();
+    let chapter_id = ctx.job.chapter().id.as_str();
     let sheet = read_sheet(&dir, chapter_id)
         .map_err(describe)?
         .ok_or("chưa có beat nào được lưu")?;

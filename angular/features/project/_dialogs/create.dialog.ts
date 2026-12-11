@@ -9,6 +9,7 @@ import { NovelSummary } from '@services/models/novel.models';
 import { ProjectInput, ProjectTemplateId } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
 import { NovelContextService } from '@services/novel-context.service';
+import { PromptContextService } from '@services/prompt-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -18,7 +19,8 @@ import { fieldValue } from '@shared/utils/dom';
 import { ProjectDialogsService } from '../project.dialogs.service';
 import { ProjectTextVersion } from '../project.models';
 import { DEFAULT_TEMPLATE, isTemplateEnabled, PROJECT_TEMPLATES } from '../project.rules';
-import { templateRequiresNovel, validateProjectName } from '../project.rules';
+import { artStyleOptions, templateRequiresNovel, templateUsesArtStyle } from '../project.rules';
+import { validateProjectName } from '../project.rules';
 import { ProjectService } from '../project.service';
 
 interface CreateForm {
@@ -26,6 +28,7 @@ interface CreateForm {
   template: ProjectTemplateId;
   novelId: number | null;
   version: ProjectTextVersion;
+  artStyle: string;
 }
 
 const EMPTY_FORM: CreateForm = {
@@ -33,6 +36,7 @@ const EMPTY_FORM: CreateForm = {
   template: DEFAULT_TEMPLATE,
   novelId: null,
   version: 'original',
+  artStyle: '',
 };
 
 @Component({
@@ -46,6 +50,7 @@ export class ProjectCreateDialog {
   private readonly projects = inject(ProjectService);
   readonly novels = inject(NovelContextService);
   private readonly translations = inject(NovelContextService).translation;
+  private readonly prompts = inject(PromptContextService);
   private readonly dialogs = inject(ProjectDialogsService);
   private readonly tabs = inject(TabsService);
   private readonly toasts = inject(ToastService);
@@ -64,12 +69,16 @@ export class ProjectCreateDialog {
   readonly versionOptions = computed(this.buildVersionOptions.bind(this));
   readonly novelOptions = computed(this.buildNovelOptions.bind(this));
   readonly requiresNovel = computed(this.buildRequiresNovel.bind(this));
+  readonly usesArtStyle = computed(this.buildUsesArtStyle.bind(this));
+  readonly artStyleOptions = computed(this.buildArtStyleOptions.bind(this));
+  readonly artStyleValue = computed(this.buildArtStyleValue.bind(this));
 
   constructor() {
     effect(this.syncOpen.bind(this));
     effect(this.focusName.bind(this));
     effect(this.loadNovels.bind(this));
     effect(this.loadTranslations.bind(this));
+    effect(this.loadStyles.bind(this));
   }
 
   versionLabel(version: ProjectTextVersion): string {
@@ -100,6 +109,10 @@ export class ProjectCreateDialog {
       this.form.set({ ...this.form(), template });
       this.novelError.set(null);
     }
+  }
+
+  onArtStyle(artStyle: string): void {
+    this.form.set({ ...this.form(), artStyle });
   }
 
   onNovel(value: string): void {
@@ -153,12 +166,25 @@ export class ProjectCreateDialog {
     return templateRequiresNovel(this.form().template);
   }
 
+  private buildUsesArtStyle(): boolean {
+    return templateUsesArtStyle(this.form().template);
+  }
+
+  private buildArtStyleOptions(): PickerOption[] {
+    return artStyleOptions(this.prompts.styles());
+  }
+
+  private buildArtStyleValue(): string {
+    return this.form().artStyle || this.prompts.defaultStyleId();
+  }
+
   private toInput(form: CreateForm): ProjectInput {
     const novel = form.novelId === null ? undefined : this.novels.novelById(form.novelId);
     return {
       name: form.name.trim(),
       template: form.template,
       description: '',
+      artStyle: form.artStyle || this.prompts.defaultStyleId(),
       novelId: novel?.id ?? null,
       srcKind: novel ? (form.version === 'original' ? 'original' : 'translation') : null,
       srcLang: novel && form.version !== 'original' ? form.version : null,
@@ -256,6 +282,12 @@ export class ProjectCreateDialog {
 
   private focusElement(element: HTMLElement): void {
     element.focus();
+  }
+
+  private loadStyles(): void {
+    if (this.open()) {
+      void this.prompts.ensureLoaded();
+    }
   }
 
   private loadNovels(): void {

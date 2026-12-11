@@ -17,7 +17,11 @@ use crate::features::postproduction::videoeditor::models::EncoderSequence;
 use crate::features::postproduction::videoeditor::models::EncoderTimeline;
 use crate::features::postproduction::videoeditor::models::EncoderTransition;
 use crate::features::postproduction::videoeditor::service::EncoderWorkspace;
+use crate::features::workflow::models::TaskPlan;
+use crate::features::workflow::models::TaskScope;
 use crate::features::workflow::models::WorkflowChapter;
+use crate::features::workflow::scheduler::PlanContext;
+use crate::features::workflow::scheduler::SERIAL_CONCURRENCY;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepOutput;
@@ -32,6 +36,10 @@ use crate::features::workflow::timing::ChapterTiming;
 use crate::features::workflow::timing::chapter_timing;
 use serde_json::json;
 use std::path::Path;
+
+const TASK_ID: &str = "timeline";
+const TASK_LABEL: &str = "Timeline";
+const NOTHING_READY: &str = "chưa có chương nào đủ audio và ảnh";
 
 pub struct ReadyChapter {
     pub chapter: WorkflowChapter,
@@ -48,10 +56,32 @@ struct Assembly {
 pub struct TimelineStep;
 
 impl StepRunner for TimelineStep {
+    fn plan(&self, ctx: &PlanContext) -> Result<Vec<TaskPlan>, StepFailure> {
+        Ok(vec![TaskPlan {
+            id: TASK_ID.to_string(),
+            label: TASK_LABEL.to_string(),
+            scope: TaskScope {
+                chapter_ids: ctx
+                    .chapters
+                    .iter()
+                    .map(|chapter| chapter.id.clone())
+                    .collect(),
+                entry_id: None,
+            },
+        }])
+    }
+
+    fn concurrency(&self, _parallel: usize) -> usize {
+        SERIAL_CONCURRENCY
+    }
+
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let dir = project_dir(ctx)?;
-        ready_chapter(&dir, &ctx.job.chapter).map_err(StepFailure::Failed)?;
-        let assembly = assemble(ctx.job.project_id, &ready_chapters(&dir, ctx));
+        let ready = ready_chapters(&dir, &ctx.job.chapters);
+        if ready.is_empty() {
+            return Err(StepFailure::skipped(NOTHING_READY));
+        }
+        let assembly = assemble(ctx.job.project_id, &ready);
         let projects = ctx.host.projects().map_err(failure)?;
         let timeline = EncoderTimeline {
             sequence: EncoderSequence::default(),
@@ -67,7 +97,7 @@ impl StepRunner for TimelineStep {
     }
 }
 
-pub fn ready_chapter(dir: &Path, chapter: &WorkflowChapter) -> Result<ReadyChapter, String> {
+fn ready_chapter(dir: &Path, chapter: &WorkflowChapter) -> Result<ReadyChapter, String> {
     let sheet = read_sheet(dir, &chapter.id)
         .map_err(|error| error.to_string())?
         .filter(|sheet| !sheet.beats.is_empty())
@@ -96,8 +126,8 @@ pub fn picture_media(beat: &Beat) -> String {
     format!("{STORYBOARD_PREFIX}{}#0", beat.scene_id)
 }
 
-fn ready_chapters(dir: &Path, ctx: &StepContext) -> Vec<ReadyChapter> {
-    let mut chapters = ctx.job.chapters.clone();
+pub fn ready_chapters(dir: &Path, chapters: &[WorkflowChapter]) -> Vec<ReadyChapter> {
+    let mut chapters = chapters.to_vec();
     chapters.sort_by_key(|chapter| chapter.seq);
     chapters
         .iter()

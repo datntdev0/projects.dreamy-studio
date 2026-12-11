@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
-import { WorkflowControl, WorkflowDecision } from '@services/models/workflow.models';
+import { WorkflowCheck, WorkflowControl, WorkflowDecision } from '@services/models/workflow.models';
 import { WorkflowLogEntry } from '@services/models/workflow.models';
 import { WorkflowDeliverable, WorkflowReview, WorkflowRun } from '@services/models/workflow.models';
 import { WorkflowStepId } from '@services/models/workflow.models';
@@ -9,14 +9,12 @@ import { LanguageKey } from '@shared/language/language.models';
 import { formatClock, formatStamp, rangeText } from '@shared/utils/format';
 
 import { WorkflowProgress } from '../workflow.models';
-import { canCancel, canPause, canResume, canRetry, chapterOf } from '../workflow.rules';
-import { recentDeliverables } from '../workflow.rules';
-import { runningCell, runProgress, runSeqs, stepDef } from '../workflow.rules';
+import { canCancel, canPause, canResume, canRetry, recentDeliverables } from '../workflow.rules';
+import { runningTask, runProgress, runSeqs, stepDef, taskOf } from '../workflow.rules';
 import { WORKFLOW_STATUS_BADGES, WORKFLOW_STATUS_KEYS } from '../workflow.rules';
 import { WorkflowService } from '../workflow.service';
-import { WorkflowBoardCell } from './cell.component';
 import { WorkflowBoardChecks } from './checks.component';
-import { WorkflowBoardMatrix } from './matrix.component';
+import { WorkflowBoardSteps } from './steps.component';
 
 const LOG_LEVELS: Record<WorkflowLogEntry['level'], string> = {
   info: 'INFO',
@@ -28,7 +26,7 @@ const LOG_LEVELS: Record<WorkflowLogEntry['level'], string> = {
 
 interface WorkflowCurrent {
   step: WorkflowStepId;
-  seq: number;
+  label: string;
   progress: number;
 }
 
@@ -36,7 +34,7 @@ interface WorkflowCurrent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-workflow-board-run',
   host: { 'data-testid': 'workflow-board-run', class: 'contents' },
-  imports: [Icon, CoreModule, WorkflowBoardCell, WorkflowBoardChecks, WorkflowBoardMatrix],
+  imports: [Icon, CoreModule, WorkflowBoardChecks, WorkflowBoardSteps],
   templateUrl: './run.component.html',
 })
 export class WorkflowBoardRun {
@@ -76,12 +74,13 @@ export class WorkflowBoardRun {
     return stepDef(step).moduleKey;
   }
 
-  seqOf(chapterId: string | null): number | null {
-    return chapterId === null ? null : (chapterOf(this.run(), chapterId)?.seq ?? null);
+  taskLabel(step: WorkflowStepId | null, taskId: string | null): string {
+    return taskOf(this.run(), step, taskId)?.label ?? '';
   }
 
-  chapterTitle(chapterId: string): string {
-    return chapterOf(this.run(), chapterId)?.title ?? '';
+  reviewChecks(review: WorkflowReview): WorkflowCheck[] {
+    const task = taskOf(this.run(), review.step, review.taskId);
+    return task && task.checks.length > 0 ? task.checks : review.checks;
   }
 
   clock(iso: string): string {
@@ -97,9 +96,8 @@ export class WorkflowBoardRun {
   }
 
   scopeText(entry: WorkflowLogEntry): string {
-    const seq = this.seqOf(entry.chapterId);
-    const chapter = seq === null ? '' : `ch${String(seq).padStart(2, '0')}`;
-    return [entry.step ?? '', chapter].filter(Boolean).join(' ');
+    const label = this.taskLabel(entry.step, entry.taskId);
+    return [entry.step ?? '', label].filter(Boolean).join(' ');
   }
 
   canPause(): boolean {
@@ -126,8 +124,8 @@ export class WorkflowBoardRun {
     void this.workflows.resolve(review.id, decision);
   }
 
-  open(step: WorkflowStepId, chapterId: string): void {
-    this.workflows.openStep(this.run(), step, chapterId);
+  open(step: WorkflowStepId, taskId: string): void {
+    this.workflows.openTask(this.run(), step, taskId);
   }
 
   private buildProgress(): WorkflowProgress {
@@ -135,9 +133,8 @@ export class WorkflowBoardRun {
   }
 
   private buildCurrent(): WorkflowCurrent | null {
-    const cell = runningCell(this.run());
-    const seq = cell ? this.seqOf(cell.chapterId) : null;
-    return cell && seq !== null ? { step: cell.step, seq, progress: cell.progress } : null;
+    const task = runningTask(this.run());
+    return task ? { step: task.step, label: task.label, progress: task.progress } : null;
   }
 
   private buildDeliverables(): WorkflowDeliverable[] {

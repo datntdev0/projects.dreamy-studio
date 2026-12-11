@@ -1,10 +1,12 @@
 import { ChapterRow } from '@services/models/novel.models';
-import { WorkflowCell, WorkflowCellState, WorkflowChapter } from '@services/models/workflow.models';
-import { WorkflowCheck, WorkflowDeliverable } from '@services/models/workflow.models';
-import { WorkflowLogEntry } from '@services/models/workflow.models';
-import { WorkflowMode, WorkflowOrder, WorkflowWaitReason } from '@services/models/workflow.models';
-import { WorkflowReview, WorkflowRun, WorkflowRunStatus } from '@services/models/workflow.models';
-import { WorkflowStepId } from '@services/models/workflow.models';
+import {
+  WorkflowChapter,
+  WorkflowCheck,
+  WorkflowDeliverable,
+} from '@services/models/workflow.models';
+import { WorkflowLogEntry, WorkflowMode, WorkflowReview } from '@services/models/workflow.models';
+import { WorkflowRun, WorkflowRunStatus, WorkflowStepId } from '@services/models/workflow.models';
+import { WorkflowTask, WorkflowTaskState } from '@services/models/workflow.models';
 
 import { check, codeOnlyChecks, issue, passedChecks } from './workflow.checks';
 
@@ -51,14 +53,13 @@ const CHAPTER_TITLES = [
   'Harrowmere Lit Again',
 ];
 
-const STATE_CODES: Record<string, WorkflowCellState> = {
+const STATE_CODES: Record<string, WorkflowTaskState> = {
   D: 'done',
   R: 'running',
   V: 'review',
   F: 'failed',
   Y: 'verifying',
   Q: 'queued',
-  P: 'queued',
   S: 'skipped',
 };
 
@@ -107,7 +108,7 @@ export function workflowChapterRows(): ChapterRow[] {
 export function workflowChapters(fromSeq: number, toSeq: number): WorkflowChapter[] {
   const out: WorkflowChapter[] = [];
   for (let seq = fromSeq; seq <= toSeq; seq++) {
-    out.push({ id: chapterId(seq), seq, title: CHAPTER_TITLES[seq - 1], priority: 0 });
+    out.push({ id: chapterId(seq), seq, title: CHAPTER_TITLES[seq - 1] });
   }
   return out;
 }
@@ -116,10 +117,14 @@ export function workflowChaptersOf(ids: string[]): WorkflowChapter[] {
   const out: WorkflowChapter[] = [];
   for (const row of workflowChapterRows()) {
     if (ids.includes(row.id)) {
-      out.push({ id: row.id, seq: row.seq, title: row.title, priority: 0 });
+      out.push({ id: row.id, seq: row.seq, title: row.title });
     }
   }
   return out;
+}
+
+export function workflowTaskLabel(chapter: WorkflowChapter): string {
+  return `Ch. ${chapter.seq} — ${chapter.title}`;
 }
 
 export function deliverableSummary(step: WorkflowStepId, seq: number): string {
@@ -136,13 +141,14 @@ interface RunSeed {
   id: number;
   projectId: number;
   mode: WorkflowMode;
-  order: WorkflowOrder;
+  overwrite: boolean;
   status: WorkflowRunStatus;
   fromSeq: number;
+  chapterCount: number;
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
   day: number;
-  grid: string[];
+  plan: Partial<Record<WorkflowStepId, string>>;
   progress: Record<string, number>;
   notes: Record<string, string>;
   attempts: Record<string, number>;
@@ -151,37 +157,54 @@ interface RunSeed {
   activity: Omit<WorkflowLogEntry, 'time'>[];
 }
 
-function cellKey(seq: number, step: WorkflowStepId): string {
+function taskKey(seq: number, step: WorkflowStepId): string {
   return `${seq}:${step}`;
 }
 
-function seedCells(seed: RunSeed): WorkflowCell[] {
-  const cells: WorkflowCell[] = [];
-  seed.grid.forEach(appendRowCells.bind(null, seed, cells));
-  return cells;
+function plannedSteps(seed: RunSeed): WorkflowStepId[] {
+  return seed.steps.filter(isPlanned.bind(null, seed));
 }
 
-function appendRowCells(seed: RunSeed, cells: WorkflowCell[], row: string, index: number): void {
-  const seq = seed.fromSeq + index;
-  for (let column = 0; column < seed.steps.length; column++) {
-    const step = seed.steps[column];
-    const key = cellKey(seq, step);
-    const state = STATE_CODES[row[column]];
-    cells.push({
-      chapterId: chapterId(seq),
-      step,
-      state,
-      progress: seed.progress[key] ?? 0,
-      note: seed.notes[key] ?? '',
-      attempts: seed.attempts[key] ?? (state === 'queued' ? 0 : 1),
-      waitReason: state === 'queued' ? waitReasonOf(seed, index, column) : null,
-      pipelineId: pipelineIdOf(seed, state, step, cells.length),
-      checks: seed.checks[key] ?? checksOf(state, step, seq),
-    });
+function isPlanned(seed: RunSeed, step: WorkflowStepId): boolean {
+  return seed.plan[step] !== undefined;
+}
+
+function seedTasks(seed: RunSeed): WorkflowTask[] {
+  const tasks: WorkflowTask[] = [];
+  for (const step of plannedSteps(seed)) {
+    const codes = seed.plan[step] ?? '';
+    for (let index = 0; index < codes.length; index++) {
+      tasks.push(seedTask(seed, step, seed.fromSeq + index, codes[index], tasks.length));
+    }
   }
+  return tasks;
 }
 
-function checksOf(state: WorkflowCellState, step: WorkflowStepId, seq: number): WorkflowCheck[] {
+function seedTask(
+  seed: RunSeed,
+  step: WorkflowStepId,
+  seq: number,
+  code: string,
+  index: number,
+): WorkflowTask {
+  const key = taskKey(seq, step);
+  const state = STATE_CODES[code];
+  return {
+    id: chapterId(seq),
+    step,
+    scope: { chapterIds: [chapterId(seq)], entryId: null },
+    label: workflowTaskLabel({ id: chapterId(seq), seq, title: CHAPTER_TITLES[seq - 1] }),
+    state,
+    progress: seed.progress[key] ?? 0,
+    note: seed.notes[key] ?? '',
+    attempts: seed.attempts[key] ?? (state === 'queued' ? 0 : 1),
+    waitReason: state === 'queued' ? 'lane' : null,
+    pipelineId: pipelineIdOf(seed, state, step, index),
+    checks: seed.checks[key] ?? checksOf(state, step, seq),
+  };
+}
+
+function checksOf(state: WorkflowTaskState, step: WorkflowStepId, seq: number): WorkflowCheck[] {
   if (state === 'done') {
     return passedChecks(step, seq);
   }
@@ -190,7 +213,7 @@ function checksOf(state: WorkflowCellState, step: WorkflowStepId, seq: number): 
 
 function pipelineIdOf(
   seed: RunSeed,
-  state: WorkflowCellState,
+  state: WorkflowTaskState,
   step: WorkflowStepId,
   index: number,
 ): number | null {
@@ -198,47 +221,17 @@ function pipelineIdOf(
   return started && PIPELINE_STEPS.includes(step) ? seed.id * 100 + index : null;
 }
 
-function isSettled(code: string): boolean {
-  return code === 'D' || code === 'S';
-}
-
-function waitReasonOf(seed: RunSeed, rowIndex: number, column: number): WorkflowWaitReason {
-  const row = seed.grid[rowIndex];
-  const previous = column > 0 ? row[column - 1] : 'D';
-  if (previous === 'V') {
-    return 'checkpoint';
-  }
-  if (
-    seed.order === 'chapter' &&
-    !seed.grid.slice(0, rowIndex).join('').split('').every(isSettled)
-  ) {
-    return 'chapter';
-  }
-  if (
-    seed.order === 'step' &&
-    column > 0 &&
-    !seed.grid.every(isColumnSettled.bind(null, column - 1))
-  ) {
-    return 'step';
-  }
-  return isSettled(previous) ? 'lane' : 'previous';
-}
-
-function isColumnSettled(column: number, row: string): boolean {
-  return isSettled(row[column]);
-}
-
-function seedDeliverables(seed: RunSeed, cells: WorkflowCell[]): WorkflowDeliverable[] {
+function seedDeliverables(seed: RunSeed, tasks: WorkflowTask[]): WorkflowDeliverable[] {
   const out: WorkflowDeliverable[] = [];
-  for (const cell of cells) {
-    if (cell.state === 'done') {
-      const seq = Number(cell.chapterId.slice(3));
+  for (const task of tasks) {
+    if (task.state === 'done') {
+      const seq = Number(task.id.slice(3));
       out.push({
         id: seed.id * 1000 + out.length + 1,
-        chapterId: cell.chapterId,
-        step: cell.step,
-        summary: deliverableSummary(cell.step, seq),
-        savedAt: stamp(seed.day, (seq - seed.fromSeq) * 40 + seed.steps.indexOf(cell.step) * 5),
+        taskId: task.id,
+        step: task.step,
+        summary: deliverableSummary(task.step, seq),
+        savedAt: stamp(seed.day, (seq - seed.fromSeq) * 8 + seed.steps.indexOf(task.step) * 5),
       });
     }
   }
@@ -246,25 +239,26 @@ function seedDeliverables(seed: RunSeed, cells: WorkflowCell[]): WorkflowDeliver
 }
 
 function runOf(seed: RunSeed): WorkflowRun {
-  const cells = seedCells(seed);
-  const deliverables = seedDeliverables(seed, cells);
-  const last = stamp(seed.day, seed.grid.length * 40);
+  const tasks = seedTasks(seed);
+  const deliverables = seedDeliverables(seed, tasks);
+  const last = stamp(seed.day, seed.chapterCount * 40);
   return {
     id: seed.id,
     projectId: seed.projectId,
     template: 'audiobook',
     mode: seed.mode,
-    order: seed.order,
+    overwrite: seed.overwrite,
     maxAttempts: 2,
     status: seed.status,
     beatSeconds: 8,
     narration: 'cast',
     heading: true,
     pause: true,
-    chapters: workflowChapters(seed.fromSeq, seed.fromSeq + seed.grid.length - 1),
+    chapters: workflowChapters(seed.fromSeq, seed.fromSeq + seed.chapterCount - 1),
     steps: seed.steps,
     gates: seed.gates,
-    cells,
+    planned: plannedSteps(seed),
+    tasks,
     deliverables,
     reviews: seed.reviews.map(withCreatedAt.bind(null, last)),
     activity: seed.activity.map(withTime.bind(null, seed.day)),
@@ -288,22 +282,18 @@ function withTime(
   return { ...entry, time: stamp(day, index * 9) };
 }
 
-const SCRIPT_REVIEW_CHECKS: WorkflowCheck[] = [
-  check('code', true),
-  check('llm', false, 0.64, [
-    issue(
-      'block:B37',
-      'Dialogue is attributed to Narrator; the source has Old Mother Ly speaking.',
-    ),
-    issue('block:B52', 'Paragraph 14 of the source (the ledger burning) is missing.'),
-  ]),
-];
-
 const IMAGES_REVIEW_CHECKS: WorkflowCheck[] = [
   check('code', true),
   check('vision', false, 0.71, [
     issue('beat:7', 'Mai has an extra hand on the railing.'),
     issue('beat:15', 'Mai is missing her yellow raincoat (lookbook: mai_front.png).'),
+  ]),
+];
+
+const IMAGES_SECOND_REVIEW_CHECKS: WorkflowCheck[] = [
+  check('code', true),
+  check('vision', false, 0.68, [
+    issue('beat:4', 'The lamp is lit although the scene happens at noon.'),
   ]),
 ];
 
@@ -314,103 +304,92 @@ const SEEDS: RunSeed[] = [
     id: 101,
     projectId: 1,
     mode: 'checkpoint',
-    order: 'pipelined',
+    overwrite: false,
     status: 'review',
     fromSeq: 1,
+    chapterCount: 6,
     steps: FULL_STEPS,
     gates: DEFAULT_GATES,
     day: 9,
-    grid: ['DDDDDDD', 'DDDDDVP', 'DDDDDRP', 'VPPPPPP', 'YPPPPPP', 'PPPPPPP'],
-    progress: { '3:images': 64, '5:script': 100 },
+    plan: {
+      script: 'DDDDDD',
+      voices: 'DDDDDD',
+      audio: 'DDDDDD',
+      lookbook: 'DDDDDD',
+      beats: 'DDDDDD',
+      images: 'DVVRYQ',
+    },
+    progress: { '4:images': 64 },
     notes: {
-      '3:images': '20 of 31 illustrations rendered',
+      '4:images': '20 of 31 illustrations rendered',
       '3:beats': 'Passed on attempt 2 after splitting beat 12 (14.2s)',
     },
-    attempts: { '2:images': 3, '3:beats': 2, '4:script': 3 },
+    attempts: { '2:images': 3, '3:images': 3, '3:beats': 2 },
     checks: {
       '2:images': IMAGES_REVIEW_CHECKS,
+      '3:images': IMAGES_SECOND_REVIEW_CHECKS,
       '3:beats': BEATS_RETRY_CHECKS,
-      '4:script': SCRIPT_REVIEW_CHECKS,
     },
     reviews: [
       {
         id: 1,
-        chapterId: chapterId(4),
-        step: 'script',
-        summary:
-          'Verification still failed after 3 attempts. 151 lines drafted with two new speakers (Old Mother Ly, The Quay Clerk).',
-        checks: SCRIPT_REVIEW_CHECKS,
-      },
-      {
-        id: 2,
-        chapterId: chapterId(2),
+        taskId: chapterId(2),
         step: 'images',
         summary: '29 of 31 illustrations passed vision QA; 2 still need a fix after 3 attempts.',
         checks: IMAGES_REVIEW_CHECKS,
+      },
+      {
+        id: 2,
+        taskId: chapterId(3),
+        step: 'images',
+        summary: '24 of 25 illustrations passed vision QA; 1 still needs a fix after 3 attempts.',
+        checks: IMAGES_SECOND_REVIEW_CHECKS,
       },
     ],
     activity: [
       {
         level: 'info',
         step: null,
-        chapterId: null,
-        text: 'Workflow started for chapters 1–6 (pipelined).',
+        taskId: null,
+        text: 'Workflow started for chapters 1–6.',
       },
-      { level: 'check', step: 'script', chapterId: chapterId(1), text: 'code ✓ · llm ✓ 0.91' },
-      { level: 'ok', step: 'script', chapterId: chapterId(1), text: 'Script approved and saved.' },
+      { level: 'check', step: 'script', taskId: chapterId(1), text: 'code ✓ · llm ✓ 0.91' },
+      { level: 'ok', step: 'script', taskId: chapterId(1), text: 'Script approved and saved.' },
       {
         level: 'ok',
         step: 'audio',
-        chapterId: chapterId(1),
+        taskId: chapterId(1),
         text: '138 segments generated (18:24).',
-      },
-      { level: 'ok', step: 'timeline', chapterId: chapterId(1), text: 'Encoder timeline saved.' },
-      {
-        level: 'check',
-        step: 'images',
-        chapterId: chapterId(2),
-        text: 'code ✓ · vision ✗ 0.71 — beat 7 extra hand; beat 15 raincoat missing (attempt 3/3)',
-      },
-      {
-        level: 'warn',
-        step: 'images',
-        chapterId: chapterId(2),
-        text: 'Retries exhausted; sent to review.',
       },
       {
         level: 'check',
         step: 'beats',
-        chapterId: chapterId(3),
+        taskId: chapterId(3),
         text: 'code ✗ — beat 12 is 14.2s (max 12s); retrying with feedback (attempt 1/3)',
       },
       {
         level: 'check',
         step: 'beats',
-        chapterId: chapterId(3),
+        taskId: chapterId(3),
         text: 'code ✓ · llm ✓ 0.86 (attempt 2/3)',
       },
+      { level: 'info', step: 'images', taskId: null, text: 'Step images planned: 6 tasks.' },
       {
         level: 'check',
-        step: 'script',
-        chapterId: chapterId(4),
-        text: 'code ✓ · llm ✗ 0.64 — B37 wrong speaker; paragraph 14 missing (attempt 3/3)',
+        step: 'images',
+        taskId: chapterId(2),
+        text: 'code ✓ · vision ✗ 0.71 — beat 7 extra hand; beat 15 raincoat missing (attempt 3/3)',
       },
       {
         level: 'warn',
-        step: 'script',
-        chapterId: chapterId(4),
+        step: 'images',
+        taskId: chapterId(2),
         text: 'Retries exhausted; sent to review.',
       },
       {
         level: 'info',
-        step: 'script',
-        chapterId: chapterId(5),
-        text: 'Draft ready; reviewer agent is checking it against the source.',
-      },
-      {
-        level: 'info',
         step: 'images',
-        chapterId: chapterId(3),
+        taskId: chapterId(4),
         text: 'Rendering illustrations with 3 lookbook references per beat.',
       },
     ],
@@ -419,14 +398,15 @@ const SEEDS: RunSeed[] = [
     id: 102,
     projectId: 5,
     mode: 'auto',
-    order: 'chapter',
+    overwrite: false,
     status: 'running',
     fromSeq: 1,
+    chapterCount: 3,
     steps: FULL_STEPS,
     gates: [],
     day: 9,
-    grid: ['DDRPPPP', 'PPPPPPP', 'PPPPPPP'],
-    progress: { '1:audio': 38 },
+    plan: { script: 'DDD', voices: 'DDD', audio: 'DRQ' },
+    progress: { '2:audio': 38 },
     notes: {},
     attempts: {},
     checks: {},
@@ -435,30 +415,31 @@ const SEEDS: RunSeed[] = [
       {
         level: 'info',
         step: null,
-        chapterId: null,
-        text: 'Workflow started for chapters 1–3 (by chapter).',
+        taskId: null,
+        text: 'Workflow started for chapters 1–3.',
       },
-      { level: 'check', step: 'voices', chapterId: chapterId(1), text: 'code ✓' },
+      { level: 'check', step: 'voices', taskId: chapterId(1), text: 'code ✓' },
       {
         level: 'ok',
         step: 'voices',
-        chapterId: chapterId(1),
+        taskId: chapterId(1),
         text: 'All 4 speakers already voiced.',
       },
-      { level: 'info', step: 'audio', chapterId: chapterId(1), text: 'Generating 64 segments.' },
+      { level: 'info', step: 'audio', taskId: chapterId(2), text: 'Generating 64 segments.' },
     ],
   },
   {
     id: 103,
     projectId: 1,
     mode: 'checkpoint',
-    order: 'step',
+    overwrite: true,
     status: 'failed',
     fromSeq: 7,
+    chapterCount: 2,
     steps: AUDIO_STEPS,
     gates: ['script'],
     day: 8,
-    grid: ['DDD', 'DDF'],
+    plan: { script: 'DD', voices: 'DD', audio: 'DF' },
     progress: {},
     notes: { '8:audio': 'Cloud voice quota exceeded after 41 of 157 segments' },
     attempts: {},
@@ -468,14 +449,14 @@ const SEEDS: RunSeed[] = [
       {
         level: 'info',
         step: null,
-        chapterId: null,
-        text: 'Workflow started for chapters 7–8 (by step).',
+        taskId: null,
+        text: 'Workflow started for chapters 7–8.',
       },
-      { level: 'ok', step: 'audio', chapterId: chapterId(7), text: '149 segments generated.' },
+      { level: 'ok', step: 'audio', taskId: chapterId(7), text: '149 segments generated.' },
       {
         level: 'err',
         step: 'audio',
-        chapterId: chapterId(8),
+        taskId: chapterId(8),
         text: 'Cloud voice quota exceeded after 41 of 157 segments. Saved segments are kept.',
       },
     ],
@@ -484,21 +465,30 @@ const SEEDS: RunSeed[] = [
     id: 104,
     projectId: 1,
     mode: 'auto',
-    order: 'pipelined',
+    overwrite: false,
     status: 'completed',
     fromSeq: 11,
+    chapterCount: 2,
     steps: FULL_STEPS,
     gates: [],
     day: 6,
-    grid: ['DDDDDDD', 'DDDDDDD'],
+    plan: {
+      script: 'DD',
+      voices: 'DD',
+      audio: 'DD',
+      lookbook: 'DS',
+      beats: 'DD',
+      images: 'DD',
+      timeline: 'DD',
+    },
     progress: {},
-    notes: {},
+    notes: { '12:lookbook': 'Skipped: no new characters or places in this chapter' },
     attempts: {},
     checks: {},
     reviews: [],
     activity: [
-      { level: 'info', step: null, chapterId: null, text: 'Workflow started for chapters 11–12.' },
-      { level: 'ok', step: null, chapterId: null, text: 'All 14 deliverables saved.' },
+      { level: 'info', step: null, taskId: null, text: 'Workflow started for chapters 11–12.' },
+      { level: 'ok', step: null, taskId: null, text: 'All 13 tasks saved.' },
     ],
   },
 ];

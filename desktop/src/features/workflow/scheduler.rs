@@ -1,15 +1,16 @@
 use crate::features::workflow::host::WorkflowHost;
 use crate::features::workflow::models::LogLevel;
 use crate::features::workflow::models::Narration;
+use crate::features::workflow::models::TaskPlan;
+use crate::features::workflow::models::TaskScope;
 use crate::features::workflow::models::WorkflowChapter;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::models::WorkflowStep;
-use crate::features::workflow::rules::CellKey;
 use crate::features::workflow::rules::Engine;
+use crate::features::workflow::rules::TaskKey;
 use crate::features::workflow::rules::engine_limit;
 use crate::features::workflow::rules::engines_of;
-use crate::features::workflow::rules::lane_limit;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -21,21 +22,46 @@ use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
 const UNSUPPORTED_STEP: &str = "this step has no runner yet";
+pub const SERIAL_CONCURRENCY: usize = 1;
+const CANCELLED: &str = "cancelled";
 
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub struct StepJob {
     pub run_id: i64,
     pub project_id: i64,
-    pub chapter: WorkflowChapter,
+    pub task: TaskPlan,
     pub chapters: Vec<WorkflowChapter>,
+    pub run_chapters: Vec<WorkflowChapter>,
     pub step: WorkflowStep,
     pub attempt: u32,
     pub beat_seconds: u32,
     pub narration: Narration,
     pub heading: bool,
     pub pause: bool,
+    pub overwrite: bool,
     pub feedback: Vec<WorkflowIssue>,
     pub output: Option<Value>,
+}
+
+impl StepJob {
+    pub fn chapter(&self) -> &WorkflowChapter {
+        &self.chapters[0]
+    }
+}
+
+#[allow(dead_code)]
+pub struct PlanContext<'a> {
+    pub host: &'a dyn WorkflowHost,
+    pub run_id: i64,
+    pub project_id: i64,
+    pub step: WorkflowStep,
+    pub chapters: &'a [WorkflowChapter],
+    pub overwrite: bool,
+    pub beat_seconds: u32,
+    pub narration: Narration,
+    pub heading: bool,
+    pub pause: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -48,12 +74,38 @@ pub struct StepOutput {
 pub enum StepFailure {
     Cancelled,
     Failed(String),
+    Skipped(String),
 }
 
 impl StepFailure {
     pub fn failed(message: impl Into<String>) -> Self {
         Self::Failed(message.into())
     }
+
+    pub fn skipped(reason: impl Into<String>) -> Self {
+        Self::Skipped(reason.into())
+    }
+
+    pub fn message(&self) -> &str {
+        match self {
+            Self::Cancelled => CANCELLED,
+            Self::Failed(message) | Self::Skipped(message) => message,
+        }
+    }
+}
+
+pub fn chapter_plans(chapters: &[WorkflowChapter]) -> Vec<TaskPlan> {
+    chapters
+        .iter()
+        .map(|chapter| TaskPlan {
+            id: chapter.id.clone(),
+            label: format!("Chương {}", chapter.seq),
+            scope: TaskScope {
+                chapter_ids: vec![chapter.id.clone()],
+                entry_id: None,
+            },
+        })
+        .collect()
 }
 
 pub trait StepReporter: Send + Sync {
@@ -86,6 +138,14 @@ impl StepContext<'_> {
 pub type IdRemap = BTreeMap<String, String>;
 
 pub trait StepRunner: Send + Sync {
+    fn plan(&self, ctx: &PlanContext) -> Result<Vec<TaskPlan>, StepFailure> {
+        Ok(chapter_plans(ctx.chapters))
+    }
+
+    fn concurrency(&self, parallel: usize) -> usize {
+        parallel
+    }
+
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure>;
 
     fn commit(&self, _ctx: &StepContext, _output: &mut StepOutput) -> Result<IdRemap, StepFailure> {
@@ -115,6 +175,19 @@ impl StepCatalog {
         self
     }
 
+    pub fn plan(&self, ctx: &PlanContext) -> Result<Vec<TaskPlan>, StepFailure> {
+        match self.runners.get(&ctx.step) {
+            Some(runner) => runner.plan(ctx),
+            None => Err(StepFailure::failed(UNSUPPORTED_STEP)),
+        }
+    }
+
+    pub fn concurrency(&self, step: WorkflowStep, parallel: usize) -> usize {
+        self.runners
+            .get(&step)
+            .map_or(parallel, |runner| runner.concurrency(parallel))
+    }
+
     pub fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         match self.runners.get(&ctx.job.step) {
             Some(runner) => runner.run(ctx),
@@ -142,7 +215,17 @@ impl StepCatalog {
 pub struct ActiveKey {
     pub dir: PathBuf,
     pub run_id: i64,
-    pub cell: CellKey,
+    pub step: WorkflowStep,
+    pub task_id: String,
+}
+
+impl ActiveKey {
+    pub fn task_key(&self) -> TaskKey {
+        TaskKey {
+            step: self.step,
+            task_id: self.task_id.clone(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -157,10 +240,10 @@ impl Scheduler {
         lock(&self.gate)
     }
 
-    pub fn has_slot(&self, step: WorkflowStep, parallel: usize) -> bool {
+    pub fn has_slot(&self, step: WorkflowStep, concurrency: usize, parallel: usize) -> bool {
         let active = lock(&self.active);
-        let lane = active.keys().filter(|key| key.cell.step == step).count();
-        lane < lane_limit(step, parallel)
+        let lane = active.keys().filter(|key| key.step == step).count();
+        lane < concurrency
             && engines_of(step)
                 .iter()
                 .all(|engine| engine_load(&active, *engine) < engine_limit(*engine, parallel))
@@ -187,11 +270,11 @@ impl Scheduler {
             .count()
     }
 
-    pub fn cancel(&self, dir: &PathBuf, run_id: i64, cell: Option<&CellKey>) {
+    pub fn cancel(&self, dir: &PathBuf, run_id: i64, task: Option<&TaskKey>) {
         lock(&self.active)
             .iter()
             .filter(|(key, _)| key.run_id == run_id && &key.dir == dir)
-            .filter(|(key, _)| cell.is_none_or(|cell| &key.cell == cell))
+            .filter(|(key, _)| task.is_none_or(|task| key.task_key() == *task))
             .for_each(|(_, cancel)| cancel.store(true, Ordering::SeqCst));
     }
 
@@ -208,7 +291,7 @@ impl Scheduler {
 fn engine_load(active: &HashMap<ActiveKey, Arc<AtomicBool>>, engine: Engine) -> usize {
     active
         .keys()
-        .filter(|key| engines_of(key.cell.step).contains(&engine))
+        .filter(|key| engines_of(key.step).contains(&engine))
         .count()
 }
 

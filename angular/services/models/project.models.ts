@@ -12,6 +12,7 @@ export interface ProjectSummary {
   folder: string;
   template: ProjectTemplateId;
   description: string;
+  artStyle: string;
   novelId: number | null;
   novelMissing: boolean;
   srcKind: ProjectSrcKind | null;
@@ -27,6 +28,7 @@ export interface ProjectInput {
   name: string;
   template: ProjectTemplateId;
   description: string;
+  artStyle: string;
   novelId: number | null;
   srcKind: ProjectSrcKind | null;
   srcLang: TargetLang | null;
@@ -35,6 +37,7 @@ export interface ProjectInput {
 export interface ProjectPatch {
   name?: string;
   description?: string;
+  artStyle?: string;
   modules?: ProjectModuleId[];
 }
 

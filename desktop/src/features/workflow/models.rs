@@ -58,7 +58,7 @@ wire_enum!(RunStatus {
     Cancelled => "cancelled",
 });
 
-wire_enum!(CellState {
+wire_enum!(TaskState {
     Pending => "pending",
     Queued => "queued",
     Running => "running",
@@ -69,18 +69,10 @@ wire_enum!(CellState {
     Skipped => "skipped",
 });
 
-wire_enum!(RunOrder {
-    Pipelined => "pipelined",
-    Chapter => "chapter",
-    Step => "step",
-});
-
 wire_enum!(WaitReason {
-    Previous => "previous",
+    Step => "step",
     Checkpoint => "checkpoint",
     Lane => "lane",
-    Chapter => "chapter",
-    Step => "step",
 });
 
 wire_enum!(CheckLayer {
@@ -94,8 +86,6 @@ wire_enum!(ControlAction {
     Resume => "resume",
     Cancel => "cancel",
     Retry => "retry",
-    Reorder => "reorder",
-    Prioritize => "prioritize",
     Skip => "skip",
     Rerun => "rerun",
 });
@@ -113,7 +103,7 @@ wire_enum!(LogLevel {
     Check => "check",
 });
 
-impl CellState {
+impl TaskState {
     pub fn is_settled(self) -> bool {
         matches!(self, Self::Done | Self::Skipped)
     }
@@ -135,7 +125,6 @@ pub struct WorkflowChapter {
     pub id: String,
     pub seq: i64,
     pub title: String,
-    pub priority: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,12 +157,28 @@ pub struct WorkflowCheck {
     pub issues: Vec<WorkflowIssue>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskScope {
+    pub chapter_ids: Vec<String>,
+    pub entry_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskPlan {
+    pub id: String,
+    pub label: String,
+    pub scope: TaskScope,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct WorkflowCell {
-    pub chapter_id: String,
+pub struct WorkflowTask {
+    pub id: String,
     pub step: WorkflowStep,
-    pub state: CellState,
+    pub scope: TaskScope,
+    pub label: String,
+    pub state: TaskState,
     pub progress: u8,
     pub note: String,
     pub attempts: u32,
@@ -186,7 +191,7 @@ pub struct WorkflowCell {
 #[serde(rename_all = "camelCase")]
 pub struct WorkflowDeliverable {
     pub id: i64,
-    pub chapter_id: String,
+    pub task_id: String,
     pub step: WorkflowStep,
     pub summary: String,
     pub saved_at: String,
@@ -196,7 +201,7 @@ pub struct WorkflowDeliverable {
 #[serde(rename_all = "camelCase")]
 pub struct WorkflowReview {
     pub id: i64,
-    pub chapter_id: String,
+    pub task_id: String,
     pub step: WorkflowStep,
     pub summary: String,
     pub checks: Vec<WorkflowCheck>,
@@ -209,7 +214,7 @@ pub struct WorkflowLogEntry {
     pub time: String,
     pub level: LogLevel,
     pub step: Option<WorkflowStep>,
-    pub chapter_id: Option<String>,
+    pub task_id: Option<String>,
     pub text: String,
 }
 
@@ -221,7 +226,7 @@ pub struct WorkflowRun {
     pub template: WorkflowTemplate,
     pub mode: WorkflowMode,
     pub status: RunStatus,
-    pub order: RunOrder,
+    pub overwrite: bool,
     pub max_attempts: u32,
     pub beat_seconds: u32,
     pub narration: Narration,
@@ -230,7 +235,8 @@ pub struct WorkflowRun {
     pub chapters: Vec<WorkflowChapter>,
     pub steps: Vec<WorkflowStep>,
     pub gates: Vec<WorkflowStep>,
-    pub cells: Vec<WorkflowCell>,
+    pub planned: Vec<WorkflowStep>,
+    pub tasks: Vec<WorkflowTask>,
     pub deliverables: Vec<WorkflowDeliverable>,
     pub reviews: Vec<WorkflowReview>,
     pub activity: Vec<WorkflowLogEntry>,
@@ -239,16 +245,32 @@ pub struct WorkflowRun {
 }
 
 impl WorkflowRun {
-    pub fn cell(&self, chapter_id: &str, step: WorkflowStep) -> Option<&WorkflowCell> {
-        self.cells
+    pub fn task(&self, step: WorkflowStep, task_id: &str) -> Option<&WorkflowTask> {
+        self.tasks
             .iter()
-            .find(|cell| cell.chapter_id == chapter_id && cell.step == step)
+            .find(|task| task.step == step && task.id == task_id)
+    }
+
+    pub fn step_tasks(&self, step: WorkflowStep) -> impl Iterator<Item = &WorkflowTask> {
+        self.tasks.iter().filter(move |task| task.step == step)
+    }
+
+    pub fn is_planned(&self, step: WorkflowStep) -> bool {
+        self.planned.contains(&step)
     }
 
     pub fn chapter(&self, chapter_id: &str) -> Option<&WorkflowChapter> {
         self.chapters
             .iter()
             .find(|chapter| chapter.id == chapter_id)
+    }
+
+    pub fn scope_chapters(&self, scope: &TaskScope) -> Option<Vec<WorkflowChapter>> {
+        scope
+            .chapter_ids
+            .iter()
+            .map(|id| self.chapter(id).cloned())
+            .collect()
     }
 
     pub fn is_gate(&self, step: WorkflowStep) -> bool {
@@ -262,7 +284,7 @@ pub struct WorkflowStartRequest {
     pub project_id: i64,
     pub template: WorkflowTemplate,
     pub mode: WorkflowMode,
-    pub order: RunOrder,
+    pub overwrite: bool,
     pub max_attempts: u32,
     pub chapter_ids: Vec<String>,
     pub beat_seconds: u32,
@@ -277,11 +299,9 @@ pub struct WorkflowStartRequest {
 #[serde(rename_all = "camelCase")]
 pub struct ControlTarget {
     #[serde(default)]
-    pub order: Option<RunOrder>,
-    #[serde(default)]
-    pub chapter_id: Option<String>,
-    #[serde(default)]
     pub step: Option<WorkflowStep>,
+    #[serde(default)]
+    pub task_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

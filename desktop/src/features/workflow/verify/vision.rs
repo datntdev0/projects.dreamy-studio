@@ -39,11 +39,8 @@ pub fn inspect(ctx: &StepContext, request: &VisionRequest) -> Option<WorkflowChe
     for batch in &request.batches {
         match look(&agent, ctx, request.purpose, batch) {
             Ok(found) => items.extend(found),
-            Err(StepFailure::Failed(message)) => {
-                return Some(unavailable(CheckLayer::Vision, &message));
-            }
-            Err(StepFailure::Cancelled) => {
-                return Some(unavailable(CheckLayer::Vision, "cancelled"));
+            Err(failure) => {
+                return Some(unavailable(CheckLayer::Vision, failure.message()));
             }
         }
     }

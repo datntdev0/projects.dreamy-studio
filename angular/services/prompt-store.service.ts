@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
-import { PromptDefault, PromptTemplatesFile } from './models/prompt.models';
+import { BuiltinStyles, PromptDefault, PromptTemplatesFile } from './models/prompt.models';
 
 @Injectable({ providedIn: 'root' })
 export class PromptStoreService {
@@ -9,6 +9,10 @@ export class PromptStoreService {
 
   defaultsGet(): Promise<PromptDefault[]> {
     return this.ipc.invoke<PromptDefault[]>('prompt_defaults_get');
+  }
+
+  stylesGet(): Promise<BuiltinStyles> {
+    return this.ipc.invoke<BuiltinStyles>('prompt_styles_get');
   }
 
   templatesGet(): Promise<PromptTemplatesFile | null> {

@@ -34,6 +34,7 @@ function projectOf(seed: ProjectSeed): ProjectSummary {
     folder: `${WORKSPACE_ROOT}/${seed.slug}`,
     template: seed.template,
     description: seed.description,
+    artStyle: 'xianxia-anime',
     novelId: seed.novelId,
     novelMissing: false,
     srcKind: seed.srcKind,

@@ -1,15 +1,15 @@
-import { isWorkflowActive, WorkflowCell } from '@services/models/workflow.models';
+import { isWorkflowActive, WorkflowChapter } from '@services/models/workflow.models';
 import { WorkflowControl, WorkflowDecision } from '@services/models/workflow.models';
 import { WorkflowControlTarget, WorkflowReview } from '@services/models/workflow.models';
 import { WorkflowRun, WorkflowStartRequest } from '@services/models/workflow.models';
-import { WorkflowStepId } from '@services/models/workflow.models';
+import { WorkflowStepId, WorkflowTask } from '@services/models/workflow.models';
 import type { Decorator } from '@storybook/angular-vite';
 
 import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { projectScreenHandlers } from './project-management.mocks';
 import { IpcHandlers, withScreen } from './screen.mocks';
 import { deliverableSummary, workflowChapterRows, workflowChaptersOf } from './workflow.fixtures';
-import { workflowRunFixtures } from './workflow.fixtures';
+import { workflowRunFixtures, workflowTaskLabel } from './workflow.fixtures';
 
 export interface WorkflowScenario {
   empty?: boolean;
@@ -40,43 +40,58 @@ function findRun(state: WorkflowState, id: number): WorkflowRun {
   throw new Error(`Workflow ${id} not found`);
 }
 
-function findCell(run: WorkflowRun, chapterId: string, step: string): WorkflowCell | null {
-  for (const cell of run.cells) {
-    if (cell.chapterId === chapterId && cell.step === step) {
-      return cell;
+function findTask(run: WorkflowRun, step: string, taskId: string): WorkflowTask | null {
+  for (const task of run.tasks) {
+    if (task.step === step && task.id === taskId) {
+      return task;
     }
   }
   return null;
 }
 
-function nextCell(run: WorkflowRun, cell: WorkflowCell): WorkflowCell | null {
-  const step = run.steps[run.steps.indexOf(cell.step) + 1];
-  return step ? findCell(run, cell.chapterId, step) : null;
+function seqOf(taskId: string): number {
+  return Number(taskId.slice(3));
 }
 
-function seqOf(chapterId: string): number {
-  return Number(chapterId.slice(3));
+function queuedTask(step: WorkflowStepId, chapter: WorkflowChapter): WorkflowTask {
+  return {
+    id: chapter.id,
+    step,
+    scope: { chapterIds: [chapter.id], entryId: null },
+    label: workflowTaskLabel(chapter),
+    state: 'queued',
+    progress: 0,
+    note: '',
+    attempts: 0,
+    waitReason: 'lane',
+    pipelineId: null,
+    checks: [],
+  };
+}
+
+function startTask(task: WorkflowTask, progress: number): void {
+  task.state = 'running';
+  task.progress = progress;
+  task.attempts = 1;
+  task.waitReason = null;
+}
+
+function planStep(run: WorkflowRun, step: WorkflowStepId): void {
+  run.planned.push(step);
+  const fresh = run.chapters.map(queuedTask.bind(null, step));
+  run.tasks.push(...fresh);
+  startTask(fresh[0], 4);
 }
 
 function startRun(state: WorkflowState, request: WorkflowStartRequest): WorkflowRun {
   const chapters = workflowChaptersOf(request.chapterIds);
   const time = now(state);
-  const cells: WorkflowCell[] = [];
-  for (const chapter of chapters) {
-    for (const step of request.steps) {
-      cells.push(queuedCell(chapter.id, step));
-    }
-  }
-  cells[0].state = 'running';
-  cells[0].progress = 4;
-  cells[0].attempts = 1;
-  cells[0].waitReason = null;
   const run: WorkflowRun = {
     id: state.nextId++,
     projectId: request.projectId,
     template: request.template,
     mode: request.mode,
-    order: request.order,
+    overwrite: request.overwrite,
     maxAttempts: request.maxAttempts,
     status: 'running',
     beatSeconds: request.beatSeconds,
@@ -86,7 +101,8 @@ function startRun(state: WorkflowState, request: WorkflowStartRequest): Workflow
     chapters,
     steps: request.steps,
     gates: request.gates,
-    cells,
+    planned: [],
+    tasks: [],
     deliverables: [],
     reviews: [],
     activity: [
@@ -94,29 +110,16 @@ function startRun(state: WorkflowState, request: WorkflowStartRequest): Workflow
         time,
         level: 'info',
         step: null,
-        chapterId: null,
+        taskId: null,
         text: `Workflow started for ${chapters.length} chapters (beat ${request.beatSeconds}s).`,
       },
     ],
     createdAt: time,
     updatedAt: time,
   };
+  planStep(run, request.steps[0]);
   state.runs.unshift(run);
   return run;
-}
-
-function queuedCell(chapterId: string, step: WorkflowStepId): WorkflowCell {
-  return {
-    chapterId,
-    step,
-    state: 'queued',
-    progress: 0,
-    note: '',
-    attempts: 0,
-    waitReason: 'previous',
-    pipelineId: null,
-    checks: [],
-  };
 }
 
 function controlRun(
@@ -127,56 +130,54 @@ function controlRun(
 ): WorkflowRun {
   const run = findRun(state, id);
   run.updatedAt = now(state);
-  const cell =
-    target.chapterId && target.step ? findCell(run, target.chapterId, target.step) : null;
+  const task = target.step && target.taskId ? findTask(run, target.step, target.taskId) : null;
   if (action === 'pause') run.status = 'paused';
   if (action === 'resume') run.status = run.reviews.length > 0 ? 'review' : 'running';
   if (action === 'cancel') run.status = 'cancelled';
   if (action === 'retry') retryFailed(run);
-  if (action === 'reorder' && target.order) run.order = target.order;
-  if (action === 'prioritize') prioritizeChapter(run, target.chapterId ?? '');
-  if (action === 'skip' && cell) skipCell(run, cell);
-  if (action === 'rerun' && cell) Object.assign(cell, queuedCell(cell.chapterId, cell.step));
+  if (action === 'skip' && task) skipTask(run, task);
+  if (action === 'rerun' && task) rerunTask(run, task);
   run.activity.push({
     time: run.updatedAt,
     level: 'info',
     step: target.step ?? null,
-    chapterId: target.chapterId ?? null,
-    text: controlText(action, target),
+    taskId: target.taskId ?? null,
+    text: controlText(action),
   });
   return run;
 }
 
-function controlText(action: WorkflowControl, target: WorkflowControlTarget): string {
-  if (action === 'reorder') return `Run order changed to ${target.order}.`;
-  if (action === 'prioritize') return 'Chapter moved to the front of every lane.';
+function controlText(action: WorkflowControl): string {
   if (action === 'skip') return 'Skipped by you; finish it in the module.';
   if (action === 'rerun') return 'Queued again by you.';
   return `Workflow ${action === 'retry' ? 'retried' : action + 'd'} by you.`;
 }
 
-function prioritizeChapter(run: WorkflowRun, chapterId: string): void {
-  for (const chapter of run.chapters) {
-    chapter.priority = chapter.id === chapterId ? 1 : 0;
-  }
+function rerunTask(run: WorkflowRun, task: WorkflowTask): void {
+  const chapter = run.chapters.find(isChapterOf.bind(null, task));
+  if (chapter) Object.assign(task, queuedTask(task.step, chapter));
 }
 
-function skipCell(run: WorkflowRun, cell: WorkflowCell): void {
-  cell.state = 'skipped';
-  cell.waitReason = null;
-  run.reviews = run.reviews.filter(isOtherCellReview.bind(null, cell));
+function isChapterOf(task: WorkflowTask, chapter: WorkflowChapter): boolean {
+  return chapter.id === task.id;
+}
+
+function skipTask(run: WorkflowRun, task: WorkflowTask): void {
+  task.state = 'skipped';
+  task.waitReason = null;
+  run.reviews = run.reviews.filter(isOtherTaskReview.bind(null, task));
   if (run.reviews.length === 0 && run.status === 'review') run.status = 'running';
 }
 
-function isOtherCellReview(cell: WorkflowCell, review: WorkflowReview): boolean {
-  return review.chapterId !== cell.chapterId || review.step !== cell.step;
+function isOtherTaskReview(task: WorkflowTask, review: WorkflowReview): boolean {
+  return review.taskId !== task.id || review.step !== task.step;
 }
 
 function retryFailed(run: WorkflowRun): void {
-  for (const cell of run.cells) {
-    if (cell.state === 'failed') {
-      cell.state = 'running';
-      cell.progress = 26;
+  for (const task of run.tasks) {
+    if (task.state === 'failed') {
+      task.state = 'running';
+      task.progress = 26;
     }
   }
   run.status = 'running';
@@ -192,44 +193,55 @@ function resolveReview(
   const review = run.reviews.find(isReview.bind(null, reviewId));
   if (!review) return run;
   run.reviews = run.reviews.filter(isOtherReview.bind(null, reviewId));
-  const cell = findCell(run, review.chapterId, review.step);
+  const task = findTask(run, review.step, review.taskId);
   run.updatedAt = now(state);
-  if (cell && decision === 'approve') {
-    approveCell(run, cell);
-  } else if (cell) {
-    cell.state = 'running';
-    cell.progress = 0;
-    cell.attempts = 1;
-    cell.checks = [];
+  if (task && decision === 'approve') {
+    approveTask(run, task);
+  } else if (task) {
+    startTask(task, 0);
+    task.checks = [];
   }
   run.activity.push({
     time: run.updatedAt,
     level: decision === 'approve' ? 'ok' : 'info',
     step: review.step,
-    chapterId: review.chapterId,
+    taskId: review.taskId,
     text: decision === 'approve' ? 'Approved and saved.' : 'Sent back to regenerate.',
   });
   if (run.reviews.length === 0 && run.status === 'review') run.status = 'running';
   return run;
 }
 
-function approveCell(run: WorkflowRun, cell: WorkflowCell): void {
-  cell.state = 'done';
-  cell.note = '';
+function approveTask(run: WorkflowRun, task: WorkflowTask): void {
+  task.state = 'done';
+  task.note = '';
   run.deliverables.push({
     id: run.id * 1000 + run.deliverables.length + 50,
-    chapterId: cell.chapterId,
-    step: cell.step,
-    summary: deliverableSummary(cell.step, seqOf(cell.chapterId)),
+    taskId: task.id,
+    step: task.step,
+    summary: deliverableSummary(task.step, seqOf(task.id)),
     savedAt: run.updatedAt,
   });
-  const next = nextCell(run, cell);
-  if (next && next.state === 'queued') {
-    next.state = 'running';
-    next.progress = 3;
-    next.attempts = 1;
-    next.waitReason = null;
+  const waiting = run.tasks.find(isQueuedOfStep.bind(null, task.step));
+  if (waiting) {
+    startTask(waiting, 3);
+    return;
   }
+  planNextStep(run, task.step);
+}
+
+function planNextStep(run: WorkflowRun, step: WorkflowStepId): void {
+  const settled = run.tasks.every(isSettledOutsideStep.bind(null, step));
+  const next = run.steps[run.steps.indexOf(step) + 1];
+  if (settled && next && !run.planned.includes(next)) planStep(run, next);
+}
+
+function isSettledOutsideStep(step: WorkflowStepId, task: WorkflowTask): boolean {
+  return task.step !== step || task.state === 'done' || task.state === 'skipped';
+}
+
+function isQueuedOfStep(step: WorkflowStepId, task: WorkflowTask): boolean {
+  return task.step === step && task.state === 'queued';
 }
 
 function isReview(id: number, review: { id: number }): boolean {

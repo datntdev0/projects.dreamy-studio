@@ -24,12 +24,26 @@ const SETTINGS: SettingsView = {
   layout: { explorerOpen: true, inspectorOpen: true, bottomOpen: true, rightTab: 'inspector' },
 };
 
+const PROMPT_STYLES = {
+  defaultId: 'xianxia-anime',
+  styles: [
+    { id: 'anime', text: 'Japanese anime, cel-shading, clean line art', avoid: '' },
+    { id: 'xianxia-anime', text: 'Chinese xianxia anime concept art, clean line art', avoid: '' },
+    {
+      id: 'donghua-3d',
+      text: 'Chinese 3D donghua style, cinematic rim lighting',
+      avoid: '2D flat',
+    },
+  ],
+};
+
 export function baseHandlers(): IpcHandlers {
   return {
     app_info: () => APP_INFO,
     workspace_current: () => CURRENT_WORKSPACE,
     settings_get: () => SETTINGS,
     prompt_defaults_get: () => [],
+    prompt_styles_get: () => PROMPT_STYLES,
     prompt_templates_get: () => null,
     prompt_templates_save: () => undefined,
   };

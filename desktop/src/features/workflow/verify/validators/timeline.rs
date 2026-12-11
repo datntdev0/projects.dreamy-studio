@@ -11,7 +11,7 @@ use crate::features::workflow::steps::project_dir;
 use crate::features::workflow::steps::timeline::ReadyChapter;
 use crate::features::workflow::steps::timeline::narration_media;
 use crate::features::workflow::steps::timeline::picture_media;
-use crate::features::workflow::steps::timeline::ready_chapter;
+use crate::features::workflow::steps::timeline::ready_chapters;
 use crate::features::workflow::storybook::Beat;
 use crate::features::workflow::verify::plan::StepChecks;
 use crate::features::workflow::verify::score::code_check;
@@ -32,7 +32,10 @@ impl StepChecks for TimelineChecks {
 
 fn timeline_issues(ctx: &StepContext) -> Result<Vec<WorkflowIssue>, String> {
     let dir = project_dir(ctx).map_err(|_| "không mở được thư mục dự án".to_string())?;
-    let ready = ready_chapter(&dir, &ctx.job.chapter)?;
+    let ready = ready_chapters(&dir, &ctx.job.chapters);
+    if ready.is_empty() {
+        return Err("chưa có chương nào đủ audio và ảnh".to_string());
+    }
     let projects = ctx.host.projects().map_err(|error| error.to_string())?;
     let workspace = EncoderWorkspace::new(projects);
     let project_id = ctx.job.project_id;
@@ -46,7 +49,10 @@ fn timeline_issues(ctx: &StepContext) -> Result<Vec<WorkflowIssue>, String> {
         .into_iter()
         .map(|media| media.id)
         .collect();
-    Ok(chapter_issues(project_id, &ready, &timeline, &catalog))
+    Ok(ready
+        .iter()
+        .flat_map(|chapter| chapter_issues(project_id, chapter, &timeline, &catalog))
+        .collect())
 }
 
 fn chapter_issues(

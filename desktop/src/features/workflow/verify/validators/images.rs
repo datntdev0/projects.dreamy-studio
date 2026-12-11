@@ -63,7 +63,7 @@ impl StepChecks for ImagesChecks {
 
 fn sheet_of(ctx: &StepContext) -> Result<BeatSheet, String> {
     let dir = project_dir(ctx).map_err(|_| "không mở được thư mục dự án".to_string())?;
-    read_sheet(&dir, &ctx.job.chapter.id)
+    read_sheet(&dir, &ctx.job.chapter().id)
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "chương chưa có beat".to_string())
 }

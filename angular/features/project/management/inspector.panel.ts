@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { Picker, PickerOption } from '@components/picker';
 import { TabsService } from '@layout/tabs.service';
 import { ProjectPatch, ProjectSummary } from '@services/models/project.models';
 import { toProjectError } from '@services/models/project.models';
+import { PromptContextService } from '@services/prompt-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
@@ -13,7 +15,8 @@ import { ProjectThumb } from '../_components/thumb.component';
 import { ProjectConfirmService } from '../project.confirm.service';
 import { ProjectLabels } from '../project.labels';
 import { ProjectField, ProjectModuleRow } from '../project.models';
-import { doneModuleCount, enabledModuleStates, moduleBadgeClass } from '../project.rules';
+import { artStyleOptions, doneModuleCount, enabledModuleStates } from '../project.rules';
+import { moduleBadgeClass, templateUsesArtStyle } from '../project.rules';
 import { moduleRows, moduleStateKey, projectCode } from '../project.rules';
 import { projectFieldPatch, projectPercent } from '../project.rules';
 import { ProjectService } from '../project.service';
@@ -29,7 +32,7 @@ interface ProjectProgress {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-project-management-inspector',
-  imports: [Icon, CoreModule, ProjectThumb],
+  imports: [Icon, Picker, CoreModule, ProjectThumb],
   templateUrl: './inspector.panel.html',
   host: { 'data-testid': 'project-management-inspector' },
 })
@@ -40,15 +43,19 @@ export class ProjectManagementInspector {
   private readonly confirms = inject(ProjectConfirmService);
   private readonly languageService = inject(LanguageService);
   private readonly toasts = inject(ToastService);
+  private readonly prompts = inject(PromptContextService);
   readonly projectId = input.required<number>();
   readonly showOpen = input(false);
   readonly project = computed(this.buildProject.bind(this));
   readonly hasCover = computed(this.buildHasCover.bind(this));
   readonly progress = computed(this.buildProgress.bind(this));
   readonly modules = computed(this.buildModules.bind(this));
+  readonly usesArtStyle = computed(this.buildUsesArtStyle.bind(this));
+  readonly artStyleOptions = computed(this.buildArtStyleOptions.bind(this));
 
   constructor() {
     effect(this.syncModules.bind(this));
+    effect(this.syncStyles.bind(this));
   }
 
   code(project: ProjectSummary): string {
@@ -106,6 +113,17 @@ export class ProjectManagementInspector {
       return;
     }
     await this.save(project, field, patch, element);
+  }
+
+  async onArtStyle(project: ProjectSummary, artStyle: string): Promise<void> {
+    if (artStyle === project.artStyle) {
+      return;
+    }
+    try {
+      await this.projects.update(project.id, { artStyle });
+    } catch (cause) {
+      this.fail(cause);
+    }
   }
 
   async onCoverFile(project: ProjectSummary, event: Event): Promise<void> {
@@ -172,6 +190,19 @@ export class ProjectManagementInspector {
 
   private syncModules(): void {
     void this.projects.ensureModules(this.projectId());
+  }
+
+  private syncStyles(): void {
+    void this.prompts.ensureLoaded();
+  }
+
+  private buildUsesArtStyle(): boolean {
+    const project = this.project();
+    return project !== undefined && templateUsesArtStyle(project.template);
+  }
+
+  private buildArtStyleOptions(): PickerOption[] {
+    return artStyleOptions(this.prompts.styles());
   }
 
   private buildHasCover(): boolean {

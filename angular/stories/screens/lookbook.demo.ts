@@ -5,7 +5,6 @@ import {
   LookbookKind,
 } from '@features/preproduction/lookbook/lookbook.models';
 import { LookbookVariant, LookbookVersion } from '@features/preproduction/lookbook/lookbook.models';
-import { DEFAULT_STYLE_ID } from '@services/models/prompt.models';
 
 import { MOCKUP_IMAGE } from './mockup';
 
@@ -411,7 +410,6 @@ export function demoBook(subjects: LookbookDemoSubject[]): LookbookBook | null {
   }
   return {
     engine: 'codex',
-    style: DEFAULT_STYLE_ID,
     groups: LOOKBOOK_SEED.groups,
     entries,
     seq: entries.length,

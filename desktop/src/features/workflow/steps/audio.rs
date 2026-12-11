@@ -20,7 +20,7 @@ use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepRunner;
 use crate::features::workflow::scheduler::lock;
 use crate::features::workflow::steps;
-use crate::features::workflow::steps::script::saved_unit;
+use crate::features::workflow::steps::script::voiced_unit;
 use crate::features::workflow::steps::voices::audiobook_files;
 use crate::features::workflow::steps::voices::book_of;
 use serde_json::json;
@@ -84,8 +84,7 @@ impl AudioSink {
 impl StepRunner for AudioStep {
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let sources = steps::sources(ctx)?;
-        let saved = saved_unit(&sources, ctx.job.project_id, &ctx.job.chapter.id)
-            .map_err(steps::failure)?;
+        let saved = voiced_unit(&sources, ctx.job.project_id, &ctx.job.chapter().id)?;
         let files = audiobook_files(ctx).map_err(steps::failure)?;
         let book = book_of(&files).map_err(steps::failure)?;
         let targets = pending_blocks(ctx, &saved.unit, &book);

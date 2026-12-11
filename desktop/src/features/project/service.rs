@@ -14,6 +14,7 @@ use crate::features::project::modules::extra_modules;
 use crate::features::project::repository::NewProject;
 use crate::features::project::repository::ProjectRepository;
 use crate::features::project::repository::ProjectRow;
+use crate::features::settings::prompts::styles::DEFAULT_STYLE_ID;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
 use crate::features::workspace::session::WorkspaceSession;
@@ -59,6 +60,13 @@ fn clean_name(name: &str) -> ProjectResult<String> {
         return Err(ProjectError::invalid("name must not be empty"));
     }
     Ok(name.to_string())
+}
+
+fn clean_art_style(art_style: &str) -> String {
+    match art_style.trim() {
+        "" => DEFAULT_STYLE_ID.to_string(),
+        trimmed => trimmed.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -132,6 +140,7 @@ impl ProjectWorkspace {
             (None, _) => None,
         };
         let description = input.description.trim().to_string();
+        let art_style = clean_art_style(&input.art_style);
         let _gate = lock(&self.gate);
         let mut db = self.database()?;
         let tx = db
@@ -157,6 +166,7 @@ impl ProjectWorkspace {
             name: &name,
             template: &input.template,
             description: &description,
+            art_style: &art_style,
             novel_id: input.novel_id,
             src_kind,
             src_lang: src_lang.as_deref(),
@@ -181,6 +191,7 @@ impl ProjectWorkspace {
     pub fn update(&self, id: i64, patch: ProjectPatch) -> ProjectResult<ProjectSummary> {
         let name = patch.name.as_deref().map(clean_name).transpose()?;
         let description = patch.description.map(|value| value.trim().to_string());
+        let art_style = patch.art_style.as_deref().map(clean_art_style);
         let _gate = lock(&self.gate);
         let mut db = self.database()?;
         let tx = db
@@ -193,6 +204,9 @@ impl ProjectWorkspace {
         }
         if let Some(description) = description {
             row.description = description;
+        }
+        if let Some(art_style) = art_style {
+            row.art_style = art_style;
         }
         if let Some(modules) = patch.modules.as_deref() {
             row.modules = extra_modules(&row.template, modules)?;

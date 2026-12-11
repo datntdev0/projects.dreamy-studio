@@ -15,6 +15,7 @@ use crate::features::production::audiobook::rules::voiced_blocks;
 use crate::features::production::audiobook::service::AudiobookWorkspace;
 use crate::features::project::models::ProjectSummary;
 use crate::features::workflow::agent::ask_json;
+use crate::features::workflow::scheduler::SERIAL_CONCURRENCY;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepOutput;
@@ -22,7 +23,7 @@ use crate::features::workflow::scheduler::StepRunner;
 use crate::features::workflow::source;
 use crate::features::workflow::steps;
 use crate::features::workflow::steps::script::blocks_of;
-use crate::features::workflow::steps::script::saved_unit;
+use crate::features::workflow::steps::script::voiced_unit;
 use crate::mcp::sources::project_cast;
 use serde::Deserialize;
 use serde_json::json;
@@ -71,12 +72,15 @@ impl Casting {
 }
 
 impl StepRunner for VoicesStep {
+    fn concurrency(&self, _parallel: usize) -> usize {
+        SERIAL_CONCURRENCY
+    }
+
     fn run(&self, ctx: &StepContext) -> Result<StepOutput, StepFailure> {
         let sources = steps::sources(ctx)?;
         let project_id = ctx.job.project_id;
         let project = source::project_of(&sources, project_id).map_err(steps::failure)?;
-        let saved =
-            saved_unit(&sources, project_id, &ctx.job.chapter.id).map_err(steps::failure)?;
+        let saved = voiced_unit(&sources, project_id, &ctx.job.chapter().id)?;
         let book =
             book_of(&audiobook_files(ctx).map_err(steps::failure)?).map_err(steps::failure)?;
         let library = ctx.host.voices().map_err(steps::failure)?;

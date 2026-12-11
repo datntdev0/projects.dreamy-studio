@@ -132,6 +132,23 @@
     <span class="field-hint">{{ "project.view.folderHint" | t }}</span>
   </div>
 </section>
+@if (usesArtStyle()) {
+<section class="ins-sec ins-form p-md border-b" data-testid="project-panel-settings">
+  <span class="eyebrow">{{ "project.view.settings" | t }}</span>
+  <div class="field" data-testid="project-panel-field-artstyle">
+    <label id="pj-f-artstyle-label">{{ "project.artstyle.label" | t }}</label>
+    <ds-picker
+      class="is-block"
+      [label]="'project.artstyle.label' | t"
+      [options]="artStyleOptions()"
+      [value]="item.artStyle"
+      data-testid="project-panel-artstyle-select"
+      (valueChange)="onArtStyle(item, $event)"
+    />
+    <span class="field-hint">{{ "project.artstyle.hint" | t }}</span>
+  </div>
+</section>
+}
 <section class="ins-sec grid gap-sm p-md border-b" data-testid="project-panel-source-section">
   <span class="eyebrow">{{ "project.view.sourceTitle" | t }}</span>
   <dl

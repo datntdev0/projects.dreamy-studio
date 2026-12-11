@@ -23,6 +23,7 @@ import { WorkflowEstimate } from './workflow.models';
 import { WorkflowPlan, WorkflowProgress, WorkflowRunGroup } from './workflow.models';
 import { WorkflowScope, WorkflowStage, WorkflowStageDef } from './workflow.models';
 import { WorkflowStageState, WorkflowStepDef, WorkflowStepRow } from './workflow.models';
+import { WorkflowStepGroup } from './workflow.models';
 
 export const WORDS_PER_MINUTE = 150;
 export const TTS_CHARS_PER_WORD = 6;
@@ -657,6 +658,7 @@ function stepRowOf(
   const percent = counted.length > 0 ? Math.round((weight / counted.length) * 100) : 100;
   return {
     step: WORKFLOW_STEPS[step],
+    order: index + 1,
     state,
     waiting: !planned && index === next,
     tasks,
@@ -671,6 +673,30 @@ export function stepRows(run: WorkflowRun): WorkflowStepRow[] {
     ? run.steps.findIndex(isUnplanned.bind(null, run.planned))
     : -1;
   return run.steps.map(stepRowOf.bind(null, run, next));
+}
+
+function isDoneRow(row: WorkflowStepRow): boolean {
+  return row.state === 'done' || row.state === 'skipped';
+}
+
+function groupOfStage(groups: WorkflowStepGroup[], row: WorkflowStepRow): WorkflowStepGroup {
+  const last = groups.at(-1);
+  if (last && last.stage.id === row.step.stage) {
+    return last;
+  }
+  const group: WorkflowStepGroup = { stage: stageDef(row.step.stage), rows: [], done: 0 };
+  groups.push(group);
+  return group;
+}
+
+export function stepGroups(rows: WorkflowStepRow[]): WorkflowStepGroup[] {
+  const groups: WorkflowStepGroup[] = [];
+  for (const row of rows) {
+    const group = groupOfStage(groups, row);
+    group.rows.push(row);
+    group.done += isDoneRow(row) ? 1 : 0;
+  }
+  return groups;
 }
 
 export function runProgress(run: WorkflowRun): WorkflowProgress {

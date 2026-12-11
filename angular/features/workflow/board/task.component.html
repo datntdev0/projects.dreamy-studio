@@ -42,23 +42,25 @@
     </button>
     <button
       type="button"
-      class="btn btn-sm btn-ghost"
+      class="btn btn-sm btn-ghost btn-icon"
       [disabled]="!canSkip()"
+      [attr.aria-label]="'workflow.action.skip' | t"
+      [attr.data-tip]="'workflow.action.skip' | t"
       data-testid="workflow-board-task-skip"
       (click)="skip()"
     >
       <ds-icon name="skip-fwd" />
-      {{ 'workflow.action.skip' | t }}
     </button>
     <button
       type="button"
-      class="btn btn-sm"
+      class="btn btn-sm btn-ghost btn-icon"
       [disabled]="!canRerun()"
+      [attr.aria-label]="'workflow.action.rerun' | t"
+      [attr.data-tip]="'workflow.action.rerun' | t"
       data-testid="workflow-board-task-rerun"
       (click)="rerun()"
     >
       <ds-icon name="refresh" />
-      {{ 'workflow.action.rerun' | t }}
     </button>
   </div>
   @if (task().state === 'running') {

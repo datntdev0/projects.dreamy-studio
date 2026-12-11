@@ -67,6 +67,7 @@ impl StepRunner for TimelineStep {
                     .map(|chapter| chapter.id.clone())
                     .collect(),
                 entry_id: None,
+                variant_ids: Vec::new(),
             },
         }])
     }

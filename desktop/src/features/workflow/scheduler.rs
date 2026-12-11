@@ -95,6 +95,7 @@ pub fn chapter_plans(chapters: &[WorkflowChapter]) -> Vec<TaskPlan> {
             scope: TaskScope {
                 chapter_ids: vec![chapter.id.clone()],
                 entry_id: None,
+                variant_ids: Vec::new(),
             },
         })
         .collect()

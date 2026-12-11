@@ -1,4 +1,6 @@
 use crate::features::preproduction::lookbook::models::LookbookEntry;
+use crate::features::preproduction::lookbook::models::LookbookKind;
+use crate::features::preproduction::lookbook::models::LookbookVariant;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
@@ -7,6 +9,8 @@ use crate::features::workflow::steps::lookbook::active_image;
 use crate::features::workflow::steps::lookbook::describe;
 use crate::features::workflow::steps::lookbook::read_book;
 use crate::features::workflow::steps::lookbook::target_of;
+use crate::features::workflow::steps::lookbook::variant_of;
+use crate::features::workflow::steps::lookbook::variant_target;
 use crate::features::workflow::steps::lookbook::visual::VisualReference;
 use crate::features::workflow::steps::reference_of;
 use crate::features::workflow::verify::plan::StepChecks;
@@ -18,11 +22,17 @@ use std::path::PathBuf;
 const VISION_PROMPT: &str = include_str!("../../prompts/vision-lookbook.md");
 const VISION_PURPOSE: &str = "workflow lookbook vision";
 
+struct Drawn<'a> {
+    variant: &'a LookbookVariant,
+    path: PathBuf,
+}
+
 pub struct VisualChecks;
 
 impl StepChecks for VisualChecks {
     fn code(&self, ctx: &StepContext, output: &StepOutput) -> WorkflowCheck {
-        let loaded = entry_of(ctx, output).map(|entry| visual_issues(&entry));
+        let loaded =
+            loaded_of(ctx, output).map(|(entry, reference)| visual_issues(&entry, &reference));
         code_check(loaded.unwrap_or_else(|message| {
             vec![WorkflowIssue::new(
                 "unreadable",
@@ -33,55 +43,118 @@ impl StepChecks for VisualChecks {
     }
 
     fn vision(&self, ctx: &StepContext, output: &StepOutput) -> Option<VisionRequest> {
-        let entry = entry_of(ctx, output).ok()?;
-        let path = rendered_image(&entry)?;
+        let (entry, reference) = loaded_of(ctx, output).ok()?;
+        let drawn = drawn_images(&entry, &reference);
+        if drawn.is_empty() {
+            return None;
+        }
         Some(VisionRequest {
             purpose: VISION_PURPOSE,
-            batches: vec![vision_batch(&entry, path)],
+            batches: vec![vision_batch(&entry, drawn)],
         })
     }
 }
 
-fn entry_of(ctx: &StepContext, output: &StepOutput) -> Result<LookbookEntry, String> {
+fn loaded_of(
+    ctx: &StepContext,
+    output: &StepOutput,
+) -> Result<(LookbookEntry, VisualReference), String> {
     let reference = reference_of::<VisualReference>(output)?;
-    read_book(ctx.host, ctx.job.project_id)
+    let entry = read_book(ctx.host, ctx.job.project_id)
         .map_err(describe)?
         .entries
         .into_iter()
         .find(|entry| entry.id == reference.entry_id)
-        .ok_or_else(|| format!("mục {} không còn trong lookbook", reference.entry_id))
+        .ok_or_else(|| format!("mục {} không còn trong lookbook", reference.entry_id))?;
+    Ok((entry, reference))
 }
 
-fn rendered_image(entry: &LookbookEntry) -> Option<PathBuf> {
-    active_image(entry).filter(|path| path.is_file())
+fn drawn_images<'a>(entry: &'a LookbookEntry, reference: &VisualReference) -> Vec<Drawn<'a>> {
+    reference
+        .images
+        .iter()
+        .filter_map(|image| variant_of(entry, &image.variant_id))
+        .filter_map(|variant| {
+            let path = active_image(variant).filter(|path| path.is_file())?;
+            Some(Drawn { variant, path })
+        })
+        .collect()
 }
 
-fn visual_issues(entry: &LookbookEntry) -> Vec<WorkflowIssue> {
-    match active_image(entry) {
-        None => vec![WorkflowIssue::new(
+fn visual_issues(entry: &LookbookEntry, reference: &VisualReference) -> Vec<WorkflowIssue> {
+    if reference.images.is_empty() {
+        return vec![WorkflowIssue::new(
+            "no_images",
+            format!("mục {} chưa vẽ ảnh nào", entry.id),
+            target_of(&entry.id),
+        )];
+    }
+    reference
+        .images
+        .iter()
+        .filter_map(|image| image_issue(entry, &image.variant_id))
+        .collect()
+}
+
+fn image_issue(entry: &LookbookEntry, variant_id: &str) -> Option<WorkflowIssue> {
+    let target = Some(variant_target(&entry.id, variant_id));
+    let Some(variant) = variant_of(entry, variant_id) else {
+        return Some(WorkflowIssue::new(
+            "missing_variant",
+            format!("biến thể {variant_id} của mục {} không còn", entry.id),
+            target,
+        ));
+    };
+    match active_image(variant) {
+        None => Some(WorkflowIssue::new(
             "no_active_version",
-            format!("mục {} chưa có ảnh đang dùng", entry.id),
-            target_of(&entry.id),
-        )],
-        Some(path) if !path.is_file() => vec![WorkflowIssue::new(
+            format!(
+                "biến thể {} của mục {} chưa có ảnh đang dùng",
+                variant.name, entry.id
+            ),
+            target,
+        )),
+        Some(path) if !path.is_file() => Some(WorkflowIssue::new(
             "missing_image",
-            format!("file ảnh của mục {} không tồn tại", entry.id),
-            target_of(&entry.id),
-        )],
-        Some(_) => Vec::new(),
+            format!(
+                "file ảnh biến thể {} của mục {} không tồn tại",
+                variant.name, entry.id
+            ),
+            target,
+        )),
+        Some(_) => None,
     }
 }
 
-fn vision_batch(entry: &LookbookEntry, path: PathBuf) -> VisionBatch {
+fn vision_batch(entry: &LookbookEntry, drawn: Vec<Drawn>) -> VisionBatch {
+    let lines: Vec<String> = drawn
+        .iter()
+        .enumerate()
+        .map(|(index, image)| image_line(entry, index + 1, image.variant))
+        .collect();
     VisionBatch {
-        prompt: VISION_PROMPT.replace("{{IMAGES}}", &image_line(entry)),
-        images: vec![path],
+        prompt: VISION_PROMPT.replace("{{IMAGES}}", &lines.join("\n")),
+        images: drawn.into_iter().map(|image| image.path).collect(),
     }
 }
 
-fn image_line(entry: &LookbookEntry) -> String {
+fn image_line(entry: &LookbookEntry, number: usize, variant: &LookbookVariant) -> String {
     format!(
-        "Image 1 → target ref:{}: {} — {}",
-        entry.id, entry.name, entry.description
+        "Image {number} → target {}: {} — {} [{}]",
+        variant_target(&entry.id, &variant.id),
+        entry.name,
+        entry.description,
+        image_role(entry.kind, variant)
     )
+}
+
+fn image_role(kind: LookbookKind, variant: &LookbookVariant) -> String {
+    match (kind, variant.base) {
+        (LookbookKind::Character, true) => "character base sheet".to_string(),
+        (LookbookKind::Character, false) => format!("outfit variant: {}", variant.name),
+        (LookbookKind::Location, true) => "location base lineart sheet".to_string(),
+        (LookbookKind::Location, false) => format!("location look variant: {}", variant.name),
+        (LookbookKind::Artifact, true) => "artifact sheet".to_string(),
+        (LookbookKind::Artifact, false) => format!("artifact variant: {}", variant.name),
+    }
 }

@@ -22,6 +22,7 @@ use crate::features::workflow::source::project_of;
 use crate::features::workflow::steps::failure;
 use crate::features::workflow::steps::feedback_targets;
 use crate::features::workflow::steps::feedback_text;
+use crate::features::workflow::steps::lookbook::REF_PREFIX;
 use crate::features::workflow::steps::lookbook::blank_base;
 use crate::features::workflow::steps::lookbook::entry_line;
 use crate::features::workflow::steps::lookbook::knowledge_lines;
@@ -41,7 +42,6 @@ const PURPOSE: &str = "workflow lookbook description";
 const EMPTY_SOURCE: &str = "các chương nguồn không có nội dung";
 const PROMPTS: &str = include_str!("../../prompts/lookbook-description.md");
 const REFINE_MARKER: &str = "<!-- refine -->";
-const REF_PREFIX: &str = "ref:";
 const ID_PREFIX: &str = "wf";
 const ID_DIGITS: usize = 10;
 const MAX_NEW_ENTRIES: usize = 10;
@@ -218,6 +218,7 @@ fn batch_plan(batch: &[WorkflowChapter]) -> TaskPlan {
         scope: TaskScope {
             chapter_ids: batch.iter().map(|chapter| chapter.id.clone()).collect(),
             entry_id: None,
+            variant_ids: Vec::new(),
         },
     }
 }

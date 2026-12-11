@@ -28,6 +28,8 @@ const NO_CHAPTERS: &str = "-";
 const NO_VARIANTS: &str = "-";
 const VARIANT_SEPARATOR: &str = " ; ";
 const VARIANT_PREFIX: &str = "v-";
+pub const REF_PREFIX: &str = "ref:";
+const VARIANT_TARGET_SEPARATOR: &str = "/";
 
 pub fn describe(error: impl Display) -> String {
     error.to_string()
@@ -46,7 +48,15 @@ pub fn name_key(name: &str) -> String {
 }
 
 pub fn target_of(id: &str) -> Option<String> {
-    Some(format!("ref:{id}"))
+    Some(format!("{REF_PREFIX}{id}"))
+}
+
+pub fn variant_target(entry_id: &str, variant_id: &str) -> String {
+    format!("{REF_PREFIX}{entry_id}{VARIANT_TARGET_SEPARATOR}{variant_id}")
+}
+
+pub fn variant_targets_prefix(entry_id: &str) -> String {
+    format!("{REF_PREFIX}{entry_id}{VARIANT_TARGET_SEPARATOR}")
 }
 
 pub fn kind_label(kind: LookbookKind) -> &'static str {
@@ -123,8 +133,18 @@ pub fn base_position(entry: &mut LookbookEntry) -> usize {
     entry.variants.len() - 1
 }
 
-pub fn active_image(entry: &LookbookEntry) -> Option<PathBuf> {
-    let variant = base_variant(entry)?;
+pub fn variant_of<'a>(entry: &'a LookbookEntry, variant_id: &str) -> Option<&'a LookbookVariant> {
+    entry
+        .variants
+        .iter()
+        .find(|variant| variant.id == variant_id)
+}
+
+pub fn base_image(entry: &LookbookEntry) -> Option<PathBuf> {
+    active_image(base_variant(entry)?)
+}
+
+pub fn active_image(variant: &LookbookVariant) -> Option<PathBuf> {
     let active = variant.active?;
     let version = variant
         .versions

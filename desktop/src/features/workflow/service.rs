@@ -415,15 +415,10 @@ impl WorkflowWorkspace {
         let host = self.service.inner.host.clone();
         let ctx = PlanContext {
             host: host.as_ref(),
-            run_id: run.id,
             project_id: run.project_id,
             step,
             chapters: &run.chapters,
             overwrite: run.overwrite,
-            beat_seconds: run.beat_seconds,
-            narration: run.narration,
-            heading: run.heading,
-            pause: run.pause,
         };
         let planned = self
             .service
@@ -514,7 +509,6 @@ impl WorkflowWorkspace {
             narration: run.narration,
             heading: run.heading,
             pause: run.pause,
-            overwrite: run.overwrite,
             feedback: task.feedback.clone(),
             output: task.output.clone(),
         };

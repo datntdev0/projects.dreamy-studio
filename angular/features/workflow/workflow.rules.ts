@@ -29,6 +29,8 @@ export const TTS_CHARS_PER_WORD = 6;
 export const LLM_TOKENS_PER_WORD = 1.4;
 export const DEFAULT_BEAT_SECONDS = 8;
 export const BEAT_SECONDS: number[] = [6, 8, 12, 20];
+export const DESCRIPTION_BATCH_SIZE = 5;
+export const LOOKBOOK_ENTRIES_PER_CHAPTER = 1;
 
 export const WORKFLOW_SCOPES: WorkflowScope[] = ['missing', 'range', 'all'];
 
@@ -85,16 +87,28 @@ export const WORKFLOW_STEPS: Record<WorkflowStepId, WorkflowStepDef> = {
     llmPasses: 0,
     gate: false,
   },
-  lookbook: {
-    id: 'lookbook',
-    stage: 'storybook',
-    icon: 'user',
-    labelKey: 'workflow.step.lookbook',
-    hintKey: 'workflow.step.lookbook.hint',
+  lookbookDescription: {
+    id: 'lookbookDescription',
+    stage: 'lookbook',
+    icon: 'page',
+    labelKey: 'workflow.step.lookbookDescription',
+    hintKey: 'workflow.step.lookbookDescription.hint',
     module: 'lookbook',
     moduleKey: 'project.module.lookbook',
-    engines: ['llm', 'tti'],
-    llmPasses: 1,
+    engines: ['llm'],
+    llmPasses: 0.2,
+    gate: true,
+  },
+  lookbookVisual: {
+    id: 'lookbookVisual',
+    stage: 'lookbook',
+    icon: 'user',
+    labelKey: 'workflow.step.lookbookVisual',
+    hintKey: 'workflow.step.lookbookVisual.hint',
+    module: 'lookbook',
+    moduleKey: 'project.module.lookbook',
+    engines: ['tti'],
+    llmPasses: 0,
     gate: true,
   },
   beats: {
@@ -142,6 +156,11 @@ export const WORKFLOW_STAGES: WorkflowStageDef[] = [
     hintKey: 'workflow.stage.audio.hint',
   },
   {
+    id: 'lookbook',
+    labelKey: 'workflow.stage.lookbook',
+    hintKey: 'workflow.stage.lookbook.hint',
+  },
+  {
     id: 'storybook',
     labelKey: 'workflow.stage.storybook',
     hintKey: 'workflow.stage.storybook.hint',
@@ -152,7 +171,8 @@ export const AUDIOBOOK_STEPS: WorkflowStepId[] = [
   'script',
   'voices',
   'audio',
-  'lookbook',
+  'lookbookDescription',
+  'lookbookVisual',
   'beats',
   'images',
   'timeline',
@@ -264,7 +284,11 @@ export function stepDef(step: WorkflowStepId): WorkflowStepDef {
 }
 
 export function stageDef(stage: WorkflowStage): WorkflowStageDef {
-  return stage === 'audio' ? WORKFLOW_STAGES[0] : WORKFLOW_STAGES[1];
+  return WORKFLOW_STAGES.find(isStageOf.bind(null, stage)) ?? WORKFLOW_STAGES[0];
+}
+
+function isStageOf(stage: WorkflowStage, def: WorkflowStageDef): boolean {
+  return def.id === stage;
 }
 
 export function stageSteps(stage: WorkflowStage): WorkflowStepId[] {
@@ -486,6 +510,9 @@ export function estimateOf(rows: ChapterRow[], draft: WorkflowDraft): WorkflowEs
       images += Math.ceil(audioSecondsOf(row.wordCount) / draft.beatSeconds);
     }
   }
+  const lookbookImages = steps.includes('lookbookVisual')
+    ? rows.length * LOOKBOOK_ENTRIES_PER_CHAPTER
+    : 0;
   return {
     chapters: rows.length,
     words,
@@ -493,8 +520,21 @@ export function estimateOf(rows: ChapterRow[], draft: WorkflowDraft): WorkflowEs
     llmTokens: Math.round(words * LLM_TOKENS_PER_WORD * llmPassesOf(steps)),
     ttsChars: words * TTS_CHARS_PER_WORD,
     images,
-    deliverables: rows.length * steps.length,
+    lookbookImages,
+    deliverables: deliverablesOf(rows.length, steps, lookbookImages),
   };
+}
+
+function deliverablesOf(chapters: number, steps: WorkflowStepId[], lookbookImages: number): number {
+  const perChapter = steps.filter(isPerChapterStep).length;
+  const batches = steps.includes('lookbookDescription')
+    ? Math.ceil(chapters / DESCRIPTION_BATCH_SIZE)
+    : 0;
+  return chapters * perChapter + batches + lookbookImages;
+}
+
+function isPerChapterStep(step: WorkflowStepId): boolean {
+  return WORKFLOW_STEPS[step].stage !== 'lookbook';
 }
 
 export function stepsUsing(engine: WorkflowEngine, steps: WorkflowStepId[]): WorkflowStepId[] {

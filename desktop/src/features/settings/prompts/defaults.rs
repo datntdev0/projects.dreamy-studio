@@ -36,7 +36,18 @@ pub fn default_prompts() -> Vec<PromptDefault> {
         .iter()
         .map(|(kind, body)| PromptDefault {
             kind: kind.to_string(),
-            body: body.trim_end().replace("\r\n", "\n"),
+            body: normalized(body),
         })
         .collect()
+}
+
+pub fn default_body(kind: &str) -> Option<String> {
+    DEFAULT_BODIES
+        .iter()
+        .find(|(candidate, _)| *candidate == kind)
+        .map(|(_, body)| normalized(body))
+}
+
+fn normalized(body: &str) -> String {
+    body.trim_end().replace("\r\n", "\n")
 }

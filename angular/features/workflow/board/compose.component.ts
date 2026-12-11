@@ -17,7 +17,7 @@ import { WorkflowStageState } from '../workflow.models';
 import { WorkflowStepDef } from '../workflow.models';
 import { BEAT_SECONDS, draftSteps, LLM_TOKENS_PER_WORD, stageSteps } from '../workflow.rules';
 import { stageState, stepDef, stepsUsing, toggleStage, toggleStep } from '../workflow.rules';
-import { TTS_CHARS_PER_WORD } from '../workflow.rules';
+import { LOOKBOOK_ENTRIES_PER_CHAPTER, TTS_CHARS_PER_WORD } from '../workflow.rules';
 import { WORDS_PER_MINUTE, WORKFLOW_ENGINE_HINT_KEYS } from '../workflow.rules';
 import { WORKFLOW_ENGINE_KEYS } from '../workflow.rules';
 import { WORKFLOW_ENGINES, WORKFLOW_MODE_HINT_KEYS, WORKFLOW_MODE_KEYS } from '../workflow.rules';
@@ -256,7 +256,9 @@ export class WorkflowBoardCompose {
       });
     }
     if (engine === 'tti') {
-      return translate('workflow.est.tti', { count: formatCount(estimate.images) });
+      return translate('workflow.est.tti', {
+        count: formatCount(estimate.images + estimate.lookbookImages),
+      });
     }
     return translate('workflow.est.code');
   }
@@ -275,6 +277,7 @@ export class WorkflowBoardCompose {
       chars: TTS_CHARS_PER_WORD,
       tokens: LLM_TOKENS_PER_WORD,
       beat: this.draft().beatSeconds,
+      entries: LOOKBOOK_ENTRIES_PER_CHAPTER,
     });
   }
 

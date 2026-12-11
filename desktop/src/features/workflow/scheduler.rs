@@ -26,7 +26,6 @@ pub const SERIAL_CONCURRENCY: usize = 1;
 const CANCELLED: &str = "cancelled";
 
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub struct StepJob {
     pub run_id: i64,
     pub project_id: i64,
@@ -39,7 +38,6 @@ pub struct StepJob {
     pub narration: Narration,
     pub heading: bool,
     pub pause: bool,
-    pub overwrite: bool,
     pub feedback: Vec<WorkflowIssue>,
     pub output: Option<Value>,
 }
@@ -50,18 +48,12 @@ impl StepJob {
     }
 }
 
-#[allow(dead_code)]
 pub struct PlanContext<'a> {
     pub host: &'a dyn WorkflowHost,
-    pub run_id: i64,
     pub project_id: i64,
     pub step: WorkflowStep,
     pub chapters: &'a [WorkflowChapter],
     pub overwrite: bool,
-    pub beat_seconds: u32,
-    pub narration: Narration,
-    pub heading: bool,
-    pub pause: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -246,7 +238,7 @@ impl Scheduler {
         lane < concurrency
             && engines_of(step)
                 .iter()
-                .all(|engine| engine_load(&active, *engine) < engine_limit(*engine, parallel))
+                .all(|engine| engine_load(&active, *engine) < engine_limit(step, *engine, parallel))
     }
 
     pub fn claim(&self, key: ActiveKey) -> Arc<AtomicBool> {

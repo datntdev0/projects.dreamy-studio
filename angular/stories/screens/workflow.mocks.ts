@@ -1,4 +1,4 @@
-import { isWorkflowActive, WorkflowChapter } from '@services/models/workflow.models';
+import { isWorkflowActive } from '@services/models/workflow.models';
 import { WorkflowControl, WorkflowDecision } from '@services/models/workflow.models';
 import { WorkflowControlTarget, WorkflowReview } from '@services/models/workflow.models';
 import { WorkflowRun, WorkflowStartRequest } from '@services/models/workflow.models';
@@ -8,8 +8,8 @@ import type { Decorator } from '@storybook/angular-vite';
 import { AUDIOBOOK_CLOUD_ACCOUNTS } from './audiobook.fixtures';
 import { projectScreenHandlers } from './project-management.mocks';
 import { IpcHandlers, withScreen } from './screen.mocks';
-import { deliverableSummary, workflowChapterRows, workflowChaptersOf } from './workflow.fixtures';
-import { workflowRunFixtures, workflowTaskLabel } from './workflow.fixtures';
+import { deliverableSummary, queuedTasks, seqOfTask } from './workflow.fixtures';
+import { workflowChapterRows, workflowChaptersOf, workflowRunFixtures } from './workflow.fixtures';
 
 export interface WorkflowScenario {
   empty?: boolean;
@@ -49,26 +49,6 @@ function findTask(run: WorkflowRun, step: string, taskId: string): WorkflowTask 
   return null;
 }
 
-function seqOf(taskId: string): number {
-  return Number(taskId.slice(3));
-}
-
-function queuedTask(step: WorkflowStepId, chapter: WorkflowChapter): WorkflowTask {
-  return {
-    id: chapter.id,
-    step,
-    scope: { chapterIds: [chapter.id], entryId: null },
-    label: workflowTaskLabel(chapter),
-    state: 'queued',
-    progress: 0,
-    note: '',
-    attempts: 0,
-    waitReason: 'lane',
-    pipelineId: null,
-    checks: [],
-  };
-}
-
 function startTask(task: WorkflowTask, progress: number): void {
   task.state = 'running';
   task.progress = progress;
@@ -78,9 +58,11 @@ function startTask(task: WorkflowTask, progress: number): void {
 
 function planStep(run: WorkflowRun, step: WorkflowStepId): void {
   run.planned.push(step);
-  const fresh = run.chapters.map(queuedTask.bind(null, step));
+  const fresh = queuedTasks(step, run.chapters);
   run.tasks.push(...fresh);
-  startTask(fresh[0], 4);
+  if (fresh.length > 0) {
+    startTask(fresh[0], 4);
+  }
 }
 
 function startRun(state: WorkflowState, request: WorkflowStartRequest): WorkflowRun {
@@ -154,12 +136,12 @@ function controlText(action: WorkflowControl): string {
 }
 
 function rerunTask(run: WorkflowRun, task: WorkflowTask): void {
-  const chapter = run.chapters.find(isChapterOf.bind(null, task));
-  if (chapter) Object.assign(task, queuedTask(task.step, chapter));
+  const fresh = queuedTasks(task.step, run.chapters).find(isSameTask.bind(null, task));
+  if (fresh) Object.assign(task, fresh);
 }
 
-function isChapterOf(task: WorkflowTask, chapter: WorkflowChapter): boolean {
-  return chapter.id === task.id;
+function isSameTask(task: WorkflowTask, candidate: WorkflowTask): boolean {
+  return candidate.id === task.id;
 }
 
 function skipTask(run: WorkflowRun, task: WorkflowTask): void {
@@ -219,7 +201,7 @@ function approveTask(run: WorkflowRun, task: WorkflowTask): void {
     id: run.id * 1000 + run.deliverables.length + 50,
     taskId: task.id,
     step: task.step,
-    summary: deliverableSummary(task.step, seqOf(task.id)),
+    summary: deliverableSummary(task.step, seqOfTask(task)),
     savedAt: run.updatedAt,
   });
   const waiting = run.tasks.find(isQueuedOfStep.bind(null, task.step));

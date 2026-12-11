@@ -10,13 +10,27 @@ import { WorkflowTask, WorkflowTaskState } from '@services/models/workflow.model
 
 import { check, codeOnlyChecks, issue, passedChecks } from './workflow.checks';
 
+export interface TaskPlan {
+  id: string;
+  label: string;
+  chapterIds: string[];
+  entryId: string | null;
+}
+
+interface LookbookSeedEntry {
+  id: string;
+  name: string;
+  chapters: number[];
+}
+
 export const WORKFLOW_NOVEL_ID = 1;
 
 const FULL_STEPS: WorkflowStepId[] = [
   'script',
   'voices',
   'audio',
-  'lookbook',
+  'lookbookDescription',
+  'lookbookVisual',
   'beats',
   'images',
   'timeline',
@@ -24,7 +38,12 @@ const FULL_STEPS: WorkflowStepId[] = [
 
 const AUDIO_STEPS: WorkflowStepId[] = ['script', 'voices', 'audio'];
 
-const DEFAULT_GATES: WorkflowStepId[] = ['script', 'lookbook', 'images'];
+const DEFAULT_GATES: WorkflowStepId[] = [
+  'script',
+  'lookbookDescription',
+  'lookbookVisual',
+  'images',
+];
 
 const CHAPTER_TITLES = [
   'The Last Lamp',
@@ -63,13 +82,24 @@ const STATE_CODES: Record<string, WorkflowTaskState> = {
   S: 'skipped',
 };
 
-const PIPELINE_STEPS: WorkflowStepId[] = ['audio', 'lookbook', 'images', 'timeline'];
+const PIPELINE_STEPS: WorkflowStepId[] = ['audio', 'lookbookVisual', 'images', 'timeline'];
+
+const DESCRIPTION_BATCH = 5;
+
+const LOOKBOOK_ENTRIES: LookbookSeedEntry[] = [
+  { id: 'e-mai', name: 'Mai Quill', chapters: [1, 2, 3, 4, 5, 6, 12] },
+  { id: 'e-harrowmere', name: 'Harrowmere', chapters: [1, 2, 4, 6, 11, 12] },
+  { id: 'e-lantern', name: 'The Brass Lantern', chapters: [1, 3, 5, 11] },
+  { id: 'e-keeper', name: 'The Keeper', chapters: [2, 5, 6, 8, 12] },
+  { id: 'e-ledger', name: 'The Ledger', chapters: [4, 7, 8] },
+];
 
 const DELIVERABLE_SUMMARIES: Record<WorkflowStepId, string> = {
   script: '{lines} lines · 6 speakers',
   voices: '6/6 speakers voiced',
   audio: '{minutes}:{seconds} · {lines} segments',
-  lookbook: '2 characters, 1 place refreshed',
+  lookbookDescription: '2 characters, 1 place described',
+  lookbookVisual: '1 reference image rendered',
   beats: '{beats} beats · avg 6.4s',
   images: '{beats} illustrations · 16:9',
   timeline: 'Encoder timeline updated · {minutes}:{seconds}',
@@ -123,8 +153,96 @@ export function workflowChaptersOf(ids: string[]): WorkflowChapter[] {
   return out;
 }
 
-export function workflowTaskLabel(chapter: WorkflowChapter): string {
+function workflowTaskLabel(chapter: WorkflowChapter): string {
   return `Ch. ${chapter.seq} — ${chapter.title}`;
+}
+
+function chapterPlan(chapter: WorkflowChapter): TaskPlan {
+  return {
+    id: chapter.id,
+    label: workflowTaskLabel(chapter),
+    chapterIds: [chapter.id],
+    entryId: null,
+  };
+}
+
+function batchPlan(batch: WorkflowChapter[]): TaskPlan {
+  const first = batch[0];
+  const last = batch[batch.length - 1];
+  return {
+    id: first.id,
+    label: `Ch.${first.seq}–${last.seq}`,
+    chapterIds: batch.map(chapterIdOf),
+    entryId: null,
+  };
+}
+
+function chapterIdOf(chapter: WorkflowChapter): string {
+  return chapter.id;
+}
+
+function descriptionPlans(chapters: WorkflowChapter[]): TaskPlan[] {
+  const plans: TaskPlan[] = [];
+  for (let start = 0; start < chapters.length; start += DESCRIPTION_BATCH) {
+    plans.push(batchPlan(chapters.slice(start, start + DESCRIPTION_BATCH)));
+  }
+  return plans;
+}
+
+function entryPlan(chapters: WorkflowChapter[], entry: LookbookSeedEntry): TaskPlan | null {
+  const appearing = chapters.filter(appearsIn.bind(null, entry));
+  if (appearing.length === 0) {
+    return null;
+  }
+  return {
+    id: entry.id,
+    label: entry.name,
+    chapterIds: appearing.map(chapterIdOf),
+    entryId: entry.id,
+  };
+}
+
+function appearsIn(entry: LookbookSeedEntry, chapter: WorkflowChapter): boolean {
+  return entry.chapters.includes(chapter.seq);
+}
+
+function isPlan(plan: TaskPlan | null): plan is TaskPlan {
+  return plan !== null;
+}
+
+function visualPlans(chapters: WorkflowChapter[]): TaskPlan[] {
+  return LOOKBOOK_ENTRIES.map(entryPlan.bind(null, chapters)).filter(isPlan);
+}
+
+export function taskPlans(step: WorkflowStepId, chapters: WorkflowChapter[]): TaskPlan[] {
+  if (step === 'lookbookDescription') {
+    return descriptionPlans(chapters);
+  }
+  return step === 'lookbookVisual' ? visualPlans(chapters) : chapters.map(chapterPlan);
+}
+
+export function seqOfTask(task: WorkflowTask): number {
+  return Number(task.scope.chapterIds[0].slice(3));
+}
+
+function planTask(step: WorkflowStepId, state: WorkflowTaskState, plan: TaskPlan): WorkflowTask {
+  return {
+    id: plan.id,
+    step,
+    scope: { chapterIds: plan.chapterIds, entryId: plan.entryId },
+    label: plan.label,
+    state,
+    progress: 0,
+    note: '',
+    attempts: state === 'queued' ? 0 : 1,
+    waitReason: state === 'queued' ? 'lane' : null,
+    pipelineId: null,
+    checks: [],
+  };
+}
+
+export function queuedTasks(step: WorkflowStepId, chapters: WorkflowChapter[]): WorkflowTask[] {
+  return taskPlans(step, chapters).map(planTask.bind(null, step, 'queued'));
 }
 
 export function deliverableSummary(step: WorkflowStepId, seq: number): string {
@@ -157,8 +275,8 @@ interface RunSeed {
   activity: Omit<WorkflowLogEntry, 'time'>[];
 }
 
-function taskKey(seq: number, step: WorkflowStepId): string {
-  return `${seq}:${step}`;
+function taskKey(taskId: string, step: WorkflowStepId): string {
+  return `${taskId}:${step}`;
 }
 
 function plannedSteps(seed: RunSeed): WorkflowStepId[] {
@@ -170,11 +288,13 @@ function isPlanned(seed: RunSeed, step: WorkflowStepId): boolean {
 }
 
 function seedTasks(seed: RunSeed): WorkflowTask[] {
+  const chapters = workflowChapters(seed.fromSeq, seed.fromSeq + seed.chapterCount - 1);
   const tasks: WorkflowTask[] = [];
   for (const step of plannedSteps(seed)) {
     const codes = seed.plan[step] ?? '';
-    for (let index = 0; index < codes.length; index++) {
-      tasks.push(seedTask(seed, step, seed.fromSeq + index, codes[index], tasks.length));
+    const plans = taskPlans(step, chapters);
+    for (let index = 0; index < plans.length; index++) {
+      tasks.push(seedTask(seed, step, plans[index], codes[index] ?? 'D', tasks.length));
     }
   }
   return tasks;
@@ -183,24 +303,20 @@ function seedTasks(seed: RunSeed): WorkflowTask[] {
 function seedTask(
   seed: RunSeed,
   step: WorkflowStepId,
-  seq: number,
+  plan: TaskPlan,
   code: string,
   index: number,
 ): WorkflowTask {
-  const key = taskKey(seq, step);
+  const key = taskKey(plan.id, step);
   const state = STATE_CODES[code];
+  const task = planTask(step, state, plan);
   return {
-    id: chapterId(seq),
-    step,
-    scope: { chapterIds: [chapterId(seq)], entryId: null },
-    label: workflowTaskLabel({ id: chapterId(seq), seq, title: CHAPTER_TITLES[seq - 1] }),
-    state,
+    ...task,
     progress: seed.progress[key] ?? 0,
     note: seed.notes[key] ?? '',
-    attempts: seed.attempts[key] ?? (state === 'queued' ? 0 : 1),
-    waitReason: state === 'queued' ? 'lane' : null,
+    attempts: seed.attempts[key] ?? task.attempts,
     pipelineId: pipelineIdOf(seed, state, step, index),
-    checks: seed.checks[key] ?? checksOf(state, step, seq),
+    checks: seed.checks[key] ?? checksOf(state, step, seqOfTask(task)),
   };
 }
 
@@ -225,7 +341,7 @@ function seedDeliverables(seed: RunSeed, tasks: WorkflowTask[]): WorkflowDeliver
   const out: WorkflowDeliverable[] = [];
   for (const task of tasks) {
     if (task.state === 'done') {
-      const seq = Number(task.id.slice(3));
+      const seq = seqOfTask(task);
       out.push({
         id: seed.id * 1000 + out.length + 1,
         taskId: task.id,
@@ -315,20 +431,21 @@ const SEEDS: RunSeed[] = [
       script: 'DDDDDD',
       voices: 'DDDDDD',
       audio: 'DDDDDD',
-      lookbook: 'DDDDDD',
+      lookbookDescription: 'DD',
+      lookbookVisual: 'DDDDD',
       beats: 'DDDDDD',
       images: 'DVVRYQ',
     },
-    progress: { '4:images': 64 },
+    progress: { 'ch-04:images': 64 },
     notes: {
-      '4:images': '20 of 31 illustrations rendered',
-      '3:beats': 'Passed on attempt 2 after splitting beat 12 (14.2s)',
+      'ch-04:images': '20 of 31 illustrations rendered',
+      'ch-03:beats': 'Passed on attempt 2 after splitting beat 12 (14.2s)',
     },
-    attempts: { '2:images': 3, '3:images': 3, '3:beats': 2 },
+    attempts: { 'ch-02:images': 3, 'ch-03:images': 3, 'ch-03:beats': 2 },
     checks: {
-      '2:images': IMAGES_REVIEW_CHECKS,
-      '3:images': IMAGES_SECOND_REVIEW_CHECKS,
-      '3:beats': BEATS_RETRY_CHECKS,
+      'ch-02:images': IMAGES_REVIEW_CHECKS,
+      'ch-03:images': IMAGES_SECOND_REVIEW_CHECKS,
+      'ch-03:beats': BEATS_RETRY_CHECKS,
     },
     reviews: [
       {
@@ -373,6 +490,18 @@ const SEEDS: RunSeed[] = [
         taskId: chapterId(3),
         text: 'code ✓ · llm ✓ 0.86 (attempt 2/3)',
       },
+      {
+        level: 'info',
+        step: 'lookbookDescription',
+        taskId: null,
+        text: 'Step lookbookDescription planned: 2 tasks (Ch.1–5, Ch.6).',
+      },
+      {
+        level: 'info',
+        step: 'lookbookVisual',
+        taskId: null,
+        text: 'Step lookbookVisual planned: 5 tasks, one per entry.',
+      },
       { level: 'info', step: 'images', taskId: null, text: 'Step images planned: 6 tasks.' },
       {
         level: 'check',
@@ -406,7 +535,7 @@ const SEEDS: RunSeed[] = [
     gates: [],
     day: 9,
     plan: { script: 'DDD', voices: 'DDD', audio: 'DRQ' },
-    progress: { '2:audio': 38 },
+    progress: { 'ch-02:audio': 38 },
     notes: {},
     attempts: {},
     checks: {},
@@ -441,7 +570,7 @@ const SEEDS: RunSeed[] = [
     day: 8,
     plan: { script: 'DD', voices: 'DD', audio: 'DF' },
     progress: {},
-    notes: { '8:audio': 'Cloud voice quota exceeded after 41 of 157 segments' },
+    notes: { 'ch-08:audio': 'Cloud voice quota exceeded after 41 of 157 segments' },
     attempts: {},
     checks: {},
     reviews: [],
@@ -476,19 +605,20 @@ const SEEDS: RunSeed[] = [
       script: 'DD',
       voices: 'DD',
       audio: 'DD',
-      lookbook: 'DS',
+      lookbookDescription: 'D',
+      lookbookVisual: 'DDSD',
       beats: 'DD',
       images: 'DD',
       timeline: 'DD',
     },
     progress: {},
-    notes: { '12:lookbook': 'Skipped: no new characters or places in this chapter' },
+    notes: { 'e-lantern:lookbookVisual': 'Skipped: no new characters or places in this chapter' },
     attempts: {},
     checks: {},
     reviews: [],
     activity: [
       { level: 'info', step: null, taskId: null, text: 'Workflow started for chapters 11–12.' },
-      { level: 'ok', step: null, taskId: null, text: 'All 13 tasks saved.' },
+      { level: 'ok', step: null, taskId: null, text: 'All 17 tasks saved.' },
     ],
   },
 ];

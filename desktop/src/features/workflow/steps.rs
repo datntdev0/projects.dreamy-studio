@@ -16,7 +16,8 @@ use crate::features::workflow::verify::plan::LayeredVerifier;
 use crate::features::workflow::verify::validators::audio::AudioChecks;
 use crate::features::workflow::verify::validators::beats::BeatsChecks;
 use crate::features::workflow::verify::validators::images::ImagesChecks;
-use crate::features::workflow::verify::validators::lookbook::LookbookChecks;
+use crate::features::workflow::verify::validators::lookbook_description::DescriptionChecks;
+use crate::features::workflow::verify::validators::lookbook_visual::VisualChecks;
 use crate::features::workflow::verify::validators::script::ScriptChecks;
 use crate::features::workflow::verify::validators::timeline::TimelineChecks;
 use crate::features::workflow::verify::validators::voices::VoicesChecks;
@@ -34,7 +35,11 @@ pub fn catalog() -> StepCatalog {
         .with(WorkflowStep::Script, Arc::new(ScriptChecks))
         .with(WorkflowStep::Voices, Arc::new(VoicesChecks))
         .with(WorkflowStep::Audio, Arc::new(AudioChecks))
-        .with(WorkflowStep::Lookbook, Arc::new(LookbookChecks))
+        .with(
+            WorkflowStep::LookbookDescription,
+            Arc::new(DescriptionChecks),
+        )
+        .with(WorkflowStep::LookbookVisual, Arc::new(VisualChecks))
         .with(WorkflowStep::Beats, Arc::new(BeatsChecks))
         .with(WorkflowStep::Images, Arc::new(ImagesChecks))
         .with(WorkflowStep::Timeline, Arc::new(TimelineChecks));
@@ -42,7 +47,14 @@ pub fn catalog() -> StepCatalog {
         .with(WorkflowStep::Script, Arc::new(script::ScriptStep))
         .with(WorkflowStep::Voices, Arc::new(voices::VoicesStep))
         .with(WorkflowStep::Audio, Arc::new(audio::AudioStep))
-        .with(WorkflowStep::Lookbook, Arc::new(lookbook::LookbookStep))
+        .with(
+            WorkflowStep::LookbookDescription,
+            Arc::new(lookbook::description::DescriptionStep),
+        )
+        .with(
+            WorkflowStep::LookbookVisual,
+            Arc::new(lookbook::visual::VisualStep),
+        )
         .with(WorkflowStep::Beats, Arc::new(beats::BeatsStep))
         .with(WorkflowStep::Images, Arc::new(images::ImagesStep))
         .with(WorkflowStep::Timeline, Arc::new(timeline::TimelineStep))

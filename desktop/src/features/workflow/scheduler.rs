@@ -1,3 +1,4 @@
+use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::workflow::host::WorkflowHost;
 use crate::features::workflow::models::LogLevel;
 use crate::features::workflow::models::Narration;
@@ -38,6 +39,7 @@ pub struct StepJob {
     pub narration: Narration,
     pub heading: bool,
     pub pause: bool,
+    pub lookbook_kinds: Vec<LookbookKind>,
     pub feedback: Vec<WorkflowIssue>,
     pub output: Option<Value>,
 }
@@ -54,6 +56,7 @@ pub struct PlanContext<'a> {
     pub step: WorkflowStep,
     pub chapters: &'a [WorkflowChapter],
     pub overwrite: bool,
+    pub lookbook_kinds: &'a [LookbookKind],
 }
 
 #[derive(Debug, Clone, PartialEq)]

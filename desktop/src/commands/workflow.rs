@@ -14,6 +14,7 @@ use crate::features::pipeline::executor::PipelineExecutor;
 use crate::features::pipeline::job::JobRegistry;
 use crate::features::preproduction::lookbook::models::LookbookGenerateRequest;
 use crate::features::preproduction::lookbook::models::LookbookImage;
+use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::preproduction::lookbook::render::LookbookGenerator;
 use crate::features::project::service::ProjectService;
 use crate::features::project::service::ProjectWorkspace;
@@ -182,6 +183,7 @@ pub async fn workflow_run_start<R: Runtime>(
     narration: Narration,
     heading: bool,
     pause: bool,
+    lookbook_kinds: Vec<LookbookKind>,
     steps: Vec<WorkflowStep>,
     gates: Vec<WorkflowStep>,
 ) -> AppResult<WorkflowRun> {
@@ -196,6 +198,7 @@ pub async fn workflow_run_start<R: Runtime>(
         narration,
         heading,
         pause,
+        lookbook_kinds,
         steps,
         gates,
     };

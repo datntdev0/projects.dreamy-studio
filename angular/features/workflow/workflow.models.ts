@@ -2,7 +2,7 @@ import { ChapterRow } from '@services/models/novel.models';
 import { ProjectModuleId } from '@services/models/project.models';
 import { WorkflowMode, WorkflowNarration, WorkflowRun } from '@services/models/workflow.models';
 import { WorkflowStepId, WorkflowTask, WorkflowTaskState } from '@services/models/workflow.models';
-import { WorkflowTemplateId } from '@services/models/workflow.models';
+import { WorkflowLookbookKind, WorkflowTemplateId } from '@services/models/workflow.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type WorkflowView = 'gallery' | 'compose' | 'run';
@@ -60,6 +60,7 @@ export interface WorkflowDraft {
   narration: WorkflowNarration;
   heading: boolean;
   pause: boolean;
+  lookbookKinds: WorkflowLookbookKind[];
   gates: WorkflowStepId[];
 }
 

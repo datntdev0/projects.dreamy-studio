@@ -1,4 +1,5 @@
 use crate::features::workflow::agent::NO_VISION;
+use crate::features::workflow::agent::RETRY_NOTE;
 use crate::features::workflow::agent::WorkflowAgent;
 use crate::features::workflow::agent::parse_reply;
 use crate::features::workflow::models::CheckLayer;
@@ -11,11 +12,18 @@ use crate::features::workflow::verify::plan::VisionRequest;
 use crate::features::workflow::verify::score::JSON_ONLY;
 use crate::features::workflow::verify::score::ReplyIssue;
 use crate::features::workflow::verify::score::WARN_SCORE;
+use crate::features::workflow::verify::score::invalid_reply;
 use crate::features::workflow::verify::score::scored_check;
 use crate::features::workflow::verify::score::unavailable;
 use serde::Deserialize;
 
 const VISION_FORMAT: &str = include_str!("../prompts/vision-format.md");
+const NO_ITEMS: &str = "vision reply had no items";
+
+enum LookError {
+    Agent(StepFailure),
+    Reply(String),
+}
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -40,8 +48,14 @@ pub fn inspect(ctx: &StepContext, request: &VisionRequest) -> Option<WorkflowChe
     for batch in &request.batches {
         match look(&agent, ctx, request.purpose, batch) {
             Ok(found) => items.extend(found),
-            Err(failure) => {
+            Err(LookError::Agent(failure)) => {
                 return Some(unavailable(CheckLayer::Vision, failure.message()));
+            }
+            Err(LookError::Reply(message)) => {
+                return Some(invalid_reply(
+                    CheckLayer::Vision,
+                    &format!("vision reply: {message}"),
+                ));
             }
         }
     }
@@ -53,17 +67,30 @@ fn look(
     ctx: &StepContext,
     purpose: &str,
     batch: &VisionBatch,
-) -> Result<Vec<VisionItem>, StepFailure> {
+) -> Result<Vec<VisionItem>, LookError> {
     let prompt = format!("{}\n\n{VISION_FORMAT}\n{JSON_ONLY}", batch.prompt);
-    let text = agent.look(ctx, purpose, prompt, &batch.images)?;
-    parse_reply::<VisionReply>(&text)
+    let text = agent
+        .look(ctx, purpose, prompt.clone(), &batch.images)
+        .map_err(LookError::Agent)?;
+    if let Ok(reply) = parse_reply::<VisionReply>(&text) {
+        return Ok(reply.items);
+    }
+    let retry = agent
+        .look(
+            ctx,
+            purpose,
+            format!("{prompt}\n\n{RETRY_NOTE}"),
+            &batch.images,
+        )
+        .map_err(LookError::Agent)?;
+    parse_reply::<VisionReply>(&retry)
         .map(|reply| reply.items)
-        .map_err(|error| StepFailure::failed(format!("vision reply: {error}")))
+        .map_err(LookError::Reply)
 }
 
 fn vision_check(items: Vec<VisionItem>) -> WorkflowCheck {
     if items.is_empty() {
-        return unavailable(CheckLayer::Vision, "vision reply had no items");
+        return invalid_reply(CheckLayer::Vision, NO_ITEMS);
     }
     let score = items.iter().map(|item| item.score).sum::<f64>() / items.len() as f64;
     let mut issues: Vec<WorkflowIssue> = Vec::new();

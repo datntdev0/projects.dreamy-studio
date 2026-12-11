@@ -16,6 +16,7 @@ import {
   WorkflowTaskState,
   WorkflowWaitReason,
 } from '@services/models/workflow.models';
+import { WorkflowLookbookKind } from '@services/models/workflow.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 import { WorkflowCardDef, WorkflowDraft, WorkflowEngine } from './workflow.models';
@@ -216,6 +217,18 @@ export const WORKFLOW_NARRATION_KEYS: Record<WorkflowNarration, LanguageKey> = {
   cast: 'workflow.narration.cast',
 };
 
+export const WORKFLOW_LOOKBOOK_KINDS: WorkflowLookbookKind[] = [
+  'character',
+  'location',
+  'artifact',
+];
+
+export const WORKFLOW_LOOKBOOK_KIND_KEYS: Record<WorkflowLookbookKind, LanguageKey> = {
+  character: 'lookbook.kind.character',
+  location: 'lookbook.kind.location',
+  artifact: 'lookbook.kind.artifact',
+};
+
 export const WORKFLOW_WAIT_KEYS: Record<WorkflowWaitReason, LanguageKey> = {
   step: 'workflow.wait.step',
   checkpoint: 'workflow.wait.checkpoint',
@@ -361,19 +374,35 @@ export function emptyDraft(projectId: number | null): WorkflowDraft {
     narration: 'cast',
     heading: true,
     pause: true,
+    lookbookKinds: [...WORKFLOW_LOOKBOOK_KINDS],
     gates: defaultGates(),
   };
 }
 
 export function toggleStep(steps: WorkflowStepId[], step: WorkflowStepId): WorkflowStepId[] {
-  if (steps.includes(step)) {
-    return steps.filter(isOtherStep.bind(null, step));
-  }
-  return [...steps, step];
+  return toggleItem(steps, step);
 }
 
-function isOtherStep(step: WorkflowStepId, candidate: WorkflowStepId): boolean {
-  return candidate !== step;
+export function toggleLookbookKind(
+  kinds: WorkflowLookbookKind[],
+  kind: WorkflowLookbookKind,
+): WorkflowLookbookKind[] {
+  return WORKFLOW_LOOKBOOK_KINDS.filter(isKept.bind(null, toggleItem(kinds, kind)));
+}
+
+function toggleItem<T>(items: T[], item: T): T[] {
+  if (items.includes(item)) {
+    return items.filter(isOther.bind(null, item));
+  }
+  return [...items, item];
+}
+
+function isOther<T>(item: T, candidate: T): boolean {
+  return candidate !== item;
+}
+
+function isKept<T>(items: T[], item: T): boolean {
+  return items.includes(item);
 }
 
 export function isWorkflowProject(project: ProjectSummary): boolean {
@@ -535,7 +564,15 @@ function deliverablesOf(chapters: number, steps: WorkflowStepId[], lookbookImage
 }
 
 function isPerChapterStep(step: WorkflowStepId): boolean {
-  return WORKFLOW_STEPS[step].stage !== 'lookbook';
+  return !isLookbookStep(step);
+}
+
+function isLookbookStep(step: WorkflowStepId): boolean {
+  return WORKFLOW_STEPS[step].stage === 'lookbook';
+}
+
+export function usesLookbook(steps: WorkflowStepId[]): boolean {
+  return steps.some(isLookbookStep);
 }
 
 export function stepsUsing(engine: WorkflowEngine, steps: WorkflowStepId[]): WorkflowStepId[] {

@@ -56,6 +56,7 @@ export interface LookbookVariant {
   id: string;
   name: string;
   base: boolean;
+  description: string;
   prompt: string;
   active: number | null;
   versions: LookbookVersion[];

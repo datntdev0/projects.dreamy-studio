@@ -20,6 +20,8 @@ export type WorkflowTaskState =
 
 export type WorkflowNarration = 'narrator' | 'cast';
 
+export type WorkflowLookbookKind = 'character' | 'location' | 'artifact';
+
 export type WorkflowWaitReason = 'step' | 'checkpoint' | 'lane';
 
 export type WorkflowCheckLayer = 'code' | 'llm' | 'vision';
@@ -106,6 +108,7 @@ export interface WorkflowRun {
   narration: WorkflowNarration;
   heading: boolean;
   pause: boolean;
+  lookbookKinds: WorkflowLookbookKind[];
   chapters: WorkflowChapter[];
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
@@ -136,6 +139,7 @@ export interface WorkflowStartRequest {
   narration: WorkflowNarration;
   heading: boolean;
   pause: boolean;
+  lookbookKinds: WorkflowLookbookKind[];
   steps: WorkflowStepId[];
   gates: WorkflowStepId[];
 }

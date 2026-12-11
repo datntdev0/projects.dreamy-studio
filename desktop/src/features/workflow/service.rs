@@ -170,6 +170,7 @@ impl WorkflowWorkspace {
                 narration: request.narration,
                 heading: request.heading,
                 pause: request.pause,
+                lookbook_kinds: &request.lookbook_kinds,
                 steps: &request.steps,
                 gates: &request.gates,
                 chapters: &chapters,
@@ -419,6 +420,7 @@ impl WorkflowWorkspace {
             step,
             chapters: &run.chapters,
             overwrite: run.overwrite,
+            lookbook_kinds: &run.lookbook_kinds,
         };
         let planned = self
             .service
@@ -509,6 +511,7 @@ impl WorkflowWorkspace {
             narration: run.narration,
             heading: run.heading,
             pause: run.pause,
+            lookbook_kinds: run.lookbook_kinds.clone(),
             feedback: task.feedback.clone(),
             output: task.output.clone(),
         };
@@ -1102,14 +1105,28 @@ fn normalized(mut request: WorkflowStartRequest) -> AppResult<WorkflowStartReque
     request.gates.sort();
     request.gates.dedup();
     request.chapter_ids.dedup();
+    request.lookbook_kinds.sort();
+    request.lookbook_kinds.dedup();
     if request.steps.is_empty() || request.chapter_ids.is_empty() {
         return Err(AppError::invalid(
             "a run needs at least one chapter and one step",
         ));
     }
+    if request.lookbook_kinds.is_empty() && request.steps.iter().any(is_lookbook_step) {
+        return Err(AppError::invalid(
+            "a lookbook run needs at least one lookbook kind",
+        ));
+    }
     request.beat_seconds = request.beat_seconds.clamp(BEAT_RANGE.0, BEAT_RANGE.1);
     request.max_attempts = request.max_attempts.min(MAX_ATTEMPTS);
     Ok(request)
+}
+
+fn is_lookbook_step(step: &WorkflowStep) -> bool {
+    matches!(
+        step,
+        WorkflowStep::LookbookDescription | WorkflowStep::LookbookVisual
+    )
 }
 
 fn now_text() -> String {

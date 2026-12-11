@@ -370,6 +370,7 @@ function runOf(seed: RunSeed): WorkflowRun {
     narration: 'cast',
     heading: true,
     pause: true,
+    lookbookKinds: ['character', 'location', 'artifact'],
     chapters: workflowChapters(seed.fromSeq, seed.fromSeq + seed.chapterCount - 1),
     steps: seed.steps,
     gates: seed.gates,

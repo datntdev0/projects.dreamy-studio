@@ -1,3 +1,4 @@
+use crate::features::preproduction::lookbook::models::LookbookKind;
 use crate::features::workflow::models::CheckLayer;
 use crate::features::workflow::models::LogLevel;
 use crate::features::workflow::models::Narration;
@@ -31,7 +32,7 @@ pub const ACTIVITY_LIMIT: usize = 300;
 
 const RUN_COLUMNS: &str = "id, project_id, template, mode, overwrite, status, beat_seconds, \
      max_attempts, steps, gates, created_at, updated_at, narration, \
-     heading, pause, planned";
+     heading, pause, planned, lookbook_kinds";
 
 const TASK_COLUMNS: &str = "step, task_id, seq, label, scope, state, progress, note, attempts, \
      wait_reason, pipeline_id, feedback, output";
@@ -59,6 +60,7 @@ pub struct NewRun<'a> {
     pub narration: Narration,
     pub heading: bool,
     pub pause: bool,
+    pub lookbook_kinds: &'a [LookbookKind],
     pub steps: &'a [WorkflowStep],
     pub gates: &'a [WorkflowStep],
     pub chapters: &'a [WorkflowChapter],
@@ -96,8 +98,8 @@ impl<'a> WorkflowRepository<'a> {
         transaction.execute(
             "INSERT INTO ws_workflow_runs \
              (project_id, template, mode, overwrite, status, beat_seconds, max_attempts, steps, \
-              gates, created_at, updated_at, narration, heading, pause, planned) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?13, '[]')",
+              gates, created_at, updated_at, narration, heading, pause, planned, lookbook_kinds) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?13, '[]', ?14)",
             params![
                 run.project_id,
                 run.template.as_str(),
@@ -111,7 +113,8 @@ impl<'a> WorkflowRepository<'a> {
                 run.now,
                 run.narration.as_str(),
                 run.heading,
-                run.pause
+                run.pause,
+                to_json(run.lookbook_kinds)?
             ],
         )?;
         let run_id = transaction.last_insert_rowid();
@@ -604,6 +607,7 @@ fn row_to_run(row: &Row) -> rusqlite::Result<WorkflowRun> {
         heading: row.get(13)?,
         pause: row.get(14)?,
         planned: row_json(row, 15)?,
+        lookbook_kinds: row_json(row, 16)?,
         chapters: Vec::new(),
         tasks: Vec::new(),
         deliverables: Vec::new(),

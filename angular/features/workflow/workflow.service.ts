@@ -113,6 +113,7 @@ export class WorkflowService {
       narration: draft.narration,
       heading: draft.heading,
       pause: draft.pause,
+      lookbookKinds: draft.lookbookKinds,
       steps: draftSteps(draft),
       gates: draftGates(draft),
     });

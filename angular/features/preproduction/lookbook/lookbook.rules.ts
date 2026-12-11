@@ -206,6 +206,7 @@ export function promptValuesOf(
     'entry.description': entry.description.trim(),
     'entry.group': group?.name ?? '',
     'variant.name': variant.name,
+    'variant.description': variant.description.trim(),
   };
 }
 
@@ -236,7 +237,7 @@ export function mapVariant(
 }
 
 export function blankVariant(id: string, name: string, base = false): LookbookVariant {
-  return { id, name, base, prompt: '', active: null, versions: [] };
+  return { id, name, base, description: '', prompt: '', active: null, versions: [] };
 }
 
 export function entryFromSubject(

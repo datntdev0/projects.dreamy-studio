@@ -24,6 +24,8 @@ use crate::features::workflow::steps::lookbook::base_variant;
 use crate::features::workflow::steps::lookbook::blank_base;
 use crate::features::workflow::steps::lookbook::read_book;
 use crate::features::workflow::steps::lookbook::resolved_style_of;
+use crate::features::workflow::steps::lookbook::rewrite::RewriteSource;
+use crate::features::workflow::steps::lookbook::rewrite::rewritten_prompt;
 use crate::features::workflow::steps::lookbook::variant_of;
 use crate::features::workflow::steps::lookbook::variant_targets_prefix;
 use crate::features::workflow::steps::lookbook::workspace_of;
@@ -69,6 +71,7 @@ impl StepRunner for VisualStep {
         Ok(book
             .entries
             .iter()
+            .filter(|entry| ctx.lookbook_kinds.contains(&entry.kind))
             .filter_map(|entry| entry_plan(entry, ctx))
             .collect())
     }
@@ -169,10 +172,12 @@ fn redraw_ids(ctx: &StepContext, entry: &LookbookEntry) -> Vec<String> {
     let base = base_id(entry);
     let scoped = scoped_ids(ctx, entry);
     let targets = feedback_targets(&ctx.job.feedback, &variant_targets_prefix(&entry.id));
-    let redraw_all = targets.is_empty() || targets.contains(&base);
+    let rebase = targets.contains(&base);
     let mut ids: Vec<String> = ordered_variants(entry)
         .map(|variant| variant.id.clone())
-        .filter(|id| scoped.contains(id) && (redraw_all || targets.contains(id)))
+        .filter(|id| {
+            rebase || (scoped.contains(id) && (targets.is_empty() || targets.contains(id)))
+        })
         .collect();
     let needs_base = scoped.contains(&base) && base_variant(entry).is_none();
     if (needs_base || !has_base_image(entry)) && !ids.contains(&base) {
@@ -235,7 +240,13 @@ fn draw(ctx: &StepContext, drawing: &Drawing) -> Result<VisualImage, StepFailure
     let entry = entry_in(&book, drawing.entry_id)?;
     let variant = variant_in(entry, drawing.variant_id)?;
     let reference = reference_of(entry, &variant)?;
-    let prompt = prompt_of(ctx, &book, entry, &variant)?;
+    let template = prompt_of(ctx, &book, entry, &variant)?;
+    let source = RewriteSource {
+        entry,
+        variant: &variant,
+        template: &template,
+    };
+    let prompt = rewritten_prompt(ctx, &source);
     ctx.check_cancel()?;
     let image = render(ctx, &book, drawing.entry_id, &variant, &prompt, reference)?;
     ctx.check_cancel()?;

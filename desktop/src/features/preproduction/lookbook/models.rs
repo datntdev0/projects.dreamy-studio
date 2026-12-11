@@ -16,7 +16,9 @@ fn lookbook_version() -> u32 {
     LOOKBOOK_VERSION
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum LookbookKind {
     #[default]
@@ -61,6 +63,8 @@ pub struct LookbookVariant {
     pub name: String,
     #[serde(default)]
     pub base: bool,
+    #[serde(default)]
+    pub description: String,
     #[serde(default)]
     pub prompt: String,
     #[serde(default)]

@@ -27,9 +27,13 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::atomic::AtomicI64;
+use std::sync::atomic::Ordering;
 
 const TASK_LABEL: &str = "storyboard sheet";
 const HIFI_TASK_LABEL: &str = "storyboard hi-fi frame";
+
+static LAST_HIFI_STAMP: AtomicI64 = AtomicI64::new(0);
 
 #[derive(Clone)]
 pub struct StoryboardGenerator {
@@ -92,7 +96,7 @@ impl StoryboardGenerator {
         let out = StoryboardFiles::new(&project_dir).hifi_path(
             &request.scene_id,
             request.index,
-            Utc::now().timestamp_millis(),
+            unique_hifi_stamp(),
         )?;
         let image = WideImage {
             engine: request.engine,
@@ -130,6 +134,15 @@ impl StoryboardGenerator {
     fn workspace(&self, session: &WorkspaceSession) -> AppResult<StoryboardWorkspace> {
         Ok(StoryboardWorkspace::new(self.projects.open(session)?))
     }
+}
+
+fn unique_hifi_stamp() -> i64 {
+    let now = Utc::now().timestamp_millis();
+    let next = |last: i64| now.max(last + 1);
+    let previous = LAST_HIFI_STAMP
+        .try_update(Ordering::SeqCst, Ordering::SeqCst, |last| Some(next(last)))
+        .unwrap_or_else(|last| last);
+    next(previous)
 }
 
 fn project_files(project_dir: &Path, paths: &[String]) -> AppResult<Vec<PathBuf>> {

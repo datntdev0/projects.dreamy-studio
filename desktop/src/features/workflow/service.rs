@@ -1,4 +1,3 @@
-use crate::features::pipeline::executor::PipelineLimits;
 use crate::features::preproduction::scripting::chapters::ProjectChapter;
 use crate::features::preproduction::scripting::chapters::project_chapters;
 use crate::features::workflow::agent::forget_session;
@@ -40,6 +39,7 @@ use crate::features::workflow::scheduler::StepJob;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepReporter;
 use crate::features::workflow::scheduler::lock;
+use crate::features::workflow::scheduler::parallel_tasks;
 use crate::features::workflow::steps::script::BLOCK_TARGET_PREFIX;
 use crate::features::workflow::verify::score::is_app_note;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
@@ -451,7 +451,7 @@ impl WorkflowWorkspace {
         let Some(step) = current_step(run) else {
             return Ok(());
         };
-        let parallel = self.parallel_tasks();
+        let parallel = parallel_tasks(self.service.inner.host.as_ref());
         let concurrency = self.service.inner.catalog.concurrency(step, parallel);
         for task in ready_tasks(run) {
             if !self.scheduler().has_slot(step, concurrency, parallel) {
@@ -460,14 +460,6 @@ impl WorkflowWorkspace {
             self.launch(repo, run, &TaskKey::of(task))?;
         }
         Ok(())
-    }
-
-    fn parallel_tasks(&self) -> usize {
-        let settings = self.service.inner.host.settings().load();
-        settings.map_or_else(
-            |_| PipelineLimits::default().max_tasks,
-            |settings| PipelineLimits::from(settings.general.pipelines).max_tasks,
-        )
     }
 
     fn forget(&self, session: &str) {

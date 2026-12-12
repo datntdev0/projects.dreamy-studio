@@ -13,6 +13,8 @@ use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepFailure;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::scheduler::StepRunner;
+use crate::features::workflow::scheduler::lock;
+use crate::features::workflow::scheduler::parallel_tasks;
 use crate::features::workflow::steps::failure;
 use crate::features::workflow::steps::feedback_targets;
 use crate::features::workflow::steps::lookbook::art_style_of;
@@ -28,7 +30,16 @@ use serde::Deserialize;
 use serde::Serialize;
 use serde_json::json;
 use std::collections::BTreeSet;
+use std::collections::VecDeque;
 use std::path::Path;
+use std::sync::Mutex;
+use std::sync::mpsc;
+use std::sync::mpsc::Receiver;
+use std::sync::mpsc::Sender;
+use std::thread;
+
+type BeatQueue = Mutex<VecDeque<(usize, Beat)>>;
+type RenderedBeat = (usize, AppResult<RenderedFrame>);
 
 const MAX_REFERENCES: usize = 3;
 const PROMPT_SUFFIX: &str = "One single cinematic 16:9 storybook frame showing one moment, not a comic page: no panels, no split screen, no collage, no inset pictures, each character appears once. Consistent character designs, no text, no letters, no watermark.";
@@ -241,34 +252,76 @@ fn render_targets(
     sheet: &mut BeatSheet,
     targets: &[usize],
 ) -> Result<Outcome, StepFailure> {
+    let workers = parallel_tasks(ctx.host).min(targets.len());
+    let queue: BeatQueue = Mutex::new(
+        targets
+            .iter()
+            .map(|index| (*index, sheet.beats[*index].clone()))
+            .collect(),
+    );
+    let (sender, frames) = mpsc::channel();
+    let outcome = thread::scope(|scope| {
+        for _ in 0..workers {
+            let sender = sender.clone();
+            let queue = &queue;
+            scope.spawn(move || render_queued(ctx, canvas, queue, &sender));
+        }
+        drop(sender);
+        save_rendered(ctx, canvas, dir, sheet, targets.len(), frames)
+    })?;
+    ctx.check_cancel()?;
+    Ok(outcome)
+}
+
+fn render_queued(
+    ctx: &StepContext,
+    canvas: &Canvas,
+    queue: &BeatQueue,
+    frames: &Sender<RenderedBeat>,
+) {
+    while !ctx.is_cancelled() {
+        let Some((index, beat)) = lock(queue).pop_front() else {
+            break;
+        };
+        if frames.send((index, canvas.render(ctx, &beat))).is_err() {
+            break;
+        }
+    }
+}
+
+fn save_rendered(
+    ctx: &StepContext,
+    canvas: &Canvas,
+    dir: &Path,
+    sheet: &mut BeatSheet,
+    total: usize,
+    frames: Receiver<RenderedBeat>,
+) -> Result<Outcome, StepFailure> {
     let mut outcome = Outcome {
         rendered: Vec::new(),
         failed: Vec::new(),
         first_error: None,
     };
-    for (done, index) in targets.iter().enumerate() {
-        ctx.check_cancel()?;
-        let beat = sheet.beats[*index].clone();
-        match canvas.render(ctx, &beat) {
+    for (done, (index, frame)) in frames.iter().enumerate() {
+        let no = sheet.beats[index].no;
+        match frame {
             Ok(frame) => {
-                save_frame(canvas, dir, sheet, *index, &frame)?;
-                outcome.rendered.push(beat.no);
+                save_frame(canvas, dir, sheet, index, &frame)?;
+                outcome.rendered.push(no);
             }
             Err(error) => {
-                ctx.reporter.log(
-                    LogLevel::Warn,
-                    &format!("tranh beat {} lỗi: {error}", beat.no),
-                );
-                outcome.failed.push(beat.no);
+                ctx.reporter
+                    .log(LogLevel::Warn, &format!("tranh beat {no} lỗi: {error}"));
+                outcome.failed.push(no);
                 outcome.first_error.get_or_insert(error.to_string());
             }
         }
-        let percent = (done + 1) * 100 / targets.len();
-        ctx.reporter.progress(
-            percent as u8,
-            &format!("{}/{} tranh", done + 1, targets.len()),
-        );
+        let percent = (done + 1) * 100 / total;
+        ctx.reporter
+            .progress(percent as u8, &format!("{}/{total} tranh", done + 1));
     }
+    outcome.rendered.sort_unstable();
+    outcome.failed.sort_unstable();
     Ok(outcome)
 }
 

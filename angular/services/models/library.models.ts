@@ -205,6 +205,35 @@ export interface LibraryVoice {
   updatedAt: string;
 }
 
+export type PronunciationScope = 'global' | 'voices';
+
+export interface LibraryPronunciation {
+  id: number;
+  term: string;
+  pronunciation: string;
+  note: string;
+  caseSensitive: boolean;
+  enabled: boolean;
+  scope: PronunciationScope;
+  voiceIds: number[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PronunciationInput {
+  term: string;
+  pronunciation: string;
+  note: string;
+  caseSensitive: boolean;
+}
+
+export type PronunciationPatch = Partial<
+  Pick<
+    LibraryPronunciation,
+    'term' | 'pronunciation' | 'note' | 'caseSensitive' | 'enabled' | 'scope' | 'voiceIds'
+  >
+>;
+
 export type VoiceReference =
   | { kind: 'sound'; soundId: number }
   | { kind: 'file'; path: string; name: string }

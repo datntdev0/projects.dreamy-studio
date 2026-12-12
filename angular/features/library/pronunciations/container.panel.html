@@ -103,6 +103,15 @@
             {{ entryOf(row).pronunciation }}
           </span>
         </ng-template>
+        <ng-template dsCell="note" let-row>
+          <span
+            class="text-body-sm text-muted"
+            [attr.title]="entryOf(row).note || null"
+            data-testid="library-pronunciations-table-note"
+          >
+            {{ entryOf(row).note }}
+          </span>
+        </ng-template>
         <ng-template dsCell="scope" let-row>
           @if (entryOf(row).scope === 'global') {
           <span class="badge badge-info pn-scope" data-testid="library-pronunciations-table-scope">

@@ -2,17 +2,15 @@ import { SegmentOption } from '@components/segments';
 import { LibraryVoice } from '@services/models/library.models';
 
 import { LibraryTranslate } from './library.models';
-import {
-  PronunciationDraft,
-  PronunciationEntry,
-  PronunciationScope,
-} from './library.pronunciations.models';
+import { PronunciationDraft, PronunciationEntry } from './library.pronunciations.models';
+import { PronunciationScope } from './library.pronunciations.models';
 
 const SCOPES: PronunciationScope[] = ['global', 'voices'];
 
 export const EMPTY_DRAFT: PronunciationDraft = {
   term: '',
   pronunciation: '',
+  note: '',
   caseSensitive: false,
 };
 
@@ -68,6 +66,8 @@ export function draftConflicts(entries: PronunciationEntry[], draft: Pronunciati
   const candidate: PronunciationEntry = {
     ...draft,
     id: 0,
+    createdAt: '',
+    updatedAt: '',
     enabled: true,
     scope: 'global',
     voiceIds: [],

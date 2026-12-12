@@ -1,68 +1,33 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { LibraryContextService } from '@services/library-context.service';
+import { LibraryStoreService } from '@services/library-store.service';
+import { toLibraryError } from '@services/models/library.models';
+import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 import { DialogService } from '@shared/dialogs/dialog.service';
+import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
+import { ToastService } from '@shared/toast/toast.service';
 
-import {
-  PronunciationDraft,
-  PronunciationEntry,
-  PronunciationPatch,
-} from './library.pronunciations.models';
-import {
-  draftConflicts,
-  entryById,
-  filterEntries,
-  isDraftComplete,
-  toggledIds,
-} from './library.pronunciations.rules';
+import { PronunciationDraft, PronunciationEntry } from './library.pronunciations.models';
+import { PronunciationPatch } from './library.pronunciations.models';
+import { draftConflicts, entryById, filterEntries } from './library.pronunciations.rules';
+import { isDraftComplete, toggledIds } from './library.pronunciations.rules';
+import { libraryErrorKey } from './library.rules';
 import { LibraryVoiceService } from './library.voices.service';
-
-const SEED_ENTRIES: PronunciationEntry[] = [
-  {
-    id: 1,
-    term: 'TP.HCM',
-    pronunciation: 'thành phố Hồ Chí Minh',
-    caseSensitive: true,
-    enabled: true,
-    scope: 'global',
-    voiceIds: [],
-  },
-  {
-    id: 2,
-    term: 'km',
-    pronunciation: 'ki lô mét',
-    caseSensitive: true,
-    enabled: true,
-    scope: 'global',
-    voiceIds: [],
-  },
-  {
-    id: 3,
-    term: 'AI',
-    pronunciation: 'ây ai',
-    caseSensitive: false,
-    enabled: false,
-    scope: 'global',
-    voiceIds: [],
-  },
-  {
-    id: 4,
-    term: 'Dreamy',
-    pronunciation: 'đri mi',
-    caseSensitive: false,
-    enabled: true,
-    scope: 'voices',
-    voiceIds: [],
-  },
-];
 
 @Injectable({ providedIn: 'root' })
 export class LibraryPronunciationService {
+  private readonly store = inject(LibraryStoreService);
+  private readonly context = inject(LibraryContextService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly voiceService = inject(LibraryVoiceService);
   private readonly dialogs = inject(DialogService);
   private readonly languageService = inject(LanguageService);
-  private nextId = SEED_ENTRIES.length + 1;
+  private readonly toasts = inject(ToastService);
+  private readonly cache = this.context.pronunciations;
 
-  readonly items = signal<PronunciationEntry[]>(SEED_ENTRIES);
+  readonly items = this.cache.items;
+  readonly loaded = this.cache.loaded;
   readonly selectedId = signal<number | null>(null);
   readonly query = signal('');
   readonly createOpen = signal(false);
@@ -71,8 +36,15 @@ export class LibraryPronunciationService {
   readonly selected = computed(this.findSelected.bind(this));
   readonly total = computed(this.countAll.bind(this));
 
+  constructor() {
+    void this.cache.ensureLoaded();
+    watchWorkspacePath(this.workspace.current, this.resetView.bind(this));
+  }
+
   ensureLoaded(): Promise<void> {
-    return this.voiceService.ensureLoaded();
+    return Promise.all([this.cache.ensureLoaded(), this.voiceService.ensureLoaded()]).then(
+      () => undefined,
+    );
   }
 
   select(id: number | null): void {
@@ -95,32 +67,46 @@ export class LibraryPronunciationService {
     return isDraftComplete(draft) && !this.isDuplicate(draft);
   }
 
-  create(draft: PronunciationDraft): void {
-    if (!this.canCreate(draft)) return;
-    const entry: PronunciationEntry = {
-      id: this.nextId++,
-      term: draft.term.trim(),
-      pronunciation: draft.pronunciation.trim(),
-      caseSensitive: draft.caseSensitive,
-      enabled: true,
-      scope: 'global',
-      voiceIds: [],
-    };
-    this.items.update((items) => [entry, ...items]);
-    this.selectedId.set(entry.id);
+  async create(draft: PronunciationDraft): Promise<boolean> {
+    if (!this.canCreate(draft)) return false;
+    try {
+      const entry = await this.store.pronunciationCreate({
+        term: draft.term,
+        pronunciation: draft.pronunciation,
+        note: draft.note,
+        caseSensitive: draft.caseSensitive,
+      });
+      this.cache.prepend(entry);
+      this.selectedId.set(entry.id);
+      return true;
+    } catch (error) {
+      this.notifyFailure(error);
+      return false;
+    }
   }
 
-  update(id: number, patch: PronunciationPatch): void {
-    this.items.update((items) => items.map((item) => this.patched(item, id, patch)));
+  async update(id: number, patch: PronunciationPatch): Promise<void> {
+    const current = entryById(this.items(), id);
+    if (!current) return;
+    this.cache.replace({ ...current, ...patch });
+    try {
+      this.cache.replace(await this.store.pronunciationUpdate(id, patch));
+    } catch (error) {
+      this.cache.replace(current);
+      this.notifyFailure(error);
+    }
   }
 
-  toggleVoice(id: number, voiceId: number): void {
+  toggleVoice(id: number, voiceId: number): Promise<void> {
     const entry = entryById(this.items(), id);
-    if (entry) this.update(id, { voiceIds: toggledIds(entry.voiceIds, voiceId) });
+    return entry
+      ? this.update(id, { voiceIds: toggledIds(entry.voiceIds, voiceId) })
+      : Promise.resolve();
   }
 
-  remove(id: number): void {
-    this.items.update((items) => items.filter((item) => item.id !== id));
+  async remove(id: number): Promise<void> {
+    await this.store.pronunciationDelete(id);
+    this.cache.removeIds(new Set([id]));
     if (this.selectedId() === id) this.selectedId.set(null);
   }
 
@@ -136,21 +122,20 @@ export class LibraryPronunciationService {
       warning: translate('library.pronunciation.delete.warning'),
       confirmLabel: translate('common.delete'),
       confirmIcon: 'trash',
-      onConfirm: this.discard.bind(this, id),
+      onConfirm: this.remove.bind(this, id),
     });
   }
 
-  private discard(id: number): Promise<void> {
-    this.remove(id);
-    return Promise.resolve();
+  private notifyFailure(error: unknown): void {
+    const key = libraryErrorKey(error) as LanguageKey;
+    const message = this.languageService.translate(key, { detail: toLibraryError(error).detail });
+    this.toasts.show(message, 'danger');
   }
 
-  private patched(
-    item: PronunciationEntry,
-    id: number,
-    patch: PronunciationPatch,
-  ): PronunciationEntry {
-    return item.id === id ? { ...item, ...patch } : item;
+  private resetView(): void {
+    this.selectedId.set(null);
+    this.query.set('');
+    this.createOpen.set(false);
   }
 
   private buildVisible(): PronunciationEntry[] {

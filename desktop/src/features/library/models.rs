@@ -451,6 +451,74 @@ pub struct LibraryVoice {
     pub updated_at: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PronunciationScope {
+    Global,
+    Voices,
+}
+
+impl PronunciationScope {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Global => "global",
+            Self::Voices => "voices",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "global" => Some(Self::Global),
+            "voices" => Some(Self::Voices),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryPronunciation {
+    pub id: i64,
+    pub term: String,
+    pub pronunciation: String,
+    pub note: String,
+    pub case_sensitive: bool,
+    pub enabled: bool,
+    pub scope: PronunciationScope,
+    pub voice_ids: Vec<i64>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PronunciationInput {
+    pub term: String,
+    pub pronunciation: String,
+    #[serde(default)]
+    pub note: String,
+    pub case_sensitive: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PronunciationPatch {
+    #[serde(default)]
+    pub term: Option<String>,
+    #[serde(default)]
+    pub pronunciation: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+    #[serde(default)]
+    pub case_sensitive: Option<bool>,
+    #[serde(default)]
+    pub enabled: Option<bool>,
+    #[serde(default)]
+    pub scope: Option<PronunciationScope>,
+    #[serde(default)]
+    pub voice_ids: Option<Vec<i64>>,
+}
+
 error_codes! {
     pub enum LibraryErrorCode {
         CollectionNotFound => "collection_not_found",
@@ -475,6 +543,8 @@ error_codes! {
         PromptUnreadable => "prompt_unreadable",
         PromptEmpty => "prompt_empty",
         PromptNameInvalid => "prompt_name_invalid",
+        PronunciationNotFound => "pronunciation_not_found",
+        PronunciationInvalid => "pronunciation_invalid",
         VoiceNotFound => "voice_not_found",
         VoiceInvalid => "voice_invalid",
         VoiceReferenceInvalid => "voice_reference_invalid",

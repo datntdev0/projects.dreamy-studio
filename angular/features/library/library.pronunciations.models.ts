@@ -1,19 +1,12 @@
-export type PronunciationScope = 'global' | 'voices';
+import { LibraryPronunciation } from '@services/models/library.models';
 
-export interface PronunciationEntry {
-  id: number;
-  term: string;
-  pronunciation: string;
-  caseSensitive: boolean;
-  enabled: boolean;
-  scope: PronunciationScope;
-  voiceIds: number[];
-}
+export type { PronunciationPatch, PronunciationScope } from '@services/models/library.models';
+
+export type PronunciationEntry = LibraryPronunciation;
 
 export interface PronunciationDraft {
   term: string;
   pronunciation: string;
+  note: string;
   caseSensitive: boolean;
 }
-
-export type PronunciationPatch = Partial<Omit<PronunciationEntry, 'id'>>;

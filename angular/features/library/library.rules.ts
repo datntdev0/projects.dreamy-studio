@@ -126,6 +126,8 @@ export function libraryErrorKey(error: unknown): string {
   if (code === 'prompt_unreadable') return 'library.error.promptUnreadable';
   if (code === 'prompt_empty') return 'library.error.promptEmpty';
   if (code === 'prompt_name_invalid') return 'library.error.promptNameInvalid';
+  if (code === 'pronunciation_not_found') return 'library.error.pronunciationNotFound';
+  if (code === 'pronunciation_invalid') return 'library.error.pronunciationInvalid';
   if (code === 'tag_limit') return 'library.error.tagLimit';
   if (code === 'io') return 'library.error.io';
   return voiceErrorKey(code) ?? 'library.error.generic';

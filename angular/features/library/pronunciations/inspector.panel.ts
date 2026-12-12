@@ -8,13 +8,8 @@ import { fieldChecked, fieldValue } from '@shared/utils/dom';
 
 import { LibraryVoiceAvatar } from '../_components/voice-avatar.component';
 import { PronunciationEntry, PronunciationPatch } from '../library.pronunciations.models';
-import {
-  entryById,
-  filterVoices,
-  hasConflict,
-  isPronunciationScope,
-  scopeOptions,
-} from '../library.pronunciations.rules';
+import { entryById, filterVoices, hasConflict } from '../library.pronunciations.rules';
+import { isPronunciationScope, scopeOptions } from '../library.pronunciations.rules';
 import { LibraryPronunciationService } from '../library.pronunciations.service';
 import { voiceLanguageText } from '../library.voices.rules';
 
@@ -62,6 +57,10 @@ export class LibraryPronunciationsInspectorPanel {
     this.commitText(entry, 'pronunciation', event);
   }
 
+  onNote(entry: PronunciationEntry, event: Event): void {
+    this.save(entry, { note: fieldValue(event).trim() });
+  }
+
   onCaseSensitive(entry: PronunciationEntry, event: Event): void {
     this.save(entry, { caseSensitive: fieldChecked(event) });
   }
@@ -79,7 +78,7 @@ export class LibraryPronunciationsInspectorPanel {
   }
 
   toggleVoice(entry: PronunciationEntry, voice: LibraryVoice): void {
-    this.pronunciations.toggleVoice(entry.id, voice.id);
+    void this.pronunciations.toggleVoice(entry.id, voice.id);
   }
 
   selectAllVoices(entry: PronunciationEntry): void {
@@ -105,7 +104,7 @@ export class LibraryPronunciationsInspectorPanel {
   }
 
   private save(entry: PronunciationEntry, patch: PronunciationPatch): void {
-    this.pronunciations.update(entry.id, patch);
+    void this.pronunciations.update(entry.id, patch);
   }
 
   private resolveEntry(): PronunciationEntry | null {

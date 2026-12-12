@@ -1,8 +1,12 @@
 use crate::features::backend::service::Synthesizer;
 use crate::features::library::models::LibraryError;
 use crate::features::library::models::LibraryErrorCode;
+use crate::features::library::pronunciations;
+use crate::features::library::pronunciations::Spoken;
 use crate::features::library::service::LibraryWorkspace;
 use crate::features::library::voices;
+use crate::features::production::audiobook::subtitles::parse_srt;
+use crate::features::production::audiobook::subtitles::srt_text;
 use crate::models::error::AppError;
 use crate::models::error::AppErrorCode;
 use crate::models::error::AppResult;
@@ -39,19 +43,42 @@ impl SegmentVoice for LibrarySpeaker {
             .library
             .voice_for_synthesis(voice_id)
             .map_err(voice_error)?;
+        let rules = self
+            .library
+            .pronunciation_rules(voice_id)
+            .map_err(voice_error)?;
+        let spoken = pronunciations::apply(text, &rules);
         voices::synthesize(
             self.synthesizer.as_ref(),
             &voice,
             reference.as_deref(),
-            text,
+            &spoken.text,
         )
         .map(|audio| Speech {
             wav: audio.bytes,
-            subtitles: audio.subtitles,
+            subtitles: audio
+                .subtitles
+                .map(|subtitles| restore_subtitles(&subtitles, &spoken)),
             source: audio.cache_key,
         })
         .map_err(voice_error)
     }
+}
+
+fn restore_subtitles(subtitles: &str, spoken: &Spoken) -> String {
+    if spoken.swaps.is_empty() {
+        return subtitles.to_string();
+    }
+    let mut cues = parse_srt(subtitles);
+    if cues.is_empty() {
+        return subtitles.to_string();
+    }
+    for cue in &mut cues {
+        for swap in &spoken.swaps {
+            cue.text = cue.text.replace(&swap.spoken, &swap.original);
+        }
+    }
+    srt_text(&cues)
 }
 
 pub fn voice_error(error: LibraryError) -> AppError {

@@ -35,6 +35,7 @@ export class LibraryPronunciationsPanel implements OnInit {
     return [
       { key: 'term', label: this.translate('library.pronunciation.field.term'), width: '30%' },
       { key: 'pronunciation', label: this.translate('library.pronunciation.field.pronunciation') },
+      { key: 'note', label: this.translate('library.pronunciation.field.note'), ellipsis: true },
       { key: 'scope', label: this.translate('library.pronunciation.column.scope'), width: '190px' },
       {
         key: 'status',

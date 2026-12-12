@@ -1,5 +1,5 @@
 @if (entry(); as item) {
-<section data-testid="library-pronunciation-panel-content">
+<section class="pn-content" data-testid="library-pronunciation-panel-content">
   <section class="ins-sec gap-md p-md border-b" data-testid="library-pronunciation-panel-summary">
     <div
       class="flex items-center justify-between gap-sm"
@@ -67,6 +67,24 @@
         (keydown)="textKeydown($event)"
       />
     </div>
+    <div class="field" data-testid="library-pronunciation-panel-note-field">
+      <label
+        for="library-pronunciation-panel-note"
+        data-testid="library-pronunciation-panel-note-label"
+      >
+        {{ 'library.pronunciation.field.note' | t }}
+      </label>
+      <textarea
+        id="library-pronunciation-panel-note"
+        class="textarea"
+        rows="3"
+        maxlength="500"
+        [value]="item.note"
+        [attr.placeholder]="'library.pronunciation.placeholder.note' | t"
+        data-testid="library-pronunciation-panel-note"
+        (change)="onNote(item, $event)"
+      ></textarea>
+    </div>
     <label class="check" data-testid="library-pronunciation-panel-case-label">
       <input
         type="checkbox"
@@ -77,7 +95,10 @@
       <span>{{ 'library.pronunciation.field.caseSensitive' | t }}</span>
     </label>
   </section>
-  <section class="ins-sec ins-form p-md border-b" data-testid="library-pronunciation-panel-scope">
+  <section
+    class="ins-sec ins-form pn-scope-sec p-md"
+    data-testid="library-pronunciation-panel-scope"
+  >
     <span class="eyebrow" data-testid="library-pronunciation-panel-scope-title">
       {{ 'library.pronunciation.panel.scope' | t }}
     </span>

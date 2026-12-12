@@ -2616,5 +2616,9 @@
   "library.pronunciation.empty.title": "Chưa có phát âm",
   "library.pronunciation.empty.description": "Thêm những từ giọng đọc hay đọc sai như tên riêng, từ viết tắt, đơn vị để giọng nói dùng cách phát âm của bạn.",
   "library.pronunciation.emptyFiltered.title": "Không có phát âm phù hợp",
-  "library.pronunciation.emptyFiltered.description": "Hãy thử tìm kiếm khác hoặc xóa bộ lọc."
+  "library.pronunciation.emptyFiltered.description": "Hãy thử tìm kiếm khác hoặc xóa bộ lọc.",
+  "library.error.pronunciationNotFound": "Không tìm thấy phát âm.",
+  "library.error.pronunciationInvalid": "Phát âm không hợp lệ.",
+  "library.pronunciation.field.note": "Ghi chú",
+  "library.pronunciation.placeholder.note": "Lý do hoặc ngữ cảnh dùng cách phát âm này"
 }

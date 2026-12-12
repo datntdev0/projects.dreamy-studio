@@ -1,18 +1,18 @@
 use crate::features::postproduction::videoeditor::catalog::image_size;
 use crate::features::preproduction::lookbook::models::LookbookBook;
+use crate::features::production::storybook::files::StorybookFiles;
+use crate::features::production::storybook::models::Beat;
+use crate::features::production::storybook::models::BeatSheet;
+use crate::features::production::storybook::rules::beat_characters;
+use crate::features::production::storybook::rules::has_image;
 use crate::features::workflow::models::WorkflowCheck;
 use crate::features::workflow::models::WorkflowIssue;
 use crate::features::workflow::scheduler::StepContext;
 use crate::features::workflow::scheduler::StepOutput;
 use crate::features::workflow::steps::images::ImagesReference;
-use crate::features::workflow::steps::images::beat_characters;
-use crate::features::workflow::steps::images::has_image;
 use crate::features::workflow::steps::images::lookbook_of;
 use crate::features::workflow::steps::project_dir;
 use crate::features::workflow::steps::reference_of;
-use crate::features::workflow::storybook::Beat;
-use crate::features::workflow::storybook::BeatSheet;
-use crate::features::workflow::storybook::read_sheet;
 use crate::features::workflow::verify::plan::StepChecks;
 use crate::features::workflow::verify::plan::VisionBatch;
 use crate::features::workflow::verify::plan::VisionRequest;
@@ -63,7 +63,8 @@ impl StepChecks for ImagesChecks {
 
 fn sheet_of(ctx: &StepContext) -> Result<BeatSheet, String> {
     let dir = project_dir(ctx).map_err(|_| "không mở được thư mục dự án".to_string())?;
-    read_sheet(&dir, &ctx.job.chapter().id)
+    StorybookFiles::new(&dir)
+        .read_sheet(&ctx.job.chapter().id)
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "chương chưa có beat".to_string())
 }

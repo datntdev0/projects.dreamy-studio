@@ -3,6 +3,13 @@ use crate::features::preproduction::lookbook::service::LookbookWorkspace;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::features::preproduction::scripting::models::ScriptUnit;
+use crate::features::production::storybook::files::StorybookFiles;
+use crate::features::production::storybook::models::Beat;
+use crate::features::production::storybook::models::BeatSheet;
+use crate::features::production::storybook::rules::scene_id;
+use crate::features::production::storybook::timing::BlockTime;
+use crate::features::production::storybook::timing::ChapterTiming;
+use crate::features::production::storybook::timing::chapter_timing;
 use crate::features::storyboard::files::StoryboardFiles;
 use crate::features::storyboard::models::AssetPick;
 use crate::features::storyboard::models::StoryboardFrame;
@@ -20,14 +27,6 @@ use crate::features::workflow::steps::lookbook::listing;
 use crate::features::workflow::steps::project_dir;
 use crate::features::workflow::steps::script::voiced_unit;
 use crate::features::workflow::steps::sources;
-use crate::features::workflow::storybook::Beat;
-use crate::features::workflow::storybook::BeatSheet;
-use crate::features::workflow::storybook::read_sheet;
-use crate::features::workflow::storybook::scene_id;
-use crate::features::workflow::storybook::write_sheet;
-use crate::features::workflow::timing::BlockTime;
-use crate::features::workflow::timing::ChapterTiming;
-use crate::features::workflow::timing::chapter_timing;
 use crate::mcp::sources::project_cast;
 use crate::models::error::AppResult;
 use serde::Deserialize;
@@ -104,7 +103,10 @@ impl StepRunner for BeatsStep {
             return Err(StepFailure::failed("không tạo được beat hợp lệ"));
         }
         let mut beats = build_beats(chapter_id, &timing, spans);
-        let previous = read_sheet(&dir, chapter_id).ok().flatten();
+        let previous = StorybookFiles::new(&dir)
+            .read_sheet(chapter_id)
+            .ok()
+            .flatten();
         keep_images(
             &mut beats,
             previous.map(|sheet| sheet.beats).unwrap_or_default(),
@@ -116,7 +118,9 @@ impl StepRunner for BeatsStep {
             beats,
         };
         ctx.reporter.progress(90, "Lưu beat");
-        write_sheet(&dir, &sheet).map_err(failure)?;
+        StorybookFiles::new(&dir)
+            .write_sheet(&sheet)
+            .map_err(failure)?;
         mirror_board(&dir, &sheet, &lookbook).map_err(failure)?;
         output_of(&sheet)
     }

@@ -14,7 +14,10 @@ pub mod canvas {
     pub mod service;
 }
 pub mod storybook {
+    pub mod files;
     pub mod models;
     pub mod progress;
+    pub mod rules;
     pub mod service;
+    pub mod timing;
 }

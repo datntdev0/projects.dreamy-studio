@@ -1,0 +1,197 @@
+@if (entry(); as item) {
+<section data-testid="library-pronunciation-panel-content">
+  <section class="ins-sec gap-md p-md border-b" data-testid="library-pronunciation-panel-summary">
+    <div
+      class="flex items-center justify-between gap-sm"
+      data-testid="library-pronunciation-panel-type"
+    >
+      <span class="type-tag" data-testid="library-pronunciation-panel-type-tag">
+        <ds-icon name="lang" [size]="14" data-testid="library-pronunciation-panel-type-icon" />
+        {{ 'library.kind.pronunciation' | t }}
+      </span>
+      <button
+        type="button"
+        class="btn btn-icon lb-ins-del flex-none text-danger"
+        [attr.aria-label]="'common.delete' | t"
+        [attr.title]="'common.delete' | t"
+        data-testid="library-pronunciation-panel-delete"
+        (click)="remove(item)"
+      >
+        <ds-icon name="trash" data-testid="library-pronunciation-panel-delete-icon" />
+      </button>
+    </div>
+    <label class="check" data-testid="library-pronunciation-panel-enabled-label">
+      <input
+        type="checkbox"
+        [checked]="item.enabled"
+        data-testid="library-pronunciation-panel-enabled"
+        (change)="onEnabled(item, $event)"
+      />
+      <span>{{ 'library.pronunciation.enabled' | t }}</span>
+    </label>
+  </section>
+  <section class="ins-sec ins-form p-md border-b" data-testid="library-pronunciation-panel-fields">
+    <div class="field" data-testid="library-pronunciation-panel-term-field">
+      <label
+        for="library-pronunciation-panel-term"
+        data-testid="library-pronunciation-panel-term-label"
+      >
+        {{ 'library.pronunciation.field.term' | t }}
+      </label>
+      <input
+        id="library-pronunciation-panel-term"
+        class="input"
+        maxlength="120"
+        autocomplete="off"
+        [value]="item.term"
+        data-testid="library-pronunciation-panel-term"
+        (blur)="termBlur(item, $event)"
+        (keydown)="textKeydown($event)"
+      />
+    </div>
+    <div class="field" data-testid="library-pronunciation-panel-pronunciation-field">
+      <label
+        for="library-pronunciation-panel-pronunciation"
+        data-testid="library-pronunciation-panel-pronunciation-label"
+      >
+        {{ 'library.pronunciation.field.pronunciation' | t }}
+      </label>
+      <input
+        id="library-pronunciation-panel-pronunciation"
+        class="input"
+        maxlength="240"
+        autocomplete="off"
+        [value]="item.pronunciation"
+        data-testid="library-pronunciation-panel-pronunciation"
+        (blur)="pronunciationBlur(item, $event)"
+        (keydown)="textKeydown($event)"
+      />
+    </div>
+    <label class="check" data-testid="library-pronunciation-panel-case-label">
+      <input
+        type="checkbox"
+        [checked]="item.caseSensitive"
+        data-testid="library-pronunciation-panel-case"
+        (change)="onCaseSensitive(item, $event)"
+      />
+      <span>{{ 'library.pronunciation.field.caseSensitive' | t }}</span>
+    </label>
+  </section>
+  <section class="ins-sec ins-form p-md border-b" data-testid="library-pronunciation-panel-scope">
+    <span class="eyebrow" data-testid="library-pronunciation-panel-scope-title">
+      {{ 'library.pronunciation.panel.scope' | t }}
+    </span>
+    <ds-segments
+      [label]="'library.pronunciation.panel.scope' | t"
+      [options]="scopes"
+      [value]="item.scope"
+      data-testid="library-pronunciation-panel-scope-kind"
+      (valueChange)="onScope(item, $event)"
+    />
+    <p class="text-body-sm text-muted m-0" data-testid="library-pronunciation-panel-scope-hint">
+      {{ (item.scope === 'global' ? 'library.pronunciation.scope.globalHint' :
+      'library.pronunciation.scope.voicesHint') | t }}
+    </p>
+    @if (conflict()) {
+    <div
+      class="st-note flex items-start gap-sm py-sm px-md bg-soft rounded-md text-caption text-body pn-conflict"
+      role="alert"
+      data-testid="library-pronunciation-panel-conflict"
+    >
+      <ds-icon name="alert" data-testid="library-pronunciation-panel-conflict-icon" />
+      <span>{{ 'library.pronunciation.conflict' | t }}</span>
+    </div>
+    } @if (item.scope === 'voices') { @if (pronunciations.voices().length === 0) {
+    <p class="text-body-sm text-muted m-0" data-testid="library-pronunciation-panel-voices-empty">
+      {{ 'library.pronunciation.voices.empty' | t }}
+    </p>
+    } @else {
+    <div
+      class="flex items-center justify-between gap-sm"
+      data-testid="library-pronunciation-panel-voices-head"
+    >
+      <span class="text-body-sm text-muted" data-testid="library-pronunciation-panel-voices-count">
+        {{ 'library.pronunciation.voices.selected' | t: { count: item.voiceIds.length } }}
+      </span>
+      <div
+        class="flex items-center gap-xs"
+        data-testid="library-pronunciation-panel-voices-actions"
+      >
+        <button
+          type="button"
+          class="btn btn-sm"
+          data-testid="library-pronunciation-panel-voices-all"
+          (click)="selectAllVoices(item)"
+        >
+          {{ 'library.pronunciation.voices.selectAll' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          [disabled]="item.voiceIds.length === 0"
+          data-testid="library-pronunciation-panel-voices-clear"
+          (click)="clearVoices(item)"
+        >
+          {{ 'library.pronunciation.voices.clear' | t }}
+        </button>
+      </div>
+    </div>
+    <label class="search" data-testid="library-pronunciation-panel-voices-search-label">
+      <span class="sr-only">{{ 'library.pronunciation.voices.search' | t }}</span>
+      <input
+        class="input"
+        type="search"
+        [value]="voiceQuery()"
+        [attr.placeholder]="'library.pronunciation.voices.search' | t"
+        data-testid="library-pronunciation-panel-voices-search"
+        (input)="onVoiceQuery($event)"
+      />
+    </label>
+    <ul class="pn-voices grid gap-xs m-0 p-0" data-testid="library-pronunciation-panel-voices">
+      @for (voice of voiceRows(); track voice.id) {
+      <li data-testid="library-pronunciation-panel-voice">
+        <label
+          class="pn-voice check flex items-center gap-sm"
+          data-testid="library-pronunciation-panel-voice-label"
+        >
+          <input
+            type="checkbox"
+            [checked]="isChosen(item, voice)"
+            data-testid="library-pronunciation-panel-voice-check"
+            (change)="toggleVoice(item, voice)"
+          />
+          <app-library-voice-avatar
+            [voice]="voice"
+            data-testid="library-pronunciation-panel-voice-avatar"
+          />
+          <span class="min-w-0" data-testid="library-pronunciation-panel-voice-text">
+            <span
+              class="block text-ink text-truncate"
+              data-testid="library-pronunciation-panel-voice-name"
+            >
+              {{ voice.name }}
+            </span>
+            <span
+              class="block text-body-sm text-muted"
+              data-testid="library-pronunciation-panel-voice-language"
+            >
+              {{ languageText(voice) }}
+            </span>
+          </span>
+        </label>
+      </li>
+      }
+    </ul>
+    } }
+  </section>
+</section>
+} @else {
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="library-pronunciation-panel-empty"
+>
+  <p class="text-body-sm text-muted" data-testid="library-pronunciation-panel-empty-text">
+    {{ 'library.pronunciation.panel.empty' | t }}
+  </p>
+</div>
+}

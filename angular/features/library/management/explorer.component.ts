@@ -10,6 +10,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { LibraryCollectionService } from '../library.collection.service';
+import { LibraryPronunciationService } from '../library.pronunciations.service';
 import { sumCounts, tagsForKind } from '../library.rules';
 import { LibraryService } from '../library.service';
 
@@ -23,6 +24,7 @@ import { LibraryService } from '../library.service';
 export class LibraryManagementExplorer {
   readonly library = inject(LibraryService);
   readonly tabs = inject(TabsService);
+  readonly pronunciations = inject(LibraryPronunciationService);
   private readonly collectionAssets = inject(LibraryCollectionService);
   private readonly languageService = inject(LanguageService);
   readonly open = signal(true);
@@ -52,6 +54,12 @@ export class LibraryManagementExplorer {
   }
   isVoicesActive(): boolean {
     return this.tabs.isActive('voices');
+  }
+  isPronunciationsActive(): boolean {
+    return this.tabs.isActive('pronunciations');
+  }
+  openPronunciations(): void {
+    this.tabs.openPronunciations();
   }
   activeKind(): LibraryKind | null {
     const active = this.tabs.activeId();

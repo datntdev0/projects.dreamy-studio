@@ -100,6 +100,26 @@
         {{ assetCount('voice') }}
       </span>
     </div>
+    <div
+      class="tree-row flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
+      [class.is-selected]="isPronunciationsActive()"
+      role="treeitem"
+      tabindex="0"
+      data-testid="library-explorer-pronunciations"
+      (click)="openPronunciations()"
+      (keydown.enter)="openPronunciations()"
+    >
+      <ds-icon name="lang" data-testid="library-explorer-pronunciations-icon" />
+      <span
+        class="tree-label flex-1 overflow-hidden min-w-0"
+        data-testid="library-explorer-pronunciations-label"
+      >
+        {{ 'library.kind.pronunciation' | t }}
+      </span>
+      <span class="nx-n text-caps fs-xs" data-testid="library-explorer-pronunciations-count">
+        {{ pronunciations.total() }}
+      </span>
+    </div>
   </div>
 </section>
 <section class="ex-sec" data-testid="library-explorer-organize">

@@ -1,0 +1,80 @@
+@if (open()) {
+<ds-dialog
+  [title]="'library.pronunciation.new' | t"
+  [eyebrow]="'library.cap' | t"
+  [closeLabel]="'library.pronunciation.dialog.close' | t"
+  data-testid="library-pronunciation-dialog-panel"
+  (closed)="close()"
+>
+  <div class="grid gap-lg" data-testid="library-pronunciation-dialog-body">
+    <div class="field" data-testid="library-pronunciation-dialog-term-field">
+      <label
+        for="library-pronunciation-dialog-term"
+        data-testid="library-pronunciation-dialog-term-label"
+      >
+        {{ 'library.pronunciation.field.term' | t }}
+        <span aria-hidden="true">*</span>
+      </label>
+      <input
+        id="library-pronunciation-dialog-term"
+        class="input"
+        maxlength="120"
+        autocomplete="off"
+        [value]="draft().term"
+        [attr.placeholder]="'library.pronunciation.placeholder.term' | t"
+        data-testid="library-pronunciation-dialog-term"
+        (input)="onTerm($event)"
+      />
+      @if (duplicate()) {
+      <span
+        class="text-body-sm text-danger"
+        role="alert"
+        data-testid="library-pronunciation-dialog-duplicate"
+      >
+        {{ 'library.pronunciation.duplicate' | t }}
+      </span>
+      }
+    </div>
+    <div class="field" data-testid="library-pronunciation-dialog-pronunciation-field">
+      <label
+        for="library-pronunciation-dialog-pronunciation"
+        data-testid="library-pronunciation-dialog-pronunciation-label"
+      >
+        {{ 'library.pronunciation.field.pronunciation' | t }}
+        <span aria-hidden="true">*</span>
+      </label>
+      <input
+        id="library-pronunciation-dialog-pronunciation"
+        class="input"
+        maxlength="240"
+        autocomplete="off"
+        [value]="draft().pronunciation"
+        [attr.placeholder]="'library.pronunciation.placeholder.pronunciation' | t"
+        data-testid="library-pronunciation-dialog-pronunciation"
+        (input)="onPronunciation($event)"
+      />
+    </div>
+    <label class="check" data-testid="library-pronunciation-dialog-case-label">
+      <input
+        type="checkbox"
+        [checked]="draft().caseSensitive"
+        data-testid="library-pronunciation-dialog-case"
+        (change)="onCaseSensitive($event)"
+      />
+      <span>{{ 'library.pronunciation.field.caseSensitive' | t }}</span>
+    </label>
+  </div>
+  <ds-button dialogFoot data-testid="library-pronunciation-dialog-cancel" (pressed)="close()">
+    {{ 'common.cancel' | t }}
+  </ds-button>
+  <ds-button
+    dialogFoot
+    variant="primary"
+    [disabled]="!canSubmit()"
+    data-testid="library-pronunciation-dialog-submit"
+    (pressed)="submit()"
+  >
+    {{ 'common.create' | t }}
+  </ds-button>
+</ds-dialog>
+}

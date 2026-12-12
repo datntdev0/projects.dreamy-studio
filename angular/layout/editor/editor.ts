@@ -5,6 +5,7 @@ import { LibraryCollectionPanel } from '@features/library/collection/container.p
 import { LibraryImagesPanel } from '@features/library/images/container.panel';
 import { LibraryManagementPanel } from '@features/library/management/container.panel';
 import { LibraryPromptsPanel } from '@features/library/prompts/container.panel';
+import { LibraryPronunciationsPanel } from '@features/library/pronunciations/container.panel';
 import { LibrarySoundsPanel } from '@features/library/sounds/container.panel';
 import { LibraryVideosPanel } from '@features/library/videos/container.panel';
 import { LibraryVoicesPanel } from '@features/library/voices/container.panel';
@@ -49,6 +50,7 @@ import { TabsService } from '../tabs.service';
     LibraryVideosPanel,
     LibraryPromptsPanel,
     LibraryVoicesPanel,
+    LibraryPronunciationsPanel,
     PipelineHistoryPanel,
     WorkflowBoardPanel,
     Home,
@@ -116,7 +118,8 @@ export class Editor {
       tab.kind === 'sounds' ||
       tab.kind === 'videos' ||
       tab.kind === 'prompts' ||
-      tab.kind === 'voices'
+      tab.kind === 'voices' ||
+      tab.kind === 'pronunciations'
     ) {
       return this.languageService.translate('common.library');
     }

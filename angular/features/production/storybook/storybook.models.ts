@@ -1,4 +1,5 @@
 import { StorybookBeat, StorybookChapter, StorybookEntry } from '@services/models/storybook.models';
+import { StorybookImageEngine } from '@services/models/storybook.models';
 
 export type StorybookChapterState = 'idle' | 'doing' | 'done';
 
@@ -42,6 +43,17 @@ export interface StorybookStage {
   percent: number;
 }
 
+export interface StorybookBatch {
+  done: number;
+  total: number;
+}
+
+export interface StorybookGeneration {
+  engine: StorybookImageEngine;
+  busy: number[];
+  batch: StorybookBatch | null;
+}
+
 export interface StorybookContext {
   projectId: number;
   loading: boolean;
@@ -54,4 +66,5 @@ export interface StorybookContext {
   drawn: number;
   stage: StorybookStage;
   entries: Record<string, StorybookEntry>;
+  generation: StorybookGeneration;
 }

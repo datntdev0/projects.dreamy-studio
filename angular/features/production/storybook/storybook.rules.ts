@@ -1,10 +1,17 @@
 import { Storybook, StorybookBeat, StorybookChapter } from '@services/models/storybook.models';
 import { StorybookEntry, StorybookView } from '@services/models/storybook.models';
+import { StorybookImageEngine } from '@services/models/storybook.models';
+import { LanguageKey } from '@shared/language/language.models';
 
 import { StorybookBeatRow, StorybookChapterState, StorybookPlayerState } from './storybook.models';
 import { StorybookRailRow, StorybookRailSummary, StorybookStage } from './storybook.models';
 
 export const STORYBOOK_MEDIA_SCHEME = 'dreamy-storybook';
+
+export const STORYBOOK_ENGINES: { id: StorybookImageEngine; labelKey: LanguageKey }[] = [
+  { id: 'codex', labelKey: 'canvas.engine.gpt.name' },
+  { id: 'flow', labelKey: 'common.googleFlow' },
+];
 
 const PERCENT = 100;
 
@@ -118,6 +125,14 @@ export function stageOf(
 
 export function entriesById(entries: StorybookEntry[]): Record<string, StorybookEntry> {
   return Object.fromEntries(entries.map((entry) => [entry.id, entry]));
+}
+
+export function beatKey(projectId: number, chapterId: string, beatNo: number): string {
+  return `${projectId}:${chapterId}:${beatNo}`;
+}
+
+export function missingBeats(chapter: StorybookChapter): StorybookBeat[] {
+  return chapter.beats.filter((beat) => beat.image === null);
 }
 
 export function clampIndex(index: number, length: number): number {

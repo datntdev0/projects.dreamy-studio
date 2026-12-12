@@ -8,12 +8,13 @@ import { StorybookContext } from '../storybook.models';
 import { chapterTitle, chapterTotalMs } from '../storybook.rules';
 import { StorybookService } from '../storybook.service';
 import { StorybookBookEditor } from './editor.component';
+import { StorybookBookPicture } from './picture.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storybook-book-inspector-panel',
   host: { 'data-testid': 'storybook-book-inspector-panel', class: 'contents' },
-  imports: [Icon, CoreModule, StorybookBookEditor],
+  imports: [Icon, CoreModule, StorybookBookEditor, StorybookBookPicture],
   templateUrl: './inspector.panel.html',
 })
 export class StorybookBookInspectorPanel {

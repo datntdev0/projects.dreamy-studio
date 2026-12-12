@@ -27,6 +27,27 @@
   </div>
   <span class="spacer"></span>
   <div class="nv-bar-r" data-testid="stb-bar-right">
+    <ds-picker
+      data-testid="stb-engine"
+      [label]="'storybook.pic.engine' | t"
+      [options]="engineOptions()"
+      [value]="ctx().generation.engine"
+      (valueChange)="changeEngine($event)"
+    />
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="missing() === 0 || ctx().generation.batch !== null"
+      data-testid="stb-render-missing-btn"
+      (click)="renderMissing()"
+    >
+      <ds-icon name="image" />
+      @if (ctx().generation.batch; as batch) {
+        {{ 'storybook.pic.batch' | t: { done: batch.done + 1, total: batch.total } }}
+      } @else {
+        {{ 'storybook.pic.drawMissing' | t: { n: missing() } }}
+      }
+    </button>
     <button
       type="button"
       class="btn btn-sm"

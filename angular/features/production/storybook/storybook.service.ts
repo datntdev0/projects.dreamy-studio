@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { toProjectError } from '@services/models/project.models';
 import { Storybook, StorybookBeat, StorybookBeatDraft } from '@services/models/storybook.models';
-import { StorybookChapter } from '@services/models/storybook.models';
+import { StorybookChapter, StorybookImageEngine } from '@services/models/storybook.models';
 import { StorybookContextService } from '@services/production-storybook-context.service';
 import { StorybookStoreService } from '@services/production-storybook-store.service';
 import { WorkflowContextService } from '@services/workflow-context.service';
@@ -11,6 +11,7 @@ import { ToastService } from '@shared/toast/toast.service';
 
 import { createDrafts, moveStartDrafts, patchDrafts, removeDrafts } from './storybook.edit.rules';
 import { splitDrafts, StorybookBeatPatch } from './storybook.edit.rules';
+import { StorybookGenerationService } from './storybook.generation.service';
 import { StorybookContext } from './storybook.models';
 import { StorybookPlayerService } from './storybook.player.service';
 import { activeChapter, beatIndexAt, beatIndexOf, beatRows } from './storybook.rules';
@@ -18,6 +19,11 @@ import { chapterTotalMs, clampIndex, drawnCount, entriesById } from './storybook
 import { railRows, railSummary, stageOf, STORYBOOK_MEDIA_SCHEME } from './storybook.rules';
 
 const STORYBOOK_STEPS = new Set(['beats', 'images']);
+const STORYBOOK_CHANGED_EVENT = 'storybook-changed';
+
+interface StorybookChangedPayload {
+  projectId: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class StorybookService {
@@ -26,9 +32,17 @@ export class StorybookService {
   private readonly workflows = inject(WorkflowContextService);
   private readonly ipc = inject(DesktopIpcService);
   private readonly store = inject(StorybookStoreService);
+  private readonly generation = inject(StorybookGenerationService);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
   private queue: Promise<void> = Promise.resolve();
+
+  constructor() {
+    void this.ipc.onEvent<StorybookChangedPayload>(
+      STORYBOOK_CHANGED_EVENT,
+      this.onChanged.bind(this),
+    );
+  }
 
   open(projectId: number): void {
     void this.context.ensureLoaded(projectId);
@@ -141,8 +155,45 @@ export class StorybookService {
     }
   }
 
+  renderBeat(ctx: StorybookContext, beat: StorybookBeat): void {
+    const chapter = ctx.chapter;
+    if (chapter) {
+      void this.generation.render(ctx.projectId, chapter.id, beat);
+    }
+  }
+
+  renderMissing(ctx: StorybookContext): void {
+    if (ctx.chapter) {
+      void this.generation.renderMissing(ctx.projectId, ctx.chapter);
+    }
+  }
+
+  importImage(ctx: StorybookContext, beat: StorybookBeat): void {
+    const chapter = ctx.chapter;
+    if (chapter) {
+      void this.generation.importFile(ctx.projectId, chapter.id, beat);
+    }
+  }
+
+  clearImage(ctx: StorybookContext, beat: StorybookBeat): void {
+    const chapter = ctx.chapter;
+    if (chapter) {
+      void this.generation.clear(ctx.projectId, chapter.id, beat);
+    }
+  }
+
+  setEngine(engine: StorybookImageEngine): void {
+    this.generation.setEngine(engine);
+  }
+
   imageUrl(path: string): string {
     return this.ipc.mediaUrl(STORYBOOK_MEDIA_SCHEME, path);
+  }
+
+  private onChanged(payload: StorybookChangedPayload): void {
+    if (this.context.bookOf(payload.projectId)) {
+      this.reload(payload.projectId);
+    }
   }
 
   private enqueue(
@@ -192,6 +243,7 @@ export class StorybookService {
       drawn: chapter ? drawnCount(chapter) : 0,
       stage: stageOf(this.player.state(), on, chapter ? chapterTotalMs(chapter) : 0, focus),
       entries: entriesById(book.entries),
+      generation: this.generation.generationOf(projectId, chapter?.id ?? null),
     };
   }
 

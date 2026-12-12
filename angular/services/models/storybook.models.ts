@@ -17,6 +17,8 @@ export interface StorybookBeat {
   place: string | null;
 }
 
+export type StorybookImageEngine = 'codex' | 'flow';
+
 export interface StorybookBlock {
   id: string;
   startMs: number;

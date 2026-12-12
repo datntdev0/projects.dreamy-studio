@@ -3,7 +3,9 @@ use crate::features::postproduction::videoeditor::narration::narration_plan;
 use crate::features::preproduction::scripting::files::ScriptFiles;
 use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::production::audiobook::files::AudiobookFiles;
+use crate::features::production::storybook::models::StorybookBlock;
 use crate::models::error::AppResult;
+use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,4 +56,33 @@ pub fn chapter_timing(project_dir: &Path, unit_id: &str) -> AppResult<Option<Cha
         blocks,
         total_ms: plan.total_ms(),
     }))
+}
+
+pub fn chapter_blocks(project_dir: &Path, unit_id: &str) -> AppResult<Vec<StorybookBlock>> {
+    let Some(timing) = chapter_timing(project_dir, unit_id)? else {
+        return Ok(Vec::new());
+    };
+    let body = ScriptFiles::new(project_dir).read_unit(unit_id)?;
+    let texts: HashMap<&str, &str> = body
+        .blocks
+        .iter()
+        .flatten()
+        .map(|block| (block.id.as_str(), block.text.as_str()))
+        .collect();
+    Ok(timing
+        .blocks
+        .iter()
+        .map(|block| StorybookBlock {
+            id: block.id.clone(),
+            start_ms: block.start_ms,
+            end_ms: block.end_ms,
+            text: texts
+                .get(block.id.as_str())
+                .copied()
+                .unwrap_or_default()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" "),
+        })
+        .collect())
 }

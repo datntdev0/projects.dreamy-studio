@@ -1,0 +1,113 @@
+<section class="ins-sec p-md border-b" data-testid="stb-edit">
+  <div class="flex items-center gap-xs" data-testid="stb-edit-head">
+    <span class="eyebrow flex-1">{{ 'storybook.edit.title' | t }}</span>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="!canSplit()"
+      data-testid="stb-edit-split"
+      (click)="split()"
+    >
+      <ds-icon name="scissors" [size]="14" />
+      {{ 'storybook.edit.split' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm"
+      [disabled]="!canRemove()"
+      data-testid="stb-edit-remove"
+      (click)="remove()"
+    >
+      <ds-icon name="trash" [size]="14" />
+      {{ 'storybook.edit.remove' | t }}
+    </button>
+  </div>
+  <div class="field">
+    <label>{{ 'storybook.edit.start' | t }}</label>
+    @if (beat().no === 1) {
+      <span class="text-body-sm text-muted" data-testid="stb-edit-start-first">
+        {{ 'storybook.edit.startFirst' | t }}
+      </span>
+    } @else {
+      <ds-picker
+        class="is-block"
+        data-testid="stb-edit-start"
+        [label]="'storybook.edit.start' | t"
+        [options]="startPickerOptions()"
+        [value]="beat().from"
+        (valueChange)="changeStart($event)"
+      />
+    }
+  </div>
+  <div class="field">
+    <label for="stb-edit-summary">{{ 'storybook.edit.summary' | t }}</label>
+    <textarea
+      #summary
+      id="stb-edit-summary"
+      class="textarea w-full lh-relaxed"
+      rows="3"
+      data-testid="stb-edit-summary"
+      [value]="beat().summary"
+      (change)="changeSummary(summary.value)"
+    ></textarea>
+  </div>
+  <div class="field">
+    <label for="stb-edit-shot">{{ 'storybook.edit.shot' | t }}</label>
+    <input
+      #shot
+      id="stb-edit-shot"
+      class="input w-full"
+      autocomplete="off"
+      data-testid="stb-edit-shot"
+      [value]="beat().shot"
+      (change)="changeShot(shot.value)"
+    />
+  </div>
+  <div class="field">
+    <label>{{ 'storybook.edit.cast' | t }}</label>
+    <div class="flex flex-wrap items-center gap-xs" data-testid="stb-edit-cast">
+      @for (entry of cast(); track entry.id) {
+        <ds-chip
+          [label]="entry.name"
+          [removable]="true"
+          [attr.data-testid]="'stb-edit-cast-' + entry.id"
+          (removed)="removeCast(entry.id)"
+        />
+      }
+    </div>
+    <ds-picker
+      class="is-block"
+      data-testid="stb-edit-cast-add"
+      [label]="'storybook.edit.addCast' | t"
+      [placeholder]="'storybook.edit.addCast' | t"
+      [options]="castOptions()"
+      [value]="''"
+      [disabled]="castOptions().length === 0"
+      (valueChange)="addCast($event)"
+    />
+  </div>
+  <div class="field">
+    <label>{{ 'storybook.edit.place' | t }}</label>
+    <ds-picker
+      class="is-block"
+      data-testid="stb-edit-place"
+      [label]="'storybook.edit.place' | t"
+      [options]="placeOptions()"
+      [value]="beat().place ?? noPlace"
+      (valueChange)="changePlace($event)"
+    />
+  </div>
+  <div class="field">
+    <label for="stb-edit-prompt">{{ 'storybook.edit.prompt' | t }}</label>
+    <textarea
+      #prompt
+      id="stb-edit-prompt"
+      class="textarea w-full lh-relaxed"
+      rows="5"
+      data-testid="stb-edit-prompt"
+      [value]="beat().prompt"
+      (change)="changePrompt(prompt.value)"
+    ></textarea>
+    <span class="text-body-sm text-muted">{{ 'storybook.edit.promptHint' | t }}</span>
+  </div>
+</section>

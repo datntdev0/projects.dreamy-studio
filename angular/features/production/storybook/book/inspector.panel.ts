@@ -7,12 +7,13 @@ import { durationText } from '@shared/utils/format';
 import { StorybookContext } from '../storybook.models';
 import { chapterTitle, chapterTotalMs } from '../storybook.rules';
 import { StorybookService } from '../storybook.service';
+import { StorybookBookEditor } from './editor.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-storybook-book-inspector-panel',
   host: { 'data-testid': 'storybook-book-inspector-panel', class: 'contents' },
-  imports: [Icon, CoreModule],
+  imports: [Icon, CoreModule, StorybookBookEditor],
   templateUrl: './inspector.panel.html',
 })
 export class StorybookBookInspectorPanel {

@@ -2,7 +2,8 @@ import { inject, Injectable, signal } from '@angular/core';
 import { withoutKeys } from '@shared/utils/collection';
 
 import { ProjectError, toProjectError } from './models/project.models';
-import { emptyStorybookView, Storybook, StorybookView } from './models/storybook.models';
+import { emptyStorybookView, Storybook, StorybookChapter } from './models/storybook.models';
+import { StorybookView } from './models/storybook.models';
 import { StorybookStoreService } from './production-storybook-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from './workspace-context.service';
 
@@ -35,6 +36,14 @@ export class StorybookContextService {
 
   patchView(projectId: number, patch: Partial<StorybookView>): void {
     this.views.set({ ...this.views(), [projectId]: { ...this.viewOf(projectId), ...patch } });
+  }
+
+  replaceChapter(projectId: number, chapter: StorybookChapter): void {
+    const book = this.bookOf(projectId);
+    if (book) {
+      const chapters = book.chapters.map((item) => (item.id === chapter.id ? chapter : item));
+      this.books.set({ ...this.books(), [projectId]: { ...book, chapters } });
+    }
   }
 
   async ensureLoaded(projectId: number): Promise<void> {

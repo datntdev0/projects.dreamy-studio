@@ -9,6 +9,15 @@ import { stepGroups, stepRows, WORKFLOW_TASK_ICONS, WORKFLOW_TASK_KEYS } from '.
 import { WorkflowService } from '../workflow.service';
 import { WorkflowBoardTask } from './task.component';
 
+const COLUMNS: LanguageKey[] = [
+  'workflow.table.state',
+  'workflow.table.task',
+  'workflow.table.progress',
+  'workflow.table.checks',
+  'workflow.table.attempts',
+  'workflow.table.actions',
+];
+
 const LEGEND: WorkflowTaskState[] = [
   'done',
   'running',
@@ -19,8 +28,6 @@ const LEGEND: WorkflowTaskState[] = [
   'skipped',
   'pending',
 ];
-
-const STRIP_LIMIT = 40;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +40,7 @@ export class WorkflowBoardSteps {
   private readonly workflows = inject(WorkflowService);
 
   readonly run = input.required<WorkflowRun>();
+  readonly columns = COLUMNS;
   readonly legend = LEGEND;
   readonly groups = computed(this.buildGroups.bind(this));
 
@@ -42,10 +50,6 @@ export class WorkflowBoardSteps {
 
   isExpanded(row: WorkflowStepRow): boolean {
     return row.tasks.length > 0 && this.workflows.expandedSteps().includes(row.step.id);
-  }
-
-  hasStrip(row: WorkflowStepRow): boolean {
-    return row.tasks.length > 0 && row.tasks.length <= STRIP_LIMIT;
   }
 
   nodeIcon(row: WorkflowStepRow): string {

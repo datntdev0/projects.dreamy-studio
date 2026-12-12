@@ -145,6 +145,8 @@
 }
 
 .wf-run-page {
+  container: wf-run / inline-size;
+  min-width: 480px;
   max-width: 1280px;
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
@@ -321,40 +323,11 @@
   overflow: hidden;
   list-style: none;
 }
-.wf-sr {
-  position: relative;
-}
 .wf-sr + .wf-sr {
   border-top: 1px solid var(--hairline);
 }
-.wf-sr::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--sp-md) + 13px);
-  width: 2px;
-  background: var(--hairline);
-  pointer-events: none;
-}
-.wf-sr:first-child::before {
-  top: calc(var(--sp-sm) + 20px);
-}
-.wf-sr:last-child::before {
-  bottom: auto;
-  height: calc(var(--sp-sm) + 20px);
-}
-.wf-sr:only-child::before {
-  display: none;
-}
-.wf-sr[data-state='done']::before,
-.wf-sr[data-state='skipped']::before {
-  background: var(--success);
-}
 .wf-sr-h {
-  position: relative;
-  z-index: 1;
-  grid-template-columns: 28px minmax(0, 1fr) minmax(120px, 220px) minmax(96px, auto) 14px;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto 14px;
   font: inherit;
   color: var(--body);
 }
@@ -410,10 +383,6 @@
 }
 .wf-sr-meter {
   min-width: 0;
-}
-.wf-strip {
-  gap: 2px;
-  max-width: 220px;
 }
 .wf-tick {
   display: inline-block;
@@ -490,9 +459,6 @@
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-.wf-sr-h .progress {
-  height: 4px;
-}
 .wf-sr-chev {
   color: var(--mute);
   transition: transform 0.15s ease;
@@ -507,18 +473,88 @@
   color: var(--warning);
 }
 .wf-tasks {
-  position: relative;
-  z-index: 1;
-  margin: 0 var(--sp-md) var(--sp-sm) calc(var(--sp-md) + 28px + var(--sp-md));
-  background: var(--canvas-soft);
+  display: grid;
+  grid-template-columns:
+    minmax(112px, max-content) minmax(160px, 1.4fr) minmax(160px, 1.6fr)
+    max-content max-content max-content;
+  overflow-x: auto;
+  margin: 0 var(--sp-md) var(--sp-md) calc(var(--sp-md) + 28px + var(--sp-md));
+  background: var(--canvas-card);
   border: 1px solid var(--hairline);
   border-radius: var(--r-sm);
 }
-.wf-task + .wf-task {
+.wf-trow,
+.wf-trow-head {
+  display: contents;
+}
+.wf-th {
+  padding: var(--sp-xs) var(--sp-md);
+  background: var(--canvas-soft);
+}
+.wf-tc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: var(--sp-xs);
+  min-width: 0;
+  padding: var(--sp-sm) var(--sp-md);
   border-top: 1px solid var(--hairline);
 }
-.wf-task .progress {
-  height: 3px;
+.wf-tc-state {
+  flex-wrap: nowrap;
+  gap: var(--sp-sm);
+}
+.wf-tc-progress {
+  flex-direction: column;
+  align-items: stretch;
+}
+.wf-tc-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+.wf-trow.is-link .wf-tc {
+  cursor: pointer;
+}
+.wf-trow.is-link:hover .wf-tc {
+  background: var(--canvas-soft);
+}
+.wf-tc-toggle {
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.wf-tc-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.wf-tc-chev {
+  flex: none;
+  color: var(--mute);
+  transition: transform 0.15s ease;
+}
+.wf-trow.is-open .wf-tc-chev {
+  transform: rotate(90deg);
+}
+.wf-trow .wf-tc-detail {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-sm);
+  padding-left: calc(var(--sp-md) + 12px + var(--sp-xs));
+  background: var(--canvas-soft);
+  cursor: default;
+}
+.wf-trow[data-state='skipped'] .wf-tc {
+  opacity: 0.6;
+}
+.wf-trow[data-state='failed'] .wf-tc {
+  background: var(--canvas-soft);
+}
+.wf-tchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .wf-checks {
@@ -565,12 +601,28 @@
   }
 }
 
-@media (max-width: 760px) {
+@container wf-run (max-width: 720px) {
+  .wf-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wf-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wf-console {
+    height: auto;
+    max-height: 360px;
+  }
+}
+
+@container wf-run (max-width: 560px) {
   .wf-sr-h {
     grid-template-columns: 28px minmax(0, 1fr) auto 14px;
   }
-  .wf-sr-meter {
+  .wf-sr-h .wf-sr-meter {
     display: none;
+  }
+  .wf-tasks {
+    margin-left: var(--sp-md);
   }
 }
 

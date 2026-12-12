@@ -5,6 +5,7 @@ import { SettingsView } from '@services/models/settings.models';
 import { WorkspaceContextService } from '@services/workspace-context.service';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageService } from '@shared/language/language.service';
+import { noop } from '@shared/utils/noop';
 import { applicationConfig, type Decorator } from '@storybook/angular-vite';
 
 import { integrationContextProvider } from '../features/integration.mocks';
@@ -57,6 +58,7 @@ export function ipcProvider(handlers: IpcHandlers): Provider {
       ),
     channel: <TMessage>(onMessage: (message: TMessage) => void) => ({ emit: onMessage }) as never,
     mediaUrl: (_scheme: string, path: string) => path,
+    onEvent: () => Promise.resolve(noop),
   };
   return { provide: DesktopIpcService, useValue: mock };
 }

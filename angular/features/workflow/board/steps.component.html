@@ -56,20 +56,6 @@
                 </span>
               </span>
               <span class="wf-sr-meter grid gap-xxs justify-items-end">
-                @if (hasStrip(row)) {
-                  <span
-                    class="wf-strip flex flex-wrap justify-end"
-                    data-testid="workflow-board-steps-strip"
-                  >
-                    @for (task of row.tasks; track task.id) {
-                      <i class="wf-tick" [class]="'is-' + task.state" [attr.title]="task.label"></i>
-                    }
-                  </span>
-                } @else {
-                  <span class="progress w-full" [class.is-done]="row.state === 'done'">
-                    <i [style.width.%]="row.percent"></i>
-                  </span>
-                }
                 <span
                   class="text-body-sm text-muted text-nowrap"
                   data-testid="workflow-board-steps-count"
@@ -95,7 +81,14 @@
               <ds-icon class="wf-sr-chev" name="chev-r" [size]="14" />
             </button>
             @if (isExpanded(row)) {
-              <div class="wf-tasks" data-testid="workflow-board-steps-tasks">
+              <div class="wf-tasks" role="table" data-testid="workflow-board-steps-tasks">
+                <div class="wf-trow-head" role="row">
+                  @for (column of columns; track column) {
+                    <span class="wf-th text-caps text-muted" role="columnheader">
+                      {{ column | t }}
+                    </span>
+                  }
+                </div>
                 @for (task of row.tasks; track task.id) {
                   <app-workflow-board-task [run]="run()" [task]="task" />
                 }

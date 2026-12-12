@@ -9,6 +9,5 @@ pub mod preproduction;
 pub mod production;
 pub mod project;
 pub mod settings;
-pub mod storyboard;
 pub mod workflow;
 pub mod workspace;

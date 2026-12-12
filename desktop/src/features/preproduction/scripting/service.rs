@@ -23,7 +23,6 @@ use crate::features::production::storybook::service::storybook_chapters;
 use crate::features::project::models::ProjectModuleState;
 use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectWorkspace;
-use crate::features::storyboard::files::StoryboardFiles;
 use crate::models::error::AppError;
 use crate::models::error::AppResult;
 use chrono::SecondsFormat;
@@ -112,8 +111,7 @@ impl ScriptingWorkspace {
             let script = read_script(&ScriptFiles::new(dir))?;
             let book = AudiobookFiles::new(dir).read_book()?.unwrap_or_default();
             let lookbook = read_lookbook(dir)?;
-            let board = StoryboardFiles::new(dir).read_board()?;
-            let mut states = module_states(&chapters, script.as_ref(), &book, &lookbook, &board);
+            let mut states = module_states(&chapters, script.as_ref(), &book, &lookbook);
             if script.is_some() {
                 let chapters = storybook_chapters(&root, project, dir, &lookbook)?;
                 states.push(storybook_progress(&chapters));

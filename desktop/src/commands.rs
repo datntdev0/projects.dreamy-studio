@@ -69,6 +69,5 @@ pub mod production_storybook;
 pub mod project;
 pub mod settings;
 pub mod setup;
-pub mod storyboard;
 pub mod workflow;
 pub mod workspace;

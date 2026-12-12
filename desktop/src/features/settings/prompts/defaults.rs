@@ -1,14 +1,6 @@
 use crate::features::settings::prompts::models::PromptDefault;
 
-const DEFAULT_BODIES: [(&str, &str); 7] = [
-    (
-        "storyboard.sheet",
-        include_str!("templates/storyboard.sheet.md"),
-    ),
-    (
-        "storyboard.hifi",
-        include_str!("templates/storyboard.hifi.md"),
-    ),
+const DEFAULT_BODIES: [(&str, &str); 5] = [
     (
         "lookbook.character.base",
         include_str!("templates/lookbook.character.base.md"),

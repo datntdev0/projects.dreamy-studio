@@ -6,8 +6,6 @@ use crate::features::preproduction::scripting::models::ScriptUnit;
 use crate::features::production::audiobook::models::Audiobook;
 use crate::features::production::audiobook::rules::audiobook_progress;
 use crate::features::project::models::ProjectModuleState;
-use crate::features::storyboard::models::BoardFile;
-use crate::features::storyboard::progress::storyboard_progress;
 use std::collections::HashMap;
 
 pub const SCRIPTING_MODULE: &str = "scripting";
@@ -59,7 +57,6 @@ pub fn module_states(
     script: Option<&Script>,
     book: &Audiobook,
     lookbook: &LookbookBook,
-    board: &BoardFile,
 ) -> Vec<ProjectModuleState> {
     let mut states = match script {
         Some(script) => vec![
@@ -72,9 +69,5 @@ pub fn module_states(
         ],
     };
     states.push(lookbook_progress(lookbook));
-    if let Some(script) = script {
-        let unit_ids = script.units.iter().map(|unit| unit.id.as_str());
-        states.push(storyboard_progress(unit_ids, board));
-    }
     states
 }

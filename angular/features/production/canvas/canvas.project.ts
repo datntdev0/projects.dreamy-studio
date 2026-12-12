@@ -1,7 +1,8 @@
-import { CanvasValue, ProjectChapterWire, ProjectFrameWire } from './canvas.models';
+import { Storybook, StorybookBeat, StorybookChapter } from '@services/models/storybook.models';
+
+import { CanvasValue } from './canvas.models';
 import { ProjectImageLabels, ProjectImageOrigin, ProjectLookbookEntryWire } from './canvas.models';
-import { ProjectLookbookVariantWire, ProjectLookbookWire, ProjectSceneWire } from './canvas.models';
-import { ProjectStoryboardWire } from './canvas.models';
+import { ProjectLookbookVariantWire, ProjectLookbookWire } from './canvas.models';
 import { CanvasResourceOption } from './canvas.resources';
 
 export interface ProjectImageOption extends CanvasResourceOption {
@@ -31,39 +32,33 @@ function projectImageOption(
   return { ref: projectImageRef(path), id: 0, label, hint, path, origin };
 }
 
-function frameOption(
+function beatOption(
   labels: ProjectImageLabels,
-  sceneNo: string,
-  scene: ProjectSceneWire,
-  frame: ProjectFrameWire,
-): ProjectImageOption {
-  const label = `${sceneNo} · ${labels.frame} ${frame.index + 1}`;
-  const hint = [labels.storyboard, scene.title].filter(Boolean).join(' · ');
-  return projectImageOption(frame.path, 'storyboard', label, hint);
-}
-
-function sceneOptions(
-  labels: ProjectImageLabels,
-  chapter: ProjectChapterWire,
-  scene: ProjectSceneWire,
-  sceneIndex: number,
-): ProjectImageOption[] {
-  const sceneNo = `${chapter.no}.${sceneIndex + 1}`;
-  return scene.frames.map((frame) => frameOption(labels, sceneNo, scene, frame));
+  chapter: StorybookChapter,
+  beat: StorybookBeat,
+): ProjectImageOption | null {
+  if (!beat.image) {
+    return null;
+  }
+  const label = `${chapter.no}.${beat.no} · ${labels.beat}`;
+  const hint = [labels.storybook, beat.summary].filter(Boolean).join(' · ');
+  return projectImageOption(beat.image, 'storybook', label, hint);
 }
 
 function chapterOptions(
   labels: ProjectImageLabels,
-  chapter: ProjectChapterWire,
+  chapter: StorybookChapter,
 ): ProjectImageOption[] {
-  return chapter.scenes.flatMap((scene, index) => sceneOptions(labels, chapter, scene, index));
+  return chapter.beats
+    .map((beat) => beatOption(labels, chapter, beat))
+    .filter((option) => option !== null);
 }
 
-export function storyboardImageOptions(
-  board: ProjectStoryboardWire | null,
+export function storybookImageOptions(
+  book: Storybook | null,
   labels: ProjectImageLabels,
 ): ProjectImageOption[] {
-  return board ? board.chapters.flatMap((chapter) => chapterOptions(labels, chapter)) : [];
+  return book ? book.chapters.flatMap((chapter) => chapterOptions(labels, chapter)) : [];
 }
 
 function activeVersionPath(variant: ProjectLookbookVariantWire): string | null {

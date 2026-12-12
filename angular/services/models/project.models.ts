@@ -53,14 +53,7 @@ export interface ProjectTotals {
 }
 
 export type ProjectModuleId =
-  | 'lookbook'
-  | 'scripting'
-  | 'world'
-  | 'storyboard'
-  | 'audiobook'
-  | 'storybook'
-  | 'canvas'
-  | 'video';
+  'lookbook' | 'scripting' | 'world' | 'audiobook' | 'storybook' | 'canvas' | 'video';
 
 export type ProjectModuleStatus = 'idle' | 'doing' | 'done' | 'stale';
 
@@ -76,7 +69,6 @@ export const PROJECT_MODULE_IDS: ProjectModuleId[] = [
   'lookbook',
   'scripting',
   'world',
-  'storyboard',
   'audiobook',
   'storybook',
   'canvas',

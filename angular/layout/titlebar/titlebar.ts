@@ -117,10 +117,6 @@ export class Titlebar {
     }
   }
 
-  clearStoryboard(): void {
-    this.runProjectClear(this.projectConfirm.clearStoryboard.bind(this.projectConfirm));
-  }
-
   clearLookbook(): void {
     this.runProjectClear(this.projectConfirm.clearLookbook.bind(this.projectConfirm));
   }

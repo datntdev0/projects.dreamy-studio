@@ -30,7 +30,6 @@ import { AudiobookProductionInspectorPanel } from '@features/production/audioboo
 import { CanvasInspector } from '@features/production/canvas/components/inspector.component';
 import { StorybookBookInspectorPanel } from '@features/production/storybook/book/inspector.panel';
 import { ProjectManagementInspector } from '@features/project/management/inspector.panel';
-import { StoryboardInspector } from '@features/storyboard/components/inspector.component';
 import { NovelContextService } from '@services/novel-context.service';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
@@ -54,7 +53,6 @@ import { TabsService } from '../tabs.service';
     ProjectManagementInspector,
     LookbookBoardInspectorPanel,
     ScriptingEditorInspectorPanel,
-    StoryboardInspector,
     AudiobookProductionInspectorPanel,
     CanvasInspector,
     StorybookBookInspectorPanel,

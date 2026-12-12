@@ -9,26 +9,6 @@ function dataUrlOf(svg: string): string {
   return `${DATA_URL}${encodeURIComponent(svg)}`;
 }
 
-function initialsOf(name: string): string {
-  return name.split(' ').slice(0, 2).map(firstLetter).join('').toUpperCase();
-}
-
-function firstLetter(word: string): string {
-  return word.charAt(0);
-}
-
-export function lookArt(name: string, variant: string, color: string, wide: boolean): string {
-  const width = wide ? 320 : 240;
-  const height = wide ? 180 : 320;
-  const cx = width / 2;
-  const figure = wide
-    ? `<path d="M0 ${height * 0.7} L${width * 0.3} ${height * 0.35} L${width * 0.55} ${height * 0.6} L${width * 0.75} ${height * 0.4} L${width} ${height * 0.7} V${height} H0Z" fill="${color}" opacity="0.85"/>`
-    : `<circle cx="${cx}" cy="${height * 0.3}" r="${width * 0.17}" fill="${color}"/><path d="M${cx - width * 0.3} ${height} Q${cx} ${height * 0.38} ${cx + width * 0.3} ${height}Z" fill="${color}" opacity="0.85"/>`;
-  return dataUrlOf(
-    `<svg xmlns="${SVG_NS}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#24222c"/>${figure}<rect y="${height - 34}" width="${width}" height="34" fill="rgba(0,0,0,0.55)"/><text x="10" y="${height - 13}" font-family="sans-serif" font-size="14" fill="#fff">${initialsOf(name)} · ${variant}</text></svg>`,
-  );
-}
-
 function figureOf(color: string, index: number, count: number): string {
   const x = 320 * ((index + 1) / (count + 1));
   const scale = index === 0 ? 1 : 0.8;

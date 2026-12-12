@@ -12,7 +12,7 @@ import { LanguageService } from '@shared/language/language.service';
 
 import { SettingsPromptsEditor } from './editor.component';
 
-const MODULES: PromptModuleId[] = ['storyboard', 'lookbook'];
+const MODULES: PromptModuleId[] = ['lookbook'];
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +26,7 @@ export class SettingsPromptsPanel {
   private readonly prompts = inject(PromptContextService);
   private readonly workspace = inject(WorkspaceContextService);
 
-  readonly module = signal<PromptModuleId>('storyboard');
+  readonly module = signal<PromptModuleId>('lookbook');
   readonly pickedKinds = signal<Partial<Record<PromptModuleId, PromptKindId>>>({});
   readonly tabOptions = computed(this.buildTabOptions.bind(this));
   readonly kinds = computed(this.buildKinds.bind(this));
@@ -38,7 +38,7 @@ export class SettingsPromptsPanel {
   }
 
   onTab(value: string): void {
-    this.module.set(MODULES.find((item) => item === value) ?? 'storyboard');
+    this.module.set(MODULES.find((item) => item === value) ?? 'lookbook');
   }
 
   selectKind(id: PromptKindId): void {
@@ -52,11 +52,6 @@ export class SettingsPromptsPanel {
 
   private buildTabOptions(): TabOption[] {
     return [
-      {
-        value: 'storyboard',
-        label: this.language.translate('settings.prompts.module.storyboard'),
-        icon: 'frames',
-      },
       {
         value: 'lookbook',
         label: this.language.translate('settings.prompts.module.lookbook'),

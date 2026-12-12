@@ -3,7 +3,7 @@ import { EncoderMediaSource, EncoderRender, EncoderUnit } from '@services/models
 import { EncoderHardware, EncoderTimeline } from '@services/models/encoder.models';
 import { EncoderTrack } from '@services/models/encoder.models';
 
-import { hifiArt } from './storyboard.hifi.art';
+import { hifiArt } from './encoder.art';
 
 export const ENCODER_PROJECT = 3;
 

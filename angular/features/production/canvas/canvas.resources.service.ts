@@ -1,15 +1,15 @@
 import { computed, inject, Injectable, Signal, signal } from '@angular/core';
 import { LibraryContextService } from '@services/library-context.service';
 import { LibraryImage, LibraryPrompt, LibraryVoice } from '@services/models/library.models';
+import { Storybook } from '@services/models/storybook.models';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { CanvasNode, CanvasResourceSource, CanvasResult, CanvasValue } from './canvas.models';
 import { ProjectImageLabels, ProjectImageSet, ProjectLookbookWire } from './canvas.models';
-import { ProjectStoryboardWire } from './canvas.models';
 import { CANVAS_MEDIA_SCHEME } from './canvas.output';
-import { lookbookImageOptions, projectImagePath, storyboardImageOptions } from './canvas.project';
+import { lookbookImageOptions, projectImagePath, storybookImageOptions } from './canvas.project';
 import { ProjectImageOption } from './canvas.project';
 import { CanvasResourceOption, parseResourceRef, resourceOption } from './canvas.resources';
 
@@ -54,11 +54,11 @@ export class CanvasResourceService {
   }
 
   async loadProjectImages(projectId: number): Promise<void> {
-    const [storyboard, lookbook] = await Promise.all([
-      this.fetchOrNull<ProjectStoryboardWire>('storyboard_get', projectId),
+    const [storybook, lookbook] = await Promise.all([
+      this.fetchOrNull<Storybook>('production_storybook_get', projectId),
       this.fetchOrNull<ProjectLookbookWire>('lookbook_get', projectId),
     ]);
-    this.projectImages.set({ projectId, storyboard, lookbook });
+    this.projectImages.set({ projectId, storybook, lookbook });
   }
 
   options(source: CanvasResourceSource): CanvasResourceOption[] {
@@ -155,7 +155,7 @@ export class CanvasResourceService {
     const labels = this.projectLabels();
     return [
       ...lookbookImageOptions(set.lookbook, labels),
-      ...storyboardImageOptions(set.storyboard, labels),
+      ...storybookImageOptions(set.storybook, labels),
     ];
   }
 
@@ -170,8 +170,8 @@ export class CanvasResourceService {
       kinds[kind] = this.language.translate(`canvas.project.kind.${kind}` as LanguageKey);
     }
     return {
-      storyboard: this.language.translate('canvas.project.storyboard'),
-      frame: this.language.translate('canvas.project.frame'),
+      storybook: this.language.translate('canvas.project.storybook'),
+      beat: this.language.translate('canvas.project.beat'),
       kinds,
     };
   }

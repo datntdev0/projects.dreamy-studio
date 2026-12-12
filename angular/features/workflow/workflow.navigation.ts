@@ -2,12 +2,11 @@ import { inject, Injectable } from '@angular/core';
 import { EncoderService } from '@features/postproduction/videoeditor/encoder.service';
 import { LookbookService } from '@features/preproduction/lookbook/lookbook.service';
 import { AudiobookService } from '@features/production/audiobook/audiobook.service';
-import { StoryboardTab } from '@features/storyboard/storyboard.models';
-import { StoryboardService } from '@features/storyboard/storyboard.service';
 import { TabsService } from '@layout/tabs.service';
 import { narrationMediaId } from '@services/models/storybook.models';
 import { WorkflowStepId, WorkflowTask } from '@services/models/workflow.models';
 import { ScriptingContextService } from '@services/preproduction-scripting-context.service';
+import { StorybookContextService } from '@services/production-storybook-context.service';
 
 import { stepDef, taskChapterId } from './workflow.rules';
 
@@ -15,7 +14,7 @@ import { stepDef, taskChapterId } from './workflow.rules';
 export class WorkflowNavigation {
   private readonly scripting = inject(ScriptingContextService);
   private readonly audiobook = inject(AudiobookService);
-  private readonly storyboard = inject(StoryboardService);
+  private readonly storybook = inject(StorybookContextService);
   private readonly lookbook = inject(LookbookService);
   private readonly encoder = inject(EncoderService);
   private readonly tabs = inject(TabsService);
@@ -50,9 +49,8 @@ export class WorkflowNavigation {
       case 'audio':
         return this.focusAudiobook(projectId, chapterId);
       case 'beats':
-        return this.focusStoryboard(projectId, chapterId, 'sketch');
       case 'images':
-        return this.focusStoryboard(projectId, chapterId, 'hifi');
+        return this.focusStorybook(projectId, chapterId);
       case 'timeline':
         return this.focusTimeline(projectId, chapterId);
     }
@@ -75,9 +73,8 @@ export class WorkflowNavigation {
     this.audiobook.selectUnit(projectId, chapterId);
   }
 
-  private focusStoryboard(projectId: number, chapterId: string, tab: StoryboardTab): void {
-    this.storyboard.selectChapter(projectId, chapterId);
-    this.storyboard.selectTab(projectId, tab);
+  private focusStorybook(projectId: number, chapterId: string): void {
+    this.storybook.patchView(projectId, { chapterId, beatNo: null });
   }
 
   private async focusTimeline(projectId: number, chapterId: string): Promise<void> {

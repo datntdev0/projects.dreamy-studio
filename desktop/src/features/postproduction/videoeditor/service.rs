@@ -209,7 +209,7 @@ impl EncoderWorkspace {
         let narration = self.narration_for_assemble(&input, &files, request)?;
         if frames.is_empty() && narration.is_none() {
             return Err(AppError::invalid(format!(
-                "unit {} has neither hi-fi storyboard frames nor narration",
+                "unit {} has neither storybook images nor narration",
                 unit.id
             )));
         }

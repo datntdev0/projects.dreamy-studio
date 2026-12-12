@@ -4,7 +4,7 @@ import { StorybookEntry, StorybookView } from '@services/models/storybook.models
 import { StorybookBeatRow, StorybookChapterState, StorybookPlayerState } from './storybook.models';
 import { StorybookRailRow, StorybookRailSummary, StorybookStage } from './storybook.models';
 
-export const STORYBOOK_MEDIA_SCHEME = 'dreamy-storyboard';
+export const STORYBOOK_MEDIA_SCHEME = 'dreamy-storybook';
 
 const PERCENT = 100;
 

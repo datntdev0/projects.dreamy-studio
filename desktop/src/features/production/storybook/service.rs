@@ -3,8 +3,13 @@ use crate::features::postproduction::videoeditor::catalog::project_units;
 use crate::features::preproduction::lookbook::files::LookbookFiles;
 use crate::features::preproduction::lookbook::models::LookbookBook;
 use crate::features::preproduction::lookbook::models::LookbookEntry;
+use crate::features::preproduction::lookbook::service::image_format_of;
+use crate::features::preproduction::lookbook::service::read_image;
+use crate::features::preproduction::lookbook::service::source_extension;
+use crate::features::production::storybook::beats::build_sheet;
 use crate::features::production::storybook::files::StorybookFiles;
 use crate::features::production::storybook::models::Beat;
+use crate::features::production::storybook::models::BeatDraft;
 use crate::features::production::storybook::models::Storybook;
 use crate::features::production::storybook::models::StorybookBeat;
 use crate::features::production::storybook::models::StorybookChapter;
@@ -13,9 +18,13 @@ use crate::features::production::storybook::rules::beat_characters;
 use crate::features::production::storybook::rules::beat_location;
 use crate::features::production::storybook::rules::entry_image;
 use crate::features::production::storybook::rules::has_image;
+use crate::features::production::storybook::timing::chapter_timing;
 use crate::features::project::models::ProjectSummary;
 use crate::features::project::service::ProjectWorkspace;
+use crate::models::error::AppError;
 use crate::models::error::AppResult;
+use chrono::Utc;
+use std::fs;
 use std::path::Path;
 
 #[derive(Debug, Clone)]
@@ -37,6 +46,96 @@ impl StorybookWorkspace {
                 entries: book.entries.iter().map(entry_of).collect(),
             })
         })
+    }
+
+    pub fn chapter(&self, project_id: i64, chapter_id: &str) -> AppResult<StorybookChapter> {
+        self.get(project_id)?
+            .chapters
+            .into_iter()
+            .find(|chapter| chapter.id == chapter_id)
+            .ok_or_else(|| AppError::invalid(format!("chapter {chapter_id} does not exist")))
+    }
+
+    pub fn lookbook(&self, project_id: i64) -> AppResult<LookbookBook> {
+        self.projects
+            .with_project(project_id, |_, dir| read_lookbook(dir))
+    }
+
+    pub fn beat(&self, project_id: i64, chapter_id: &str, beat_no: u32) -> AppResult<Beat> {
+        let sheet = self.projects.with_project(project_id, |_, dir| {
+            StorybookFiles::new(dir).read_sheet(chapter_id)
+        })?;
+        sheet
+            .unwrap_or_default()
+            .beats
+            .into_iter()
+            .find(|beat| beat.no == beat_no)
+            .ok_or_else(|| AppError::invalid(format!("beat {beat_no} does not exist")))
+    }
+
+    pub fn save_beats(
+        &self,
+        project_id: i64,
+        chapter_id: &str,
+        drafts: Vec<BeatDraft>,
+    ) -> AppResult<StorybookChapter> {
+        self.projects.with_project(project_id, |_, dir| {
+            let timing = chapter_timing(dir, chapter_id)?
+                .filter(|timing| !timing.blocks.is_empty())
+                .ok_or_else(|| AppError::invalid("chapter has no audio yet"))?;
+            StorybookFiles::new(dir).update_sheet(chapter_id, |sheet| {
+                *sheet = build_sheet(
+                    chapter_id,
+                    sheet.beat_seconds,
+                    &timing,
+                    drafts,
+                    &sheet.beats,
+                )
+                .ok_or_else(|| AppError::invalid("no valid beat range"))?;
+                Ok(())
+            })
+        })?;
+        self.chapter(project_id, chapter_id)
+    }
+
+    pub fn set_image(
+        &self,
+        project_id: i64,
+        chapter_id: &str,
+        beat_no: u32,
+        image: Option<String>,
+    ) -> AppResult<StorybookChapter> {
+        self.projects.with_project(project_id, |_, dir| {
+            StorybookFiles::new(dir).set_image(chapter_id, beat_no, image)
+        })?;
+        self.chapter(project_id, chapter_id)
+    }
+
+    pub fn import_image(
+        &self,
+        project_id: i64,
+        chapter_id: &str,
+        beat_no: u32,
+        source: &Path,
+    ) -> AppResult<StorybookChapter> {
+        let beat = self.beat(project_id, chapter_id, beat_no)?;
+        let format = image_format_of(source)?;
+        let bytes = read_image(source, format)?;
+        self.projects.with_project(project_id, |_, dir| {
+            let files = StorybookFiles::new(dir);
+            let target = files.image_path(
+                &beat.scene_id,
+                Utc::now().timestamp_millis(),
+                &source_extension(source, format),
+            )?;
+            fs::write(&target, bytes)?;
+            files.set_image(
+                chapter_id,
+                beat_no,
+                Some(target.to_string_lossy().into_owned()),
+            )
+        })?;
+        self.chapter(project_id, chapter_id)
     }
 }
 

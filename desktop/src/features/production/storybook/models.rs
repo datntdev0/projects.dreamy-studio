@@ -1,3 +1,5 @@
+use crate::features::pipeline::jobs::image::ImageEngine;
+use crate::features::preproduction::lookbook::models::LookbookImportSource;
 use crate::features::preproduction::lookbook::models::LookbookKind;
 use serde::Deserialize;
 use serde::Serialize;
@@ -78,4 +80,59 @@ pub struct StorybookEntry {
 pub struct Storybook {
     pub chapters: Vec<StorybookChapter>,
     pub entries: Vec<StorybookEntry>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BeatDraft {
+    pub from: String,
+    pub to: String,
+    pub summary: String,
+    pub shot: String,
+    pub characters: Vec<String>,
+    pub location: Option<String>,
+    pub prompt: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorybookSaveRequest {
+    pub project_id: i64,
+    pub chapter_id: String,
+    pub beats: Vec<BeatDraft>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorybookRenderRequest {
+    pub project_id: i64,
+    pub chapter_id: String,
+    pub beat_no: u32,
+    #[serde(default)]
+    pub engine: ImageEngine,
+    #[serde(default)]
+    pub prompt: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorybookImportRequest {
+    pub project_id: i64,
+    pub chapter_id: String,
+    pub beat_no: u32,
+    pub source: LookbookImportSource,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StorybookFrameRequest {
+    pub project_id: i64,
+    pub scene_id: String,
+    pub engine: ImageEngine,
+    pub prompt: String,
+    pub references: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StorybookFrameResult {
+    pub path: String,
 }

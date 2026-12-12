@@ -85,24 +85,24 @@ fn blank_book() -> LookbookBook {
     }
 }
 
-fn source_extension(source: &Path, format: ImageFormat) -> String {
+pub fn source_extension(source: &Path, format: ImageFormat) -> String {
     source
         .extension()
         .and_then(|extension| extension.to_str())
         .map_or_else(|| format.extension().to_string(), str::to_ascii_lowercase)
 }
 
-fn image_format_of(source: &Path) -> AppResult<ImageFormat> {
+pub fn image_format_of(source: &Path) -> AppResult<ImageFormat> {
     source
         .extension()
         .and_then(|extension| extension.to_str())
         .and_then(ImageFormat::from_extension)
-        .ok_or_else(|| AppError::invalid("lookbook image must be a png, jpg, webp or gif file"))
+        .ok_or_else(|| AppError::invalid("image must be a png, jpg, webp or gif file"))
 }
 
-fn read_image(source: &Path, format: ImageFormat) -> AppResult<Vec<u8>> {
+pub fn read_image(source: &Path, format: ImageFormat) -> AppResult<Vec<u8>> {
     if fs::metadata(source)?.len() > IMAGE_MAX_BYTES as u64 {
-        return Err(AppError::invalid("lookbook image is too large"));
+        return Err(AppError::invalid("image is too large"));
     }
     let bytes = fs::read(source)?;
     probe(&bytes, format).map_err(|error| AppError::invalid(error.detail))?;

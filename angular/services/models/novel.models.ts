@@ -138,6 +138,7 @@ export interface ChapterTranslation {
 export interface TranslationWrite {
   title?: string;
   paragraphs?: string[];
+  passages?: SearchHit[];
 }
 
 export interface TranslationWarning {

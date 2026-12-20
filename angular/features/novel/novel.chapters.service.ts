@@ -8,7 +8,7 @@ import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace
 import { readStored, writeStored } from '@shared/utils/storage';
 
 import { NovelScreen, ParagraphSaveResult, ReaderLang, ReaderLayout } from './novel.models';
-import { ReaderMode, ReaderPrefs, ReaderView, WriteState } from './novel.models';
+import { ReaderMode, ReaderPrefs, ReaderView, WriteFlusher, WriteState } from './novel.models';
 import { clampSeq, matchesChapter, paragraphTexts, READER_PREF_DEFAULT } from './novel.rules';
 import { readerPageStyle, sameTexts, sanitizePrefs } from './novel.rules';
 import { NovelService } from './novel.service';
@@ -41,6 +41,7 @@ export class NovelChaptersService {
   private readonly translation = inject(NovelTranslationService);
   private readonly views = signal<Record<number, ReaderView>>({});
   private readonly screens = signal<Record<number, NovelScreen>>({});
+  private flusher: WriteFlusher | null = null;
   private token = 0;
 
   readonly novelId = signal<number | null>(null);
@@ -160,9 +161,13 @@ export class NovelChaptersService {
     if (value === chapter.title) {
       return 'unchanged';
     }
-    const row = await this.store.chapterRename(novelId, chapter.id, value);
-    this.novels.applyChapterUpdate(row);
+    await this.saveTitle(novelId, chapter.id, value);
     return 'saved';
+  }
+
+  async saveTitle(novelId: number, chapterId: string, title: string): Promise<void> {
+    const row = await this.store.chapterRename(novelId, chapterId, title);
+    this.novels.applyChapterUpdate(row);
   }
 
   addChapter(novelId: number, title: string, afterSeq: number | null): Promise<ChapterRow> {
@@ -184,6 +189,24 @@ export class NovelChaptersService {
     const target = this.focus();
     this.focus.set(null);
     return target;
+  }
+
+  attachWriting(flusher: WriteFlusher): void {
+    this.flusher = flusher;
+  }
+
+  detachWriting(flusher: WriteFlusher): void {
+    if (this.flusher === flusher) {
+      this.flusher = null;
+    }
+  }
+
+  async flushWriting(): Promise<boolean> {
+    if (this.flusher === null) {
+      return true;
+    }
+    await this.flusher();
+    return this.writeState() !== 'failed';
   }
 
   async saveChapter(

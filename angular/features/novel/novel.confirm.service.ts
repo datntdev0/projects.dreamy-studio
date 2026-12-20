@@ -10,6 +10,8 @@ import { formatCount } from '@shared/utils/format';
 
 import { NovelChaptersService } from './novel.chapters.service';
 import { NovelKnowledgeService } from './novel.knowledge.service';
+import { ReplaceSpec } from './novel.models';
+import { MAX_SEARCH_HITS } from './novel.search.rules';
 import { NovelService } from './novel.service';
 import { NovelTranslationService } from './novel.translation.service';
 
@@ -134,6 +136,27 @@ export class NovelConfirmService {
       confirm: 'novel.clearKnowledge.title',
       done: 'novel.toast.knowledgeCleared',
       run: this.knowledge.clear.bind(this.knowledge, novelId),
+    });
+  }
+
+  replaceMatches(spec: ReplaceSpec, items: DialogItem[], limited: boolean): Promise<boolean> {
+    return this.dialogs.ask({
+      title: this.languageService.translate('novel.search.replace.all'),
+      eyebrow: this.languageService.translate('novel.cap'),
+      message: this.languageService.translate(
+        spec.replacement ? 'novel.search.replace.message' : 'novel.search.replace.messageRemove',
+        { query: spec.query, replacement: spec.replacement },
+      ),
+      items,
+      warning: this.languageService.translate('novel.search.replace.warning'),
+      note: limited
+        ? this.languageService.translate('novel.search.replace.limit', { max: MAX_SEARCH_HITS })
+        : undefined,
+      confirmLabel: this.languageService.translate('novel.search.replace.all'),
+      confirmIcon: 'swap',
+      cancelLabel: this.languageService.translate('common.cancel'),
+      closeLabel: this.languageService.translate('common.closeEsc'),
+      tone: 'danger',
     });
   }
 

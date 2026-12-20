@@ -177,6 +177,19 @@ export class NovelTranslationService {
     return this.context.writeChapter(novelId, target, chapterId, input);
   }
 
+  patchChapter(
+    novelId: number,
+    target: TargetLang,
+    chapterId: string,
+    input: TranslationWrite,
+  ): Promise<void> {
+    return this.context.patchChapter(novelId, target, chapterId, input);
+  }
+
+  refreshWarnings(novelId: number, target: TargetLang): Promise<void> {
+    return this.context.refreshWarnings(novelId, target);
+  }
+
   addEntry(novelId: number, draft: DictDraft): Promise<DictChange> {
     return this.context.addEntry(novelId, this.targetOf(novelId), draft);
   }

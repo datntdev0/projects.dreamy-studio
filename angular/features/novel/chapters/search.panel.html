@@ -38,6 +38,28 @@
       {{ "novel.search.clear" | t }}
     </button>
   </div>
+  <div class="flex items-center gap-xs" data-testid="novel-search-replace">
+    <label class="ns-field flex-1 min-w-0" data-testid="novel-search-replace-field">
+      <span class="sr-only">{{ "novel.search.replace.label" | t }}</span>
+      <input
+        class="input"
+        autocomplete="off"
+        data-testid="novel-search-replace-input"
+        [value]="state().replacement"
+        [attr.placeholder]="'novel.search.replace.placeholder' | t"
+        (input)="onReplacement($event)"
+      />
+    </label>
+    <button
+      type="button"
+      class="btn btn-sm"
+      data-testid="novel-search-replace-all"
+      [disabled]="busy() || total() === 0"
+      (click)="replaceAll()"
+    >
+      {{ (state().replacing ? "novel.search.replace.running" : "novel.search.replace.all") | t }}
+    </button>
+  </div>
   }
 </section>
 @if (!state().query) {
@@ -87,33 +109,59 @@
   </header>
   @for (chapter of group.chapters; track chapter.chapterId) {
   <div class="grid" [attr.data-seq]="chapter.seq" data-testid="novel-search-chapter">
-    <button
-      type="button"
-      class="ns-ch-h grid items-baseline gap-sm w-full py-xs px-sm border-0 rounded-sm bg-none cursor-pointer fs-md fw-medium text-start text-ink"
-      data-testid="novel-search-chapter-open"
-      (click)="open(group.version, chapter, null)"
-    >
-      <span class="text-caps text-muted">
-        {{ "novel.reader.info.title" | t: { n: chapter.seq } }}
-      </span>
-      <span class="text-truncate">
-        <ng-container *ngTemplateOutlet="marked; context: { $implicit: chapter.title }" />
-      </span>
-      <span class="ns-ch-n text-caps text-muted">{{ chapter.hits.length }}</span>
-    </button>
+    <div class="ns-row flex items-center">
+      <button
+        type="button"
+        class="ns-ch-h grid items-baseline gap-sm w-full py-xs px-sm border-0 rounded-sm bg-none cursor-pointer fs-md fw-medium text-start text-ink"
+        data-testid="novel-search-chapter-open"
+        (click)="open(group.version, chapter, null)"
+      >
+        <span class="text-caps text-muted">
+          {{ "novel.reader.info.title" | t: { n: chapter.seq } }}
+        </span>
+        <span class="text-truncate">
+          <ng-container *ngTemplateOutlet="marked; context: { $implicit: chapter.title }" />
+        </span>
+        <span class="ns-ch-n text-caps text-muted">{{ chapter.hits.length }}</span>
+      </button>
+      <button
+        type="button"
+        class="ns-swap btn btn-sm btn-ghost btn-icon"
+        data-testid="novel-search-chapter-replace"
+        [attr.aria-label]="'novel.search.replace.chapter' | t"
+        [attr.title]="'novel.search.replace.chapter' | t"
+        [disabled]="busy()"
+        (click)="replaceChapter(group.version, chapter)"
+      >
+        <ds-icon name="swap" />
+      </button>
+    </div>
     @for (hit of chapter.hits; track hit.n) {
-    <button
-      type="button"
-      class="ns-hit grid items-baseline gap-sm w-full py-xs pr-sm pl-lg border-0 rounded-sm bg-none cursor-pointer fs-md lh-normal text-start text-body"
-      [attr.data-n]="hit.n"
-      data-testid="novel-search-hit"
-      (click)="open(group.version, chapter, hit)"
-    >
-      <span class="text-caps text-end text-muted">{{ hit.n }}</span>
-      <span class="text-break">
-        <ng-container *ngTemplateOutlet="marked; context: { $implicit: hit.text }" />
-      </span>
-    </button>
+    <div class="ns-row flex items-center">
+      <button
+        type="button"
+        class="ns-hit grid items-baseline gap-sm w-full py-xs pr-sm pl-lg border-0 rounded-sm bg-none cursor-pointer fs-md lh-normal text-start text-body"
+        [attr.data-n]="hit.n"
+        data-testid="novel-search-hit"
+        (click)="open(group.version, chapter, hit)"
+      >
+        <span class="text-caps text-end text-muted">{{ hit.n }}</span>
+        <span class="text-break">
+          <ng-container *ngTemplateOutlet="marked; context: { $implicit: hit.text }" />
+        </span>
+      </button>
+      <button
+        type="button"
+        class="ns-swap btn btn-sm btn-ghost btn-icon"
+        data-testid="novel-search-hit-replace"
+        [attr.aria-label]="'novel.search.replace.hit' | t"
+        [attr.title]="'novel.search.replace.hit' | t"
+        [disabled]="busy()"
+        (click)="replaceHit(group.version, chapter, hit)"
+      >
+        <ds-icon name="swap" />
+      </button>
+    </div>
     }
   </div>
   }

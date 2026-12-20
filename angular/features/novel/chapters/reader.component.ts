@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed } from '@angular/core';
-import { effect, ElementRef, HostListener, inject, input, signal, untracked } from '@angular/core';
-import { viewChild, viewChildren } from '@angular/core';
+import { effect, ElementRef, HostListener, inject, input, OnDestroy, signal } from '@angular/core';
+import { untracked, viewChild, viewChildren } from '@angular/core';
 import { Icon } from '@components/icon';
 import { ChapterRow, ChapterTranslation, NovelSummary } from '@services/models/novel.models';
 import { ParagraphRow, PassageTranslation } from '@services/models/novel.models';
@@ -11,7 +11,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { formatCount } from '@shared/utils/format';
 
 import { NovelChaptersService } from '../novel.chapters.service';
-import { ReaderMode, WriteSaver, WriteState } from '../novel.models';
+import { ReaderMode, WriteFlusher, WriteSaver, WriteState } from '../novel.models';
 import { NOVEL_LANG_KEYS, paragraphTexts } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { passageState, passageTexts, translationWords } from '../novel.translation.rules';
@@ -77,10 +77,11 @@ function alignWriters(left: HTMLElement, right: HTMLElement): void {
   imports: [NgTemplateOutlet, Icon, CoreModule, NovelWriter],
   templateUrl: './reader.component.html',
 })
-export class NovelReader {
+export class NovelReader implements OnDestroy {
   private readonly novels = inject(NovelService);
   private readonly languageService = inject(LanguageService);
   private readonly translation = inject(NovelTranslationService);
+  private readonly flusher: WriteFlusher = this.flushWriting.bind(this);
 
   readonly reader = inject(NovelChaptersService);
   readonly novelId = input.required<number>();
@@ -112,6 +113,11 @@ export class NovelReader {
     effect(this.syncFocus.bind(this));
     effect(this.syncScroll.bind(this));
     afterRenderEffect(this.alignAfterRender.bind(this));
+    this.reader.attachWriting(this.flusher);
+  }
+
+  ngOnDestroy(): void {
+    this.reader.detachWriting(this.flusher);
   }
 
   @HostListener('window:resize')

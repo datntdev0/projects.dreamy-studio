@@ -1,13 +1,17 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { toNovelError } from '@services/models/novel.models';
+import { ChapterMatch, toNovelError } from '@services/models/novel.models';
 import { targetsOf } from '@services/models/novel.models';
 import { NovelStoreService } from '@services/novel-store.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
 
 import { NovelChaptersService } from './novel.chapters.service';
-import { ReaderLang, SearchFilter, SearchState, VersionMatch } from './novel.models';
-import { EMPTY_SEARCH, matchTranslation, versionMatch } from './novel.search.rules';
+import { ReaderLang, ReplaceOutcome, ReplacePlan, ReplaceSpec } from './novel.models';
+import { SearchFilter, SearchState, VersionMatch } from './novel.models';
+import { paragraphTexts } from './novel.rules';
+import { addOutcome, EMPTY_SEARCH, matchTranslation, NO_REPLACEMENT } from './novel.search.rules';
+import { planReplacement, versionMatch, withPassages } from './novel.search.rules';
 import { NovelService } from './novel.service';
+import { passageTexts } from './novel.translation.rules';
 import { NovelTranslationService } from './novel.translation.service';
 
 @Injectable({ providedIn: 'root' })
@@ -30,6 +34,10 @@ export class NovelSearchService {
 
   setFilter(novelId: number, filter: SearchFilter): void {
     this.patch(novelId, { filter });
+  }
+
+  setReplacement(novelId: number, replacement: string): void {
+    this.patch(novelId, { replacement });
   }
 
   clear(novelId: number): void {
@@ -68,6 +76,107 @@ export class NovelSearchService {
       this.reader.setMode('read');
     }
     await this.reader.openReader(novelId, seq, n ?? undefined);
+  }
+
+  async replace(novelId: number, matches: VersionMatch[]): Promise<ReplaceOutcome> {
+    const { query, replacement } = this.stateOf(novelId);
+    let outcome = NO_REPLACEMENT;
+    this.patch(novelId, { replacing: true });
+    try {
+      for (const match of matches) {
+        const done = await this.replaceVersion(novelId, match, { query, replacement });
+        outcome = addOutcome(outcome, done);
+      }
+    } finally {
+      await this.finishReplace(novelId);
+    }
+    return outcome;
+  }
+
+  private async replaceVersion(
+    novelId: number,
+    match: VersionMatch,
+    spec: ReplaceSpec,
+  ): Promise<ReplaceOutcome> {
+    let outcome = NO_REPLACEMENT;
+    try {
+      for (const chapter of match.chapters) {
+        if (!(await this.canReplace(novelId))) {
+          break;
+        }
+        const done = await this.replaceChapter(novelId, match.version, chapter, spec);
+        outcome = addOutcome(outcome, done);
+      }
+    } finally {
+      if (match.version !== 'src' && outcome.replaced > 0) {
+        await this.translation.refreshWarnings(novelId, match.version);
+      }
+    }
+    return outcome;
+  }
+
+  private async replaceChapter(
+    novelId: number,
+    version: ReaderLang,
+    match: ChapterMatch,
+    spec: ReplaceSpec,
+  ): Promise<ReplaceOutcome> {
+    const texts = await this.readTexts(novelId, version, match.chapterId);
+    const title = this.ownTitle(novelId, version, match.chapterId);
+    const plan = planReplacement(match, title, texts, spec);
+    if (version === 'src') {
+      await this.writeSource(novelId, match.chapterId, texts, plan);
+    } else if (plan.outcome.replaced > 0) {
+      await this.translation.patchChapter(novelId, version, match.chapterId, {
+        title: plan.title ?? undefined,
+        passages: plan.passages,
+      });
+    }
+    return plan.outcome;
+  }
+
+  private async writeSource(
+    novelId: number,
+    chapterId: string,
+    texts: string[],
+    plan: ReplacePlan,
+  ): Promise<void> {
+    if (plan.passages.length > 0) {
+      await this.reader.saveChapter(novelId, chapterId, withPassages(texts, plan.passages));
+    }
+    if (plan.title !== null) {
+      await this.reader.saveTitle(novelId, chapterId, plan.title);
+    }
+  }
+
+  private async readTexts(
+    novelId: number,
+    version: ReaderLang,
+    chapterId: string,
+  ): Promise<string[]> {
+    if (version === 'src') {
+      return paragraphTexts(await this.store.chapterRead(novelId, chapterId));
+    }
+    return passageTexts(this.translation.of(novelId, version).chapters[chapterId] ?? null);
+  }
+
+  private ownTitle(novelId: number, version: ReaderLang, chapterId: string): string | null {
+    if (version === 'src') {
+      const row = this.novels.chaptersOf(novelId).find((entry) => entry.id === chapterId);
+      return row?.title ?? null;
+    }
+    return this.translation.titleOf(novelId, chapterId, version);
+  }
+
+  private async canReplace(novelId: number): Promise<boolean> {
+    return (await this.reader.flushWriting()) && this.stateOf(novelId).replacing;
+  }
+
+  private async finishReplace(novelId: number): Promise<void> {
+    if (this.stateOf(novelId).replacing) {
+      this.patch(novelId, { replacing: false });
+      await this.search(novelId, this.stateOf(novelId).query);
+    }
   }
 
   private async collect(novelId: number, needle: string): Promise<VersionMatch[]> {

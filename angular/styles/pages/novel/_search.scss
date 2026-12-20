@@ -11,6 +11,20 @@
 .ns-hit {
   grid-template-columns: 28px minmax(0, 1fr);
 }
+.ns-row > .ns-ch-h,
+.ns-row > .ns-hit {
+  flex: 1;
+  min-width: 0;
+}
+.ns-swap {
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ns-row:hover .ns-swap,
+.ns-row:focus-within .ns-swap {
+  opacity: 1;
+}
 .ns-ch-h:hover,
 .ns-hit:hover {
   background: var(--canvas-soft);

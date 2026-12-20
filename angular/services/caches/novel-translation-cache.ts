@@ -146,6 +146,13 @@ export class NovelTranslationCache {
     }
   }
 
+  async refreshWarnings(novelId: number, target: TargetLang): Promise<void> {
+    const list = await this.novelStore.translationWarnings(novelId, target);
+    const current = this.of(novelId, target);
+    const warnings = fromWireWarnings(list, this.novels.chaptersOf(novelId));
+    this.storeTranslation(novelId, target, { ...current, warnings });
+  }
+
   async saveGuidelines(novelId: number, target: TargetLang, text: string): Promise<boolean> {
     const changed = await this.novelStore.translationGuidelinesSave(novelId, target, text);
     if (changed) {
@@ -156,6 +163,16 @@ export class NovelTranslationCache {
   }
 
   async writeChapter(
+    novelId: number,
+    target: TargetLang,
+    chapterId: string,
+    input: TranslationWrite,
+  ): Promise<void> {
+    await this.patchChapter(novelId, target, chapterId, input);
+    await this.refreshWarnings(novelId, target);
+  }
+
+  async patchChapter(
     novelId: number,
     target: TargetLang,
     chapterId: string,
@@ -173,7 +190,6 @@ export class NovelTranslationCache {
     } else {
       this.storeChapter(novelId, target, chapterId, chapter);
     }
-    await this.refreshWarnings(novelId, target);
     if (existed !== (chapter !== null)) {
       void this.novels.load();
     }
@@ -353,13 +369,6 @@ export class NovelTranslationCache {
 
   private removePipeline(pipelineId: number): void {
     this.activePipelines.set(withoutPipeline(this.running(), pipelineId));
-  }
-
-  private async refreshWarnings(novelId: number, target: TargetLang): Promise<void> {
-    const list = await this.novelStore.translationWarnings(novelId, target);
-    const current = this.of(novelId, target);
-    const warnings = fromWireWarnings(list, this.novels.chaptersOf(novelId));
-    this.storeTranslation(novelId, target, { ...current, warnings });
   }
 
   private storeChapter(

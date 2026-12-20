@@ -1,5 +1,5 @@
 import { ChapterMatch, InspectStatus, InspectStep } from '@services/models/novel.models';
-import { NovelError, NovelLang, TargetLang } from '@services/models/novel.models';
+import { NovelError, NovelLang, SearchHit, TargetLang } from '@services/models/novel.models';
 export type TranslationStatus = 'none' | 'queued' | 'running' | 'done';
 
 export type AnalysisStatus = 'none' | 'done' | 'stale' | 'running';
@@ -82,6 +82,8 @@ export type ReaderFlag = 'nums' | 'justify' | 'freeze';
 
 export type WriteSaver = (texts: string[]) => Promise<ParagraphSaveResult>;
 
+export type WriteFlusher = () => Promise<void>;
+
 export type WriteState = 'idle' | 'dirty' | 'saving' | 'saved' | 'failed';
 
 export type ParagraphSaveResult = 'saved' | 'empty' | 'unchanged' | 'idle';
@@ -96,10 +98,28 @@ export type SearchFilter = 'all' | ReaderLang;
 
 export interface SearchState {
   query: string;
+  replacement: string;
+  replacing: boolean;
   filter: SearchFilter;
   loading: boolean;
   error: NovelError | null;
   results: VersionMatch[];
+}
+
+export interface ReplaceSpec {
+  query: string;
+  replacement: string;
+}
+
+export interface ReplaceOutcome {
+  replaced: number;
+  skipped: number;
+}
+
+export interface ReplacePlan {
+  title: string | null;
+  passages: SearchHit[];
+  outcome: ReplaceOutcome;
 }
 
 export interface SearchSnippet {

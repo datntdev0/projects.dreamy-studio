@@ -198,8 +198,7 @@ impl TranslationWorkspace {
     ) -> TranslationResult<ChapterTranslation> {
         let _gate = lock(&self.gate);
         let target = self.target_for(novel_id, target)?;
-        let text =
-            normalize_paragraph(text).map_err(|error| TranslationError::invalid(error.detail))?;
+        let text = passage_text(text)?;
         self.resync_passage(novel_id, target, chapter_id, n, Some(text))
     }
 
@@ -277,7 +276,7 @@ impl TranslationWorkspace {
                 .map(|chapter| chapter.title.clone())
                 .unwrap_or_default(),
         };
-        let paragraphs = match input.paragraphs {
+        let mut paragraphs = match input.paragraphs {
             Some(texts) => {
                 let originals = self.read_original(novel_id, chapter_id)?;
                 written_paragraphs(&texts, &originals, old.as_ref())
@@ -287,6 +286,9 @@ impl TranslationWorkspace {
                 .map(|chapter| chapter.paragraphs.clone())
                 .unwrap_or_default(),
         };
+        for passage in &input.passages {
+            nth_mut(&mut paragraphs, passage.n)?.text = passage_text(&passage.text)?;
+        }
         if paragraphs.is_empty() {
             files.remove_chapter(novel_id, target, chapter_id)?;
             return Ok(None);
@@ -514,6 +516,15 @@ pub struct ChapterWrite {
     pub title: Option<String>,
     #[serde(default)]
     pub paragraphs: Option<Vec<String>>,
+    #[serde(default)]
+    pub passages: Vec<PassageEdit>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PassageEdit {
+    pub n: usize,
+    pub text: String,
 }
 
 #[derive(Debug, Clone)]
@@ -609,6 +620,10 @@ fn nth_mut<T>(items: &mut [T], n: usize) -> TranslationResult<&mut T> {
     items
         .get_mut(n - 1)
         .ok_or_else(|| TranslationError::invalid(format!("paragraph {n} is out of range")))
+}
+
+fn passage_text(raw: &str) -> TranslationResult<String> {
+    normalize_paragraph(raw).map_err(|error| TranslationError::invalid(error.detail))
 }
 
 fn written_paragraphs(

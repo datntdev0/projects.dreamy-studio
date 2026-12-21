@@ -6,8 +6,9 @@
   [done]="ctx().railSummary.done"
   [total]="ctx().railSummary.total"
   [percent]="ctx().railSummary.percent"
+  [lazy]="rows"
 >
-  @for (row of ctx().rail; track row.unit.id) {
+  @for (row of rows.items(); track row.unit.id) {
     <ds-unit-row
       [active]="row.active"
       [no]="row.unit.no"

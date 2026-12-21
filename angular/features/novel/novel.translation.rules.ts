@@ -88,7 +88,6 @@ export const STATUS_BADGES: Record<TranslationStatus, string> = {
   running: 'badge-running',
 };
 
-export const CHAPTER_ROW_LIMIT = 300;
 export const EMPTY_VIEW: TranslationView = {
   step: 'dict',
   target: null,

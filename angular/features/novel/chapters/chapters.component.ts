@@ -4,6 +4,7 @@ import { OnDestroy, signal, untracked } from '@angular/core';
 import { Datatable, DatatableAction, DatatableCell, DatatableColumn } from '@components/datatable';
 import { DatatableEmpty, DatatableRowEvent } from '@components/datatable';
 import { Icon } from '@components/icon';
+import { LazyList } from '@components/lazy-list';
 import { ChapterRow, NovelSummary, TargetLang, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageKey } from '@shared/language/language.models';
@@ -66,7 +67,7 @@ export class NovelChapters implements OnDestroy {
   readonly novel = computed(this.findNovel.bind(this));
   readonly all = computed(this.buildAll.bind(this));
   readonly translated = computed(this.buildTranslated.bind(this));
-  readonly rows = computed(this.buildRows.bind(this));
+  readonly rows = new LazyList(this.buildRows.bind(this), { key: this.novelId });
   private pressed: { id: string; y: number } | null = null;
   private suppressClick = false;
   private readonly moveListener = this.onPointerMove.bind(this);

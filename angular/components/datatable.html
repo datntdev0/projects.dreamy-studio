@@ -143,6 +143,9 @@
         }
       </tbody>
     </table>
+    @if (lazy(); as list) { @if (list.hasMore()) {
+    <div [dsLazySentinel]="list"></div>
+    } }
   </div>
 </div>
 <div

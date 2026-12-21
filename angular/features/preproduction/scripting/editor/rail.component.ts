@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@components/icon';
+import { LazyList } from '@components/lazy-list';
 import { UnitRail } from '@components/unit-rail';
 import { UnitRow } from '@components/unit-row';
 import { CoreModule } from '@shared/core.module';
@@ -9,6 +10,10 @@ import { ToastService } from '@shared/toast/toast.service';
 import { ScriptingLabels } from '../scripting.labels';
 import { RailRow, ScriptContext } from '../scripting.models';
 import { ScriptingService } from '../scripting.service';
+
+function isActiveRow(row: RailRow): boolean {
+  return row.active;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +29,10 @@ export class ScriptingEditorRail {
   private readonly languageService = inject(LanguageService);
 
   readonly ctx = input.required<ScriptContext>();
+  readonly rows = new LazyList(this.buildRows.bind(this), {
+    key: this.buildKey.bind(this),
+    pinned: isActiveRow,
+  });
   readonly unit = computed(this.buildUnit.bind(this));
   readonly unitLower = computed(this.buildUnitLower.bind(this));
 
@@ -42,6 +51,14 @@ export class ScriptingEditorRail {
         'info',
       );
     }
+  }
+
+  private buildKey(): number {
+    return this.ctx().projectId;
+  }
+
+  private buildRows(): RailRow[] {
+    return this.ctx().rail;
   }
 
   private buildUnit(): string {

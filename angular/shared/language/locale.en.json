@@ -1290,7 +1290,6 @@
   "novel.translation.guide.note": "Saving changes will raise warnings for translated chapters.",
   "novel.translation.guide.save": "Save guidelines",
   "novel.translation.guide.saved": "Saved guidelines. {count} chapters have new warnings.",
-  "novel.translation.trans.more": "Showing {shown}/{total} chapters. Use the search box or filters to narrow down.",
   "novel.translation.trans.empty": "No chapters match the current search or filter.",
   "novel.translation.result.untranslated": " (not translated)",
   "novel.translation.result.only": "Only passages to review",

@@ -3,7 +3,8 @@
     <div class="nv-body" data-testid="novel-chapters-body">
       <ds-datatable
         [columns]="tableColumns"
-        [rows]="rows()"
+        [rows]="rows.items()"
+        [lazy]="rows"
         trackKey="id"
         variant="fill"
         [actions]="tableActions"

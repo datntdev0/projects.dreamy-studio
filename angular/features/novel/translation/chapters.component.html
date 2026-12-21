@@ -48,7 +48,8 @@
 >
   <ds-datatable
     [columns]="tableColumns"
-    [rows]="shown()"
+    [rows]="shown.items()"
+    [lazy]="shown"
     trackKey="id"
     variant="fill"
     rowTestId="novel-translation-pipeline-row"
@@ -86,12 +87,4 @@
       }
     </ng-template>
   </ds-datatable>
-  @if (matching().length > shown().length) {
-    <p
-      class="flex-none m-0 py-xs px-md border-t bg-card text-body-sm text-muted"
-      data-testid="novel-translation-pipeline-more"
-    >
-      {{ 'novel.translation.trans.more' | t: { shown: limit, total: count(matching().length) } }}
-    </p>
-  }
 </div>

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Datatable, DatatableCell, DatatableColumn } from '@components/datatable';
 import { Icon } from '@components/icon';
+import { LazyList } from '@components/lazy-list';
 import { Picker, PickerOption, toPickerOptions } from '@components/picker';
 import { ChapterRow, toNovelError } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
@@ -16,7 +17,7 @@ import { matchesChapter } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { ChapterFilter } from '../novel.translation.models';
 import { CHAPTER_FILTER_KEYS, CHAPTER_FILTERS } from '../novel.translation.rules';
-import { CHAPTER_ROW_LIMIT, matchesChapterFilter, STATUS_BADGES } from '../novel.translation.rules';
+import { matchesChapterFilter, STATUS_BADGES } from '../novel.translation.rules';
 import { STATUS_KEYS } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 
@@ -37,12 +38,11 @@ export class NovelTranslationChapters {
   readonly novelId = input.required<number>();
   readonly count = formatCount;
   readonly filters = CHAPTER_FILTERS;
-  readonly limit = CHAPTER_ROW_LIMIT;
   readonly query = signal('');
   readonly filter = signal<ChapterFilter>('all');
 
   readonly matching = computed(this.buildMatching.bind(this));
-  readonly shown = computed(this.buildShown.bind(this));
+  readonly shown = new LazyList(this.matching, { key: this.novelId });
   readonly ready = computed(this.buildReady.bind(this));
   readonly filterOptions = computed(this.buildFilterOptions.bind(this));
 
@@ -129,10 +129,6 @@ export class NovelTranslationChapters {
       }
     }
     return out;
-  }
-
-  private buildShown(): ChapterRow[] {
-    return this.matching().slice(0, CHAPTER_ROW_LIMIT);
   }
 
   private buildReady(): boolean {

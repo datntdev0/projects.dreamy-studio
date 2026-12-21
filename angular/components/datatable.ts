@@ -7,6 +7,7 @@ import { fieldValue, moveMenuFocus } from '@shared/utils/dom';
 
 import { FormOption } from './form';
 import { Icon } from './icon';
+import { LazySentinel, LazyWindow } from './lazy-list';
 
 export type DatatableColumn = {
   key: string;
@@ -62,7 +63,7 @@ export class DatatableEmpty {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-datatable',
-  imports: [NgClass, NgTemplateOutlet, Icon],
+  imports: [NgClass, NgTemplateOutlet, Icon, LazySentinel],
   templateUrl: './datatable.html',
 })
 export class Datatable implements OnChanges {
@@ -77,6 +78,7 @@ export class Datatable implements OnChanges {
   readonly variant = input<DatatableVariant>('card');
   readonly actions = input<DatatableActions | null>(null);
   readonly actionsLabel = input('Actions');
+  readonly lazy = input<LazyWindow | null>(null);
   readonly canEdit = input<((row: DatatableRow, column: DatatableColumn) => boolean) | null>(null);
   readonly rowSelected = output<number>();
   readonly rowClick = output<DatatableRowEvent>();

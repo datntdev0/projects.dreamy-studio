@@ -1290,7 +1290,6 @@
   "novel.translation.guide.note": "Lưu thay đổi sẽ tạo cảnh báo cho các chương đã dịch.",
   "novel.translation.guide.save": "Lưu hướng dẫn",
   "novel.translation.guide.saved": "Đã lưu hướng dẫn. {count} chương có cảnh báo mới.",
-  "novel.translation.trans.more": "Đang hiện {shown}/{total} chương. Dùng ô tìm kiếm hoặc bộ lọc để thu hẹp.",
   "novel.translation.trans.empty": "Không có chương nào khớp với tìm kiếm hoặc bộ lọc hiện tại.",
   "novel.translation.result.untranslated": " (chưa dịch)",
   "novel.translation.result.only": "Chỉ các đoạn cần rà soát",

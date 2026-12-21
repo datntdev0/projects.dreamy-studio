@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { LazySentinel, LazyWindow } from '@components/lazy-list';
 import { Resizer } from '@components/resizer';
 import { UnitRailService } from '@layout/unit-rail.service';
 import { CoreModule } from '@shared/core.module';
@@ -7,7 +8,7 @@ import { CoreModule } from '@shared/core.module';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-unit-rail',
   host: { class: 'contents' },
-  imports: [Resizer, CoreModule],
+  imports: [LazySentinel, Resizer, CoreModule],
   templateUrl: './unit-rail.html',
 })
 export class UnitRail {
@@ -21,4 +22,5 @@ export class UnitRail {
   readonly total = input.required<number>();
   readonly percent = input.required<number>();
   readonly listRole = input('tree');
+  readonly lazy = input<LazyWindow | null>(null);
 }

@@ -19,6 +19,9 @@
     [attr.data-testid]="listTestId()"
   >
     <ng-content />
+    @if (lazy(); as list) { @if (list.hasMore()) {
+    <div [dsLazySentinel]="list"></div>
+    } }
   </div>
   <ng-content select="[rail-footer]" />
   <ds-resizer

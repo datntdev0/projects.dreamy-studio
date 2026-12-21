@@ -5,3 +5,7 @@
 .scroll-pad {
   @include pad;
 }
+.lazy-sentinel {
+  flex: none;
+  height: 1px;
+}

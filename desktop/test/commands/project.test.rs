@@ -19,7 +19,6 @@ use std::fs;
 use std::path::Path;
 
 const DEFAULT_ART_STYLE: &str = "xianxia-anime";
-const COVERS_DIR: &str = "project-covers";
 
 fn create_with(host: &CommandHost, overrides: Value) -> Result<Value, Value> {
     let mut input = project_input("Audio");
@@ -30,12 +29,20 @@ fn create_with(host: &CommandHost, overrides: Value) -> Result<Value, Value> {
 }
 
 fn cover_files(folder: &Path) -> Vec<String> {
-    match fs::read_dir(folder.join(COVERS_DIR)) {
-        Ok(entries) => entries
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect(),
-        Err(_) => Vec::new(),
+    let Ok(projects) = fs::read_dir(folder.join("projects")) else {
+        return Vec::new();
+    };
+    let mut files = Vec::new();
+    for project in projects {
+        let project = project.unwrap();
+        for entry in fs::read_dir(project.path()).unwrap() {
+            let name = entry.unwrap().file_name().to_string_lossy().into_owned();
+            if name.starts_with("cover.") {
+                files.push(format!("{}/{name}", project.file_name().to_string_lossy()));
+            }
+        }
     }
+    files
 }
 
 fn write_file(folder: &Path, relative: &str, bytes: &[u8]) {
@@ -501,7 +508,7 @@ mod project_cover {
 
         assert_eq!(get_cover(&host, id), json!(url));
         assert!(updated["updatedAt"].as_str() > created["updatedAt"].as_str());
-        assert_eq!(cover_files(&folder), vec![format!("{id}.png")]);
+        assert_eq!(cover_files(&folder), vec![format!("{id}/cover.png")]);
     }
 
     #[test]
@@ -514,7 +521,7 @@ mod project_cover {
         set_cover(&host, id, &jpeg).unwrap();
 
         assert_eq!(get_cover(&host, id), json!(jpeg));
-        assert_eq!(cover_files(&folder), vec![format!("{id}.jpg")]);
+        assert_eq!(cover_files(&folder), vec![format!("{id}/cover.jpg")]);
     }
 
     #[test]

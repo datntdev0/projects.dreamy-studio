@@ -142,7 +142,7 @@ fn decode_chapter(path: &Path, bytes: Vec<u8>) -> NovelResult<Vec<Paragraph>> {
     }
 }
 
-fn cover_name(kind: CoverKind) -> String {
+pub(crate) fn cover_name(kind: CoverKind) -> String {
     format!("{COVER_STEM}.{}", kind.extension())
 }
 

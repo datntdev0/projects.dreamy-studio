@@ -1,3 +1,4 @@
+use crate::features::novel::files::cover_name;
 use crate::features::novel::files::read_first_cover;
 use crate::features::novel::files::write_atomic;
 use crate::features::project::models::ProjectResult;
@@ -16,7 +17,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 pub const PROJECTS_DIR: &str = "projects";
-const COVERS_DIR: &str = "project-covers";
+const LEGACY_COVERS_DIR: &str = "project-covers";
 
 #[derive(Debug, Clone)]
 pub struct ProjectFiles {
@@ -46,17 +47,18 @@ impl ProjectFiles {
     }
 
     pub fn write_cover(&self, id: i64, kind: CoverKind, bytes: &[u8]) -> ProjectResult<()> {
-        fs::create_dir_all(self.root.join(COVERS_DIR))?;
-        fs::write(self.cover_path(id, kind), bytes)?;
+        fs::create_dir_all(self.cover_dir(id))?;
+        write_atomic(&self.cover_path(id, kind), bytes)?;
         for other in CoverKind::ALL {
             if other != kind {
                 remove_if_exists(&self.cover_path(id, other))?;
             }
         }
-        Ok(())
+        self.clear_legacy_cover(id)
     }
 
     pub fn read_cover(&self, id: i64) -> ProjectResult<Option<(CoverKind, Vec<u8>)>> {
+        self.adopt_legacy_cover(id)?;
         Ok(read_first_cover(|kind| self.cover_path(id, kind))?)
     }
 
@@ -64,11 +66,12 @@ impl ProjectFiles {
         for kind in CoverKind::ALL {
             remove_if_exists(&self.cover_path(id, kind))?;
         }
-        Ok(())
+        self.clear_legacy_cover(id)
     }
 
     pub fn count_images(&self, folder: &str) -> ProjectResult<u64> {
-        let mut pending = vec![self.project_dir(folder)];
+        let root = self.project_dir(folder);
+        let mut pending = vec![root.clone()];
         let mut count = 0;
         while let Some(dir) = pending.pop() {
             for entry in read_entries(&dir)? {
@@ -76,7 +79,7 @@ impl ProjectFiles {
                 let path = entry.path();
                 if entry.file_type()?.is_dir() {
                     pending.push(path);
-                } else if is_image(&path) {
+                } else if is_image(&path) && !is_cover(&root, &path) {
                     count += 1;
                 }
             }
@@ -84,9 +87,38 @@ impl ProjectFiles {
         Ok(count)
     }
 
+    fn adopt_legacy_cover(&self, id: i64) -> ProjectResult<()> {
+        let Some(kind) = CoverKind::ALL
+            .into_iter()
+            .find(|kind| self.legacy_cover_path(id, *kind).is_file())
+        else {
+            return Ok(());
+        };
+        if read_first_cover(|kind| self.cover_path(id, kind))?.is_none() {
+            fs::create_dir_all(self.cover_dir(id))?;
+            fs::rename(self.legacy_cover_path(id, kind), self.cover_path(id, kind))?;
+        }
+        self.clear_legacy_cover(id)
+    }
+
+    fn clear_legacy_cover(&self, id: i64) -> ProjectResult<()> {
+        for kind in CoverKind::ALL {
+            remove_if_exists(&self.legacy_cover_path(id, kind))?;
+        }
+        Ok(())
+    }
+
+    fn cover_dir(&self, id: i64) -> PathBuf {
+        self.project_dir(&format!("{PROJECTS_DIR}/{id}"))
+    }
+
     fn cover_path(&self, id: i64, kind: CoverKind) -> PathBuf {
+        self.cover_dir(id).join(cover_name(kind))
+    }
+
+    fn legacy_cover_path(&self, id: i64, kind: CoverKind) -> PathBuf {
         self.root
-            .join(COVERS_DIR)
+            .join(LEGACY_COVERS_DIR)
             .join(format!("{id}.{}", kind.extension()))
     }
 }
@@ -129,4 +161,11 @@ fn is_image(path: &Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
         .is_some_and(|ext| IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+}
+
+fn is_cover(root: &Path, path: &Path) -> bool {
+    path.parent() == Some(root)
+        && CoverKind::ALL.into_iter().any(|kind| {
+            path.file_name().and_then(|name| name.to_str()) == Some(cover_name(kind).as_str())
+        })
 }

@@ -13,6 +13,9 @@ use crate::features::pipeline::models::TaskRequest;
 use crate::features::postproduction::exporter::hardware::detect_hardware;
 use crate::features::postproduction::exporter::models::ExportSettings;
 use crate::features::postproduction::exporter::models::ExporterAssembleRequest;
+use crate::features::postproduction::exporter::models::ExporterEpisode;
+use crate::features::postproduction::exporter::models::ExporterEpisodeBook;
+use crate::features::postproduction::exporter::models::ExporterEpisodePlan;
 use crate::features::postproduction::exporter::models::ExporterHardware;
 use crate::features::postproduction::exporter::models::ExporterMedia;
 use crate::features::postproduction::exporter::models::ExporterRender;
@@ -130,9 +133,10 @@ fn open_output<R: Runtime>(app: &WorkspaceScope<R>, path: &Path, reveal: bool) -
 pub async fn postproduction_exporter_get<R: Runtime>(
     app: WorkspaceScope<R>,
     project_id: i64,
+    episode_id: Option<String>,
 ) -> AppResult<Option<ExporterTimeline>> {
     run_blocking(app, move |service, session| {
-        exporter(service, session)?.get(project_id)
+        exporter(service, session)?.get(project_id, episode_id.as_deref())
     })
     .await
 }
@@ -142,9 +146,34 @@ pub async fn postproduction_exporter_save<R: Runtime>(
     app: WorkspaceScope<R>,
     project_id: i64,
     timeline: ExporterTimeline,
+    episode_id: Option<String>,
 ) -> AppResult<()> {
     run_blocking(app, move |service, session| {
-        exporter(service, session)?.save(project_id, timeline)
+        exporter(service, session)?.save(project_id, episode_id.as_deref(), timeline)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn postproduction_exporter_episodes<R: Runtime>(
+    app: WorkspaceScope<R>,
+    project_id: i64,
+) -> AppResult<ExporterEpisodeBook> {
+    run_blocking(app, move |service, session| {
+        exporter(service, session)?.episodes(project_id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn postproduction_exporter_episodes_save<R: Runtime>(
+    app: WorkspaceScope<R>,
+    project_id: i64,
+    plan: ExporterEpisodePlan,
+    episodes: Vec<ExporterEpisode>,
+) -> AppResult<ExporterEpisodeBook> {
+    run_blocking(app, move |service, session| {
+        exporter(service, session)?.save_episodes(project_id, plan, episodes)
     })
     .await
 }
@@ -231,9 +260,10 @@ pub async fn postproduction_exporter_assemble<R: Runtime>(
     app: WorkspaceScope<R>,
     project_id: i64,
     request: ExporterAssembleRequest,
+    episode_id: Option<String>,
 ) -> AppResult<ExporterTimeline> {
     run_blocking(app, move |service, session| {
-        exporter(service, session)?.assemble(project_id, &request)
+        exporter(service, session)?.assemble(project_id, episode_id.as_deref(), &request)
     })
     .await
 }
@@ -299,6 +329,8 @@ pub async fn postproduction_exporter_cleanup<R: Runtime>(
 command_set!(
     postproduction_exporter_get,
     postproduction_exporter_save,
+    postproduction_exporter_episodes,
+    postproduction_exporter_episodes_save,
     postproduction_exporter_units,
     postproduction_exporter_hardware,
     postproduction_exporter_media,

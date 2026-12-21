@@ -8,7 +8,10 @@
   (closed)="close()"
 >
   <div class="grid gap-md" data-testid="exporter-assemble-body">
-    <p class="text-body-sm text-muted">{{ 'exporter.assemble.description' | t }}</p>
+    <p class="text-body-sm text-muted">
+      {{ (scoped() ? 'exporter.assemble.episodeDescription' : 'exporter.assemble.description') | t
+      }}
+    </p>
     @if (replaces()) {
     <div
       class="callout is-bar flex gap-md items-start py-md px-lg rounded-md"

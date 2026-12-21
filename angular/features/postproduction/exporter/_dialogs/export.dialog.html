@@ -34,6 +34,37 @@
       }
     </div>
     <div class="exp-export-form" data-testid="exporter-export-form">
+      @if (split()) {
+      <section class="exp-export-sec" data-testid="exporter-export-episodes">
+        <span class="eyebrow">{{ 'exporter.episodes.heading' | t }}</span>
+        <ds-picker
+          class="is-block"
+          data-testid="exporter-export-scope"
+          [label]="'exporter.episodes.heading' | t"
+          [options]="scopeOptions()"
+          [value]="scope()"
+          (valueChange)="setScope($event)"
+        />
+        @if (scope() === 'pick') {
+        <div class="exp-export-eps" data-testid="exporter-export-episode-picks">
+          @for (episode of episodes(); track episode.id) {
+          <ds-chip
+            [label]="code(episode.no)"
+            [selected]="picked().has(episode.id)"
+            [disabled]="!episode.assembled"
+            [attr.title]="episode.title"
+            [attr.data-episode-id]="episode.id"
+            data-testid="exporter-export-episode-pick"
+            (selectedChange)="togglePicked(episode.id)"
+          />
+          }
+        </div>
+        }
+        <span class="text-caption text-muted" data-testid="exporter-export-episodes-hint">
+          {{ 'exporter.export.scope.hint' | t: { count: outputs().length } }}
+        </span>
+      </section>
+      }
       <div class="field">
         <label for="exporter-export-file">{{ 'exporter.export.fileName' | t }}</label>
         <div class="exp-export-file">
@@ -216,6 +247,7 @@
             data-testid="exporter-export-range-mode"
             [label]="'exporter.export.range' | t"
             [options]="rangeOptions()"
+            [disabled]="multiple()"
             [value]="s.range"
             (valueChange)="setRange($event)"
           />
@@ -241,7 +273,14 @@
       </div>
       <dl class="exp-ins-stats">
         <dt>{{ 'exporter.export.output' | t }}</dt>
-        <dd class="text-truncate">{{ s.fileName }}.{{ extensionOf(s) }}</dd>
+        <dd class="text-truncate" data-testid="exporter-export-output">
+          @if (split()) { {{ outputs()[0] ?? s.fileName }}.{{ extensionOf(s) }} @if
+          (outputs().length > 1) {
+          <span class="text-muted">
+            {{ 'exporter.export.scope.more' | t: { count: outputs().length - 1 } }}
+          </span>
+          } } @else { {{ s.fileName }}.{{ extensionOf(s) }} }
+        </dd>
         <dt>{{ 'exporter.inspector.duration' | t }}</dt>
         <dd class="font-mono" data-testid="exporter-export-duration">{{ durationText() }}</dd>
         <dt>{{ 'exporter.export.estimate' | t }}</dt>
@@ -259,12 +298,13 @@
     <button
       type="button"
       class="btn btn-primary"
-      [disabled]="!s.fileName.trim()"
+      [disabled]="!s.fileName.trim() || (split() && outputs().length === 0)"
       data-testid="exporter-export-submit"
       (click)="submit()"
     >
       <ds-icon name="upload" />
-      {{ 'exporter.export.submit' | t }}
+      @if (multiple()) { {{ 'exporter.export.submitMany' | t: { count: outputs().length } }} } @else
+      { {{ 'exporter.export.submit' | t }} }
     </button>
   </div>
 </ds-dialog>

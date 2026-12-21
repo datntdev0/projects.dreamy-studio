@@ -133,3 +133,70 @@ export const Empty: Story = {
     await waitFor(canvasElement, '[data-testid="exporter-empty"]');
   },
 };
+
+async function openEpisodes(root: HTMLElement): Promise<void> {
+  await openTimeline(root);
+  await waitFor(root, '[data-testid="exporter-episode-ep0001"]');
+}
+
+async function pickScope(root: HTMLElement, scope: string): Promise<void> {
+  await click(root, '[data-testid="exporter-export-scope"] [data-testid="picker-trigger"]');
+  await click(root, `[data-testid="exporter-export-scope"] [data-value="${scope}"]`);
+}
+
+export const Episodes: Story = {
+  ...exporterScreen('episodes'),
+  play: async ({ canvasElement }) => {
+    await openEpisodes(canvasElement);
+  },
+};
+
+export const EpisodeEmpty: Story = {
+  ...exporterScreen('episodes'),
+  play: async ({ canvasElement }) => {
+    await openEpisodes(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-episode-ep0004"]');
+    await waitFor(canvasElement, '[data-testid="exporter-empty"]');
+  },
+};
+
+export const EpisodesSplitAuto: Story = {
+  ...exporterScreen('episodes'),
+  play: async ({ canvasElement }) => {
+    await openEpisodes(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-episodes-split"]');
+    await waitFor(canvasElement, '[data-testid="exporter-episodes-preview-episode"]');
+  },
+};
+
+export const EpisodesSplitManual: Story = {
+  ...exporterScreen('episodes'),
+  play: async ({ canvasElement }) => {
+    await openEpisodes(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-episodes-split"]');
+    await click(canvasElement, '[data-testid="exporter-episodes-mode"] button:nth-child(3)');
+    await waitFor(canvasElement, '[data-testid="exporter-episodes-preview-unit"]');
+  },
+};
+
+export const EpisodesExport: Story = {
+  ...exporterScreen('episodes'),
+  play: async ({ canvasElement }) => {
+    await openEpisodes(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-export-btn"]');
+    await waitFor(canvasElement, '[data-testid="exporter-export-modal"]');
+    await pickScope(canvasElement, 'all');
+  },
+};
+
+export const EpisodesExportPick: Story = {
+  ...exporterScreen('episodes'),
+  play: async ({ canvasElement }) => {
+    await openEpisodes(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-export-btn"]');
+    await waitFor(canvasElement, '[data-testid="exporter-export-modal"]');
+    await pickScope(canvasElement, 'pick');
+    await click(canvasElement, '[data-episode-id="ep0001"] .chip-label');
+    await click(canvasElement, '[data-episode-id="ep0003"] .chip-label');
+  },
+};

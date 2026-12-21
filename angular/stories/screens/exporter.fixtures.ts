@@ -14,7 +14,8 @@ import { hifiArt } from './exporter.art';
 
 export const EXPORTER_PROJECT = 3;
 
-export type ExporterVariant = 'default' | 'empty' | 'rendering' | 'overlay' | 'manyTracks';
+export type ExporterVariant =
+  'default' | 'empty' | 'rendering' | 'overlay' | 'manyTracks' | 'episodes';
 
 const PEAK_COUNT = 240;
 const SECOND = 1000;

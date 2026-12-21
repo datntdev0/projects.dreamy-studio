@@ -4,6 +4,7 @@ pub mod exporter {
     pub mod audio_stream;
     pub mod captions;
     pub mod catalog;
+    pub mod episodes;
     pub mod export_render;
     pub mod exports;
     pub mod files;

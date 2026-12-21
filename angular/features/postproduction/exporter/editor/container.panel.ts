@@ -8,12 +8,15 @@ import { ExporterTimeline } from '@services/models/exporter.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
+import { LanguageService } from '@shared/language/language.service';
 import { isFieldTarget } from '@shared/utils/dom';
 
 import { ExporterDialogsService } from '../exporter.dialogs.service';
+import { episodeCode, isSplit } from '../exporter.episodes.rules';
 import { shortTime, timelineDuration } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { ExporterEditorBin } from './bin.component';
+import { ExporterEditorEpisodes } from './episodes.component';
 import { ExporterEditorMonitor } from './monitor.component';
 import { ExporterEditorTimeline } from './timeline.component';
 
@@ -21,7 +24,14 @@ import { ExporterEditorTimeline } from './timeline.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-panel',
   host: { 'data-testid': 'exporter-editor-panel', class: 'contents' },
-  imports: [Icon, CoreModule, ExporterEditorBin, ExporterEditorMonitor, ExporterEditorTimeline],
+  imports: [
+    Icon,
+    CoreModule,
+    ExporterEditorBin,
+    ExporterEditorEpisodes,
+    ExporterEditorMonitor,
+    ExporterEditorTimeline,
+  ],
   templateUrl: './container.panel.html',
 })
 export class ExporterEditorPanel {
@@ -30,12 +40,16 @@ export class ExporterEditorPanel {
   private readonly projects = inject(ProjectContextService);
   private readonly tabs = inject(TabsService);
   private readonly projectLabels = inject(ProjectLabels);
+  private readonly language = inject(LanguageService);
 
   readonly projectId = input.required<number>();
   readonly project = computed(this.buildProject.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly loaded = computed(this.buildLoaded.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
+  readonly episodeLabel = computed(this.buildEpisodeLabel.bind(this));
+  readonly emptyTitle = computed(this.buildEmptyTitle.bind(this));
+  readonly emptyDescription = computed(this.buildEmptyDescription.bind(this));
   readonly loading = this.exporter.loading;
   readonly binWidth = this.exporter.binWidth;
   readonly timelineHeight = this.exporter.timelineHeight;
@@ -132,6 +146,35 @@ export class ExporterEditorPanel {
   private buildDuration(): string {
     const timeline = this.timeline();
     return timeline ? shortTime(timelineDuration(timeline)) : '0:00';
+  }
+
+  private buildEpisodeLabel(): string | null {
+    const projectId = this.projectId();
+    const episode = this.exporter.activeEpisodeOf(projectId);
+    if (!episode || !isSplit(this.exporter.episodeBookOf(projectId)?.plan)) {
+      return null;
+    }
+    const code = episodeCode(episode.no);
+    const title =
+      episode.title ||
+      this.language.translate('exporter.episodes.defaultTitle', { no: episode.no });
+    return this.language.translate('exporter.episodes.barLabel', { code, title });
+  }
+
+  private buildEmptyTitle(): string {
+    const label = this.episodeLabel();
+    return label
+      ? this.language.translate('exporter.episodes.emptyTitle', { episode: label })
+      : this.language.translate('exporter.empty.title');
+  }
+
+  private buildEmptyDescription(): string {
+    const episode = this.exporter.activeEpisodeOf(this.projectId());
+    return this.episodeLabel() && episode
+      ? this.language.translate('exporter.episodes.emptyDescription', {
+          count: episode.unitIds.length,
+        })
+      : this.language.translate('exporter.empty.description');
   }
 
   private ensureData(): void {

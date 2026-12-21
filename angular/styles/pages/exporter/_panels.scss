@@ -300,3 +300,58 @@
   color: var(--body);
   font-size: var(--fs-sm);
 }
+
+.exp-eps {
+  display: grid;
+  gap: var(--sp-md);
+}
+.exp-eps-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-md);
+}
+.exp-eps-list {
+  max-height: min(46vh, 420px);
+  overflow: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--canvas-card);
+}
+.exp-eps-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: var(--sp-xs) var(--sp-md);
+  background: var(--canvas-soft);
+  border-bottom: 1px solid var(--hairline);
+}
+.exp-eps-no {
+  color: var(--primary-text);
+}
+.exp-eps-unit {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  padding: 2px var(--sp-md);
+}
+.exp-eps-unit + .exp-eps-unit {
+  border-top: 1px dashed var(--hairline);
+}
+.exp-eps-unit .btn.is-active {
+  color: var(--primary-text);
+}
+.exp-export-eps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-xs);
+  max-height: 120px;
+  overflow: auto;
+}
+.exp-eps-form .exp-num {
+  justify-self: stretch;
+  width: auto;
+  height: var(--ctl-h);
+}

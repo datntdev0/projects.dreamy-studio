@@ -20,7 +20,11 @@
         </span>
         }
       </span>
-      @if (timeline(); as tl) {
+      @if (episodeLabel(); as label) {
+      <span class="exp-seq exp-seq-ep fs-sm text-ink ellip" data-testid="exporter-episode-label">
+        {{ label }}
+      </span>
+      } @if (timeline(); as tl) {
       <span class="exp-seq fs-sm font-mono text-muted" data-testid="exporter-sequence">
         {{ tl.sequence.width }}×{{ tl.sequence.height }} · {{ tl.sequence.fps }}fps · {{ duration()
         }}
@@ -59,21 +63,23 @@
       </div>
     </div>
   </div>
-  } @else if (timeline()) {
-  <div class="exp-body" [style.--exp-tl-h.px]="timelineHeight()" data-testid="exporter-body">
-    <div class="exp-top" [style.--exp-bin-w.px]="binWidth()">
-      <app-exporter-editor-bin [projectId]="projectId()" />
-      <app-exporter-editor-monitor [projectId]="projectId()" />
-    </div>
-    <app-exporter-editor-timeline [projectId]="projectId()" />
-  </div>
   } @else {
-  <div class="nv-body">
-    <div class="empty" data-testid="exporter-empty">
+  <div class="exp-shell" data-testid="exporter-shell">
+    <app-exporter-editor-episodes [projectId]="projectId()" />
+    @if (timeline()) {
+    <div class="exp-body" [style.--exp-tl-h.px]="timelineHeight()" data-testid="exporter-body">
+      <div class="exp-top" [style.--exp-bin-w.px]="binWidth()">
+        <app-exporter-editor-bin [projectId]="projectId()" />
+        <app-exporter-editor-monitor [projectId]="projectId()" />
+      </div>
+      <app-exporter-editor-timeline [projectId]="projectId()" />
+    </div>
+    } @else {
+    <div class="exp-main empty" data-testid="exporter-empty">
       <div class="empty-inner">
         <ds-icon name="film" [size]="40" />
-        <h4 class="display-xs">{{ 'exporter.empty.title' | t }}</h4>
-        <p class="text-body-sm text-muted">{{ 'exporter.empty.description' | t }}</p>
+        <h4 class="display-xs">{{ emptyTitle() }}</h4>
+        <p class="text-body-sm text-muted">{{ emptyDescription() }}</p>
         <div class="empty-act">
           <button
             type="button"
@@ -98,6 +104,7 @@
         </div>
       </div>
     </div>
+    }
   </div>
   }
 </div>

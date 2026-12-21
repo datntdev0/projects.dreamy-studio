@@ -8,6 +8,7 @@ import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
 import { ExporterDialogsService } from '../exporter.dialogs.service';
+import { episodeUnits, isSplit } from '../exporter.episodes.rules';
 import { ExporterAssembleRow } from '../exporter.models';
 import { defaultNarration, narrationOf, shortTime, storybookOf } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
@@ -22,6 +23,10 @@ function hasFrames(unit: ExporterUnit): boolean {
 
 function hasId(id: string, media: ExporterMedia): boolean {
   return media.id === id;
+}
+
+function unitIdOf(unit: ExporterUnit): string {
+  return unit.id;
 }
 
 function isFilled(row: ExporterAssembleRow): boolean {
@@ -56,6 +61,7 @@ export class ExporterAssembleDialog {
 
   readonly projectId = computed(this.buildProjectId.bind(this));
   readonly replaces = computed(this.buildReplaces.bind(this));
+  readonly scoped = computed(this.buildScoped.bind(this));
   readonly units = computed(this.buildUnits.bind(this));
   readonly narrations = computed(this.buildNarrations.bind(this));
   readonly narrationOptions = computed(this.buildNarrationOptions.bind(this));
@@ -110,9 +116,19 @@ export class ExporterAssembleDialog {
     return projectId !== null && this.exporter.timelineOf(projectId) !== null;
   }
 
+  private buildScoped(): boolean {
+    const projectId = this.projectId();
+    return projectId !== null && isSplit(this.exporter.episodeBookOf(projectId)?.plan);
+  }
+
   private buildUnits(): ExporterUnit[] {
     const projectId = this.projectId();
-    return projectId === null ? [] : this.exporter.unitsOf(projectId);
+    if (projectId === null) {
+      return [];
+    }
+    const units = this.exporter.unitsOf(projectId);
+    const episode = this.exporter.activeEpisodeOf(projectId);
+    return this.scoped() && episode ? episodeUnits(units, episode) : units;
   }
 
   private buildNarrations(): ExporterMedia[] {
@@ -131,9 +147,20 @@ export class ExporterAssembleDialog {
 
   private buildRows(): ExporterAssembleRow[] {
     const units = this.units();
-    const fallback = units.find(hasFrames) ?? units[0];
-    const selected = this.selection() ?? new Set(fallback ? [fallback.id] : []);
+    const selected = this.selection() ?? this.defaultSelection(units);
     return units.map(this.rowOf.bind(this, selected));
+  }
+
+  private defaultSelection(units: ExporterUnit[]): ReadonlySet<string> {
+    if (this.scoped()) {
+      return new Set(units.filter(this.isFilledUnit.bind(this)).map(unitIdOf));
+    }
+    const fallback = units.find(hasFrames) ?? units[0];
+    return new Set(fallback ? [fallback.id] : []);
+  }
+
+  private isFilledUnit(unit: ExporterUnit): boolean {
+    return isFilled(this.rowOf(new Set(), unit));
   }
 
   private rowOf(selected: ReadonlySet<string>, unit: ExporterUnit): ExporterAssembleRow {

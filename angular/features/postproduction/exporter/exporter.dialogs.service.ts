@@ -15,8 +15,16 @@ export interface ExporterDialogRequestSpectrum {
   projectId: number;
 }
 
+export interface ExporterDialogRequestEpisodes {
+  kind: 'episodes';
+  projectId: number;
+}
+
 export type ExporterDialogRequest =
-  ExporterDialogRequestExport | ExporterDialogRequestAssemble | ExporterDialogRequestSpectrum;
+  | ExporterDialogRequestExport
+  | ExporterDialogRequestAssemble
+  | ExporterDialogRequestSpectrum
+  | ExporterDialogRequestEpisodes;
 
 export type ExporterDialogKind = ExporterDialogRequest['kind'];
 
@@ -30,6 +38,10 @@ export class ExporterDialogsService {
 
   openAssemble(projectId: number): void {
     this.request.set({ kind: 'assemble', projectId });
+  }
+
+  openEpisodes(projectId: number): void {
+    this.request.set({ kind: 'episodes', projectId });
   }
 
   openSpectrum(projectId: number): void {

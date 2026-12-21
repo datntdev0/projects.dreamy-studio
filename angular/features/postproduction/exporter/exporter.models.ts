@@ -1,4 +1,5 @@
 import { ExporterClip, ExporterMedia, ExportSettings } from '@services/models/exporter.models';
+import { ExporterEpisodeSummary } from '@services/models/exporter.models';
 import {
   ExporterFit,
   ExporterMediaKind,
@@ -13,7 +14,43 @@ export type ExporterBinFilter = 'all' | ExporterMediaKind;
 
 export type ExporterClipEdge = 'move' | 'start' | 'end' | 'stretch-start' | 'stretch-end';
 
+export type ExporterEpisodeStatus = 'empty' | 'ready' | 'rendering' | 'exported';
+
+export type ExporterEpisodeScope = 'current' | 'all' | 'pick';
+
+export type ExporterEpisodeEntry = ExporterEpisodeHeadEntry | ExporterEpisodeUnitEntry;
+
 export type ExporterSpectrumShape = 'bars' | 'mirror' | 'dots' | 'wave' | 'ring' | 'blob';
+
+export interface ExporterChapterSpan {
+  from: number;
+  to: number;
+}
+
+export interface ExporterEpisodeHeadEntry {
+  kind: 'episode';
+  key: string;
+  no: number;
+  title: string;
+  span: ExporterChapterSpan | null;
+  chapters: number;
+  units: number;
+  kept: boolean;
+}
+
+export interface ExporterEpisodeUnitEntry {
+  kind: 'unit';
+  key: string;
+  unit: ExporterUnit;
+  first: boolean;
+}
+
+export interface ExporterEpisodeRow {
+  episode: ExporterEpisodeSummary;
+  active: boolean;
+  status: ExporterEpisodeStatus;
+  units: ExporterUnit[];
+}
 
 export interface ExporterSpectrumPalette {
   id: string;

@@ -16,6 +16,10 @@ use crate::features::postproduction::exporter::catalog::build_catalog;
 use crate::features::postproduction::exporter::catalog::import_item;
 use crate::features::postproduction::exporter::catalog::prepared_meta;
 use crate::features::postproduction::exporter::catalog::project_units;
+use crate::features::postproduction::exporter::episodes::episode_book;
+use crate::features::postproduction::exporter::episodes::last_episode_id;
+use crate::features::postproduction::exporter::episodes::planned_episodes;
+use crate::features::postproduction::exporter::episodes::prune_timelines;
 use crate::features::postproduction::exporter::exports::export_stem;
 use crate::features::postproduction::exporter::exports::render_summary;
 use crate::features::postproduction::exporter::exports::require_valid_settings;
@@ -23,11 +27,16 @@ use crate::features::postproduction::exporter::files::ExporterFiles;
 use crate::features::postproduction::exporter::imports::import_images;
 use crate::features::postproduction::exporter::mixdown::MixdownRequest;
 use crate::features::postproduction::exporter::mixdown::build_mixdown;
+use crate::features::postproduction::exporter::models::EPISODES_SCHEMA;
 use crate::features::postproduction::exporter::models::EXPORTER_SCHEMA;
+use crate::features::postproduction::exporter::models::EpisodesFile;
 use crate::features::postproduction::exporter::models::ExportSettings;
 use crate::features::postproduction::exporter::models::ExporterAssembleRequest;
 use crate::features::postproduction::exporter::models::ExporterAssembleSegment;
 use crate::features::postproduction::exporter::models::ExporterClip;
+use crate::features::postproduction::exporter::models::ExporterEpisode;
+use crate::features::postproduction::exporter::models::ExporterEpisodeBook;
+use crate::features::postproduction::exporter::models::ExporterEpisodePlan;
 use crate::features::postproduction::exporter::models::ExporterFile;
 use crate::features::postproduction::exporter::models::ExporterHardware;
 use crate::features::postproduction::exporter::models::ExporterMedia;
@@ -99,15 +108,24 @@ impl ExporterWorkspace {
             .with_project(project_id, |_, dir| Ok(ExporterFiles::new(dir)))
     }
 
-    pub fn get(&self, project_id: i64) -> AppResult<Option<ExporterTimeline>> {
+    pub fn get(
+        &self,
+        project_id: i64,
+        episode: Option<&str>,
+    ) -> AppResult<Option<ExporterTimeline>> {
         let input = self.input(project_id)?;
-        let Some(file) = ExporterFiles::new(&input.current_dir()).read_timeline()? else {
+        let Some(file) = ExporterFiles::new(&input.current_dir()).read_timeline_of(episode)? else {
             return Ok(None);
         };
         Ok(Some(with_catalog(&input, file)?))
     }
 
-    pub fn save(&self, project_id: i64, mut timeline: ExporterTimeline) -> AppResult<()> {
+    pub fn save(
+        &self,
+        project_id: i64,
+        episode: Option<&str>,
+        mut timeline: ExporterTimeline,
+    ) -> AppResult<()> {
         require_valid_timeline(&timeline)?;
         timeline.clips.iter_mut().for_each(normalize_transform);
         let updated_at = if timeline.updated_at.is_empty() {
@@ -123,7 +141,40 @@ impl ExporterWorkspace {
             updated_at,
         };
         self.projects.with_project(project_id, |_, dir| {
-            ExporterFiles::new(dir).write_timeline(&file)
+            ExporterFiles::new(dir).write_timeline_of(episode, &file)
+        })
+    }
+
+    pub fn episodes(&self, project_id: i64) -> AppResult<ExporterEpisodeBook> {
+        self.projects.with_project(project_id, |_, dir| {
+            let files = ExporterFiles::new(dir);
+            episode_book(&files, &files.read_episodes()?)
+        })
+    }
+
+    pub fn save_episodes(
+        &self,
+        project_id: i64,
+        plan: ExporterEpisodePlan,
+        episodes: Vec<ExporterEpisode>,
+    ) -> AppResult<ExporterEpisodeBook> {
+        let input = self.input(project_id)?;
+        let units = project_units(&input.workspace_dir, &input.current, &input.current_dir())?;
+        let known_units: HashSet<&str> = units.iter().map(|unit| unit.id.as_str()).collect();
+        self.projects.with_project(project_id, |_, dir| {
+            let files = ExporterFiles::new(dir);
+            let stored = files.read_episodes()?;
+            let planned = planned_episodes(&plan, episodes, &stored, &known_units)?;
+            let file = EpisodesFile {
+                schema: EPISODES_SCHEMA,
+                last_id: last_episode_id(&stored, &planned),
+                episodes: planned,
+                plan,
+                updated_at: now_text(),
+            };
+            files.write_episodes(&file)?;
+            prune_timelines(&files, &stored.episodes, &file)?;
+            episode_book(&files, &file)
         })
     }
 
@@ -140,6 +191,8 @@ impl ExporterWorkspace {
                     .iter()
                     .find(|reel| reel.unit.id == unit.id)
                     .map_or(0, |reel| reel.shots.len()),
+                chapter_from: unit.chapters.map(|span| span[0]),
+                chapter_to: unit.chapters.map(|span| span[1]),
                 id: unit.id,
                 no: unit.no,
                 title: unit.title,
@@ -226,21 +279,23 @@ impl ExporterWorkspace {
     pub fn assemble(
         &self,
         project_id: i64,
+        episode: Option<&str>,
         request: &ExporterAssembleRequest,
     ) -> AppResult<ExporterTimeline> {
         require_distinct_units(&request.segments)?;
         let input = self.input(project_id)?;
         let dir = input.current_dir();
+        let files = ExporterFiles::new(&dir);
+        files.require_timeline_of(episode)?;
         let units = project_units(&input.workspace_dir, &input.current, &dir)?;
         let mut catalog = build_catalog(&input)?;
-        let files = ExporterFiles::new(&dir);
         let mut segments = Vec::with_capacity(request.segments.len());
         for segment in &request.segments {
             let unit = find_unit(&units, &segment.unit_id)?;
             segments.push(assemble_segment(&files, &mut catalog, unit, segment)?);
         }
         let file = assemble_file(&segments, now_text());
-        self.persist(project_id, &input, file)
+        self.persist(project_id, episode, &input, file)
     }
 
     pub fn list_renders(&self, project_id: i64) -> AppResult<Vec<ExporterRender>> {
@@ -282,7 +337,7 @@ impl ExporterWorkspace {
         require_valid_settings(&settings)?;
         let backend = resolve_backend(&settings, hardware)?;
         let stem = export_stem(&settings.file_name)?;
-        let timeline = self.saved_timeline(project_id)?;
+        let timeline = self.saved_timeline(project_id, settings.episode_id.as_deref())?;
         let duration_ms = render_range(&settings, &timeline.clips).duration_ms();
         if duration_ms <= 0 {
             return Err(AppError::invalid("there is nothing to render"));
@@ -295,6 +350,7 @@ impl ExporterWorkspace {
             status: ExporterRenderStatus::Queued,
             duration_ms,
             created_at: now_text(),
+            episode_id: settings.episode_id.clone(),
             ..ExporterRender::default()
         };
         let created = self.update_renders(project_id, |file| push_record(file, record))?;
@@ -311,10 +367,10 @@ impl ExporterWorkspace {
         }
     }
 
-    fn saved_timeline(&self, project_id: i64) -> AppResult<ExporterFile> {
-        let file = self
-            .projects
-            .with_project(project_id, |_, dir| ExporterFiles::new(dir).read_timeline())?;
+    fn saved_timeline(&self, project_id: i64, episode: Option<&str>) -> AppResult<ExporterFile> {
+        let file = self.projects.with_project(project_id, |_, dir| {
+            ExporterFiles::new(dir).read_timeline_of(episode)
+        })?;
         file.ok_or_else(|| AppError::invalid("the timeline is empty"))
     }
 
@@ -429,13 +485,14 @@ impl ExporterWorkspace {
     fn persist(
         &self,
         project_id: i64,
+        episode: Option<&str>,
         input: &CatalogInput,
         file: ExporterFile,
     ) -> AppResult<ExporterTimeline> {
         let timeline = with_catalog(input, file.clone())?;
         require_valid_timeline(&timeline)?;
         self.projects.with_project(project_id, |_, dir| {
-            ExporterFiles::new(dir).write_timeline(&file)
+            ExporterFiles::new(dir).write_timeline_of(episode, &file)
         })?;
         Ok(timeline)
     }

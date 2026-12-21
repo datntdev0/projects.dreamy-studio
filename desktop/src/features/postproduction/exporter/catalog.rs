@@ -84,6 +84,7 @@ pub struct UnitInfo {
     pub chapter_id: Option<String>,
     pub no: i64,
     pub title: String,
+    pub chapters: Option<[i64; 2]>,
 }
 
 #[derive(Debug, Clone)]
@@ -148,10 +149,18 @@ fn unit_info(head: UnitHead, chapters: &[ProjectChapter]) -> UnitInfo {
     resolve_unit(&mut unit, chapters);
     UnitInfo {
         title: display_title(&unit.title, unit.no),
+        chapters: chapter_span(&unit),
         id: unit.id,
         chapter_id: unit.chapter_id,
         no: unit.no,
     }
+}
+
+fn chapter_span(unit: &ScriptUnit) -> Option<[i64; 2]> {
+    if unit.chapter_id.is_some() {
+        return Some([unit.no, unit.no]);
+    }
+    unit.chs.or_else(|| unit.ch.map(|ch| [ch, ch]))
 }
 
 pub fn project_units(

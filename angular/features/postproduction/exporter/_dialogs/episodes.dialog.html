@@ -1,0 +1,149 @@
+@if (projectId() !== null) {
+<ds-dialog
+  size="large"
+  [title]="'exporter.episodes.dialogTitle' | t"
+  [eyebrow]="'exporter.export.eyebrow' | t"
+  [closeLabel]="'common.close' | t"
+  data-testid="exporter-episodes-modal"
+  (closed)="close()"
+>
+  <div class="exp-eps" data-testid="exporter-episodes-body">
+    <p class="text-body-sm text-muted">{{ 'exporter.episodes.description' | t }}</p>
+    <ds-segments
+      data-testid="exporter-episodes-mode"
+      [label]="'exporter.episodes.modeLabel' | t"
+      [options]="modeOptions()"
+      [value]="mode()"
+      (valueChange)="setMode($event)"
+    />
+    @if (mode() === 'single') {
+    <div
+      class="callout flex gap-md items-start py-md px-lg rounded-md"
+      data-testid="exporter-episodes-single"
+    >
+      <ds-icon name="film" />
+      <span class="text-body-sm">{{ 'exporter.episodes.singleHint' | t }}</span>
+    </div>
+    } @else {
+    <div class="exp-eps-form" data-testid="exporter-episodes-form">
+      @if (mode() === 'auto') {
+      <div class="field">
+        <label>{{ 'exporter.episodes.basisLabel' | t }}</label>
+        <ds-picker
+          class="is-block"
+          data-testid="exporter-episodes-basis"
+          [label]="'exporter.episodes.basisLabel' | t"
+          [options]="basisOptions()"
+          [value]="basis()"
+          (valueChange)="setBasis($event)"
+        />
+      </div>
+      <div class="field">
+        <label>{{ 'exporter.episodes.sizeLabel' | t }}</label>
+        <app-exporter-number-field
+          name="exporter-episodes-size"
+          [label]="'exporter.episodes.sizeLabel' | t"
+          [min]="limits.min"
+          [max]="limits.max"
+          [unit]="sizeUnit()"
+          [value]="size()"
+          (valueChange)="size.set($event)"
+        />
+      </div>
+      }
+      <div class="field">
+        <label for="exporter-episodes-title">{{ 'exporter.episodes.titleLabel' | t }}</label>
+        <input
+          id="exporter-episodes-title"
+          class="input"
+          [value]="template()"
+          data-testid="exporter-episodes-title"
+          (input)="setTemplate($event)"
+        />
+      </div>
+    </div>
+    @if (mode() === 'manual') {
+    <p class="text-caption text-muted" data-testid="exporter-episodes-manual-hint">
+      {{ 'exporter.episodes.manualHint' | t }}
+    </p>
+    } @if (lost() > 0) {
+    <div
+      class="callout is-bar flex gap-md items-start py-md px-lg rounded-md"
+      data-testid="exporter-episodes-warning"
+    >
+      <ds-icon name="alert" />
+      <span class="text-body-sm">{{ 'exporter.episodes.lost' | t: { count: lost() } }}</span>
+    </div>
+    }
+    <div class="exp-eps-list" role="list" data-testid="exporter-episodes-preview">
+      @for (entry of entries.items(); track entry.key) { @if (entry.kind === 'episode') {
+      <div class="exp-eps-head" role="listitem" data-testid="exporter-episodes-preview-episode">
+        <span class="exp-eps-no font-mono">{{ code(entry.no) }}</span>
+        <span class="text-ink ellip">{{ entry.title }}</span>
+        <span class="spacer"></span>
+        @if (entry.span; as span) {
+        <span class="text-caption text-muted font-mono">
+          {{ (span.from === span.to ? 'exporter.episodes.spanOne' : 'exporter.episodes.span') | t: {
+          from: span.from, to: span.to, count: entry.chapters } }}
+        </span>
+        }
+        <span class="badge" [class.badge-success]="entry.kept">
+          {{ 'exporter.episodes.chapterCount' | t: { count: entry.chapters } }}
+        </span>
+      </div>
+      } @else {
+      <div
+        class="exp-eps-unit"
+        role="listitem"
+        [class.is-break]="entry.first"
+        data-testid="exporter-episodes-preview-unit"
+      >
+        <button
+          type="button"
+          class="btn btn-icon btn-xs btn-ghost"
+          [class.is-active]="entry.first"
+          [disabled]="entry.first && entry.unit === units()[0]"
+          [attr.aria-pressed]="entry.first"
+          [attr.data-tip]="'exporter.episodes.breakHere' | t"
+          [attr.aria-label]="'exporter.episodes.breakHere' | t"
+          data-testid="exporter-episodes-break"
+          (click)="toggleBreak(entry.unit.id)"
+        >
+          <ds-icon name="scissors" [size]="14" />
+        </button>
+        <span class="text-caption text-muted font-mono">{{ entry.unit.no }}</span>
+        <span class="text-body-sm ellip">{{ entry.unit.title }}</span>
+      </div>
+      } } @if (entries.hasMore()) {
+      <div [dsLazySentinel]="entries"></div>
+      } @if (units().length === 0) {
+      <p class="text-caption text-muted p-md" data-testid="exporter-episodes-no-units">
+        {{ 'exporter.assemble.noUnits' | t }}
+      </p>
+      }
+    </div>
+    }
+  </div>
+  <div dialogFoot class="flex items-center gap-sm w-full">
+    <span class="text-body-sm text-muted" data-testid="exporter-episodes-summary">
+      @if (mode() === 'single') { {{ 'exporter.episodes.summarySingle' | t: { chapters: chapters() }
+      }} } @else { {{ 'exporter.episodes.summary' | t: { count: drafts().length, chapters:
+      chapters() } }} }
+    </span>
+    <span class="spacer"></span>
+    <button type="button" class="btn" data-testid="exporter-episodes-cancel" (click)="close()">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="saving() || (mode() !== 'single' && drafts().length === 0)"
+      data-testid="exporter-episodes-submit"
+      (click)="submit()"
+    >
+      <ds-icon name="scissors" />
+      {{ 'exporter.episodes.apply' | t }}
+    </button>
+  </div>
+</ds-dialog>
+}

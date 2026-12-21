@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { signal } from '@angular/core';
 import { untracked } from '@angular/core';
+import { Chip } from '@components/chip';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { Slider } from '@components/slider';
 import { ExporterAcceleration, ExporterAudioCodec } from '@services/models/exporter.models';
 import { ExporterContainer, ExportSettings } from '@services/models/exporter.models';
+import { ExporterEpisodeSummary } from '@services/models/exporter.models';
 import { ExporterHardware } from '@services/models/exporter.models';
 import {
   ExporterRange,
@@ -20,7 +22,9 @@ import { fieldChecked, fieldValue } from '@shared/utils/dom';
 import { formatBytes } from '@shared/utils/format';
 
 import { ExporterDialogsService } from '../exporter.dialogs.service';
-import { ExporterMonitorFrame } from '../exporter.models';
+import { EPISODE_NO_TOKEN, episodeCode } from '../exporter.episodes.rules';
+import { episodeFileName, isSplit } from '../exporter.episodes.rules';
+import { ExporterEpisodeScope, ExporterMonitorFrame } from '../exporter.models';
 import { monitorFrame, shortTime, timecode } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { AUDIO_BITRATES, AUDIO_CODECS, CONTAINERS, estimateBytes } from '../exporter.settings';
@@ -49,6 +53,18 @@ function slug(name: string): string {
     .replace(/^-|-$/g, '');
 }
 
+function addDuration(total: number, episode: ExporterEpisodeSummary): number {
+  return total + episode.durationMs;
+}
+
+function fileNameOf(template: string, total: number, episode: ExporterEpisodeSummary): string {
+  return episodeFileName(template, episode, total);
+}
+
+function isAssembled(episode: ExporterEpisodeSummary): boolean {
+  return episode.assembled;
+}
+
 function unitOptionOf(unit: string, value: number): PickerOption {
   return { value: String(value), label: `${value} ${unit}` };
 }
@@ -61,7 +77,7 @@ function unitOptionsOf(values: number[], unit: string): PickerOption[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-export-dialog',
   host: { 'data-testid': 'exporter-export-dialog' },
-  imports: [Icon, CoreModule, Picker, Slider],
+  imports: [Chip, Icon, CoreModule, Picker, Slider],
   templateUrl: './export.dialog.html',
 })
 export class ExportDialog {
@@ -73,6 +89,14 @@ export class ExportDialog {
   readonly projectId = computed(this.buildProjectId.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly settings = signal<ExportSettings | null>(null);
+  readonly scope = signal<ExporterEpisodeScope>('current');
+  readonly picked = signal<ReadonlySet<string>>(new Set());
+  readonly split = computed(this.buildSplit.bind(this));
+  readonly episodes = computed(this.buildEpisodes.bind(this));
+  readonly targets = computed(this.buildTargets.bind(this));
+  readonly outputs = computed(this.buildOutputs.bind(this));
+  readonly multiple = computed(this.buildMultiple.bind(this));
+  readonly scopeOptions = computed(this.buildScopeOptions.bind(this));
   readonly video = computed(this.buildVideo.bind(this));
   readonly audioOnly = computed(this.buildAudioOnly.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
@@ -94,6 +118,7 @@ export class ExportDialog {
   readonly audioBitrateOptions = unitOptionsOf(AUDIO_BITRATES, 'kbps');
   readonly loudnessOptions = unitOptionsOf(LOUDNESS_TARGETS, 'LUFS');
   readonly extensionOf = extensionOf;
+  readonly code = episodeCode;
 
   constructor() {
     effect(this.syncSettings.bind(this));
@@ -156,6 +181,21 @@ export class ExportDialog {
     }
   }
 
+  setScope(value: string): void {
+    this.scope.set(value as ExporterEpisodeScope);
+    if (value !== 'current') {
+      this.patch({ range: 'all', rangeInMs: 0, rangeOutMs: 0 });
+    }
+  }
+
+  togglePicked(episodeId: string): void {
+    const next = new Set(this.picked());
+    if (!next.delete(episodeId)) {
+      next.add(episodeId);
+    }
+    this.picked.set(next);
+  }
+
   setSidecar(event: Event): void {
     this.patch({ sidecarSubtitles: fieldChecked(event) });
   }
@@ -165,7 +205,32 @@ export class ExportDialog {
   }
 
   submit(): void {
+    if (this.split()) {
+      this.dispatchEpisodes();
+      return;
+    }
     this.dispatch(this.exporter.render.bind(this.exporter));
+  }
+
+  private dispatchEpisodes(): void {
+    const projectId = this.projectId();
+    const settings = this.settings();
+    const outputs = this.outputs();
+    if (projectId === null || !settings || !settings.fileName.trim() || outputs.length === 0) {
+      return;
+    }
+    const list = this.targets().map(this.episodeSettings.bind(this, settings, outputs));
+    void this.exporter.renderMany(projectId, list);
+    this.close();
+  }
+
+  private episodeSettings(
+    settings: ExportSettings,
+    outputs: string[],
+    episode: ExporterEpisodeSummary,
+    index: number,
+  ): ExportSettings {
+    return { ...settings, fileName: outputs[index], episodeId: episode.id };
   }
 
   private dispatch(action: ExportAction): void {
@@ -199,6 +264,62 @@ export class ExportDialog {
     return projectId === null ? null : this.exporter.timelineOf(projectId);
   }
 
+  private buildSplit(): boolean {
+    const projectId = this.projectId();
+    return projectId !== null && isSplit(this.exporter.episodeBookOf(projectId)?.plan);
+  }
+
+  private buildEpisodes(): ExporterEpisodeSummary[] {
+    const projectId = this.projectId();
+    return projectId === null ? [] : (this.exporter.episodeBookOf(projectId)?.episodes ?? []);
+  }
+
+  private buildTargets(): ExporterEpisodeSummary[] {
+    const projectId = this.projectId();
+    const active = projectId === null ? null : this.exporter.activeEpisodeOf(projectId);
+    const ready = this.episodes().filter(isAssembled);
+    switch (this.scope()) {
+      case 'all':
+        return ready;
+      case 'pick':
+        return ready.filter(this.isPicked.bind(this));
+      default:
+        return active ? [active] : [];
+    }
+  }
+
+  private isPicked(episode: ExporterEpisodeSummary): boolean {
+    return this.picked().has(episode.id);
+  }
+
+  private buildOutputs(): string[] {
+    const template = this.settings()?.fileName.trim() ?? '';
+    const total = this.episodes().length;
+    return this.targets().map(fileNameOf.bind(null, template, total));
+  }
+
+  private buildMultiple(): boolean {
+    return this.split() && this.scope() !== 'current';
+  }
+
+  private buildScopeOptions(): PickerOption[] {
+    const projectId = this.projectId();
+    const active = projectId === null ? null : this.exporter.activeEpisodeOf(projectId);
+    const ready = this.episodes().filter(isAssembled).length;
+    const code = active ? episodeCode(active.no) : '';
+    return [
+      {
+        value: 'current',
+        label: this.language.translate('exporter.export.scope.current', { code }),
+      },
+      {
+        value: 'all',
+        label: this.language.translate('exporter.export.scope.all', { count: ready }),
+      },
+      { value: 'pick', label: this.language.translate('exporter.export.scope.pick') },
+    ];
+  }
+
   private buildVideo(): boolean {
     const settings = this.settings();
     return settings ? hasVideo(settings) : false;
@@ -212,6 +333,9 @@ export class ExportDialog {
   private buildDuration(): number {
     const settings = this.settings();
     const timeline = this.timeline();
+    if (this.multiple()) {
+      return this.targets().reduce(addDuration, 0);
+    }
     return settings && timeline ? rangeDuration(settings, timeline) : 0;
   }
 
@@ -309,6 +433,10 @@ export class ExportDialog {
       return;
     }
     const name = slug(this.projects.projectById(projectId)?.name ?? 'export') || 'export';
-    this.settings.set(exportDefaults(timeline, this.exporter.viewOf(projectId), name));
+    const split = isSplit(this.exporter.episodeBookOf(projectId)?.plan);
+    const fileName = split ? `${name}-e${EPISODE_NO_TOKEN}` : name;
+    this.scope.set('current');
+    this.picked.set(new Set());
+    this.settings.set(exportDefaults(timeline, this.exporter.viewOf(projectId), fileName));
   }
 }

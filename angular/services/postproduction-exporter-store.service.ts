@@ -2,6 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
 import { ExporterAssembleRequest, ExportSettings } from './models/exporter.models';
+import { ExporterEpisode, ExporterEpisodeBook } from './models/exporter.models';
+import { ExporterEpisodePlan } from './models/exporter.models';
 import { ExporterHardware } from './models/exporter.models';
 import {
   ExporterMedia,
@@ -16,17 +18,45 @@ import { PipelineEvent } from './models/pipeline.models';
 export class ExporterStoreService {
   private readonly ipc = inject(DesktopIpcService);
 
-  timelineGet(projectId: number): Promise<ExporterTimeline | null> {
-    return this.ipc.invoke<ExporterTimeline | null>('postproduction_exporter_get', { projectId });
+  episodes(projectId: number): Promise<ExporterEpisodeBook> {
+    return this.ipc.invoke<ExporterEpisodeBook>('postproduction_exporter_episodes', { projectId });
   }
 
-  timelineSave(projectId: number, timeline: ExporterTimeline): Promise<void> {
-    return this.ipc.invoke<void>('postproduction_exporter_save', { projectId, timeline });
+  episodesSave(
+    projectId: number,
+    plan: ExporterEpisodePlan,
+    episodes: ExporterEpisode[],
+  ): Promise<ExporterEpisodeBook> {
+    return this.ipc.invoke<ExporterEpisodeBook>('postproduction_exporter_episodes_save', {
+      projectId,
+      plan,
+      episodes,
+    });
   }
 
-  timelineAssemble(projectId: number, request: ExporterAssembleRequest): Promise<ExporterTimeline> {
+  timelineGet(projectId: number, episodeId: string): Promise<ExporterTimeline | null> {
+    return this.ipc.invoke<ExporterTimeline | null>('postproduction_exporter_get', {
+      projectId,
+      episodeId,
+    });
+  }
+
+  timelineSave(projectId: number, episodeId: string, timeline: ExporterTimeline): Promise<void> {
+    return this.ipc.invoke<void>('postproduction_exporter_save', {
+      projectId,
+      episodeId,
+      timeline,
+    });
+  }
+
+  timelineAssemble(
+    projectId: number,
+    episodeId: string,
+    request: ExporterAssembleRequest,
+  ): Promise<ExporterTimeline> {
     return this.ipc.invoke<ExporterTimeline>('postproduction_exporter_assemble', {
       projectId,
+      episodeId,
       request,
     });
   }

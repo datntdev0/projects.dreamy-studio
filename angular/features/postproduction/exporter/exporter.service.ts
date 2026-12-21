@@ -12,8 +12,11 @@ import {
   ExporterTrack,
   ExporterTrackKind,
 } from '@services/models/exporter.models';
+import { ExporterEpisode, ExporterEpisodeBook } from '@services/models/exporter.models';
+import { ExporterEpisodePlan, ExporterEpisodeSummary } from '@services/models/exporter.models';
 import { ExporterUnit } from '@services/models/exporter.models';
 import { ExporterContextService } from '@services/postproduction-exporter-context.service';
+import { ExporterEpisodeAssembly } from '@services/postproduction-exporter-context.service';
 import { LanguageService } from '@shared/language/language.service';
 
 import { ExporterConfirmService } from './exporter.confirm.service';
@@ -22,6 +25,7 @@ import { firstTrackFor } from './exporter.edit';
 import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './exporter.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './exporter.edit';
 import { setClipSpeed, snapPoints, snapTo, splitClip, trackClipCount } from './exporter.edit';
+import { assemblySegments, episodeUnits } from './exporter.episodes.rules';
 import { ExporterHistory, hasContentChange } from './exporter.history';
 import {
   ExporterClipDrag,
@@ -80,6 +84,10 @@ export class ExporterService {
     return this.context.catalogOf(projectId);
   }
 
+  loadUnits(projectId: number): Promise<void> {
+    return this.context.loadUnits(projectId);
+  }
+
   async loadAssembleOptions(projectId: number): Promise<void> {
     await Promise.all([this.context.loadUnits(projectId), this.context.refreshMedia(projectId)]);
   }
@@ -125,14 +133,56 @@ export class ExporterService {
   async assemble(projectId: number, request: ExporterAssembleRequest): Promise<void> {
     this.pause(projectId);
     if (await this.context.assemble(projectId, request)) {
-      this.history.clear(projectId);
-      this.patchView(projectId, {
-        selectedClipId: null,
-        playheadMs: 0,
-        markInMs: null,
-        markOutMs: null,
-      });
+      this.resetEditor(projectId);
     }
+  }
+
+  episodeBookOf(projectId: number): ExporterEpisodeBook | null {
+    return this.context.episodeBookOf(projectId);
+  }
+
+  activeEpisodeOf(projectId: number): ExporterEpisodeSummary | null {
+    return this.context.activeEpisodeOf(projectId);
+  }
+
+  async selectEpisode(projectId: number, episodeId: string): Promise<void> {
+    this.pause(projectId);
+    if (await this.context.selectEpisode(projectId, episodeId)) {
+      this.resetEditor(projectId);
+    }
+  }
+
+  async saveEpisodes(
+    projectId: number,
+    plan: ExporterEpisodePlan,
+    episodes: ExporterEpisode[],
+  ): Promise<boolean> {
+    this.pause(projectId);
+    const before = this.context.activeEpisodeIdOf(projectId);
+    const saved = await this.context.saveEpisodes(projectId, plan, episodes);
+    if (saved && before !== this.context.activeEpisodeIdOf(projectId)) {
+      this.resetEditor(projectId);
+    }
+    return saved;
+  }
+
+  async assembleMissing(projectId: number): Promise<number> {
+    this.pause(projectId);
+    await this.loadAssembleOptions(projectId);
+    const units = this.context.unitsOf(projectId);
+    const catalog = this.context.catalogOf(projectId);
+    const jobs: ExporterEpisodeAssembly[] = [];
+    for (const episode of this.context.episodeBookOf(projectId)?.episodes ?? []) {
+      const segments = assemblySegments(episodeUnits(units, episode), catalog);
+      if (!episode.assembled && segments.length > 0) {
+        jobs.push({ episodeId: episode.id, request: { segments } });
+      }
+    }
+    const done = await this.context.assembleEpisodes(projectId, jobs);
+    if (done > 0) {
+      this.resetEditor(projectId);
+    }
+    return done;
   }
 
   async createEmpty(projectId: number): Promise<void> {
@@ -481,12 +531,26 @@ export class ExporterService {
     return this.context.render(projectId, settings);
   }
 
+  renderMany(projectId: number, list: ExportSettings[]): Promise<void> {
+    return this.context.renderMany(projectId, list);
+  }
+
   cancelRender(projectId: number, renderId: number): Promise<void> {
     return this.context.cancel(projectId, renderId);
   }
 
   openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {
     return this.context.openRender(projectId, renderId, reveal);
+  }
+
+  private resetEditor(projectId: number): void {
+    this.history.clear(projectId);
+    this.patchView(projectId, {
+      selectedClipId: null,
+      playheadMs: 0,
+      markInMs: null,
+      markOutMs: null,
+    });
   }
 
   private commit(projectId: number, timeline: ExporterTimeline): void {

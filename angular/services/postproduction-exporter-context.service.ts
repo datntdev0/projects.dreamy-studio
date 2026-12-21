@@ -3,6 +3,9 @@ import { decodeBytes } from '@shared/utils/spectrum';
 
 import { LibraryStoreService } from './library-store.service';
 import { ExporterAssembleRequest, ExportSettings } from './models/exporter.models';
+import { ExporterEpisode, ExporterEpisodeBook } from './models/exporter.models';
+import { ExporterEpisodePlan } from './models/exporter.models';
+import { ExporterEpisodeSummary, MAIN_EPISODE_ID, timelineEndMs } from './models/exporter.models';
 import { ExporterHardware, ExporterMedia, ExporterRender } from './models/exporter.models';
 import { ExporterSpectrum, ExporterSpectrumPayload } from './models/exporter.models';
 import { ExporterTimeline, ExporterUnit, ExporterWaveform } from './models/exporter.models';
@@ -15,6 +18,36 @@ import { watchWorkspacePath, WorkspaceContextService } from './workspace-context
 const SAVE_DELAY_MS = 400;
 const POLL_MS = 500;
 const EMPTY_SPECTRUM: ExporterSpectrum = { rate: 1, bands: 1, levels: new Uint8Array() };
+
+export interface ExporterEpisodeAssembly {
+  episodeId: string;
+  request: ExporterAssembleRequest;
+}
+
+function hasEpisodeId(id: string, episode: ExporterEpisodeSummary): boolean {
+  return episode.id === id;
+}
+
+function pickEpisode(book: ExporterEpisodeBook, preferred: string): string {
+  const kept = book.episodes.some(hasEpisodeId.bind(null, preferred));
+  return kept ? preferred : (book.episodes[0]?.id ?? MAIN_EPISODE_ID);
+}
+
+function withAssembled(
+  episodeId: string,
+  timeline: ExporterTimeline,
+  episode: ExporterEpisodeSummary,
+): ExporterEpisodeSummary {
+  if (episode.id !== episodeId) {
+    return episode;
+  }
+  return {
+    ...episode,
+    assembled: true,
+    durationMs: timelineEndMs(timeline),
+    updatedAt: timeline.updatedAt,
+  };
+}
 
 function isActive(render: ExporterRender): boolean {
   return render.status === 'queued' || render.status === 'running';
@@ -100,6 +133,8 @@ export class ExporterContextService {
   private readonly library = inject(LibraryStoreService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly timelines = signal<Record<number, ExporterTimeline | null>>({});
+  private readonly books = signal<Record<number, ExporterEpisodeBook>>({});
+  private readonly activeEpisodes = signal<Record<number, string>>({});
   private readonly renders = signal<Record<number, ExporterRender[]>>({});
   private readonly pipelines = signal<PipelineSnapshot[]>([]);
   private readonly units = signal<Record<number, ExporterUnit[]>>({});
@@ -133,6 +168,62 @@ export class ExporterContextService {
 
   timelineOf(projectId: number): ExporterTimeline | null {
     return this.timelines()[projectId] ?? null;
+  }
+
+  episodeBookOf(projectId: number): ExporterEpisodeBook | null {
+    return this.books()[projectId] ?? null;
+  }
+
+  activeEpisodeIdOf(projectId: number): string {
+    return this.activeEpisodes()[projectId] ?? MAIN_EPISODE_ID;
+  }
+
+  activeEpisodeOf(projectId: number): ExporterEpisodeSummary | null {
+    const id = this.activeEpisodeIdOf(projectId);
+    return this.episodeBookOf(projectId)?.episodes.find(hasEpisodeId.bind(null, id)) ?? null;
+  }
+
+  async selectEpisode(projectId: number, episodeId: string): Promise<boolean> {
+    if (episodeId === this.activeEpisodeIdOf(projectId)) {
+      return false;
+    }
+    await this.flush(projectId);
+    return this.openEpisode(projectId, episodeId);
+  }
+
+  async saveEpisodes(
+    projectId: number,
+    plan: ExporterEpisodePlan,
+    episodes: ExporterEpisode[],
+  ): Promise<boolean> {
+    try {
+      await this.flush(projectId);
+      const book = await this.store.episodesSave(projectId, plan, episodes);
+      this.storeBook(projectId, book);
+      const active = this.activeEpisodeIdOf(projectId);
+      const next = pickEpisode(book, active);
+      return next === active || (await this.openEpisode(projectId, next));
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+      return false;
+    }
+  }
+
+  async assembleEpisodes(projectId: number, jobs: ExporterEpisodeAssembly[]): Promise<number> {
+    this.busy.set(true);
+    let done = 0;
+    try {
+      await this.flush(projectId);
+      for (const job of jobs) {
+        await this.assembleInto(projectId, job.episodeId, job.request);
+        done += 1;
+      }
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+    } finally {
+      this.busy.set(false);
+    }
+    return done;
   }
 
   rendersOf(projectId: number): ExporterRender[] {
@@ -193,8 +284,7 @@ export class ExporterContextService {
   async assemble(projectId: number, request: ExporterAssembleRequest): Promise<boolean> {
     this.busy.set(true);
     try {
-      this.storeTimeline(projectId, await this.store.timelineAssemble(projectId, request));
-      this.forgetPrepared(projectId);
+      await this.assembleInto(projectId, this.activeEpisodeIdOf(projectId), request);
       return true;
     } catch (cause) {
       this.failure.set(toProjectError(cause));
@@ -261,16 +351,13 @@ export class ExporterContextService {
   }
 
   async render(projectId: number, settings: ExportSettings): Promise<void> {
-    try {
-      const render = await this.store.renderStart(
-        projectId,
-        settings,
-        this.handlePipelineEvent.bind(this, projectId),
-      );
-      this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
-      this.schedulePoll(projectId);
-    } catch (cause) {
-      this.failure.set(toProjectError(cause));
+    await this.renderMany(projectId, [settings]);
+  }
+
+  async renderMany(projectId: number, list: ExportSettings[]): Promise<void> {
+    await this.flush(projectId);
+    for (const settings of list) {
+      await this.startRender(projectId, settings);
     }
   }
 
@@ -296,6 +383,8 @@ export class ExporterContextService {
     this.spectrumLoads.clear();
     this.fetchQueue = Promise.resolve();
     this.timelines.set({});
+    this.books.set({});
+    this.activeEpisodes.set({});
     this.units.set({});
     this.catalogs.set({});
     this.waveforms.set({});
@@ -311,10 +400,14 @@ export class ExporterContextService {
     this.busy.set(true);
     this.failure.set(null);
     try {
-      const [timeline, renders] = await Promise.all([
-        this.store.timelineGet(projectId),
+      const [book, renders] = await Promise.all([
+        this.store.episodes(projectId),
         this.store.renderList(projectId),
       ]);
+      const episodeId = pickEpisode(book, this.activeEpisodeIdOf(projectId));
+      const timeline = await this.store.timelineGet(projectId, episodeId);
+      this.storeBook(projectId, book);
+      this.activeEpisodes.set({ ...this.activeEpisodes(), [projectId]: episodeId });
       this.storeTimeline(projectId, timeline);
       this.storeRenders(projectId, renders);
       this.loadedIds.set({ ...this.loadedIds(), [projectId]: true });
@@ -335,14 +428,73 @@ export class ExporterContextService {
     }
   }
 
+  private async assembleInto(
+    projectId: number,
+    episodeId: string,
+    request: ExporterAssembleRequest,
+  ): Promise<void> {
+    const timeline = await this.store.timelineAssemble(projectId, episodeId, request);
+    if (episodeId === this.activeEpisodeIdOf(projectId)) {
+      this.storeTimeline(projectId, timeline);
+      this.forgetPrepared(projectId);
+    }
+    this.markAssembled(projectId, episodeId, timeline);
+  }
+
+  private async flush(projectId: number): Promise<void> {
+    if (this.saveTimers.has(projectId)) {
+      clearTimeout(this.saveTimers.get(projectId));
+      await this.persist(projectId);
+    }
+  }
+
+  private markAssembled(projectId: number, episodeId: string, timeline: ExporterTimeline): void {
+    const book = this.episodeBookOf(projectId);
+    if (book) {
+      const episodes = book.episodes.map(withAssembled.bind(null, episodeId, timeline));
+      this.storeBook(projectId, { ...book, episodes });
+    }
+  }
+
+  private async openEpisode(projectId: number, episodeId: string): Promise<boolean> {
+    this.busy.set(true);
+    try {
+      const timeline = await this.store.timelineGet(projectId, episodeId);
+      this.activeEpisodes.set({ ...this.activeEpisodes(), [projectId]: episodeId });
+      this.storeTimeline(projectId, timeline);
+      return true;
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   private async persist(projectId: number): Promise<void> {
     this.saveTimers.delete(projectId);
     const timeline = this.timelineOf(projectId);
     if (!timeline) {
       return;
     }
+    const episodeId = this.activeEpisodeIdOf(projectId);
     try {
-      await this.store.timelineSave(projectId, withoutMedia(timeline));
+      await this.store.timelineSave(projectId, episodeId, withoutMedia(timeline));
+      this.markAssembled(projectId, episodeId, timeline);
+    } catch (cause) {
+      this.failure.set(toProjectError(cause));
+    }
+  }
+
+  private async startRender(projectId: number, settings: ExportSettings): Promise<void> {
+    try {
+      const render = await this.store.renderStart(
+        projectId,
+        settings,
+        this.handlePipelineEvent.bind(this, projectId),
+      );
+      this.storeRenders(projectId, [render, ...this.rendersOf(projectId)]);
+      this.schedulePoll(projectId);
     } catch (cause) {
       this.failure.set(toProjectError(cause));
     }
@@ -465,6 +617,10 @@ export class ExporterContextService {
 
   private storeTimeline(projectId: number, timeline: ExporterTimeline | null): void {
     this.timelines.set({ ...this.timelines(), [projectId]: timeline });
+  }
+
+  private storeBook(projectId: number, book: ExporterEpisodeBook): void {
+    this.books.set({ ...this.books(), [projectId]: book });
   }
 
   private storeRenders(projectId: number, renders: ExporterRender[]): void {

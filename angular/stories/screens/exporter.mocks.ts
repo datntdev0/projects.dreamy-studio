@@ -5,8 +5,13 @@ import { ExporterClip } from '@services/models/exporter.models';
 import { ExporterHardware, ExportSettings } from '@services/models/exporter.models';
 import { ExporterMedia, ExporterRender, ExporterTimeline } from '@services/models/exporter.models';
 import { ExporterSpectrumPayload } from '@services/models/exporter.models';
+import { ExporterEpisode, ExporterEpisodeBook } from '@services/models/exporter.models';
+import { ExporterEpisodePlan, ExporterEpisodeSummary } from '@services/models/exporter.models';
 import { ExporterUnit, ExporterWaveform } from '@services/models/exporter.models';
+import { MAIN_EPISODE_ID, timelineEndMs } from '@services/models/exporter.models';
 
+import { assembledEpisodeIds, episodeList, episodePlan } from './exporter.episodes.fixtures';
+import { episodeRenders, episodeUnits } from './exporter.episodes.fixtures';
 import { exporterHardware, exporterImported, exporterMedia } from './exporter.fixtures';
 import { exporterRenders } from './exporter.fixtures';
 import { exporterTimeline } from './exporter.fixtures';
@@ -38,10 +43,14 @@ interface ActiveRender {
 }
 
 interface ExporterMockState {
-  timeline: ExporterTimeline | null;
+  timelines: Record<string, ExporterTimeline | null>;
+  plan: ExporterEpisodePlan;
+  episodes: ExporterEpisode[];
+  units: ExporterUnit[];
   history: ExporterRender[];
   active: ActiveRender[];
   nextId: number;
+  nextEpisode: number;
 }
 
 function pause(ms: number): Promise<void> {
@@ -78,7 +87,7 @@ function queuedRender(state: ExporterMockState, settings: ExportSettings): Expor
   const durationMs =
     settings.range === 'marks'
       ? settings.rangeOutMs - settings.rangeInMs
-      : timelineEnd(state.timeline);
+      : timelineEnd(state.timelines[settings.episodeId ?? MAIN_EPISODE_ID] ?? null);
   return {
     id: state.nextId++,
     fileName: `${settings.fileName}.${settings.container}`,
@@ -94,6 +103,7 @@ function queuedRender(state: ExporterMockState, settings: ExportSettings): Expor
     path: null,
     subtitlePath: null,
     videoEncoder: videoEncoderOf(settings),
+    episodeId: settings.episodeId ?? null,
   };
 }
 
@@ -169,8 +179,9 @@ async function assemble(
     clips.push(...parts);
     startMs = Math.max(startMs, ...parts.map(clipEnd));
   }
-  state.timeline = { ...timeline, clips };
-  return structuredClone(state.timeline);
+  const assembled = { ...timeline, clips, updatedAt: new Date().toISOString() };
+  state.timelines[episodeKey(args)] = assembled;
+  return structuredClone(assembled);
 }
 
 function segmentClips(
@@ -205,8 +216,70 @@ function isStoryOf(unitId: string, media: ExporterMedia): boolean {
   return media.source === 'storybook' && media.unitId === unitId;
 }
 
-function listUnits(): ExporterUnit[] {
-  return exporterUnits();
+function listUnits(state: ExporterMockState): ExporterUnit[] {
+  return structuredClone(state.units);
+}
+
+function episodeKey(args: Record<string, unknown>): string {
+  return String(args['episodeId'] ?? MAIN_EPISODE_ID);
+}
+
+function summaryOfEpisode(
+  state: ExporterMockState,
+  episode: ExporterEpisode,
+): ExporterEpisodeSummary {
+  const timeline = state.timelines[episode.id] ?? null;
+  return {
+    ...episode,
+    assembled: timeline !== null,
+    durationMs: timeline ? timelineEndMs(timeline) : 0,
+    updatedAt: timeline?.updatedAt ?? '',
+  };
+}
+
+function listEpisodes(state: ExporterMockState): ExporterEpisodeBook {
+  const main: ExporterEpisode = { id: MAIN_EPISODE_ID, no: 1, title: '', unitIds: [] };
+  const episodes = state.plan.mode === 'single' ? [main] : state.episodes;
+  return structuredClone({
+    plan: state.plan,
+    episodes: episodes.map(summaryOfEpisode.bind(null, state)),
+  });
+}
+
+function saveEpisodes(
+  state: ExporterMockState,
+  args: Record<string, unknown>,
+): ExporterEpisodeBook {
+  const plan = args['plan'] as ExporterEpisodePlan;
+  const incoming = plan.mode === 'single' ? [] : (args['episodes'] as ExporterEpisode[]);
+  const previous = state.episodes;
+  state.plan = structuredClone(plan);
+  state.episodes = incoming.map(assignEpisodeId.bind(null, state, previous));
+  for (const episode of previous) {
+    if (!state.episodes.some(hasEpisodeId.bind(null, episode.id))) {
+      delete state.timelines[episode.id];
+    }
+  }
+  return listEpisodes(state);
+}
+
+function assignEpisodeId(
+  state: ExporterMockState,
+  previous: ExporterEpisode[],
+  episode: ExporterEpisode,
+  index: number,
+): ExporterEpisode {
+  const kept = previous.find(sameEpisodeUnits.bind(null, episode));
+  const id = episode.id || kept?.id || `ep${String(state.nextEpisode++).padStart(4, '0')}`;
+  return { ...episode, id, no: index + 1 };
+}
+
+function sameEpisodeUnits(left: ExporterEpisode, right: ExporterEpisode): boolean {
+  return left.unitIds.join('|') === right.unitIds.join('|');
+}
+
+function hasEpisodeId(id: string, episode: ExporterEpisode): boolean {
+  return episode.id === id;
 }
 
 function listHardware(): ExporterHardware[] {
@@ -277,24 +350,79 @@ function openRender(): void {
 }
 
 function saveTimeline(state: ExporterMockState, args: Record<string, unknown>): void {
-  state.timeline = structuredClone(args['timeline'] as ExporterTimeline);
+  state.timelines[episodeKey(args)] = structuredClone(args['timeline'] as ExporterTimeline);
 }
 
-function getTimeline(state: ExporterMockState): ExporterTimeline | null {
-  return state.timeline ? structuredClone(state.timeline) : null;
+function getTimeline(
+  state: ExporterMockState,
+  args: Record<string, unknown>,
+): ExporterTimeline | null {
+  const timeline = state.timelines[episodeKey(args)] ?? null;
+  return timeline ? structuredClone(timeline) : null;
 }
 
 function initialState(variant: ExporterVariant): ExporterMockState {
+  if (variant === 'episodes') {
+    return episodeState();
+  }
   const state: ExporterMockState = {
-    timeline: variant === 'empty' ? null : exporterTimeline(variant),
+    timelines: { [MAIN_EPISODE_ID]: variant === 'empty' ? null : exporterTimeline(variant) },
+    plan: { mode: 'single', basis: 'chapter', size: 10, title: '' },
+    episodes: [],
+    units: exporterUnits(),
     history: exporterRenders(variant),
     active: [],
     nextId: FIRST_RENDER_ID,
+    nextEpisode: 1,
   };
   if (variant === 'rendering') {
     seedRendering(state);
   }
   return state;
+}
+
+function episodeState(): ExporterMockState {
+  const timelines: Record<string, ExporterTimeline | null> = {};
+  for (const id of assembledEpisodeIds()) {
+    timelines[id] = exporterTimeline();
+  }
+  const episodes = episodeList();
+  const state: ExporterMockState = {
+    timelines,
+    plan: episodePlan(),
+    episodes,
+    units: episodeUnits(),
+    history: episodeRenders(timelineEndMs(exporterTimeline())),
+    active: [],
+    nextId: FIRST_RENDER_ID,
+    nextEpisode: episodes.length + 1,
+  };
+  seedEpisodeRender(state);
+  return state;
+}
+
+function seedEpisodeRender(state: ExporterMockState): void {
+  const settings = {
+    presetId: 'youtube-1080',
+    fileName: 'harrowmere-e02',
+    container: 'mp4',
+    videoCodec: 'h264',
+    width: 1920,
+    height: 1080,
+    fps: 24,
+    audioCodec: 'aac',
+    audioKbps: 320,
+    range: 'all',
+    rangeInMs: 0,
+    rangeOutMs: 0,
+    loudness: -14,
+    acceleration: 'auto',
+    episodeId: 'ep0002',
+  };
+  state.active.push({
+    render: queuedRender(state, settings as ExportSettings),
+    startedAt: Date.now() - RENDER_MS * 0.42,
+  });
 }
 
 function seedRendering(state: ExporterMockState): void {
@@ -345,7 +473,9 @@ export function exporterHandlers(variant: ExporterVariant = 'default'): IpcHandl
     postproduction_exporter_get: getTimeline.bind(null, state),
     postproduction_exporter_save: saveTimeline.bind(null, state),
     postproduction_exporter_assemble: assemble.bind(null, state),
-    postproduction_exporter_units: listUnits,
+    postproduction_exporter_units: listUnits.bind(null, state),
+    postproduction_exporter_episodes: listEpisodes.bind(null, state),
+    postproduction_exporter_episodes_save: saveEpisodes.bind(null, state),
     postproduction_exporter_hardware: listHardware,
     postproduction_exporter_media: listMedia,
     postproduction_exporter_media_import: importMedia,

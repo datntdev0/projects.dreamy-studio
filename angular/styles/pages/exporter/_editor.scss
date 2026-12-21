@@ -466,3 +466,27 @@
   margin: 0 var(--sp-xs);
   border-radius: var(--r-full);
 }
+
+.exp-shell {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+}
+.exp-shell > .exp-body,
+.exp-shell > .exp-main {
+  flex: 1;
+  min-width: 0;
+}
+.exp-seq-ep {
+  max-width: 320px;
+}
+.exp-eps-foot {
+  display: grid;
+  gap: var(--sp-xs);
+  padding: var(--sp-sm) var(--sp-lg) var(--sp-md);
+  border-top: 1px solid var(--hairline);
+}
+.exp-eps-foot .btn {
+  justify-content: center;
+}

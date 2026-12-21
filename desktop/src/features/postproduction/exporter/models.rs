@@ -3,7 +3,10 @@ use serde::Serialize;
 
 pub const EXPORTER_SCHEMA: u32 = 1;
 pub const RENDERS_SCHEMA: u32 = 1;
+pub const EPISODES_SCHEMA: u32 = 1;
 pub const EXPORTER_MODULE: &str = "exporter";
+pub const MAIN_EPISODE: &str = "main";
+pub const DEFAULT_EPISODE_SIZE: u32 = 10;
 pub const NORMAL_SPEED: f64 = 1.0;
 
 fn schema_default() -> u32 {
@@ -128,6 +131,8 @@ pub struct ExporterUnit {
     pub no: i64,
     pub title: String,
     pub frames: usize,
+    pub chapter_from: Option<i64>,
+    pub chapter_to: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -273,6 +278,93 @@ pub struct ExporterFile {
     pub updated_at: String,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExporterEpisodeMode {
+    #[default]
+    Single,
+    Auto,
+    Manual,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExporterEpisodeBasis {
+    #[default]
+    Chapter,
+    Unit,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExporterEpisodePlan {
+    pub mode: ExporterEpisodeMode,
+    pub basis: ExporterEpisodeBasis,
+    pub size: u32,
+    pub title: String,
+}
+
+impl Default for ExporterEpisodePlan {
+    fn default() -> Self {
+        Self {
+            mode: ExporterEpisodeMode::Single,
+            basis: ExporterEpisodeBasis::Chapter,
+            size: DEFAULT_EPISODE_SIZE,
+            title: String::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ExporterEpisode {
+    pub id: String,
+    pub no: u32,
+    pub title: String,
+    pub unit_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EpisodesFile {
+    pub schema: u32,
+    pub plan: ExporterEpisodePlan,
+    pub episodes: Vec<ExporterEpisode>,
+    pub last_id: u32,
+    pub updated_at: String,
+}
+
+impl Default for EpisodesFile {
+    fn default() -> Self {
+        Self {
+            schema: EPISODES_SCHEMA,
+            plan: ExporterEpisodePlan::default(),
+            episodes: Vec::new(),
+            last_id: 0,
+            updated_at: String::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExporterEpisodeSummary {
+    pub id: String,
+    pub no: u32,
+    pub title: String,
+    pub unit_ids: Vec<String>,
+    pub assembled: bool,
+    pub duration_ms: i64,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExporterEpisodeBook {
+    pub plan: ExporterEpisodePlan,
+    pub episodes: Vec<ExporterEpisodeSummary>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ExporterContainer {
@@ -380,6 +472,8 @@ pub struct ExportSettings {
     pub sidecar_subtitles: bool,
     #[serde(default)]
     pub acceleration: ExporterAcceleration,
+    #[serde(default)]
+    pub episode_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -418,6 +512,8 @@ pub struct ExporterRender {
     pub video_encoder: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pipeline_id: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub episode_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

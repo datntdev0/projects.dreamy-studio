@@ -5,6 +5,10 @@ export type ExporterMediaSource =
 
 export type ExporterTrackKind = 'video' | 'audio';
 
+export type ExporterEpisodeMode = 'single' | 'auto' | 'manual';
+
+export type ExporterEpisodeBasis = 'chapter' | 'unit';
+
 export type ExporterTransition = 'cut' | 'fade' | 'dissolve' | 'wipe';
 
 export type ExporterFit = 'cover' | 'contain';
@@ -70,6 +74,33 @@ export interface ExporterUnit {
   no: number;
   title: string;
   frames: number;
+  chapterFrom?: number | null;
+  chapterTo?: number | null;
+}
+
+export interface ExporterEpisodePlan {
+  mode: ExporterEpisodeMode;
+  basis: ExporterEpisodeBasis;
+  size: number;
+  title: string;
+}
+
+export interface ExporterEpisode {
+  id: string;
+  no: number;
+  title: string;
+  unitIds: string[];
+}
+
+export interface ExporterEpisodeSummary extends ExporterEpisode {
+  assembled: boolean;
+  durationMs: number;
+  updatedAt: string;
+}
+
+export interface ExporterEpisodeBook {
+  plan: ExporterEpisodePlan;
+  episodes: ExporterEpisodeSummary[];
 }
 
 export interface ExporterAssembleRequest {
@@ -164,6 +195,7 @@ export interface ExportSettings {
   rangeOutMs: number;
   sidecarSubtitles: boolean;
   acceleration: ExporterAcceleration;
+  episodeId?: string | null;
 }
 
 export type ExporterRenderStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -183,4 +215,15 @@ export interface ExporterRender {
   path: string | null;
   subtitlePath: string | null;
   videoEncoder: string | null;
+  episodeId?: string | null;
+}
+
+export const MAIN_EPISODE_ID = 'main';
+
+export function timelineEndMs(timeline: Pick<ExporterTimeline, 'clips'>): number {
+  let end = 0;
+  for (const clip of timeline.clips) {
+    end = Math.max(end, clip.startMs + clip.durationMs);
+  }
+  return end;
 }

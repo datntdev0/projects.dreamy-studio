@@ -1,6 +1,8 @@
 use crate::features::novel::files::write_atomic;
+use crate::features::postproduction::exporter::models::EpisodesFile;
 use crate::features::postproduction::exporter::models::ExporterFile;
 use crate::features::postproduction::exporter::models::ExporterWaveform;
+use crate::features::postproduction::exporter::models::MAIN_EPISODE;
 use crate::features::postproduction::exporter::models::NarrationMeta;
 use crate::features::postproduction::exporter::models::RenderJobFile;
 use crate::features::postproduction::exporter::models::RendersFile;
@@ -8,9 +10,11 @@ use crate::features::preproduction::scripting::files::require_safe_id;
 use crate::features::project::files::PROJECTS_DIR;
 use crate::features::project::files::read_json;
 use crate::features::project::files::write_json;
+use crate::models::error::AppError;
 use crate::models::error::AppResult;
 use crate::shared::files::read_if_exists;
 use crate::shared::files::remove_dir_if_exists;
+use crate::shared::files::remove_if_exists;
 use std::fs;
 use std::io;
 use std::io::ErrorKind;
@@ -21,6 +25,8 @@ const EXPORTER_DIR: &str = "exporter";
 const LEGACY_DIR: &str = "encoder";
 const TIMELINE_FILE: &str = "timeline.json";
 const RENDERS_FILE: &str = "renders.json";
+const EPISODES_FILE: &str = "episodes.json";
+const EPISODES_DIR: &str = "episodes";
 const CACHE_DIR: &str = "cache";
 const MEDIA_DIR: &str = "media";
 const NARRATION_DIR: &str = "narration";
@@ -95,8 +101,76 @@ impl ExporterFiles {
         read_json(&self.dir.join(TIMELINE_FILE))
     }
 
-    pub fn write_timeline(&self, file: &ExporterFile) -> AppResult<()> {
-        write_json(&self.dir.join(TIMELINE_FILE), file)
+    pub fn read_timeline_of(&self, episode: Option<&str>) -> AppResult<Option<ExporterFile>> {
+        read_json(&self.timeline_path(episode)?)
+    }
+
+    pub fn write_timeline_of(&self, episode: Option<&str>, file: &ExporterFile) -> AppResult<()> {
+        write_json(&self.timeline_path(episode)?, file)
+    }
+
+    pub fn require_timeline_of(&self, episode: Option<&str>) -> AppResult<()> {
+        self.timeline_path(episode).map(|_| ())
+    }
+
+    pub fn read_episodes(&self) -> AppResult<EpisodesFile> {
+        Ok(read_json(&self.dir.join(EPISODES_FILE))?.unwrap_or_default())
+    }
+
+    pub fn write_episodes(&self, file: &EpisodesFile) -> AppResult<()> {
+        write_json(&self.dir.join(EPISODES_FILE), file)
+    }
+
+    pub fn read_episode_timeline(&self, episode_id: &str) -> AppResult<Option<ExporterFile>> {
+        read_json(&self.episode_path(episode_id)?)
+    }
+
+    pub fn has_episode_timeline(&self, episode_id: &str) -> bool {
+        self.episode_path(episode_id)
+            .is_ok_and(|path| path.is_file())
+    }
+
+    pub fn remove_episode_timeline(&self, episode_id: &str) -> AppResult<()> {
+        remove_if_exists(&self.episode_path(episode_id)?)?;
+        Ok(())
+    }
+
+    pub fn remove_episode_timelines(&self) -> AppResult<()> {
+        remove_dir_if_exists(&self.dir.join(EPISODES_DIR))?;
+        Ok(())
+    }
+
+    fn timeline_path(&self, episode: Option<&str>) -> AppResult<PathBuf> {
+        match episode.filter(|id| *id != MAIN_EPISODE) {
+            Some(id) => {
+                self.require_episode(id)?;
+                self.episode_path(id)
+            }
+            None => Ok(self.dir.join(TIMELINE_FILE)),
+        }
+    }
+
+    fn require_episode(&self, episode_id: &str) -> AppResult<()> {
+        let known = self
+            .read_episodes()?
+            .episodes
+            .iter()
+            .any(|episode| episode.id == episode_id);
+        if known {
+            Ok(())
+        } else {
+            Err(AppError::not_found(format!(
+                "episode {episode_id} does not exist"
+            )))
+        }
+    }
+
+    fn episode_path(&self, episode_id: &str) -> AppResult<PathBuf> {
+        require_safe_id("episode", episode_id)?;
+        Ok(self
+            .dir
+            .join(EPISODES_DIR)
+            .join(format!("{episode_id}.json")))
     }
 
     pub fn read_renders(&self) -> AppResult<RendersFile> {

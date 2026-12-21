@@ -1,0 +1,80 @@
+<ds-unit-rail
+  testId="exporter-episodes"
+  headTestId="exporter-episodes"
+  listTestId="exporter-episodes-list"
+  listRole="listbox"
+  [heading]="'exporter.episodes.heading' | t"
+  [done]="summary().done"
+  [total]="summary().total"
+  [percent]="summary().percent"
+  [lazy]="rows"
+>
+  @for (row of rows.items(); track row.episode.id) {
+    <ds-unit-row
+      itemRole="option"
+      [active]="row.active"
+      [no]="split() ? row.episode.no : undefined"
+      [name]="nameOf(row)"
+      [attr.data-testid]="'exporter-episode-' + row.episode.id"
+      [attr.data-status]="row.status"
+      (picked)="select(row)"
+    >
+      <ng-container row-meta>{{ metaOf(row) }}</ng-container>
+      @switch (row.status) {
+        @case ('exported') {
+          <span
+            class="unit-mark is-ok inline-grid flex-none"
+            [attr.title]="statusLabel(row)"
+            data-testid="exporter-episode-mark"
+          >
+            <ds-icon name="check-circle" [size]="14" />
+          </span>
+        }
+        @case ('rendering') {
+          <span
+            class="unit-mark is-busy inline-grid flex-none"
+            [attr.title]="statusLabel(row)"
+            data-testid="exporter-episode-mark"
+          >
+            <ds-icon name="activity" [size]="14" />
+          </span>
+        }
+        @case ('ready') {
+          <span
+            class="unit-mark inline-grid flex-none text-muted"
+            [attr.title]="statusLabel(row)"
+            data-testid="exporter-episode-mark"
+          >
+            <ds-icon name="film" [size]="14" />
+          </span>
+        }
+      }
+    </ds-unit-row>
+  }
+  <div rail-footer class="exp-eps-foot" data-testid="exporter-episodes-foot">
+    <span class="text-caption text-muted ellip" data-testid="exporter-episodes-plan">
+      {{ planNote() }}
+    </span>
+    @if (split() && summary().missing > 0) {
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        [disabled]="assembling() || loading()"
+        data-testid="exporter-episodes-assemble-missing"
+        (click)="assembleMissing()"
+      >
+        <ds-icon name="spark" />
+        {{ 'exporter.episodes.assembleMissing' | t: { count: summary().missing } }}
+      </button>
+    }
+    <button
+      type="button"
+      class="btn btn-sm"
+      data-testid="exporter-episodes-split"
+      (click)="openPlan()"
+    >
+      <ds-icon name="scissors" />
+      {{ (split() ? 'exporter.episodes.resplit' : 'exporter.episodes.splitAction') | t }}
+    </button>
+  </div>
+</ds-unit-rail>

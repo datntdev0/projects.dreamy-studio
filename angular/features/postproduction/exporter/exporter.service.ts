@@ -25,7 +25,6 @@ import { firstTrackFor } from './exporter.edit';
 import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './exporter.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './exporter.edit';
 import { setClipSpeed, snapPoints, snapTo, splitClip, trackClipCount } from './exporter.edit';
-import { assemblySegments, episodeUnits } from './exporter.episodes.rules';
 import { ExporterHistory, hasContentChange } from './exporter.history';
 import {
   ExporterClipDrag,
@@ -166,22 +165,15 @@ export class ExporterService {
     return saved;
   }
 
-  async assembleMissing(projectId: number): Promise<number> {
+  async assembleEpisodes(
+    projectId: number,
+    jobs: ExporterEpisodeAssembly[],
+    focusId: string,
+  ): Promise<number> {
     this.pause(projectId);
-    await this.loadAssembleOptions(projectId);
-    const units = this.context.unitsOf(projectId);
-    const catalog = this.context.catalogOf(projectId);
-    const jobs: ExporterEpisodeAssembly[] = [];
-    for (const episode of this.context.episodeBookOf(projectId)?.episodes ?? []) {
-      const segments = assemblySegments(episodeUnits(units, episode), catalog);
-      if (!episode.assembled && segments.length > 0) {
-        jobs.push({ episodeId: episode.id, request: { segments } });
-      }
-    }
     const done = await this.context.assembleEpisodes(projectId, jobs);
-    if (done > 0) {
-      this.resetEditor(projectId);
-    }
+    await this.context.selectEpisode(projectId, focusId);
+    this.resetEditor(projectId);
     return done;
   }
 

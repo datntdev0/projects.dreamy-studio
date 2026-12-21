@@ -139,9 +139,8 @@ async function openEpisodes(root: HTMLElement): Promise<void> {
   await waitFor(root, '[data-testid="exporter-episode-ep0001"]');
 }
 
-async function pickScope(root: HTMLElement, scope: string): Promise<void> {
-  await click(root, '[data-testid="exporter-export-scope"] [data-testid="picker-trigger"]');
-  await click(root, `[data-testid="exporter-export-scope"] [data-value="${scope}"]`);
+async function pickScope(root: HTMLElement, position: number): Promise<void> {
+  await click(root, `[data-testid="exporter-export-scope"] button:nth-child(${position})`);
 }
 
 export const Episodes: Story = {
@@ -160,22 +159,36 @@ export const EpisodeEmpty: Story = {
   },
 };
 
-export const EpisodesSplitAuto: Story = {
+export const EpisodesAssemble: Story = {
   ...exporterScreen('episodes'),
   play: async ({ canvasElement }) => {
     await openEpisodes(canvasElement);
-    await click(canvasElement, '[data-testid="exporter-episodes-split"]');
-    await waitFor(canvasElement, '[data-testid="exporter-episodes-preview-episode"]');
+    await click(canvasElement, '[data-testid="exporter-bar-assemble-btn"]');
+    await waitFor(canvasElement, '[data-testid="exporter-assemble-row"]');
   },
 };
 
-export const EpisodesSplitManual: Story = {
+export const EpisodesAssembleMissing: Story = {
   ...exporterScreen('episodes'),
   play: async ({ canvasElement }) => {
     await openEpisodes(canvasElement);
-    await click(canvasElement, '[data-testid="exporter-episodes-split"]');
+    await click(canvasElement, '[data-testid="exporter-bar-assemble-btn"]');
+    await click(canvasElement, '[data-testid="exporter-assemble-episode"][data-episode-no="4"]');
+    await click(canvasElement, '[data-testid="exporter-assemble-target"][data-target="missing"]');
+  },
+};
+
+export const EpisodesAssembleManual: Story = {
+  ...exporterScreen('episodes'),
+  play: async ({ canvasElement }) => {
+    await openEpisodes(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-bar-assemble-btn"]');
     await click(canvasElement, '[data-testid="exporter-episodes-mode"] button:nth-child(3)');
-    await waitFor(canvasElement, '[data-testid="exporter-episodes-preview-unit"]');
+    await click(
+      canvasElement,
+      '[data-testid="exporter-assemble-row"][data-unit-id="u4"] [data-testid="exporter-episodes-break"]',
+    );
+    await waitFor(canvasElement, '[data-testid="exporter-assemble-unsaved"]');
   },
 };
 
@@ -185,7 +198,7 @@ export const EpisodesExport: Story = {
     await openEpisodes(canvasElement);
     await click(canvasElement, '[data-testid="exporter-export-btn"]');
     await waitFor(canvasElement, '[data-testid="exporter-export-modal"]');
-    await pickScope(canvasElement, 'all');
+    await pickScope(canvasElement, 3);
   },
 };
 
@@ -195,8 +208,8 @@ export const EpisodesExportPick: Story = {
     await openEpisodes(canvasElement);
     await click(canvasElement, '[data-testid="exporter-export-btn"]');
     await waitFor(canvasElement, '[data-testid="exporter-export-modal"]');
-    await pickScope(canvasElement, 'pick');
-    await click(canvasElement, '[data-episode-id="ep0001"] .chip-label');
-    await click(canvasElement, '[data-episode-id="ep0003"] .chip-label');
+    await pickScope(canvasElement, 2);
+    await click(canvasElement, '[data-episode-id="ep0001"] input');
+    await click(canvasElement, '[data-episode-id="ep0003"] input');
   },
 };

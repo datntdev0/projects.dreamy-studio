@@ -1,0 +1,102 @@
+<section class="exp-sec" data-testid="exporter-assemble-structure-form">
+  <div class="exp-sec-head">
+    <ds-icon name="layers" [size]="14" />
+    <span class="eyebrow">{{ 'exporter.assemble.structure' | t }}</span>
+  </div>
+  <ds-segments
+    class="exp-asm-modes"
+    data-testid="exporter-episodes-mode"
+    [label]="'exporter.episodes.modeLabel' | t"
+    [options]="modeOptions()"
+    [value]="mode()"
+    (valueChange)="pickMode($event)"
+  />
+  @if (mode() === 'single') {
+    <p class="text-caption text-muted m-0">{{ 'exporter.episodes.singleHint' | t }}</p>
+  } @else {
+    @if (mode() === 'auto') {
+      <div class="field">
+        <label>{{ 'exporter.episodes.basisLabel' | t }}</label>
+        <ds-picker
+          class="is-block"
+          data-testid="exporter-episodes-basis"
+          [label]="'exporter.episodes.basisLabel' | t"
+          [options]="basisOptions()"
+          [value]="basis()"
+          (valueChange)="pickBasis($event)"
+        />
+      </div>
+      <div class="field exp-asm-size">
+        <label>{{ 'exporter.episodes.sizeLabel' | t }}</label>
+        <app-exporter-number-field
+          name="exporter-episodes-size"
+          [label]="'exporter.episodes.sizeLabel' | t"
+          [min]="limits.min"
+          [max]="limits.max"
+          [unit]="sizeUnit()"
+          [value]="size()"
+          (valueChange)="sizeChange.emit($event)"
+        />
+      </div>
+    }
+    <div class="field">
+      <label for="exporter-episodes-title">{{ 'exporter.episodes.titleLabel' | t }}</label>
+      <input
+        id="exporter-episodes-title"
+        class="input"
+        [value]="template()"
+        data-testid="exporter-episodes-title"
+        (input)="typeTemplate($event)"
+      />
+    </div>
+    @if (mode() === 'manual') {
+      <p class="text-caption text-muted m-0" data-testid="exporter-episodes-manual-hint">
+        {{ 'exporter.episodes.manualHint' | t }}
+      </p>
+    }
+  }
+</section>
+<section class="exp-sec is-fill" data-testid="exporter-assemble-episodes">
+  <div class="exp-sec-head">
+    <ds-icon name="list" [size]="14" />
+    <span class="eyebrow">{{ 'exporter.episodes.heading' | t }}</span>
+    <span class="exp-sec-meta font-mono">{{ plan().length }}</span>
+  </div>
+  <div class="exp-list" role="listbox" [attr.aria-label]="'exporter.episodes.heading' | t">
+    @for (episode of plan(); track episode.key; let index = $index) {
+      <button
+        type="button"
+        role="option"
+        class="exp-list-row exp-asm-ep"
+        [class.is-picked]="index === focus()"
+        [attr.aria-selected]="index === focus()"
+        [attr.data-episode-no]="episode.no"
+        data-testid="exporter-assemble-episode"
+        (click)="focusChange.emit(index)"
+      >
+        @if (mode() === 'single') {
+          <ds-icon class="exp-code" name="film" [size]="14" />
+        } @else {
+          <span class="exp-code">{{ code(episode.no) }}</span>
+        }
+        <span class="grid flex-1 min-w-0 text-start">
+          <span class="text-ink ellip">{{ episode.title }}</span>
+          <span class="text-caption text-muted ellip">
+            @if (episode.span; as span) {
+              {{ spanKey(span) | t: { from: span.from, to: span.to } }} ·
+            }
+            {{ episode.durationMs > 0 ? shortTime(episode.durationMs) : ('common.emptyValue' | t) }}
+          </span>
+        </span>
+        @if (episode.assembled) {
+          <ds-icon
+            class="exp-asm-done"
+            name="check-circle"
+            [size]="14"
+            [attr.title]="'exporter.episodes.status.ready' | t"
+          />
+        }
+      </button>
+    }
+  </div>
+</section>

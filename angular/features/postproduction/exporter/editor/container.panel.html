@@ -32,10 +32,10 @@
       }
     </div>
     <div class="nv-bar-r" data-testid="exporter-bar-right">
-      @if (timeline()) {
+      @if (loaded()) {
       <button
         type="button"
-        class="btn btn-sm btn-ghost"
+        class="btn btn-sm"
         [disabled]="loading()"
         data-testid="exporter-bar-assemble-btn"
         (click)="openAssemble()"
@@ -46,6 +46,7 @@
       <button
         type="button"
         class="btn btn-sm btn-primary"
+        [disabled]="!timeline()"
         data-testid="exporter-export-btn"
         (click)="openExport()"
       >

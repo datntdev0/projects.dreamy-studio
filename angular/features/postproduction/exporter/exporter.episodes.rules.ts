@@ -1,10 +1,9 @@
-import { ExporterAssembleSegment, ExporterEpisode } from '@services/models/exporter.models';
+import { ExporterEpisode } from '@services/models/exporter.models';
 import { ExporterEpisodeBasis, ExporterEpisodePlan } from '@services/models/exporter.models';
-import { ExporterEpisodeSummary, ExporterMedia } from '@services/models/exporter.models';
+import { ExporterEpisodeSummary } from '@services/models/exporter.models';
 import { ExporterRender, ExporterUnit, MAIN_EPISODE_ID } from '@services/models/exporter.models';
 
 import { ExporterChapterSpan, ExporterEpisodeStatus } from './exporter.models';
-import { defaultNarration, narrationOf, storybookOf } from './exporter.rules';
 
 export const EPISODE_NO_TOKEN = '{no}';
 export const EPISODE_TITLE_TOKEN = '{title}';
@@ -148,6 +147,12 @@ export function breaksFromEpisodes(episodes: ExporterEpisode[]): Set<string> {
   return breaks;
 }
 
+export function spanKey(
+  span: ExporterChapterSpan,
+): 'exporter.episodes.span' | 'exporter.episodes.spanOne' {
+  return span.from === span.to ? 'exporter.episodes.spanOne' : 'exporter.episodes.span';
+}
+
 export function episodeCode(no: number): string {
   return `E${String(no).padStart(2, '0')}`;
 }
@@ -188,21 +193,6 @@ export function episodeUnits(units: ExporterUnit[], episode: ExporterEpisode): E
     }
   }
   return picked;
-}
-
-export function assemblySegments(
-  units: ExporterUnit[],
-  catalog: ExporterMedia[],
-): ExporterAssembleSegment[] {
-  const narrations = narrationOf(catalog);
-  const segments: ExporterAssembleSegment[] = [];
-  for (const unit of units) {
-    const narrationMediaId = defaultNarration(unit, narrations);
-    if (narrationMediaId || storybookOf(unit, catalog)) {
-      segments.push({ unitId: unit.id, narrationMediaId });
-    }
-  }
-  return segments;
 }
 
 export function episodeStatus(

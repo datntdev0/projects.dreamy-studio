@@ -1,5 +1,5 @@
 import { ExporterEpisode, ExporterEpisodePlan } from '@services/models/exporter.models';
-import { ExporterRender, ExporterUnit } from '@services/models/exporter.models';
+import { ExporterMedia, ExporterRender, ExporterUnit } from '@services/models/exporter.models';
 
 const CHAPTER_TITLES = [
   'Chợ đêm Harrowmere',
@@ -43,6 +43,8 @@ const STORY_FRAMES: Record<number, number> = { 1: 5, 2: 4 };
 const EPISODE_SIZE = 6;
 const ASSEMBLED_EPISODES = ['ep0001', 'ep0002', 'ep0003'];
 const STAMP = '2026-12-18T10:00:00Z';
+const FIRST_VOICED = 3;
+const SECOND = 1000;
 
 function unitAt(title: string, index: number): ExporterUnit {
   const no = index + 1;
@@ -110,4 +112,34 @@ export function assembledEpisodeIds(): string[] {
 
 export function episodeRenders(durationMs: number): ExporterRender[] {
   return [doneRender(11, 1, durationMs)];
+}
+
+function narrationOf(unit: ExporterUnit): ExporterMedia {
+  const id = `ab:3:${unit.id}`;
+  return {
+    id,
+    kind: 'audio',
+    source: 'audiobook',
+    ref: id,
+    name: `Chương ${unit.no} · ${unit.title}`,
+    group: 'Audiobook',
+    unitId: unit.id,
+    durationMs: (95 + ((unit.no * 37) % 120)) * SECOND,
+    width: null,
+    height: null,
+    thumb: null,
+    url: null,
+    peaks: null,
+    frames: null,
+    missing: false,
+    hasAudio: true,
+  };
+}
+
+function isVoiced(unit: ExporterUnit): boolean {
+  return unit.no >= FIRST_VOICED && unit.no % 11 !== 0;
+}
+
+export function episodeNarrations(): ExporterMedia[] {
+  return episodeUnits().filter(isVoiced).map(narrationOf);
 }

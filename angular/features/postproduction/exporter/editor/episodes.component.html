@@ -55,26 +55,14 @@
     <span class="text-caption text-muted ellip" data-testid="exporter-episodes-plan">
       {{ planNote() }}
     </span>
-    @if (split() && summary().missing > 0) {
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost"
-        [disabled]="assembling() || loading()"
-        data-testid="exporter-episodes-assemble-missing"
-        (click)="assembleMissing()"
-      >
-        <ds-icon name="spark" />
-        {{ 'exporter.episodes.assembleMissing' | t: { count: summary().missing } }}
-      </button>
-    }
     <button
       type="button"
       class="btn btn-sm"
       data-testid="exporter-episodes-split"
       (click)="openPlan()"
     >
-      <ds-icon name="scissors" />
-      {{ (split() ? 'exporter.episodes.resplit' : 'exporter.episodes.splitAction') | t }}
+      <ds-icon name="layers" />
+      {{ 'exporter.episodes.structureAction' | t }}
     </button>
   </div>
 </ds-unit-rail>

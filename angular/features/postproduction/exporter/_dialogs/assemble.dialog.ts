@@ -1,77 +1,120 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { signal, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
-import { Picker, PickerOption } from '@components/picker';
-import { ExporterAssembleSegment, ExporterMedia } from '@services/models/exporter.models';
-import { ExporterUnit } from '@services/models/exporter.models';
+import { PickerOption } from '@components/picker';
+import { ExporterAssembleSegment, ExporterEpisode } from '@services/models/exporter.models';
+import { ExporterEpisodeBasis, ExporterEpisodeMode } from '@services/models/exporter.models';
+import { ExporterEpisodePlan, ExporterEpisodeSummary } from '@services/models/exporter.models';
+import { ExporterMedia, ExporterUnit, MAIN_EPISODE_ID } from '@services/models/exporter.models';
+import { ExporterEpisodeAssembly } from '@services/postproduction-exporter-context.service';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
+import { ExporterAssembleStructure } from '../_components/assemble-structure.component';
+import { ExporterAssembleUnits } from '../_components/assemble-units.component';
 import { ExporterDialogsService } from '../exporter.dialogs.service';
-import { episodeUnits, isSplit } from '../exporter.episodes.rules';
-import { ExporterAssembleRow } from '../exporter.models';
+import { breaksFromEpisodes, breaksOf, chapterSpan } from '../exporter.episodes.rules';
+import { chapterTotal, DEFAULT_EPISODE_PLAN } from '../exporter.episodes.rules';
+import { draftEpisodes, EPISODE_SIZE_LIMITS, episodeCode } from '../exporter.episodes.rules';
+import { groupsFromBreaks, isSplit, lostEpisodes, splitUnits } from '../exporter.episodes.rules';
+import { ExporterAssembleRow, ExporterAssembleTarget } from '../exporter.models';
+import { ExporterPlanEpisode } from '../exporter.models';
 import { defaultNarration, narrationOf, shortTime, storybookOf } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 
-type NarrationChoices = Record<string, string | null>;
+interface AssembleTotals {
+  episodes: number;
+  chapters: number;
+  assembled: number;
+  duration: string;
+}
+
+interface AssembleTargetOption {
+  value: ExporterAssembleTarget;
+  label: string;
+  hint: string;
+  count: number;
+}
 
 const NO_NARRATION = '';
+const TARGETS: ExporterAssembleTarget[] = ['current', 'missing', 'all'];
 
-function hasFrames(unit: ExporterUnit): boolean {
-  return unit.frames > 0;
+function hasEpisodeId(id: string | undefined, episode: ExporterEpisodeSummary): boolean {
+  return episode.id === id;
 }
 
-function hasId(id: string, media: ExporterMedia): boolean {
+function hasMediaId(id: string, media: ExporterMedia): boolean {
   return media.id === id;
-}
-
-function unitIdOf(unit: ExporterUnit): string {
-  return unit.id;
 }
 
 function isFilled(row: ExporterAssembleRow): boolean {
   return row.durationMs > 0;
 }
 
-function isSelected(row: ExporterAssembleRow): boolean {
-  return row.selected;
-}
-
-function rowUnitId(row: ExporterAssembleRow): string {
-  return row.unit.id;
+function isIncluded(row: ExporterAssembleRow): boolean {
+  return row.selected && row.durationMs > 0;
 }
 
 function segmentOf(row: ExporterAssembleRow): ExporterAssembleSegment {
   return { unitId: row.unit.id, narrationMediaId: row.narrationId || null };
 }
 
+function sumDuration(total: number, row: ExporterAssembleRow): number {
+  return total + (isIncluded(row) ? row.durationMs : 0);
+}
+
+function sameUnitIds(left: string[], right: string[]): boolean {
+  return left.join('|') === right.join('|');
+}
+
+function isAssembledSummary(episode: ExporterEpisodeSummary): boolean {
+  return episode.assembled;
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-assemble-dialog',
   host: { 'data-testid': 'exporter-assemble-dialog' },
-  imports: [Icon, CoreModule, Picker],
+  imports: [Icon, CoreModule, ExporterAssembleStructure, ExporterAssembleUnits],
   templateUrl: './assemble.dialog.html',
 })
 export class ExporterAssembleDialog {
   private readonly exporter = inject(ExporterService);
   private readonly dialogs = inject(ExporterDialogsService);
   private readonly language = inject(LanguageService);
-  private readonly selection = signal<ReadonlySet<string> | null>(null);
-  private readonly narrationChoices = signal<NarrationChoices>({});
+  private readonly excluded = signal<ReadonlySet<string>>(new Set());
+  private readonly narrationChoices = signal<Record<string, string | null>>({});
 
+  readonly mode = signal<ExporterEpisodeMode>('single');
+  readonly basis = signal<ExporterEpisodeBasis>('chapter');
+  readonly size = signal(EPISODE_SIZE_LIMITS.initial);
+  readonly template = signal('');
+  readonly breaks = signal<ReadonlySet<string>>(new Set());
+  readonly focus = signal(0);
+  readonly target = signal<ExporterAssembleTarget>('current');
+  readonly saving = signal(false);
   readonly projectId = computed(this.buildProjectId.bind(this));
-  readonly replaces = computed(this.buildReplaces.bind(this));
-  readonly scoped = computed(this.buildScoped.bind(this));
   readonly units = computed(this.buildUnits.bind(this));
+  readonly current = computed(this.buildCurrent.bind(this));
   readonly narrations = computed(this.buildNarrations.bind(this));
   readonly narrationOptions = computed(this.buildNarrationOptions.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
-  readonly selectedRows = computed(this.buildSelectedRows.bind(this));
-  readonly allSelected = computed(this.buildAllSelected.bind(this));
-  readonly total = computed(this.buildTotal.bind(this));
+  readonly groups = computed(this.buildGroups.bind(this));
+  readonly drafts = computed(this.buildDrafts.bind(this));
+  readonly plan = computed(this.buildPlan.bind(this));
+  readonly focused = computed(this.buildFocused.bind(this));
+  readonly focusedRows = computed(this.buildFocusedRows.bind(this));
+  readonly changed = computed(this.buildChanged.bind(this));
+  readonly lost = computed(this.buildLost.bind(this));
+  readonly targets = computed(this.buildTargets.bind(this));
+  readonly targetOptions = computed(this.buildTargetOptions.bind(this));
+  readonly replaced = computed(this.buildReplaced.bind(this));
+  readonly totals = computed(this.buildTotals.bind(this));
+  readonly submitLabel = computed(this.buildSubmitLabel.bind(this));
   readonly canSubmit = computed(this.buildCanSubmit.bind(this));
   readonly loading = this.exporter.loading;
   readonly shortTime = shortTime;
+  readonly code = episodeCode;
 
   constructor() {
     effect(this.syncOpen.bind(this));
@@ -81,59 +124,212 @@ export class ExporterAssembleDialog {
     this.dialogs.close();
   }
 
-  pickNarration(unitId: string, mediaId: string): void {
-    this.narrationChoices.set({ ...this.narrationChoices(), [unitId]: mediaId || null });
+  pickNarration(change: { unitId: string; mediaId: string }): void {
+    this.narrationChoices.set({
+      ...this.narrationChoices(),
+      [change.unitId]: change.mediaId || null,
+    });
   }
 
-  submit(): void {
+  setMode(mode: ExporterEpisodeMode): void {
+    if (mode === 'manual' && this.mode() !== 'manual') {
+      this.breaks.set(breaksOf(this.mode() === 'auto' ? this.groups() : this.autoGroups()));
+    }
+    this.mode.set(mode);
+    this.focus.set(0);
+  }
+
+  setSize(size: number): void {
+    this.size.set(size);
+    this.focus.set(0);
+  }
+
+  setBasis(basis: ExporterEpisodeBasis): void {
+    this.basis.set(basis);
+    this.focus.set(0);
+  }
+
+  async submit(assemble: boolean): Promise<void> {
     const projectId = this.projectId();
-    if (projectId === null || !this.canSubmit()) {
+    if (projectId === null || this.saving()) {
       return;
     }
-    void this.exporter.assemble(projectId, { segments: this.selectedRows().map(segmentOf) });
-    this.close();
-  }
-
-  toggle(unitId: string): void {
-    const selected = new Set(this.selectedRows().map(rowUnitId));
-    if (!selected.delete(unitId)) {
-      selected.add(unitId);
+    this.saving.set(true);
+    try {
+      const episodes = await this.savedEpisodes(projectId);
+      if (episodes && assemble) {
+        const focusId = episodes[this.focus()]?.id ?? MAIN_EPISODE_ID;
+        await this.exporter.assembleEpisodes(projectId, this.jobsFor(episodes), focusId);
+      }
+      if (episodes) {
+        this.close();
+      }
+    } finally {
+      this.saving.set(false);
     }
-    this.selection.set(selected);
   }
 
   toggleAll(): void {
-    const filled = this.allSelected() ? [] : this.rows().filter(isFilled);
-    this.selection.set(new Set(filled.map(rowUnitId)));
+    const rows = this.focusedRows().filter(isFilled);
+    const allOn = rows.length > 0 && rows.every(isIncluded);
+    const next = new Set(this.excluded());
+    for (const row of rows) {
+      if (allOn) {
+        next.add(row.unit.id);
+      } else {
+        next.delete(row.unit.id);
+      }
+    }
+    this.excluded.set(next);
   }
 
-  private buildProjectId(): number | null {
-    return this.dialogs.projectIdOf('assemble');
+  toggleBreak(unitId: string): void {
+    const next = new Set(this.breaks());
+    if (!next.delete(unitId)) {
+      next.add(unitId);
+    }
+    this.breaks.set(next);
   }
 
-  private buildReplaces(): boolean {
+  toggleUnit(unitId: string): void {
+    const next = new Set(this.excluded());
+    if (!next.delete(unitId)) {
+      next.add(unitId);
+    }
+    this.excluded.set(next);
+  }
+
+  private autoGroups(): ExporterUnit[][] {
+    return splitUnits(this.units(), this.basis(), this.size());
+  }
+
+  private episodePlan(): ExporterEpisodePlan {
+    return {
+      mode: this.mode(),
+      basis: this.basis(),
+      size: this.size(),
+      title: this.titleTemplate(),
+    };
+  }
+
+  private jobsFor(episodes: ExporterEpisodeSummary[]): ExporterEpisodeAssembly[] {
+    const jobs: ExporterEpisodeAssembly[] = [];
+    const plan = this.plan();
+    for (const index of this.targets()) {
+      const segments = this.rowsOf(plan[index]?.units ?? [])
+        .filter(isIncluded)
+        .map(segmentOf);
+      const episode = episodes[index];
+      if (episode && segments.length > 0) {
+        jobs.push({ episodeId: episode.id, request: { segments } });
+      }
+    }
+    return jobs;
+  }
+
+  private async savedEpisodes(projectId: number): Promise<ExporterEpisodeSummary[] | null> {
+    if (!this.changed()) {
+      return this.current();
+    }
+    const saved = await this.exporter.saveEpisodes(projectId, this.episodePlan(), this.drafts());
+    return saved ? (this.exporter.episodeBookOf(projectId)?.episodes ?? []) : null;
+  }
+
+  private rowsOf(units: ExporterUnit[]): ExporterAssembleRow[] {
+    const byId = this.rows();
+    const rows: ExporterAssembleRow[] = [];
+    units.forEach(this.pushRow.bind(this, byId, rows));
+    return rows;
+  }
+
+  private pushRow(
+    byId: Map<string, ExporterAssembleRow>,
+    rows: ExporterAssembleRow[],
+    unit: ExporterUnit,
+    index: number,
+  ): void {
+    const row = byId.get(unit.id);
+    if (row) {
+      rows.push({ ...row, first: index === 0 });
+    }
+  }
+
+  private titleTemplate(): string {
+    return this.template().trim() || this.language.translate('exporter.episodes.titleTemplate');
+  }
+
+  private buildCanSubmit(): boolean {
+    if (this.saving() || this.loading() || this.units().length === 0) {
+      return false;
+    }
+    return this.mode() === 'single' || this.drafts().length > 0;
+  }
+
+  private buildChanged(): boolean {
+    const book = this.current();
     const projectId = this.projectId();
-    return projectId !== null && this.exporter.timelineOf(projectId) !== null;
+    const stored = projectId === null ? null : this.exporter.episodeBookOf(projectId)?.plan;
+    const storedMode = stored?.mode ?? 'single';
+    if (this.mode() === 'single') {
+      return storedMode !== 'single';
+    }
+    const drafts = this.drafts();
+    const sameEpisodes =
+      book.length === drafts.length &&
+      drafts.every(this.matchesStored.bind(this, book)) &&
+      stored?.title === this.titleTemplate();
+    return storedMode !== this.mode() || !sameEpisodes;
   }
 
-  private buildScoped(): boolean {
-    const projectId = this.projectId();
-    return projectId !== null && isSplit(this.exporter.episodeBookOf(projectId)?.plan);
+  private matchesStored(
+    book: ExporterEpisodeSummary[],
+    draft: ExporterEpisode,
+    index: number,
+  ): boolean {
+    const stored = book[index];
+    return !!stored && sameUnitIds(stored.unitIds, draft.unitIds) && stored.title === draft.title;
   }
 
-  private buildUnits(): ExporterUnit[] {
+  private buildCurrent(): ExporterEpisodeSummary[] {
     const projectId = this.projectId();
-    if (projectId === null) {
+    return projectId === null ? [] : (this.exporter.episodeBookOf(projectId)?.episodes ?? []);
+  }
+
+  private buildDrafts(): ExporterEpisode[] {
+    if (this.mode() === 'single') {
       return [];
     }
-    const units = this.exporter.unitsOf(projectId);
-    const episode = this.exporter.activeEpisodeOf(projectId);
-    return this.scoped() && episode ? episodeUnits(units, episode) : units;
+    return draftEpisodes(this.groups(), this.titleTemplate(), this.current());
   }
 
-  private buildNarrations(): ExporterMedia[] {
+  private buildFocused(): ExporterPlanEpisode | null {
+    const plan = this.plan();
+    return plan[Math.min(this.focus(), plan.length - 1)] ?? null;
+  }
+
+  private buildFocusedRows(): ExporterAssembleRow[] {
+    return this.rowsOf(this.focused()?.units ?? []);
+  }
+
+  private buildGroups(): ExporterUnit[][] {
+    switch (this.mode()) {
+      case 'auto':
+        return this.autoGroups();
+      case 'manual':
+        return groupsFromBreaks(this.units(), this.breaks());
+      default:
+        return this.units().length > 0 ? [this.units()] : [];
+    }
+  }
+
+  private buildLost(): number {
+    const current = this.current();
+    if (this.mode() !== 'single') {
+      return lostEpisodes(current, this.drafts());
+    }
     const projectId = this.projectId();
-    return projectId === null ? [] : narrationOf(this.exporter.catalogOf(projectId));
+    const split = projectId !== null && isSplit(this.exporter.episodeBookOf(projectId)?.plan);
+    return split ? current.filter(isAssembledSummary).length : 0;
   }
 
   private buildNarrationOptions(): PickerOption[] {
@@ -145,67 +341,142 @@ export class ExporterAssembleDialog {
     return options;
   }
 
-  private buildRows(): ExporterAssembleRow[] {
-    const units = this.units();
-    const selected = this.selection() ?? this.defaultSelection(units);
-    return units.map(this.rowOf.bind(this, selected));
+  private buildNarrations(): ExporterMedia[] {
+    const projectId = this.projectId();
+    return projectId === null ? [] : narrationOf(this.exporter.catalogOf(projectId));
   }
 
-  private defaultSelection(units: ExporterUnit[]): ReadonlySet<string> {
-    if (this.scoped()) {
-      return new Set(units.filter(this.isFilledUnit.bind(this)).map(unitIdOf));
-    }
-    const fallback = units.find(hasFrames) ?? units[0];
-    return new Set(fallback ? [fallback.id] : []);
+  private buildPlan(): ExporterPlanEpisode[] {
+    return this.groups().map(this.planEpisodeOf.bind(this));
   }
 
-  private isFilledUnit(unit: ExporterUnit): boolean {
-    return isFilled(this.rowOf(new Set(), unit));
-  }
-
-  private rowOf(selected: ReadonlySet<string>, unit: ExporterUnit): ExporterAssembleRow {
-    const narrationId = this.narrationIdOf(unit);
-    const narration = this.narrations().find(hasId.bind(null, narrationId));
+  private planEpisodeOf(units: ExporterUnit[], index: number): ExporterPlanEpisode {
+    const single = this.mode() === 'single';
+    const draft = this.drafts()[index];
+    const id = single ? MAIN_EPISODE_ID : (draft?.id ?? '');
+    const stored = id ? this.current().find(hasEpisodeId.bind(null, id)) : undefined;
+    const rows = this.rowsOf(units);
     return {
-      unit,
-      narrationId,
-      selected: selected.has(unit.id),
-      durationMs: Math.max(this.storyDuration(unit), narration?.durationMs ?? 0),
+      key: `${index}:${units[0]?.id ?? ''}`,
+      id,
+      no: index + 1,
+      title: single ? this.language.translate('exporter.episodes.whole') : (draft?.title ?? ''),
+      units,
+      span: chapterSpan(units),
+      chapters: chapterTotal(units),
+      durationMs: rows.reduce(sumDuration, 0),
+      ready: rows.filter(isIncluded).length,
+      assembled: stored?.assembled ?? false,
     };
   }
 
-  private narrationIdOf(unit: ExporterUnit): string {
-    const choice = this.narrationChoices()[unit.id];
-    const mediaId = choice === undefined ? defaultNarration(unit, this.narrations()) : choice;
-    return mediaId ?? NO_NARRATION;
+  private buildProjectId(): number | null {
+    return this.dialogs.projectIdOf('assemble');
   }
 
-  private storyDuration(unit: ExporterUnit): number {
+  private buildReplaced(): number {
+    return this.targets().filter(this.isAssembledAt.bind(this)).length;
+  }
+
+  private isAssembledAt(index: number): boolean {
+    return this.plan()[index]?.assembled ?? false;
+  }
+
+  private buildRows(): Map<string, ExporterAssembleRow> {
+    const rows = new Map<string, ExporterAssembleRow>();
+    for (const unit of this.units()) {
+      rows.set(unit.id, this.rowOf(unit));
+    }
+    return rows;
+  }
+
+  private rowOf(unit: ExporterUnit): ExporterAssembleRow {
     const projectId = this.projectId();
     const catalog = projectId === null ? [] : this.exporter.catalogOf(projectId);
-    return storybookOf(unit, catalog)?.durationMs ?? 0;
+    const choice = this.narrationChoices()[unit.id];
+    const narrationId =
+      (choice === undefined ? defaultNarration(unit, this.narrations()) : choice) ?? NO_NARRATION;
+    const narration = this.narrations().find(hasMediaId.bind(null, narrationId));
+    const story = storybookOf(unit, catalog)?.durationMs ?? 0;
+    return {
+      unit,
+      narrationId,
+      selected: !this.excluded().has(unit.id),
+      durationMs: Math.max(story, narration?.durationMs ?? 0),
+      first: false,
+    };
   }
 
-  private buildSelectedRows(): ExporterAssembleRow[] {
-    return this.rows().filter(isSelected);
-  }
-
-  private buildAllSelected(): boolean {
-    const filled = this.rows().filter(isFilled);
-    return filled.length > 0 && filled.every(isSelected);
-  }
-
-  private buildTotal(): string {
-    let total = 0;
-    for (const row of this.selectedRows()) {
-      total += row.durationMs;
+  private buildSubmitLabel(): string {
+    const targets = this.targets();
+    if (targets.length === 1) {
+      const episode = this.plan()[targets[0]];
+      const label = this.mode() === 'single' ? '' : episodeCode(episode?.no ?? 1);
+      return this.language.translate('exporter.assemble.submitOne', { code: label }).trim();
     }
-    return shortTime(total);
+    return this.language.translate('exporter.assemble.submitMany', { count: targets.length });
   }
 
-  private buildCanSubmit(): boolean {
-    const rows = this.selectedRows();
-    return rows.length > 0 && rows.every(isFilled) && !this.loading();
+  private buildTargetOptions(): AssembleTargetOption[] {
+    return TARGETS.map(this.targetOptionOf.bind(this));
+  }
+
+  private targetOptionOf(value: ExporterAssembleTarget): AssembleTargetOption {
+    const count = this.indicesFor(value).length;
+    const focused = this.focused();
+    const code = focused && this.mode() !== 'single' ? episodeCode(focused.no) : '';
+    return {
+      value,
+      count,
+      label: this.language.translate(`exporter.assemble.target.${value}`),
+      hint: this.language.translate(`exporter.assemble.targetHint.${value}`, {
+        count,
+        code,
+        title: focused?.title ?? '',
+      }),
+    };
+  }
+
+  private buildTargets(): number[] {
+    return this.indicesFor(this.target());
+  }
+
+  private indicesFor(target: ExporterAssembleTarget): number[] {
+    const plan = this.plan();
+    const focused = this.focused();
+    const indices: number[] = [];
+    for (let index = 0; index < plan.length; index++) {
+      const episode = plan[index];
+      const wanted =
+        target === 'all' ||
+        (target === 'missing' && !episode.assembled) ||
+        (target === 'current' && episode === focused);
+      if (wanted && episode.ready > 0) {
+        indices.push(index);
+      }
+    }
+    return indices;
+  }
+
+  private buildTotals(): AssembleTotals {
+    const plan = this.plan();
+    let assembled = 0;
+    let duration = 0;
+    for (const episode of plan) {
+      assembled += episode.assembled ? 1 : 0;
+      duration += episode.durationMs;
+    }
+    return {
+      episodes: plan.length,
+      chapters: chapterTotal(this.units()),
+      assembled,
+      duration: shortTime(duration),
+    };
+  }
+
+  private buildUnits(): ExporterUnit[] {
+    const projectId = this.projectId();
+    return projectId === null ? [] : this.exporter.unitsOf(projectId);
   }
 
   private syncOpen(): void {
@@ -214,10 +485,22 @@ export class ExporterAssembleDialog {
   }
 
   private openFor(projectId: number | null): void {
-    this.selection.set(null);
-    this.narrationChoices.set({});
-    if (projectId !== null) {
-      void this.exporter.loadAssembleOptions(projectId);
+    if (projectId === null) {
+      return;
     }
+    const book = this.exporter.episodeBookOf(projectId);
+    const plan = book?.plan ?? DEFAULT_EPISODE_PLAN;
+    const activeId = this.exporter.activeEpisodeOf(projectId)?.id;
+    const focus = book?.episodes.findIndex(hasEpisodeId.bind(null, activeId)) ?? 0;
+    this.mode.set(plan.mode);
+    this.basis.set(plan.basis);
+    this.size.set(plan.size || EPISODE_SIZE_LIMITS.initial);
+    this.template.set(plan.title || this.language.translate('exporter.episodes.titleTemplate'));
+    this.breaks.set(breaksFromEpisodes(book?.episodes ?? []));
+    this.focus.set(Math.max(0, focus));
+    this.target.set('current');
+    this.excluded.set(new Set());
+    this.narrationChoices.set({});
+    void this.exporter.loadAssembleOptions(projectId);
   }
 }

@@ -11,7 +11,7 @@ import { ExporterUnit, ExporterWaveform } from '@services/models/exporter.models
 import { MAIN_EPISODE_ID, timelineEndMs } from '@services/models/exporter.models';
 
 import { assembledEpisodeIds, episodeList, episodePlan } from './exporter.episodes.fixtures';
-import { episodeRenders, episodeUnits } from './exporter.episodes.fixtures';
+import { episodeNarrations, episodeRenders, episodeUnits } from './exporter.episodes.fixtures';
 import { exporterHardware, exporterImported, exporterMedia } from './exporter.fixtures';
 import { exporterRenders } from './exporter.fixtures';
 import { exporterTimeline } from './exporter.fixtures';
@@ -47,6 +47,7 @@ interface ExporterMockState {
   plan: ExporterEpisodePlan;
   episodes: ExporterEpisode[];
   units: ExporterUnit[];
+  media: ExporterMedia[];
   history: ExporterRender[];
   active: ActiveRender[];
   nextId: number;
@@ -171,7 +172,7 @@ async function assemble(
 ): Promise<ExporterTimeline> {
   const request = args['request'] as ExporterAssembleRequest;
   await pause(ASSEMBLE_DELAY_MS);
-  const timeline = exporterTimeline();
+  const timeline = { ...exporterTimeline(), media: state.media };
   const clips: ExporterClip[] = [];
   let startMs = 0;
   for (const segment of request.segments) {
@@ -286,8 +287,8 @@ function listHardware(): ExporterHardware[] {
   return exporterHardware();
 }
 
-function listMedia(): ExporterMedia[] {
-  return exporterMedia();
+function listMedia(state: ExporterMockState): ExporterMedia[] {
+  return structuredClone(state.media);
 }
 
 function importMedia(args: Record<string, unknown>): ExporterMedia[] {
@@ -370,6 +371,7 @@ function initialState(variant: ExporterVariant): ExporterMockState {
     plan: { mode: 'single', basis: 'chapter', size: 10, title: '' },
     episodes: [],
     units: exporterUnits(),
+    media: exporterMedia(),
     history: exporterRenders(variant),
     active: [],
     nextId: FIRST_RENDER_ID,
@@ -392,6 +394,7 @@ function episodeState(): ExporterMockState {
     plan: episodePlan(),
     episodes,
     units: episodeUnits(),
+    media: [...exporterMedia(), ...episodeNarrations()],
     history: episodeRenders(timelineEndMs(exporterTimeline())),
     active: [],
     nextId: FIRST_RENDER_ID,
@@ -477,7 +480,7 @@ export function exporterHandlers(variant: ExporterVariant = 'default'): IpcHandl
     postproduction_exporter_episodes: listEpisodes.bind(null, state),
     postproduction_exporter_episodes_save: saveEpisodes.bind(null, state),
     postproduction_exporter_hardware: listHardware,
-    postproduction_exporter_media: listMedia,
+    postproduction_exporter_media: listMedia.bind(null, state),
     postproduction_exporter_media_import: importMedia,
     library_image_pick: pickImages,
     postproduction_exporter_media_prepare: prepareMedia,

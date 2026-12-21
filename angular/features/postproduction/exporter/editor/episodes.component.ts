@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
-import { signal, untracked } from '@angular/core';
+import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { LazyList } from '@components/lazy-list';
 import { UnitRail } from '@components/unit-rail';
@@ -20,7 +20,6 @@ interface EpisodeRailSummary {
   done: number;
   total: number;
   percent: number;
-  missing: number;
 }
 
 function isActiveRow(row: ExporterEpisodeRow): boolean {
@@ -40,7 +39,6 @@ export class ExporterEditorEpisodes {
   private readonly language = inject(LanguageService);
 
   readonly projectId = input.required<number>();
-  readonly assembling = signal(false);
   readonly book = computed(this.buildBook.bind(this));
   readonly split = computed(this.buildSplit.bind(this));
   readonly allRows = computed(this.buildRows.bind(this));
@@ -50,19 +48,9 @@ export class ExporterEditorEpisodes {
   });
   readonly summary = computed(this.buildSummary.bind(this));
   readonly planNote = computed(this.buildPlanNote.bind(this));
-  readonly loading = this.exporter.loading;
 
   constructor() {
     effect(this.syncUnits.bind(this));
-  }
-
-  async assembleMissing(): Promise<void> {
-    this.assembling.set(true);
-    try {
-      await this.exporter.assembleMissing(this.projectId());
-    } finally {
-      this.assembling.set(false);
-    }
   }
 
   metaOf(row: ExporterEpisodeRow): string {
@@ -84,7 +72,7 @@ export class ExporterEditorEpisodes {
 
   openPlan(): void {
     this.exporter.pause(this.projectId());
-    this.dialogs.openEpisodes(this.projectId());
+    this.dialogs.openAssemble(this.projectId());
   }
 
   select(row: ExporterEpisodeRow): void {
@@ -127,13 +115,11 @@ export class ExporterEditorEpisodes {
   private buildSummary(): EpisodeRailSummary {
     const rows = this.allRows();
     let done = 0;
-    let missing = 0;
     for (const row of rows) {
       done += row.status === 'exported' ? 1 : 0;
-      missing += row.episode.assembled ? 0 : 1;
     }
     const total = rows.length;
-    return { done, total, missing, percent: total > 0 ? Math.round((done / total) * 100) : 0 };
+    return { done, total, percent: total > 0 ? Math.round((done / total) * 100) : 0 };
   }
 
   private rowOf(

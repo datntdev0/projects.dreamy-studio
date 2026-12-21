@@ -1,0 +1,103 @@
+<section class="exp-sec is-fill" data-testid="exporter-assemble-units-section">
+  <div class="exp-sec-head">
+    <ds-icon name="film" [size]="14" />
+    @if (episode(); as ep) {
+      <span class="eyebrow ellip" data-testid="exporter-assemble-focus">
+        {{ single() ? ep.title : code(ep.no) + ' · ' + ep.title }}
+      </span>
+      <span class="exp-sec-meta" data-testid="exporter-assemble-focus-meta">
+        @if (ep.span; as span) {
+          {{ spanKey(span) | t: { from: span.from, to: span.to } }} ·
+        }
+        {{ 'exporter.assemble.readyCount' | t: { ready: ep.ready, total: rows().length } }}
+      </span>
+    } @else {
+      <span class="eyebrow">{{ 'exporter.assemble.chapter' | t }}</span>
+    }
+  </div>
+  @if (rows().length === 0) {
+    <div class="exp-list grid place-center" data-testid="exporter-assemble-no-units">
+      <p class="text-caption text-muted p-lg">{{ 'exporter.assemble.noUnits' | t }}</p>
+    </div>
+  } @else {
+    <div class="exp-list" data-testid="exporter-assemble-list">
+      <div class="exp-list-row is-head exp-asm-grid" data-testid="exporter-assemble-head">
+        <label class="exp-asm-pick">
+          <input
+            type="checkbox"
+            [checked]="allSelected()"
+            [indeterminate]="!allSelected() && someSelected()"
+            data-testid="exporter-assemble-all"
+            (change)="allToggle.emit()"
+          />
+          <span class="eyebrow">{{ 'exporter.assemble.chapter' | t }}</span>
+        </label>
+        <span class="eyebrow">{{ 'exporter.assemble.narration' | t }}</span>
+        <span class="eyebrow text-end">{{ 'exporter.inspector.duration' | t }}</span>
+      </div>
+      @for (row of lazy.items(); track row.unit.id) {
+        <div
+          class="exp-list-row exp-asm-grid"
+          [class.is-off]="!isIncluded(row)"
+          [class.is-break]="manual() && row.first"
+          [attr.data-unit-id]="row.unit.id"
+          data-testid="exporter-assemble-row"
+        >
+          <div class="exp-asm-pick">
+            @if (manual()) {
+              <button
+                type="button"
+                class="btn btn-icon btn-xs btn-ghost exp-asm-cut"
+                [class.is-active]="row.first"
+                [disabled]="row.unit.id === firstUnitId()"
+                [attr.aria-pressed]="row.first"
+                [attr.aria-label]="'exporter.episodes.breakHere' | t"
+                [attr.data-tip]="'exporter.episodes.breakHere' | t"
+                data-testid="exporter-episodes-break"
+                (click)="breakToggle.emit(row.unit.id)"
+              >
+                <ds-icon name="scissors" [size]="14" />
+              </button>
+            }
+            <input
+              type="checkbox"
+              [checked]="isIncluded(row)"
+              [disabled]="row.durationMs === 0"
+              [attr.aria-label]="row.unit.title"
+              data-testid="exporter-assemble-unit"
+              (change)="unitToggle.emit(row.unit.id)"
+            />
+            <span class="exp-asm-no font-mono">{{ row.unit.no }}</span>
+            <span class="grid min-w-0">
+              <span class="text-ink ellip" [attr.title]="row.unit.title">{{ row.unit.title }}</span>
+              <span class="text-caption ellip" [class.text-muted]="row.durationMs > 0">
+                @if (row.durationMs === 0) {
+                  <span class="text-warning">{{ 'exporter.assemble.noContent' | t }}</span>
+                } @else if (row.unit.frames > 0) {
+                  {{ 'exporter.assemble.frames' | t: { frames: row.unit.frames } }}
+                } @else {
+                  {{ 'exporter.assemble.noFrames' | t }}
+                }
+              </span>
+            </span>
+          </div>
+          <ds-picker
+            class="is-block"
+            data-testid="exporter-assemble-narration"
+            [label]="'exporter.assemble.narration' | t"
+            [options]="narrationOptions()"
+            [value]="row.narrationId"
+            [disabled]="!row.selected"
+            (valueChange)="pickNarration(row.unit.id, $event)"
+          />
+          <span class="font-mono fs-sm text-end" data-testid="exporter-assemble-duration">
+            {{ row.durationMs > 0 ? shortTime(row.durationMs) : ('common.emptyValue' | t) }}
+          </span>
+        </div>
+      }
+      @if (lazy.hasMore()) {
+        <div [dsLazySentinel]="lazy"></div>
+      }
+    </div>
+  }
+</section>

@@ -18,7 +18,7 @@ export type ExporterEpisodeStatus = 'empty' | 'ready' | 'rendering' | 'exported'
 
 export type ExporterEpisodeScope = 'current' | 'all' | 'pick';
 
-export type ExporterEpisodeEntry = ExporterEpisodeHeadEntry | ExporterEpisodeUnitEntry;
+export type ExporterAssembleTarget = 'current' | 'missing' | 'all';
 
 export type ExporterSpectrumShape = 'bars' | 'mirror' | 'dots' | 'wave' | 'ring' | 'blob';
 
@@ -27,22 +27,17 @@ export interface ExporterChapterSpan {
   to: number;
 }
 
-export interface ExporterEpisodeHeadEntry {
-  kind: 'episode';
+export interface ExporterPlanEpisode {
   key: string;
+  id: string;
   no: number;
   title: string;
+  units: ExporterUnit[];
   span: ExporterChapterSpan | null;
   chapters: number;
-  units: number;
-  kept: boolean;
-}
-
-export interface ExporterEpisodeUnitEntry {
-  kind: 'unit';
-  key: string;
-  unit: ExporterUnit;
-  first: boolean;
+  durationMs: number;
+  ready: number;
+  assembled: boolean;
 }
 
 export interface ExporterEpisodeRow {
@@ -153,6 +148,7 @@ export interface ExporterAssembleRow {
   narrationId: string;
   selected: boolean;
   durationMs: number;
+  first: boolean;
 }
 
 export interface ExporterNarrationGroup {

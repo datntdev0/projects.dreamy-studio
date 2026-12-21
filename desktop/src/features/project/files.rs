@@ -18,6 +18,13 @@ use std::path::PathBuf;
 
 pub const PROJECTS_DIR: &str = "projects";
 const LEGACY_COVERS_DIR: &str = "project-covers";
+const COPY_SKIPPED_PATHS: &[&str] = &[
+    "exporter/cache",
+    "exporter/output",
+    "exporter/renders",
+    "exporter/renders.json",
+];
+const COPY_SKIPPED_EXTENSIONS: &[&str] = &["part", "tmp"];
 
 #[derive(Debug, Clone)]
 pub struct ProjectFiles {
@@ -44,6 +51,28 @@ impl ProjectFiles {
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
             Err(error) => Err(error.into()),
         }
+    }
+
+    pub fn copy_dir(&self, from: &str, to: &str) -> ProjectResult<()> {
+        let source = self.project_dir(from);
+        let target = self.project_dir(to);
+        let mut pending = vec![PathBuf::new()];
+        while let Some(relative) = pending.pop() {
+            fs::create_dir_all(target.join(&relative))?;
+            for entry in read_entries(&source.join(&relative))? {
+                let entry = entry?;
+                let child = relative.join(entry.file_name());
+                if is_copy_skipped(&child) {
+                    continue;
+                }
+                if entry.file_type()?.is_dir() {
+                    pending.push(child);
+                } else {
+                    fs::copy(entry.path(), target.join(&child))?;
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn write_cover(&self, id: i64, kind: CoverKind, bytes: &[u8]) -> ProjectResult<()> {
@@ -87,7 +116,7 @@ impl ProjectFiles {
         Ok(count)
     }
 
-    fn adopt_legacy_cover(&self, id: i64) -> ProjectResult<()> {
+    pub fn adopt_legacy_cover(&self, id: i64) -> ProjectResult<()> {
         let Some(kind) = CoverKind::ALL
             .into_iter()
             .find(|kind| self.legacy_cover_path(id, *kind).is_file())
@@ -168,4 +197,13 @@ fn is_cover(root: &Path, path: &Path) -> bool {
         && CoverKind::ALL.into_iter().any(|kind| {
             path.file_name().and_then(|name| name.to_str()) == Some(cover_name(kind).as_str())
         })
+}
+
+fn is_copy_skipped(relative: &Path) -> bool {
+    let normalized = relative.to_string_lossy().replace('\\', "/");
+    COPY_SKIPPED_PATHS.contains(&normalized.as_str())
+        || relative
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| COPY_SKIPPED_EXTENSIONS.contains(&ext))
 }

@@ -73,6 +73,10 @@ export class ProjectService {
     return this.context.create(input);
   }
 
+  duplicate(id: number, name: string): Promise<ProjectSummary> {
+    return this.context.duplicate(id, name);
+  }
+
   update(id: number, patch: ProjectPatch): Promise<ProjectSummary> {
     return this.context.update(id, patch);
   }

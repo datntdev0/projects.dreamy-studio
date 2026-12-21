@@ -131,6 +131,13 @@ export class ProjectContextService {
     return created;
   }
 
+  async duplicate(id: number, name: string): Promise<ProjectSummary> {
+    const copy = await this.store.projectDuplicate(id, name);
+    this.items.set([copy, ...this.items()]);
+    this.selected.set(copy.id);
+    return copy;
+  }
+
   async update(id: number, patch: ProjectPatch): Promise<ProjectSummary> {
     return this.apply(await this.store.projectUpdate(id, patch));
   }

@@ -54,6 +54,18 @@ pub async fn project_create<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn project_duplicate<R: Runtime>(
+    app: WorkspaceScope<R>,
+    id: i64,
+    name: String,
+) -> ProjectResult<ProjectSummary> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.duplicate(id, &name)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn project_update<R: Runtime>(
     app: WorkspaceScope<R>,
     id: i64,
@@ -159,6 +171,7 @@ command_set!(
     project_catalog_get,
     project_list,
     project_create,
+    project_duplicate,
     project_update,
     project_archive,
     project_delete,

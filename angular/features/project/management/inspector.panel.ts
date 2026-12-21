@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { TabsService } from '@layout/tabs.service';
@@ -37,6 +45,7 @@ export class ProjectManagementInspector {
   private readonly prompts = inject(PromptContextService);
   readonly projectId = input.required<number>();
   readonly showOpen = input(false);
+  readonly duplicating = signal(false);
   readonly project = computed(this.buildProject.bind(this));
   readonly modules = computed(this.buildModules.bind(this));
   readonly usesArtStyle = computed(this.buildUsesArtStyle.bind(this));
@@ -58,6 +67,15 @@ export class ProjectManagementInspector {
 
   archive(project: ProjectSummary): Promise<void> {
     return this.confirms.toggleArchived(project);
+  }
+
+  async duplicate(project: ProjectSummary): Promise<void> {
+    this.duplicating.set(true);
+    try {
+      await this.confirms.duplicateProject(project);
+    } finally {
+      this.duplicating.set(false);
+    }
   }
 
   remove(project: ProjectSummary): void {

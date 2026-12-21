@@ -21,6 +21,10 @@ export class ProjectStoreService {
     return this.ipc.invoke<ProjectSummary>('project_create', { input });
   }
 
+  projectDuplicate(id: number, name: string): Promise<ProjectSummary> {
+    return this.ipc.invoke<ProjectSummary>('project_duplicate', { id, name });
+  }
+
   projectUpdate(id: number, patch: ProjectPatch): Promise<ProjectSummary> {
     return this.ipc.invoke<ProjectSummary>('project_update', { id, patch });
   }

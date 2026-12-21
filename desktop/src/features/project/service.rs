@@ -190,6 +190,44 @@ impl ProjectWorkspace {
         Ok(summary)
     }
 
+    pub fn duplicate(&self, id: i64, name: &str) -> ProjectResult<ProjectSummary> {
+        let name = clean_name(name)?;
+        let _gate = lock(&self.gate);
+        let mut db = self.database()?;
+        let tx = db
+            .connection_mut()
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let repo = ProjectRepository::new(&tx);
+        let source = require_summary(&repo, id)?;
+        let created = Utc::now();
+        let now = format_timestamp(created);
+        let copy_id = repo.insert(&NewProject {
+            name: &name,
+            template: &source.template,
+            description: &source.description,
+            art_style: &source.art_style,
+            novel_id: source.novel_id,
+            src_kind: source.src_kind.as_deref(),
+            src_lang: source.src_lang.as_deref(),
+            now: &now,
+            created_ms: created.timestamp_millis(),
+        })?;
+        let files = self.files();
+        let folder = format!("{PROJECTS_DIR}/{copy_id}");
+        files.adopt_legacy_cover(id)?;
+        if let Err(error) = files.copy_dir(&source.folder, &folder) {
+            drop(tx);
+            let _ = files.remove_dir(&folder);
+            return Err(error);
+        }
+        let summary = require_summary(&ProjectRepository::new(&tx), copy_id)?;
+        if let Err(error) = tx.commit() {
+            let _ = files.remove_dir(&folder);
+            return Err(error.into());
+        }
+        Ok(summary)
+    }
+
     pub fn update(&self, id: i64, patch: ProjectPatch) -> ProjectResult<ProjectSummary> {
         let name = patch.name.as_deref().map(clean_name).transpose()?;
         let description = patch.description.map(|value| value.trim().to_string());

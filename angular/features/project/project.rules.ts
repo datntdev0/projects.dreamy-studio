@@ -110,6 +110,19 @@ function compareProjectUpdates(a: ProjectSummary, b: ProjectSummary): number {
   return Number(a.archived) - Number(b.archived) || b.updatedAt.localeCompare(a.updatedAt);
 }
 
+export function copyName(
+  nameAt: (index: number) => string,
+  isTaken: (name: string) => boolean,
+): string {
+  let index = 1;
+  let name = nameAt(index);
+  while (isTaken(name)) {
+    index += 1;
+    name = nameAt(index);
+  }
+  return name;
+}
+
 export function validateProjectName(name: string): 'empty' | null {
   return name.trim() ? null : 'empty';
 }

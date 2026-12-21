@@ -16,6 +16,7 @@ import { ToastService } from '@shared/toast/toast.service';
 import { pickByIds } from '@shared/utils/collection';
 
 import { ProjectLabels } from './project.labels';
+import { copyName } from './project.rules';
 import { ProjectService } from './project.service';
 
 const ITEM_LIMIT = 8;
@@ -43,6 +44,25 @@ export class ProjectConfirmService {
   private readonly audiobook = inject(AudiobookContextService);
   private readonly storybook = inject(StorybookContextService);
   private readonly exporter = inject(ExporterContextService);
+
+  async duplicateProject(project: ProjectSummary): Promise<ProjectSummary | null> {
+    if (this.hasRunningPipeline(project.id)) {
+      this.toasts.show(this.languageService.translate('project.duplicate.working'), 'warning');
+      return null;
+    }
+    const name = copyName(
+      this.copyLabel.bind(this, project.name),
+      this.projects.isDuplicateName.bind(this.projects),
+    );
+    try {
+      const copy = await this.projects.duplicate(project.id, name);
+      this.toasts.show(this.languageService.translate('project.duplicate.toast', { name }));
+      return copy;
+    } catch (cause) {
+      this.toasts.show(this.failure(cause).message, 'danger');
+      return null;
+    }
+  }
 
   deleteProjects(ids: number[]): Promise<boolean> {
     const rows = pickByIds(this.projects.projects(), ids);
@@ -154,6 +174,11 @@ export class ProjectConfirmService {
       tone: 'danger',
       onConfirm: this.runClear.bind(this, spec, name),
     });
+  }
+
+  private copyLabel(name: string, index: number): string {
+    const key = index === 1 ? 'project.duplicate.name' : 'project.duplicate.nameNumbered';
+    return this.languageService.translate(key, { name, count: index });
   }
 
   private hasRunningPipeline(projectId: number): boolean {

@@ -13,6 +13,8 @@ CLONE_SOURCE = "clone"
 GENDERS = ("female", "male")
 AUTO_LANGUAGES = ("", "multi", "mul")
 PROMPT_CACHE_SIZE = 8
+CHUNK_SECONDS = 6.0
+CHUNKING = {"audio_chunk_duration": CHUNK_SECONDS, "audio_chunk_threshold": CHUNK_SECONDS}
 
 
 def read_prompt(path: str) -> Any:
@@ -101,7 +103,9 @@ class OmniVoiceEngine:
         voice = payload.get("voice") or {}
         arguments = self.voice_arguments(voice)
         try:
-            audio = self.model.generate(text=text, language=language_of(voice), **arguments)[0]
+            audio = self.model.generate(
+                text=text, language=language_of(voice), **CHUNKING, **arguments
+            )[0]
         except ValueError as error:
             code = "PROMPT_INVALID" if arguments.get("instruct") else "ENGINE_FAILED"
             raise EngineError(code, str(error)) from error

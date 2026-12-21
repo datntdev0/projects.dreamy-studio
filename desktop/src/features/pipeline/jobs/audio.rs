@@ -310,3 +310,7 @@ fn scope_of(params: &serde_json::Value) -> Option<&str> {
 pub fn pipeline_error<C: ErrorCode>(error: Error<C>) -> PipelineError {
     error.recode(BaseErrorCode::InvalidInput)
 }
+
+#[cfg(test)]
+#[path = "../../../../test/features/pipeline/jobs/audio.test.rs"]
+mod tests;

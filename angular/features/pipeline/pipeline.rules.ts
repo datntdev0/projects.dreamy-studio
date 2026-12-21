@@ -301,11 +301,11 @@ export function elapsedMs(pipeline: PipelineSnapshot, now: number): number | nul
 
 export function etaMs(pipeline: PipelineSnapshot, now: number): number | null {
   const elapsed = elapsedMs(pipeline, now);
-  const percent = percentOf(pipeline);
-  if (elapsed === null || percent <= 0 || percent >= 100) {
+  const fraction = fractionOf(pipeline);
+  if (elapsed === null || fraction <= 0 || fraction >= 1) {
     return null;
   }
-  return Math.round((elapsed / percent) * (100 - percent));
+  return Math.round((elapsed * (1 - fraction)) / fraction);
 }
 
 function percentOfTotal(total: number, units: number): number {
@@ -342,22 +342,36 @@ export function barOfTasks(tasks: PipelineTask[]): PipelineBar {
 }
 
 export function percentOf(pipeline: PipelineSnapshot): number {
+  return Math.round(fractionOf(pipeline) * 100);
+}
+
+function fractionOf(pipeline: PipelineSnapshot): number {
   if (pipeline.total <= 0) {
     return 0;
   }
-  let units = 0;
-  for (const task of pipeline.tasks) {
-    if (task.status === 'completed' || task.status === 'failed') {
-      units += 100;
-    }
-    if (task.status === 'running') {
-      units += task.progress;
-    }
-  }
   if (pipeline.tasks.length === 0) {
-    units = (pipeline.done + pipeline.failed) * 100;
+    return Math.min(1, (pipeline.done + pipeline.failed) / pipeline.total);
   }
-  return Math.min(100, Math.round(units / pipeline.total));
+  const bySubtasks = pipeline.tasks.every(isSplitTask);
+  let units = 0;
+  let weights = 0;
+  for (const task of pipeline.tasks) {
+    const weight = bySubtasks ? task.subtasks.length : 1;
+    units += weight * taskFractionOf(task);
+    weights += weight;
+  }
+  return Math.min(1, units / (bySubtasks ? weights : pipeline.total));
+}
+
+function isSplitTask(task: PipelineTask): boolean {
+  return task.subtasks.length > 0;
+}
+
+function taskFractionOf(task: PipelineTask): number {
+  if (task.status === 'completed' || task.status === 'failed') {
+    return 1;
+  }
+  return task.status === 'running' ? task.progress / 100 : 0;
 }
 
 export function runningTasks(pipeline: PipelineSnapshot): PipelineTask[] {

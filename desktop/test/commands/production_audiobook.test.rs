@@ -157,6 +157,18 @@ fn job_request(fixture: &Fixture, segments: &[(&str, &str, &str)]) -> Value {
     })
 }
 
+fn task_progresses(run: &CommandRun) -> Vec<u64> {
+    let mut progresses: Vec<u64> = run
+        .events
+        .iter()
+        .filter(|event| event["type"] == "task")
+        .map(|event| event["task"]["progress"].as_u64().unwrap())
+        .collect();
+    progresses.sort_unstable();
+    progresses.dedup();
+    progresses
+}
+
 fn task_statuses(run: &CommandRun) -> Vec<&str> {
     run.events
         .iter()
@@ -949,6 +961,32 @@ mod audiobook_job {
             .run_pipeline(job_request(&fixture, &both_segments()));
 
         assert_eq!(fixture.module()["state"], "done");
+    }
+
+    #[test]
+    fn reports_progress_as_each_segment_finishes() {
+        let fixture = job_fixture();
+
+        let run = fixture
+            .host
+            .run_pipeline(job_request(&fixture, &both_segments()));
+
+        assert_eq!(task_progresses(&run), vec![0, 50, 100]);
+        assert_eq!(finished_pipeline(&run)["tasks"][0]["progress"], 100);
+    }
+
+    #[test]
+    fn counts_a_failed_segment_toward_progress() {
+        let fixture = job_fixture();
+        let offline = ClientError::Unreachable("down".to_string());
+        fixture.synthesizer.fail_for(DIALOGUE_TEXT, offline);
+
+        let run = fixture
+            .host
+            .run_pipeline(job_request(&fixture, &both_segments()));
+
+        assert_eq!(task_progresses(&run), vec![0, 50, 100]);
+        assert_eq!(finished_pipeline(&run)["tasks"][0]["status"], "failed");
     }
 
     #[test]

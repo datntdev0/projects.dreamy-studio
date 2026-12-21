@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { signal, untracked } from '@angular/core';
 import { Icon } from '@components/icon';
-import { PickerOption } from '@components/picker';
 import { ExporterAssembleSegment, ExporterEpisode } from '@services/models/exporter.models';
 import { ExporterEpisodeBasis, ExporterEpisodeMode } from '@services/models/exporter.models';
 import { ExporterEpisodePlan, ExporterEpisodeSummary } from '@services/models/exporter.models';
@@ -83,7 +82,6 @@ export class ExporterAssembleDialog {
   private readonly dialogs = inject(ExporterDialogsService);
   private readonly language = inject(LanguageService);
   private readonly excluded = signal<ReadonlySet<string>>(new Set());
-  private readonly narrationChoices = signal<Record<string, string | null>>({});
 
   readonly mode = signal<ExporterEpisodeMode>('single');
   readonly basis = signal<ExporterEpisodeBasis>('chapter');
@@ -97,7 +95,6 @@ export class ExporterAssembleDialog {
   readonly units = computed(this.buildUnits.bind(this));
   readonly current = computed(this.buildCurrent.bind(this));
   readonly narrations = computed(this.buildNarrations.bind(this));
-  readonly narrationOptions = computed(this.buildNarrationOptions.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));
   readonly drafts = computed(this.buildDrafts.bind(this));
@@ -122,13 +119,6 @@ export class ExporterAssembleDialog {
 
   close(): void {
     this.dialogs.close();
-  }
-
-  pickNarration(change: { unitId: string; mediaId: string }): void {
-    this.narrationChoices.set({
-      ...this.narrationChoices(),
-      [change.unitId]: change.mediaId || null,
-    });
   }
 
   setMode(mode: ExporterEpisodeMode): void {
@@ -332,15 +322,6 @@ export class ExporterAssembleDialog {
     return split ? current.filter(isAssembledSummary).length : 0;
   }
 
-  private buildNarrationOptions(): PickerOption[] {
-    const none = this.language.translate('exporter.assemble.noNarration');
-    const options: PickerOption[] = [{ value: NO_NARRATION, label: none }];
-    for (const media of this.narrations()) {
-      options.push({ value: media.id, label: media.name, meta: shortTime(media.durationMs) });
-    }
-    return options;
-  }
-
   private buildNarrations(): ExporterMedia[] {
     const projectId = this.projectId();
     return projectId === null ? [] : narrationOf(this.exporter.catalogOf(projectId));
@@ -393,9 +374,7 @@ export class ExporterAssembleDialog {
   private rowOf(unit: ExporterUnit): ExporterAssembleRow {
     const projectId = this.projectId();
     const catalog = projectId === null ? [] : this.exporter.catalogOf(projectId);
-    const choice = this.narrationChoices()[unit.id];
-    const narrationId =
-      (choice === undefined ? defaultNarration(unit, this.narrations()) : choice) ?? NO_NARRATION;
+    const narrationId = defaultNarration(unit, this.narrations()) ?? NO_NARRATION;
     const narration = this.narrations().find(hasMediaId.bind(null, narrationId));
     const story = storybookOf(unit, catalog)?.durationMs ?? 0;
     return {
@@ -500,7 +479,6 @@ export class ExporterAssembleDialog {
     this.focus.set(Math.max(0, focus));
     this.target.set('current');
     this.excluded.set(new Set());
-    this.narrationChoices.set({});
     void this.exporter.loadAssembleOptions(projectId);
   }
 }

@@ -32,7 +32,6 @@
           />
           <span class="eyebrow">{{ 'exporter.assemble.chapter' | t }}</span>
         </label>
-        <span class="eyebrow">{{ 'exporter.assemble.narration' | t }}</span>
         <span class="eyebrow text-end">{{ 'exporter.inspector.duration' | t }}</span>
       </div>
       @for (row of lazy.items(); track row.unit.id) {
@@ -73,23 +72,22 @@
               <span class="text-caption ellip" [class.text-muted]="row.durationMs > 0">
                 @if (row.durationMs === 0) {
                   <span class="text-warning">{{ 'exporter.assemble.noContent' | t }}</span>
-                } @else if (row.unit.frames > 0) {
-                  {{ 'exporter.assemble.frames' | t: { frames: row.unit.frames } }}
                 } @else {
-                  {{ 'exporter.assemble.noFrames' | t }}
+                  {{
+                    (row.unit.frames > 0
+                      ? 'exporter.assemble.frames'
+                      : 'exporter.assemble.noFrames'
+                    ) | t: { frames: row.unit.frames }
+                  }}
+                  ·
+                  {{
+                    (row.narrationId ? 'exporter.assemble.voiced' : 'exporter.assemble.noNarration')
+                      | t
+                  }}
                 }
               </span>
             </span>
           </div>
-          <ds-picker
-            class="is-block"
-            data-testid="exporter-assemble-narration"
-            [label]="'exporter.assemble.narration' | t"
-            [options]="narrationOptions()"
-            [value]="row.narrationId"
-            [disabled]="!row.selected"
-            (valueChange)="pickNarration(row.unit.id, $event)"
-          />
           <span class="font-mono fs-sm text-end" data-testid="exporter-assemble-duration">
             {{ row.durationMs > 0 ? shortTime(row.durationMs) : ('common.emptyValue' | t) }}
           </span>

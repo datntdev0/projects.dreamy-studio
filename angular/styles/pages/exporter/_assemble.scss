@@ -35,7 +35,7 @@
 }
 .exp-asm-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) 88px;
+  grid-template-columns: minmax(0, 1fr) 88px;
   gap: var(--sp-lg);
   min-height: 48px;
   padding-inline: var(--sp-md) var(--sp-lg);

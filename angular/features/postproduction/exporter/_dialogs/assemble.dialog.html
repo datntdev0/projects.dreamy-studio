@@ -27,13 +27,11 @@
       <app-exporter-assemble-units
         [episode]="focused()"
         [rows]="focusedRows()"
-        [narrationOptions]="narrationOptions()"
         [manual]="mode() === 'manual'"
         [single]="mode() === 'single'"
         [firstUnitId]="units()[0]?.id ?? null"
         (unitToggle)="toggleUnit($event)"
         (allToggle)="toggleAll()"
-        (narrationChange)="pickNarration($event)"
         (breakToggle)="toggleBreak($event)"
       />
     </div>

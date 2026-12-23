@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const DESKTOP = join(ROOT, "desktop");
+export const BACKEND_VENV = join(ROOT, "backend", ".venv");
 export const BUILD_DIR = join(ROOT, "_output", "desktop", "build");
 
 const BSDTAR = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
@@ -45,14 +46,18 @@ export const STAGED_PARTS = ["backend", "vcruntime"];
 export function requireStaged() {
   for (const part of STAGED_PARTS) {
     const path = join(BUILD_DIR, part);
-    if (!existsSync(path)) throw new Error(`${path} is missing; run "pnpm build:prepare" first`);
+    if (!existsSync(path)) throw new Error(`${path} is missing; run "pnpm prepare" first`);
   }
+}
+
+export function venvPython() {
+  const windows = process.platform === "win32";
+  return join(BACKEND_VENV, windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 }
 
 export function buildPython() {
   if (process.env.PYTHON) return process.env.PYTHON;
-  const windows = process.platform === "win32";
-  const venv = join(ROOT, "backend", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
+  const venv = venvPython();
   return existsSync(venv) ? venv : "python";
 }
 

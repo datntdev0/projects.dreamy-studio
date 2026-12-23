@@ -46,9 +46,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Prepare build
-        run: pnpm run build:prepare
-
       - name: Build installer
         run: pnpm run build:installer
 

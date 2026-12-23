@@ -2,7 +2,7 @@
   "name": "dreamy-studio",
   "version": "0.2.0",
   "scripts": {
-    "build:prepare": "node _scripts/build_prepare.mjs",
+    "prepare": "node _scripts/prepare.mjs",
     "start": "tauri dev",
     "build": "tauri build",
     "build:portable": "node _scripts/build_portable.mjs",

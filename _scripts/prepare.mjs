@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { BUILD_DIR, DESKTOP, ROOT, buildPython, fail, run } from "./common.mjs";
+import { BACKEND_VENV, BUILD_DIR, DESKTOP, ROOT, buildPython, fail, run, venvPython } from "./common.mjs";
 
 const VC_RUNTIME_DIR = join(BUILD_DIR, "vcruntime");
 const BACKEND_DIR = join(BUILD_DIR, "backend");
@@ -74,6 +74,17 @@ function cleanBackendSource() {
   }
 }
 
+function setupVenv() {
+  const python = venvPython();
+  if (!existsSync(python)) run(buildPython(), ["-m", "venv", BACKEND_VENV]);
+  try {
+    run(python, ["-m", "pip", "install", "--disable-pip-version-check", "--editable", `${BACKEND_SOURCE}[dev]`]);
+  } finally {
+    cleanBackendSource();
+  }
+  console.log(`backend development environment: ${BACKEND_VENV}`);
+}
+
 function buildBackendWheel(python, work) {
   const wheels = join(work, "wheels");
   try {
@@ -104,6 +115,7 @@ rmSync(BUILD_DIR, { recursive: true, force: true });
 mkdirSync(BUILD_DIR, { recursive: true });
 const work = mkdtempSync(join(ROOT, "_output", "work-"));
 try {
+  setupVenv();
   setupVcRuntime();
   setupBackend(work);
 } catch (error) {

@@ -59,11 +59,11 @@ Ngoài ra còn có:
 ### Lệnh thường dùng
 
 ```powershell
-pnpm install          # cài dependencies
+pnpm install          # cài dependencies và tự chạy prepare
+pnpm prepare          # chạy lại khi cần: tạo backend/.venv cho chế độ dev, chuẩn bị backend và Visual C++ runtime để đóng gói
 pnpm start            # chạy ứng dụng ở chế độ dev
 pnpm lint             # kiểm tra lint
 pnpm format           # kiểm tra format
-pnpm build:prepare    # chuẩn bị backend và Visual C++ runtime để đóng gói
 pnpm build:installer  # build bộ cài .exe và .msi vào _output/installer
 pnpm build:portable   # build bản portable .zip vào _output/portable
 ```

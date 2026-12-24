@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { Datatable, DatatableAction, DatatableCell } from '@components/datatable';
 import { DatatableCellEdit, DatatableColumn, DatatableEmpty } from '@components/datatable';
-import { DatatableRow, DatatableVariant } from '@components/datatable';
+import { DatatableRow, DatatableSort, DatatableVariant } from '@components/datatable';
 import type { FormOption } from '@components/form';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 
@@ -25,6 +25,13 @@ const EDITABLE_COLUMNS: DatatableColumn[] = [
   { key: 'size', label: 'Dung lượng', align: 'right' },
 ];
 
+const SORTABLE_COLUMNS: DatatableColumn[] = [
+  { key: 'name', label: 'Tên', sortable: true },
+  { key: 'type', label: 'Loại', sortable: true },
+  { key: 'status', label: 'Trạng thái' },
+  { key: 'id', label: 'Thứ tự', align: 'right', sortable: true, sortFirst: 'desc' },
+];
+
 const FEW_ROWS: DatatableRow[] = [
   { id: 1, name: 'Chapter 01', type: 'Novel', status: 'Hoàn tất', size: '12 KB', locked: false },
   { id: 2, name: 'Narration.wav', type: 'Audio', status: 'Đang tạo', size: '48 MB', locked: true },
@@ -40,6 +47,15 @@ function manyRows(count: number): DatatableRow[] {
     size: `${12 + index} KB`,
     locked: index % 4 === 3,
   }));
+}
+
+function compareRows(sort: DatatableSort, left: DatatableRow, right: DatatableRow): number {
+  const order = String(Reflect.get(left, sort.key)).localeCompare(
+    String(Reflect.get(right, sort.key)),
+    'vi',
+    { numeric: true },
+  );
+  return sort.direction === 'asc' ? order : -order;
 }
 
 @Component({
@@ -70,13 +86,15 @@ function manyRows(count: number): DatatableRow[] {
           </ds-datatable>
         } @else {
           <ds-datatable
-            [columns]="editable ? editableColumns : columns"
-            [rows]="rows"
+            [columns]="sortable ? sortableColumns : editable ? editableColumns : columns"
+            [rows]="sortedRows"
             trackKey="id"
             [variant]="variant"
             [actions]="withActions ? actions : null"
             actionsLabel="Thao tác"
             emptyMessage="Không có dữ liệu"
+            [sort]="sort"
+            (sortChange)="sort = $event"
             (cellEdit)="onCellEdit($event)"
             data-testid="datatable-story-table"
           >
@@ -99,11 +117,18 @@ class DatatableStory {
   @Input() customEmpty = false;
   @Input() height = '';
   @Input() editable = false;
+  @Input() sortable = false;
 
   lastAction = '';
+  sort: DatatableSort | null = null;
 
   readonly columns = COLUMNS;
   readonly editableColumns = EDITABLE_COLUMNS;
+  readonly sortableColumns = SORTABLE_COLUMNS;
+
+  get sortedRows(): DatatableRow[] {
+    return this.sort ? [...this.rows].sort(compareRows.bind(null, this.sort)) : this.rows;
+  }
 
   readonly actions = (row: DatatableRow): DatatableAction[] => [
     { key: 'rename', label: 'Đổi tên', icon: 'pen', handler: this.record.bind(this, 'Đổi tên') },
@@ -148,6 +173,10 @@ export const WithActions: Story = {};
 
 export const InlineEdit: Story = {
   args: { editable: true },
+};
+
+export const Sortable: Story = {
+  args: { rows: manyRows(12), sortable: true },
 };
 
 export const FillWithScroll: Story = {

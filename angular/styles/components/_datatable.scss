@@ -144,6 +144,37 @@ ds-datatable {
     text-transform: uppercase;
     white-space: nowrap;
   }
+  .datatable-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-xxs);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+  .num .datatable-sort {
+    flex-direction: row-reverse;
+  }
+  .datatable-sort ds-icon {
+    display: inline-flex;
+    opacity: 0;
+  }
+  .datatable-sort:hover ds-icon,
+  .datatable-sort:focus-visible ds-icon {
+    opacity: 0.5;
+  }
+  .datatable-sort:hover,
+  .datatable-sort.is-active {
+    color: var(--ink);
+  }
+  .datatable-sort.is-active ds-icon {
+    opacity: 1;
+  }
   .table td {
     padding: var(--sp-xs) var(--sp-md);
     border-bottom: 1px solid var(--hairline);

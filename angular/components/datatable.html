@@ -15,8 +15,21 @@
             scope="col"
             [class.num]="column.align === 'right'"
             [class.cen]="column.align === 'center'"
+            [attr.aria-sort]="ariaSort(column)"
           >
-            {{ column.label }}
+            @if (column.sortable) {
+            <button
+              type="button"
+              class="datatable-sort"
+              [class.is-active]="sortDirection(column) !== null"
+              [attr.data-sort-key]="column.key"
+              data-testid="datatable-sort"
+              (click)="toggleSort(column)"
+            >
+              <span>{{ column.label }}</span>
+              <ds-icon [name]="sortIcon(column)" [size]="12" />
+            </button>
+            } @else { {{ column.label }} }
           </th>
           }@if (hasActions) {
           <th scope="col" class="row-menu-cell">

@@ -9,6 +9,10 @@ import { FormOption } from './form';
 import { Icon } from './icon';
 import { LazySentinel, LazyWindow } from './lazy-list';
 
+export type DatatableSortDirection = 'asc' | 'desc';
+
+export type DatatableSort = { key: string; direction: DatatableSortDirection };
+
 export type DatatableColumn = {
   key: string;
   label: string;
@@ -18,6 +22,8 @@ export type DatatableColumn = {
   editable?: boolean;
   editor?: 'text' | 'select';
   options?: FormOption[];
+  sortable?: boolean;
+  sortFirst?: DatatableSortDirection;
 };
 
 export type DatatableRow = object;
@@ -80,12 +86,14 @@ export class Datatable implements OnChanges {
   readonly actionsLabel = input('Actions');
   readonly lazy = input<LazyWindow | null>(null);
   readonly canEdit = input<((row: DatatableRow, column: DatatableColumn) => boolean) | null>(null);
+  readonly sort = input<DatatableSort | null>(null);
   readonly rowSelected = output<number>();
   readonly rowClick = output<DatatableRowEvent>();
   @Output() readonly rowDblClick = new EventEmitter<DatatableRowEvent>();
   readonly rowEnter = output<DatatableRowEvent>();
   readonly rowPointerDown = output<DatatableRowEvent>();
   readonly cellEdit = output<DatatableCellEdit>();
+  readonly sortChange = output<DatatableSort | null>();
 
   @ViewChild('header') private header?: ElementRef<HTMLElement>;
   @ViewChild('menu', { static: true }) private menu!: ElementRef<HTMLElement>;
@@ -177,6 +185,39 @@ export class Datatable implements OnChanges {
   onRowSpace(index: number, event: Event): void {
     this.select(index);
     event.preventDefault();
+  }
+
+  sortDirection(column: DatatableColumn): DatatableSortDirection | null {
+    const sort = this.sort();
+    return sort?.key === column.key ? sort.direction : null;
+  }
+
+  ariaSort(column: DatatableColumn): 'ascending' | 'descending' | 'none' | null {
+    if (!column.sortable) {
+      return null;
+    }
+    const direction = this.sortDirection(column);
+    if (!direction) {
+      return 'none';
+    }
+    return direction === 'asc' ? 'ascending' : 'descending';
+  }
+
+  sortIcon(column: DatatableColumn): string {
+    const direction = this.sortDirection(column) ?? column.sortFirst ?? 'asc';
+    return direction === 'asc' ? 'arrow-up' : 'arrow-down';
+  }
+
+  toggleSort(column: DatatableColumn): void {
+    const first = column.sortFirst ?? 'asc';
+    const current = this.sortDirection(column);
+    if (!current) {
+      this.sortChange.emit({ key: column.key, direction: first });
+    } else if (current === first) {
+      this.sortChange.emit({ key: column.key, direction: first === 'asc' ? 'desc' : 'asc' });
+    } else {
+      this.sortChange.emit(null);
+    }
   }
 
   syncHeaderScroll(event: Event): void {

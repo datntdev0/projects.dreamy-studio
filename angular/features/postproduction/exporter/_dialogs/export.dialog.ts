@@ -4,17 +4,11 @@ import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
 import { SegmentOption, Segments } from '@components/segments';
-import { Slider } from '@components/slider';
-import { ExporterAcceleration, ExporterAudioCodec } from '@services/models/exporter.models';
-import { ExporterContainer, ExportSettings } from '@services/models/exporter.models';
-import { ExporterEpisodeSummary } from '@services/models/exporter.models';
-import { ExporterHardware } from '@services/models/exporter.models';
-import { ExporterRange, ExporterRateMode } from '@services/models/exporter.models';
-import { ExporterTimeline } from '@services/models/exporter.models';
-import { ExporterVideoCodec } from '@services/models/exporter.models';
+import { ExporterAcceleration, ExporterEpisodeSummary } from '@services/models/exporter.models';
+import { ExporterFormat, ExporterHardware, ExporterRange } from '@services/models/exporter.models';
+import { ExporterTimeline, ExportSettings } from '@services/models/exporter.models';
 import { ProjectContextService } from '@services/project-context.service';
 import { CoreModule } from '@shared/core.module';
-import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { fieldChecked, fieldValue } from '@shared/utils/dom';
 import { formatBytes } from '@shared/utils/format';
@@ -23,20 +17,13 @@ import { ExporterDialogsService } from '../exporter.dialogs.service';
 import { EPISODE_NO_TOKEN, episodeCode } from '../exporter.episodes.rules';
 import { episodeFileName, isSplit } from '../exporter.episodes.rules';
 import { ExporterEpisodeScope, ExporterMonitorFrame } from '../exporter.models';
-import { ExporterPreset } from '../exporter.models';
 import { monitorFrame, shortTime, timecode } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
-import { AUDIO_BITRATES, AUDIO_CODECS, CONTAINERS, estimateBytes } from '../exporter.settings';
-import { canEncodeWith, hardwareFor, motionShare } from '../exporter.settings';
-import { normalizeAcceleration, resolveAuto, supportsHardware } from '../exporter.settings';
-import { EXPORT_PRESETS, presetById } from '../exporter.settings';
-import { containerPatch, exportDefaults, extensionOf } from '../exporter.settings';
-import { FRAME_RATES, hasVideo } from '../exporter.settings';
-import { isAudioContainer, rangeSettings } from '../exporter.settings';
-import { LOUDNESS_TARGETS } from '../exporter.settings';
+import { canEncodeWith, estimateBytes, EXPORT_FORMATS } from '../exporter.settings';
+import { exportDefaults, formatOption, FRAME_RATES, hardwareFor } from '../exporter.settings';
+import { motionShare, normalizeAcceleration, outputName } from '../exporter.settings';
 import { parseResolution, pickerOptionsOf, rangeDuration } from '../exporter.settings';
-import { RESOLUTIONS, settingsSummary } from '../exporter.settings';
-import { VIDEO_CODECS, withPreset } from '../exporter.settings';
+import { rangeSettings, RESOLUTIONS, resolveAuto, withFormat } from '../exporter.settings';
 
 interface ExportFile {
   key: string;
@@ -45,18 +32,10 @@ interface ExportFile {
   bytes: number;
 }
 
-interface ExportPresetGroup {
-  id: ExportPresetGroupId;
-  labelKey: LanguageKey;
-  presets: ExporterPreset[];
-}
-
 type ExportAction = (projectId: number, settings: ExportSettings) => Promise<void>;
-type ExportPresetGroupId = 'video' | 'social' | 'master' | 'audio';
 
 const POSTER_RATIO = 0.3;
 const HARDWARE_ORDER: ExporterHardware['id'][] = ['cpu', 'nvenc', 'qsv', 'amf'];
-const PRESET_GROUP_ORDER: ExportPresetGroupId[] = ['video', 'social', 'master', 'audio'];
 const SINGLE_FILE_KEY = 'single';
 
 function slug(name: string): string {
@@ -101,60 +80,19 @@ function fileOf(
   name: string,
   durationMs: number,
 ): ExportFile {
-  return { key, name, durationMs, bytes: estimateBytes(settings, durationMs, motion) };
+  const bytes = estimateBytes(settings, durationMs, motion);
+  return { key, name: outputName(settings, name), durationMs, bytes };
 }
 
 function isAssembled(episode: ExporterEpisodeSummary): boolean {
   return episode.assembled;
 }
 
-function isInGroup(id: ExportPresetGroupId, preset: ExporterPreset): boolean {
-  return presetGroupOf(preset) === id;
-}
-
-function matchesEntry(settings: ExportSettings, entry: [string, unknown]): boolean {
-  return settings[entry[0] as keyof ExportSettings] === entry[1];
-}
-
-function matchesPreset(settings: ExportSettings, preset: ExporterPreset): boolean {
-  return Object.entries(preset.settings).every(matchesEntry.bind(null, settings));
-}
-
-function presetGroupOf(preset: ExporterPreset): ExportPresetGroupId {
-  const { container, videoCodec, width = 0, height = 0 } = preset.settings;
-  if (container && isAudioContainer(container)) {
-    return 'audio';
-  }
-  if (videoCodec === 'prores') {
-    return 'master';
-  }
-  return height > width ? 'social' : 'video';
-}
-
-function presetGroupsOf(presets: ExporterPreset[]): ExportPresetGroup[] {
-  const groups: ExportPresetGroup[] = [];
-  for (const id of PRESET_GROUP_ORDER) {
-    const members = presets.filter(isInGroup.bind(null, id));
-    if (members.length > 0) {
-      groups.push({ id, labelKey: `exporter.export.group.${id}` as LanguageKey, presets: members });
-    }
-  }
-  return groups;
-}
-
-function unitOptionOf(unit: string, value: number): PickerOption {
-  return { value: String(value), label: `${value} ${unit}` };
-}
-
-function unitOptionsOf(values: number[], unit: string): PickerOption[] {
-  return values.map(unitOptionOf.bind(null, unit));
-}
-
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-export-dialog',
   host: { 'data-testid': 'exporter-export-dialog' },
-  imports: [Icon, CoreModule, Picker, Segments, Slider],
+  imports: [Icon, CoreModule, Picker, Segments],
   templateUrl: './export.dialog.html',
 })
 export class ExportDialog {
@@ -175,32 +113,20 @@ export class ExportDialog {
   readonly outputs = computed(this.buildOutputs.bind(this));
   readonly multiple = computed(this.buildMultiple.bind(this));
   readonly scopeOptions = computed(this.buildScopeOptions.bind(this));
-  readonly custom = computed(this.buildCustom.bind(this));
-  readonly video = computed(this.buildVideo.bind(this));
-  readonly audioOnly = computed(this.buildAudioOnly.bind(this));
+  readonly formatIcon = computed(this.buildFormatIcon.bind(this));
   readonly duration = computed(this.buildDuration.bind(this));
   readonly durationText = computed(this.buildDurationText.bind(this));
   readonly files = computed(this.buildFiles.bind(this));
   readonly estimate = computed(this.buildEstimate.bind(this));
-  readonly encoder = computed(this.buildEncoder.bind(this));
-  readonly summary = computed(this.buildSummary.bind(this));
   readonly poster = computed(this.buildPoster.bind(this));
   readonly posterAspect = computed(this.buildPosterAspect.bind(this));
   readonly posterBadge = computed(this.buildPosterBadge.bind(this));
   readonly rangeText = computed(this.buildRangeText.bind(this));
-  readonly rateOptions = computed(this.buildRateOptions.bind(this));
   readonly rangeOptions = computed(this.buildRangeOptions.bind(this));
   readonly accelerationOptions = computed(this.buildAccelerationOptions.bind(this));
-  readonly accelerationEnabled = computed(this.buildAccelerationEnabled.bind(this));
-  readonly presetGroups = presetGroupsOf(EXPORT_PRESETS);
-  readonly containerOptions = pickerOptionsOf(CONTAINERS);
-  readonly videoCodecOptions = pickerOptionsOf(VIDEO_CODECS);
-  readonly audioCodecOptions = pickerOptionsOf(AUDIO_CODECS);
+  readonly formats = EXPORT_FORMATS;
   readonly resolutionOptions = pickerOptionsOf(RESOLUTIONS);
   readonly frameRateOptions = pickerOptionsOf(FRAME_RATES);
-  readonly audioBitrateOptions = unitOptionsOf(AUDIO_BITRATES, 'kbps');
-  readonly loudnessOptions = unitOptionsOf(LOUDNESS_TARGETS, 'LUFS');
-  readonly extensionOf = extensionOf;
   readonly code = episodeCode;
   readonly bytes = formatBytes;
   readonly time = shortTime;
@@ -221,8 +147,8 @@ export class ExportDialog {
     this.picked.set(new Set());
   }
 
-  pickPreset(presetId: string): void {
-    this.patchWith(withPreset(this.current(), presetId));
+  pickFormat(format: ExporterFormat): void {
+    this.patchWith(withFormat(this.current(), format));
   }
 
   resolutionOf(settings: ExportSettings): string {
@@ -233,28 +159,12 @@ export class ExportDialog {
     this.patch({ acceleration: value as ExporterAcceleration });
   }
 
-  setAudioCodec(value: string): void {
-    this.patch({ audioCodec: value as ExporterAudioCodec });
-  }
-
-  setContainer(value: string): void {
-    this.patch(containerPatch(this.current(), value as ExporterContainer));
-  }
-
-  setCrf(crf: number): void {
-    this.patch({ crf });
-  }
-
   setFileName(event: Event): void {
     this.patch({ fileName: fieldValue(event) });
   }
 
   setFps(value: string): void {
     this.patch({ fps: Number(value) });
-  }
-
-  setNumber(field: 'bitrateKbps' | 'audioKbps' | 'loudness', input: Event | string): void {
-    this.patch({ [field]: Number(typeof input === 'string' ? input : fieldValue(input)) });
   }
 
   setRange(value: string): void {
@@ -264,10 +174,6 @@ export class ExportDialog {
       const view = this.exporter.viewOf(projectId);
       this.patch(rangeSettings(timeline, view, value as ExporterRange));
     }
-  }
-
-  setRateMode(value: string): void {
-    this.patch({ rateMode: value as ExporterRateMode });
   }
 
   setResolution(value: string): void {
@@ -283,10 +189,6 @@ export class ExportDialog {
 
   setSidecar(event: Event): void {
     this.patch({ sidecarSubtitles: fieldChecked(event) });
-  }
-
-  setVideoCodec(value: string): void {
-    this.patch({ videoCodec: value as ExporterVideoCodec });
   }
 
   submit(): void {
@@ -308,11 +210,6 @@ export class ExportDialog {
   private activeEpisode(): ExporterEpisodeSummary | null {
     const projectId = this.projectId();
     return projectId === null ? null : this.exporter.activeEpisodeOf(projectId);
-  }
-
-  private buildAccelerationEnabled(): boolean {
-    const settings = this.settings();
-    return !!settings && this.video() && supportsHardware(settings.videoCodec);
   }
 
   private buildAccelerationOptions(): PickerOption[] {
@@ -340,16 +237,6 @@ export class ExportDialog {
     return options;
   }
 
-  private buildAudioOnly(): boolean {
-    const settings = this.settings();
-    return settings ? isAudioContainer(settings.container) : false;
-  }
-
-  private buildCustom(): boolean {
-    const settings = this.settings();
-    return !!settings && !matchesPreset(settings, presetById(settings.presetId));
-  }
-
   private buildDuration(): number {
     const settings = this.settings();
     const timeline = this.timeline();
@@ -361,20 +248,6 @@ export class ExportDialog {
 
   private buildDurationText(): string {
     return shortTime(this.duration());
-  }
-
-  private buildEncoder(): string {
-    const settings = this.settings();
-    const hardware = this.exporter.hardware();
-    if (!settings) {
-      return '';
-    }
-    let id: ExporterHardware['id'] = 'cpu';
-    if (this.accelerationEnabled()) {
-      const wanted = settings.acceleration;
-      id = wanted === 'auto' ? resolveAuto(hardware, settings.videoCodec) : wanted;
-    }
-    return hardwareFor(hardware, id)?.label ?? id.toUpperCase();
   }
 
   private buildEpisodes(): ExporterEpisodeSummary[] {
@@ -401,6 +274,10 @@ export class ExportDialog {
     return [fileOf(settings, motion, SINGLE_FILE_KEY, name, this.duration())];
   }
 
+  private buildFormatIcon(): string {
+    return formatOption(this.settings()?.format ?? 'video').icon;
+  }
+
   private buildMultiple(): boolean {
     return this.split() && this.scope() !== 'current';
   }
@@ -423,15 +300,12 @@ export class ExportDialog {
 
   private buildPosterAspect(): string {
     const settings = this.settings();
-    return settings && this.video() ? `${settings.width} / ${settings.height}` : '16 / 9';
+    return settings ? `${settings.width} / ${settings.height}` : '16 / 9';
   }
 
   private buildPosterBadge(): string {
     const settings = this.settings();
-    if (!settings || !this.video()) {
-      return this.language.translate('exporter.export.audio');
-    }
-    return `${settings.width}×${settings.height} · ${settings.fps} fps`;
+    return settings ? `${settings.width}×${settings.height} · ${settings.fps} fps` : '';
   }
 
   private buildProjectId(): number | null {
@@ -452,13 +326,6 @@ export class ExportDialog {
       return this.durationText();
     }
     return `${timecode(settings.rangeInMs, fps)} → ${timecode(settings.rangeOutMs, fps)}`;
-  }
-
-  private buildRateOptions(): PickerOption[] {
-    return [
-      { value: 'crf', label: this.language.translate('exporter.export.rate.crf') },
-      { value: 'vbr', label: this.language.translate('exporter.export.rate.vbr') },
-    ];
   }
 
   private buildReadyCount(): number {
@@ -489,11 +356,6 @@ export class ExportDialog {
     return projectId !== null && isSplit(this.exporter.episodeBookOf(projectId)?.plan);
   }
 
-  private buildSummary(): string {
-    const settings = this.settings();
-    return settings ? settingsSummary(settings) : '';
-  }
-
   private buildTargets(): ExporterEpisodeSummary[] {
     const active = this.activeEpisode();
     const ready = this.episodes().filter(isAssembled);
@@ -510,11 +372,6 @@ export class ExportDialog {
   private buildTimeline(): ExporterTimeline | null {
     const projectId = this.projectId();
     return projectId === null ? null : this.exporter.timelineOf(projectId);
-  }
-
-  private buildVideo(): boolean {
-    const settings = this.settings();
-    return settings ? hasVideo(settings) : false;
   }
 
   private current(): ExportSettings {

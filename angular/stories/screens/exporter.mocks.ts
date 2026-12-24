@@ -91,7 +91,7 @@ function queuedRender(state: ExporterMockState, settings: ExportSettings): Expor
   return {
     id: state.nextId++,
     fileName: `${settings.fileName}.${settings.container}`,
-    presetId: settings.presetId,
+    format: settings.format,
     summary: summaryOf(settings),
     status: 'queued',
     progress: 0,
@@ -384,7 +384,7 @@ function episodeState(): ExporterMockState {
 
 function seedEpisodeRender(state: ExporterMockState): void {
   const settings = {
-    presetId: 'youtube-1080',
+    format: 'video',
     fileName: 'harrowmere-e02',
     container: 'mp4',
     videoCodec: 'h264',
@@ -416,7 +416,7 @@ function seedRendering(state: ExporterMockState): void {
   } as const;
   const youtube = {
     ...base,
-    presetId: 'youtube-1080',
+    format: 'video',
     fileName: 'harrowmere-phim-ep1',
     container: 'mp4',
     videoCodec: 'h264',
@@ -428,7 +428,7 @@ function seedRendering(state: ExporterMockState): void {
   };
   const audio = {
     ...base,
-    presetId: 'audio-only',
+    format: 'audio',
     fileName: 'harrowmere-phim-ep1-mix',
     container: 'wav',
     videoCodec: 'none',

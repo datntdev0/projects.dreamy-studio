@@ -3,6 +3,7 @@ use crate::features::postproduction::exporter::models::ExportSettings;
 use crate::features::postproduction::exporter::models::ExporterAudioCodec;
 use crate::features::postproduction::exporter::models::ExporterBackend;
 use crate::features::postproduction::exporter::models::ExporterContainer;
+use crate::features::postproduction::exporter::models::ExporterFormat;
 use crate::features::postproduction::exporter::models::ExporterRange;
 use crate::features::postproduction::exporter::models::ExporterRateMode;
 use crate::features::postproduction::exporter::models::ExporterVideoCodec;
@@ -22,6 +23,7 @@ const MAX_KBPS: u32 = 1_000_000;
 const MIN_LOUDNESS: f64 = -70.0;
 const MAX_LOUDNESS: f64 = -5.0;
 const SIDECAR_EXTENSION: &str = "srt";
+const RAW_SUMMARY: &str = "Raw files";
 const NAME_MAX: usize = 120;
 const REPLACEMENT: char = '_';
 const FORBIDDEN: [char; 9] = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
@@ -53,7 +55,8 @@ impl ExporterContainer {
 }
 
 pub fn is_audio_only(settings: &ExportSettings) -> bool {
-    settings.video_codec == ExporterVideoCodec::None
+    settings.format != ExporterFormat::Video
+        || settings.video_codec == ExporterVideoCodec::None
         || matches!(
             settings.container,
             ExporterContainer::Wav | ExporterContainer::M4a | ExporterContainer::Mp3
@@ -78,6 +81,9 @@ pub fn effective_audio_codec(settings: &ExportSettings) -> ExporterAudioCodec {
 }
 
 pub fn render_summary(settings: &ExportSettings, backend: ExporterBackend) -> String {
+    if settings.format == ExporterFormat::Raw {
+        return RAW_SUMMARY.to_string();
+    }
     let audio = audio_label(settings);
     if is_audio_only(settings) {
         return audio;
@@ -132,7 +138,7 @@ pub fn reserve_export(dir: &Path, file_name: &str, extension: &str) -> AppResult
     Ok(ExportOutput { stem, path })
 }
 
-fn numbered_stem(stem: &str, attempt: u32) -> String {
+pub fn numbered_stem(stem: &str, attempt: u32) -> String {
     if attempt <= 1 {
         stem.to_string()
     } else {

@@ -15,6 +15,7 @@ pub mod exporter {
     pub mod narration;
     pub mod peaks;
     pub mod progress;
+    pub mod raw_export;
     pub mod render;
     pub mod repeat;
     pub mod rules;

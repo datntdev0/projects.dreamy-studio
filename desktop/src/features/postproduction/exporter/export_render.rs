@@ -10,9 +10,13 @@ use crate::features::postproduction::exporter::exports::write_export_sidecar;
 use crate::features::postproduction::exporter::files::ExporterFiles;
 use crate::features::postproduction::exporter::models::ExportSettings;
 use crate::features::postproduction::exporter::models::ExporterBackend;
+use crate::features::postproduction::exporter::models::ExporterFormat;
 use crate::features::postproduction::exporter::models::ExporterHardware;
 use crate::features::postproduction::exporter::models::ExporterRenderStatus;
 use crate::features::postproduction::exporter::models::RenderJobFile;
+use crate::features::postproduction::exporter::raw_export::RawAsset;
+use crate::features::postproduction::exporter::raw_export::raw_assets;
+use crate::features::postproduction::exporter::raw_export::reserve_folder;
 use crate::features::postproduction::exporter::render::RenderInput;
 use crate::features::postproduction::exporter::render::RenderPlan;
 use crate::features::postproduction::exporter::render::build_render;
@@ -37,6 +41,7 @@ use std::time::Duration;
 use std::time::Instant;
 
 const GRAPH_FILE: &str = "graph.txt";
+const NO_SOURCES: &str = "the timeline uses no source files";
 const RETRY_DIR: &str = "retry";
 const PERSIST_INTERVAL: Duration = Duration::from_millis(500);
 const LOG_LIMIT: usize = 4000;
@@ -118,6 +123,7 @@ impl Failure {
 
 struct Finished {
     path: PathBuf,
+    size_bytes: u64,
     subtitles: Option<PathBuf>,
 }
 
@@ -183,8 +189,7 @@ pub fn export_render(context: &ExportContext<'_>) -> Result<String, ExportError>
                     Ok(finished) => {
                         render.status = ExporterRenderStatus::Done;
                         render.progress = 1.0;
-                        render.size_bytes =
-                            fs::metadata(&finished.path).map_or(0, |meta| meta.len());
+                        render.size_bytes = finished.size_bytes;
                         render.path = Some(finished.path.to_string_lossy().into_owned());
                         render.subtitle_path = finished
                             .subtitles
@@ -253,11 +258,13 @@ fn render_job(
     let range = render_range(settings, clips);
     let ids: HashSet<String> = clips.iter().map(|clip| clip.media_id.clone()).collect();
     let ids: Vec<String> = ids.into_iter().collect();
-    let expanded = expand_reels(
-        clips,
-        &context.workspace.resolve_media(context.project_id, &ids)?,
-    );
+    let resolved = context.workspace.resolve_media(context.project_id, &ids)?;
     require_running(context)?;
+    if settings.format == ExporterFormat::Raw {
+        let assets = raw_assets(clips, &resolved);
+        return export_raw(context, &assets, files, &settings.file_name);
+    }
+    let expanded = expand_reels(clips, &resolved);
     let backend = resolve_backend(settings, context.hardware)?;
     let expanded = render_spectrums(
         &SpectrumRequest {
@@ -293,9 +300,58 @@ fn render_job(
     (context.enter)(ExportStage::Finish);
     let subtitles = write_export_sidecar(&output, settings, &cues)?;
     Ok(Finished {
+        size_bytes: fs::metadata(&output.path).map_or(0, |meta| meta.len()),
         path: output.path,
         subtitles,
     })
+}
+
+fn export_raw(
+    context: &ExportContext<'_>,
+    assets: &[RawAsset],
+    files: &ExporterFiles,
+    file_name: &str,
+) -> Result<Finished, ExportError> {
+    let folder = reserve_folder(&files.output_dir(), file_name)?;
+    (context.enter)(ExportStage::Encode);
+    match copy_assets(context, assets, &folder) {
+        Ok(size_bytes) => {
+            (context.enter)(ExportStage::Finish);
+            Ok(Finished {
+                path: folder,
+                size_bytes,
+                subtitles: None,
+            })
+        }
+        Err(error) => {
+            let _ = remove_dir_if_exists(&folder);
+            Err(error)
+        }
+    }
+}
+
+fn copy_assets(
+    context: &ExportContext<'_>,
+    assets: &[RawAsset],
+    folder: &Path,
+) -> Result<u64, ExportError> {
+    let mut copied = 0;
+    let mut size_bytes = 0;
+    for (index, asset) in assets.iter().enumerate() {
+        require_running(context)?;
+        if asset.source.is_file() {
+            size_bytes += asset.copy_into(folder)?;
+            copied += 1;
+        } else {
+            (context.log)(&format!("missing source: {}", asset.source.display()));
+        }
+        (context.progress)((index * 100 / assets.len()) as u8);
+    }
+    if copied == 0 {
+        return Err(ExportError::Failed(NO_SOURCES.to_string()));
+    }
+    (context.log)(&format!("copied {copied} of {} source files", assets.len()));
+    Ok(size_bytes)
 }
 
 fn require_running(context: &ExportContext<'_>) -> Result<(), ExportError> {

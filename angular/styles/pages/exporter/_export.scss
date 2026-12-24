@@ -1,78 +1,38 @@
-.exp-export-presets {
+.exp-export-format {
   display: grid;
-  gap: var(--sp-lg);
-}
-.exp-export-group {
-  display: grid;
-  gap: var(--sp-xxs);
-}
-.exp-export-group-label {
-  padding: 0 var(--sp-sm) var(--sp-xxs);
-  color: var(--mute);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.exp-export-preset {
-  display: grid;
-  grid-template-columns: var(--size-28) minmax(0, 1fr) var(--size-14);
-  align-items: center;
-  gap: var(--sp-md);
-  width: 100%;
-  padding: var(--sp-sm);
-  border: 1px solid transparent;
+  justify-items: start;
+  align-content: start;
+  gap: var(--sp-xs);
+  padding: var(--sp-lg);
+  border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   background: none;
-  color: var(--body);
+  color: var(--mute);
   font: inherit;
   text-align: start;
   cursor: pointer;
 }
-.exp-export-preset:hover {
+.exp-export-format:hover {
   background: var(--canvas-soft);
 }
-.exp-export-preset:focus-visible {
+.exp-export-format:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
-.exp-export-preset.is-on {
-  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+.exp-export-format.is-on {
+  border-color: var(--primary);
   background: var(--primary-soft);
+  color: var(--primary-text);
 }
-.exp-export-preset-tile {
-  display: grid;
-  place-items: center;
-  width: var(--size-28);
-  height: var(--size-28);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  background: var(--canvas);
-  color: var(--mute);
-}
-.exp-export-preset.is-on .exp-export-preset-tile {
-  border-color: transparent;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.exp-export-preset-text {
-  display: grid;
-  min-width: 0;
-  gap: 1px;
-}
-.exp-export-preset-label {
+.exp-export-format-label {
   color: var(--ink);
   font-size: var(--fs-md);
   font-weight: 500;
 }
-.exp-export-preset-hint {
+.exp-export-format-hint {
   color: var(--mute);
   font-size: var(--fs-xs);
 }
-.exp-export-preset-check {
-  grid-column: 3;
-  color: var(--primary-text);
-}
-
 .exp-export-links {
   display: inline-flex;
   align-items: center;
@@ -261,11 +221,4 @@
 .exp-export-file .exp-export-num {
   color: var(--mute);
   font-size: var(--fs-xs);
-}
-.exp-export-summary {
-  margin: 0;
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  line-height: 1.5;
 }

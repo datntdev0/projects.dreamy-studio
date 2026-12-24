@@ -1,6 +1,6 @@
 import { ExporterClip, ExporterMedia, ExportSettings } from '@services/models/exporter.models';
 import { ExporterEpisodeSummary } from '@services/models/exporter.models';
-import { ExporterFit, ExporterMediaKind } from '@services/models/exporter.models';
+import { ExporterFit, ExporterFormat, ExporterMediaKind } from '@services/models/exporter.models';
 import { ExporterTrack, ExporterTrackKind, ExporterUnit } from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -279,8 +279,8 @@ export interface ExporterClipDrag {
   origin: ExporterClip;
 }
 
-export interface ExporterPreset {
-  id: string;
+export interface ExporterFormatOption {
+  value: ExporterFormat;
   icon: string;
   labelKey: LanguageKey;
   hintKey: LanguageKey;

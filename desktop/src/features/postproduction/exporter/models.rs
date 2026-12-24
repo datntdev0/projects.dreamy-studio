@@ -347,6 +347,15 @@ pub struct ExporterEpisodeBook {
     pub episodes: Vec<ExporterEpisodeSummary>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExporterFormat {
+    #[default]
+    Video,
+    Audio,
+    Raw,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ExporterContainer {
@@ -435,7 +444,8 @@ pub struct ExporterHardware {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportSettings {
-    pub preset_id: String,
+    #[serde(default)]
+    pub format: ExporterFormat,
     pub file_name: String,
     pub container: ExporterContainer,
     pub video_codec: ExporterVideoCodec,
@@ -480,7 +490,7 @@ impl ExporterRenderStatus {
 pub struct ExporterRender {
     pub id: i64,
     pub file_name: String,
-    pub preset_id: String,
+    pub format: ExporterFormat,
     pub summary: String,
     pub status: ExporterRenderStatus,
     pub progress: f64,

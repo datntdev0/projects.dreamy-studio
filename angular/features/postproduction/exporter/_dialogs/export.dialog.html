@@ -7,54 +7,32 @@
   data-testid="exporter-export-modal"
   (closed)="close()"
 >
-  <div class="exp-dlg" data-testid="exporter-export-body">
-    <nav class="exp-dlg-side" data-testid="exporter-export-presets">
-      <div class="exp-sec-head">
-        <ds-icon name="layers" [size]="14" />
-        <span class="eyebrow">{{ 'exporter.export.presets' | t }}</span>
-        @if (custom()) {
-        <span class="exp-sec-meta">
-          <span class="badge" data-testid="exporter-export-custom">
-            {{ 'exporter.export.custom' | t }}
-          </span>
-        </span>
-        }
-      </div>
-      <div
-        class="exp-export-presets"
-        role="radiogroup"
-        [attr.aria-label]="'exporter.export.presets' | t"
-      >
-        @for (group of presetGroups; track group.id) {
-        <div class="exp-export-group" [attr.data-group]="group.id">
-          <span class="exp-export-group-label">{{ group.labelKey | t }}</span>
-          @for (preset of group.presets; track preset.id) {
-          <button
-            type="button"
-            role="radio"
-            class="exp-export-preset"
-            [class.is-on]="s.presetId === preset.id"
-            [attr.aria-checked]="s.presetId === preset.id"
-            [attr.data-preset]="preset.id"
-            data-testid="exporter-export-preset"
-            (click)="pickPreset(preset.id)"
-          >
-            <span class="exp-export-preset-tile"><ds-icon [name]="preset.icon" [size]="14" /></span>
-            <span class="exp-export-preset-text">
-              <span class="exp-export-preset-label ellip">{{ preset.labelKey | t }}</span>
-              <span class="exp-export-preset-hint ellip">{{ preset.hintKey | t }}</span>
-            </span>
-            @if (s.presetId === preset.id) {
-            <ds-icon class="exp-export-preset-check" name="check" [size]="14" />
-            }
-          </button>
-          }
-        </div>
-        }
-      </div>
-    </nav>
-
+  <div class="exp-dlg is-two" data-testid="exporter-export-body">
     <div class="exp-dlg-main" data-testid="exporter-export-form">
+      <div
+        class="opts opts-3"
+        role="radiogroup"
+        [attr.aria-label]="'exporter.export.format' | t"
+        data-testid="exporter-export-formats"
+      >
+        @for (option of formats; track option.value) {
+        <button
+          type="button"
+          role="radio"
+          class="exp-export-format"
+          [class.is-on]="s.format === option.value"
+          [attr.aria-checked]="s.format === option.value"
+          [attr.data-format]="option.value"
+          data-testid="exporter-export-format"
+          (click)="pickFormat(option.value)"
+        >
+          <ds-icon [name]="option.icon" [size]="20" />
+          <span class="exp-export-format-label">{{ option.labelKey | t }}</span>
+          <span class="exp-export-format-hint">{{ option.hintKey | t }}</span>
+        </button>
+        }
+      </div>
+
       @if (split()) {
       <section class="exp-sec" data-testid="exporter-export-episodes">
         <div class="exp-sec-head">
@@ -152,7 +130,9 @@
                   data-testid="exporter-export-file"
                   (input)="setFileName($event)"
                 />
-                <span class="exp-export-ext">.{{ extensionOf(s) }}</span>
+                <span class="exp-export-ext">
+                  {{ s.format === 'raw' ? '/' : '.' + s.container }}
+                </span>
               </div>
             </div>
             @if (split()) {
@@ -161,19 +141,7 @@
             </span>
             }
           </div>
-          <div class="exp-prop">
-            <span class="exp-prop-label">{{ 'exporter.export.container' | t }}</span>
-            <div class="exp-prop-value">
-              <ds-picker
-                class="is-block"
-                data-testid="exporter-export-container"
-                [label]="'exporter.export.container' | t"
-                [options]="containerOptions"
-                [value]="s.container"
-                (valueChange)="setContainer($event)"
-              />
-            </div>
-          </div>
+          @if (s.format !== 'raw') {
           <div class="exp-prop">
             <span class="exp-prop-label">{{ 'exporter.export.subtitles' | t }}</span>
             <div class="exp-prop-value">
@@ -189,29 +157,17 @@
               </label>
             </div>
           </div>
+          }
         </div>
       </section>
 
-      @if (!audioOnly()) {
+      @if (s.format === 'video') {
       <section class="exp-sec" data-testid="exporter-export-video">
         <div class="exp-sec-head">
           <ds-icon name="film" [size]="14" />
           <span class="eyebrow">{{ 'exporter.export.video' | t }}</span>
         </div>
         <div class="exp-props is-two">
-          <div class="exp-prop">
-            <span class="exp-prop-label">{{ 'exporter.export.codec' | t }}</span>
-            <div class="exp-prop-value">
-              <ds-picker
-                class="is-block"
-                data-testid="exporter-export-codec"
-                [label]="'exporter.export.codec' | t"
-                [options]="videoCodecOptions"
-                [value]="s.videoCodec"
-                (valueChange)="setVideoCodec($event)"
-              />
-            </div>
-          </div>
           <div class="exp-prop">
             <span class="exp-prop-label">{{ 'exporter.export.resolution' | t }}</span>
             <div class="exp-prop-value">
@@ -221,7 +177,6 @@
                 [label]="'exporter.export.resolution' | t"
                 [options]="resolutionOptions"
                 [value]="resolutionOf(s)"
-                [disabled]="!video()"
                 (valueChange)="setResolution($event)"
               />
             </div>
@@ -235,7 +190,6 @@
                 [label]="'exporter.export.fps' | t"
                 [options]="frameRateOptions"
                 [value]="s.fps.toString()"
-                [disabled]="!video()"
                 (valueChange)="setFps($event)"
               />
             </div>
@@ -249,114 +203,13 @@
                 [label]="'exporter.export.accel' | t"
                 [options]="accelerationOptions()"
                 [value]="s.acceleration"
-                [disabled]="!accelerationEnabled()"
                 (valueChange)="setAcceleration($event)"
               />
             </div>
           </div>
-          @if (video()) {
-          <div class="exp-prop">
-            <span class="exp-prop-label">{{ 'exporter.export.rate' | t }}</span>
-            <div class="exp-prop-value">
-              <ds-picker
-                class="is-block"
-                data-testid="exporter-export-rate"
-                [label]="'exporter.export.rate' | t"
-                [options]="rateOptions()"
-                [value]="s.rateMode"
-                (valueChange)="setRateMode($event)"
-              />
-            </div>
-          </div>
-          @if (s.rateMode === 'crf') {
-          <div class="exp-prop" data-testid="exporter-export-crf">
-            <span class="exp-prop-label">{{ 'exporter.export.quality' | t }}</span>
-            <div class="exp-prop-value">
-              <ds-slider
-                data-testid="exporter-export-crf-slider"
-                [min]="12"
-                [max]="34"
-                [value]="s.crf"
-                [label]="'exporter.export.quality' | t"
-                (valueChange)="setCrf($event)"
-              />
-              <span class="exp-export-num">CRF {{ s.crf }}</span>
-            </div>
-          </div>
-          } @else {
-          <div class="exp-prop" data-testid="exporter-export-bitrate">
-            <label class="exp-prop-label" for="exporter-export-bitrate">
-              {{ 'exporter.export.bitrate' | t }}
-            </label>
-            <div class="exp-prop-value">
-              <input
-                id="exporter-export-bitrate"
-                class="input"
-                type="number"
-                min="500"
-                step="500"
-                [value]="s.bitrateKbps"
-                (change)="setNumber('bitrateKbps', $event)"
-              />
-              <span class="exp-export-num">kbps</span>
-            </div>
-          </div>
-          } }
         </div>
       </section>
-      }
-
-      <section class="exp-sec" data-testid="exporter-export-audio">
-        <div class="exp-sec-head">
-          <ds-icon name="volume" [size]="14" />
-          <span class="eyebrow">{{ 'exporter.export.audio' | t }}</span>
-        </div>
-        <div class="exp-props is-two">
-          <div class="exp-prop">
-            <span class="exp-prop-label">{{ 'exporter.export.codec' | t }}</span>
-            <div class="exp-prop-value">
-              <ds-picker
-                class="is-block"
-                data-testid="exporter-export-acodec"
-                [label]="'exporter.export.codec' | t"
-                [options]="audioCodecOptions"
-                [value]="s.audioCodec"
-                [disabled]="audioOnly()"
-                (valueChange)="setAudioCodec($event)"
-              />
-            </div>
-          </div>
-          <div class="exp-prop">
-            <span class="exp-prop-label">{{ 'exporter.export.bitrate' | t }}</span>
-            <div class="exp-prop-value">
-              <ds-picker
-                class="is-block"
-                data-testid="exporter-export-abitrate"
-                [label]="'exporter.export.bitrate' | t"
-                [options]="audioBitrateOptions"
-                [value]="s.audioKbps.toString()"
-                [disabled]="s.audioCodec === 'pcm'"
-                (valueChange)="setNumber('audioKbps', $event)"
-              />
-            </div>
-          </div>
-          <div class="exp-prop">
-            <span class="exp-prop-label">{{ 'exporter.export.loudness' | t }}</span>
-            <div class="exp-prop-value">
-              <ds-picker
-                class="is-block"
-                data-testid="exporter-export-loudness"
-                [label]="'exporter.export.loudness' | t"
-                [options]="loudnessOptions"
-                [value]="s.loudness.toString()"
-                (valueChange)="setNumber('loudness', $event)"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      @if (!multiple()) {
+      } @if (!multiple() && s.format !== 'raw') {
       <section class="exp-sec" data-testid="exporter-export-range">
         <div class="exp-sec-head">
           <ds-icon name="scissors" [size]="14" />
@@ -390,21 +243,23 @@
     </div>
 
     <aside class="exp-dlg-aside" data-testid="exporter-export-summary">
+      @if (s.format === 'video') {
       <div class="exp-export-poster">
         <div class="exp-export-frame" [style.aspect-ratio]="posterAspect()">
-          @if (video() && poster()?.layers?.[0]?.source; as thumb) {
+          @if (poster()?.layers?.[0]?.source; as thumb) {
           <span
             class="exp-export-poster-pic"
             [style.background-image]="'url(&quot;' + thumb + '&quot;)'"
           ></span>
           } @else {
-          <ds-icon [name]="video() ? 'film' : 'music'" [size]="28" />
+          <ds-icon name="film" [size]="28" />
           }
         </div>
         <span class="exp-export-badge" data-testid="exporter-export-poster-badge">
           {{ posterBadge() }}
         </span>
       </div>
+      }
 
       <section class="exp-sec">
         <div class="exp-sec-head">
@@ -415,17 +270,16 @@
         <div class="exp-list exp-export-files" data-testid="exporter-export-output">
           @for (file of files(); track file.key) {
           <div class="exp-list-row exp-export-file" data-testid="exporter-export-file-row">
-            <ds-icon [name]="video() ? 'film' : 'music'" [size]="14" />
+            <ds-icon [name]="formatIcon()" [size]="14" />
             <span class="exp-export-file-text">
-              <span
-                class="exp-export-file-name ellip"
-                [attr.title]="file.name + '.' + extensionOf(s)"
-              >
-                {{ file.name }}.{{ extensionOf(s) }}
+              <span class="exp-export-file-name ellip" [attr.title]="file.name">
+                {{ file.name }}
               </span>
               <span class="exp-export-file-time">{{ time(file.durationMs) }}</span>
             </span>
+            @if (s.format !== 'raw') {
             <span class="exp-export-num">~{{ bytes(file.bytes) }}</span>
+            }
           </div>
           } @empty {
           <div class="exp-list-row is-off">
@@ -440,12 +294,11 @@
         <dd>{{ files().length }}</dd>
         <dt>{{ 'exporter.inspector.duration' | t }}</dt>
         <dd data-testid="exporter-export-duration">{{ durationText() }}</dd>
+        @if (s.format !== 'raw') {
         <dt>{{ 'exporter.export.estimate' | t }}</dt>
         <dd data-testid="exporter-export-estimate">~{{ estimate() }}</dd>
-        <dt>{{ 'exporter.export.encoder' | t }}</dt>
-        <dd class="ellip">{{ encoder() }}</dd>
+        }
       </dl>
-      <p class="exp-export-summary" data-testid="exporter-export-summary-text">{{ summary() }}</p>
     </aside>
   </div>
   <div dialogFoot class="exp-dlg-foot">

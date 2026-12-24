@@ -11,6 +11,13 @@
   height: min(660px, calc(100vh - 200px));
   min-height: 420px;
 }
+.modal:has(.exp-dlg.is-two) {
+  width: min(940px, 95vw);
+}
+.exp-dlg.is-two {
+  grid-template-columns: minmax(0, 1fr) 288px;
+  height: min(560px, calc(100vh - 200px));
+}
 .exp-dlg-side,
 .exp-dlg-aside {
   min-height: 0;

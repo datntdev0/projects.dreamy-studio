@@ -145,6 +145,8 @@ export interface ExporterTimeline {
   updatedAt: string;
 }
 
+export type ExporterFormat = 'video' | 'audio' | 'raw';
+
 export type ExporterContainer = 'mp4' | 'mov' | 'webm' | 'wav' | 'm4a' | 'mp3';
 
 export type ExporterVideoCodec = 'h264' | 'h265' | 'prores' | 'vp9' | 'none';
@@ -165,7 +167,7 @@ export interface ExporterHardware {
 }
 
 export interface ExportSettings {
-  presetId: string;
+  format: ExporterFormat;
   fileName: string;
   container: ExporterContainer;
   videoCodec: ExporterVideoCodec;
@@ -191,7 +193,7 @@ export type ExporterRenderStatus = 'queued' | 'running' | 'done' | 'failed' | 'c
 export interface ExporterRender {
   id: number;
   fileName: string;
-  presetId: string;
+  format: ExporterFormat;
   summary: string;
   status: ExporterRenderStatus;
   progress: number;

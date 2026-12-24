@@ -331,7 +331,7 @@ impl ExporterWorkspace {
         }
         let record = ExporterRender {
             file_name: stem,
-            preset_id: settings.preset_id.clone(),
+            format: settings.format,
             summary: render_summary(&settings, backend),
             video_encoder: used_encoder(&settings, backend),
             status: ExporterRenderStatus::Queued,

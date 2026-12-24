@@ -73,7 +73,7 @@ function doneRender(id: number, episodeNo: number, durationMs: number): Exporter
   return {
     id,
     fileName: name,
-    presetId: 'youtube-1080',
+    format: 'video',
     summary: 'H.264 / AVC · 1920×1080 · 24fps · AAC 320k',
     status: 'done',
     progress: 1,

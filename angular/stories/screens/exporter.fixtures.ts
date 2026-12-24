@@ -457,7 +457,7 @@ export function exporterRenders(variant: ExporterVariant): ExporterRender[] {
     {
       id: 2,
       fileName: 'harrowmere-teaser-shorts.mp4',
-      presetId: 'shorts-vertical',
+      format: 'video',
       summary: 'H.264 / AVC · 1080×1920 · 24fps · AAC 256k',
       status: 'done',
       progress: 1,
@@ -473,7 +473,7 @@ export function exporterRenders(variant: ExporterVariant): ExporterRender[] {
     {
       id: 1,
       fileName: 'harrowmere-rough-cut.mov',
-      presetId: 'master-prores',
+      format: 'video',
       summary: 'Apple ProRes 422 · 1920×1080 · 24fps · PCM 1536k',
       status: 'failed',
       progress: 0.42,

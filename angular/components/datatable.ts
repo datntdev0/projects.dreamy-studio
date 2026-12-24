@@ -8,6 +8,7 @@ import { fieldValue, moveMenuFocus } from '@shared/utils/dom';
 import { FormOption } from './form';
 import { Icon } from './icon';
 import { LazySentinel, LazyWindow } from './lazy-list';
+import { Picker } from './picker';
 
 export type DatatableSortDirection = 'asc' | 'desc';
 
@@ -69,7 +70,7 @@ export class DatatableEmpty {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'ds-datatable',
-  imports: [NgClass, NgTemplateOutlet, Icon, LazySentinel],
+  imports: [NgClass, NgTemplateOutlet, Icon, LazySentinel, Picker],
   templateUrl: './datatable.html',
 })
 export class Datatable implements OnChanges {
@@ -97,6 +98,7 @@ export class Datatable implements OnChanges {
 
   @ViewChild('header') private header?: ElementRef<HTMLElement>;
   @ViewChild('menu', { static: true }) private menu!: ElementRef<HTMLElement>;
+  @ViewChild(Picker) private picker?: Picker;
 
   private readonly changes = inject(ChangeDetectorRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -144,6 +146,10 @@ export class Datatable implements OnChanges {
 
   cellValue(row: DatatableRow, key: string): unknown {
     return Reflect.get(row, key);
+  }
+
+  textValue(row: DatatableRow, key: string): string {
+    return String(this.cellValue(row, key) ?? '');
   }
 
   displayValue(row: DatatableRow, column: DatatableColumn): unknown {
@@ -256,9 +262,17 @@ export class Datatable implements OnChanges {
     this.editDraft = fieldValue(event);
   }
 
-  onEditSelect(event: Event): void {
-    this.editDraft = fieldValue(event);
-    this.finishEdit(true, event.target as HTMLElement);
+  onEditSelect(value: string): void {
+    this.editDraft = value;
+    this.finishEdit(true, this.editingCell());
+  }
+
+  onEditToggle(row: DatatableRow, key: string, open: boolean): void {
+    if (open || !this.isEditing(row, key)) {
+      return;
+    }
+    const cell = this.editingCell();
+    this.finishEdit(false, cell?.contains(document.activeElement) ? cell : null);
   }
 
   onEditKeydown(event: KeyboardEvent): void {
@@ -363,18 +377,22 @@ export class Datatable implements OnChanges {
   private startEdit(row: DatatableRow, key: string): void {
     this.finishEdit(true, null);
     this.closeMenu();
-    this.editDraft = String(this.cellValue(row, key) ?? '');
+    this.editDraft = this.textValue(row, key);
     this.editing.set({ row, key });
     this.changes.detectChanges();
-    const input = this.host.nativeElement.querySelector<HTMLInputElement | HTMLSelectElement>(
+    if (this.picker) {
+      this.picker.show();
+      return;
+    }
+    const input = this.host.nativeElement.querySelector<HTMLInputElement>(
       '[data-testid="datatable-cell-input"]',
     );
     input?.focus();
-    if (input instanceof HTMLInputElement) {
-      input.select();
-    } else {
-      input?.showPicker();
-    }
+    input?.select();
+  }
+
+  private editingCell(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('td.is-editing');
   }
 
   private finishEdit(commit: boolean, input: HTMLElement | null): void {

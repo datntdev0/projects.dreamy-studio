@@ -80,27 +80,19 @@
             (dblclick)="onCellDblClick(row, column, $event)"
           >
             @if (isEditing(row, column.key) && column.editor === 'select') {
-            <select
-              class="select datatable-cell-input"
-              [attr.aria-label]="column.label"
+            <ds-picker
+              class="is-block datatable-cell-input"
+              [label]="column.label"
+              [options]="column.options ?? []"
+              [value]="textValue(row, column.key)"
               data-testid="datatable-cell-input"
-              (change)="onEditSelect($event)"
-              (keydown)="onEditKeydown($event)"
-              (blur)="onEditBlur()"
+              (valueChange)="onEditSelect($event)"
+              (openChange)="onEditToggle(row, column.key, $event)"
+              (keydown)="stopEditEvent($event)"
               (click)="stopEditEvent($event)"
               (dblclick)="stopEditEvent($event)"
               (pointerdown)="stopEditEvent($event)"
-            >
-              @for (option of column.options; track option.value) {
-              <option
-                [value]="option.value"
-                [selected]="option.value === cellValue(row, column.key)"
-                [disabled]="option.disabled"
-              >
-                {{ option.label }}
-              </option>
-              }
-            </select>
+            />
             } @else if (isEditing(row, column.key)) {
             <input
               class="input datatable-cell-input"

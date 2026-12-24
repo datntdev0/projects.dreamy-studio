@@ -223,7 +223,8 @@ ds-datatable {
   .table td.is-editing {
     padding-block: var(--sp-xxs);
   }
-  .table td.is-editing .datatable-cell-input {
+  .table td.is-editing .datatable-cell-input,
+  .table td.is-editing .picker-trigger {
     width: 100%;
     height: var(--ctl-h-sm);
   }

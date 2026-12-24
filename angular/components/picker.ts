@@ -60,6 +60,7 @@ export class Picker {
   readonly searchPlaceholder = input('');
   readonly emptyText = input('');
   readonly valueChange = output<string>();
+  readonly openChange = output<boolean>();
   readonly menuId = `ds-picker-${++pickerId}`;
   readonly open = signal(false);
   readonly query = signal('');
@@ -75,6 +76,7 @@ export class Picker {
   onToggle(event: Event): void {
     const opened = (event as ToggleEvent).newState === 'open';
     this.open.set(opened);
+    this.openChange.emit(opened);
     if (!opened) {
       this.query.set('');
       return;
@@ -100,6 +102,11 @@ export class Picker {
     if (value !== this.value()) {
       this.valueChange.emit(value);
     }
+  }
+
+  show(): void {
+    this.trigger.nativeElement.focus();
+    this.menu.nativeElement.showPopover();
   }
 
   startsGroup(index: number): boolean {

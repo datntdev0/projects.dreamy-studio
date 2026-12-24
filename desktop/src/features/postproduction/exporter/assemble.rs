@@ -126,7 +126,6 @@ pub fn track(id: &str, kind: ExporterTrackKind, name: &str) -> ExporterTrack {
         kind,
         name: name.to_string(),
         muted: false,
-        locked: false,
         hidden: false,
     }
 }

@@ -1,23 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef } from '@angular/core';
-import { afterNextRender, DestroyRef, inject, signal } from '@angular/core';
+import { afterNextRender, afterRenderEffect, DestroyRef, inject, signal } from '@angular/core';
 import { input, untracked, viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
 import { Resizer } from '@components/resizer';
-import { Slider } from '@components/slider';
 import { ExporterTimeline, ExporterTrackKind } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 
-import { canAddTrack } from '../exporter.edit';
+import { ExporterZoomScrollbar } from '../_components/zoom-scrollbar.component';
 import {
   ExporterRulerTick,
   ExporterTool,
   ExporterTrackRow,
   ExporterView,
 } from '../exporter.models';
-import { ExporterViewport } from '../exporter.models';
-import { canvasWidth, msToPx, pxToMs, rulerTicks, timecode } from '../exporter.rules';
-import { timelineDuration } from '../exporter.rules';
-import { sliderToZoom, trackRows, ZOOM_SLIDER_MAX, zoomToSlider } from '../exporter.rules';
+import { ExporterViewport, ExporterZoomRange, ExporterZoomResize } from '../exporter.models';
+import { ADD_TRACK_OPTIONS, canvasWidth, msToPx, pxToMs, rulerTicks } from '../exporter.rules';
+import { timecode, timelineDuration, TOOL_OPTIONS } from '../exporter.rules';
+import { TRACK_HEIGHT_LIMITS, trackRows, zoomRange } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { ExporterEditorTrack } from './track.component';
 
@@ -26,19 +25,42 @@ interface MarkRange {
   width: number;
 }
 
-interface ScrollExtent {
+interface LaneMetrics {
+  top: number;
   width: number;
   height: number;
 }
 
+interface TimeAnchor {
+  ms: number;
+  px: number;
+}
+
+interface TrackAnchor {
+  ratio: number;
+  px: number;
+}
+
+interface HeldScale {
+  pxPerSec: number;
+  trackHeight: number;
+  time: ExporterZoomRange;
+  tracks: ExporterZoomRange;
+}
+
 const FOLLOW_MARGIN = 48;
 const FIT_PADDING = 64;
+const WHEEL_ZOOM_RATE = 0.002;
+
+function spanOf(range: ExporterZoomRange): number {
+  return range.end - range.start;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-timeline',
   host: { 'data-testid': 'exporter-editor-timeline', class: 'exp-tl' },
-  imports: [Icon, Resizer, Slider, CoreModule, ExporterEditorTrack],
+  imports: [Icon, Resizer, CoreModule, ExporterEditorTrack, ExporterZoomScrollbar],
   templateUrl: './timeline.component.html',
 })
 export class ExporterEditorTimeline {
@@ -46,36 +68,39 @@ export class ExporterEditorTimeline {
   private readonly destroyRef = inject(DestroyRef);
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
-  private readonly hbar = viewChild<ElementRef<HTMLElement>>('hbar');
-  private readonly vbar = viewChild<ElementRef<HTMLElement>>('vbar');
 
   readonly projectId = input.required<number>();
   readonly height = this.exporter.timelineHeight;
   readonly limits = this.exporter.timelineLimits;
   readonly view = computed(this.buildView.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
+  readonly metrics = signal<LaneMetrics>({ top: 0, width: 0, height: 0 });
   readonly rows = computed(this.buildRows.bind(this));
+  readonly contentWidth = computed(this.buildContentWidth.bind(this));
   readonly width = computed(this.buildWidth.bind(this));
   readonly ticks = computed(this.buildTicks.bind(this));
   readonly playheadPx = computed(this.buildPlayheadPx.bind(this));
   readonly marks = computed(this.buildMarks.bind(this));
   readonly current = computed(this.buildCurrent.bind(this));
   readonly hasSelection = computed(this.buildHasSelection.bind(this));
-  readonly canAddVideo = computed(this.buildCanAddVideo.bind(this));
-  readonly canAddAudio = computed(this.buildCanAddAudio.bind(this));
   readonly canUndo = computed(this.buildCanUndo.bind(this));
   readonly canRedo = computed(this.buildCanRedo.bind(this));
   readonly viewport = signal<ExporterViewport>({ left: 0, right: 0 });
   readonly playheadHidden = computed(this.buildPlayheadHidden.bind(this));
-  readonly extent = signal<ScrollExtent>({ width: 0, height: 0 });
-  readonly zoomMax = ZOOM_SLIDER_MAX;
-  readonly zoomPosition = computed(this.buildZoomPosition.bind(this));
+  readonly timeRange = computed(this.buildTimeRange.bind(this));
+  readonly trackRange = computed(this.buildTrackRange.bind(this));
+  readonly addOptions = ADD_TRACK_OPTIONS;
+  readonly tools = TOOL_OPTIONS;
   private seeking = false;
-  private mirroredLeft = 0;
-  private mirroredTop = 0;
+  private held: HeldScale | null = null;
+  private timeAnchor: TimeAnchor | null = null;
+  private trackAnchor: TrackAnchor | null = null;
+  private appliedZoom = 0;
+  private appliedHeight = 0;
 
   constructor() {
     effect(this.followPlayhead.bind(this));
+    afterRenderEffect(this.keepAnchors.bind(this));
     effect(this.prepareWaveforms.bind(this));
     afterNextRender(this.observeViewport.bind(this));
   }
@@ -84,23 +109,7 @@ export class ExporterEditorTimeline {
     const element = this.scroller()?.nativeElement;
     if (element) {
       this.publishViewport(element);
-      this.publishExtent(element);
-      this.mirrorBars(element);
-    }
-  }
-
-  scrollFromBar(): void {
-    const element = this.scroller()?.nativeElement;
-    const hbar = this.hbar()?.nativeElement;
-    const vbar = this.vbar()?.nativeElement;
-    if (!element || !hbar || !vbar) {
-      return;
-    }
-    if (hbar.scrollLeft !== this.mirroredLeft) {
-      element.scrollLeft = hbar.scrollLeft;
-    }
-    if (vbar.scrollTop !== this.mirroredTop) {
-      element.scrollTop = vbar.scrollTop;
+      this.publishMetrics(element);
     }
   }
 
@@ -132,24 +141,52 @@ export class ExporterEditorTimeline {
     this.exporter.addTrack(this.projectId(), kind);
   }
 
-  zoom(direction: 1 | -1): void {
-    this.exporter.zoomBy(this.projectId(), direction);
+  holdScale(): void {
+    const { pxPerSec, trackHeight } = this.view();
+    const time = this.timeRange();
+    this.held = { pxPerSec, trackHeight, time, tracks: this.trackRange() };
   }
 
-  setZoom(position: number): void {
-    this.exporter.setZoom(this.projectId(), sliderToZoom(position));
+  panTime(start: number): void {
+    this.scrollTo({ left: start * this.contentWidth() });
+  }
+
+  panTracks(start: number): void {
+    this.scrollTo({ top: start * this.contentHeight() });
+  }
+
+  zoomTime(change: ExporterZoomResize): void {
+    if (!this.held) {
+      return;
+    }
+    const totalMs = pxToMs(this.contentWidth(), this.view().pxPerSec);
+    const pinned = change.edge === 'end' ? change.range.start : change.range.end;
+    const px = change.edge === 'end' ? 0 : this.metrics().width;
+    const pxPerSec = (this.held.pxPerSec * spanOf(this.held.time)) / spanOf(change.range);
+    this.zoomAround(pxPerSec, { ms: pinned * totalMs, px });
+  }
+
+  zoomTracks(change: ExporterZoomResize): void {
+    if (!this.held) {
+      return;
+    }
+    const ratio = change.edge === 'end' ? change.range.start : change.range.end;
+    const px = change.edge === 'end' ? 0 : this.metrics().height;
+    const height = (this.held.trackHeight * spanOf(this.held.tracks)) / spanOf(change.range);
+    this.trackAnchor = { ratio, px };
+    this.exporter.setTrackHeight(this.projectId(), height);
+  }
+
+  resetTrackHeight(): void {
+    this.exporter.setTrackHeight(this.projectId(), TRACK_HEIGHT_LIMITS.initial);
   }
 
   fit(): void {
     const timeline = this.timeline();
-    const element = this.scroller()?.nativeElement;
-    if (!timeline || !element) {
-      return;
+    if (timeline) {
+      const seconds = Math.max(1, timelineDuration(timeline) / 1000);
+      this.zoomAround((this.metrics().width - FIT_PADDING) / seconds, { ms: 0, px: 0 });
     }
-    const seconds = Math.max(1, timelineDuration(timeline) / 1000);
-    const lanes = element.clientWidth - this.headWidth(element) - FIT_PADDING;
-    this.exporter.setZoom(this.projectId(), lanes / seconds);
-    element.scrollLeft = 0;
   }
 
   rulerDown(event: PointerEvent): void {
@@ -173,7 +210,10 @@ export class ExporterEditorTimeline {
   onWheel(event: WheelEvent): void {
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
-      this.zoom(event.deltaY < 0 ? 1 : -1);
+      const pxPerSec = this.view().pxPerSec;
+      const px = this.lanePointOf(event);
+      const ms = pxToMs(this.viewport().left + px, pxPerSec);
+      this.zoomAround(pxPerSec * Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), { ms, px });
     }
   }
 
@@ -197,26 +237,78 @@ export class ExporterEditorTimeline {
     this.syncViewport();
   }
 
-  private publishExtent(element: HTMLElement): void {
-    const width = Math.max(0, element.scrollWidth - this.headWidth(element));
-    const height = Math.max(0, element.scrollHeight - this.cssLength(element, '--exp-ruler'));
-    const current = this.extent();
-    if (current.width !== width || current.height !== height) {
-      this.extent.set({ width, height });
+  private publishMetrics(element: HTMLElement): void {
+    const top = element.scrollTop;
+    const width = Math.max(0, element.clientWidth - this.headWidth(element));
+    const height = Math.max(0, element.clientHeight - this.cssLength(element, '--exp-ruler'));
+    const current = this.metrics();
+    if (current.top !== top || current.width !== width || current.height !== height) {
+      this.metrics.set({ top, width, height });
     }
   }
 
-  private mirrorBars(element: HTMLElement): void {
-    const hbar = this.hbar()?.nativeElement;
-    const vbar = this.vbar()?.nativeElement;
-    if (hbar) {
-      hbar.scrollLeft = element.scrollLeft;
-      this.mirroredLeft = hbar.scrollLeft;
+  private lanePointOf(event: MouseEvent): number {
+    const element = event.currentTarget as HTMLElement;
+    const left = element.getBoundingClientRect().left + this.headWidth(element);
+    return Math.max(0, event.clientX - left);
+  }
+
+  private zoomAround(pxPerSec: number, anchor: TimeAnchor): void {
+    this.timeAnchor = anchor;
+    this.exporter.setZoom(this.projectId(), pxPerSec);
+    if (this.view().pxPerSec === this.appliedZoom) {
+      this.applyTimeAnchor(this.appliedZoom);
     }
-    if (vbar) {
-      vbar.scrollTop = element.scrollTop;
-      this.mirroredTop = vbar.scrollTop;
+  }
+
+  private keepAnchors(): void {
+    const { pxPerSec, trackHeight } = this.view();
+    if (pxPerSec !== this.appliedZoom) {
+      untracked(this.applyTimeAnchor.bind(this, pxPerSec));
     }
+    if (trackHeight !== this.appliedHeight) {
+      untracked(this.applyTrackAnchor.bind(this, trackHeight));
+    }
+  }
+
+  private applyTimeAnchor(pxPerSec: number): void {
+    const anchor = this.timeAnchor ?? this.playheadAnchor();
+    this.timeAnchor = null;
+    this.appliedZoom = pxPerSec;
+    if (anchor) {
+      this.scrollTo({ left: msToPx(anchor.ms, pxPerSec) - anchor.px });
+    }
+  }
+
+  private applyTrackAnchor(trackHeight: number): void {
+    const anchor = this.trackAnchor;
+    this.trackAnchor = null;
+    this.appliedHeight = trackHeight;
+    if (anchor) {
+      this.scrollTo({ top: anchor.ratio * this.contentHeight() - anchor.px });
+    }
+  }
+
+  private playheadAnchor(): TimeAnchor | null {
+    if (this.appliedZoom === 0) {
+      return null;
+    }
+    const { left, right } = this.viewport();
+    const ms = this.view().playheadMs;
+    const px = msToPx(ms, this.appliedZoom) - left;
+    const middle = (right - left) / 2;
+    return px >= 0 && px <= right - left
+      ? { ms, px }
+      : { ms: pxToMs(left + middle, this.appliedZoom), px: middle };
+  }
+
+  private scrollTo(position: ScrollToOptions): void {
+    this.scroller()?.nativeElement.scrollTo(position);
+    this.syncViewport();
+  }
+
+  private contentHeight(): number {
+    return this.rows().length * this.view().trackHeight;
   }
 
   private publishViewport(element: HTMLElement): void {
@@ -263,8 +355,13 @@ export class ExporterEditorTimeline {
     return this.exporter.viewOf(this.projectId());
   }
 
-  private buildZoomPosition(): number {
-    return zoomToSlider(this.view().pxPerSec);
+  private buildTimeRange(): ExporterZoomRange {
+    return zoomRange(this.viewport().left, this.metrics().width, this.contentWidth());
+  }
+
+  private buildTrackRange(): ExporterZoomRange {
+    const { top, height } = this.metrics();
+    return zoomRange(top, height, this.contentHeight());
   }
 
   private buildTimeline(): ExporterTimeline | null {
@@ -277,6 +374,10 @@ export class ExporterEditorTimeline {
   }
 
   private buildWidth(): number {
+    return Math.max(this.contentWidth(), this.metrics().width);
+  }
+
+  private buildContentWidth(): number {
     const timeline = this.timeline();
     return canvasWidth(timeline ? timelineDuration(timeline) : 0, this.view().pxPerSec);
   }
@@ -307,16 +408,6 @@ export class ExporterEditorTimeline {
 
   private buildCurrent(): string {
     return timecode(this.view().playheadMs, this.timeline()?.sequence.fps ?? 24);
-  }
-
-  private buildCanAddVideo(): boolean {
-    const timeline = this.timeline();
-    return !!timeline && canAddTrack(timeline, 'video');
-  }
-
-  private buildCanAddAudio(): boolean {
-    const timeline = this.timeline();
-    return !!timeline && canAddTrack(timeline, 'audio');
   }
 
   private buildCanUndo(): boolean {

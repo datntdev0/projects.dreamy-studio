@@ -165,8 +165,6 @@ pub struct ExporterTrack {
     #[serde(default)]
     pub muted: bool,
     #[serde(default)]
-    pub locked: bool,
-    #[serde(default)]
     pub hidden: bool,
 }
 

@@ -9,7 +9,9 @@ import {
 } from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
+import { ExporterAddTrackOption, ExporterToolOption } from './exporter.models';
 import { ExporterBinFilter, ExporterBinGroup, ExporterBinSection } from './exporter.models';
+import { ExporterBrowserTab, ExporterMediaScope, ExporterZoomRange } from './exporter.models';
 import { ExporterClipBox, ExporterMonitorBox, ExporterMonitorFrame } from './exporter.models';
 import { ExporterMonitorLayer, ExporterMonitorVideo } from './exporter.models';
 import { ExporterNarrationGroup } from './exporter.models';
@@ -25,14 +27,14 @@ import { boundRect, pictureRect } from './exporter.transform';
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 160;
 export const ZOOM_STEP = 1.5;
-export const ZOOM_SLIDER_MAX = 100;
 export const ZOOM_DEFAULT = 24;
+export const TRACK_HEIGHT_LIMITS = { min: 36, max: 160, initial: 52 };
 export const TAIL_SECONDS = 20;
 export const SNAP_PX = 8;
 export const MIN_CLIP_MS = 200;
 export const STILL_MS = 4000;
-export const BIN_WIDTH_LIMITS = { min: 220, max: 560, initial: 300 };
-export const TIMELINE_HEIGHT_LIMITS = { min: 160, max: 960, initial: 320 };
+export const BIN_WIDTH_LIMITS = { min: 260, max: 560, initial: 300 };
+export const TIMELINE_HEIGHT_LIMITS = { min: 232, max: 960, initial: 320 };
 export const TITLE_MS = 3000;
 export const DISSOLVE_MS = 500;
 export const TRACKS_PER_KIND_MAX = 32;
@@ -48,21 +50,21 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const TICK_MIN_PX = 72;
-const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800];
 const TICK_DIVISIONS = 4;
+const ZOOM_FLOOR_PX = 320;
 const WAVE_HEIGHT = 100;
 const FULL_VOLUME = 100;
 const WAVE_BLEED_PX = 64;
 const MOTION_GAIN = 0.12;
 const PAN_GAIN = 6;
 
-export const BIN_SOURCES: ExporterMediaSource[] = [
-  'storybook',
-  'canvas',
-  'audiobook',
-  'library',
-  'import',
-];
+export const BIN_SOURCES: Record<ExporterMediaScope, ExporterMediaSource[]> = {
+  library: ['library'],
+  project: ['storybook', 'canvas', 'audiobook', 'import'],
+};
+
+export const BROWSER_TABS: ExporterBrowserTab[] = ['library', 'project', 'sequences'];
 
 export const BIN_FILTERS: ExporterBinFilter[] = ['all', 'image', 'video', 'audio'];
 
@@ -71,6 +73,27 @@ export const MOTIONS: ExporterMotion[] = ['none', 'zoom-in', 'zoom-out', 'pan-le
 export const FITS: ExporterFit[] = ['cover', 'contain'];
 
 export const TRANSITIONS: ExporterTransition[] = ['cut', 'fade', 'dissolve', 'wipe'];
+
+export const ADD_TRACK_OPTIONS: ExporterAddTrackOption[] = [
+  {
+    kind: 'video',
+    icon: 'film',
+    labelKey: 'exporter.timeline.addVideo',
+    tipKey: 'exporter.timeline.addVideoTip',
+  },
+  {
+    kind: 'audio',
+    icon: 'music',
+    labelKey: 'exporter.timeline.addAudio',
+    tipKey: 'exporter.timeline.addAudioTip',
+  },
+];
+
+export const TOOL_OPTIONS: ExporterToolOption[] = [
+  { tool: 'select', icon: 'pointer', labelKey: 'exporter.timeline.select', shortcut: 'V' },
+  { tool: 'razor', icon: 'razor', labelKey: 'exporter.timeline.razor', shortcut: 'C' },
+  { tool: 'stretch', icon: 'stretch', labelKey: 'exporter.timeline.stretch', shortcut: 'R' },
+];
 
 const VISUAL_KINDS: ExporterMediaKind[] = ['image', 'video', 'spectrum'];
 
@@ -100,6 +123,8 @@ export function defaultView(): ExporterView {
     playing: false,
     snapping: true,
     tool: 'select',
+    trackHeight: TRACK_HEIGHT_LIMITS.initial,
+    browserTab: 'project',
     binFilter: 'all',
     binQuery: '',
     binCollapsed: [],
@@ -139,17 +164,26 @@ export function frameMs(fps: number): number {
   return SECOND / fps;
 }
 
-export function clampZoom(pxPerSec: number): number {
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, pxPerSec));
+function zoomFloor(durationMs: number): number {
+  const seconds = durationMs / SECOND + TAIL_SECONDS;
+  return Math.min(ZOOM_MIN, ZOOM_FLOOR_PX / seconds);
 }
 
-export function zoomToSlider(pxPerSec: number): number {
-  const ratio = Math.log(clampZoom(pxPerSec) / ZOOM_MIN) / Math.log(ZOOM_MAX / ZOOM_MIN);
-  return Math.round(ratio * ZOOM_SLIDER_MAX);
+export function clampZoom(pxPerSec: number, durationMs: number): number {
+  return Math.min(ZOOM_MAX, Math.max(zoomFloor(durationMs), pxPerSec));
 }
 
-export function sliderToZoom(position: number): number {
-  return ZOOM_MIN * Math.pow(ZOOM_MAX / ZOOM_MIN, position / ZOOM_SLIDER_MAX);
+export function clampTrackHeight(height: number): number {
+  const { min, max } = TRACK_HEIGHT_LIMITS;
+  return Math.round(Math.min(max, Math.max(min, height)));
+}
+
+export function zoomRange(offset: number, visible: number, total: number): ExporterZoomRange {
+  if (total <= visible || total <= 0) {
+    return { start: 0, end: 1 };
+  }
+  const start = Math.min(offset, total - visible) / total;
+  return { start, end: start + visible / total };
 }
 
 export function clipEnd(clip: ExporterClip): number {
@@ -662,35 +696,43 @@ export function monitorBox(
   return {
     clipId: clip.id,
     picture: pictureRect(clip, media, frameRatio(timeline)),
-    locked: trackById(timeline, clip.trackId)?.locked ?? true,
   };
 }
 
-function matchesBin(filter: ExporterBinFilter, needle: string, media: ExporterMedia): boolean {
-  if (!isBinMedia(media)) {
+function matchesBin(
+  scope: ExporterMediaScope,
+  filter: ExporterBinFilter,
+  needle: string,
+  media: ExporterMedia,
+): boolean {
+  if (!isBinMedia(scope, media)) {
     return false;
   }
   const kindOk = filter === 'all' || media.kind === filter;
   return kindOk && (!needle || media.name.toLocaleLowerCase().includes(needle));
 }
 
-export function binGroups(timeline: ExporterTimeline, view: ExporterView): ExporterBinGroup[] {
+export function binGroups(
+  timeline: ExporterTimeline,
+  view: ExporterView,
+  scope: ExporterMediaScope,
+): ExporterBinGroup[] {
   const needle = view.binQuery.trim().toLocaleLowerCase();
-  const items = timeline.media.filter(matchesBin.bind(null, view.binFilter, needle));
+  const items = timeline.media.filter(matchesBin.bind(null, scope, view.binFilter, needle));
   const groups: ExporterBinGroup[] = [];
-  for (const source of BIN_SOURCES) {
+  for (const source of BIN_SOURCES[scope]) {
     const inSource = items.filter(isFromSource.bind(null, source));
     if (inSource.length > 0) {
       const sections = sectionsOf(source, inSource);
-      const collapsed = view.binCollapsed.includes(source);
+      const collapsed = scope === 'project' && view.binCollapsed.includes(source);
       groups.push({ source, labelKey: sourceKey(source), items: inSource, sections, collapsed });
     }
   }
   return groups;
 }
 
-export function isBinMedia(media: ExporterMedia): boolean {
-  return media.kind !== 'title' && BIN_SOURCES.includes(media.source);
+export function isBinMedia(scope: ExporterMediaScope, media: ExporterMedia): boolean {
+  return media.kind !== 'title' && BIN_SOURCES[scope].includes(media.source);
 }
 
 function sectionsOf(source: ExporterMediaSource, items: ExporterMedia[]): ExporterBinSection[] {
@@ -718,6 +760,10 @@ function narrationGroupOf([label, items]: [string, ExporterMedia[]]): ExporterNa
 
 function isFromSource(source: ExporterMediaSource, media: ExporterMedia): boolean {
   return media.source === source;
+}
+
+export function browserTabKey(tab: ExporterBrowserTab): LanguageKey {
+  return `exporter.browser.${tab}` as LanguageKey;
 }
 
 export function sourceKey(source: ExporterMediaSource): LanguageKey {

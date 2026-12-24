@@ -1,0 +1,47 @@
+<div
+  #rail
+  class="exp-zoombar-rail"
+  data-testid="exporter-zoom-scrollbar-rail"
+  (pointerdown)="jump($event)"
+  (pointermove)="move($event)"
+  (pointerup)="end()"
+  (pointercancel)="end()"
+  (lostpointercapture)="end()"
+>
+  <div
+    class="exp-zoombar-thumb"
+    role="scrollbar"
+    tabindex="0"
+    [class.is-active]="dragging()"
+    [attr.aria-controls]="controls()"
+    [attr.aria-orientation]="orientation()"
+    [attr.aria-label]="label()"
+    [attr.aria-valuenow]="percent(range().start)"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.data-tip-t]="hint()"
+    data-testid="exporter-zoom-scrollbar-thumb"
+    (pointerdown)="grab('pan', $event)"
+    (keydown)="panByKey($event)"
+    (dblclick)="fitted.emit()"
+  >
+    @for (edge of edges; track edge) {
+      <span
+        class="exp-zoombar-grip"
+        [class]="'is-' + edge"
+        role="slider"
+        tabindex="0"
+        [attr.aria-orientation]="orientation()"
+        [attr.aria-label]="
+          (edge === 'start' ? 'exporter.timeline.zoomStart' : 'exporter.timeline.zoomEnd') | t
+        "
+        [attr.aria-valuenow]="percent(range()[edge])"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.data-testid]="'exporter-zoom-scrollbar-' + edge"
+        (pointerdown)="grab(edge, $event)"
+        (keydown)="resizeByKey(edge, $event)"
+      ></span>
+    }
+  </div>
+</div>

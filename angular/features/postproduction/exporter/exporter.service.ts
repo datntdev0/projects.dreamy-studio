@@ -22,7 +22,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { ExporterConfirmService } from './exporter.confirm.service';
 import { addLinkedAudio, addTrack, dragClip, dropSlot, emptyTimeline } from './exporter.edit';
 import { firstTrackFor } from './exporter.edit';
-import { insertMedia, isLockedClip, moveTrack, nextTrackNumber, patchClip } from './exporter.edit';
+import { insertMedia, moveTrack, nextTrackNumber, patchClip } from './exporter.edit';
 import { patchSequence, patchTrack, removeClip, removeTrack, renameTrack } from './exporter.edit';
 import { setClipSpeed, snapPoints, snapTo, splitClip, trackClipCount } from './exporter.edit';
 import { ExporterHistory, hasContentChange } from './exporter.history';
@@ -36,7 +36,7 @@ import { ExporterSpectrumRequest } from './exporter.models';
 import { ExporterPlayback } from './exporter.playback';
 import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './exporter.rules';
 import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './exporter.rules';
-import { audioMediaIds, unpreparedAudioIds } from './exporter.rules';
+import { audioMediaIds, clampTrackHeight, unpreparedAudioIds } from './exporter.rules';
 import { BIN_WIDTH_LIMITS, TIMELINE_HEIGHT_LIMITS } from './exporter.rules';
 import { insertSpectrum, spectrumMediaIds } from './exporter.spectrum';
 
@@ -235,8 +235,7 @@ export class ExporterService {
   }
 
   seek(projectId: number, ms: number): void {
-    const timeline = this.timelineOf(projectId);
-    const end = timeline ? timelineDuration(timeline) : 0;
+    const end = this.durationOf(projectId);
     this.patchView(projectId, { playheadMs: Math.round(Math.max(0, Math.min(end, ms))) });
   }
 
@@ -289,7 +288,11 @@ export class ExporterService {
   }
 
   setZoom(projectId: number, pxPerSec: number): void {
-    this.patchView(projectId, { pxPerSec: clampZoom(pxPerSec) });
+    this.patchView(projectId, { pxPerSec: clampZoom(pxPerSec, this.durationOf(projectId)) });
+  }
+
+  setTrackHeight(projectId: number, height: number): void {
+    this.patchView(projectId, { trackHeight: clampTrackHeight(height) });
   }
 
   markIn(projectId: number): void {
@@ -320,15 +323,14 @@ export class ExporterService {
       selected && clipsAt(timeline, ms).includes(selected) ? [selected] : clipsAt(timeline, ms);
     let next = timeline;
     for (const clip of targets) {
-      next = isLockedClip(next, clip) ? next : splitClip(next, clip.id, ms);
+      next = splitClip(next, clip.id, ms);
     }
     this.commit(projectId, next);
   }
 
   splitAt(projectId: number, clipId: string, ms: number): void {
     const timeline = this.timelineOf(projectId);
-    const clip = timeline ? clipById(timeline, clipId) : null;
-    if (timeline && clip && !isLockedClip(timeline, clip)) {
+    if (timeline) {
       this.commit(projectId, splitClip(timeline, clipId, ms));
     }
   }
@@ -336,7 +338,7 @@ export class ExporterService {
   deleteSelected(projectId: number, ripple: boolean): void {
     const timeline = this.timelineOf(projectId);
     const clip = this.selectedClip(projectId);
-    if (timeline && clip && !isLockedClip(timeline, clip)) {
+    if (timeline && clip) {
       this.commit(projectId, removeClip(timeline, clip.id, ripple));
       this.select(projectId, null);
     }
@@ -349,7 +351,7 @@ export class ExporterService {
   ): ExporterClipDrag | null {
     const timeline = this.timelineOf(projectId);
     const clip = timeline ? clipById(timeline, clipId) : null;
-    if (!timeline || !clip || isLockedClip(timeline, clip)) {
+    if (!timeline || !clip) {
       return null;
     }
     this.select(projectId, clipId);
@@ -533,6 +535,11 @@ export class ExporterService {
 
   openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {
     return this.context.openRender(projectId, renderId, reveal);
+  }
+
+  private durationOf(projectId: number): number {
+    const timeline = this.timelineOf(projectId);
+    return timeline ? timelineDuration(timeline) : 0;
   }
 
   private resetEditor(projectId: number): void {

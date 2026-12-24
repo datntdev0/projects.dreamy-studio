@@ -1,0 +1,35 @@
+<ds-tabs
+  class="exp-browser-tabs"
+  idPrefix="exporter-browser"
+  data-testid="exporter-browser-tabs"
+  [label]="'exporter.browser.tabs' | t"
+  [options]="tabs()"
+  [value]="tab()"
+  (valueChange)="select($event)"
+/>
+<div
+  class="exp-browser-panel"
+  role="tabpanel"
+  [id]="'exporter-browser-panel-' + tab()"
+  [attr.aria-labelledby]="'exporter-browser-tab-' + tab()"
+  data-testid="exporter-browser-panel"
+>
+  @switch (tab()) {
+    @case ('library') {
+      <app-exporter-editor-bin [projectId]="projectId()" scope="library" />
+    }
+    @case ('project') {
+      <app-exporter-editor-bin [projectId]="projectId()" scope="project" />
+    }
+    @case ('sequences') {
+      <app-exporter-editor-sequences [projectId]="projectId()" />
+    }
+  }
+</div>
+<ds-resizer
+  [(size)]="width"
+  [min]="limits.min"
+  [max]="limits.max"
+  [initial]="limits.initial"
+  [label]="'exporter.bin.resize' | t"
+/>

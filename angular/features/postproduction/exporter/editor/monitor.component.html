@@ -100,7 +100,6 @@
     @if (box(); as b) {
       <div
         class="exp-box"
-        [class.is-locked]="b.locked"
         [style.left.%]="b.picture.left"
         [style.top.%]="b.picture.top"
         [style.width.%]="b.picture.width"
@@ -111,15 +110,13 @@
         (pointerup)="endTransform()"
         (pointercancel)="endTransform()"
       >
-        @if (!b.locked) {
-          @for (corner of corners; track corner) {
-            <span
-              class="exp-box-handle"
-              [attr.data-corner]="corner"
-              data-testid="exporter-monitor-handle"
-              (pointerdown)="startTransform($event, 'resize')"
-            ></span>
-          }
+        @for (corner of corners; track corner) {
+          <span
+            class="exp-box-handle"
+            [attr.data-corner]="corner"
+            data-testid="exporter-monitor-handle"
+            (pointerdown)="startTransform($event, 'resize')"
+          ></span>
         }
       </div>
     }

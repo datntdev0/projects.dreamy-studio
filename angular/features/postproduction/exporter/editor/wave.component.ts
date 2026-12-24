@@ -62,6 +62,7 @@ export class ExporterEditorWave {
   readonly waveform = input.required<ExporterWaveform>();
   readonly viewport = input.required<ExporterViewport>();
   readonly pxPerSec = input.required<number>();
+  readonly height = input.required<number>();
   readonly muted = input(false);
   readonly span = computed(this.buildSpan.bind(this));
 
@@ -71,6 +72,7 @@ export class ExporterEditorWave {
 
   private draw(): void {
     const canvas = this.surface()?.nativeElement;
+    this.height();
     const span = this.span();
     const levels = this.levelsFor(span);
     const alpha = this.muted() ? MUTED_ALPHA : WAVE_ALPHA;

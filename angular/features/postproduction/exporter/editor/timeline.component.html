@@ -7,176 +7,65 @@
   [initial]="limits.initial"
   [label]="'exporter.timeline.resize' | t"
 />
-<div class="exp-tl-bar" data-testid="exporter-timeline-bar">
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [disabled]="!canUndo()"
-    [attr.aria-label]="'exporter.timeline.undo' | t"
-    [attr.data-tip]="('exporter.timeline.undo' | t) + ' · Ctrl+Z'"
-    data-testid="exporter-undo"
-    (click)="undo()"
-  >
-    <ds-icon name="undo" [size]="14" />
-  </button>
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [disabled]="!canRedo()"
-    [attr.aria-label]="'exporter.timeline.redo' | t"
-    [attr.data-tip]="('exporter.timeline.redo' | t) + ' · Ctrl+Shift+Z'"
-    data-testid="exporter-redo"
-    (click)="redo()"
-  >
-    <ds-icon name="redo" [size]="14" />
-  </button>
-  <span class="cv-sep h-16 bg-hairline"></span>
-  <div class="seg" role="group" [attr.aria-label]="'exporter.timeline.tools' | t">
+<div
+  class="exp-tools"
+  role="toolbar"
+  aria-orientation="vertical"
+  [attr.aria-label]="'exporter.timeline.tools' | t"
+  data-testid="exporter-timeline-tools"
+>
+  @for (item of tools; track item.tool) {
     <button
       type="button"
-      [class.is-active]="view().tool === 'select'"
-      [attr.aria-pressed]="view().tool === 'select'"
-      [attr.data-tip]="('exporter.timeline.select' | t) + ' · V'"
-      data-testid="exporter-tool-select"
-      (click)="setTool('select')"
+      class="exp-tool"
+      [class.is-active]="view().tool === item.tool"
+      [attr.aria-pressed]="view().tool === item.tool"
+      [attr.aria-label]="item.labelKey | t"
+      [attr.data-tip-r]="(item.labelKey | t) + ' · ' + item.shortcut"
+      [attr.data-testid]="'exporter-tool-' + item.tool"
+      (click)="setTool(item.tool)"
     >
-      <ds-icon name="pointer" [size]="14" />
+      <ds-icon [name]="item.icon" />
     </button>
-    <button
-      type="button"
-      [class.is-active]="view().tool === 'razor'"
-      [attr.aria-pressed]="view().tool === 'razor'"
-      [attr.data-tip]="('exporter.timeline.razor' | t) + ' · C'"
-      data-testid="exporter-tool-razor"
-      (click)="setTool('razor')"
-    >
-      <ds-icon name="scissors" [size]="14" />
-    </button>
-    <button
-      type="button"
-      [class.is-active]="view().tool === 'stretch'"
-      [attr.aria-pressed]="view().tool === 'stretch'"
-      [attr.data-tip]="('exporter.timeline.stretch' | t) + ' · R'"
-      data-testid="exporter-tool-stretch"
-      (click)="setTool('stretch')"
-    >
-      <ds-icon name="clock" [size]="14" />
-    </button>
-  </div>
-  <span class="cv-sep h-16 bg-hairline"></span>
+  }
+  <span class="exp-tools-sep"></span>
   <button
     type="button"
-    class="btn btn-sm btn-ghost"
-    [attr.data-tip]="'S'"
+    class="exp-tool"
+    [attr.aria-label]="'exporter.timeline.split' | t"
+    [attr.data-tip-r]="('exporter.timeline.split' | t) + ' · S'"
     data-testid="exporter-split"
     (click)="split()"
   >
-    <ds-icon name="scissors" [size]="14" />
-    {{ 'exporter.timeline.split' | t }}
+    <ds-icon name="split" />
   </button>
   <button
     type="button"
-    class="btn btn-sm btn-ghost"
+    class="exp-tool"
     [disabled]="!hasSelection()"
-    data-tip="Delete"
+    [attr.aria-label]="'common.delete' | t"
+    [attr.data-tip-r]="('common.delete' | t) + ' · Delete'"
     data-testid="exporter-delete"
     (click)="remove(false)"
   >
-    <ds-icon name="trash" [size]="14" />
-    {{ 'common.delete' | t }}
+    <ds-icon name="trash" />
   </button>
   <button
     type="button"
-    class="btn btn-sm btn-ghost"
+    class="exp-tool"
     [disabled]="!hasSelection()"
-    data-tip="Shift Delete"
+    [attr.aria-label]="'exporter.timeline.ripple' | t"
+    [attr.data-tip-r]="('exporter.timeline.ripple' | t) + ' · Shift+Delete'"
     data-testid="exporter-ripple-delete"
     (click)="remove(true)"
   >
-    <ds-icon name="merge" [size]="14" />
-    {{ 'exporter.timeline.ripple' | t }}
-  </button>
-  <span class="cv-sep h-16 bg-hairline"></span>
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [class.is-active]="view().snapping"
-    [attr.aria-pressed]="view().snapping"
-    [attr.aria-label]="'exporter.timeline.snap' | t"
-    [attr.data-tip]="'exporter.timeline.snap' | t"
-    data-testid="exporter-snap"
-    (click)="toggleSnapping()"
-  >
-    <ds-icon name="magnet" [size]="14" />
-  </button>
-  <span class="cv-sep h-16 bg-hairline"></span>
-  <button
-    type="button"
-    class="btn btn-sm btn-ghost"
-    [disabled]="!canAddVideo()"
-    [attr.data-tip]="'exporter.timeline.addVideoTip' | t"
-    data-testid="exporter-track-add-video"
-    (click)="addTrack('video')"
-  >
-    <ds-icon name="film" [size]="14" />
-    {{ 'exporter.timeline.addVideo' | t }}
-  </button>
-  <button
-    type="button"
-    class="btn btn-sm btn-ghost"
-    [disabled]="!canAddAudio()"
-    [attr.data-tip]="'exporter.timeline.addAudioTip' | t"
-    data-testid="exporter-track-add-audio"
-    (click)="addTrack('audio')"
-  >
-    <ds-icon name="music" [size]="14" />
-    {{ 'exporter.timeline.addAudio' | t }}
-  </button>
-  <span class="spacer"></span>
-  <span class="exp-tl-tc font-mono" data-testid="exporter-timeline-timecode">{{ current() }}</span>
-  <span class="cv-sep h-16 bg-hairline"></span>
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [attr.aria-label]="'exporter.timeline.zoomOut' | t"
-    data-tip="−"
-    data-testid="exporter-zoom-out"
-    (click)="zoom(-1)"
-  >
-    <ds-icon name="minus" [size]="14" />
-  </button>
-  <ds-slider
-    class="exp-zoom"
-    data-testid="exporter-zoom"
-    [max]="zoomMax"
-    [value]="zoomPosition()"
-    [label]="'exporter.timeline.zoom' | t"
-    (valueChange)="setZoom($event)"
-  />
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [attr.aria-label]="'exporter.timeline.zoomIn' | t"
-    data-tip="+"
-    data-testid="exporter-zoom-in"
-    (click)="zoom(1)"
-  >
-    <ds-icon name="plus" [size]="14" />
-  </button>
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [attr.aria-label]="'exporter.timeline.fit' | t"
-    [attr.data-tip]="'exporter.timeline.fit' | t"
-    data-testid="exporter-zoom-fit"
-    (click)="fit()"
-  >
-    <ds-icon name="fit" [size]="14" />
+    <ds-icon name="ripple-delete" />
   </button>
 </div>
 <div class="exp-tl-view" data-testid="exporter-timeline-view">
   <div
     #scroller
+    id="exporter-timeline-scroll"
     class="exp-tl-scroll"
     [class.is-razor]="view().tool === 'razor'"
     [class.is-stretch]="view().tool === 'stretch'"
@@ -184,10 +73,63 @@
     (wheel)="onWheel($event)"
     (scroll)="syncViewport()"
   >
-    <div #canvas class="exp-tl-canvas" [style.--exp-lanes.px]="width()">
+    <div
+      #canvas
+      class="exp-tl-canvas"
+      [style.--exp-lanes.px]="width()"
+      [style.--exp-track-h.px]="view().trackHeight"
+    >
       <div class="exp-tl-row is-ruler">
-        <div class="exp-tl-corner">
-          <span class="eyebrow">{{ 'exporter.timeline.tracks' | t }}</span>
+        <div class="exp-tl-corner" data-testid="exporter-timeline-corner">
+          <span class="exp-tl-tc font-mono" data-testid="exporter-timeline-timecode">
+            {{ current() }}
+          </span>
+          <div class="exp-tl-corner-btns">
+            <button
+              type="button"
+              class="exp-track-btn"
+              [disabled]="!canUndo()"
+              [attr.aria-label]="'exporter.timeline.undo' | t"
+              [attr.data-tip]="('exporter.timeline.undo' | t) + ' · Ctrl+Z'"
+              data-testid="exporter-undo"
+              (click)="undo()"
+            >
+              <ds-icon name="undo" [size]="14" />
+            </button>
+            <button
+              type="button"
+              class="exp-track-btn"
+              [disabled]="!canRedo()"
+              [attr.aria-label]="'exporter.timeline.redo' | t"
+              [attr.data-tip]="('exporter.timeline.redo' | t) + ' · Ctrl+Shift+Z'"
+              data-testid="exporter-redo"
+              (click)="redo()"
+            >
+              <ds-icon name="redo" [size]="14" />
+            </button>
+            <button
+              type="button"
+              class="exp-track-btn"
+              [class.is-active]="view().snapping"
+              [attr.aria-pressed]="view().snapping"
+              [attr.aria-label]="'exporter.timeline.snap' | t"
+              [attr.data-tip]="'exporter.timeline.snap' | t"
+              data-testid="exporter-snap"
+              (click)="toggleSnapping()"
+            >
+              <ds-icon name="magnet" [size]="14" />
+            </button>
+            <button
+              type="button"
+              class="exp-track-btn"
+              [attr.aria-label]="'exporter.timeline.fit' | t"
+              [attr.data-tip]="'exporter.timeline.fit' | t"
+              data-testid="exporter-zoom-fit"
+              (click)="fit()"
+            >
+              <ds-icon name="fit" [size]="14" />
+            </button>
+          </div>
         </div>
         <div
           class="exp-ruler"
@@ -220,6 +162,21 @@
       </div>
       @for (row of rows(); track row.track.id) {
         <app-exporter-editor-track [projectId]="projectId()" [row]="row" [viewport]="viewport()" />
+      } @empty {
+        <div class="exp-tl-none" data-testid="exporter-timeline-no-tracks">
+          <span class="text-body-sm text-muted">{{ 'exporter.timeline.noTracks' | t }}</span>
+          @for (option of addOptions; track option.kind) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [attr.data-testid]="'exporter-timeline-add-' + option.kind"
+              (click)="addTrack(option.kind)"
+            >
+              <ds-icon [name]="option.icon" [size]="14" />
+              {{ option.labelKey | t }}
+            </button>
+          }
+        </div>
       }
       <div
         class="exp-playhead"
@@ -229,10 +186,27 @@
       ></div>
     </div>
   </div>
-  <div #hbar class="exp-tl-hbar" data-testid="exporter-timeline-hbar" (scroll)="scrollFromBar()">
-    <div class="exp-tl-hbar-fill" [style.width.px]="extent().width"></div>
-  </div>
-  <div #vbar class="exp-tl-vbar" data-testid="exporter-timeline-vbar" (scroll)="scrollFromBar()">
-    <div class="exp-tl-vbar-fill" [style.height.px]="extent().height"></div>
-  </div>
+  <app-exporter-zoom-scrollbar
+    controls="exporter-timeline-scroll"
+    data-testid="exporter-timeline-hbar"
+    [hint]="'exporter.timeline.scrollHint' | t"
+    [label]="'exporter.timeline.scroll' | t"
+    [range]="timeRange()"
+    (fitted)="fit()"
+    (grabbed)="holdScale()"
+    (panned)="panTime($event)"
+    (resized)="zoomTime($event)"
+  />
+  <app-exporter-zoom-scrollbar
+    controls="exporter-timeline-scroll"
+    orientation="vertical"
+    data-testid="exporter-timeline-vbar"
+    [hint]="'exporter.timeline.scrollTracksHint' | t"
+    [label]="'exporter.timeline.scrollTracks' | t"
+    [range]="trackRange()"
+    (fitted)="resetTrackHeight()"
+    (grabbed)="holdScale()"
+    (panned)="panTracks($event)"
+    (resized)="zoomTracks($event)"
+  />
 </div>

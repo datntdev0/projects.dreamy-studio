@@ -222,7 +222,7 @@ function movedAcross(
 ): ExporterClip {
   const target = hoveredId === origin.trackId ? null : trackById(timeline, hoveredId);
   const source = trackById(timeline, origin.trackId);
-  if (!target || target.locked || target.kind !== source?.kind || !fitsTrack(target, media)) {
+  if (!target || target.kind !== source?.kind || !fitsTrack(target, media)) {
     return movedClip(origin, gap, start);
   }
   const startMs = Math.round(Math.max(0, start));
@@ -332,7 +332,7 @@ function pictureDefaults(
 }
 
 export function canPlace(track: ExporterTrack, media: ExporterMedia): boolean {
-  return !track.locked && !media.missing && fitsTrack(track, media);
+  return !media.missing && fitsTrack(track, media);
 }
 
 export function dropSlot(
@@ -386,7 +386,7 @@ function audioHostFor(timeline: ExporterTimeline, clip: ExporterClip): string | 
   for (const track of timeline.tracks) {
     const placed = siblings(timeline, track.id, '');
     const free = freeStart(placed, clip.startMs, clip.durationMs) === clip.startMs;
-    if (track.kind === 'audio' && !track.locked && free) {
+    if (track.kind === 'audio' && free) {
       return track.id;
     }
   }
@@ -425,15 +425,11 @@ export function firstTrackFor(
   media: ExporterMedia,
 ): ExporterTrack | null {
   const kind = trackKindOf(media.kind);
-  const candidates = timeline.tracks.filter(isUnlockedOf.bind(null, kind));
+  const candidates = timeline.tracks.filter(isOfKind.bind(null, kind));
   if (candidates.length === 0) {
     return null;
   }
   return media.kind === 'title' ? candidates[0] : candidates[candidates.length - 1];
-}
-
-function isUnlockedOf(kind: ExporterTrack['kind'], track: ExporterTrack): boolean {
-  return track.kind === kind && !track.locked;
 }
 
 export function patchClip(
@@ -528,7 +524,6 @@ export function addTrack(
     kind,
     name,
     muted: false,
-    locked: false,
     hidden: false,
   };
   const tracks = [...timeline.tracks];
@@ -596,7 +591,7 @@ export function emptyTimeline(
   videoName: string,
   audioName: string,
 ): ExporterTimeline {
-  const track = { muted: false, locked: false, hidden: false };
+  const track = { muted: false, hidden: false };
   return {
     sequence: { width: 1920, height: 1080, fps: 24, sampleRate: 48000 },
     media,
@@ -618,8 +613,4 @@ export function patchSequence(
     sequence: { ...timeline.sequence, ...patch },
     updatedAt: new Date().toISOString(),
   };
-}
-
-export function isLockedClip(timeline: ExporterTimeline, clip: ExporterClip): boolean {
-  return trackById(timeline, clip.trackId)?.locked ?? true;
 }

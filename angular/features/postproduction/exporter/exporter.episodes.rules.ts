@@ -154,7 +154,7 @@ export function spanKey(
 }
 
 export function episodeCode(no: number): string {
-  return `E${String(no).padStart(2, '0')}`;
+  return `SQ${String(no).padStart(2, '0')}`;
 }
 
 export function episodeTitle(template: string, no: number): string {

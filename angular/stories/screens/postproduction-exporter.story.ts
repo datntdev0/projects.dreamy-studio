@@ -80,6 +80,14 @@ export const ManyTracks: Story = {
   },
 };
 
+export const LibraryTab: Story = {
+  ...exporterScreen(),
+  play: async ({ canvasElement }) => {
+    await openTimeline(canvasElement);
+    await click(canvasElement, '[data-testid="tab-library"]');
+  },
+};
+
 export const Playing: Story = {
   ...exporterScreen(),
   play: async ({ canvasElement }) => {
@@ -136,7 +144,8 @@ export const Empty: Story = {
 
 async function openEpisodes(root: HTMLElement): Promise<void> {
   await openTimeline(root);
-  await waitFor(root, '[data-testid="exporter-episode-ep0001"]');
+  await click(root, '[data-testid="tab-sequences"]');
+  await waitFor(root, '[data-testid="exporter-sequence-ep0001"]');
 }
 
 async function pickScope(root: HTMLElement, position: number): Promise<void> {
@@ -154,7 +163,7 @@ export const EpisodeEmpty: Story = {
   ...exporterScreen('episodes'),
   play: async ({ canvasElement }) => {
     await openEpisodes(canvasElement);
-    await click(canvasElement, '[data-testid="exporter-episode-ep0004"]');
+    await click(canvasElement, '[data-testid="exporter-sequence-ep0004"]');
     await waitFor(canvasElement, '[data-testid="exporter-empty"]');
   },
 };

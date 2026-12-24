@@ -5,6 +5,7 @@
   [class.is-menu]="menu() !== null"
   [attr.data-track-id]="r.track.id"
   data-testid="exporter-track-head"
+  (contextmenu)="openMenu($event)"
 >
   <span class="exp-track-code font-mono">{{ r.code }}</span>
   @if (renaming()) {
@@ -58,18 +59,6 @@
       <ds-icon [name]="r.track.muted ? 'volume-x' : 'volume'" [size]="14" />
     </button>
   }
-  <button
-    type="button"
-    class="exp-track-btn"
-    [class.is-on]="r.track.locked"
-    [attr.aria-pressed]="r.track.locked"
-    [attr.aria-label]="'exporter.track.lock' | t"
-    [attr.data-tip]="'exporter.track.lock' | t"
-    data-testid="exporter-track-lock"
-    (click)="toggle('locked')"
-  >
-    <ds-icon [name]="r.track.locked ? 'lock' : 'unlock'" [size]="14" />
-  </button>
   <button
     #menuButton
     type="button"
@@ -125,6 +114,21 @@
         <span>{{ 'exporter.track.moveDown' | t }}</span>
       </button>
       <hr class="divider" />
+      @for (option of addOptions(); track option.kind) {
+        <button
+          type="button"
+          class="menu-row"
+          role="menuitem"
+          [disabled]="!option.enabled"
+          [attr.data-tip-r]="option.tipKey | t"
+          [attr.data-testid]="'exporter-track-add-' + option.kind"
+          (click)="addTrack(option.kind)"
+        >
+          <ds-icon [name]="option.icon" />
+          <span>{{ option.labelKey | t }}</span>
+        </button>
+      }
+      <hr class="divider" />
       <button
         type="button"
         class="menu-row is-danger"
@@ -141,13 +145,13 @@
 <div
   class="exp-lane"
   [class]="'is-' + r.track.kind"
-  [class.is-locked]="r.track.locked"
   [class.is-off]="r.track.hidden || r.track.muted"
   [class.is-drop]="dropBox() !== null"
   [class.is-reject]="dropTarget() && dropBox() === null"
   [attr.data-track-id]="r.track.id"
   data-testid="exporter-lane"
   (pointerdown)="laneDown($event)"
+  (contextmenu)="openMenu($event)"
 >
   @if (dropBox(); as slot) {
     <span
@@ -182,6 +186,7 @@
           [waveform]="waveform"
           [viewport]="viewport()"
           [pxPerSec]="view().pxPerSec"
+          [height]="view().trackHeight"
           [muted]="r.track.muted"
         />
       } @else if (box.wave) {

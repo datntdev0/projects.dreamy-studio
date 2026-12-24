@@ -1,131 +1,141 @@
-<header class="exp-pane-head" data-testid="exporter-bin-head">
-  <span class="eyebrow">{{ 'exporter.bin.title' | t }}</span>
-  <span class="badge" data-testid="exporter-bin-total">{{ total() }}</span>
-  <span class="spacer"></span>
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [disabled]="importing()"
-    [attr.aria-label]="'exporter.bin.import' | t"
-    [attr.data-tip]="'exporter.bin.import' | t"
-    data-testid="exporter-bin-import"
-    (click)="importImage()"
-  >
-    <ds-icon name="upload" [size]="14" />
-  </button>
-  <button
-    type="button"
-    class="btn btn-icon btn-sm btn-ghost"
-    [disabled]="refreshing()"
-    [attr.aria-label]="'exporter.bin.refresh' | t"
-    [attr.data-tip]="'exporter.bin.refresh' | t"
-    data-testid="exporter-bin-refresh"
-    (click)="refresh()"
-  >
-    <ds-icon name="refresh" [size]="14" />
-  </button>
-  <label class="search exp-bin-search" data-testid="exporter-bin-search">
-    <span class="sr-only">{{ 'exporter.bin.search' | t }}</span>
-    <input
-      class="input fs-sm"
-      type="search"
-      [value]="view().binQuery"
-      [attr.placeholder]="'exporter.bin.search' | t"
-      data-testid="exporter-bin-search-input"
-      (input)="setQuery($event)"
-    />
-  </label>
-</header>
-<div class="exp-bin-filters" role="group" [attr.aria-label]="'exporter.bin.filter' | t">
-  @for (filter of filters; track filter) {
+@if (!timeline()) {
+  <p class="exp-bin-none text-body-sm text-muted" data-testid="exporter-bin-no-timeline">
+    {{ 'exporter.bin.noTimeline' | t }}
+  </p>
+} @else {
+  <header class="exp-bin-head" data-testid="exporter-bin-head">
+    <label class="search exp-bin-search" data-testid="exporter-bin-search">
+      <span class="sr-only">{{ 'exporter.bin.search' | t }}</span>
+      <input
+        class="input fs-sm"
+        type="search"
+        [value]="view().binQuery"
+        [attr.placeholder]="'exporter.bin.search' | t"
+        data-testid="exporter-bin-search-input"
+        (input)="setQuery($event)"
+      />
+    </label>
+    <span class="badge" data-testid="exporter-bin-total">{{ total() }}</span>
+    @if (scope() === 'project') {
+      <button
+        type="button"
+        class="btn btn-icon btn-sm btn-ghost"
+        [disabled]="importing()"
+        [attr.aria-label]="'exporter.bin.import' | t"
+        [attr.data-tip]="'exporter.bin.import' | t"
+        data-testid="exporter-bin-import"
+        (click)="importImage()"
+      >
+        <ds-icon name="upload" [size]="14" />
+      </button>
+    }
     <button
       type="button"
-      class="exp-chip"
-      [class.is-active]="view().binFilter === filter"
-      [attr.aria-pressed]="view().binFilter === filter"
-      [attr.data-filter]="filter"
-      data-testid="exporter-bin-filter"
-      (click)="setFilter(filter)"
+      class="btn btn-icon btn-sm btn-ghost"
+      [disabled]="refreshing()"
+      [attr.aria-label]="'exporter.bin.refresh' | t"
+      [attr.data-tip]="'exporter.bin.refresh' | t"
+      data-testid="exporter-bin-refresh"
+      (click)="refresh()"
     >
-      {{ kindKey(filter) | t }}
+      <ds-icon name="refresh" [size]="14" />
     </button>
-  }
-</div>
-<div class="exp-bin-scroll" data-testid="exporter-bin-list">
-  @for (group of groups(); track group.source) {
-    <section
-      class="exp-bin-group"
-      [class.is-collapsed]="group.collapsed"
-      [attr.data-source]="group.source"
-      data-testid="exporter-bin-group"
-    >
-      <h5 class="exp-bin-group-head">
-        <button
-          type="button"
-          class="exp-bin-group-toggle"
-          [attr.aria-expanded]="!group.collapsed"
-          data-testid="exporter-bin-group-toggle"
-          (click)="toggleGroup(group)"
-        >
-          <ds-icon [name]="group.collapsed ? 'chev-r' : 'chev-d'" [size]="12" />
-          <ds-icon [name]="sourceIcons[group.source]" [size]="14" />
-          <span class="text-truncate">{{ group.labelKey | t }}</span>
-          <span class="text-muted">{{ group.items.length }}</span>
-        </button>
-      </h5>
-      @if (!group.collapsed) {
-        @for (section of group.sections; track section.label) {
-          @if (section.label) {
-            <h6
-              class="exp-bin-section-head text-truncate text-muted"
-              data-testid="exporter-bin-section"
+  </header>
+  <div class="exp-bin-filters" role="group" [attr.aria-label]="'exporter.bin.filter' | t">
+    @for (filter of filters; track filter) {
+      <button
+        type="button"
+        class="exp-chip"
+        [class.is-active]="view().binFilter === filter"
+        [attr.aria-pressed]="view().binFilter === filter"
+        [attr.data-filter]="filter"
+        data-testid="exporter-bin-filter"
+        (click)="setFilter(filter)"
+      >
+        {{ kindKey(filter) | t }}
+      </button>
+    }
+  </div>
+  <div class="exp-bin-scroll" data-testid="exporter-bin-list">
+    @for (group of groups(); track group.source) {
+      <section
+        class="exp-bin-group"
+        [class.is-collapsed]="group.collapsed"
+        [attr.data-source]="group.source"
+        data-testid="exporter-bin-group"
+      >
+        @if (scope() === 'project') {
+          <h5 class="exp-bin-group-head">
+            <button
+              type="button"
+              class="exp-bin-group-toggle"
+              [attr.aria-expanded]="!group.collapsed"
+              data-testid="exporter-bin-group-toggle"
+              (click)="toggleGroup(group)"
             >
-              {{ section.label }}
-            </h6>
-          }
-          <div class="exp-bin-grid">
-            @for (media of section.items; track media.id) {
-              <button
-                type="button"
-                class="exp-media"
-                [class]="'k-' + media.kind"
-                [class.is-missing]="media.missing"
-                [class.is-dragging]="isDragging(media)"
-                [attr.data-media-id]="media.id"
-                [attr.data-tip]="(media.missing ? 'exporter.bin.missing' : 'exporter.bin.hint') | t"
-                data-testid="exporter-bin-item"
-                (pointerdown)="pressMedia(media, $event)"
-                (dblclick)="append(media)"
-              >
-                <span class="exp-media-thumb" [style.background-image]="thumbOf(media)">
-                  @if (media.missing) {
-                    <ds-icon name="alert" [size]="20" />
-                  } @else if (!media.thumb) {
-                    <ds-icon [name]="mediaIcons[media.kind]" [size]="20" />
-                  }
-                  @if (durationOf(media); as d) {
-                    <span class="exp-media-dur font-mono">{{ d }}</span>
-                  }
-                  @if (usesOf(media) > 0) {
-                    <span class="exp-media-used" data-testid="exporter-bin-item-used">
-                      <ds-icon name="check" [size]="12" />
-                    </span>
-                  }
-                </span>
-                <span class="exp-media-name text-truncate">{{ media.name }}</span>
-                <span class="exp-media-meta text-truncate text-muted">{{ media.group }}</span>
-              </button>
-            }
-          </div>
+              <ds-icon [name]="group.collapsed ? 'chev-r' : 'chev-d'" [size]="12" />
+              <ds-icon [name]="sourceIcons[group.source]" [size]="14" />
+              <span class="text-truncate">{{ group.labelKey | t }}</span>
+              <span class="text-muted">{{ group.items.length }}</span>
+            </button>
+          </h5>
         }
-      }
-    </section>
-  } @empty {
-    <p class="exp-bin-none text-body-sm text-muted" data-testid="exporter-bin-empty">
-      {{ 'exporter.bin.empty' | t }}
-    </p>
-  }
-</div>
+        @if (!group.collapsed) {
+          @for (section of group.sections; track section.label) {
+            @if (section.label) {
+              <h6
+                class="exp-bin-section-head text-truncate text-muted"
+                data-testid="exporter-bin-section"
+              >
+                {{ section.label }}
+              </h6>
+            }
+            <div class="exp-bin-grid">
+              @for (media of section.items; track media.id) {
+                <button
+                  type="button"
+                  class="exp-media"
+                  [class]="'k-' + media.kind"
+                  [class.is-missing]="media.missing"
+                  [class.is-dragging]="isDragging(media)"
+                  [attr.data-media-id]="media.id"
+                  [attr.data-tip]="
+                    (media.missing ? 'exporter.bin.missing' : 'exporter.bin.hint') | t
+                  "
+                  data-testid="exporter-bin-item"
+                  (pointerdown)="pressMedia(media, $event)"
+                  (dblclick)="append(media)"
+                >
+                  <span class="exp-media-thumb" [style.background-image]="thumbOf(media)">
+                    @if (media.missing) {
+                      <ds-icon name="alert" [size]="20" />
+                    } @else if (!media.thumb) {
+                      <ds-icon [name]="mediaIcons[media.kind]" [size]="20" />
+                    }
+                    @if (durationOf(media); as d) {
+                      <span class="exp-media-dur font-mono">{{ d }}</span>
+                    }
+                    @if (usesOf(media) > 0) {
+                      <span class="exp-media-used" data-testid="exporter-bin-item-used">
+                        <ds-icon name="check" [size]="12" />
+                      </span>
+                    }
+                  </span>
+                  <span class="exp-media-name text-truncate">{{ media.name }}</span>
+                  <span class="exp-media-meta text-truncate text-muted">{{ media.group }}</span>
+                </button>
+              }
+            </div>
+          }
+        }
+      </section>
+    } @empty {
+      <p class="exp-bin-none text-body-sm text-muted" data-testid="exporter-bin-empty">
+        {{ 'exporter.bin.empty' | t }}
+      </p>
+    }
+  </div>
+}
 @if (ghost(); as drag) {
   <div
     class="exp-drag-ghost"
@@ -138,10 +148,3 @@
     <span class="text-truncate">{{ drag.media.name }}</span>
   </div>
 }
-<ds-resizer
-  [(size)]="width"
-  [min]="limits.min"
-  [max]="limits.max"
-  [initial]="limits.initial"
-  [label]="'exporter.bin.resize' | t"
-/>

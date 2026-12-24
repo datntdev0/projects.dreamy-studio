@@ -117,7 +117,6 @@ export interface ExporterTrack {
   kind: ExporterTrackKind;
   name: string;
   muted: boolean;
-  locked: boolean;
   hidden: boolean;
 }
 

@@ -306,11 +306,11 @@ const MEDIA_SEEDS: MediaSeed[] = [
 ];
 
 const TRACKS: ExporterTrack[] = [
-  { id: 'v2', kind: 'video', name: 'Titles', muted: false, locked: false, hidden: false },
-  { id: 'v1', kind: 'video', name: 'Picture', muted: false, locked: false, hidden: false },
-  { id: 'a1', kind: 'audio', name: 'Narration', muted: false, locked: false, hidden: false },
-  { id: 'a2', kind: 'audio', name: 'Music', muted: false, locked: false, hidden: false },
-  { id: 'a3', kind: 'audio', name: 'SFX', muted: false, locked: true, hidden: false },
+  { id: 'v2', kind: 'video', name: 'Titles', muted: false, hidden: false },
+  { id: 'v1', kind: 'video', name: 'Picture', muted: false, hidden: false },
+  { id: 'a1', kind: 'audio', name: 'Narration', muted: false, hidden: false },
+  { id: 'a2', kind: 'audio', name: 'Music', muted: false, hidden: false },
+  { id: 'a3', kind: 'audio', name: 'SFX', muted: false, hidden: false },
 ];
 
 const CLIP_SEEDS: ClipSeed[] = [
@@ -373,13 +373,13 @@ const OVERLAY_SEED: ClipSeed = [
 ];
 
 const MANY_TRACKS: ExporterTrack[] = [
-  { id: 'v3', kind: 'video', name: 'Titles', muted: false, locked: false, hidden: false },
-  { id: 'v2', kind: 'video', name: 'Overlay', muted: false, locked: false, hidden: false },
-  { id: 'v1', kind: 'video', name: 'Picture', muted: false, locked: false, hidden: false },
-  { id: 'a1', kind: 'audio', name: 'Narration', muted: false, locked: false, hidden: false },
-  { id: 'a2', kind: 'audio', name: 'Music', muted: false, locked: false, hidden: false },
-  { id: 'a3', kind: 'audio', name: 'SFX', muted: false, locked: true, hidden: false },
-  { id: 'a4', kind: 'audio', name: 'Ambience', muted: true, locked: false, hidden: false },
+  { id: 'v3', kind: 'video', name: 'Titles', muted: false, hidden: false },
+  { id: 'v2', kind: 'video', name: 'Overlay', muted: false, hidden: false },
+  { id: 'v1', kind: 'video', name: 'Picture', muted: false, hidden: false },
+  { id: 'a1', kind: 'audio', name: 'Narration', muted: false, hidden: false },
+  { id: 'a2', kind: 'audio', name: 'Music', muted: false, hidden: false },
+  { id: 'a3', kind: 'audio', name: 'SFX', muted: false, hidden: false },
+  { id: 'a4', kind: 'audio', name: 'Ambience', muted: true, hidden: false },
 ];
 
 const AMBIENCE_SEED: ClipSeed = ['c23', 'a4', 's2', 10, 6, { volume: 40 }];

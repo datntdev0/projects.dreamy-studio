@@ -29,13 +29,6 @@
   @include type.font(sm);
   color: var(--mute);
 }
-.exp-ins-locked {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-xxs);
-  color: var(--warning);
-}
 .exp-ins-sec {
   display: grid;
   gap: var(--sp-sm);

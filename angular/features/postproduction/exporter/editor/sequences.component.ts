@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { untracked } from '@angular/core';
 import { Icon } from '@components/icon';
-import { LazyList } from '@components/lazy-list';
-import { UnitRail } from '@components/unit-rail';
+import { LazyList, LazySentinel } from '@components/lazy-list';
 import { UnitRow } from '@components/unit-row';
 import { ExporterEpisodeBook, ExporterEpisodeSummary } from '@services/models/exporter.models';
 import { ExporterRender, ExporterUnit } from '@services/models/exporter.models';
@@ -12,15 +11,27 @@ import { LanguageService } from '@shared/language/language.service';
 import { ExporterDialogsService } from '../exporter.dialogs.service';
 import { chapterSpan, chapterTotal, episodeStatus } from '../exporter.episodes.rules';
 import { episodeUnits, isSplit } from '../exporter.episodes.rules';
-import { ExporterEpisodeRow } from '../exporter.models';
+import { ExporterEpisodeRow, ExporterEpisodeStatus } from '../exporter.models';
 import { shortTime } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 
-interface EpisodeRailSummary {
+interface SequenceMark {
+  icon: string;
+  tone: string;
+}
+
+interface SequenceSummary {
   done: number;
   total: number;
   percent: number;
 }
+
+const SEQUENCE_MARKS: Record<ExporterEpisodeStatus, SequenceMark | null> = {
+  empty: null,
+  exported: { icon: 'check-circle', tone: 'is-ok' },
+  ready: { icon: 'film', tone: '' },
+  rendering: { icon: 'activity', tone: 'is-busy' },
+};
 
 function isActiveRow(row: ExporterEpisodeRow): boolean {
   return row.active;
@@ -28,12 +39,12 @@ function isActiveRow(row: ExporterEpisodeRow): boolean {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  selector: 'app-exporter-editor-episodes',
-  host: { 'data-testid': 'exporter-editor-episodes', class: 'contents' },
-  imports: [Icon, CoreModule, UnitRail, UnitRow],
-  templateUrl: './episodes.component.html',
+  selector: 'app-exporter-editor-sequences',
+  host: { 'data-testid': 'exporter-editor-sequences', class: 'exp-sequences' },
+  imports: [Icon, LazySentinel, CoreModule, UnitRow],
+  templateUrl: './sequences.component.html',
 })
-export class ExporterEditorEpisodes {
+export class ExporterEditorSequences {
   private readonly exporter = inject(ExporterService);
   private readonly dialogs = inject(ExporterDialogsService);
   private readonly language = inject(LanguageService);
@@ -51,6 +62,10 @@ export class ExporterEditorEpisodes {
 
   constructor() {
     effect(this.syncUnits.bind(this));
+  }
+
+  markOf(row: ExporterEpisodeRow): SequenceMark | null {
+    return SEQUENCE_MARKS[row.status];
   }
 
   metaOf(row: ExporterEpisodeRow): string {
@@ -112,7 +127,7 @@ export class ExporterEditorEpisodes {
     return isSplit(this.book()?.plan);
   }
 
-  private buildSummary(): EpisodeRailSummary {
+  private buildSummary(): SequenceSummary {
     const rows = this.allRows();
     let done = 0;
     for (const row of rows) {

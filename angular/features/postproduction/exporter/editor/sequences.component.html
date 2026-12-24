@@ -1,0 +1,55 @@
+<div class="exp-sequences-head" data-testid="exporter-sequences-head">
+  <div class="progress is-done flex-1" data-testid="exporter-sequences-progress">
+    <i [style.width.%]="summary().percent"></i>
+  </div>
+  <span class="text-caption text-muted" data-testid="exporter-sequences-count">
+    {{ 'common.doneTotalDone' | t: { done: summary().done, total: summary().total } }}
+  </span>
+</div>
+<div
+  class="exp-sequences-list"
+  role="listbox"
+  [attr.aria-label]="'exporter.episodes.heading' | t"
+  data-testid="exporter-sequences-list"
+>
+  @for (row of rows.items(); track row.episode.id) {
+    <ds-unit-row
+      itemRole="option"
+      [active]="row.active"
+      [no]="split() ? row.episode.no : undefined"
+      [name]="nameOf(row)"
+      [attr.data-testid]="'exporter-sequence-' + row.episode.id"
+      [attr.data-status]="row.status"
+      (picked)="select(row)"
+    >
+      <ng-container row-meta>{{ metaOf(row) }}</ng-container>
+      @if (markOf(row); as mark) {
+        <span
+          class="unit-mark inline-grid flex-none text-muted"
+          [class]="mark.tone"
+          [attr.title]="statusLabel(row)"
+          data-testid="exporter-sequence-mark"
+        >
+          <ds-icon [name]="mark.icon" [size]="14" />
+        </span>
+      }
+    </ds-unit-row>
+  }
+  @if (rows.hasMore()) {
+    <div [dsLazySentinel]="rows"></div>
+  }
+</div>
+<div class="exp-sequences-foot" data-testid="exporter-sequences-foot">
+  <span class="text-caption text-muted ellip" data-testid="exporter-sequences-plan">
+    {{ planNote() }}
+  </span>
+  <button
+    type="button"
+    class="btn btn-sm"
+    data-testid="exporter-sequences-split"
+    (click)="openPlan()"
+  >
+    <ds-icon name="layers" />
+    {{ 'exporter.episodes.structureAction' | t }}
+  </button>
+</div>

@@ -5,12 +5,18 @@ import {
   ExporterMediaKind,
   ExporterMediaSource,
 } from '@services/models/exporter.models';
-import { ExporterTrack, ExporterUnit } from '@services/models/exporter.models';
+import { ExporterTrack, ExporterTrackKind, ExporterUnit } from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type ExporterTool = 'select' | 'razor' | 'stretch';
 
 export type ExporterBinFilter = 'all' | ExporterMediaKind;
+
+export type ExporterBrowserTab = 'library' | 'project' | 'sequences';
+
+export type ExporterMediaScope = Exclude<ExporterBrowserTab, 'sequences'>;
+
+export type ExporterZoomEdge = 'start' | 'end';
 
 export type ExporterClipEdge = 'move' | 'start' | 'end' | 'stretch-start' | 'stretch-end';
 
@@ -78,6 +84,8 @@ export interface ExporterView {
   playing: boolean;
   snapping: boolean;
   tool: ExporterTool;
+  trackHeight: number;
+  browserTab: ExporterBrowserTab;
   binFilter: ExporterBinFilter;
   binQuery: string;
   binCollapsed: ExporterMediaSource[];
@@ -88,6 +96,30 @@ export interface ExporterView {
 export interface ExporterViewport {
   left: number;
   right: number;
+}
+
+export interface ExporterAddTrackOption {
+  kind: ExporterTrackKind;
+  icon: string;
+  labelKey: LanguageKey;
+  tipKey: LanguageKey;
+}
+
+export interface ExporterToolOption {
+  tool: ExporterTool;
+  icon: string;
+  labelKey: LanguageKey;
+  shortcut: string;
+}
+
+export interface ExporterZoomRange {
+  start: number;
+  end: number;
+}
+
+export interface ExporterZoomResize {
+  range: ExporterZoomRange;
+  edge: ExporterZoomEdge;
 }
 
 export interface ExporterSpan {
@@ -220,7 +252,6 @@ export interface ExporterMonitorFrame {
 export interface ExporterMonitorBox {
   clipId: string;
   picture: ExporterRect;
-  locked: boolean;
 }
 
 export interface ExporterDropSlot {

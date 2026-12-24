@@ -15,8 +15,7 @@ import { ExporterDialogsService } from '../exporter.dialogs.service';
 import { episodeCode, isSplit } from '../exporter.episodes.rules';
 import { shortTime, timelineDuration } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
-import { ExporterEditorBin } from './bin.component';
-import { ExporterEditorEpisodes } from './episodes.component';
+import { ExporterEditorBrowser } from './browser.component';
 import { ExporterEditorMonitor } from './monitor.component';
 import { ExporterEditorTimeline } from './timeline.component';
 
@@ -24,14 +23,7 @@ import { ExporterEditorTimeline } from './timeline.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-panel',
   host: { 'data-testid': 'exporter-editor-panel', class: 'contents' },
-  imports: [
-    Icon,
-    CoreModule,
-    ExporterEditorBin,
-    ExporterEditorEpisodes,
-    ExporterEditorMonitor,
-    ExporterEditorTimeline,
-  ],
+  imports: [Icon, CoreModule, ExporterEditorBrowser, ExporterEditorMonitor, ExporterEditorTimeline],
   templateUrl: './container.panel.html',
 })
 export class ExporterEditorPanel {
@@ -83,7 +75,7 @@ export class ExporterEditorPanel {
   }
 
   onKeyDown(event: KeyboardEvent): void {
-    if (isFieldTarget(event.target) || event.altKey) {
+    if (event.defaultPrevented || isFieldTarget(event.target) || event.altKey) {
       return;
     }
     const modified = event.ctrlKey || event.metaKey;

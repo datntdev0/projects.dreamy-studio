@@ -14,7 +14,7 @@ import { clipEnd, fitKey, FITS, MEDIA_ICONS, mediaBackground, mediaById } from '
 import { isVisualMedia, MIN_CLIP_MS, motionKey } from '../exporter.rules';
 import { MOTIONS, shortTime, sourceKey, timecode } from '../exporter.rules';
 import { isRetimable, SPEED_MAX, SPEED_MIN, timelineDuration } from '../exporter.rules';
-import { trackById, trackCodes, transitionKey, TRANSITIONS } from '../exporter.rules';
+import { trackCodes, transitionKey, TRANSITIONS } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { FRAME_RATES, parseResolution, pickerOptionsOf, RESOLUTIONS } from '../exporter.settings';
 import { clampField, ExporterTransformField, SCALE_DEFAULT } from '../exporter.transform';
@@ -31,7 +31,6 @@ interface ClipDetail {
   transformable: boolean;
   retimable: boolean;
   audible: boolean;
-  locked: boolean;
   thumb: string | null;
   origin: string;
   transformed: boolean;
@@ -183,7 +182,6 @@ export class ExporterEditorInspectorPanel {
     }
     const fps = timeline.sequence.fps;
     const index = timeline.tracks.findIndex(hasTrackId.bind(null, clip.trackId));
-    const track = trackById(timeline, clip.trackId);
     return {
       clip,
       media,
@@ -195,7 +193,6 @@ export class ExporterEditorInspectorPanel {
       transformable: isVisualMedia(media),
       retimable: isRetimable(media),
       audible: media.kind === 'audio' || (media.kind === 'video' && !media.frames),
-      locked: track?.locked ?? false,
       thumb: mediaBackground(media),
       origin: this.originOf(media),
       transformed: clip.x !== 0 || clip.y !== 0 || clip.scale !== SCALE_DEFAULT,

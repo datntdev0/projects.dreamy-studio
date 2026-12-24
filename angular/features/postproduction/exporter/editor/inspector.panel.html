@@ -26,19 +26,12 @@
         {{ d.trackCode }}
       </span>
       <span class="text-truncate" data-testid="exporter-inspector-origin">{{ d.origin }}</span>
-      @if (d.locked) {
-      <span class="exp-ins-locked" data-testid="exporter-inspector-locked">
-        <ds-icon name="lock" [size]="12" />
-        {{ 'exporter.track.locked' | t }}
-      </span>
-      }
     </span>
   </div>
   <div class="flex" data-testid="exporter-inspector-actions">
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [disabled]="d.locked"
       [attr.aria-label]="'exporter.timeline.split' | t"
       [attr.data-tip]="'exporter.timeline.split' | t"
       data-testid="exporter-inspector-split"
@@ -49,7 +42,6 @@
     <button
       type="button"
       class="btn btn-icon btn-sm btn-ghost"
-      [disabled]="d.locked"
       [attr.aria-label]="'common.delete' | t"
       [attr.data-tip]="'common.delete' | t"
       data-testid="exporter-inspector-delete"
@@ -59,7 +51,7 @@
     </button>
   </div>
 </section>
-<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-timing">
+<fieldset class="exp-ins-sec" data-testid="exporter-inspector-timing">
   <div class="exp-ins-sec-head">
     <span class="eyebrow">{{ 'exporter.inspector.timing' | t }}</span>
   </div>
@@ -116,7 +108,7 @@
   }
 </fieldset>
 @if (d.media.kind === 'title') {
-<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-text">
+<fieldset class="exp-ins-sec" data-testid="exporter-inspector-text">
   <div class="exp-ins-sec-head">
     <span class="eyebrow">{{ 'exporter.inspector.text' | t }}</span>
   </div>
@@ -130,7 +122,7 @@
   ></textarea>
 </fieldset>
 } @if (d.visual) {
-<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-visual">
+<fieldset class="exp-ins-sec" data-testid="exporter-inspector-visual">
   <div class="exp-ins-sec-head">
     <span class="eyebrow">{{ 'exporter.inspector.visual' | t }}</span>
   </div>
@@ -158,7 +150,7 @@
   />
 </fieldset>
 @if (d.transformable) {
-<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-transform">
+<fieldset class="exp-ins-sec" data-testid="exporter-inspector-transform">
   <div class="exp-ins-sec-head">
     <span class="eyebrow flex-1">{{ 'exporter.inspector.transform' | t }}</span>
     <button
@@ -200,7 +192,7 @@
   }
 </fieldset>
 }
-<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-transition">
+<fieldset class="exp-ins-sec" data-testid="exporter-inspector-transition">
   <div class="exp-ins-sec-head">
     <span class="eyebrow">{{ 'exporter.inspector.transition' | t }}</span>
   </div>
@@ -229,7 +221,7 @@
   </div>
 </fieldset>
 } @if (d.audible) {
-<fieldset class="exp-ins-sec" [disabled]="d.locked" data-testid="exporter-inspector-audio">
+<fieldset class="exp-ins-sec" data-testid="exporter-inspector-audio">
   <div class="exp-ins-sec-head">
     <span class="eyebrow">{{ 'exporter.inspector.audio' | t }}</span>
   </div>

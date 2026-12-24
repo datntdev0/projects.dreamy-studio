@@ -120,7 +120,7 @@ export class ExporterEditorMonitor {
   startTransform(event: PointerEvent, mode: ExporterTransformMode): void {
     const box = this.box();
     const clip = this.exporter.selectedClip(this.projectId());
-    if (!box || box.locked || !clip || event.button !== 0) {
+    if (!box || !clip || event.button !== 0) {
       return;
     }
     event.stopPropagation();
@@ -158,7 +158,7 @@ export class ExporterEditorMonitor {
     const delta: [number, number] | undefined = ARROWS[event.key];
     const box = this.box();
     const clip = this.exporter.selectedClip(this.projectId());
-    if (!delta || !box || box.locked || !clip) {
+    if (!delta || !box || !clip) {
       return;
     }
     event.preventDefault();

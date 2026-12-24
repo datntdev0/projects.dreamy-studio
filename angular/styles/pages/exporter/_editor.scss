@@ -49,17 +49,85 @@
   white-space: nowrap;
 }
 
-.exp-bin {
+.exp-body.is-empty {
+  grid-template-rows: minmax(0, 1fr);
+}
+.exp-body.is-empty .exp-top {
+  border-bottom: 0;
+}
+.exp-browser {
   position: relative;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--canvas-card);
   border-right: 1px solid var(--hairline);
 }
+.exp-browser-tabs {
+  flex: none;
+}
+.exp-browser-tabs .tab {
+  height: var(--size-32);
+  font-size: var(--fs-sm);
+}
+.exp-browser-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.exp-bin,
+.exp-sequences {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.exp-bin-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  padding: var(--sp-sm) var(--sp-md) 0;
+}
+.exp-bin-search {
+  flex: 1;
+  min-width: 0;
+}
 .exp-bin-search .input {
-  width: 128px;
+  width: 100%;
   height: var(--ctl-h-sm);
+}
+.exp-sequences-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-md);
+  padding: var(--sp-sm) var(--sp-md);
+  border-bottom: 1px solid var(--hairline);
+}
+.exp-sequences-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-xxs);
+  padding: var(--sp-sm);
+}
+.exp-sequences-list .ellip {
+  max-width: none;
+}
+.exp-sequences-foot {
+  flex: none;
+  display: grid;
+  gap: var(--sp-xs);
+  padding: var(--sp-sm) var(--sp-md) var(--sp-md);
+  border-top: 1px solid var(--hairline);
+}
+.exp-sequences-foot .btn {
+  justify-content: center;
 }
 .exp-bin-filters {
   flex: none;
@@ -138,7 +206,7 @@
   font-weight: 400;
 }
 .exp-bin-none {
-  margin: var(--sp-lg) 0;
+  margin: var(--sp-lg) var(--sp-md);
   text-align: center;
 }
 .exp-media {
@@ -335,10 +403,6 @@
   cursor: move;
   touch-action: none;
 }
-.exp-box.is-locked {
-  cursor: not-allowed;
-  border-style: dashed;
-}
 .exp-box-handle {
   position: absolute;
   width: 10px;
@@ -478,15 +542,6 @@
   flex: 1;
   min-width: 0;
 }
-.exp-seq-ep {
+.exp-seq-name {
   max-width: 320px;
-}
-.exp-eps-foot {
-  display: grid;
-  gap: var(--sp-xs);
-  padding: var(--sp-sm) var(--sp-lg) var(--sp-md);
-  border-top: 1px solid var(--hairline);
-}
-.exp-eps-foot .btn {
-  justify-content: center;
 }

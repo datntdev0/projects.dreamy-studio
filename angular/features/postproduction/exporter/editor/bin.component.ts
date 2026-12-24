@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
-import { Resizer } from '@components/resizer';
 import {
   ExporterMedia,
   ExporterMediaSource,
@@ -14,6 +13,7 @@ import {
   ExporterBinFilter,
   ExporterBinGroup,
   ExporterMediaDrag,
+  ExporterMediaScope,
   ExporterView,
 } from '../exporter.models';
 import { capturePointer, laneAt } from '../exporter.pointer';
@@ -38,7 +38,7 @@ function isOtherSource(source: ExporterMediaSource, candidate: ExporterMediaSour
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-bin',
   host: { 'data-testid': 'exporter-editor-bin', class: 'exp-bin' },
-  imports: [Icon, Resizer, CoreModule],
+  imports: [Icon, CoreModule],
   templateUrl: './bin.component.html',
 })
 export class ExporterEditorBin {
@@ -50,8 +50,7 @@ export class ExporterEditorBin {
   private press: MediaPress | null = null;
 
   readonly projectId = input.required<number>();
-  readonly width = this.exporter.binWidth;
-  readonly limits = this.exporter.binLimits;
+  readonly scope = input.required<ExporterMediaScope>();
   readonly view = computed(this.buildView.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));
@@ -204,10 +203,10 @@ export class ExporterEditorBin {
 
   private buildGroups(): ExporterBinGroup[] {
     const timeline = this.timeline();
-    return timeline ? binGroups(timeline, this.view()) : [];
+    return timeline ? binGroups(timeline, this.view(), this.scope()) : [];
   }
 
   private buildTotal(): number {
-    return this.timeline()?.media.filter(isBinMedia).length ?? 0;
+    return this.timeline()?.media.filter(isBinMedia.bind(null, this.scope())).length ?? 0;
   }
 }

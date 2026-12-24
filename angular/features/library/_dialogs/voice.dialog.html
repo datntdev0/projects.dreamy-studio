@@ -326,6 +326,27 @@
       {{ 'library.voice.dialog.cloneHelp' | t }}
     </span>
   </div>
+  <div class="field" data-testid="library-voice-dialog-transcript-field">
+    <label
+      for="library-voice-dialog-transcript"
+      data-testid="library-voice-dialog-transcript-label"
+    >
+      {{ 'library.voice.field.referenceText' | t }}
+    </label>
+    <textarea
+      id="library-voice-dialog-transcript"
+      class="textarea"
+      rows="3"
+      maxlength="2000"
+      [value]="referenceText()"
+      [attr.placeholder]="'common.optional' | t"
+      data-testid="library-voice-dialog-transcript"
+      (input)="onReferenceText($event)"
+    ></textarea>
+    <span class="field-hint" data-testid="library-voice-dialog-transcript-hint">
+      {{ 'library.voice.referenceText.hint' | t }}
+    </span>
+  </div>
   <div class="field is-checkbox" data-testid="library-voice-dialog-consent-field">
     <label class="check" data-testid="library-voice-dialog-consent-label">
       <input

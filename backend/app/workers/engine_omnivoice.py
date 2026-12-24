@@ -17,10 +17,12 @@ GENDERS = ("female", "male")
 AUTO_LANGUAGES = ("", "multi", "mul")
 PROMPT_CACHE_SIZE = 8
 CLAUSE_SECONDS = 6.0
+GENERATION_STEPS = 16
 LONG_SENTENCE_SECONDS = 7.5
-CHUNKING = {
+GENERATION = {
     "audio_chunk_duration": CLAUSE_SECONDS,
     "audio_chunk_threshold": LONG_SENTENCE_SECONDS,
+    "num_step": GENERATION_STEPS,
 }
 
 
@@ -105,7 +107,7 @@ class OmniVoiceEngine:
         return {"instruct": prompt or None}
 
     def speak(self, sentence: str, language: str | None, arguments: dict[str, Any]) -> Any:
-        return self.model.generate(text=sentence, language=language, **CHUNKING, **arguments)[0]
+        return self.model.generate(text=sentence, language=language, **GENERATION, **arguments)[0]
 
     def speak_all(self, text: str, language: str | None, arguments: dict[str, Any]) -> Any:
         sentences = split_sentences(text)

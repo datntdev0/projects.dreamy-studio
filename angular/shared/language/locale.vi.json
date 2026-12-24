@@ -937,6 +937,8 @@
   "library.voice.sourceName.clone": "Nhân bản",
   "library.voice.field.gender": "Giới tính",
   "library.voice.field.sampleText": "Văn bản mẫu",
+  "library.voice.field.referenceText": "Lời của âm thanh tham chiếu",
+  "library.voice.referenceText.hint": "Nhập đúng lời được nói trong âm thanh tham chiếu để tên riêng được đọc chuẩn hơn. Chỉ OmniVoice dùng nội dung này; để trống thì ứng dụng tự nhận dạng.",
   "library.voice.panel.empty": "Chọn một giọng đọc để xem thuộc tính.",
   "library.voice.panel.sample": "Mẫu",
   "library.voice.reference.recording": "Bản ghi âm",

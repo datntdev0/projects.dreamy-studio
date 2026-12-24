@@ -328,6 +328,7 @@ export function libraryVoice(partial: Partial<LibraryVoice> = {}): LibraryVoice 
     referenceKind: null,
     referenceSoundId: null,
     referenceName: '',
+    referenceText: '',
     sampleText: '',
     rights: 'own',
     collectionId: null,

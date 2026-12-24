@@ -60,6 +60,7 @@ export interface VoiceDraft {
   source: VoiceSource;
   preset: string;
   reference: VoiceReference | null;
+  referenceText: string;
   consent: boolean;
 }
 

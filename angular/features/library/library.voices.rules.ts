@@ -389,6 +389,7 @@ export function toVoiceInput(
     gender: options.gender,
     preset: draft.source === 'preset' ? draft.preset : null,
     reference: draft.source === 'clone' ? draft.reference : null,
+    referenceText: draft.source === 'clone' ? draft.referenceText.trim() : '',
   };
 }
 

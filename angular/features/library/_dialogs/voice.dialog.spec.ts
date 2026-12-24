@@ -116,6 +116,7 @@ describe('LibraryVoiceDialog', () => {
         gender: 'female',
         preset: 'hoai-my',
         reference: null,
+        referenceText: '',
       },
     });
   });
@@ -141,6 +142,7 @@ describe('LibraryVoiceDialog', () => {
         gender: 'female',
         preset: EDGE_PRESET,
         reference: null,
+        referenceText: '',
       },
     });
   });
@@ -205,6 +207,7 @@ describe('LibraryVoiceDialog', () => {
         gender: 'female',
         preset: null,
         reference: { kind: 'sound', soundId: 1 },
+        referenceText: '',
       },
     });
   });

@@ -59,6 +59,7 @@ export class LibraryVoiceDialog {
   readonly requestedPreset = signal('');
   readonly presetFilter = signal<VoicePresetFilter>('all');
   readonly referenceSoundId = signal<number | null>(null);
+  readonly referenceText = signal('');
   readonly recorder = new VoiceRecorder();
   readonly consent = signal(false);
   readonly language = signal<string>(DEFAULT_LANGUAGE);
@@ -190,6 +191,10 @@ export class LibraryVoiceDialog {
     this.referenceSoundId.set(value ? Number(value) : null);
   }
 
+  onReferenceText(event: Event): void {
+    this.referenceText.set(fieldValue(event));
+  }
+
   onConsent(event: Event): void {
     this.consent.set(fieldChecked(event));
   }
@@ -266,6 +271,7 @@ export class LibraryVoiceDialog {
       source: this.source(),
       preset: this.preset(),
       reference: this.reference(),
+      referenceText: this.referenceText(),
       consent: this.consent(),
     };
   }
@@ -428,6 +434,7 @@ export class LibraryVoiceDialog {
     this.requestedPreset.set('');
     this.presetFilter.set('all');
     this.referenceSoundId.set(null);
+    this.referenceText.set('');
     this.consent.set(false);
     this.language.set(DEFAULT_LANGUAGE);
     this.requestedGender.set(null);

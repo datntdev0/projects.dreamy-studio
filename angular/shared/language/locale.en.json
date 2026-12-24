@@ -937,6 +937,8 @@
   "library.voice.sourceName.clone": "Cloned",
   "library.voice.field.gender": "Gender",
   "library.voice.field.sampleText": "Sample text",
+  "library.voice.field.referenceText": "Reference transcript",
+  "library.voice.referenceText.hint": "Type exactly what is said in the reference audio so names are read correctly. Only OmniVoice uses it; leave it empty to transcribe automatically.",
   "library.voice.panel.empty": "Choose a voice to see its properties.",
   "library.voice.panel.sample": "Sample",
   "library.voice.reference.recording": "Recording",

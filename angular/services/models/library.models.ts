@@ -197,6 +197,7 @@ export interface LibraryVoice {
   referenceKind: VoiceReferenceKind | null;
   referenceSoundId: number | null;
   referenceName: string;
+  referenceText: string;
   sampleText: string;
   rights: AssetRights;
   collectionId: number | null;
@@ -248,11 +249,13 @@ export interface VoiceInput {
   gender: VoiceGender;
   preset: string | null;
   reference: VoiceReference | null;
+  referenceText: string;
 }
 
 export interface VoicePatch {
   name?: string;
   sampleText?: string;
+  referenceText?: string;
   rights?: AssetRights;
   collectionId?: number | null;
   tags?: string[];

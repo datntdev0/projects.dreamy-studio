@@ -32,6 +32,7 @@ use std::path::PathBuf;
 
 pub const VOICE_NAME_MAX: usize = 255;
 pub const SAMPLE_TEXT_MAX: usize = 500;
+pub const REFERENCE_TEXT_MAX: usize = 2000;
 pub const RECORDING_MAX_MS: i64 = 30_500;
 pub const PRESET_ONLY_ENGINES: [&str; 2] = [edge::EDGE_ENGINE, elevenlabs::ELEVENLABS_ENGINE];
 
@@ -47,7 +48,7 @@ const PREVIEW_EXTENSION: &str = ".wav";
 const PREVIEW_KEY_LENGTH: usize = 16;
 const STAGING_PREFIX: &str = ".staging-";
 const VOICE_TAG_TYPE: &str = "library_voice";
-const VOICE_COLUMNS: &str = "id, name, engine, engine_kind, source, language, gender, preset, reference_kind, reference_sound_id, reference_name, sample_text, created_at, updated_at, rights, collection_id";
+const VOICE_COLUMNS: &str = "id, name, engine, engine_kind, source, language, gender, preset, reference_kind, reference_sound_id, reference_name, sample_text, created_at, updated_at, rights, collection_id, reference_text";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReferenceKind {
@@ -78,6 +79,7 @@ pub struct NewVoice {
     pub reference_kind: Option<ReferenceKind>,
     pub reference_sound_id: Option<i64>,
     pub reference_name: String,
+    pub reference_text: String,
     pub sample_text: String,
     pub rights: AssetRights,
     pub collection_id: Option<i64>,
@@ -183,6 +185,16 @@ pub fn normalize_sample_text(text: &str) -> LibraryResult<String> {
     Ok(text)
 }
 
+pub fn normalize_reference_text(text: &str) -> LibraryResult<String> {
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.chars().count() > REFERENCE_TEXT_MAX {
+        return Err(voice_invalid(
+            "reference transcript must contain at most 2000 characters",
+        ));
+    }
+    Ok(text)
+}
+
 pub fn normalize_patch(patch: &VoicePatch) -> LibraryResult<VoicePatch> {
     Ok(VoicePatch {
         name: patch.name.as_deref().map(normalize_name).transpose()?,
@@ -190,6 +202,11 @@ pub fn normalize_patch(patch: &VoicePatch) -> LibraryResult<VoicePatch> {
             .sample_text
             .as_deref()
             .map(normalize_sample_text)
+            .transpose()?,
+        reference_text: patch
+            .reference_text
+            .as_deref()
+            .map(normalize_reference_text)
             .transpose()?,
         rights: patch.rights,
         collection_id: patch.collection_id,
@@ -220,6 +237,10 @@ pub fn validate_input(input: &VoiceInput) -> LibraryResult<NewVoice> {
     if input.source == VoiceSource::Clone && input.reference.is_none() {
         return Err(reference_invalid("cloned voices need reference audio"));
     }
+    let reference_text = match input.source {
+        VoiceSource::Clone => normalize_reference_text(&input.reference_text)?,
+        _ => String::new(),
+    };
     Ok(NewVoice {
         name: normalize_name(&input.name)?,
         engine: engine.to_string(),
@@ -233,6 +254,7 @@ pub fn validate_input(input: &VoiceInput) -> LibraryResult<NewVoice> {
         reference_kind: None,
         reference_sound_id: None,
         reference_name: String::new(),
+        reference_text,
         sample_text: default_sample_text(input.language.trim()).to_string(),
         rights: AssetRights::Own,
         collection_id: None,
@@ -334,6 +356,9 @@ pub fn synthesis_request(
         reference_path: reference
             .map(|path| path.to_string_lossy().into_owned())
             .unwrap_or_default(),
+        reference_text: reference
+            .map(|_| voice.reference_text.clone())
+            .unwrap_or_default(),
         ..SynthesisRequest::default()
     })
 }
@@ -388,7 +413,7 @@ pub fn get(conn: &Connection, id: i64) -> LibraryResult<LibraryVoice> {
 pub fn insert(conn: &Connection, voice: &NewVoice, now: &str) -> LibraryResult<i64> {
     assets::require_collection(conn, voice.collection_id)?;
     conn.execute(
-        "INSERT INTO ws_library_voices (name, engine, engine_kind, source, language, gender, preset, reference_kind, reference_sound_id, reference_name, sample_text, created_at, updated_at, rights, collection_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13, ?14)",
+        "INSERT INTO ws_library_voices (name, engine, engine_kind, source, language, gender, preset, reference_kind, reference_sound_id, reference_name, sample_text, created_at, updated_at, rights, collection_id, reference_text) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13, ?14, ?15)",
         params![
             voice.name,
             voice.engine,
@@ -404,6 +429,7 @@ pub fn insert(conn: &Connection, voice: &NewVoice, now: &str) -> LibraryResult<i
             now,
             voice.rights.as_str(),
             voice.collection_id,
+            voice.reference_text,
         ],
     )?;
     let id = conn.last_insert_rowid();
@@ -431,6 +457,14 @@ pub fn update(
     {
         conn.execute(
             "UPDATE ws_library_voices SET sample_text = ?1, updated_at = ?2 WHERE id = ?3",
+            params![text, now, id],
+        )?;
+    }
+    if let Some(text) = patch.reference_text.as_deref()
+        && text != current.reference_text
+    {
+        conn.execute(
+            "UPDATE ws_library_voices SET reference_text = ?1, updated_at = ?2 WHERE id = ?3",
             params![text, now, id],
         )?;
     }
@@ -535,6 +569,7 @@ fn voice_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<LibraryVoice> {
         updated_at: row.get(13)?,
         rights: parse_column(row, 14, "rights", AssetRights::parse)?,
         collection_id: row.get(15)?,
+        reference_text: row.get(16)?,
         tags: Vec::new(),
     })
 }

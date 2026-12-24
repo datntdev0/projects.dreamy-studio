@@ -67,6 +67,29 @@
         (change)="sampleChange(item, $event)"
       ></textarea>
     </div>
+    @if (item.source === 'clone') {
+    <div class="field" data-testid="library-voice-panel-transcript-field">
+      <label
+        for="library-voice-panel-transcript"
+        data-testid="library-voice-panel-transcript-label"
+      >
+        {{ 'library.voice.field.referenceText' | t }}
+      </label>
+      <textarea
+        id="library-voice-panel-transcript"
+        class="textarea"
+        rows="5"
+        maxlength="2000"
+        [value]="item.referenceText"
+        [attr.placeholder]="'common.optional' | t"
+        data-testid="library-voice-panel-transcript"
+        (change)="referenceTextChange(item, $event)"
+      ></textarea>
+      <span class="field-hint" data-testid="library-voice-panel-transcript-hint">
+        {{ 'library.voice.referenceText.hint' | t }}
+      </span>
+    </div>
+    }
   </section>
   <section class="ins-sec p-md border-b" data-testid="library-voice-panel-pronunciations">
     <app-library-voices-pronunciations [voice]="item" />

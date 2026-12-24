@@ -93,6 +93,10 @@ export class LibraryVoicesInspectorPanel {
     void this.save(voice, { sampleText: fieldValue(event) });
   }
 
+  referenceTextChange(voice: LibraryVoice, event: Event): void {
+    void this.save(voice, { referenceText: fieldValue(event) });
+  }
+
   openSettings(voice: LibraryVoice): void {
     this.settingsDialog.openDialog(engineSection(voice.engineKind));
   }

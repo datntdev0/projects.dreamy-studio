@@ -159,6 +159,7 @@ function voice(id: number, fields: Partial<LibraryVoice>): LibraryVoice {
     referenceKind: null,
     referenceSoundId: null,
     referenceName: '',
+    referenceText: '',
     sampleText: SAMPLE_TEXT,
     rights: 'own',
     collectionId: null,

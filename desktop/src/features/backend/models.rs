@@ -196,6 +196,8 @@ pub struct SynthesisRequest {
     pub reference_audio: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reference_name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub reference_text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

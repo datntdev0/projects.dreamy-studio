@@ -412,6 +412,8 @@ pub struct VoiceInput {
     pub preset: Option<String>,
     #[serde(default)]
     pub reference: Option<VoiceReference>,
+    #[serde(default)]
+    pub reference_text: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -421,6 +423,8 @@ pub struct VoicePatch {
     pub name: Option<String>,
     #[serde(default)]
     pub sample_text: Option<String>,
+    #[serde(default)]
+    pub reference_text: Option<String>,
     #[serde(default)]
     pub rights: Option<AssetRights>,
     #[serde(default, deserialize_with = "deserialize_optional_collection_id")]
@@ -443,6 +447,7 @@ pub struct LibraryVoice {
     pub reference_kind: Option<String>,
     pub reference_sound_id: Option<i64>,
     pub reference_name: String,
+    pub reference_text: String,
     pub sample_text: String,
     pub rights: AssetRights,
     pub collection_id: Option<i64>,

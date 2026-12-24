@@ -16,7 +16,7 @@ PARTIAL_SUFFIX = ".partial"
 
 logger = logging.getLogger("worker")
 
-ReferenceKey = tuple[str, int, int]
+ReferenceKey = tuple[str, int, int, str]
 PromptBuilder = Callable[[Path], Any]
 PromptReader = Callable[[str], Any]
 PromptWriter = Callable[[Any, str], None]
@@ -51,9 +51,13 @@ def reference_path(voice: dict[str, Any]) -> Path:
     return path
 
 
-def reference_key(path: Path) -> ReferenceKey:
+def reference_text(voice: dict[str, Any]) -> str:
+    return str(voice.get("referenceText") or "")
+
+
+def reference_key(path: Path, text: str) -> ReferenceKey:
     stat = path.stat()
-    return str(path), stat.st_size, stat.st_mtime_ns
+    return str(path), stat.st_size, stat.st_mtime_ns, text
 
 
 def prompt_path(voice: dict[str, Any]) -> Path | None:
@@ -104,7 +108,7 @@ class PromptStore:
 
     def get(self, voice: dict[str, Any], build: PromptBuilder) -> Any:
         reference = reference_path(voice)
-        key = reference_key(reference)
+        key = reference_key(reference, reference_text(voice))
         if key in self.items:
             self.items.move_to_end(key)
             return self.items[key]

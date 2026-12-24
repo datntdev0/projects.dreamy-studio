@@ -16,6 +16,7 @@ class SynthesizeRequest(CamelModel):
     reference_path: str = ""
     reference_audio: str = ""
     reference_name: str = ""
+    reference_text: str = ""
 
     def to_request(self) -> SynthesisRequest:
         return SynthesisRequest(
@@ -26,4 +27,5 @@ class SynthesizeRequest(CamelModel):
             gender=self.gender,
             preset=self.preset,
             reference_path=self.reference_path,
+            reference_text=self.reference_text,
         )

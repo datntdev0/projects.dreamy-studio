@@ -1,9 +1,12 @@
+import functools
 import gc
 from pathlib import Path
 from typing import Any
 
+import numpy
 import soundfile
-from protocol import EngineError, PromptStore, model_path
+from protocol import EngineError, PromptStore, model_path, reference_text
+from sentences import split_sentences
 
 ASR_DIR = "asr"
 CUDA_DEVICE = "cuda"
@@ -13,8 +16,12 @@ CLONE_SOURCE = "clone"
 GENDERS = ("female", "male")
 AUTO_LANGUAGES = ("", "multi", "mul")
 PROMPT_CACHE_SIZE = 8
-CHUNK_SECONDS = 6.0
-CHUNKING = {"audio_chunk_duration": CHUNK_SECONDS, "audio_chunk_threshold": CHUNK_SECONDS}
+CLAUSE_SECONDS = 6.0
+LONG_SENTENCE_SECONDS = 7.5
+CHUNKING = {
+    "audio_chunk_duration": CLAUSE_SECONDS,
+    "audio_chunk_threshold": LONG_SENTENCE_SECONDS,
+}
 
 
 def read_prompt(path: str) -> Any:
@@ -82,17 +89,39 @@ class OmniVoiceEngine:
         gc.collect()
         return {}
 
-    def enroll(self, reference: Path) -> Any:
+    def enroll(self, reference: Path, text: str) -> Any:
         try:
-            return self.model.create_voice_clone_prompt(ref_audio=str(reference))
+            return self.model.create_voice_clone_prompt(
+                ref_audio=str(reference), ref_text=text or None
+            )
         except ValueError as error:
             raise EngineError("REFERENCE_INVALID", str(error)) from error
 
     def voice_arguments(self, voice: dict[str, Any]) -> dict[str, Any]:
         if voice.get("source") == CLONE_SOURCE:
-            return {"voice_clone_prompt": self.prompts.get(voice, self.enroll)}
+            enroll = functools.partial(self.enroll, text=reference_text(voice))
+            return {"voice_clone_prompt": self.prompts.get(voice, enroll)}
         prompt = with_gender(str(voice.get("prompt") or ""), str(voice.get("gender") or ""))
         return {"instruct": prompt or None}
+
+    def speak(self, sentence: str, language: str | None, arguments: dict[str, Any]) -> Any:
+        return self.model.generate(text=sentence, language=language, **CHUNKING, **arguments)[0]
+
+    def speak_all(self, text: str, language: str | None, arguments: dict[str, Any]) -> Any:
+        sentences = split_sentences(text)
+        clips: dict[int, Any] = {}
+        if "voice_clone_prompt" not in arguments and len(sentences) > 1:
+            anchor = max(range(len(sentences)), key=lambda index: len(sentences[index]))
+            clips[anchor] = self.speak(sentences[anchor], language, arguments)
+            prompt = self.model.create_voice_clone_prompt(
+                ref_audio=(clips[anchor], int(self.model.sampling_rate)),
+                ref_text=sentences[anchor],
+            )
+            arguments = {**arguments, "voice_clone_prompt": prompt}
+        for index, sentence in enumerate(sentences):
+            if index not in clips:
+                clips[index] = self.speak(sentence, language, arguments)
+        return numpy.concatenate([clips[index] for index in range(len(sentences))])
 
     def synthesize(self, payload: dict[str, Any]) -> dict[str, Any]:
         if self.model is None:
@@ -103,9 +132,7 @@ class OmniVoiceEngine:
         voice = payload.get("voice") or {}
         arguments = self.voice_arguments(voice)
         try:
-            audio = self.model.generate(
-                text=text, language=language_of(voice), **CHUNKING, **arguments
-            )[0]
+            audio = self.speak_all(text, language_of(voice), arguments)
         except ValueError as error:
             code = "PROMPT_INVALID" if arguments.get("instruct") else "ENGINE_FAILED"
             raise EngineError(code, str(error)) from error

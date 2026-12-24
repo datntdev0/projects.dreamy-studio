@@ -13,6 +13,8 @@ from app.shared.errors import BackendError
 MAX_TEXT_LENGTH = 5000
 LOAD_TIMEOUT = 600.0
 SYNTHESIZE_TIMEOUT = 300.0
+SYNTHESIZE_TIMEOUT_PER_CHARACTER = 0.18
+ENGINE_REVISIONS = {"engine_omnivoice": 2}
 PRESET_SOURCE = "preset"
 CLONE_SOURCE = "clone"
 ERROR_STATUS = {
@@ -36,6 +38,7 @@ class SynthesisRequest:
     gender: str = ""
     preset: str = ""
     reference_path: str = ""
+    reference_text: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,7 +92,13 @@ def check_voice(model: CatalogModel, request: SynthesisRequest) -> dict[str, Any
             voice["prompt"] = preset.prompt
     if request.source == CLONE_SOURCE:
         voice["referencePath"] = str(check_reference(request.reference_path))
+        voice.update(reference_text_field(request.reference_text))
     return voice
+
+
+def reference_text_field(text: str) -> dict[str, str]:
+    stripped = text.strip()
+    return {"referenceText": stripped} if stripped else {}
 
 
 def with_reference_digest(voice: dict[str, Any]) -> dict[str, Any]:
@@ -103,6 +112,15 @@ def fingerprint(voice: dict[str, Any]) -> dict[str, Any]:
     if voice.get("referencePath") is None:
         return voice
     return {**voice, "referencePath": None}
+
+
+def engine_revision(engine: str) -> dict[str, int]:
+    revision = ENGINE_REVISIONS.get(engine)
+    return {} if revision is None else {"engineRevision": revision}
+
+
+def synthesize_timeout(text: str) -> float:
+    return SYNTHESIZE_TIMEOUT + SYNTHESIZE_TIMEOUT_PER_CHARACTER * len(text)
 
 
 def worker_failure(error: WorkerError) -> BackendError:
@@ -165,6 +183,7 @@ class Synthesizer:
                 "revision": self.revision(downloader),
                 "engine": spec.engine,
                 "referenceSha256": digest,
+                **reference_text_field(voice.get("referenceText", "")),
             }
         )
         return {**voice, "promptPath": str(self.cache.prompt_path(model.id, key))}
@@ -180,6 +199,7 @@ class Synthesizer:
                 "model": model.id,
                 "revision": self.revision(downloader),
                 "engine": spec.engine,
+                **engine_revision(spec.engine),
                 "text": text,
                 "voice": fingerprint(voice),
             }
@@ -214,7 +234,11 @@ class Synthesizer:
         }
         try:
             result = self.workers.run(
-                spec, [("load", load, LOAD_TIMEOUT), ("synthesize", job, SYNTHESIZE_TIMEOUT)]
+                spec,
+                [
+                    ("load", load, LOAD_TIMEOUT),
+                    ("synthesize", job, synthesize_timeout(text)),
+                ],
             )
         except WorkerError as error:
             partial.unlink(missing_ok=True)

@@ -1,0 +1,44 @@
+<div
+  #menu
+  class="menu etab-menu"
+  popover="manual"
+  role="menu"
+  tabindex="-1"
+  [attr.aria-label]="'tabs.actions' | t"
+  data-testid="editor-tab-menu"
+  (keydown)="onKeydown($event)"
+>
+  <button
+    type="button"
+    class="menu-row"
+    role="menuitem"
+    [disabled]="!canClose()"
+    data-testid="editor-tab-menu-close"
+    (click)="closeTab()"
+  >
+    <ds-icon name="x" />
+    <span>{{ "tabs.close" | t }}</span>
+  </button>
+  <button
+    type="button"
+    class="menu-row"
+    role="menuitem"
+    [disabled]="!canCloseOthers()"
+    data-testid="editor-tab-menu-close-others"
+    (click)="closeOtherTabs()"
+  >
+    <ds-icon name="x" />
+    <span>{{ "tabs.closeOthers" | t }}</span>
+  </button>
+  <button
+    type="button"
+    class="menu-row"
+    role="menuitem"
+    [disabled]="!canCloseAll()"
+    data-testid="editor-tab-menu-close-all"
+    (click)="closeAllTabs()"
+  >
+    <ds-icon name="x" />
+    <span>{{ "tabs.closeAll" | t }}</span>
+  </button>
+</div>

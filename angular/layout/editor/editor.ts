@@ -27,6 +27,8 @@ import { Bottom } from '../bottom/bottom';
 import { EditorTab } from '../layout.models';
 import { LayoutService } from '../layout.service';
 import { TabsService } from '../tabs.service';
+import { EditorTabDrag } from './tab-drag.directive';
+import { EditorTabMenu } from './tab-menu';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +38,8 @@ import { TabsService } from '../tabs.service';
     Icon,
     CoreModule,
     Bottom,
+    EditorTabDrag,
+    EditorTabMenu,
     NovelContainerPanel,
     NovelKnowledgePanel,
     NovelTranslationPanel,

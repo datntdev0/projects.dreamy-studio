@@ -20,6 +20,10 @@ function indexOfTab(tabs: EditorTab[], id: string): number {
   return -1;
 }
 
+function countFixed(tabs: EditorTab[]): number {
+  return tabs.filter((tab) => !tab.closable).length;
+}
+
 function isProjectTab(tab: EditorTab, projectId: number): boolean {
   return (tab.kind === 'project' || tab.kind === 'module') && tab.projectId === projectId;
 }
@@ -201,6 +205,29 @@ export class TabsService {
     }
   }
 
+  closeAll(): void {
+    this.retain((tab) => !tab.closable, HOME_TAB_ID);
+  }
+
+  closeOthers(id: string): void {
+    this.retain((tab) => !tab.closable || tab.id === id, id);
+  }
+
+  move(id: string, target: number): void {
+    const tabs = this.tabs();
+    const index = indexOfTab(tabs, id);
+    if (index < 0 || !tabs[index].closable) {
+      return;
+    }
+    const next = [...tabs];
+    const [tab] = next.splice(index, 1);
+    const position = Math.max(countFixed(next), Math.min(target, next.length));
+    if (position !== index) {
+      next.splice(position, 0, tab);
+      this.tabs.set(next);
+    }
+  }
+
   closeNovel(novelId: number): void {
     this.close(novelTabId(novelId));
     this.close(novelToolTabId('translation', novelId));
@@ -244,6 +271,21 @@ export class TabsService {
       this.tabs.set([...this.tabs(), tab]);
     }
     this.activeId.set(tab.id);
+  }
+
+  private retain(keep: (tab: EditorTab) => boolean, fallbackId: string): void {
+    const kept: EditorTab[] = [];
+    for (const tab of this.tabs()) {
+      if (keep(tab)) {
+        kept.push(tab);
+      } else {
+        this.closedIds.add(tab.id);
+      }
+    }
+    this.tabs.set(kept);
+    if (indexOfTab(kept, this.activeId()) < 0) {
+      this.activate(fallbackId);
+    }
   }
 
   private notifyReopen(tab: EditorTab): void {

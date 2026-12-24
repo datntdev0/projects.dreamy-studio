@@ -4,11 +4,16 @@
     role="tablist"
     data-testid="editor-tabbar"
   >
-    <div class="etabs flex overflow-x-auto h-full min-w-0">
+    <div
+      #drag="appEditorTabDrag"
+      class="etabs flex overflow-x-auto h-full min-w-0"
+      appEditorTabDrag
+    >
       @for (tab of tabs.tabs(); track tab.id) {
       <div
         class="etab flex flex-none items-center gap-sm relative pr-xs pl-md h-full border-r cursor-pointer select-none text-body-sm lh-none text-muted"
         [class.is-active]="tabs.isActive(tab.id)"
+        [class.is-dragging]="drag.draggingId() === tab.id"
         [class.is-fixed]="!tab.closable"
         role="tab"
         tabindex="0"
@@ -17,6 +22,7 @@
         [attr.data-tab-id]="tab.id"
         [attr.data-testid]="'editor-tab-' + tab.kind"
         (click)="activate(tab.id)"
+        (contextmenu)="tabMenu.open(tab, $event)"
         (keydown.enter)="activate(tab.id)"
       >
         @if (tab.icon) {
@@ -40,6 +46,7 @@
       </div>
       }
     </div>
+    <app-editor-tab-menu #tabMenu />
   </div>
   <div class="crumbs" data-testid="editor-crumbs">
     @if (workspace(); as ws) {

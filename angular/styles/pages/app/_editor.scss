@@ -41,6 +41,23 @@
   height: 1px;
   background: var(--canvas);
 }
+.etab.is-dragging {
+  background: var(--canvas-mid);
+  color: var(--ink);
+  cursor: grabbing;
+}
+.etab-menu {
+  inset: auto;
+  margin: 0;
+  min-width: 180px;
+}
+.etab-menu:focus {
+  outline: 0;
+}
+.etab-menu .menu-row:focus-visible {
+  background: var(--canvas-soft);
+  outline: 0;
+}
 .etab-close {
   opacity: 0;
 }

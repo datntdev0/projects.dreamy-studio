@@ -6,7 +6,7 @@ import {
 } from '@services/models/exporter.models';
 import { ExporterRender, ExportSettings } from '@services/models/exporter.models';
 import { ExporterSequence } from '@services/models/exporter.models';
-import { ExporterSpectrum, ExporterWaveform } from '@services/models/exporter.models';
+import { ExporterSpectrum } from '@services/models/exporter.models';
 import {
   ExporterTimeline,
   ExporterTrack,
@@ -36,8 +36,7 @@ import { ExporterSpectrumRequest } from './exporter.models';
 import { ExporterPlayback } from './exporter.playback';
 import { clampZoom, clipById, clipsAt, defaultView, frameMs, mediaById } from './exporter.rules';
 import { pxToMs, SNAP_PX, timelineDuration, trackById, ZOOM_STEP } from './exporter.rules';
-import { audioMediaIds, clampTrackHeight, unpreparedAudioIds } from './exporter.rules';
-import { BIN_WIDTH_LIMITS, TIMELINE_HEIGHT_LIMITS } from './exporter.rules';
+import { BIN_WIDTH_LIMITS, TIMELINE_HEIGHT_LIMITS, unpreparedAudioIds } from './exporter.rules';
 import { insertSpectrum, spectrumMediaIds } from './exporter.spectrum';
 
 const PLAY_TICK_MS = 40;
@@ -99,12 +98,9 @@ export class ExporterService {
     return this.context.importImages(projectId);
   }
 
-  prepareWaveforms(projectId: number, timeline: ExporterTimeline | null): void {
+  prepareAudio(projectId: number, timeline: ExporterTimeline | null): void {
     for (const mediaId of timeline ? unpreparedAudioIds(timeline) : []) {
       void this.context.prepare(projectId, mediaId);
-    }
-    for (const mediaId of timeline ? audioMediaIds(timeline) : []) {
-      void this.context.loadWaveform(projectId, mediaId);
     }
   }
 
@@ -116,10 +112,6 @@ export class ExporterService {
 
   spectrumOf(projectId: number, mediaId: string): ExporterSpectrum | null {
     return this.context.spectrumOf(projectId, mediaId);
-  }
-
-  waveformOf(projectId: number, mediaId: string): ExporterWaveform | null {
-    return this.context.waveformOf(projectId, mediaId);
   }
 
   beginEdit(projectId: number): void {
@@ -289,10 +281,6 @@ export class ExporterService {
 
   setZoom(projectId: number, pxPerSec: number): void {
     this.patchView(projectId, { pxPerSec: clampZoom(pxPerSec, this.durationOf(projectId)) });
-  }
-
-  setTrackHeight(projectId: number, height: number): void {
-    this.patchView(projectId, { trackHeight: clampTrackHeight(height) });
   }
 
   markIn(projectId: number): void {

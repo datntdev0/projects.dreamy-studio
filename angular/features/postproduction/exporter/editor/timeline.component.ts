@@ -7,16 +7,13 @@ import { ExporterTimeline, ExporterTrackKind } from '@services/models/exporter.m
 import { CoreModule } from '@shared/core.module';
 
 import { ExporterZoomScrollbar } from '../_components/zoom-scrollbar.component';
-import {
-  ExporterRulerTick,
-  ExporterTool,
-  ExporterTrackRow,
-  ExporterView,
-} from '../exporter.models';
+import { ExporterRulerTick, ExporterTool, ExporterTrackLane } from '../exporter.models';
+import { ExporterTrackRow, ExporterView } from '../exporter.models';
 import { ExporterViewport, ExporterZoomRange, ExporterZoomResize } from '../exporter.models';
-import { ADD_TRACK_OPTIONS, canvasWidth, msToPx, pxToMs, rulerTicks } from '../exporter.rules';
-import { timecode, timelineDuration, TOOL_OPTIONS } from '../exporter.rules';
-import { TRACK_HEIGHT_LIMITS, trackRows, zoomRange } from '../exporter.rules';
+import { ADD_TRACK_OPTIONS, canvasWidth, laneWindow } from '../exporter.rules';
+import { MONITOR_HEIGHT_MIN, msToPx, pxToMs, rulerTicks } from '../exporter.rules';
+import { sameViewport, timecode, timelineDuration, TOOL_OPTIONS } from '../exporter.rules';
+import { trackLanes, trackRows, zoomRange } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 import { ExporterEditorTrack } from './track.component';
 
@@ -25,32 +22,24 @@ interface MarkRange {
   width: number;
 }
 
-interface LaneMetrics {
-  top: number;
-  width: number;
-  height: number;
-}
-
 interface TimeAnchor {
   ms: number;
   px: number;
 }
 
-interface TrackAnchor {
-  ratio: number;
-  px: number;
-}
-
 interface HeldScale {
   pxPerSec: number;
-  trackHeight: number;
   time: ExporterZoomRange;
-  tracks: ExporterZoomRange;
 }
 
 const FOLLOW_MARGIN = 48;
 const FIT_PADDING = 64;
 const WHEEL_ZOOM_RATE = 0.002;
+
+function cssLength(element: HTMLElement, property: string): number {
+  const value = getComputedStyle(element).getPropertyValue(property);
+  return Number.parseFloat(value) || 0;
+}
 
 function spanOf(range: ExporterZoomRange): number {
   return range.end - range.start;
@@ -66,6 +55,7 @@ function spanOf(range: ExporterZoomRange): number {
 export class ExporterEditorTimeline {
   private readonly exporter = inject(ExporterService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
 
@@ -74,7 +64,15 @@ export class ExporterEditorTimeline {
   readonly limits = this.exporter.timelineLimits;
   readonly view = computed(this.buildView.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
-  readonly metrics = signal<LaneMetrics>({ top: 0, width: 0, height: 0 });
+  readonly bodyHeight = signal(0);
+  readonly maxHeight = computed(this.buildMaxHeight.bind(this));
+  readonly visibleHeight = computed(this.buildVisibleHeight.bind(this));
+  readonly viewport = signal<ExporterViewport>({ left: 0, right: 0 });
+  readonly laneWidth = computed(this.buildLaneWidth.bind(this));
+  readonly pxPerSec = computed(this.buildPxPerSec.bind(this));
+  readonly selectedClipId = computed(this.buildSelectedClipId.bind(this));
+  readonly window = computed(this.buildWindow.bind(this), { equal: sameViewport });
+  readonly lanes = computed(this.buildLanes.bind(this));
   readonly rows = computed(this.buildRows.bind(this));
   readonly contentWidth = computed(this.buildContentWidth.bind(this));
   readonly width = computed(this.buildWidth.bind(this));
@@ -85,23 +83,20 @@ export class ExporterEditorTimeline {
   readonly hasSelection = computed(this.buildHasSelection.bind(this));
   readonly canUndo = computed(this.buildCanUndo.bind(this));
   readonly canRedo = computed(this.buildCanRedo.bind(this));
-  readonly viewport = signal<ExporterViewport>({ left: 0, right: 0 });
   readonly playheadHidden = computed(this.buildPlayheadHidden.bind(this));
   readonly timeRange = computed(this.buildTimeRange.bind(this));
-  readonly trackRange = computed(this.buildTrackRange.bind(this));
   readonly addOptions = ADD_TRACK_OPTIONS;
   readonly tools = TOOL_OPTIONS;
   private seeking = false;
   private held: HeldScale | null = null;
   private timeAnchor: TimeAnchor | null = null;
-  private trackAnchor: TrackAnchor | null = null;
   private appliedZoom = 0;
-  private appliedHeight = 0;
+  private headWidth = 0;
 
   constructor() {
     effect(this.followPlayhead.bind(this));
     afterRenderEffect(this.keepAnchors.bind(this));
-    effect(this.prepareWaveforms.bind(this));
+    effect(this.prepareAudio.bind(this));
     afterNextRender(this.observeViewport.bind(this));
   }
 
@@ -109,7 +104,6 @@ export class ExporterEditorTimeline {
     const element = this.scroller()?.nativeElement;
     if (element) {
       this.publishViewport(element);
-      this.publishMetrics(element);
     }
   }
 
@@ -142,50 +136,29 @@ export class ExporterEditorTimeline {
   }
 
   holdScale(): void {
-    const { pxPerSec, trackHeight } = this.view();
-    const time = this.timeRange();
-    this.held = { pxPerSec, trackHeight, time, tracks: this.trackRange() };
+    this.held = { pxPerSec: this.pxPerSec(), time: this.timeRange() };
   }
 
   panTime(start: number): void {
     this.scrollTo({ left: start * this.contentWidth() });
   }
 
-  panTracks(start: number): void {
-    this.scrollTo({ top: start * this.contentHeight() });
-  }
-
   zoomTime(change: ExporterZoomResize): void {
     if (!this.held) {
       return;
     }
-    const totalMs = pxToMs(this.contentWidth(), this.view().pxPerSec);
+    const totalMs = pxToMs(this.contentWidth(), this.pxPerSec());
     const pinned = change.edge === 'end' ? change.range.start : change.range.end;
-    const px = change.edge === 'end' ? 0 : this.metrics().width;
+    const px = change.edge === 'end' ? 0 : this.laneWidth();
     const pxPerSec = (this.held.pxPerSec * spanOf(this.held.time)) / spanOf(change.range);
     this.zoomAround(pxPerSec, { ms: pinned * totalMs, px });
-  }
-
-  zoomTracks(change: ExporterZoomResize): void {
-    if (!this.held) {
-      return;
-    }
-    const ratio = change.edge === 'end' ? change.range.start : change.range.end;
-    const px = change.edge === 'end' ? 0 : this.metrics().height;
-    const height = (this.held.trackHeight * spanOf(this.held.tracks)) / spanOf(change.range);
-    this.trackAnchor = { ratio, px };
-    this.exporter.setTrackHeight(this.projectId(), height);
-  }
-
-  resetTrackHeight(): void {
-    this.exporter.setTrackHeight(this.projectId(), TRACK_HEIGHT_LIMITS.initial);
   }
 
   fit(): void {
     const timeline = this.timeline();
     if (timeline) {
       const seconds = Math.max(1, timelineDuration(timeline) / 1000);
-      this.zoomAround((this.metrics().width - FIT_PADDING) / seconds, { ms: 0, px: 0 });
+      this.zoomAround((this.laneWidth() - FIT_PADDING) / seconds, { ms: 0, px: 0 });
     }
   }
 
@@ -210,7 +183,7 @@ export class ExporterEditorTimeline {
   onWheel(event: WheelEvent): void {
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
-      const pxPerSec = this.view().pxPerSec;
+      const pxPerSec = this.pxPerSec();
       const px = this.lanePointOf(event);
       const ms = pxToMs(this.viewport().left + px, pxPerSec);
       this.zoomAround(pxPerSec * Math.exp(-event.deltaY * WHEEL_ZOOM_RATE), { ms, px });
@@ -219,7 +192,7 @@ export class ExporterEditorTimeline {
 
   private seekTo(ruler: HTMLElement, clientX: number): void {
     const rect = ruler.getBoundingClientRect();
-    this.exporter.seek(this.projectId(), pxToMs(clientX - rect.left, this.view().pxPerSec));
+    this.exporter.seek(this.projectId(), pxToMs(clientX - rect.left, this.pxPerSec()));
   }
 
   private observeViewport(): void {
@@ -227,47 +200,44 @@ export class ExporterEditorTimeline {
     if (!element) {
       return;
     }
-    const observer = new ResizeObserver(this.syncViewport.bind(this));
+    this.headWidth = cssLength(element, '--exp-head');
+    const observer = new ResizeObserver(this.syncLayout.bind(this));
     observer.observe(element);
     const canvas = this.canvas()?.nativeElement;
     if (canvas) {
       observer.observe(canvas);
     }
+    const body = this.host.nativeElement.parentElement;
+    if (body) {
+      observer.observe(body);
+    }
     this.destroyRef.onDestroy(observer.disconnect.bind(observer));
-    this.syncViewport();
+    this.syncLayout();
   }
 
-  private publishMetrics(element: HTMLElement): void {
-    const top = element.scrollTop;
-    const width = Math.max(0, element.clientWidth - this.headWidth(element));
-    const height = Math.max(0, element.clientHeight - this.cssLength(element, '--exp-ruler'));
-    const current = this.metrics();
-    if (current.top !== top || current.width !== width || current.height !== height) {
-      this.metrics.set({ top, width, height });
-    }
+  private syncLayout(): void {
+    this.bodyHeight.set(this.host.nativeElement.parentElement?.clientHeight ?? 0);
+    this.syncViewport();
   }
 
   private lanePointOf(event: MouseEvent): number {
     const element = event.currentTarget as HTMLElement;
-    const left = element.getBoundingClientRect().left + this.headWidth(element);
+    const left = element.getBoundingClientRect().left + this.headWidth;
     return Math.max(0, event.clientX - left);
   }
 
   private zoomAround(pxPerSec: number, anchor: TimeAnchor): void {
     this.timeAnchor = anchor;
     this.exporter.setZoom(this.projectId(), pxPerSec);
-    if (this.view().pxPerSec === this.appliedZoom) {
+    if (this.pxPerSec() === this.appliedZoom) {
       this.applyTimeAnchor(this.appliedZoom);
     }
   }
 
   private keepAnchors(): void {
-    const { pxPerSec, trackHeight } = this.view();
+    const pxPerSec = this.pxPerSec();
     if (pxPerSec !== this.appliedZoom) {
       untracked(this.applyTimeAnchor.bind(this, pxPerSec));
-    }
-    if (trackHeight !== this.appliedHeight) {
-      untracked(this.applyTrackAnchor.bind(this, trackHeight));
     }
   }
 
@@ -277,15 +247,6 @@ export class ExporterEditorTimeline {
     this.appliedZoom = pxPerSec;
     if (anchor) {
       this.scrollTo({ left: msToPx(anchor.ms, pxPerSec) - anchor.px });
-    }
-  }
-
-  private applyTrackAnchor(trackHeight: number): void {
-    const anchor = this.trackAnchor;
-    this.trackAnchor = null;
-    this.appliedHeight = trackHeight;
-    if (anchor) {
-      this.scrollTo({ top: anchor.ratio * this.contentHeight() - anchor.px });
     }
   }
 
@@ -307,31 +268,17 @@ export class ExporterEditorTimeline {
     this.syncViewport();
   }
 
-  private contentHeight(): number {
-    return this.rows().length * this.view().trackHeight;
-  }
-
   private publishViewport(element: HTMLElement): void {
     const left = element.scrollLeft;
-    const right = left + Math.max(0, element.clientWidth - this.headWidth(element));
-    const current = this.viewport();
-    if (current.left !== left || current.right !== right) {
-      this.viewport.set({ left, right });
+    const next = { left, right: left + Math.max(0, element.clientWidth - this.headWidth) };
+    if (!sameViewport(this.viewport(), next)) {
+      this.viewport.set(next);
     }
   }
 
-  private headWidth(element: HTMLElement): number {
-    return this.cssLength(element, '--exp-head');
-  }
-
-  private cssLength(element: HTMLElement, property: string): number {
-    const value = getComputedStyle(element).getPropertyValue(property);
-    return Number.parseFloat(value) || 0;
-  }
-
-  private prepareWaveforms(): void {
+  private prepareAudio(): void {
     const timeline = this.timeline();
-    untracked(this.exporter.prepareWaveforms.bind(this.exporter, this.projectId(), timeline));
+    untracked(this.exporter.prepareAudio.bind(this.exporter, this.projectId(), timeline));
   }
 
   private followPlayhead(): void {
@@ -345,7 +292,7 @@ export class ExporterEditorTimeline {
   }
 
   private scrollInto(element: HTMLElement, x: number): void {
-    const visible = element.clientWidth - this.headWidth(element);
+    const visible = element.clientWidth - this.headWidth;
     if (x < element.scrollLeft || x > element.scrollLeft + visible - FOLLOW_MARGIN) {
       element.scrollLeft = Math.max(0, x - FOLLOW_MARGIN);
     }
@@ -356,12 +303,7 @@ export class ExporterEditorTimeline {
   }
 
   private buildTimeRange(): ExporterZoomRange {
-    return zoomRange(this.viewport().left, this.metrics().width, this.contentWidth());
-  }
-
-  private buildTrackRange(): ExporterZoomRange {
-    const { top, height } = this.metrics();
-    return zoomRange(top, height, this.contentHeight());
+    return zoomRange(this.viewport().left, this.laneWidth(), this.contentWidth());
   }
 
   private buildTimeline(): ExporterTimeline | null {
@@ -369,21 +311,56 @@ export class ExporterEditorTimeline {
   }
 
   private buildRows(): ExporterTrackRow[] {
+    return trackRows(this.lanes(), {
+      pxPerSec: this.pxPerSec(),
+      selectedClipId: this.selectedClipId(),
+      viewport: this.window(),
+    });
+  }
+
+  private buildLanes(): ExporterTrackLane[] {
     const timeline = this.timeline();
-    return timeline ? trackRows(timeline, this.view()) : [];
+    return timeline ? trackLanes(timeline) : [];
+  }
+
+  private buildLaneWidth(): number {
+    const { left, right } = this.viewport();
+    return right - left;
+  }
+
+  private buildMaxHeight(): number {
+    const available = this.bodyHeight() - MONITOR_HEIGHT_MIN;
+    return Math.max(this.limits.min, Math.min(this.limits.max, available));
+  }
+
+  private buildPxPerSec(): number {
+    return this.view().pxPerSec;
+  }
+
+  private buildSelectedClipId(): string | null {
+    return this.view().selectedClipId;
+  }
+
+  private buildVisibleHeight(): number {
+    return Math.min(this.height(), this.maxHeight());
+  }
+
+  private buildWindow(): ExporterViewport {
+    return laneWindow(this.viewport());
   }
 
   private buildWidth(): number {
-    return Math.max(this.contentWidth(), this.metrics().width);
+    return Math.max(this.contentWidth(), this.laneWidth());
   }
 
   private buildContentWidth(): number {
     const timeline = this.timeline();
-    return canvasWidth(timeline ? timelineDuration(timeline) : 0, this.view().pxPerSec);
+    return canvasWidth(timeline ? timelineDuration(timeline) : 0, this.pxPerSec());
   }
 
   private buildTicks(): ExporterRulerTick[] {
-    return rulerTicks(this.width(), this.view().pxPerSec);
+    const { left, right } = this.window();
+    return rulerTicks({ left, right: Math.min(right, this.width()) }, this.pxPerSec());
   }
 
   private buildPlayheadHidden(): boolean {
@@ -419,6 +396,6 @@ export class ExporterEditorTimeline {
   }
 
   private buildHasSelection(): boolean {
-    return this.view().selectedClipId !== null;
+    return this.selectedClipId() !== null;
   }
 }

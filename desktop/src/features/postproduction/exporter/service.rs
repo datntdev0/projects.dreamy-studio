@@ -47,7 +47,6 @@ use crate::features::postproduction::exporter::models::ExporterRenderStatus;
 use crate::features::postproduction::exporter::models::ExporterSpectrum;
 use crate::features::postproduction::exporter::models::ExporterTimeline;
 use crate::features::postproduction::exporter::models::ExporterUnit;
-use crate::features::postproduction::exporter::models::ExporterWaveform;
 use crate::features::postproduction::exporter::models::RenderJobFile;
 use crate::features::postproduction::exporter::models::RendersFile;
 use crate::features::postproduction::exporter::peaks;
@@ -61,7 +60,6 @@ use crate::features::postproduction::exporter::spectrum::SpectrumLevels;
 use crate::features::postproduction::exporter::storyboard::StoryShot;
 use crate::features::postproduction::exporter::storyboard::story_reels;
 use crate::features::postproduction::exporter::timeline::render_range;
-use crate::features::postproduction::exporter::waveform;
 use crate::features::project::service::ProjectWorkspace;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::repository::format_timestamp;
@@ -228,17 +226,6 @@ impl ExporterWorkspace {
         fill_audio_flag(&files, &mut item);
         fill_peaks(&input, &files, &mut item);
         Ok(item.media)
-    }
-
-    pub fn media_waveform(&self, project_id: i64, media_id: &str) -> AppResult<ExporterWaveform> {
-        let input = self.input(project_id)?;
-        let files = ExporterFiles::new(&input.current_dir());
-        let mut item = find_item(build_catalog(&input)?, media_id)?;
-        if !has_timed_audio(&item.media) {
-            return Ok(ExporterWaveform::empty(waveform::WAVEFORM_RATE));
-        }
-        ensure_narration(&files, &mut item)?;
-        Ok(waveform::resolve(&files, item.file.as_deref()))
     }
 
     pub fn media_spectrum(&self, project_id: i64, media_id: &str) -> AppResult<ExporterSpectrum> {

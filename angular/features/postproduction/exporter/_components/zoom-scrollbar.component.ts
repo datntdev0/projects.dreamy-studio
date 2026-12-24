@@ -17,6 +17,7 @@ const THUMB_MIN_PX = 40;
 const SPAN_MIN = 0.00001;
 const KEY_STEP = 0.1;
 const EDGES: ExporterZoomEdge[] = ['start', 'end'];
+const KEY_DIRECTIONS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -44,7 +45,6 @@ function stretched(
   host: {
     'data-testid': 'exporter-zoom-scrollbar',
     class: 'exp-zoombar',
-    '[class.is-vertical]': 'isVertical()',
     '[style.--exp-zoom-start]': 'range().start',
     '[style.--exp-zoom-span]': 'range().end - range().start',
     '[style.--exp-thumb-min.px]': 'thumbMin',
@@ -58,7 +58,6 @@ export class ExporterZoomScrollbar {
   readonly controls = input.required<string>();
   readonly hint = input('');
   readonly label = input.required<string>();
-  readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   readonly range = input.required<ExporterZoomRange>();
   readonly fitted = output<void>();
   readonly grabbed = output<void>();
@@ -81,16 +80,12 @@ export class ExporterZoomScrollbar {
     }
   }
 
-  isVertical(): boolean {
-    return this.orientation() === 'vertical';
-  }
-
   jump(event: PointerEvent): void {
     if (event.button !== 0) {
       return;
     }
     const rect = this.rail().nativeElement.getBoundingClientRect();
-    const offset = this.pointOf(event) - (this.isVertical() ? rect.top : rect.left);
+    const offset = event.clientX - rect.left;
     const range = this.range();
     const center = (offset - THUMB_MIN_PX / 2) / this.travel();
     const next = shifted(range, center - (range.end - range.start) / 2);
@@ -103,7 +98,7 @@ export class ExporterZoomScrollbar {
     if (!drag) {
       return;
     }
-    const delta = (this.pointOf(event) - drag.point) / this.travel();
+    const delta = (event.clientX - drag.point) / this.travel();
     if (drag.part === 'pan') {
       this.panned.emit(shifted(drag.range, drag.range.start + delta).start);
     } else {
@@ -138,27 +133,18 @@ export class ExporterZoomScrollbar {
 
   private begin(part: ZoomPart, range: ExporterZoomRange, event: PointerEvent): void {
     capturePointer(event.currentTarget as HTMLElement, event.pointerId);
-    this.drag = { part, point: this.pointOf(event), range };
+    this.drag = { part, point: event.clientX, range };
     this.dragging.set(true);
     this.grabbed.emit();
   }
 
   private keyDelta(key: string): number {
-    const [back, forward] = this.isVertical()
-      ? ['ArrowUp', 'ArrowDown']
-      : ['ArrowLeft', 'ArrowRight'];
-    const direction = key === back ? -1 : key === forward ? 1 : 0;
+    const direction = KEY_DIRECTIONS[key] ?? 0;
     const range = this.range();
     return direction * KEY_STEP * (range.end - range.start);
   }
 
-  private pointOf(event: PointerEvent): number {
-    return this.isVertical() ? event.clientY : event.clientX;
-  }
-
   private travel(): number {
-    const rail = this.rail().nativeElement;
-    const length = this.isVertical() ? rail.clientHeight : rail.clientWidth;
-    return Math.max(1, length - THUMB_MIN_PX);
+    return Math.max(1, this.rail().nativeElement.clientWidth - THUMB_MIN_PX);
   }
 }

@@ -1,16 +1,10 @@
 import { ExporterClip, ExporterMedia, ExportSettings } from '@services/models/exporter.models';
 import { ExporterEpisodeSummary } from '@services/models/exporter.models';
-import {
-  ExporterFit,
-  ExporterMediaKind,
-  ExporterMediaSource,
-} from '@services/models/exporter.models';
+import { ExporterFit, ExporterMediaKind } from '@services/models/exporter.models';
 import { ExporterTrack, ExporterTrackKind, ExporterUnit } from '@services/models/exporter.models';
 import { LanguageKey } from '@shared/language/language.models';
 
 export type ExporterTool = 'select' | 'razor' | 'stretch';
-
-export type ExporterBinFilter = 'all' | ExporterMediaKind;
 
 export type ExporterBrowserTab = 'library' | 'project' | 'sequences';
 
@@ -84,11 +78,9 @@ export interface ExporterView {
   playing: boolean;
   snapping: boolean;
   tool: ExporterTool;
-  trackHeight: number;
   browserTab: ExporterBrowserTab;
-  binFilter: ExporterBinFilter;
   binQuery: string;
-  binCollapsed: ExporterMediaSource[];
+  binCollapsed: string[];
   markInMs: number | null;
   markOutMs: number | null;
 }
@@ -133,21 +125,33 @@ export interface ExporterClipBox {
   left: number;
   width: number;
   selected: boolean;
-  thumb: string | null;
-  wave: string | null;
-  waveBox: string;
   fadeWidth: number;
   label: string;
   speedLabel: string | null;
   repeatMarks: number[];
 }
 
-export interface ExporterTrackRow {
+export interface ExporterLaneItem {
+  clip: ExporterClip;
+  media: ExporterMedia;
+}
+
+export interface ExporterLaneScale {
+  pxPerSec: number;
+  selectedClipId: string | null;
+  viewport: ExporterViewport;
+}
+
+export interface ExporterTrackLane {
   track: ExporterTrack;
   code: string;
-  boxes: ExporterClipBox[];
   canMoveUp: boolean;
   canMoveDown: boolean;
+  items: ExporterLaneItem[];
+}
+
+export interface ExporterTrackRow extends ExporterTrackLane {
+  boxes: ExporterClipBox[];
 }
 
 export interface ExporterRulerTick {
@@ -161,7 +165,8 @@ export interface ExporterBinSection {
 }
 
 export interface ExporterBinGroup {
-  source: ExporterMediaSource;
+  id: string;
+  icon: string;
   labelKey: LanguageKey;
   items: ExporterMedia[];
   sections: ExporterBinSection[];

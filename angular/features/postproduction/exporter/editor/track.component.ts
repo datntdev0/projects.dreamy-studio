@@ -2,19 +2,18 @@ import { afterRenderEffect, ChangeDetectionStrategy, Component, computed } from 
 import { DestroyRef, ElementRef, HostListener, inject, input, signal } from '@angular/core';
 import { viewChild } from '@angular/core';
 import { Icon } from '@components/icon';
-import { ExporterTrackKind, ExporterWaveform } from '@services/models/exporter.models';
+import { ExporterTrackKind } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 
 import { canAddTrack } from '../exporter.edit';
 import { ExporterAddTrackOption } from '../exporter.models';
 import { ExporterClipBox, ExporterClipDrag, ExporterClipEdge } from '../exporter.models';
-import { ExporterTrackRow, ExporterView, ExporterViewport } from '../exporter.models';
+import { ExporterTrackRow, ExporterView } from '../exporter.models';
 import { ExporterSpan, ExporterTool } from '../exporter.models';
 import { capturePointer, laneAt } from '../exporter.pointer';
 import { ADD_TRACK_OPTIONS, MEDIA_ICONS, msToPx, pxToMs } from '../exporter.rules';
 import { secondsText, TRACK_NAME_MAX } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
-import { ExporterEditorWave } from './wave.component';
 
 interface ActiveDrag {
   drag: ExporterClipDrag;
@@ -63,7 +62,7 @@ function anchorPosition(anchor: HTMLElement): MenuPosition {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-exporter-editor-track',
   host: { 'data-testid': 'exporter-editor-track', class: 'exp-tl-row' },
-  imports: [Icon, CoreModule, ExporterEditorWave],
+  imports: [Icon, CoreModule],
   templateUrl: './track.component.html',
 })
 export class ExporterEditorTrack {
@@ -76,9 +75,7 @@ export class ExporterEditorTrack {
 
   readonly projectId = input.required<number>();
   readonly row = input.required<ExporterTrackRow>();
-  readonly viewport = input.required<ExporterViewport>();
   readonly view = computed(this.buildView.bind(this));
-  readonly waveforms = computed(this.buildWaveforms.bind(this));
   readonly addOptions = computed(this.buildAddOptions.bind(this));
   readonly dropTarget = computed(this.buildDropTarget.bind(this));
   readonly dropBox = computed(this.buildDropBox.bind(this));
@@ -251,16 +248,5 @@ export class ExporterEditorTrack {
 
   private buildView(): ExporterView {
     return this.exporter.viewOf(this.projectId());
-  }
-
-  private buildWaveforms(): Record<string, ExporterWaveform> {
-    const waveforms: Record<string, ExporterWaveform> = {};
-    for (const box of this.row().boxes) {
-      const waveform = this.exporter.waveformOf(this.projectId(), box.media.id);
-      if (waveform && waveform.peaks.length > 0) {
-        waveforms[box.media.id] = waveform;
-      }
-    }
-    return waveforms;
   }
 }

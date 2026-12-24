@@ -8,7 +8,7 @@ import { ExporterEpisodePlan } from './models/exporter.models';
 import { ExporterEpisodeSummary, MAIN_EPISODE_ID, timelineEndMs } from './models/exporter.models';
 import { ExporterHardware, ExporterMedia, ExporterRender } from './models/exporter.models';
 import { ExporterSpectrum, ExporterSpectrumPayload } from './models/exporter.models';
-import { ExporterTimeline, ExporterUnit, ExporterWaveform } from './models/exporter.models';
+import { ExporterTimeline, ExporterUnit } from './models/exporter.models';
 import { PipelineEvent, PipelineSnapshot, trackPipeline } from './models/pipeline.models';
 import { ProjectError, toProjectError } from './models/project.models';
 import { PipelineContextService } from './pipeline-context.service';
@@ -139,7 +139,6 @@ export class ExporterContextService {
   private readonly pipelines = signal<PipelineSnapshot[]>([]);
   private readonly units = signal<Record<number, ExporterUnit[]>>({});
   private readonly catalogs = signal<Record<number, ExporterMedia[]>>({});
-  private readonly waveforms = signal<Record<string, ExporterWaveform>>({});
   private readonly spectra = signal<Record<string, ExporterSpectrum>>({});
   private readonly loadedIds = signal<Record<number, true>>({});
   private readonly hardwareList = signal<ExporterHardware[]>([]);
@@ -148,7 +147,6 @@ export class ExporterContextService {
   private readonly saveTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly pollTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly preparing = new Map<string, Promise<void>>();
-  private readonly waveformLoads = new Map<string, Promise<void>>();
   private readonly spectrumLoads = new Map<string, Promise<void>>();
   private hardwareLoad: Promise<void> | null = null;
   private fetchQueue: Promise<void> = Promise.resolve();
@@ -242,10 +240,6 @@ export class ExporterContextService {
     return this.catalogs()[projectId] ?? [];
   }
 
-  waveformOf(projectId: number, mediaId: string): ExporterWaveform | null {
-    return this.waveforms()[mediaKey(projectId, mediaId)] ?? null;
-  }
-
   spectrumOf(projectId: number, mediaId: string): ExporterSpectrum | null {
     return this.spectra()[mediaKey(projectId, mediaId)] ?? null;
   }
@@ -334,14 +328,6 @@ export class ExporterContextService {
     return pending;
   }
 
-  loadWaveform(projectId: number, mediaId: string): Promise<void> {
-    const key = mediaKey(projectId, mediaId);
-    const pending =
-      this.waveformLoads.get(key) ?? this.enqueue(this.runWaveform.bind(this, projectId, mediaId));
-    this.waveformLoads.set(key, pending);
-    return pending;
-  }
-
   async openRender(projectId: number, renderId: number, reveal: boolean): Promise<void> {
     try {
       await this.store.renderOpen(projectId, renderId, reveal);
@@ -379,7 +365,6 @@ export class ExporterContextService {
     this.saveTimers.clear();
     this.pollTimers.clear();
     this.preparing.clear();
-    this.waveformLoads.clear();
     this.spectrumLoads.clear();
     this.fetchQueue = Promise.resolve();
     this.timelines.set({});
@@ -387,7 +372,6 @@ export class ExporterContextService {
     this.activeEpisodes.set({});
     this.units.set({});
     this.catalogs.set({});
-    this.waveforms.set({});
     this.spectra.set({});
     this.renders.set({});
     this.pipelines.set([]);
@@ -521,19 +505,6 @@ export class ExporterContextService {
     }
   }
 
-  private async runWaveform(projectId: number, mediaId: string): Promise<void> {
-    const key = mediaKey(projectId, mediaId);
-    try {
-      this.waveforms.set({
-        ...this.waveforms(),
-        [key]: await this.store.waveform(projectId, mediaId),
-      });
-    } catch (cause) {
-      this.waveforms.set({ ...this.waveforms(), [key]: { rate: 1, peaks: [] } });
-      this.failure.set(toProjectError(cause));
-    }
-  }
-
   private async runPrepare(projectId: number, mediaId: string): Promise<void> {
     try {
       this.patchMedia(projectId, await this.store.mediaPrepare(projectId, mediaId));
@@ -573,8 +544,6 @@ export class ExporterContextService {
 
   private forgetAnalysis(projectId: number, mediaId: string): void {
     const key = mediaKey(projectId, mediaId);
-    this.waveformLoads.delete(key);
-    this.waveforms.set(withoutKey(this.waveforms(), key));
     this.spectrumLoads.delete(key);
     this.spectra.set(withoutKey(this.spectra(), key));
   }

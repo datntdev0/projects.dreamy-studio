@@ -22,7 +22,6 @@ use crate::features::postproduction::exporter::models::ExporterRender;
 use crate::features::postproduction::exporter::models::ExporterSpectrum;
 use crate::features::postproduction::exporter::models::ExporterTimeline;
 use crate::features::postproduction::exporter::models::ExporterUnit;
-use crate::features::postproduction::exporter::models::ExporterWaveform;
 use crate::features::postproduction::exporter::service::ExporterWorkspace;
 use crate::features::project::service::ProjectService;
 use crate::features::workspace::session::WorkspaceSession;
@@ -232,18 +231,6 @@ pub async fn postproduction_exporter_media_prepare<R: Runtime>(
 }
 
 #[tauri::command]
-pub async fn postproduction_exporter_waveform<R: Runtime>(
-    app: WorkspaceScope<R>,
-    project_id: i64,
-    media_id: String,
-) -> AppResult<ExporterWaveform> {
-    run_blocking(app, move |service, session| {
-        exporter(service, session)?.media_waveform(project_id, &media_id)
-    })
-    .await
-}
-
-#[tauri::command]
 pub async fn postproduction_exporter_spectrum<R: Runtime>(
     app: WorkspaceScope<R>,
     project_id: i64,
@@ -336,7 +323,6 @@ command_set!(
     postproduction_exporter_media,
     postproduction_exporter_media_import,
     postproduction_exporter_media_prepare,
-    postproduction_exporter_waveform,
     postproduction_exporter_spectrum,
     postproduction_exporter_assemble,
     postproduction_exporter_renders,

@@ -1,25 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { input, signal } from '@angular/core';
 import { Icon } from '@components/icon';
-import {
-  ExporterMedia,
-  ExporterMediaSource,
-  ExporterTimeline,
-} from '@services/models/exporter.models';
+import { ExporterMedia, ExporterTimeline } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 import { fieldValue } from '@shared/utils/dom';
 
-import {
-  ExporterBinFilter,
-  ExporterBinGroup,
-  ExporterMediaDrag,
-  ExporterMediaScope,
-  ExporterView,
-} from '../exporter.models';
+import { ExporterBinGroup, ExporterMediaDrag, ExporterMediaScope } from '../exporter.models';
 import { capturePointer, laneAt } from '../exporter.pointer';
-import { BIN_FILTERS, binGroups, isTimed, kindKey, MEDIA_ICONS } from '../exporter.rules';
-import { mediaBackground } from '../exporter.rules';
-import { isBinMedia, pxToMs, secondsText, SOURCE_ICONS, usageCount } from '../exporter.rules';
+import { binGroups, isBinMedia, isTimed, MEDIA_ICONS, mediaBackground } from '../exporter.rules';
+import { pxToMs, secondsText, usageCounts } from '../exporter.rules';
 import { ExporterService } from '../exporter.service';
 
 interface MediaPress {
@@ -30,8 +19,8 @@ interface MediaPress {
 
 const DRAG_THRESHOLD = 4;
 
-function isOtherSource(source: ExporterMediaSource, candidate: ExporterMediaSource): boolean {
-  return candidate !== source;
+function isOtherId(id: string, candidate: string): boolean {
+  return candidate !== id;
 }
 
 @Component({
@@ -51,31 +40,27 @@ export class ExporterEditorBin {
 
   readonly projectId = input.required<number>();
   readonly scope = input.required<ExporterMediaScope>();
-  readonly view = computed(this.buildView.bind(this));
+  readonly collapsed = computed(this.buildCollapsed.bind(this));
+  readonly query = computed(this.buildQuery.bind(this));
   readonly timeline = computed(this.buildTimeline.bind(this));
+  readonly media = computed(this.buildMedia.bind(this));
+  readonly uses = computed(this.buildUses.bind(this));
   readonly groups = computed(this.buildGroups.bind(this));
   readonly total = computed(this.buildTotal.bind(this));
   readonly refreshing = signal(false);
   readonly importing = signal(false);
-  readonly filters = BIN_FILTERS;
-  readonly kindKey = kindKey;
   readonly mediaIcons = MEDIA_ICONS;
-  readonly sourceIcons = SOURCE_ICONS;
   readonly ghost = computed(this.buildGhost.bind(this));
 
   constructor() {
     inject(DestroyRef).onDestroy(this.cancelDrag.bind(this));
   }
 
-  setFilter(filter: ExporterBinFilter): void {
-    this.exporter.patchView(this.projectId(), { binFilter: filter });
-  }
-
   toggleGroup(group: ExporterBinGroup): void {
-    const collapsed = this.view().binCollapsed;
-    const next = group.collapsed
-      ? collapsed.filter(isOtherSource.bind(null, group.source))
-      : [...collapsed, group.source];
+    const collapsed = this.collapsed();
+    const next = collapsed.includes(group.id)
+      ? collapsed.filter(isOtherId.bind(null, group.id))
+      : [...collapsed, group.id];
     this.exporter.patchView(this.projectId(), { binCollapsed: next });
   }
 
@@ -122,9 +107,8 @@ export class ExporterEditorBin {
     return isTimed(media.kind) ? secondsText(media.durationMs) : '';
   }
 
-  usesOf(media: ExporterMedia): number {
-    const timeline = this.timeline();
-    return timeline ? usageCount(timeline, media.id) : 0;
+  isUsed(media: ExporterMedia): boolean {
+    return this.uses().has(media.id);
   }
 
   thumbOf(media: ExporterMedia): string | null {
@@ -144,7 +128,8 @@ export class ExporterEditorBin {
       clientY: event.clientY,
       trackId: hit?.trackId ?? null,
     };
-    this.exporter.moveMediaDrag(drag, pxToMs(hit?.offsetX ?? 0, this.view().pxPerSec));
+    const { pxPerSec } = this.exporter.viewOf(this.projectId());
+    this.exporter.moveMediaDrag(drag, pxToMs(hit?.offsetX ?? 0, pxPerSec));
   }
 
   private pointerUp(): void {
@@ -193,8 +178,16 @@ export class ExporterEditorBin {
     return drag?.projectId === this.projectId() ? drag : null;
   }
 
-  private buildView(): ExporterView {
-    return this.exporter.viewOf(this.projectId());
+  private buildCollapsed(): string[] {
+    return this.exporter.viewOf(this.projectId()).binCollapsed;
+  }
+
+  private buildMedia(): ExporterMedia[] {
+    return this.timeline()?.media ?? [];
+  }
+
+  private buildQuery(): string {
+    return this.exporter.viewOf(this.projectId()).binQuery;
   }
 
   private buildTimeline(): ExporterTimeline | null {
@@ -202,11 +195,14 @@ export class ExporterEditorBin {
   }
 
   private buildGroups(): ExporterBinGroup[] {
-    const timeline = this.timeline();
-    return timeline ? binGroups(timeline, this.view(), this.scope()) : [];
+    return binGroups(this.media(), this.scope(), this.query(), this.collapsed());
   }
 
   private buildTotal(): number {
-    return this.timeline()?.media.filter(isBinMedia.bind(null, this.scope())).length ?? 0;
+    return this.media().filter(isBinMedia.bind(null, this.scope())).length;
+  }
+
+  private buildUses(): Map<string, number> {
+    return usageCounts(this.timeline()?.clips ?? []);
   }
 }

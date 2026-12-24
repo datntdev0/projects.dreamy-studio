@@ -174,31 +174,6 @@
       data-testid="exporter-clip"
       (pointerdown)="clipDown(box, 'move', $event)"
     >
-      @if (box.thumb && box.media.kind !== 'title') {
-        <span
-          class="exp-clip-strip"
-          [style.background-image]="'url(&quot;' + box.thumb + '&quot;)'"
-        ></span>
-      }
-      @if (waveforms()[box.media.id]; as waveform) {
-        <app-exporter-editor-wave
-          [box]="box"
-          [waveform]="waveform"
-          [viewport]="viewport()"
-          [pxPerSec]="view().pxPerSec"
-          [height]="view().trackHeight"
-          [muted]="r.track.muted"
-        />
-      } @else if (box.wave) {
-        <svg
-          class="exp-clip-wave"
-          [attr.viewBox]="box.waveBox"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path [attr.d]="box.wave" />
-        </svg>
-      }
       @if (box.fadeWidth > 0) {
         <span
           class="exp-clip-fade"

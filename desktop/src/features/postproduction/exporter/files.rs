@@ -1,7 +1,6 @@
 use crate::features::novel::files::write_atomic;
 use crate::features::postproduction::exporter::models::EpisodesFile;
 use crate::features::postproduction::exporter::models::ExporterFile;
-use crate::features::postproduction::exporter::models::ExporterWaveform;
 use crate::features::postproduction::exporter::models::MAIN_EPISODE;
 use crate::features::postproduction::exporter::models::NarrationMeta;
 use crate::features::postproduction::exporter::models::RenderJobFile;
@@ -32,7 +31,6 @@ const MEDIA_DIR: &str = "media";
 const NARRATION_DIR: &str = "narration";
 const PEAKS_DIR: &str = "peaks";
 const AUDIO_DIR: &str = "audio";
-const WAVEFORM_DIR: &str = "waveform";
 const SPECTRUM_DIR: &str = "spectrum";
 const SPECTRUM_VERSION: &str = "v1";
 const RENDER_DIR: &str = "render";
@@ -267,14 +265,6 @@ impl ExporterFiles {
         write_json(&self.peaks_path(key), &peaks)
     }
 
-    pub fn read_waveform(&self, key: &str) -> Option<ExporterWaveform> {
-        read_json(&self.waveform_path(key)).ok().flatten()
-    }
-
-    pub fn write_waveform(&self, key: &str, waveform: &ExporterWaveform) -> AppResult<()> {
-        write_json(&self.waveform_path(key), waveform)
-    }
-
     pub fn read_spectrum(&self, key: &str) -> Option<Vec<u8>> {
         read_if_exists(&self.spectrum_path(key)).ok().flatten()
     }
@@ -293,13 +283,6 @@ impl ExporterFiles {
             .join(CACHE_DIR)
             .join(SPECTRUM_DIR)
             .join(format!("{key}-{SPECTRUM_VERSION}.bin"))
-    }
-
-    fn waveform_path(&self, key: &str) -> PathBuf {
-        self.dir
-            .join(CACHE_DIR)
-            .join(WAVEFORM_DIR)
-            .join(format!("{key}.json"))
     }
 
     fn audio_flag_path(&self, key: &str) -> PathBuf {

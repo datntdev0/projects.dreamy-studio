@@ -9,7 +9,7 @@
       <input
         class="input fs-sm"
         type="search"
-        [value]="view().binQuery"
+        [value]="query()"
         [attr.placeholder]="'exporter.bin.search' | t"
         data-testid="exporter-bin-search-input"
         (input)="setQuery($event)"
@@ -41,45 +41,21 @@
       <ds-icon name="refresh" [size]="14" />
     </button>
   </header>
-  <div class="exp-bin-filters" role="group" [attr.aria-label]="'exporter.bin.filter' | t">
-    @for (filter of filters; track filter) {
-      <button
-        type="button"
-        class="exp-chip"
-        [class.is-active]="view().binFilter === filter"
-        [attr.aria-pressed]="view().binFilter === filter"
-        [attr.data-filter]="filter"
-        data-testid="exporter-bin-filter"
-        (click)="setFilter(filter)"
-      >
-        {{ kindKey(filter) | t }}
-      </button>
-    }
-  </div>
   <div class="exp-bin-scroll" data-testid="exporter-bin-list">
-    @for (group of groups(); track group.source) {
-      <section
-        class="exp-bin-group"
-        [class.is-collapsed]="group.collapsed"
-        [attr.data-source]="group.source"
-        data-testid="exporter-bin-group"
-      >
-        @if (scope() === 'project') {
-          <h5 class="exp-bin-group-head">
-            <button
-              type="button"
-              class="exp-bin-group-toggle"
-              [attr.aria-expanded]="!group.collapsed"
-              data-testid="exporter-bin-group-toggle"
-              (click)="toggleGroup(group)"
-            >
-              <ds-icon [name]="group.collapsed ? 'chev-r' : 'chev-d'" [size]="12" />
-              <ds-icon [name]="sourceIcons[group.source]" [size]="14" />
-              <span class="text-truncate">{{ group.labelKey | t }}</span>
-              <span class="text-muted">{{ group.items.length }}</span>
-            </button>
-          </h5>
-        }
+    @for (group of groups(); track group.id) {
+      <section class="exp-bin-group" [attr.data-group]="group.id" data-testid="exporter-bin-group">
+        <button
+          type="button"
+          class="exp-bin-group-toggle"
+          [attr.aria-expanded]="!group.collapsed"
+          data-testid="exporter-bin-group-toggle"
+          (click)="toggleGroup(group)"
+        >
+          <ds-icon [name]="group.collapsed ? 'chev-r' : 'chev-d'" [size]="12" />
+          <ds-icon [name]="group.icon" [size]="14" />
+          <span class="text-truncate">{{ group.labelKey | t }}</span>
+          <span class="exp-bin-group-count font-mono">{{ group.items.length }}</span>
+        </button>
         @if (!group.collapsed) {
           @for (section of group.sections; track section.label) {
             @if (section.label) {
@@ -109,13 +85,13 @@
                   <span class="exp-media-thumb" [style.background-image]="thumbOf(media)">
                     @if (media.missing) {
                       <ds-icon name="alert" [size]="20" />
-                    } @else if (!media.thumb) {
+                    } @else if (!thumbOf(media)) {
                       <ds-icon [name]="mediaIcons[media.kind]" [size]="20" />
                     }
                     @if (durationOf(media); as d) {
                       <span class="exp-media-dur font-mono">{{ d }}</span>
                     }
-                    @if (usesOf(media) > 0) {
+                    @if (isUsed(media)) {
                       <span class="exp-media-used" data-testid="exporter-bin-item-used">
                         <ds-icon name="check" [size]="12" />
                       </span>

@@ -71,22 +71,6 @@ pub struct ExporterFrame {
     pub url: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ExporterWaveform {
-    pub rate: u32,
-    pub peaks: Vec<u8>,
-}
-
-impl ExporterWaveform {
-    pub fn empty(rate: u32) -> Self {
-        Self {
-            rate,
-            peaks: Vec::new(),
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExporterSpectrum {

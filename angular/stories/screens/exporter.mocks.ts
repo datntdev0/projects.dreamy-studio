@@ -7,7 +7,7 @@ import { ExporterMedia, ExporterRender, ExporterTimeline } from '@services/model
 import { ExporterSpectrumPayload } from '@services/models/exporter.models';
 import { ExporterEpisode, ExporterEpisodeBook } from '@services/models/exporter.models';
 import { ExporterEpisodePlan, ExporterEpisodeSummary } from '@services/models/exporter.models';
-import { ExporterUnit, ExporterWaveform } from '@services/models/exporter.models';
+import { ExporterUnit } from '@services/models/exporter.models';
 import { MAIN_EPISODE_ID, timelineEndMs } from '@services/models/exporter.models';
 
 import { assembledEpisodeIds, episodeList, episodePlan } from './exporter.episodes.fixtures';
@@ -22,8 +22,7 @@ const RENDER_MS = 14000;
 const ASSEMBLE_DELAY_MS = 600;
 const BYTES_PER_SECOND = 1_450_000;
 const SECOND = 1000;
-const WAVEFORM_RATE = 100;
-const WAVEFORM_LEVEL_MAX = 255;
+const SPECTRUM_LEVEL_MAX = 255;
 const SPECTRUM_RATE = 30;
 const FIRST_RENDER_ID = 100;
 const EXPORT_DIR = 'D:\\Dreamy\\exporter\\output';
@@ -305,29 +304,8 @@ function prepareMedia(args: Record<string, unknown>): ExporterMedia {
   return structuredClone(exporterMedia().find(hasMediaId.bind(null, mediaId)) as ExporterMedia);
 }
 
-function waveformLevel(envelope: number, index: number): number {
-  const texture = Math.abs(Math.sin(index * 1.7) * Math.cos(index * 0.43 + 1));
-  return Math.round(Math.min(1, envelope * (0.45 + 0.55 * texture)) * WAVEFORM_LEVEL_MAX);
-}
-
-function waveformPeaks(media: ExporterMedia): number[] {
-  const envelope = media.peaks ?? [];
-  const count = envelope.length === 0 ? 0 : Math.ceil((media.durationMs / SECOND) * WAVEFORM_RATE);
-  const peaks: number[] = [];
-  for (let index = 0; index < count; index++) {
-    peaks.push(waveformLevel(envelope[Math.floor((index * envelope.length) / count)], index));
-  }
-  return peaks;
-}
-
-function waveformMedia(args: Record<string, unknown>): ExporterWaveform {
-  const mediaId = String(args['mediaId']);
-  const media = exporterMedia().find(hasMediaId.bind(null, mediaId));
-  return { rate: WAVEFORM_RATE, peaks: media ? waveformPeaks(media) : [] };
-}
-
 function spectrumByte(level: number): string {
-  return String.fromCharCode(Math.round(level * WAVEFORM_LEVEL_MAX));
+  return String.fromCharCode(Math.round(level * SPECTRUM_LEVEL_MAX));
 }
 
 function spectrumMedia(args: Record<string, unknown>): ExporterSpectrumPayload {
@@ -484,7 +462,6 @@ export function exporterHandlers(variant: ExporterVariant = 'default'): IpcHandl
     postproduction_exporter_media_import: importMedia,
     library_image_pick: pickImages,
     postproduction_exporter_media_prepare: prepareMedia,
-    postproduction_exporter_waveform: waveformMedia,
     postproduction_exporter_spectrum: spectrumMedia,
     postproduction_exporter_render_open: openRender,
     postproduction_exporter_renders: listRenders.bind(null, state),

@@ -10,17 +10,13 @@ import {
 import { LanguageKey } from '@shared/language/language.models';
 
 import { ExporterAddTrackOption, ExporterToolOption } from './exporter.models';
-import { ExporterBinFilter, ExporterBinGroup, ExporterBinSection } from './exporter.models';
+import { ExporterBinGroup, ExporterBinSection } from './exporter.models';
 import { ExporterBrowserTab, ExporterMediaScope, ExporterZoomRange } from './exporter.models';
 import { ExporterClipBox, ExporterMonitorBox, ExporterMonitorFrame } from './exporter.models';
 import { ExporterMonitorLayer, ExporterMonitorVideo } from './exporter.models';
+import { ExporterLaneItem, ExporterLaneScale, ExporterTrackLane } from './exporter.models';
 import { ExporterNarrationGroup } from './exporter.models';
-import {
-  ExporterRulerTick,
-  ExporterSpan,
-  ExporterStoryShot,
-  ExporterTrackRow,
-} from './exporter.models';
+import { ExporterRulerTick, ExporterStoryShot, ExporterTrackRow } from './exporter.models';
 import { ExporterView, ExporterViewport } from './exporter.models';
 import { boundRect, pictureRect } from './exporter.transform';
 
@@ -28,18 +24,17 @@ export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 160;
 export const ZOOM_STEP = 1.5;
 export const ZOOM_DEFAULT = 24;
-export const TRACK_HEIGHT_LIMITS = { min: 36, max: 160, initial: 52 };
 export const TAIL_SECONDS = 20;
 export const SNAP_PX = 8;
 export const MIN_CLIP_MS = 200;
 export const STILL_MS = 4000;
 export const BIN_WIDTH_LIMITS = { min: 260, max: 560, initial: 300 };
-export const TIMELINE_HEIGHT_LIMITS = { min: 232, max: 960, initial: 320 };
+export const TIMELINE_HEIGHT_LIMITS = { min: 140, max: 960, initial: 280 };
+export const MONITOR_HEIGHT_MIN = 200;
 export const TITLE_MS = 3000;
 export const DISSOLVE_MS = 500;
 export const TRACKS_PER_KIND_MAX = 32;
 export const TRACK_NAME_MAX = 40;
-export const WAVEFORM_LEVEL_MAX = 255;
 export const SPEED_MIN = 0.25;
 export const SPEED_MAX = 4;
 export const SPEED_NORMAL = 1;
@@ -53,9 +48,8 @@ const TICK_MIN_PX = 72;
 const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800];
 const TICK_DIVISIONS = 4;
 const ZOOM_FLOOR_PX = 320;
-const WAVE_HEIGHT = 100;
 const FULL_VOLUME = 100;
-const WAVE_BLEED_PX = 64;
+const LANE_CHUNK_PX = 512;
 const MOTION_GAIN = 0.12;
 const PAN_GAIN = 6;
 
@@ -66,7 +60,7 @@ export const BIN_SOURCES: Record<ExporterMediaScope, ExporterMediaSource[]> = {
 
 export const BROWSER_TABS: ExporterBrowserTab[] = ['library', 'project', 'sequences'];
 
-export const BIN_FILTERS: ExporterBinFilter[] = ['all', 'image', 'video', 'audio'];
+export const BIN_KINDS: ExporterMediaKind[] = ['image', 'video', 'audio'];
 
 export const MOTIONS: ExporterMotion[] = ['none', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
 
@@ -123,9 +117,7 @@ export function defaultView(): ExporterView {
     playing: false,
     snapping: true,
     tool: 'select',
-    trackHeight: TRACK_HEIGHT_LIMITS.initial,
     browserTab: 'project',
-    binFilter: 'all',
     binQuery: '',
     binCollapsed: [],
     markInMs: null,
@@ -171,11 +163,6 @@ function zoomFloor(durationMs: number): number {
 
 export function clampZoom(pxPerSec: number, durationMs: number): number {
   return Math.min(ZOOM_MAX, Math.max(zoomFloor(durationMs), pxPerSec));
-}
-
-export function clampTrackHeight(height: number): number {
-  const { min, max } = TRACK_HEIGHT_LIMITS;
-  return Math.round(Math.min(max, Math.max(min, height)));
 }
 
 export function zoomRange(offset: number, visible: number, total: number): ExporterZoomRange {
@@ -294,16 +281,28 @@ function tickStep(pxPerSec: number): number {
   return TICK_STEPS[TICK_STEPS.length - 1];
 }
 
-export function rulerTicks(widthPx: number, pxPerSec: number): ExporterRulerTick[] {
+export function rulerTicks(viewport: ExporterViewport, pxPerSec: number): ExporterRulerTick[] {
   const step = tickStep(pxPerSec);
   const minor = (step * pxPerSec) / TICK_DIVISIONS;
+  const first = Math.max(0, Math.floor(viewport.left / minor));
   const ticks: ExporterRulerTick[] = [];
-  for (let index = 0; index * minor <= widthPx; index++) {
+  for (let index = first; index * minor <= viewport.right; index++) {
     const major = index % TICK_DIVISIONS === 0;
     const label = major ? shortTime((index / TICK_DIVISIONS) * step * SECOND) : null;
     ticks.push({ left: index * minor, label });
   }
   return ticks;
+}
+
+export function laneWindow({ left, right }: ExporterViewport): ExporterViewport {
+  return {
+    left: (Math.floor(left / LANE_CHUNK_PX) - 1) * LANE_CHUNK_PX,
+    right: (Math.ceil(right / LANE_CHUNK_PX) + 1) * LANE_CHUNK_PX,
+  };
+}
+
+export function sameViewport(before: ExporterViewport, after: ExporterViewport): boolean {
+  return before.left === after.left && before.right === after.right;
 }
 
 export function trackCodes(tracks: ExporterTrack[]): string[] {
@@ -335,115 +334,30 @@ function hasTrackId(trackId: string, track: ExporterTrack): boolean {
   return track.id === trackId;
 }
 
-export function waveformPath(peaks: number[], fromRatio: number, toRatio: number): string {
-  const first = Math.floor(fromRatio * peaks.length);
-  const last = Math.max(first + 1, Math.ceil(toRatio * peaks.length));
-  const slice = peaks.slice(first, last);
-  const mid = WAVE_HEIGHT / 2;
-  let top = '';
-  let bottom = '';
-  for (let index = 0; index < slice.length; index++) {
-    const amp = slice[index] * mid;
-    top += `L${index} ${mid - amp}`;
-    bottom = `L${index} ${mid + amp}` + bottom;
-  }
-  return `M0 ${mid}${top}${bottom}Z`;
-}
-
-export function waveViewBox(peaks: number[], fromRatio: number, toRatio: number): string {
-  const count = Math.max(
-    1,
-    Math.ceil(toRatio * peaks.length) - Math.floor(fromRatio * peaks.length),
-  );
-  return `0 0 ${count - 1} ${WAVE_HEIGHT}`;
-}
-
-export function waveGain(volume: number): number {
-  return Math.max(0, volume) / FULL_VOLUME;
-}
-
-export function visibleSpan(left: number, width: number, viewport: ExporterViewport): ExporterSpan {
-  const start = Math.max(left, viewport.left - WAVE_BLEED_PX);
-  const end = Math.min(left + width, viewport.right + WAVE_BLEED_PX);
-  const offset = Math.floor(start - left);
-  return { offset, width: Math.max(0, Math.ceil(end - left) - offset) };
-}
-
-function bucketLevel(peaks: number[], first: number, last: number): number {
-  const end = Math.min(last, peaks.length);
-  let top = 0;
-  for (let index = Math.max(0, first); index < end; index++) {
-    top = Math.max(top, peaks[index]);
-  }
-  return top / WAVEFORM_LEVEL_MAX;
-}
-
-export function waveColumns(
-  peaks: number[],
-  rate: number,
-  fromMs: number,
-  toMs: number,
-  columns: number,
-): number[] {
-  const levels = new Array<number>(Math.max(0, columns)).fill(0);
-  if (levels.length === 0 || peaks.length === 0 || toMs <= fromMs) {
-    return levels;
-  }
-  const origin = (fromMs / SECOND) * rate;
-  const perColumn = (((toMs - fromMs) / SECOND) * rate) / levels.length;
-  for (let column = 0; column < levels.length; column++) {
-    const first = Math.floor(origin + column * perColumn);
-    const last = Math.max(first + 1, Math.ceil(origin + (column + 1) * perColumn));
-    levels[column] = bucketLevel(peaks, first, last);
-  }
-  return levels;
-}
-
-function waveRange(clip: ExporterClip, media: ExporterMedia): [number, number] {
-  return [clip.inMs / media.durationMs, (clip.inMs + clip.durationMs) / media.durationMs];
-}
-
-function waveOf(clip: ExporterClip, media: ExporterMedia): string | null {
-  if (!media.peaks || media.peaks.length === 0) {
-    return null;
-  }
-  const [from, to] = waveRange(clip, media);
-  return waveformPath(media.peaks, from, to);
-}
-
-function waveBoxOf(clip: ExporterClip, media: ExporterMedia): string {
-  const [from, to] = waveRange(clip, media);
-  return media.peaks ? waveViewBox(media.peaks, from, to) : '0 0 1 100';
-}
-
 function boxLabel(clip: ExporterClip, media: ExporterMedia): string {
   return media.kind === 'title' && clip.text ? clip.text : media.name;
 }
 
-function boxOf(
-  timeline: ExporterTimeline,
-  view: ExporterView,
-  clip: ExporterClip,
-): ExporterClipBox | null {
-  const media = mediaById(timeline, clip.mediaId);
-  if (!media) {
-    return null;
-  }
+function boxOf(scale: ExporterLaneScale, { clip, media }: ExporterLaneItem): ExporterClipBox {
   const fade = clip.transition === 'cut' ? 0 : clip.transitionMs;
   return {
     clip,
     media,
-    left: msToPx(clip.startMs, view.pxPerSec),
-    width: Math.max(2, msToPx(clip.durationMs, view.pxPerSec)),
-    selected: clip.id === view.selectedClipId,
-    thumb: media.thumb,
-    wave: waveOf(clip, media),
-    waveBox: waveBoxOf(clip, media),
-    fadeWidth: msToPx(fade, view.pxPerSec),
+    left: msToPx(clip.startMs, scale.pxPerSec),
+    width: Math.max(2, msToPx(clip.durationMs, scale.pxPerSec)),
+    selected: clip.id === scale.selectedClipId,
+    fadeWidth: msToPx(fade, scale.pxPerSec),
     label: boxLabel(clip, media),
     speedLabel: speedLabelOf(clip, media),
-    repeatMarks: repeatMarksOf(clip, media, view.pxPerSec),
+    repeatMarks: repeatMarksOf(clip, media, scale.pxPerSec),
   };
+}
+
+function isInWindow(scale: ExporterLaneScale, { clip }: ExporterLaneItem): boolean {
+  const { left, right } = scale.viewport;
+  return (
+    msToPx(clipEnd(clip), scale.pxPerSec) >= left && msToPx(clip.startMs, scale.pxPerSec) <= right
+  );
 }
 
 export function mediaBackground(media: ExporterMedia): string | null {
@@ -451,35 +365,56 @@ export function mediaBackground(media: ExporterMedia): string | null {
   return source ? `url("${source}")` : null;
 }
 
-export function trackRows(timeline: ExporterTimeline, view: ExporterView): ExporterTrackRow[] {
+export function trackLanes(timeline: ExporterTimeline): ExporterTrackLane[] {
   const codes = trackCodes(timeline.tracks);
-  const rows: ExporterTrackRow[] = [];
-  timeline.tracks.forEach(pushRow.bind(null, rows, codes, timeline, view));
-  return rows;
+  const items = laneItems(timeline);
+  return timeline.tracks.map(laneOf.bind(null, timeline.tracks, codes, items));
 }
 
-function pushRow(
-  rows: ExporterTrackRow[],
+export function trackRows(
+  lanes: ExporterTrackLane[],
+  scale: ExporterLaneScale,
+): ExporterTrackRow[] {
+  return lanes.map(rowOf.bind(null, scale));
+}
+
+function laneItems(timeline: ExporterTimeline): Map<string, ExporterLaneItem[]> {
+  const media = new Map(timeline.media.map(mediaEntry));
+  const items = new Map<string, ExporterLaneItem[]>();
+  for (const clip of timeline.clips) {
+    const source = media.get(clip.mediaId);
+    const lane = items.get(clip.trackId) ?? [];
+    if (source) {
+      lane.push({ clip, media: source });
+    }
+    items.set(clip.trackId, lane);
+  }
+  return items;
+}
+
+function mediaEntry(media: ExporterMedia): [string, ExporterMedia] {
+  return [media.id, media];
+}
+
+function laneOf(
+  tracks: ExporterTrack[],
   codes: string[],
-  timeline: ExporterTimeline,
-  view: ExporterView,
+  items: Map<string, ExporterLaneItem[]>,
   track: ExporterTrack,
   index: number,
-): void {
-  const boxes: ExporterClipBox[] = [];
-  for (const clip of timeline.clips) {
-    const box = clip.trackId === track.id ? boxOf(timeline, view, clip) : null;
-    if (box) {
-      boxes.push(box);
-    }
-  }
-  rows.push({
+): ExporterTrackLane {
+  return {
     track,
     code: codes[index],
-    boxes,
-    canMoveUp: neighborTrackIndex(timeline.tracks, track.id, -1) >= 0,
-    canMoveDown: neighborTrackIndex(timeline.tracks, track.id, 1) >= 0,
-  });
+    canMoveUp: neighborTrackIndex(tracks, track.id, -1) >= 0,
+    canMoveDown: neighborTrackIndex(tracks, track.id, 1) >= 0,
+    items: items.get(track.id) ?? [],
+  };
+}
+
+function rowOf(scale: ExporterLaneScale, lane: ExporterTrackLane): ExporterTrackRow {
+  const visible = lane.items.filter(isInWindow.bind(null, scale));
+  return { ...lane, boxes: visible.map(boxOf.bind(null, scale)) };
 }
 
 function covers(clip: ExporterClip, ms: number): boolean {
@@ -699,36 +634,65 @@ export function monitorBox(
   };
 }
 
-function matchesBin(
-  scope: ExporterMediaScope,
-  filter: ExporterBinFilter,
-  needle: string,
-  media: ExporterMedia,
-): boolean {
-  if (!isBinMedia(scope, media)) {
-    return false;
-  }
-  const kindOk = filter === 'all' || media.kind === filter;
-  return kindOk && (!needle || media.name.toLocaleLowerCase().includes(needle));
+function matchesBin(scope: ExporterMediaScope, needle: string, media: ExporterMedia): boolean {
+  return isBinMedia(scope, media) && media.name.toLocaleLowerCase().includes(needle);
 }
 
 export function binGroups(
-  timeline: ExporterTimeline,
-  view: ExporterView,
+  media: ExporterMedia[],
   scope: ExporterMediaScope,
+  query: string,
+  collapsed: string[],
 ): ExporterBinGroup[] {
-  const needle = view.binQuery.trim().toLocaleLowerCase();
-  const items = timeline.media.filter(matchesBin.bind(null, scope, view.binFilter, needle));
-  const groups: ExporterBinGroup[] = [];
-  for (const source of BIN_SOURCES[scope]) {
-    const inSource = items.filter(isFromSource.bind(null, source));
-    if (inSource.length > 0) {
-      const sections = sectionsOf(source, inSource);
-      const collapsed = scope === 'project' && view.binCollapsed.includes(source);
-      groups.push({ source, labelKey: sourceKey(source), items: inSource, sections, collapsed });
-    }
-  }
-  return groups;
+  const needle = query.trim().toLocaleLowerCase();
+  const items = media.filter(matchesBin.bind(null, scope, needle));
+  const groups = scope === 'library' ? kindGroups(items) : sourceGroups(items);
+  const hidden = needle ? [] : collapsed;
+  return groups.filter(hasItems).map(withCollapsed.bind(null, hidden));
+}
+
+function hasItems(group: ExporterBinGroup): boolean {
+  return group.items.length > 0;
+}
+
+function withCollapsed(collapsed: string[], group: ExporterBinGroup): ExporterBinGroup {
+  return { ...group, collapsed: collapsed.includes(group.id) };
+}
+
+function kindGroups(items: ExporterMedia[]): ExporterBinGroup[] {
+  return BIN_KINDS.map(kindGroupOf.bind(null, items));
+}
+
+function kindGroupOf(items: ExporterMedia[], kind: ExporterMediaKind): ExporterBinGroup {
+  const own = items.filter(isOfKind.bind(null, kind));
+  return {
+    id: `library:${kind}`,
+    icon: MEDIA_ICONS[kind],
+    labelKey: kindKey(kind),
+    items: own,
+    sections: [{ label: null, items: own }],
+    collapsed: false,
+  };
+}
+
+function isOfKind(kind: ExporterMediaKind, media: ExporterMedia): boolean {
+  return media.kind === kind;
+}
+
+function sourceGroups(items: ExporterMedia[]): ExporterBinGroup[] {
+  return BIN_SOURCES.project.map(sourceGroupOf.bind(null, items));
+}
+
+function sourceGroupOf(items: ExporterMedia[], source: ExporterMediaSource): ExporterBinGroup {
+  const own = items.filter(isFromSource.bind(null, source));
+  return {
+    id: source,
+    icon: SOURCE_ICONS[source],
+    labelKey: sourceKey(source),
+    items: own,
+    sections: sectionsOf(source, own),
+    collapsed: false,
+  };
 }
 
 export function isBinMedia(scope: ExporterMediaScope, media: ExporterMedia): boolean {
@@ -770,7 +734,7 @@ export function sourceKey(source: ExporterMediaSource): LanguageKey {
   return `exporter.source.${source}` as LanguageKey;
 }
 
-export function kindKey(kind: ExporterBinFilter): LanguageKey {
+export function kindKey(kind: ExporterMediaKind): LanguageKey {
   return `exporter.kind.${kind}` as LanguageKey;
 }
 
@@ -786,12 +750,12 @@ export function transitionKey(transition: ExporterTransition): LanguageKey {
   return `exporter.transition.${transition}` as LanguageKey;
 }
 
-export function usageCount(timeline: ExporterTimeline, mediaId: string): number {
-  let count = 0;
-  for (const clip of timeline.clips) {
-    count += clip.mediaId === mediaId ? 1 : 0;
+export function usageCounts(clips: ExporterClip[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const clip of clips) {
+    counts.set(clip.mediaId, (counts.get(clip.mediaId) ?? 0) + 1);
   }
-  return count;
+  return counts;
 }
 
 export function audibleClipsAt(timeline: ExporterTimeline, ms: number): ExporterClip[] {
@@ -822,17 +786,6 @@ export function unpreparedAudioIds(timeline: ExporterTimeline): string[] {
   for (const clip of timeline.clips) {
     const media = soundMedia(timeline, clip);
     if (media && !media.peaks) {
-      ids.add(media.id);
-    }
-  }
-  return [...ids];
-}
-
-export function audioMediaIds(timeline: ExporterTimeline): string[] {
-  const ids = new Set<string>();
-  for (const clip of timeline.clips) {
-    const media = soundMedia(timeline, clip);
-    if (media) {
       ids.add(media.id);
     }
   }

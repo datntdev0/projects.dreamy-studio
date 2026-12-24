@@ -1,11 +1,12 @@
 <ds-resizer
   orientation="horizontal"
   [inverted]="true"
-  [(size)]="height"
+  [size]="visibleHeight()"
   [min]="limits.min"
-  [max]="limits.max"
+  [max]="maxHeight()"
   [initial]="limits.initial"
   [label]="'exporter.timeline.resize' | t"
+  (sizeChange)="height.set($event)"
 />
 <div
   class="exp-tools"
@@ -73,12 +74,7 @@
     (wheel)="onWheel($event)"
     (scroll)="syncViewport()"
   >
-    <div
-      #canvas
-      class="exp-tl-canvas"
-      [style.--exp-lanes.px]="width()"
-      [style.--exp-track-h.px]="view().trackHeight"
-    >
+    <div #canvas class="exp-tl-canvas" [style.--exp-lanes.px]="width()">
       <div class="exp-tl-row is-ruler">
         <div class="exp-tl-corner" data-testid="exporter-timeline-corner">
           <span class="exp-tl-tc font-mono" data-testid="exporter-timeline-timecode">
@@ -161,7 +157,7 @@
         </div>
       </div>
       @for (row of rows(); track row.track.id) {
-        <app-exporter-editor-track [projectId]="projectId()" [row]="row" [viewport]="viewport()" />
+        <app-exporter-editor-track [projectId]="projectId()" [row]="row" />
       } @empty {
         <div class="exp-tl-none" data-testid="exporter-timeline-no-tracks">
           <span class="text-body-sm text-muted">{{ 'exporter.timeline.noTracks' | t }}</span>
@@ -196,17 +192,5 @@
     (grabbed)="holdScale()"
     (panned)="panTime($event)"
     (resized)="zoomTime($event)"
-  />
-  <app-exporter-zoom-scrollbar
-    controls="exporter-timeline-scroll"
-    orientation="vertical"
-    data-testid="exporter-timeline-vbar"
-    [hint]="'exporter.timeline.scrollTracksHint' | t"
-    [label]="'exporter.timeline.scrollTracks' | t"
-    [range]="trackRange()"
-    (fitted)="resetTrackHeight()"
-    (grabbed)="holdScale()"
-    (panned)="panTracks($event)"
-    (resized)="zoomTracks($event)"
   />
 </div>

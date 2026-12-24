@@ -26,5 +26,4 @@ pub mod exporter {
     pub mod storyboard;
     pub mod timeline;
     pub mod urls;
-    pub mod waveform;
 }

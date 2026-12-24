@@ -14,7 +14,7 @@
     tabindex="0"
     [class.is-active]="dragging()"
     [attr.aria-controls]="controls()"
-    [attr.aria-orientation]="orientation()"
+    aria-orientation="horizontal"
     [attr.aria-label]="label()"
     [attr.aria-valuenow]="percent(range().start)"
     aria-valuemin="0"
@@ -31,7 +31,7 @@
         [class]="'is-' + edge"
         role="slider"
         tabindex="0"
-        [attr.aria-orientation]="orientation()"
+        aria-orientation="horizontal"
         [attr.aria-label]="
           (edge === 'start' ? 'exporter.timeline.zoomStart' : 'exporter.timeline.zoomEnd') | t
         "

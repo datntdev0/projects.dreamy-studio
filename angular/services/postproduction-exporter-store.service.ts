@@ -11,7 +11,7 @@ import {
   ExporterTimeline,
   ExporterUnit,
 } from './models/exporter.models';
-import { ExporterSpectrumPayload, ExporterWaveform } from './models/exporter.models';
+import { ExporterSpectrumPayload } from './models/exporter.models';
 import { PipelineEvent } from './models/pipeline.models';
 
 @Injectable({ providedIn: 'root' })
@@ -78,13 +78,6 @@ export class ExporterStoreService {
 
   mediaPrepare(projectId: number, mediaId: string): Promise<ExporterMedia> {
     return this.ipc.invoke<ExporterMedia>('postproduction_exporter_media_prepare', {
-      projectId,
-      mediaId,
-    });
-  }
-
-  waveform(projectId: number, mediaId: string): Promise<ExporterWaveform> {
-    return this.ipc.invoke<ExporterWaveform>('postproduction_exporter_waveform', {
       projectId,
       mediaId,
     });

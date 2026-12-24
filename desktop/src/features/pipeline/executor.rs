@@ -98,24 +98,24 @@ struct Inner {
     limits: Mutex<PipelineLimits>,
     logs: Option<PathBuf>,
     next_token: AtomicU64,
-    slots: Slots,
 }
 
+#[derive(Default)]
 struct Slots {
     used: Mutex<usize>,
     freed: Condvar,
 }
 
 struct SlotGuard<'a> {
-    inner: &'a Inner,
+    slots: &'a Slots,
 }
 
 impl Drop for SlotGuard<'_> {
     fn drop(&mut self) {
-        let mut used = lock(&self.inner.slots.used);
+        let mut used = lock(&self.slots.used);
         *used = used.saturating_sub(1);
         drop(used);
-        self.inner.slots.freed.notify_all();
+        self.slots.freed.notify_all();
     }
 }
 
@@ -167,6 +167,7 @@ struct CoordinatorContext {
     cancel: Arc<AtomicBool>,
     sink: Arc<dyn PipelineTarget>,
     log: RunLog,
+    slots: Slots,
 }
 
 impl SubtaskHost for CoordinatorContext {
@@ -181,7 +182,7 @@ impl SubtaskHost for CoordinatorContext {
     }
 
     fn acquire(&self) -> Option<Slot<'_>> {
-        acquire_slot(&self.inner, &self.cancel).map(|slot| Box::new(slot) as Slot<'_>)
+        acquire_slot(self).map(|slot| Box::new(slot) as Slot<'_>)
     }
 
     fn max_workers(&self) -> usize {
@@ -211,17 +212,12 @@ impl PipelineExecutor {
                 limits: Mutex::new(PipelineLimits::default()),
                 logs,
                 next_token: AtomicU64::new(1),
-                slots: Slots {
-                    used: Mutex::new(0),
-                    freed: Condvar::new(),
-                },
             }),
         }
     }
 
     pub fn set_limits(&self, limits: PipelineLimits) {
         *lock(&self.inner.limits) = PipelineLimits::new(limits.max_pipelines, limits.max_tasks);
-        self.inner.slots.freed.notify_all();
         promote(&self.inner);
     }
 
@@ -367,6 +363,7 @@ impl PipelineExecutor {
             cancel,
             sink,
             log,
+            slots: Slots::default(),
         });
         match state {
             RunState::Running => spawn_coordinator(context, false)?,
@@ -475,18 +472,19 @@ fn abort_queued(context: &CoordinatorContext) {
     finish_pipeline(context);
 }
 
-fn acquire_slot<'a>(inner: &'a Inner, cancel: &AtomicBool) -> Option<SlotGuard<'a>> {
-    let mut used = lock(&inner.slots.used);
+fn acquire_slot(context: &CoordinatorContext) -> Option<SlotGuard<'_>> {
+    let slots = &context.slots;
+    let mut used = lock(&slots.used);
     loop {
-        if cancel.load(Ordering::SeqCst) {
+        if context.cancel.load(Ordering::SeqCst) {
             return None;
         }
-        let limit = lock(&inner.limits).max_tasks;
+        let limit = lock(&context.inner.limits).max_tasks;
         if *used < limit {
             *used += 1;
-            return Some(SlotGuard { inner });
+            return Some(SlotGuard { slots });
         }
-        used = match inner.slots.freed.wait_timeout(used, SLOT_POLL) {
+        used = match slots.freed.wait_timeout(used, SLOT_POLL) {
             Ok((guard, _)) => guard,
             Err(poisoned) => poisoned.into_inner().0,
         };

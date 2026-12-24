@@ -176,7 +176,7 @@ describe('SplashPage', () => {
       backendEvent(world, STEP_RUNNING_JSON);
 
       await eventually(fixture, () =>
-        expect(states(fixture, 'steps-card-step')).toEqual(['running', 'pending']),
+        expect(states(fixture, 'steps-card-step')).toEqual(['running', 'pending', 'pending']),
       );
       expect(find(fixture, 'setup-page')).toBeNull();
     });

@@ -12,6 +12,14 @@
   color: var(--danger);
 }
 
+.ws-row .btn:not(.btn-danger):hover {
+  background: var(--canvas-mid);
+}
+.ws-row.is-error .btn-danger:hover {
+  background: var(--danger);
+  color: var(--on-primary);
+}
+
 .ws-name > ds-badge {
   flex: none;
 }

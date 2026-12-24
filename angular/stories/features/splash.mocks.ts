@@ -62,6 +62,7 @@ function startupScenario(failure: FlowFailure): StepsScenario {
     steps: [
       { id: 'application', label: 'loading.step.application' },
       { id: 'backend', label: 'loading.step.backend' },
+      { id: 'workspaces', label: 'loading.step.workspaces' },
     ],
     failAt: failure === 'startup-backend' ? 'backend' : null,
     failure: { key: 'loading.cause.backend_start_failed' },
@@ -98,6 +99,11 @@ export class FlowWorkspace {
 
   recentList(): Promise<RecentWorkspace[]> {
     return Promise.resolve(this.recent());
+  }
+
+  recentRemove(path: string): Promise<void> {
+    this.recent.update((rows) => rows.filter((row) => row.path !== path));
+    return Promise.resolve();
   }
 
   measure(): Promise<number> {

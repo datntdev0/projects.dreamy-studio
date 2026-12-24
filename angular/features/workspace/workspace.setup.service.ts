@@ -3,6 +3,7 @@ import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 import { DesktopIpcError } from '@shared/desktop/desktop-ipc-error';
 
 import { StepsView } from './workspace.models';
+import { WorkspaceRecentService } from './workspace.recent.service';
 import { SetupEvent, SetupOutcome, SetupState, SplashStage } from './workspace.setup.models';
 import { StartupEvent } from './workspace.setup.models';
 import { applySetupEvent, applyStartupEvent, canContinue } from './workspace.setup.rules';
@@ -17,6 +18,7 @@ function payloadOf(error: unknown): unknown {
 @Injectable({ providedIn: 'root' })
 export class WorkspaceSetupService {
   private readonly ipc = inject(DesktopIpcService);
+  private readonly recentWorkspaces = inject(WorkspaceRecentService);
   private appVersion = '';
 
   readonly stage = signal<SplashStage>('setup');
@@ -72,6 +74,7 @@ export class WorkspaceSetupService {
       this.startup.update((view) => failedStartupView(view, code));
       return;
     }
+    await this.loadWorkspaces();
     this.startup.update((view) => ({ ...view, status: 'done' }));
     this.stage.set('workspace');
   }
@@ -82,6 +85,12 @@ export class WorkspaceSetupService {
 
   quit(): Promise<void> {
     return this.ipc.invoke<void>('app_quit');
+  }
+
+  private async loadWorkspaces(): Promise<void> {
+    this.receiveStartup({ kind: 'step', id: 'workspaces', state: 'running' });
+    await this.recentWorkspaces.refresh();
+    this.receiveStartup({ kind: 'step', id: 'workspaces', state: 'done' });
   }
 
   private receiveSetup(event: SetupEvent): void {

@@ -24,7 +24,7 @@
     [rows]="rows()"
     (opened)="openRecent($event)"
     (relocated)="relocate($event)"
-    (deleted)="refresh()"
+    (removed)="refresh()"
   />
   <ds-button dialogFoot variant="ghost" data-testid="switch-close" (pressed)="close()">
     {{ "common.close" | t }}

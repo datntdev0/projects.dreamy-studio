@@ -89,8 +89,12 @@ impl WorkspaceService {
             }
             fs::remove_dir_all(folder).map_err(|error| error.to_string())?;
         }
+        self.remove_recent(&target.path)
+    }
+
+    pub fn remove_recent(&self, path: &str) -> Result<(), String> {
         self.repository
-            .remove(&target.path)
+            .remove(path)
             .map_err(|error| error.to_string())
     }
 

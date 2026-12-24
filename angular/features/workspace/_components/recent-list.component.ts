@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input, OnChanges } from '@angular/core';
 import { output, signal } from '@angular/core';
 import { Badge } from '@components/badge';
@@ -18,7 +19,7 @@ const SIZE_UNKNOWN = '—';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-workspace-recent-list',
-  imports: [Badge, Button, Icon, CoreModule],
+  imports: [Badge, Button, Icon, CoreModule, NgTemplateOutlet],
   templateUrl: './recent-list.component.html',
   host: { 'data-testid': 'workspace-recent-list', class: 'contents' },
 })
@@ -33,7 +34,7 @@ export class WorkspaceRecentList implements OnChanges {
   readonly currentOpenable = input(false);
   readonly opened = output<RecentWorkspace>();
   readonly relocated = output<RecentWorkspace>();
-  readonly deleted = output<void>();
+  readonly removed = output<void>();
 
   readonly sizes = signal<Record<string, string>>({});
   readonly reasonKey = reasonKey;
@@ -78,13 +79,18 @@ export class WorkspaceRecentList implements OnChanges {
       warning: this.languageService.translate('splash.recent.deleteWarning'),
       confirmLabel: this.languageService.translate('common.delete'),
       confirmIcon: 'trash',
-      onConfirm: this.removeWorkspace.bind(this, row),
+      onConfirm: this.deleteWorkspace.bind(this, row),
     });
   }
 
-  private async removeWorkspace(row: RecentWorkspace): Promise<void> {
+  async removeFromList(row: RecentWorkspace): Promise<void> {
+    await this.store.recentRemove(row.path);
+    this.removed.emit();
+  }
+
+  private async deleteWorkspace(row: RecentWorkspace): Promise<void> {
     await this.store.delete(row.path);
-    this.deleted.emit();
+    this.removed.emit();
   }
 
   private async measureRow(path: string): Promise<void> {

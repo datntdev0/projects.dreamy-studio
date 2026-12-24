@@ -74,7 +74,7 @@ export interface SetupFailure {
   detail: string;
 }
 
-export type StartupStepId = 'application' | 'backend';
+export type StartupStepId = 'application' | 'backend' | 'workspaces';
 
 export type StartupErrorCode =
   | 'db_corrupt'

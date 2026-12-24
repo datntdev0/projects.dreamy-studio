@@ -143,6 +143,7 @@ export function isBusy(status: SetupStatus): boolean {
 const STARTUP_STEP_KEYS: Record<StartupStepId, LanguageKey> = {
   application: 'loading.step.application',
   backend: 'loading.step.backend',
+  workspaces: 'loading.step.workspaces',
 };
 
 const STARTUP_CAUSE_KEYS: Record<StartupErrorCode, LanguageKey> = {
@@ -156,7 +157,7 @@ const STARTUP_CAUSE_KEYS: Record<StartupErrorCode, LanguageKey> = {
   backend_timeout: 'loading.cause.backend_timeout',
 };
 
-const STARTUP_ORDER: StartupStepId[] = ['application', 'backend'];
+const STARTUP_ORDER: StartupStepId[] = ['application', 'backend', 'workspaces'];
 
 export function initialSetupState(appVersion: string): SetupState {
   return { status: 'checking', appVersion, items: [], speed: 0, error: null };

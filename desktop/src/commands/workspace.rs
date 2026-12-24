@@ -163,6 +163,13 @@ pub async fn recent_list<R: Runtime>(app: WorkspaceScope<R>) -> Vec<RecentWorksp
 }
 
 #[tauri::command]
+pub async fn recent_remove<R: Runtime>(app: AppHandle<R>, path: String) -> Result<(), String> {
+    spawn_blocking(move || app.state::<WorkspaceService>().remove_recent(&path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 pub async fn workspace_measure<R: Runtime>(app: AppHandle<R>, path: String) -> u64 {
     spawn_blocking(move || app.state::<WorkspaceService>().measure(&path))
         .await
@@ -226,6 +233,7 @@ pub async fn workspace_current<R: Runtime>(app: WorkspaceScope<R>) -> Option<Cur
 
 command_set!(
     recent_list,
+    recent_remove,
     workspace_measure,
     workspace_delete,
     folder_pick,

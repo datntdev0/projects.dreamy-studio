@@ -21,6 +21,10 @@ export class WorkspaceStoreService {
     return this.ipc.invoke<RecentWorkspace[]>('recent_list');
   }
 
+  recentRemove(path: string): Promise<void> {
+    return this.ipc.invoke<void>('recent_remove', { path });
+  }
+
   measure(path: string): Promise<number> {
     return this.ipc.invoke<number>('workspace_measure', { path });
   }

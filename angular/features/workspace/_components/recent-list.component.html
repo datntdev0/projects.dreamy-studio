@@ -73,7 +73,7 @@
         </div>
         <ds-button size="small" data-testid="recent-open">{{ 'common.open' | t }}</ds-button>
         @if (!row.isCurrent) {
-          <span (click)="$event.stopPropagation()">
+          <span class="flex items-center gap-sm" (click)="$event.stopPropagation()">
             <ds-button
               size="small"
               variant="danger"
@@ -82,6 +82,10 @@
             >
               {{ 'common.delete' | t }}
             </ds-button>
+            <ng-container
+              [ngTemplateOutlet]="removeButton"
+              [ngTemplateOutletContext]="{ $implicit: row }"
+            />
           </span>
         }
       </div>
@@ -113,7 +117,25 @@
         >
           {{ 'common.delete' | t }}
         </ds-button>
+        <ng-container
+          [ngTemplateOutlet]="removeButton"
+          [ngTemplateOutletContext]="{ $implicit: row }"
+        />
       </div>
     }
   }
 </div>
+
+<ng-template #removeButton let-row>
+  <ds-button
+    size="small"
+    variant="ghost"
+    [iconOnly]="true"
+    [label]="'splash.recent.remove' | t"
+    [attr.title]="'splash.recent.remove' | t"
+    data-testid="recent-remove"
+    (pressed)="removeFromList(row)"
+  >
+    <ds-icon name="x" />
+  </ds-button>
+</ng-template>

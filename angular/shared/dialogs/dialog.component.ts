@@ -27,6 +27,7 @@ export class Dialog implements AfterViewInit, OnDestroy {
   readonly title = input('');
   @Input() eyebrow = '';
   readonly size = input<'default' | 'large' | 'xl' | 'preview'>('default');
+  readonly closable = input(true);
   readonly closeLabel = input('Close');
   readonly closed = output<void>();
   @ViewChild('panel', { static: true }) panel!: ElementRef<HTMLElement>;
@@ -76,6 +77,8 @@ export class Dialog implements AfterViewInit, OnDestroy {
   }
 
   close(): void {
-    this.closed.emit();
+    if (this.closable()) {
+      this.closed.emit();
+    }
   }
 }

@@ -105,13 +105,16 @@ export const ExportDialog: Story = {
   },
 };
 
-export const AssembleDialog: Story = {
+async function openSequences(root: HTMLElement): Promise<void> {
+  await click(root, '[data-testid="exporter-bar-sequences-btn"]');
+  await waitFor(root, '[data-testid="exporter-sequences-chapter"]');
+}
+
+export const SequencesDialog: Story = {
   ...exporterScreen(),
   play: async ({ canvasElement }) => {
     await openTimeline(canvasElement);
-    await click(canvasElement, '[data-testid="exporter-bar-assemble-btn"]');
-    await waitFor(canvasElement, '[data-testid="exporter-assemble-modal"]');
-    await waitFor(canvasElement, '[data-testid="exporter-assemble-warning"]');
+    await openSequences(canvasElement);
   },
 };
 
@@ -168,36 +171,30 @@ export const EpisodeEmpty: Story = {
   },
 };
 
-export const EpisodesAssemble: Story = {
+export const EpisodesSequences: Story = {
   ...exporterScreen('episodes'),
   play: async ({ canvasElement }) => {
     await openEpisodes(canvasElement);
-    await click(canvasElement, '[data-testid="exporter-bar-assemble-btn"]');
-    await waitFor(canvasElement, '[data-testid="exporter-assemble-row"]');
+    await openSequences(canvasElement);
   },
 };
 
-export const EpisodesAssembleMissing: Story = {
+export const EpisodesSequencesBatch: Story = {
   ...exporterScreen('episodes'),
   play: async ({ canvasElement }) => {
     await openEpisodes(canvasElement);
-    await click(canvasElement, '[data-testid="exporter-bar-assemble-btn"]');
-    await click(canvasElement, '[data-testid="exporter-assemble-episode"][data-episode-no="4"]');
-    await click(canvasElement, '[data-testid="exporter-assemble-target"][data-target="missing"]');
+    await openSequences(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-sequences-assemble"]');
   },
 };
 
-export const EpisodesAssembleManual: Story = {
+export const EpisodesSequencesBuilding: Story = {
   ...exporterScreen('episodes'),
   play: async ({ canvasElement }) => {
     await openEpisodes(canvasElement);
-    await click(canvasElement, '[data-testid="exporter-bar-assemble-btn"]');
-    await click(canvasElement, '[data-testid="exporter-episodes-mode"] button:nth-child(3)');
-    await click(
-      canvasElement,
-      '[data-testid="exporter-assemble-row"][data-unit-id="u4"] [data-testid="exporter-episodes-break"]',
-    );
-    await waitFor(canvasElement, '[data-testid="exporter-assemble-unsaved"]');
+    await openSequences(canvasElement);
+    await click(canvasElement, '[data-testid="exporter-sequences-submit"]');
+    await waitFor(canvasElement, '[data-testid="exporter-sequences-progress-bar"]');
   },
 };
 

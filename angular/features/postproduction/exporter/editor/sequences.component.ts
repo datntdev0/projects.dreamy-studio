@@ -8,7 +8,6 @@ import { ExporterRender, ExporterUnit } from '@services/models/exporter.models';
 import { CoreModule } from '@shared/core.module';
 import { LanguageService } from '@shared/language/language.service';
 
-import { ExporterDialogsService } from '../exporter.dialogs.service';
 import { chapterSpan, chapterTotal, episodeStatus } from '../exporter.episodes.rules';
 import { episodeUnits, isSplit } from '../exporter.episodes.rules';
 import { ExporterEpisodeRow, ExporterEpisodeStatus } from '../exporter.models';
@@ -46,7 +45,6 @@ function isActiveRow(row: ExporterEpisodeRow): boolean {
 })
 export class ExporterEditorSequences {
   private readonly exporter = inject(ExporterService);
-  private readonly dialogs = inject(ExporterDialogsService);
   private readonly language = inject(LanguageService);
 
   readonly projectId = input.required<number>();
@@ -58,7 +56,6 @@ export class ExporterEditorSequences {
     pinned: isActiveRow,
   });
   readonly summary = computed(this.buildSummary.bind(this));
-  readonly planNote = computed(this.buildPlanNote.bind(this));
 
   constructor() {
     effect(this.syncUnits.bind(this));
@@ -85,11 +82,6 @@ export class ExporterEditorSequences {
     return row.episode.title || fallback;
   }
 
-  openPlan(): void {
-    this.exporter.pause(this.projectId());
-    this.dialogs.openAssemble(this.projectId());
-  }
-
   select(row: ExporterEpisodeRow): void {
     void this.exporter.selectEpisode(this.projectId(), row.episode.id);
   }
@@ -100,18 +92,6 @@ export class ExporterEditorSequences {
 
   private buildBook(): ExporterEpisodeBook | null {
     return this.exporter.episodeBookOf(this.projectId());
-  }
-
-  private buildPlanNote(): string {
-    const plan = this.book()?.plan;
-    if (!plan || !isSplit(plan)) {
-      return this.language.translate('exporter.episodes.plan.single');
-    }
-    if (plan.mode === 'manual') {
-      return this.language.translate('exporter.episodes.plan.manual');
-    }
-    const basis = this.language.translate(`exporter.episodes.basis.${plan.basis}`);
-    return this.language.translate('exporter.episodes.plan.auto', { size: plan.size, basis });
   }
 
   private buildRows(): ExporterEpisodeRow[] {

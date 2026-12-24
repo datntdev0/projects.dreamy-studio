@@ -18,8 +18,6 @@ export type ExporterEpisodeStatus = 'empty' | 'ready' | 'rendering' | 'exported'
 
 export type ExporterEpisodeScope = 'current' | 'all' | 'pick';
 
-export type ExporterAssembleTarget = 'current' | 'missing' | 'all';
-
 export type ExporterSpectrumShape = 'bars' | 'mirror' | 'dots' | 'wave' | 'ring' | 'blob';
 
 export interface ExporterChapterSpan {
@@ -27,17 +25,41 @@ export interface ExporterChapterSpan {
   to: number;
 }
 
-export interface ExporterPlanEpisode {
+export interface ExporterSequenceDraft {
   key: string;
   id: string;
-  no: number;
   title: string;
-  units: ExporterUnit[];
-  span: ExporterChapterSpan | null;
+  unitIds: string[];
+  rebuild: boolean;
+}
+
+export interface ExporterSequenceRow {
+  key: string;
+  no: number;
+  code: string;
+  title: string;
+  whole: boolean;
   chapters: number;
   durationMs: number;
-  ready: number;
   assembled: boolean;
+  rebuild: boolean;
+  build: boolean;
+}
+
+export interface ExporterChapter {
+  unit: ExporterUnit;
+  narrationId: string | null;
+  durationMs: number;
+}
+
+export interface ExporterChapterRow extends ExporterChapter {
+  selected: boolean;
+  owner: string | null;
+}
+
+export interface ExporterChapterToggle {
+  unitIds: string[];
+  selected: boolean;
 }
 
 export interface ExporterEpisodeRow {
@@ -178,14 +200,6 @@ export interface ExporterMonitorVideo {
   mediaMs: number;
   volume: number;
   rate: number;
-}
-
-export interface ExporterAssembleRow {
-  unit: ExporterUnit;
-  narrationId: string;
-  selected: boolean;
-  durationMs: number;
-  first: boolean;
 }
 
 export interface ExporterNarrationGroup {

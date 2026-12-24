@@ -1,0 +1,79 @@
+<div class="exp-seqs-tools" data-testid="exporter-sequences-tools">
+  <span class="text-caption text-muted">{{ 'exporter.sequences.rangeHint' | t }}</span>
+  <span class="spacer"></span>
+  <button
+    type="button"
+    class="exp-export-link"
+    [disabled]="disabled()"
+    data-testid="exporter-sequences-all"
+    (click)="setAll(true)"
+  >
+    {{ 'exporter.sequences.selectFree' | t }}
+  </button>
+  <span aria-hidden="true">·</span>
+  <button
+    type="button"
+    class="exp-export-link"
+    [disabled]="disabled()"
+    data-testid="exporter-sequences-clear"
+    (click)="setAll(false)"
+  >
+    {{ 'exporter.export.selectNone' | t }}
+  </button>
+</div>
+<div class="exp-seqs-table">
+  <ds-datatable
+    variant="fill"
+    rowTestId="exporter-sequences-chapter"
+    [columns]="columns()"
+    [emptyMessage]="'exporter.assemble.noUnits' | t"
+    [lazy]="lazy"
+    [rowClass]="rowClassOf"
+    [rows]="lazy.items()"
+    (rowClick)="pick($event)"
+    (rowEnter)="pick($event)"
+  >
+    <ng-template dsCell="pick" let-row>
+      <input
+        type="checkbox"
+        [checked]="chapterOf(row).selected"
+        [disabled]="disabled()"
+        [attr.aria-label]="chapterOf(row).unit.title"
+        (keydown.space)="stop($event)"
+      />
+    </ng-template>
+    <ng-template dsCell="no" let-row>
+      <span class="font-mono text-muted">{{ chapterOf(row).unit.no }}</span>
+    </ng-template>
+    <ng-template dsCell="title" let-row>
+      @let chapter = chapterOf(row);
+      <div class="text-ink ellip" [attr.title]="chapter.unit.title">{{ chapter.unit.title }}</div>
+      <div class="text-caption ellip">
+        @if (chapter.durationMs === 0) {
+          <span class="text-warning">{{ 'exporter.assemble.noContent' | t }}</span>
+        } @else {
+          <span class="text-muted">
+            {{
+              (chapter.unit.frames > 0 ? 'exporter.assemble.frames' : 'exporter.assemble.noFrames')
+                | t: { frames: chapter.unit.frames }
+            }}
+            ·
+            {{
+              (chapter.narrationId ? 'exporter.assemble.voiced' : 'exporter.assemble.noNarration')
+                | t
+            }}
+          </span>
+        }
+      </div>
+    </ng-template>
+    <ng-template dsCell="owner" let-row>
+      @if (chapterOf(row).owner; as owner) {
+        <span class="badge" data-testid="exporter-sequences-owner">{{ owner }}</span>
+      }
+    </ng-template>
+    <ng-template dsCell="duration" let-row>
+      @let ms = chapterOf(row).durationMs;
+      <span class="font-mono">{{ ms > 0 ? shortTime(ms) : ('common.emptyValue' | t) }}</span>
+    </ng-template>
+  </ds-datatable>
+</div>

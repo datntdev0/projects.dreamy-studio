@@ -1,0 +1,76 @@
+.modal:has(.exp-dlg.is-list) {
+  width: min(1000px, 95vw);
+}
+.exp-dlg.is-list {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+.exp-dlg.is-list[inert] {
+  opacity: 0.5;
+}
+.exp-seqs-batch {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+.exp-seqs-batch .exp-num {
+  flex: 1;
+  width: auto;
+}
+.exp-seqs-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.exp-seqs-row:hover {
+  background: var(--canvas-soft);
+}
+.exp-seqs-row.is-picked {
+  background: var(--primary-soft);
+}
+.exp-seqs-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.exp-seqs-mark {
+  flex: none;
+  color: var(--warning);
+}
+.exp-seqs-mark.is-ready {
+  color: var(--success);
+}
+.exp-seqs-focus {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+}
+.exp-seqs-focus .input {
+  flex: 1;
+  min-width: 0;
+}
+.exp-seqs-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  font-size: var(--fs-sm);
+}
+.exp-seqs-table {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+}
+.exp-seqs-table tbody {
+  user-select: none;
+}
+.exp-seqs-table input {
+  display: block;
+  margin: 0 auto;
+}

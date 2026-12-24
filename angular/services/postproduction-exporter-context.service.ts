@@ -24,6 +24,29 @@ export interface ExporterEpisodeAssembly {
   request: ExporterAssembleRequest;
 }
 
+export interface ExporterAssemblyProgress {
+  done: number;
+  total: number;
+  job: number;
+  jobs: number;
+}
+
+type AssemblyReport = (progress: ExporterAssemblyProgress) => void;
+
+function addSteps(total: number, job: ExporterEpisodeAssembly): number {
+  return total + narrationIds(job).length + 1;
+}
+
+function narrationIds(job: ExporterEpisodeAssembly): string[] {
+  const ids: string[] = [];
+  for (const segment of job.request.segments) {
+    if (segment.narrationMediaId) {
+      ids.push(segment.narrationMediaId);
+    }
+  }
+  return ids;
+}
+
 function hasEpisodeId(id: string, episode: ExporterEpisodeSummary): boolean {
   return episode.id === id;
 }
@@ -148,6 +171,7 @@ export class ExporterContextService {
   private readonly pollTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly preparing = new Map<string, Promise<void>>();
   private readonly spectrumLoads = new Map<string, Promise<void>>();
+  private readonly openings = new Map<number, string>();
   private hardwareLoad: Promise<void> | null = null;
   private fetchQueue: Promise<void> = Promise.resolve();
 
@@ -182,7 +206,8 @@ export class ExporterContextService {
   }
 
   async selectEpisode(projectId: number, episodeId: string): Promise<boolean> {
-    if (episodeId === this.activeEpisodeIdOf(projectId)) {
+    if (episodeId === this.activeEpisodeIdOf(projectId) && !this.isStale(projectId)) {
+      this.openings.delete(projectId);
       return false;
     }
     await this.flush(projectId);
@@ -207,21 +232,37 @@ export class ExporterContextService {
     }
   }
 
-  async assembleEpisodes(projectId: number, jobs: ExporterEpisodeAssembly[]): Promise<number> {
+  async assembleEpisodes(
+    projectId: number,
+    jobs: ExporterEpisodeAssembly[],
+    report: AssemblyReport,
+  ): Promise<number> {
     this.busy.set(true);
+    this.failure.set(null);
+    let finished = 0;
     let done = 0;
+    const total = jobs.reduce(addSteps, 0);
     try {
       await this.flush(projectId);
       for (const job of jobs) {
+        const position = { total, job: finished + 1, jobs: jobs.length };
+        report({ ...position, done });
+        for (const mediaId of narrationIds(job)) {
+          await this.warmNarration(projectId, mediaId);
+          done += 1;
+          report({ ...position, done });
+        }
         await this.assembleInto(projectId, job.episodeId, job.request);
         done += 1;
+        finished += 1;
+        report({ ...position, done });
       }
     } catch (cause) {
       this.failure.set(toProjectError(cause));
     } finally {
       this.busy.set(false);
     }
-    return done;
+    return finished;
   }
 
   rendersOf(projectId: number): ExporterRender[] {
@@ -272,19 +313,6 @@ export class ExporterContextService {
       this.units.set({ ...this.units(), [projectId]: await this.store.units(projectId) });
     } catch (cause) {
       this.failure.set(toProjectError(cause));
-    }
-  }
-
-  async assemble(projectId: number, request: ExporterAssembleRequest): Promise<boolean> {
-    this.busy.set(true);
-    try {
-      await this.assembleInto(projectId, this.activeEpisodeIdOf(projectId), request);
-      return true;
-    } catch (cause) {
-      this.failure.set(toProjectError(cause));
-      return false;
-    } finally {
-      this.busy.set(false);
     }
   }
 
@@ -366,6 +394,7 @@ export class ExporterContextService {
     this.pollTimers.clear();
     this.preparing.clear();
     this.spectrumLoads.clear();
+    this.openings.clear();
     this.fetchQueue = Promise.resolve();
     this.timelines.set({});
     this.books.set({});
@@ -440,10 +469,20 @@ export class ExporterContextService {
     }
   }
 
+  private isStale(projectId: number): boolean {
+    const assembled = this.activeEpisodeOf(projectId)?.assembled ?? false;
+    return assembled && this.timelineOf(projectId) === null;
+  }
+
   private async openEpisode(projectId: number, episodeId: string): Promise<boolean> {
     this.busy.set(true);
+    this.openings.set(projectId, episodeId);
     try {
       const timeline = await this.store.timelineGet(projectId, episodeId);
+      if (this.openings.get(projectId) !== episodeId) {
+        return false;
+      }
+      this.openings.delete(projectId);
       this.activeEpisodes.set({ ...this.activeEpisodes(), [projectId]: episodeId });
       this.storeTimeline(projectId, timeline);
       return true;
@@ -452,6 +491,14 @@ export class ExporterContextService {
       return false;
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  private async warmNarration(projectId: number, mediaId: string): Promise<void> {
+    try {
+      await this.store.mediaPrepare(projectId, mediaId);
+    } catch {
+      return;
     }
   }
 

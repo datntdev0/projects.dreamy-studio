@@ -8,23 +8,9 @@ import { ExporterChapterSpan, ExporterEpisodeStatus } from './exporter.models';
 export const EPISODE_NO_TOKEN = '{no}';
 export const EPISODE_TITLE_TOKEN = '{title}';
 export const EPISODE_SIZE_LIMITS = { min: 1, max: 500, initial: 10 };
-export const DEFAULT_EPISODE_PLAN: ExporterEpisodePlan = {
-  mode: 'single',
-  basis: 'chapter',
-  size: EPISODE_SIZE_LIMITS.initial,
-  title: '',
-};
 
-function unitIdOf(unit: ExporterUnit): string {
+export function unitIdOf(unit: ExporterUnit): string {
   return unit.id;
-}
-
-function sameUnits(left: string[], right: string[]): boolean {
-  return left.length === right.length && left.every(isAt.bind(null, right));
-}
-
-function isAt(list: string[], id: string, index: number): boolean {
-  return list[index] === id;
 }
 
 function weightOf(basis: ExporterEpisodeBasis, unit: ExporterUnit): number {
@@ -41,25 +27,6 @@ function isBusy(render: ExporterRender): boolean {
 
 function isDone(render: ExporterRender): boolean {
   return render.status === 'done';
-}
-
-function matchesUnits(unitIds: string[], episode: ExporterEpisodeSummary): boolean {
-  return sameUnits(episode.unitIds, unitIds);
-}
-
-function draftOf(
-  template: string,
-  current: ExporterEpisodeSummary[],
-  units: ExporterUnit[],
-  index: number,
-): ExporterEpisode {
-  const unitIds = units.map(unitIdOf);
-  const kept = current.find(matchesUnits.bind(null, unitIds));
-  return { id: kept?.id ?? '', no: index + 1, title: episodeTitle(template, index + 1), unitIds };
-}
-
-function matchesDraft(episode: ExporterEpisodeSummary, draft: ExporterEpisode): boolean {
-  return sameUnits(draft.unitIds, episode.unitIds);
 }
 
 function unitEntry(unit: ExporterUnit): [string, ExporterUnit] {
@@ -115,69 +82,12 @@ export function splitUnits(
   return groups;
 }
 
-export function groupsFromBreaks(
-  units: ExporterUnit[],
-  breaks: ReadonlySet<string>,
-): ExporterUnit[][] {
-  const groups: ExporterUnit[][] = [];
-  for (const unit of units) {
-    if (groups.length === 0 || breaks.has(unit.id)) {
-      groups.push([]);
-    }
-    groups[groups.length - 1].push(unit);
-  }
-  return groups;
-}
-
-export function breaksOf(groups: ExporterUnit[][]): Set<string> {
-  const breaks = new Set<string>();
-  for (const group of groups.slice(1)) {
-    breaks.add(group[0].id);
-  }
-  return breaks;
-}
-
-export function breaksFromEpisodes(episodes: ExporterEpisode[]): Set<string> {
-  const breaks = new Set<string>();
-  for (const episode of episodes.slice(1)) {
-    if (episode.unitIds.length > 0) {
-      breaks.add(episode.unitIds[0]);
-    }
-  }
-  return breaks;
-}
-
-export function spanKey(
-  span: ExporterChapterSpan,
-): 'exporter.episodes.span' | 'exporter.episodes.spanOne' {
-  return span.from === span.to ? 'exporter.episodes.spanOne' : 'exporter.episodes.span';
-}
-
 export function episodeCode(no: number): string {
   return `SQ${String(no).padStart(2, '0')}`;
 }
 
 export function episodeTitle(template: string, no: number): string {
   return template.split(EPISODE_NO_TOKEN).join(String(no)).trim();
-}
-
-export function draftEpisodes(
-  groups: ExporterUnit[][],
-  template: string,
-  current: ExporterEpisodeSummary[],
-): ExporterEpisode[] {
-  return groups.map(draftOf.bind(null, template, current));
-}
-
-export function lostEpisodes(current: ExporterEpisodeSummary[], drafts: ExporterEpisode[]): number {
-  let lost = 0;
-  for (const episode of current) {
-    const kept = drafts.some(matchesDraft.bind(null, episode));
-    if (episode.assembled && episode.id !== MAIN_EPISODE_ID && !kept) {
-      lost += 1;
-    }
-  }
-  return lost;
 }
 
 export function episodeUnits(units: ExporterUnit[], episode: ExporterEpisode): ExporterUnit[] {

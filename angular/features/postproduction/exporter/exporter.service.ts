@@ -1,9 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import {
-  ExporterAssembleRequest,
-  ExporterClip,
-  ExporterMedia,
-} from '@services/models/exporter.models';
+import { ExporterClip, ExporterMedia } from '@services/models/exporter.models';
 import { ExporterRender, ExportSettings } from '@services/models/exporter.models';
 import { ExporterSequence } from '@services/models/exporter.models';
 import { ExporterSpectrum } from '@services/models/exporter.models';
@@ -16,6 +12,7 @@ import { ExporterEpisode, ExporterEpisodeBook } from '@services/models/exporter.
 import { ExporterEpisodePlan, ExporterEpisodeSummary } from '@services/models/exporter.models';
 import { ExporterUnit } from '@services/models/exporter.models';
 import { ExporterContextService } from '@services/postproduction-exporter-context.service';
+import { ExporterAssemblyProgress } from '@services/postproduction-exporter-context.service';
 import { ExporterEpisodeAssembly } from '@services/postproduction-exporter-context.service';
 import { LanguageService } from '@shared/language/language.service';
 
@@ -86,7 +83,7 @@ export class ExporterService {
     return this.context.loadUnits(projectId);
   }
 
-  async loadAssembleOptions(projectId: number): Promise<void> {
+  async loadSequenceOptions(projectId: number): Promise<void> {
     await Promise.all([this.context.loadUnits(projectId), this.context.refreshMedia(projectId)]);
   }
 
@@ -118,13 +115,6 @@ export class ExporterService {
     const timeline = this.timelineOf(projectId);
     if (timeline && !this.gestures.has(projectId)) {
       this.gestures.set(projectId, timeline);
-    }
-  }
-
-  async assemble(projectId: number, request: ExporterAssembleRequest): Promise<void> {
-    this.pause(projectId);
-    if (await this.context.assemble(projectId, request)) {
-      this.resetEditor(projectId);
     }
   }
 
@@ -161,9 +151,10 @@ export class ExporterService {
     projectId: number,
     jobs: ExporterEpisodeAssembly[],
     focusId: string,
+    report: (progress: ExporterAssemblyProgress) => void,
   ): Promise<number> {
     this.pause(projectId);
-    const done = await this.context.assembleEpisodes(projectId, jobs);
+    const done = await this.context.assembleEpisodes(projectId, jobs, report);
     await this.context.selectEpisode(projectId, focusId);
     this.resetEditor(projectId);
     return done;

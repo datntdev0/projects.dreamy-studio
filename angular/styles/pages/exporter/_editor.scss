@@ -120,16 +120,6 @@
 .exp-sequences-list .ellip {
   max-width: none;
 }
-.exp-sequences-foot {
-  flex: none;
-  display: grid;
-  gap: var(--sp-xs);
-  padding: var(--sp-sm) var(--sp-md) var(--sp-md);
-  border-top: 1px solid var(--hairline);
-}
-.exp-sequences-foot .btn {
-  justify-content: center;
-}
 .exp-bin-scroll {
   flex: 1;
   min-height: 0;

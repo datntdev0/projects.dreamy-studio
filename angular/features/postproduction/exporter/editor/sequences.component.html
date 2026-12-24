@@ -39,17 +39,3 @@
     <div [dsLazySentinel]="rows"></div>
   }
 </div>
-<div class="exp-sequences-foot" data-testid="exporter-sequences-foot">
-  <span class="text-caption text-muted ellip" data-testid="exporter-sequences-plan">
-    {{ planNote() }}
-  </span>
-  <button
-    type="button"
-    class="btn btn-sm"
-    data-testid="exporter-sequences-split"
-    (click)="openPlan()"
-  >
-    <ds-icon name="layers" />
-    {{ 'exporter.episodes.structureAction' | t }}
-  </button>
-</div>

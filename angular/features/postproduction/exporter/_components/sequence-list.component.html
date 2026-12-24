@@ -1,0 +1,88 @@
+<section class="exp-sec" data-testid="exporter-sequence-list-batch">
+  <div class="exp-sec-head">
+    <ds-icon name="spark" [size]="14" />
+    <span class="eyebrow">{{ 'exporter.sequences.batch' | t }}</span>
+  </div>
+  <div class="exp-seqs-batch">
+    <app-exporter-number-field
+      name="exporter-sequences-size"
+      [label]="'exporter.sequences.batch' | t"
+      [min]="limits.min"
+      [max]="limits.max"
+      [unit]="'exporter.sequences.batchUnit' | t"
+      [value]="size()"
+      (valueChange)="sizeChange.emit($event)"
+    />
+    <button
+      type="button"
+      class="btn btn-sm"
+      [attr.data-tip]="'exporter.sequences.assembleHint' | t"
+      data-testid="exporter-sequences-assemble"
+      (click)="assembled.emit()"
+    >
+      {{ 'exporter.sequences.assemble' | t }}
+    </button>
+  </div>
+</section>
+<section class="exp-sec is-fill" data-testid="exporter-sequence-list-section">
+  <div class="exp-sec-head">
+    <ds-icon name="list" [size]="14" />
+    <span class="eyebrow">{{ 'exporter.episodes.heading' | t }}</span>
+    <span class="exp-sec-meta font-mono">{{ rows().length }}</span>
+    <button
+      type="button"
+      class="btn btn-icon btn-xs btn-ghost"
+      [attr.aria-label]="'exporter.sequences.add' | t"
+      [attr.data-tip]="'exporter.sequences.add' | t"
+      data-testid="exporter-sequences-add"
+      (click)="added.emit()"
+    >
+      <ds-icon name="plus" [size]="14" />
+    </button>
+  </div>
+  <div class="exp-list" role="listbox" [attr.aria-label]="'exporter.episodes.heading' | t">
+    @for (row of rows(); track row.key) {
+      <button
+        type="button"
+        role="option"
+        class="exp-list-row exp-seqs-row"
+        [class.is-picked]="row.key === picked()"
+        [attr.aria-selected]="row.key === picked()"
+        [attr.data-sequence-no]="row.no"
+        data-testid="exporter-sequences-row"
+        (click)="pickedChange.emit(row.key)"
+      >
+        <span class="exp-code">{{ row.code }}</span>
+        <span class="grid flex-1 min-w-0 text-start">
+          <span class="text-ink ellip">{{ row.title }}</span>
+          <span class="text-caption ellip" [class.text-muted]="row.chapters > 0">
+            @if (row.chapters > 0) {
+              {{ 'exporter.sequences.chapterCount' | t: { count: row.chapters } }} ·
+              {{ shortTime(row.durationMs) }}
+            } @else {
+              <span class="text-warning">{{ 'exporter.sequences.noChapters' | t }}</span>
+            }
+          </span>
+        </span>
+        <ds-icon
+          class="exp-seqs-mark"
+          [class.is-ready]="!row.build && row.assembled"
+          [name]="row.build ? 'spark' : row.assembled ? 'check-circle' : 'alert'"
+          [size]="14"
+          [attr.title]="
+            (row.build
+              ? 'exporter.sequences.willBuild'
+              : row.assembled
+                ? 'exporter.episodes.status.ready'
+                : 'exporter.assemble.noContent'
+            ) | t
+          "
+        />
+      </button>
+    } @empty {
+      <p class="text-caption text-muted p-lg m-0" data-testid="exporter-sequences-none">
+        {{ 'exporter.sequences.none' | t }}
+      </p>
+    }
+  </div>
+</section>

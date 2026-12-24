@@ -1,0 +1,158 @@
+@if (projectId() !== null) {
+<ds-dialog
+  size="xl"
+  [title]="'exporter.sequences.title' | t"
+  [eyebrow]="'exporter.export.eyebrow' | t"
+  [closable]="!saving()"
+  [closeLabel]="'common.close' | t"
+  data-testid="exporter-sequences-modal"
+  (closed)="close()"
+>
+  <div
+    class="exp-dlg is-list"
+    [attr.inert]="saving() ? '' : null"
+    data-testid="exporter-sequences-body"
+  >
+    <aside class="exp-dlg-side" data-testid="exporter-sequences-side">
+      <app-exporter-sequence-list
+        [picked]="picked()"
+        [rows]="rows()"
+        [size]="size()"
+        (added)="add()"
+        (assembled)="assemble()"
+        (pickedChange)="picked.set($event)"
+        (sizeChange)="size.set($event)"
+      />
+    </aside>
+    <div class="exp-dlg-main is-fill" data-testid="exporter-sequences-main">
+      @if (!ready()) {
+      <p class="text-body-sm text-muted" data-testid="exporter-sequences-loading">
+        {{ 'exporter.sequences.loading' | t }}
+      </p>
+      } @else { @if (focused(); as row) {
+      <div class="exp-seqs-focus" data-testid="exporter-sequences-focus">
+        <span class="exp-code">{{ row.code }}</span>
+        <input
+          class="input"
+          [value]="row.title"
+          [disabled]="row.whole"
+          [attr.aria-label]="'exporter.sequences.name' | t"
+          data-testid="exporter-sequences-name"
+          (input)="rename(row, $event)"
+        />
+        <button
+          type="button"
+          class="btn btn-icon btn-sm btn-ghost"
+          [disabled]="row.no === 1"
+          [attr.aria-label]="'exporter.track.moveUp' | t"
+          [attr.data-tip]="'exporter.track.moveUp' | t"
+          data-testid="exporter-sequences-up"
+          (click)="move(row, -1)"
+        >
+          <ds-icon name="arrow-up" [size]="14" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm btn-ghost"
+          [disabled]="row.no === rows().length"
+          [attr.aria-label]="'exporter.track.moveDown' | t"
+          [attr.data-tip]="'exporter.track.moveDown' | t"
+          data-testid="exporter-sequences-down"
+          (click)="move(row, 1)"
+        >
+          <ds-icon name="arrow-down" [size]="14" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm btn-ghost"
+          [class.is-active]="row.rebuild"
+          [disabled]="!row.assembled"
+          [attr.aria-pressed]="row.rebuild"
+          [attr.aria-label]="'exporter.sequences.rebuild' | t"
+          [attr.data-tip]="'exporter.sequences.rebuild' | t"
+          data-testid="exporter-sequences-rebuild"
+          (click)="toggleRebuild(row)"
+        >
+          <ds-icon name="refresh" [size]="14" />
+        </button>
+        <button
+          type="button"
+          class="btn btn-icon btn-sm btn-ghost"
+          [attr.aria-label]="'exporter.sequences.remove' | t"
+          [attr.data-tip]="'exporter.sequences.remove' | t"
+          data-testid="exporter-sequences-remove"
+          (click)="remove(row)"
+        >
+          <ds-icon name="trash" [size]="14" />
+        </button>
+      </div>
+      }
+      <app-exporter-sequence-chapters
+        [disabled]="focused() === null"
+        [focusKey]="picked()"
+        [rows]="chapterRows()"
+        (toggled)="toggleChapters($event)"
+      />
+      } @if (failed()) {
+      <div
+        class="callout is-bar flex gap-sm items-start p-md rounded-md"
+        role="alert"
+        data-testid="exporter-sequences-error"
+      >
+        <ds-icon name="alert" [size]="14" />
+        <span class="text-body-sm">
+          {{ 'exporter.sequences.failed' | t }} {{ error()?.detail ?? '' }}
+        </span>
+      </div>
+      } @if (replacedCount() + removedCount() > 0) {
+      <div
+        class="callout flex gap-sm items-start p-md rounded-md"
+        data-testid="exporter-sequences-warning"
+      >
+        <ds-icon name="info" [size]="14" />
+        <span class="text-body-sm">
+          {{ 'exporter.sequences.warning' | t: { replaced: replacedCount(), removed: removedCount()
+          } }}
+        </span>
+      </div>
+      }
+    </div>
+  </div>
+  <div dialogFoot class="exp-dlg-foot">
+    @if (saving()) {
+    <div
+      class="progress flex-1"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-label]="progressLabel()"
+      [attr.aria-valuenow]="percent()"
+      data-testid="exporter-sequences-progress-bar"
+    >
+      <i [style.width.%]="percent()"></i>
+    </div>
+    <span class="text-body-sm text-muted" data-testid="exporter-sequences-progress-label">
+      {{ progressLabel() }}
+    </span>
+    } @else {
+    <span class="text-body-sm text-muted" data-testid="exporter-sequences-summary">
+      @if (ready() && incomplete()) { {{ 'exporter.sequences.incomplete' | t }} } @else if
+      (buildCount() > 0) { {{ 'exporter.sequences.buildCount' | t: { count: buildCount() } }} }
+    </span>
+    <span class="spacer"></span>
+    <button type="button" class="btn" data-testid="exporter-sequences-cancel" (click)="close()">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="!canSubmit()"
+      data-testid="exporter-sequences-submit"
+      (click)="submit()"
+    >
+      {{ (buildCount() > 0 ? 'exporter.sequences.submit' : 'common.save') | t }}
+    </button>
+    }
+  </div>
+</ds-dialog>
+}

@@ -65,9 +65,9 @@ export class ExporterEditorPanel {
     this.dialogs.openExport(this.projectId());
   }
 
-  openAssemble(): void {
+  openSequences(): void {
     this.exporter.pause(this.projectId());
-    this.dialogs.openAssemble(this.projectId());
+    this.dialogs.openSequences(this.projectId());
   }
 
   createEmpty(): void {

@@ -37,11 +37,11 @@
         type="button"
         class="btn btn-sm"
         [disabled]="loading()"
-        data-testid="exporter-bar-assemble-btn"
-        (click)="openAssemble()"
+        data-testid="exporter-bar-sequences-btn"
+        (click)="openSequences()"
       >
-        <ds-icon name="spark" />
-        {{ 'exporter.bar.assemble' | t }}
+        <ds-icon name="layers" />
+        {{ 'exporter.bar.sequences' | t }}
       </button>
       <button
         type="button"
@@ -87,11 +87,11 @@
                 type="button"
                 class="btn btn-primary"
                 [disabled]="loading()"
-                data-testid="exporter-assemble-btn"
-                (click)="openAssemble()"
+                data-testid="exporter-empty-sequences-btn"
+                (click)="openSequences()"
               >
-                <ds-icon name="spark" />
-                {{ 'exporter.empty.assemble' | t }}
+                <ds-icon name="layers" />
+                {{ 'exporter.empty.sequences' | t }}
               </button>
               <button
                 type="button"

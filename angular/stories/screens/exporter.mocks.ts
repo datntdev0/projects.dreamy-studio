@@ -20,6 +20,7 @@ import { IpcHandlers } from './screen.mocks';
 
 const RENDER_MS = 14000;
 const ASSEMBLE_DELAY_MS = 600;
+const PREPARE_DELAY_MS = 60;
 const BYTES_PER_SECOND = 1_450_000;
 const SECOND = 1000;
 const SPECTRUM_LEVEL_MAX = 255;
@@ -299,9 +300,13 @@ function pickImages(): string[] {
   return ['D:\\Dreamy\\badges\\harbor-badge.png'];
 }
 
-function prepareMedia(args: Record<string, unknown>): ExporterMedia {
+async function prepareMedia(
+  state: ExporterMockState,
+  args: Record<string, unknown>,
+): Promise<ExporterMedia> {
   const mediaId = String(args['mediaId']);
-  return structuredClone(exporterMedia().find(hasMediaId.bind(null, mediaId)) as ExporterMedia);
+  await pause(PREPARE_DELAY_MS);
+  return structuredClone(state.media.find(hasMediaId.bind(null, mediaId)) as ExporterMedia);
 }
 
 function spectrumByte(level: number): string {
@@ -461,7 +466,7 @@ export function exporterHandlers(variant: ExporterVariant = 'default'): IpcHandl
     postproduction_exporter_media: listMedia.bind(null, state),
     postproduction_exporter_media_import: importMedia,
     library_image_pick: pickImages,
-    postproduction_exporter_media_prepare: prepareMedia,
+    postproduction_exporter_media_prepare: prepareMedia.bind(null, state),
     postproduction_exporter_spectrum: spectrumMedia,
     postproduction_exporter_render_open: openRender,
     postproduction_exporter_renders: listRenders.bind(null, state),

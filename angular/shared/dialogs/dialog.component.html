@@ -24,6 +24,7 @@
         variant="ghost"
         size="small"
         [iconOnly]="true"
+        [disabled]="!closable()"
         [label]="closeLabel()"
         data-testid="dialog-close"
         (pressed)="close()"

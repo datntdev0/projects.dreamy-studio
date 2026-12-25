@@ -5,6 +5,10 @@ use crate::features::novel::models::ChapterRow;
 use crate::features::novel::models::NovelSummary;
 use crate::features::novel::models::ParagraphRow;
 use crate::features::novel::service::NovelWorkspace;
+use crate::features::novel::translation::discovery::scan::Candidate;
+use crate::features::novel::translation::models::DictChanges;
+use crate::features::novel::translation::models::TranslationTarget;
+use crate::features::novel::translation::service::NovelDictionary;
 use crate::features::novel::translation::service::NovelTranslation;
 use crate::features::novel::translation::service::TranslationWorkspace;
 use crate::features::preproduction::lookbook::diff::LookbookIncoming;
@@ -50,6 +54,24 @@ pub trait KnowledgeSource {
 pub trait TranslationSource {
     fn get(&self, novel_id: i64, target: &str) -> Result<NovelTranslation, String>;
     fn translated_chapters(&self, novel_id: i64, target: &str) -> Result<Vec<String>, String>;
+    fn dictionary(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+    ) -> Result<NovelDictionary, String>;
+    fn dictionary_apply(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        changes: DictChanges,
+    ) -> Result<(), String>;
+    fn occurrences(&self, novel_id: i64, terms: &[String]) -> Result<Vec<usize>, String>;
+    fn scan_terms(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        limit: usize,
+    ) -> Result<Vec<Candidate>, String>;
 }
 
 pub trait ProjectSource {
@@ -143,6 +165,39 @@ impl TranslationSource for TranslationWorkspace {
 
     fn translated_chapters(&self, novel_id: i64, target: &str) -> Result<Vec<String>, String> {
         TranslationWorkspace::translated_chapters(self, novel_id, target)
+            .map_err(|error| error.to_string())
+    }
+
+    fn dictionary(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+    ) -> Result<NovelDictionary, String> {
+        TranslationWorkspace::dictionary_of(self, novel_id, target)
+            .map_err(|error| error.to_string())
+    }
+
+    fn dictionary_apply(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        changes: DictChanges,
+    ) -> Result<(), String> {
+        TranslationWorkspace::dictionary_apply(self, novel_id, target, changes)
+            .map_err(|error| error.to_string())
+    }
+
+    fn occurrences(&self, novel_id: i64, terms: &[String]) -> Result<Vec<usize>, String> {
+        TranslationWorkspace::occurrences(self, novel_id, terms).map_err(|error| error.to_string())
+    }
+
+    fn scan_terms(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        limit: usize,
+    ) -> Result<Vec<Candidate>, String> {
+        TranslationWorkspace::scan_terms(self, novel_id, target, limit)
             .map_err(|error| error.to_string())
     }
 }

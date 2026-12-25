@@ -39,6 +39,11 @@ export const ActionCards: AssistantStory = panel({ replyDelayMs: 2400 }, async (
   await waitFor(root, '[data-testid="assistant-cards-scripting-action"]');
 });
 
+export const DictionaryCards: AssistantStory = panel({ replyDelayMs: 2400 }, async (root) => {
+  await openSession(root, 's-dictionary');
+  await waitFor(root, '[data-testid="assistant-cards-dictionary-action"]');
+});
+
 export const LookbookCards: AssistantStory = panel({ replyDelayMs: 2400 }, async (root) => {
   await openSession(root, 's-lookbook');
   await waitFor(root, '[data-testid="assistant-cards-lookbook-action"]');

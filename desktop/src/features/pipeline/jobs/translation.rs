@@ -1,6 +1,7 @@
 use crate::features::novel::files::NovelFiles;
 use crate::features::novel::repository::NovelRepository;
 use crate::features::novel::translation::dictionary::DictionaryFiles;
+use crate::features::novel::translation::dictionary::entries_in;
 use crate::features::novel::translation::files::TranslationFiles;
 use crate::features::novel::translation::models::DictEntry;
 use crate::features::novel::translation::models::TranslationTarget;
@@ -101,13 +102,19 @@ impl TranslationJob {
                 .map(|paragraph| paragraph.text)
                 .collect(),
         };
+        let texts: Vec<&str> = paragraphs
+            .iter()
+            .map(String::as_str)
+            .chain(task.passage.is_none().then_some(chapter.title.as_str()))
+            .collect();
+        let dict = entries_in(&prepared.dict, &texts);
         Ok(TranslateJob {
             target: self.target.as_str().to_string(),
             passage: task.passage,
             title: chapter.title,
             paragraphs,
             guidelines: prepared.guidelines,
-            dict: prepared.dict,
+            dict,
         })
     }
 }

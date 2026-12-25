@@ -57,6 +57,15 @@ export const ReadingNoContent: Story = {
   },
 };
 
+export const TranslationDictionary: Story = {
+  ...withTranslation(),
+  play: async ({ canvasElement }) => {
+    await openNovels(canvasElement);
+    await click(canvasElement, '[data-testid="novel-explorer-translation"]');
+    await waitFor(canvasElement, '[data-testid="novel-translation-dict-row"]');
+  },
+};
+
 export const FreshNovel: Story = {
   ...withKnowledge({ analyzed: false, translated: false }),
   play: async ({ canvasElement }) => {

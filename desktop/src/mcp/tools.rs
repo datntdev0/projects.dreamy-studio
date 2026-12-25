@@ -5,6 +5,7 @@ use serde_json::Value;
 
 mod helpers;
 mod novel;
+mod novel_dictionary;
 mod project;
 mod project_lookbook;
 mod project_scripting;
@@ -32,6 +33,19 @@ pub const NOVEL_TOOLSET: Toolset = Toolset {
         "search_novel",
     ],
     definitions: novel::definitions,
+};
+
+pub const NOVEL_DICTIONARY_TOOLSET: Toolset = Toolset {
+    name: "novel-dictionary",
+    title: "Dreamy novel dictionary tools",
+    summary: "Translation dictionaries: read the entries and guidelines, scan a whole novel for missing names and terms, and propose new, changed or removed entries as a reviewed diff the user accepts or rejects.",
+    guide: include_str!("skills/novel-dictionary.md"),
+    tools: &[
+        "read_novel_dictionary",
+        "scan_novel_terms",
+        "diff_novel_dictionary",
+    ],
+    definitions: novel_dictionary::definitions,
 };
 
 pub const PROJECT_TOOLSET: Toolset = Toolset {
@@ -82,8 +96,9 @@ pub struct ToolOutput {
     pub effects: Vec<ToolEffect>,
 }
 
-const TOOLSETS: [&Toolset; 5] = [
+const TOOLSETS: [&Toolset; 6] = [
     &NOVEL_TOOLSET,
+    &NOVEL_DICTIONARY_TOOLSET,
     &PROJECT_TOOLSET,
     &PROJECT_SCRIPTING_TOOLSET,
     &PROJECT_LOOKBOOK_TOOLSET,
@@ -94,7 +109,7 @@ pub fn toolsets(scope: &McpScope) -> Vec<&'static Toolset> {
     if helpers::scope::offers_project_tools(scope.kind) {
         TOOLSETS.to_vec()
     } else {
-        vec![&NOVEL_TOOLSET]
+        vec![&NOVEL_TOOLSET, &NOVEL_DICTIONARY_TOOLSET]
     }
 }
 
@@ -126,6 +141,9 @@ pub fn call(
         "read_novel_chapter" => novel::read_novel_chapter(args, ctx, sources),
         "read_novel_knowledge" => novel::read_novel_knowledge(args, ctx, sources),
         "search_novel" => novel::search_novel(args, ctx, sources),
+        "read_novel_dictionary" => novel_dictionary::read_novel_dictionary(args, ctx, sources),
+        "scan_novel_terms" => novel_dictionary::scan_novel_terms(args, ctx, sources),
+        "diff_novel_dictionary" => novel_dictionary::diff_novel_dictionary(args, ctx, sources),
         "list_project" => project::list_project(ctx, sources),
         "read_project" => project::read_project(args, ctx, sources),
         "read_project_scripting" => project_scripting::read_project_scripting(args, ctx, sources),

@@ -194,6 +194,10 @@ export class NovelTranslationService {
     return this.context.addEntry(novelId, this.targetOf(novelId), draft);
   }
 
+  dictCounts(novelId: number): Promise<Record<number, number>> {
+    return this.context.dictCounts(novelId, this.targetOf(novelId));
+  }
+
   async updateEntry(
     novelId: number,
     id: number,

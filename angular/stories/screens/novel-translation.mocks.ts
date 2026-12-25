@@ -586,6 +586,10 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
       }
       return undefined;
     },
+    novel_translation_dict_counts: (args) => {
+      const translation = translationFor(state, Number(args['novelId']), String(args['target']));
+      return Object.fromEntries(translation.dict.map(({ id }) => [id, (id * 37) % 101]));
+    },
     novel_translation_passage_save: (args) => resyncPassage(state, args, String(args['text'])),
     novel_translation_passage_dismiss: (args) => resyncPassage(state, args, null),
     novel_translation_entry_dismiss: (args) => dismissEntry(state, args),

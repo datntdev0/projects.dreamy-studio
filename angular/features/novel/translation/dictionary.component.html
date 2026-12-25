@@ -16,6 +16,15 @@
   <span class="spacer"></span>
   <button
     type="button"
+    class="btn btn-sm"
+    data-testid="novel-translation-dict-find"
+    (click)="findTerms()"
+  >
+    <ds-icon name="spark" />
+    {{ 'novel.translation.dict.find' | t }}
+  </button>
+  <button
+    type="button"
     class="btn btn-sm btn-primary"
     data-testid="novel-translation-dict-new"
     (click)="startDraft()"
@@ -37,8 +46,10 @@
     [actions]="tableActions"
     [actionsLabel]="'novel.list.actions' | t"
     [canEdit]="canEditCell"
+    [sort]="sort()"
     data-testid="novel-translation-dict-table"
     (cellEdit)="onCellEdit($event)"
+    (sortChange)="sort.set($event)"
   >
     <ng-template dsCell="src" let-row>
       @if (isDraft(row)) {
@@ -88,6 +99,7 @@
         {{ typeKey(entryOf(row).type) | t }}
       }
     </ng-template>
+    <ng-template dsCell="count" let-row>{{ countOf(row) }}</ng-template>
     <ng-template dsCell="note" let-row>
       @if (isDraft(row)) {
         <span class="flex items-center gap-xs">

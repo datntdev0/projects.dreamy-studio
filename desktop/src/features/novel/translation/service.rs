@@ -1,6 +1,7 @@
 use crate::features::novel::files::NovelFiles;
 use crate::features::novel::models::ChapterMatch;
 use crate::features::novel::models::ChapterRow;
+use crate::features::novel::models::NovelErrorCode;
 use crate::features::novel::models::Paragraph;
 use crate::features::novel::repository::NovelRepository;
 use crate::features::novel::repository::NovelRow;
@@ -9,8 +10,13 @@ use crate::features::novel::service::match_texts;
 use crate::features::novel::service::normalize_paragraph;
 use crate::features::novel::service::split_paragraphs;
 use crate::features::novel::translation::dictionary::DictionaryFiles;
+use crate::features::novel::translation::discovery::occurrences::count_occurrences;
+use crate::features::novel::translation::discovery::scan::Candidate;
+use crate::features::novel::translation::discovery::scan::find_candidates;
+use crate::features::novel::translation::discovery::units::SourceText;
 use crate::features::novel::translation::files::TranslationFiles;
 use crate::features::novel::translation::models::ChapterFile;
+use crate::features::novel::translation::models::DictChanges;
 use crate::features::novel::translation::models::DictEntry;
 use crate::features::novel::translation::models::DictInput;
 use crate::features::novel::translation::models::DictPatch;
@@ -32,12 +38,13 @@ use chrono::Utc;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
 
-const DICT_TYPES: [&str; 5] = ["name", "place", "org", "title", "term"];
+pub const DICT_TYPES: [&str; 5] = ["name", "place", "org", "title", "term"];
 
 #[derive(Debug, Clone, Default)]
 pub struct TranslationService {
@@ -179,6 +186,80 @@ impl TranslationWorkspace {
             return Err(missing_entry(id));
         }
         Ok(())
+    }
+
+    pub fn dictionary_apply(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        changes: DictChanges,
+    ) -> TranslationResult<()> {
+        let _gate = lock(&self.gate);
+        let target = self.target_for(novel_id, target.as_str())?;
+        let entries = changes
+            .entries
+            .into_iter()
+            .map(clean_input)
+            .collect::<TranslationResult<Vec<_>>>()?;
+        let changes = DictChanges { entries, ..changes };
+        self.dictionary().apply(novel_id, target, &changes, &now())
+    }
+
+    pub fn dictionary_of(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+    ) -> TranslationResult<NovelDictionary> {
+        let target = self.target_for(novel_id, target.as_str())?;
+        Ok(NovelDictionary {
+            guidelines: self.files().read_guidelines(novel_id, target)?,
+            entries: self.dictionary().list(novel_id, target)?,
+        })
+    }
+
+    pub fn dict_counts(
+        &self,
+        novel_id: i64,
+        target: &str,
+    ) -> TranslationResult<BTreeMap<i64, usize>> {
+        let target = self.target_for(novel_id, target)?;
+        let entries = self.dictionary().list(novel_id, target)?;
+        let srcs: Vec<String> = entries.iter().map(|entry| entry.src.clone()).collect();
+        let counts = self.occurrences(novel_id, &srcs)?;
+        Ok(entries.iter().map(|entry| entry.id).zip(counts).collect())
+    }
+
+    pub fn occurrences(&self, novel_id: i64, terms: &[String]) -> TranslationResult<Vec<usize>> {
+        if terms.is_empty() {
+            return Ok(Vec::new());
+        }
+        let originals = self.originals(novel_id)?;
+        let texts = originals
+            .iter()
+            .flat_map(|(_, paragraphs)| paragraphs)
+            .map(|paragraph| paragraph.text.as_str());
+        Ok(count_occurrences(texts, terms))
+    }
+
+    pub fn scan_terms(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        limit: usize,
+    ) -> TranslationResult<Vec<Candidate>> {
+        let known: HashSet<String> = self
+            .dictionary_of(novel_id, target)?
+            .entries
+            .iter()
+            .map(|entry| entry.src.to_lowercase())
+            .collect();
+        let mut source = SourceText::default();
+        for (seq, paragraphs) in self.originals(novel_id)? {
+            for paragraph in paragraphs {
+                source.push(seq, &paragraph.text);
+            }
+        }
+        Ok(find_candidates(&source, &known, limit))
     }
 
     pub fn clear(&self, novel_id: i64) -> TranslationResult<()> {
@@ -470,11 +551,36 @@ impl TranslationWorkspace {
         DictionaryFiles::new(self.dir.clone())
     }
 
+    fn originals(&self, novel_id: i64) -> TranslationResult<Vec<(i64, Vec<Paragraph>)>> {
+        let db = self.database()?;
+        let files = NovelFiles::new(self.dir.clone());
+        let mut originals = Vec::new();
+        for chapter in NovelRepository::new(db.connection()).list_chapters(novel_id)? {
+            match files.read_chapter(novel_id, &chapter.id) {
+                Ok(paragraphs) => originals.push((chapter.seq, paragraphs)),
+                Err(error) if error.code == NovelErrorCode::ChapterFileMissing => {}
+                Err(error) => {
+                    return Err(TranslationError::new(
+                        TranslationErrorCode::Io,
+                        error.detail,
+                    ));
+                }
+            }
+        }
+        Ok(originals)
+    }
+
     fn read_original(&self, novel_id: i64, chapter_id: &str) -> TranslationResult<Vec<Paragraph>> {
         NovelFiles::new(self.dir.clone())
             .read_chapter(novel_id, chapter_id)
             .map_err(|error| TranslationError::new(TranslationErrorCode::Io, error.detail))
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct NovelDictionary {
+    pub guidelines: String,
+    pub entries: Vec<DictEntry>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -554,10 +660,8 @@ fn require_novel(repo: &NovelRepository, id: i64) -> TranslationResult<NovelRow>
         .ok_or_else(|| TranslationError::not_found(format!("novel {id} does not exist")))
 }
 
-fn clean_input(mut input: DictInput) -> TranslationResult<DictInput> {
-    input.src = input.src.trim().to_string();
-    input.dst = input.dst.trim().to_string();
-    input.note = input.note.trim().to_string();
+fn clean_input(input: DictInput) -> TranslationResult<DictInput> {
+    let input = input.trimmed();
     validate_input(&input)?;
     Ok(input)
 }

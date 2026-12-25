@@ -11,6 +11,7 @@ use crate::features::novel::translation::service::NovelTranslation;
 use crate::features::novel::translation::service::TranslationService;
 use crate::features::novel::translation::warnings::TranslationWarning;
 use crate::features::workspace::session::WorkspaceSession;
+use std::collections::BTreeMap;
 use tauri::Manager;
 use tauri::Runtime;
 
@@ -99,6 +100,18 @@ pub async fn novel_translation_dict_delete<R: Runtime>(
 ) -> TranslationResult<()> {
     run_blocking(app, move |service, session| {
         service.open(session)?.dict_delete(novel_id, id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn novel_translation_dict_counts<R: Runtime>(
+    app: WorkspaceScope<R>,
+    novel_id: i64,
+    target: String,
+) -> TranslationResult<BTreeMap<i64, usize>> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.dict_counts(novel_id, &target)
     })
     .await
 }
@@ -204,6 +217,7 @@ command_set!(
     novel_translation_dict_add,
     novel_translation_dict_update,
     novel_translation_dict_delete,
+    novel_translation_dict_counts,
     novel_translation_clear,
     novel_translation_passage_save,
     novel_translation_passage_dismiss,

@@ -293,7 +293,7 @@ mod mcp_calls {
 
         assert_eq!(
             reply.json()["result"]["tools"].as_array().unwrap().len(),
-            11
+            14
         );
     }
 
@@ -315,7 +315,10 @@ mod mcp_calls {
                 "read_novel",
                 "read_novel_chapter",
                 "read_novel_knowledge",
-                "search_novel"
+                "search_novel",
+                "read_novel_dictionary",
+                "scan_novel_terms",
+                "diff_novel_dictionary",
             ]
         );
     }

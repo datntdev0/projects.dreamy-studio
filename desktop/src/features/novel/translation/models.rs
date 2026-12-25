@@ -58,7 +58,7 @@ pub struct DictEntry {
     pub note: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DictInput {
     pub src: String,
@@ -67,6 +67,24 @@ pub struct DictInput {
     pub kind: String,
     #[serde(default)]
     pub note: String,
+}
+
+impl DictInput {
+    pub fn trimmed(self) -> Self {
+        Self {
+            src: self.src.trim().to_string(),
+            dst: self.dst.trim().to_string(),
+            kind: self.kind,
+            note: self.note.trim().to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DictChanges {
+    pub entries: Vec<DictInput>,
+    pub removed: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]

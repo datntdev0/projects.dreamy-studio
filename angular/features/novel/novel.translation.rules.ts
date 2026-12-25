@@ -6,7 +6,8 @@ import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { countWords } from '@shared/utils/words';
 
 import { TranslationStatus } from './novel.models';
-import { ChapterFilter, PassageState, TranslateRequest } from './novel.translation.models';
+import { ChapterFilter, DictRow, DictSortKey } from './novel.translation.models';
+import { PassageState, TranslateRequest } from './novel.translation.models';
 import { TranslateSummary, TranslationStep, TranslationView } from './novel.translation.models';
 import { WarningFilter } from './novel.translation.models';
 
@@ -95,6 +96,25 @@ export const EMPTY_VIEW: TranslationView = {
   focus: null,
   newEntry: false,
 };
+
+export function compareDictRows(
+  key: DictSortKey,
+  typeLabel: (type: DictEntryType) => string,
+  left: DictRow,
+  right: DictRow,
+): number {
+  if (key === 'count') {
+    return (left.count ?? 0) - (right.count ?? 0);
+  }
+  if (key === 'type') {
+    return typeLabel(left.type).localeCompare(typeLabel(right.type));
+  }
+  return left[key].localeCompare(right[key]);
+}
+
+export function toDictRow(counts: Record<number, number>, entry: DictEntry): DictRow {
+  return { ...entry, count: counts[entry.id] ?? null };
+}
 
 export function emptyDraft(): DictDraft {
   return { src: '', dst: '', type: 'term', note: '' };

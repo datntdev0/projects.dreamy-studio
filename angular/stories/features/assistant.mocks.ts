@@ -1,4 +1,5 @@
-import { novelScope, WORKSPACE_SCOPE } from '@features/assistant/assistant.rules';
+import { WORKSPACE_SCOPE } from '@features/assistant/assistant.rules';
+import { novelScope } from '@services/models/assistant.models';
 import { projectScope } from '@services/models/assistant.models';
 import { AssistantEvent } from '@services/models/assistant.models';
 import { AssistantMessage, AssistantScope } from '@services/models/assistant.models';
@@ -11,6 +12,7 @@ import { knowledgeScreenHandlers } from '../screens/novel-knowledge.mocks';
 import { NOVEL_ID } from '../screens/novel-translation.mocks';
 import { IpcHandlers, withScreen } from '../screens/screen.mocks';
 import { CHAPTER_ACTION, EPISODE_ACTION } from './assistant-card.mocks';
+import { DICTIONARY_ACTION } from './assistant-card-dictionary.mocks';
 import { CHARACTER_LOOKBOOK_ACTION } from './assistant-card-lookbook.mocks';
 import { LOCATION_LOOKBOOK_ACTION } from './assistant-card-lookbook.mocks';
 
@@ -173,6 +175,23 @@ const REWRITE_TURNS: Turn[] = [
   },
 ];
 
+const DICTIONARY_TURNS: Turn[] = [
+  {
+    role: 'user',
+    text: 'Tìm tên riêng và thuật ngữ còn thiếu trong từ điển rồi đề xuất cách dịch.',
+  },
+  {
+    role: 'assistant',
+    text: 'Mình đã quét toàn bộ truyện và đề xuất 5 mục mới: 2 tên người, 1 chức danh, 1 địa danh và 1 tổ chức. Địa danh theo trật tự tiếng Việt như "thành Yên Sơn".',
+    activities: [
+      'read_novel_dictionary(novel 1, VI) → 2/2 mục',
+      'scan_novel_terms(novel 1, VI) → 200/500 ứng viên',
+      'diff_novel_dictionary(novel 1, VI) → +5 -1 ~1',
+    ],
+    actions: [DICTIONARY_ACTION],
+  },
+];
+
 const LOOKBOOK_TURNS: Turn[] = [
   { role: 'user', text: 'Cập nhật mô tả lookbook của Lâm Triều và bến cảng theo chương 4.' },
   {
@@ -246,6 +265,13 @@ function baseSessions(): AssistantSession[] {
       novelScope(NOVEL_ID),
       4 * DAY_MS,
       REALM_TURNS,
+    ),
+    session(
+      's-dictionary',
+      'Từ điển tiếng Việt',
+      novelScope(NOVEL_ID),
+      2 * DAY_MS,
+      DICTIONARY_TURNS,
     ),
     session('s-salt', 'Bối cảnh Thành phố Muối', novelScope(SECOND_NOVEL_ID), 16 * DAY_MS, [
       { role: 'user', text: 'Tóm tắt bối cảnh của Thành phố Muối.' },
@@ -361,6 +387,9 @@ function findAction(target: AssistantSession, id: string): AssistantAction {
 }
 
 function answerTarget(action: AssistantAction): string {
+  if (action.kind === 'dictionary') {
+    return `dictionary="${action.targetId}"`;
+  }
   return action.kind === 'lookbook' ? `entry="${action.entryId}"` : `unit="${action.unitId}"`;
 }
 

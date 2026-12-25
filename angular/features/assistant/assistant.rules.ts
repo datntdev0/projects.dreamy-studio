@@ -1,7 +1,7 @@
 import { AssistantActionAnswer, AssistantScope } from '@services/models/assistant.models';
 import { AssistantAction, AssistantMessage } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
-import { projectScope } from '@services/models/assistant.models';
+import { novelScope, projectScope } from '@services/models/assistant.models';
 import { displayName, NovelSummary } from '@services/models/novel.models';
 import { ProjectSummary } from '@services/models/project.models';
 import { formatMonthDay, formatStamp } from '@shared/utils/format';
@@ -21,10 +21,6 @@ export const WORKSPACE_SCOPE: AssistantScope = {
 };
 
 const SCOPED_FILTER = /^(novel|project)-(\d+)$/;
-
-export function novelScope(novelId: number): AssistantScope {
-  return { kind: 'novel', novelId, projectId: null };
-}
 
 export function sameScope(left: AssistantScope, right: AssistantScope): boolean {
   return (

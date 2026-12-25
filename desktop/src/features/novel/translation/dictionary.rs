@@ -2,6 +2,7 @@ use crate::features::novel::files::write_atomic;
 use crate::features::novel::translation::files::TranslationFiles;
 use crate::features::novel::translation::files::encode_error;
 use crate::features::novel::translation::files::invalid_file;
+use crate::features::novel::translation::models::DictChanges;
 use crate::features::novel::translation::models::DictEntry;
 use crate::features::novel::translation::models::DictInput;
 use crate::features::novel::translation::models::TranslationError;
@@ -76,20 +77,38 @@ impl DictionaryFiles {
     ) -> TranslationResult<DictEntry> {
         let mut stored = self.read(novel_id, target)?;
         ensure_unique(&stored, &input.src, None)?;
-        let entry = DictEntry {
-            id: self.next_id(novel_id)?,
-            src: input.src.clone(),
-            dst: input.dst.clone(),
-            kind: input.kind.clone(),
-            note: input.note.clone(),
-        };
-        stored.push(StoredEntry {
-            entry: entry.clone(),
-            created_at: now.to_string(),
-            updated_at: now.to_string(),
-        });
+        let created = new_entry(self.next_id(novel_id)?, input, now);
+        let entry = created.entry.clone();
+        stored.push(created);
         self.write(novel_id, target, &stored)?;
         Ok(entry)
+    }
+
+    pub fn apply(
+        &self,
+        novel_id: i64,
+        target: TranslationTarget,
+        changes: &DictChanges,
+        now: &str,
+    ) -> TranslationResult<()> {
+        let mut stored = self.read(novel_id, target)?;
+        let mut id = self.next_id(novel_id)?;
+        stored.retain(|item| !changes.removed.contains(&item.entry.src));
+        for input in &changes.entries {
+            match stored.iter_mut().find(|item| item.entry.src == input.src) {
+                Some(item) => {
+                    item.entry.dst = input.dst.clone();
+                    item.entry.kind = input.kind.clone();
+                    item.entry.note = input.note.clone();
+                    item.updated_at = now.to_string();
+                }
+                None => {
+                    stored.push(new_entry(id, input, now));
+                    id += 1;
+                }
+            }
+        }
+        self.write(novel_id, target, &stored)
     }
 
     pub fn update(
@@ -171,12 +190,39 @@ impl DictionaryFiles {
     }
 }
 
+pub fn entries_in(dict: &[DictEntry], texts: &[&str]) -> Vec<DictEntry> {
+    let texts: Vec<String> = texts.iter().map(|text| text.to_lowercase()).collect();
+    dict.iter()
+        .filter(|entry| texts.iter().any(|text| mentions(text, entry)))
+        .cloned()
+        .collect()
+}
+
+pub fn mentions(lowercase_text: &str, entry: &DictEntry) -> bool {
+    let src = entry.src.trim();
+    !src.is_empty() && lowercase_text.contains(&src.to_lowercase())
+}
+
 fn decode_lines(path: &Path, bytes: &[u8]) -> TranslationResult<Vec<StoredEntry>> {
     bytes
         .split(|byte| *byte == b'\n')
         .filter(|line| !line.trim_ascii().is_empty())
         .map(|line| serde_json::from_slice(line).map_err(|error| invalid_file(path, error)))
         .collect()
+}
+
+fn new_entry(id: i64, input: &DictInput, now: &str) -> StoredEntry {
+    StoredEntry {
+        entry: DictEntry {
+            id,
+            src: input.src.clone(),
+            dst: input.dst.clone(),
+            kind: input.kind.clone(),
+            note: input.note.clone(),
+        },
+        created_at: now.to_string(),
+        updated_at: now.to_string(),
+    }
 }
 
 fn ensure_unique(stored: &[StoredEntry], src: &str, except: Option<i64>) -> TranslationResult<()> {

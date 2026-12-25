@@ -1,3 +1,4 @@
+use crate::features::novel::translation::diff::DictionaryProposal;
 use crate::features::preproduction::lookbook::diff::LookbookProposal;
 use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::features::production::storybook::diff::StorybookProposal;
@@ -6,6 +7,7 @@ use crate::mcp::sources::Sources;
 use serde::Deserialize;
 use serde::Serialize;
 
+pub const DICTIONARY_KIND: &str = "dictionary";
 pub const SCRIPTING_KIND: &str = "scripting";
 pub const LOOKBOOK_KIND: &str = "lookbook";
 pub const STORYBOOK_KIND: &str = "storybook";
@@ -30,6 +32,7 @@ pub enum ActionProposal {
     Scripting(ScriptingProposal),
     Lookbook(LookbookProposal),
     Storybook(StorybookProposal),
+    Dictionary(DictionaryProposal),
 }
 
 impl ActionProposal {
@@ -38,14 +41,16 @@ impl ActionProposal {
             ActionProposal::Scripting(_) => SCRIPTING_KIND,
             ActionProposal::Lookbook(_) => LOOKBOOK_KIND,
             ActionProposal::Storybook(_) => STORYBOOK_KIND,
+            ActionProposal::Dictionary(_) => DICTIONARY_KIND,
         }
     }
 
-    pub fn project_id(&self) -> i64 {
+    pub fn owner_id(&self) -> i64 {
         match self {
             ActionProposal::Scripting(proposal) => proposal.project_id,
             ActionProposal::Lookbook(proposal) => proposal.project_id,
             ActionProposal::Storybook(proposal) => proposal.project_id,
+            ActionProposal::Dictionary(proposal) => proposal.novel_id,
         }
     }
 
@@ -54,6 +59,7 @@ impl ActionProposal {
             ActionProposal::Scripting(proposal) => &proposal.unit_id,
             ActionProposal::Lookbook(proposal) => &proposal.entry_id,
             ActionProposal::Storybook(proposal) => &proposal.unit_id,
+            ActionProposal::Dictionary(proposal) => &proposal.target_id,
         }
     }
 }

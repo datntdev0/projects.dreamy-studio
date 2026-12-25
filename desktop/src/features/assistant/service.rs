@@ -16,6 +16,7 @@ use crate::features::assistant::reply;
 use crate::features::assistant::repository::ActionDecision;
 use crate::features::assistant::repository::AssistantRepository;
 use crate::features::novel::models::NovelSummary;
+use crate::features::novel::translation::models::TranslationTarget;
 use crate::features::pipeline::agent::AgentClient;
 use crate::features::pipeline::agent::ClientError;
 use crate::features::pipeline::agent::Extras;
@@ -611,6 +612,15 @@ fn apply_action(action: &AssistantAction, sources: &Sources) -> AssistantResult<
                 proposal.incoming.clone(),
             )
             .map_err(AssistantError::storage)?,
+        ActionProposal::Dictionary(proposal) => {
+            let target = TranslationTarget::parse(&proposal.lang).ok_or_else(|| {
+                AssistantError::invalid(format!("unsupported language '{}'", proposal.lang))
+            })?;
+            sources
+                .translation
+                .dictionary_apply(proposal.novel_id, target, proposal.incoming.clone())
+                .map_err(AssistantError::storage)?;
+        }
     }
     Ok(())
 }
@@ -628,6 +638,7 @@ fn answer_text(proposal: &ActionProposal, note: &str) -> String {
         ActionProposal::Scripting(_) => "unit",
         ActionProposal::Lookbook(_) => "entry",
         ActionProposal::Storybook(_) => "storybook",
+        ActionProposal::Dictionary(_) => "dictionary",
     };
     let target = proposal.target_id();
     format!("<action-answer {attribute}=\"{target}\" decision=\"reject\">{note}</action-answer>")

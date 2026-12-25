@@ -18,6 +18,14 @@ pub mod repository;
 pub mod service;
 pub mod translation {
     pub mod dictionary;
+    pub mod diff;
+    pub mod discovery {
+        pub mod ngrams;
+        pub mod occurrences;
+        pub mod scan;
+        pub mod score;
+        pub mod units;
+    }
     pub mod files;
     pub mod models;
     pub mod service;

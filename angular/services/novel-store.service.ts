@@ -195,6 +195,13 @@ export class NovelStoreService {
     return this.ipc.invoke<void>('novel_translation_dict_delete', { novelId, id });
   }
 
+  translationDictCounts(novelId: number, target: TargetLang): Promise<Record<number, number>> {
+    return this.ipc.invoke<Record<number, number>>('novel_translation_dict_counts', {
+      novelId,
+      target,
+    });
+  }
+
   translationClear(novelId: number): Promise<void> {
     return this.ipc.invoke<void>('novel_translation_clear', { novelId });
   }

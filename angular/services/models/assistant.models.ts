@@ -1,3 +1,4 @@
+import { DictDraft, DictEntryType, TargetLang } from './novel.models';
 import { CastMember, ScriptBlock, ScriptUnitKind } from './scripting.models';
 
 export type AssistantScopeKind = 'workspace' | 'novel' | 'project';
@@ -14,6 +15,10 @@ export interface AssistantStartRequest {
   seq: number;
   scope: AssistantScope;
   draft: string;
+}
+
+export function novelScope(novelId: number): AssistantScope {
+  return { kind: 'novel', novelId, projectId: null };
 }
 
 export function projectScope(projectId: number): AssistantScope {
@@ -77,6 +82,8 @@ export type ScriptingDiffOp = 'same' | 'added' | 'removed' | 'changed';
 export type ScriptingSegmentKind = 'same' | 'added' | 'removed';
 
 export type ScriptingDiffField = 'type' | 'who' | 'paren' | 'ext';
+
+export type DictionaryDiffField = 'type' | 'note';
 
 export type StorybookDiffField = 'shot' | 'characters' | 'location' | 'variants';
 
@@ -227,5 +234,49 @@ export interface AssistantStorybookAction {
   createdAt: string;
 }
 
+export interface DictionaryFieldChange {
+  field: DictionaryDiffField;
+  from: string;
+  to: string;
+}
+
+export interface DictionaryDiffRow {
+  op: ScriptingDiffOp;
+  src: string;
+  type: DictEntryType;
+  note: string;
+  count: number;
+  segments: ScriptingDiffSegment[];
+  fields: DictionaryFieldChange[];
+}
+
+export interface DictionaryDiff {
+  stats: ScriptingDiffStats;
+  rows: DictionaryDiffRow[];
+}
+
+export interface DictionaryIncoming {
+  entries: DictDraft[];
+  removed: string[];
+}
+
+export interface AssistantDictionaryAction {
+  id: string;
+  kind: 'dictionary';
+  novelId: number;
+  novelTitle: string;
+  targetId: string;
+  lang: TargetLang;
+  summary: string;
+  diff: DictionaryDiff;
+  incoming: DictionaryIncoming;
+  status: AssistantActionStatus;
+  note: string | null;
+  createdAt: string;
+}
+
 export type AssistantAction =
-  AssistantScriptingAction | AssistantLookbookAction | AssistantStorybookAction;
+  | AssistantScriptingAction
+  | AssistantLookbookAction
+  | AssistantStorybookAction
+  | AssistantDictionaryAction;

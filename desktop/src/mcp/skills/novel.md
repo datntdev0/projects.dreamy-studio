@@ -39,7 +39,7 @@ Read and search novels, their chapters in the source language or a translation, 
 ## Rules
 - Read the chapter before you answer about it, and point to paragraphs by chapter number and position `p`.
 - Knowledge comes only from analyzed chapters. When a chapter is not analyzed yet, say so and tell the user to run the analysis from the app.
-- The knowledge base is not the translation dictionary; the dictionary is not available through these tools.
+- The knowledge base is not the translation dictionary; read and change the dictionary with the `novel-dictionary` toolset.
 - When the user wants to change a novel, a translation or the knowledge base, suggest the exact change (chapter, paragraph position, current text and new text, or the entity or fact and its evidence) and tell the user to make it in the matching editor of the app.
 
 ## Workflow: review a translated chapter

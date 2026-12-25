@@ -33,6 +33,12 @@ export const SKILL_TABS: SkillTabDef[] = [
     hintKey: 'settings.skills.tab.storybook.hint',
     icon: 'frames',
   },
+  {
+    id: 'dreamy-novel-dictionary',
+    labelKey: 'settings.skills.tab.dictionary',
+    hintKey: 'settings.skills.tab.dictionary.hint',
+    icon: 'book',
+  },
 ];
 
 const SETTINGS_SCOPES: SettingsScope[] = ['app', 'workspace'];

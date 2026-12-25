@@ -150,6 +150,12 @@
               >
                 @for (action of message.actions; track action.id) {
                   @switch (action.kind) {
+                    @case ('dictionary') {
+                      <app-assistant-cards-dictionary-action
+                        [action]="action"
+                        (answered)="answer(action, $event)"
+                      />
+                    }
                     @case ('lookbook') {
                       <app-assistant-cards-lookbook-action
                         [action]="action"

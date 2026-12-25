@@ -1,6 +1,8 @@
 import { AssistantActionStatus, AssistantLookbookKind } from '@services/models/assistant.models';
+import { DictionaryDiffField } from '@services/models/assistant.models';
 import { ScriptingDiffField, ScriptingDiffOp } from '@services/models/assistant.models';
 import { ScriptingDiffStats, StorybookDiffField } from '@services/models/assistant.models';
+import { DictEntryType } from '@services/models/novel.models';
 import { BlockType } from '@services/models/scripting.models';
 import { LanguageKey } from '@shared/language/language.models';
 
@@ -46,6 +48,12 @@ export const STORYBOOK_STAT_KEYS: DiffStatKeys = {
   changed: 'assistant.card.storybook.stats.changed',
 };
 
+export const DICTIONARY_STAT_KEYS: DiffStatKeys = {
+  added: 'assistant.card.dictionary.stats.added',
+  removed: 'assistant.card.dictionary.stats.removed',
+  changed: 'assistant.card.dictionary.stats.changed',
+};
+
 export const LOOKBOOK_KIND_ICONS: Record<AssistantLookbookKind, string> = {
   character: 'user',
   location: 'globe',
@@ -70,6 +78,14 @@ export function fieldKey(field: ScriptingDiffField): LanguageKey {
 
 export function storybookFieldKey(field: StorybookDiffField): LanguageKey {
   return `assistant.card.storybook.field.${field}` as LanguageKey;
+}
+
+export function dictionaryFieldKey(field: DictionaryDiffField): LanguageKey {
+  return `common.${field}`;
+}
+
+export function dictionaryTypeKey(type: DictEntryType): LanguageKey {
+  return `novel.translation.dict.type.${type}`;
 }
 
 export function lookbookKindKey(kind: AssistantLookbookKind): LanguageKey {

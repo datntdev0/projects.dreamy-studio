@@ -1,5 +1,6 @@
 use crate::features::novel::knowledge::text::text_hash;
 use crate::features::novel::models::Paragraph;
+use crate::features::novel::translation::dictionary::mentions;
 use crate::features::novel::translation::models::ChapterFile;
 use crate::features::novel::translation::models::DictEntry;
 use crate::features::novel::translation::models::TranslatedParagraph;
@@ -43,9 +44,7 @@ pub fn chapter_warnings(
         let original_text = original.text.to_lowercase();
         let translated_text = translated.text.to_lowercase();
         for entry in dict {
-            let src = entry.src.trim();
-            if !src.is_empty()
-                && original_text.contains(&src.to_lowercase())
+            if mentions(&original_text, entry)
                 && !translated_text.contains(&entry.dst.to_lowercase())
                 && !is_dismissed(translated, entry)
             {

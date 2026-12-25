@@ -226,6 +226,10 @@ export class NovelTranslationCache {
     await this.refreshWarnings(novelId, target);
   }
 
+  dictCounts(novelId: number, target: TargetLang): Promise<Record<number, number>> {
+    return this.novelStore.translationDictCounts(novelId, target);
+  }
+
   async savePassage(
     novelId: number,
     target: TargetLang,

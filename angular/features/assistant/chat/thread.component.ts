@@ -10,6 +10,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 
 import { renderMarkdown } from '../assistant.rules';
 import { AssistantService } from '../assistant.service';
+import { AssistantCardsDictionaryAction } from '../cards/dictionary-action.component';
 import { AssistantCardsLookbookAction } from '../cards/lookbook-action.component';
 import { AssistantCardsScriptingAction } from '../cards/scripting-action.component';
 import { AssistantCardsStorybookAction } from '../cards/storybook-action.component';
@@ -23,6 +24,7 @@ import { AssistantChatHeader } from './header.component';
     Button,
     Icon,
     CoreModule,
+    AssistantCardsDictionaryAction,
     AssistantCardsLookbookAction,
     AssistantCardsScriptingAction,
     AssistantCardsStorybookAction,

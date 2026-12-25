@@ -5,7 +5,7 @@ import { LookbookContextService } from '@services/lookbook-context.service';
 import { AssistantActionAnswer, AssistantEvent } from '@services/models/assistant.models';
 import { AssistantAction, AssistantScope } from '@services/models/assistant.models';
 import { AssistantSession, AssistantSessionSummary } from '@services/models/assistant.models';
-import { AssistantStartRequest, projectScope } from '@services/models/assistant.models';
+import { AssistantStartRequest, novelScope, projectScope } from '@services/models/assistant.models';
 import { displayName } from '@services/models/novel.models';
 import { toNovelError } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
@@ -20,7 +20,7 @@ import { ToastService } from '@shared/toast/toast.service';
 import type { Channel } from '@tauri-apps/api/core';
 
 import { AssistantRequest, AssistantView } from './assistant.models';
-import { answeredAction, compareRecentFirst, NOVEL_SCOPES, novelScope } from './assistant.rules';
+import { answeredAction, compareRecentFirst, NOVEL_SCOPES } from './assistant.rules';
 import { RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';
 import { sessionWithAction } from './assistant.rules';
 
@@ -380,8 +380,10 @@ export class AssistantService {
       void this.scripting.reload(action.projectId);
     } else if (action.kind === 'lookbook') {
       void this.lookbook.reload(action.projectId);
-    } else {
+    } else if (action.kind === 'storybook') {
       void this.storybook.reload(action.projectId);
+    } else {
+      void this.novels.translation.refresh(action.novelId, action.lang);
     }
   }
 

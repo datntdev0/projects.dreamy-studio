@@ -1,6 +1,12 @@
-import { TargetLang, WarningKind } from '@services/models/novel.models';
+import { DictEntry, TargetLang, WarningKind } from '@services/models/novel.models';
 
 export type TranslationStep = 'dict' | 'guide' | 'trans' | 'result' | 'warn';
+
+export type DictSortKey = 'src' | 'dst' | 'type' | 'count';
+
+export interface DictRow extends DictEntry {
+  count: number | null;
+}
 
 export type PassageState = 'ok' | 'review';
 

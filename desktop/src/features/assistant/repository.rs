@@ -12,6 +12,7 @@ use crate::features::preproduction::scripting::diff::ScriptingProposal;
 use crate::features::preproduction::scripting::models::CastMember;
 use crate::features::preproduction::scripting::models::ScriptBlock;
 use crate::mcp::contract::ActionProposal;
+use crate::mcp::contract::DICTIONARY_KIND;
 use crate::mcp::contract::LOOKBOOK_KIND;
 use crate::mcp::contract::STORYBOOK_KIND;
 use rusqlite::Connection;
@@ -193,7 +194,7 @@ impl<'a> AssistantRepository<'a> {
                     session_id,
                     message_id,
                     action.proposal.kind(),
-                    action.proposal.project_id(),
+                    action.proposal.owner_id(),
                     action.proposal.target_id(),
                     action.status.as_str(),
                     action.note,
@@ -333,6 +334,7 @@ fn row_to_action(row: &Row<'_>) -> rusqlite::Result<(String, AssistantAction)> {
     let proposal = match kind.as_str() {
         LOOKBOOK_KIND => ActionProposal::Lookbook(parse_proposal(&raw)?),
         STORYBOOK_KIND => ActionProposal::Storybook(parse_proposal(&raw)?),
+        DICTIONARY_KIND => ActionProposal::Dictionary(parse_proposal(&raw)?),
         _ => ActionProposal::Scripting(scripting_proposal(row, parse_proposal(&raw)?)?),
     };
     let action = AssistantAction {
@@ -372,6 +374,7 @@ fn stored_proposal(proposal: &ActionProposal) -> String {
         ActionProposal::Scripting(proposal) => stored_scripting(proposal),
         ActionProposal::Lookbook(proposal) => serde_json::to_string(proposal).unwrap_or_default(),
         ActionProposal::Storybook(proposal) => serde_json::to_string(proposal).unwrap_or_default(),
+        ActionProposal::Dictionary(proposal) => serde_json::to_string(proposal).unwrap_or_default(),
     }
 }
 

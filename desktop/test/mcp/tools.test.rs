@@ -41,11 +41,14 @@ use crate::testing::scripting::project_with_chapters;
 use crate::testing::scripting::read_unit_file;
 use serde_json::json;
 
-const ALL_TOOLS: [&str; 11] = [
+const ALL_TOOLS: [&str; 14] = [
     "read_novel",
     "read_novel_chapter",
     "read_novel_knowledge",
     "search_novel",
+    "read_novel_dictionary",
+    "scan_novel_terms",
+    "diff_novel_dictionary",
     "read_project",
     "read_project_scripting",
     "diff_project_scripting",
@@ -147,7 +150,7 @@ mod mcp_scope {
     fn offers_every_tool_to_a_workspace_and_a_project() {
         for scope in [workspace_scope(), project_scope(1)] {
             assert_eq!(definition_names(&scope), ALL_TOOLS);
-            assert_eq!(toolsets(&scope).len(), 5);
+            assert_eq!(toolsets(&scope).len(), 6);
         }
     }
 
@@ -155,9 +158,9 @@ mod mcp_scope {
     fn offers_only_the_novel_tools_to_a_novel_scope() {
         let scope = novel_scope(1);
 
-        assert_eq!(definition_names(&scope), ALL_TOOLS[..4]);
+        assert_eq!(definition_names(&scope), ALL_TOOLS[..7]);
         let names: Vec<&str> = toolsets(&scope).iter().map(|set| set.name).collect();
-        assert_eq!(names, ["novel"]);
+        assert_eq!(names, ["novel", "novel-dictionary"]);
     }
 
     #[test]

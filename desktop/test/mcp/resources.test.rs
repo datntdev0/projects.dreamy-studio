@@ -24,6 +24,7 @@ mod mcp_resources {
                 uris,
                 [
                     "dreamy://skills/novel",
+                    "dreamy://skills/novel-dictionary",
                     "dreamy://skills/project",
                     "dreamy://skills/project-scripting",
                     "dreamy://skills/project-lookbook",
@@ -37,7 +38,10 @@ mod mcp_resources {
     fn lists_only_the_novel_guide_in_a_novel_scope() {
         let uris = uris_of(&list(&novel_scope(1)));
 
-        assert_eq!(uris, ["dreamy://skills/novel"]);
+        assert_eq!(
+            uris,
+            ["dreamy://skills/novel", "dreamy://skills/novel-dictionary"]
+        );
     }
 
     #[test]

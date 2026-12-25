@@ -1,4 +1,5 @@
-from app.shared.catalog import CatalogModel, VoicePreset
+from app.features.models.downloader import ModelDownloader
+from app.shared.catalog import VoicePreset
 from app.shared.downloads import Download
 from app.shared.schemas import CamelModel, DownloadResponse, download_fields
 
@@ -32,9 +33,12 @@ class TtsModelResponse(DownloadResponse):
     presets: list[VoicePresetResponse]
     license: str
     commercial_use: bool
+    version: str
+    installed_version: str
 
     @classmethod
-    def of(cls, model: CatalogModel, download: Download) -> "TtsModelResponse":
+    def of(cls, downloader: ModelDownloader, download: Download) -> "TtsModelResponse":
+        model = downloader.model
         return cls(
             **download_fields(download),
             id=model.id,
@@ -47,4 +51,6 @@ class TtsModelResponse(DownloadResponse):
             presets=[VoicePresetResponse.of(preset) for preset in model.presets],
             license=model.license,
             commercial_use=model.commercial_use,
+            version=downloader.available_version(),
+            installed_version=downloader.installed_version(),
         )

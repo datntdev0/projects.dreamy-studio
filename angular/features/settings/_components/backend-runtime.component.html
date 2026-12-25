@@ -134,6 +134,15 @@
                 {{ 'settings.backend.model.nonCommercial' | t }}
               </span>
             }
+            @if (versionLabel(m); as version) {
+              <span
+                class="tag is-more"
+                [attr.title]="'settings.backend.model.versionHint' | t"
+                [attr.data-testid]="item + '-version'"
+              >
+                {{ version }}
+              </span>
+            }
             <span class="tag is-more" [attr.data-testid]="item + '-size'">{{ size(m) }}</span>
           </div>
           @if (warnsCpu(m)) {

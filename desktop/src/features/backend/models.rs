@@ -122,6 +122,8 @@ pub struct TtsModel {
     pub license: String,
     #[serde(default = "commercial_by_default")]
     pub commercial_use: bool,
+    pub version: String,
+    pub installed_version: String,
 }
 
 fn commercial_by_default() -> bool {

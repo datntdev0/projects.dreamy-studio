@@ -76,6 +76,16 @@ class ModelDownloader:
     def installed(self) -> bool:
         return self.slot.manifest() is not None
 
+    def available_version(self) -> str:
+        if self.runtime is None:
+            return ""
+        return self.runtime.available_version(self.model.engine_package)
+
+    def installed_version(self) -> str:
+        if self.runtime is None or not self.installed():
+            return ""
+        return self.runtime.installed_version(self.model.engine_package)
+
     def prepare_runtime(self, job: DownloadJob) -> int:
         runtime = self.runtime
         if runtime is None:

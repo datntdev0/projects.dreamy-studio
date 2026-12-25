@@ -91,6 +91,8 @@ function ttsModel(id: string, state: TtsModel['state']): TtsModel {
     presets: [],
     license: 'MIT',
     commercialUse: true,
+    version: '',
+    installedVersion: '',
     state,
     receivedBytes: 0,
     totalBytes: 0,

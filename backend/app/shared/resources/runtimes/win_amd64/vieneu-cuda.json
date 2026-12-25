@@ -244,10 +244,10 @@
     },
     {
       "name": "vieneu",
-      "version": "3.8.5",
-      "url": "https://files.pythonhosted.org/packages/0b/b9/9ca7c82fe73206836b1215c1629146d58e62e3539aac4a1c638b7f4cf3cd/vieneu-3.8.5-py3-none-any.whl",
-      "sha256": "fde6af5d77dac5f5ca5156741e0584fd33ef1c3703d0e9efff46352c4416b75f",
-      "size": 2652706
+      "version": "3.8.6",
+      "url": "https://files.pythonhosted.org/packages/b8/a9/30d9b0cada730876d5922a18b758955d2ad6deda58b831a9631b937b32ed/vieneu-3.8.6-py3-none-any.whl",
+      "sha256": "b29442b56918cabcb61ca3fe7a391b26578cac7d78622099eeaca8a3a71c38b6",
+      "size": 2655395
     }
   ]
 }

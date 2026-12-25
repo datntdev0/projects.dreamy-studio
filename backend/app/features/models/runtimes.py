@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from app.shared.catalog import RuntimeVariant, RuntimeWheel
 from app.shared.downloads import (
+    MANIFEST_NAME,
     DownloadJob,
     directory_size,
     fetch_file,
@@ -82,6 +83,10 @@ def install_wheel(wheel: Path, target: Path, job: DownloadJob) -> None:
                 shutil.copyfileobj(source, output)
 
 
+def package_version(packages: list[dict[str, str]], name: str) -> str:
+    return next((item["version"] for item in packages if item["name"] == name), "")
+
+
 class RuntimeInstaller:
     def __init__(
         self,
@@ -110,7 +115,15 @@ class RuntimeInstaller:
         return self.target / SITE_DIR
 
     def installed(self) -> bool:
-        return read_manifest(self.target) is not None
+        manifest = read_manifest(self.target)
+        return manifest is not None and manifest.get("packages") == self.packages()
+
+    def available_version(self, package: str) -> str:
+        return package_version(self.packages(), package)
+
+    def installed_version(self, package: str) -> str:
+        manifest = read_manifest(self.target) or {}
+        return package_version(manifest.get("packages", []), package)
 
     def missing_bytes(self) -> int:
         return 0 if self.installed() else self.size_bytes
@@ -142,6 +155,7 @@ class RuntimeInstaller:
     def install(self, job: DownloadJob) -> None:
         self.check_python()
         logger.info("Runtime %s install started", self.key)
+        (self.target / MANIFEST_NAME).unlink(missing_ok=True)
         remove_tree(self.site_dir)
         self.staging_dir.mkdir(parents=True, exist_ok=True)
         for wheel in self.variant.wheels:
@@ -157,14 +171,15 @@ class RuntimeInstaller:
         url = mirrored_url(wheel.url, self.wheel_mirror)
         fetch_file(url, self.staging_dir / wheel.filename, wheel.size, wheel.sha256, job)
 
+    def packages(self) -> list[dict[str, str]]:
+        return [{"name": wheel.name, "version": wheel.version} for wheel in self.variant.wheels]
+
     def manifest(self) -> dict[str, Any]:
         return {
             "runtime": self.variant.runtime,
             "variant": self.variant.variant,
             "python": self.variant.python,
-            "packages": [
-                {"name": wheel.name, "version": wheel.version} for wheel in self.variant.wheels
-            ],
+            "packages": self.packages(),
             "totalBytes": self.size_bytes,
             "completedAt": utc_now(),
         }

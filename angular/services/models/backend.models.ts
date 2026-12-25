@@ -63,6 +63,8 @@ export interface TtsModel extends BackendDownload {
   presets: TtsVoicePreset[];
   license: string;
   commercialUse: boolean;
+  version: string;
+  installedVersion: string;
 }
 
 export const NO_SERVER: BackendServer = {

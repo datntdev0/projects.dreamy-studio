@@ -75,18 +75,18 @@ class ModelService:
 
     def model_view(self, model_id: str) -> TtsModelResponse:
         downloader = self.model(model_id)
-        return TtsModelResponse.of(downloader.model, downloader.status())
+        return TtsModelResponse.of(downloader, downloader.status())
 
     def model_list(self) -> list[TtsModelResponse]:
         return [self.model_view(model_id) for model_id in self.models]
 
     def start_model(self, model_id: str) -> TtsModelResponse:
         downloader = self.model(model_id)
-        return TtsModelResponse.of(downloader.model, downloader.slot.start())
+        return TtsModelResponse.of(downloader, downloader.slot.start())
 
     def cancel_model(self, model_id: str) -> TtsModelResponse:
         downloader = self.model(model_id)
-        return TtsModelResponse.of(downloader.model, downloader.slot.cancel())
+        return TtsModelResponse.of(downloader, downloader.slot.cancel())
 
     def remove_model(self, model_id: str) -> TtsModelResponse:
         downloader = self.model(model_id)
@@ -96,4 +96,4 @@ class ModelService:
             raise BackendError(409, "MODEL_BUSY", f"Model '{model_id}' is downloading") from error
         self.on_removed(model_id)
         self.release_runtime(downloader.model)
-        return TtsModelResponse.of(downloader.model, download)
+        return TtsModelResponse.of(downloader, download)

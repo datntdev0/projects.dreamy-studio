@@ -2244,6 +2244,7 @@
   "library.error.voiceSynthesisFailed": "Could not generate the sample: {detail}",
   "settings.backend.model.nonCommercial": "Non-commercial",
   "settings.backend.model.nonCommercialHint": "Licensed {license}: you may not use voices from this model commercially.",
+  "settings.backend.model.versionHint": "Speech engine version",
   "main.menu.projectMenu.importKb": "Import",
   "main.menu.projectMenu.noKnowledge": "The project has no novel Knowledgebase or no Character module",
   "main.menu.projectMenu.none": "Open a project first",

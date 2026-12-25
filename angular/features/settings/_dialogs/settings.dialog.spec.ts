@@ -155,6 +155,8 @@ function modelOf(change: Partial<TtsModel> = {}): TtsModel {
     presets: [],
     license: 'apache-2.0',
     commercialUse: true,
+    version: '',
+    installedVersion: '',
     state: 'none',
     receivedBytes: 0,
     totalBytes: MODEL_TOTAL_BYTES,

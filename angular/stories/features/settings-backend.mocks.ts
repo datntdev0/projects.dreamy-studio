@@ -65,6 +65,8 @@ function model(overrides: Partial<TtsModel> & Pick<TtsModel, 'id' | 'name' | 'so
     presets: [],
     license: 'Apache-2.0',
     commercialUse: true,
+    version: '3.8.6',
+    installedVersion: '',
     ...overrides,
   };
 }
@@ -76,6 +78,7 @@ export const BACKEND_MODELS: TtsModel[] = [
     source: 'pnnbao-ump/VieNeu-TTS-v3-Turbo',
     languages: ['vi', 'en'],
     state: 'installed',
+    installedVersion: '3.8.6',
     totalBytes: Math.round(1.1 * GIB),
     receivedBytes: Math.round(1.1 * GIB),
   }),
@@ -92,6 +95,7 @@ export const BACKEND_MODELS: TtsModel[] = [
     source: 'k2-fsa/OmniVoice',
     languages: ['mul'],
     gpuRecommended: true,
+    version: '0.2.1',
     totalBytes: Math.round(3.2 * GIB),
   }),
 ];

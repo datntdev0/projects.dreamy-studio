@@ -2244,6 +2244,7 @@
   "library.error.voiceSynthesisFailed": "Không tạo được giọng mẫu: {detail}",
   "settings.backend.model.nonCommercial": "Phi thương mại",
   "settings.backend.model.nonCommercialHint": "Giấy phép {license}: không được dùng giọng từ model này cho mục đích thương mại.",
+  "settings.backend.model.versionHint": "Phiên bản engine giọng đọc",
   "main.menu.projectMenu.importKb": "Nhập",
   "main.menu.projectMenu.noKnowledge": "Dự án chưa có Knowledgebase của tiểu thuyết hoặc chưa có module Nhân vật",
   "main.menu.projectMenu.none": "Hãy mở một dự án trước",

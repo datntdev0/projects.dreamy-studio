@@ -14,7 +14,7 @@ import { formatBytes } from '@shared/utils/format';
 import { BackendHost } from '../settings.backend.host';
 import { BackendCopy, BackendKind, BackendMessage } from '../settings.backend.models';
 import { formatVram, message, MISSING, modelNoteKey, orMissing } from '../settings.backend.rules';
-import { BACKEND_COPY } from '../settings.backend.rules';
+import { BACKEND_COPY, modelVersion } from '../settings.backend.rules';
 import { downloadPercent } from '../settings.rules';
 import { SettingsBackendStatus } from './backend-status.component';
 
@@ -141,6 +141,10 @@ export class SettingsBackendRuntime {
 
   modelMessage(model: TtsModel): BackendMessage {
     return MODEL_MESSAGES[model.state];
+  }
+
+  versionLabel(model: TtsModel): string {
+    return modelVersion(model);
   }
 
   warnsCpu(model: TtsModel): boolean {

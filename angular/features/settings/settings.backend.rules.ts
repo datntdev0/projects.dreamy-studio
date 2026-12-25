@@ -1,5 +1,5 @@
 import { BadgeTone } from '@components/badge';
-import { BackendServer, BackendStatus } from '@services/models/backend.models';
+import { BackendServer, BackendStatus, TtsModel } from '@services/models/backend.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 
 import { BackendCopy, BackendKind, BackendMessage } from './settings.backend.models';
@@ -55,6 +55,15 @@ const SERVER_MODES: Record<BackendStatus, string> = {
 
 export function modelNoteKey(id: string): LanguageKey | null {
   return MODEL_NOTES[id] ?? null;
+}
+
+export function modelVersion(model: TtsModel): string {
+  const { version, installedVersion } = model;
+  if (installedVersion && version && installedVersion !== version) {
+    return `v${installedVersion} → v${version}`;
+  }
+  const current = installedVersion || version;
+  return current ? `v${current}` : '';
 }
 
 export function formatUptime(startedAt: string | null, now: number): string {

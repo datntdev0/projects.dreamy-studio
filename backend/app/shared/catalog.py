@@ -40,6 +40,7 @@ class CatalogModel:
     size_bytes: int
     runtime: str | None = None
     engine: str | None = None
+    engine_package: str = ""
     engine_options: dict[str, Any] = field(default_factory=dict)
     sources: tuple[str, ...] = ()
     presets: tuple[VoicePreset, ...] = ()
@@ -137,6 +138,7 @@ def parse_model(entry: dict[str, Any]) -> CatalogModel:
         size_bytes=int(entry["sizeBytes"]),
         runtime=entry.get("runtime"),
         engine=entry.get("engine"),
+        engine_package=entry.get("enginePackage", ""),
         engine_options=dict(entry.get("engineOptions", {})),
         sources=tuple(entry.get("sources", [])),
         presets=tuple(parse_preset(item) for item in entry.get("presets", [])),

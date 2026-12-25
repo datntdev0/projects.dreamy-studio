@@ -13,6 +13,7 @@
       "sizeBytes": 2248495734,
       "runtime": "vieneu",
       "engine": "engine_vieneu",
+      "enginePackage": "vieneu",
       "engineOptions": {
         "mode": "v3turbo"
       },
@@ -220,6 +221,7 @@
       "sizeBytes": 419935807,
       "runtime": "vieneu",
       "engine": "engine_vieneu",
+      "enginePackage": "vieneu",
       "engineOptions": {
         "mode": "v3nano"
       },
@@ -321,6 +323,7 @@
       "sizeBytes": 4889931874,
       "runtime": "torch",
       "engine": "engine_omnivoice",
+      "enginePackage": "omnivoice",
       "sources": [
         "preset",
         "clone"

@@ -57,6 +57,8 @@ function ttsModel(id: string, state: TtsModel['state']): TtsModel {
     ],
     license: 'mit',
     commercialUse: true,
+    version: '',
+    installedVersion: '',
   };
 }
 

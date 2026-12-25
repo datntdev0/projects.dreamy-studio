@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Toast } from '@shared/toast/toast.component';
 
-import { ToastTone } from './toast.models';
+import { ToastItem, ToastTone } from './toast.models';
 import { ToastService } from './toast.service';
 
 @Component({
@@ -15,6 +15,11 @@ export class ToastHost {
   private readonly toasts = inject(ToastService);
 
   readonly items = this.toasts.items;
+
+  act(item: ToastItem): void {
+    this.toasts.dismiss(item.id);
+    item.action?.run();
+  }
 
   isSticky(tone: ToastTone): boolean {
     return this.toasts.isSticky(tone);

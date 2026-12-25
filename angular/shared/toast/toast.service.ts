@@ -1,7 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-import { ToastItem, ToastTone } from './toast.models';
+import { ToastAction, ToastItem, ToastTone } from './toast.models';
 
+const ACTION_LIFETIME_MS = 6000;
 const TOAST_LIFETIME_MS = 3800;
 
 function isSticky(tone: ToastTone): boolean {
@@ -14,11 +15,15 @@ export class ToastService {
 
   readonly items = signal<ToastItem[]>([]);
 
-  show(message: string, tone: ToastTone = 'success'): void {
+  show(message: string, tone: ToastTone = 'success', action?: ToastAction): void {
     const id = this.nextId++;
-    this.items.set([...this.items(), { id, message, tone }]);
+    this.items.set([
+      ...this.items(),
+      action ? { id, message, tone, action } : { id, message, tone },
+    ]);
     if (!isSticky(tone)) {
-      setTimeout(this.dismiss.bind(this, id), TOAST_LIFETIME_MS);
+      const lifetime = action ? ACTION_LIFETIME_MS : TOAST_LIFETIME_MS;
+      setTimeout(this.dismiss.bind(this, id), lifetime);
     }
   }
 

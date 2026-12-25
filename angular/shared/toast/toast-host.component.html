@@ -5,7 +5,9 @@
         [message]="item.message"
         [tone]="item.tone"
         [dismissible]="isSticky(item.tone)"
+        [actionLabel]="item.action?.label ?? ''"
         data-testid="toast-item"
+        (acted)="act(item)"
         (dismissed)="dismiss(item.id)"
       />
     }

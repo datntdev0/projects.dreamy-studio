@@ -10,6 +10,11 @@
   >
     <span class="dot" aria-hidden="true"></span>
     <span class="message">{{ message() }}</span>
+    @if (actionLabel()) {
+      <button type="button" class="btn btn-sm" data-testid="toast-action" (click)="acted.emit()">
+        {{ actionLabel() }}
+      </button>
+    }
     @if (dismissible()) {
       <button type="button" class="close" aria-label="Dismiss notification" (click)="dismiss()">
         <ds-icon name="x" [size]="14" />

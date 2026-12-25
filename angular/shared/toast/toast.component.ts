@@ -11,7 +11,9 @@ export class Toast {
   readonly message = input('');
   readonly tone = input<'success' | 'warning' | 'danger' | 'info'>('success');
   readonly dismissible = input(true);
+  readonly actionLabel = input('');
   @Input() visible = true;
+  readonly acted = output<void>();
   readonly dismissed = output<void>();
 
   dismiss(): void {

@@ -83,6 +83,7 @@ pub fn dictionary_diff(
 
 pub fn dictionary_issues(
     current: &[DictEntry],
+    excluded: &[String],
     changes: &DictChanges,
     counts: &[usize],
 ) -> Vec<DictionaryIssue> {
@@ -95,6 +96,8 @@ pub fn dictionary_issues(
             Some("the type is unknown")
         } else if !seen.insert(input.src.as_str()) {
             Some("the term is listed more than once")
+        } else if excluded.contains(&input.src) {
+            Some("the user marked this string as not a term")
         } else if *count == 0 && find(current, &input.src).is_none() {
             Some("the term does not appear in the source text")
         } else {

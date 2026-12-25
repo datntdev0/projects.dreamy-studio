@@ -66,12 +66,7 @@ pub trait TranslationSource {
         changes: DictChanges,
     ) -> Result<(), String>;
     fn occurrences(&self, novel_id: i64, terms: &[String]) -> Result<Vec<usize>, String>;
-    fn scan_terms(
-        &self,
-        novel_id: i64,
-        target: TranslationTarget,
-        limit: usize,
-    ) -> Result<Vec<Candidate>, String>;
+    fn scan_terms(&self, novel_id: i64, limit: usize) -> Result<Vec<Candidate>, String>;
 }
 
 pub trait ProjectSource {
@@ -191,14 +186,8 @@ impl TranslationSource for TranslationWorkspace {
         TranslationWorkspace::occurrences(self, novel_id, terms).map_err(|error| error.to_string())
     }
 
-    fn scan_terms(
-        &self,
-        novel_id: i64,
-        target: TranslationTarget,
-        limit: usize,
-    ) -> Result<Vec<Candidate>, String> {
-        TranslationWorkspace::scan_terms(self, novel_id, target, limit)
-            .map_err(|error| error.to_string())
+    fn scan_terms(&self, novel_id: i64, limit: usize) -> Result<Vec<Candidate>, String> {
+        TranslationWorkspace::scan_terms(self, novel_id, limit).map_err(|error| error.to_string())
     }
 }
 

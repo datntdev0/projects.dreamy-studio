@@ -9,6 +9,7 @@ use crate::features::novel::translation::models::DictEntry;
 use crate::features::novel::translation::models::DictInput;
 use crate::features::novel::translation::models::TranslationTarget;
 use crate::features::novel::translation::service::DICT_TYPES;
+use crate::features::novel::translation::service::NovelDictionary;
 use crate::mcp::contract::ActionProposal;
 use crate::mcp::contract::ToolEffect;
 use crate::mcp::sources::Sources;
@@ -65,6 +66,7 @@ pub(super) fn read_novel_dictionary(
         "lang": scope.target.as_str(),
         "guidelines": dictionary.guidelines,
         "types": DICT_TYPES,
+        "excluded": dictionary.excluded.len(),
         "total": matching.len(),
         "entries": page.iter().map(|entry| entry_json(entry)).collect::<Vec<_>>(),
         "next": next_offset(offset + page.len(), matching.len()),
@@ -81,7 +83,7 @@ pub(super) fn scan_novel_terms(
     let (offset, limit) = offset_limit(args, PAGE_TERMS, PAGE_TERMS)?;
     let terms = sources
         .translation
-        .scan_terms(scope.novel.id, scope.target, MAX_SCANNED_TERMS)?;
+        .scan_terms(scope.novel.id, MAX_SCANNED_TERMS)?;
     let page: Vec<String> = terms
         .iter()
         .skip(offset)
@@ -120,17 +122,20 @@ pub(super) fn diff_novel_dictionary(
             .collect(),
         removed: list_of(args, "remove")?,
     };
-    let current = sources
+    let NovelDictionary {
+        entries: current,
+        excluded,
+        ..
+    } = sources
         .translation
-        .dictionary(scope.novel.id, scope.target)?
-        .entries;
+        .dictionary(scope.novel.id, scope.target)?;
     let srcs: Vec<String> = changes
         .entries
         .iter()
         .map(|entry| entry.src.clone())
         .collect();
     let counts = sources.translation.occurrences(scope.novel.id, &srcs)?;
-    let mut issues = dictionary_issues(&current, &changes, &counts);
+    let mut issues = dictionary_issues(&current, &excluded, &changes, &counts);
     if !issues.is_empty() {
         return Ok(rejected(&issues, prefix));
     }
@@ -246,7 +251,7 @@ pub(super) fn definitions() -> Vec<Value> {
         }),
         json!({
             "name": "scan_novel_terms",
-            "description": "Scan every chapter of one novel in code and list the repeated strings that may be names or terms and are not in the dictionary yet, best first, each with one short example. Use it instead of reading chapters to find terms.",
+            "description": "Scan every chapter of one novel in code and list the repeated strings that may be names or terms and are neither in the dictionary nor marked by the user as not a term, best first, each with one short example. Use it instead of reading chapters to find terms.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -282,7 +287,7 @@ pub(super) fn definitions() -> Vec<Value> {
                             "additionalProperties": false
                         }
                     },
-                    "remove": { "type": "array", "items": { "type": "string" }, "description": "The `src` of the entries to delete." },
+                    "remove": { "type": "array", "items": { "type": "string" }, "description": "The `src` of the entries to delete, for every target language." },
                     "summary": { "type": "string", "description": "One or two sentences for the user about what the change does and why." }
                 },
                 "required": ["novelId", "lang", "summary"],

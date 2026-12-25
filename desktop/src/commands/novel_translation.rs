@@ -3,6 +3,8 @@ use crate::commands::_blocking::task_failure;
 use crate::commands::_scope::WorkspaceScope;
 use crate::features::novel::translation::models::DictInput;
 use crate::features::novel::translation::models::DictPatch;
+use crate::features::novel::translation::models::DictTerm;
+use crate::features::novel::translation::models::TermPassage;
 use crate::features::novel::translation::models::TranslationResult;
 use crate::features::novel::translation::service::ChapterTranslation;
 use crate::features::novel::translation::service::ChapterWrite;
@@ -108,10 +110,62 @@ pub async fn novel_translation_dict_delete<R: Runtime>(
 pub async fn novel_translation_dict_counts<R: Runtime>(
     app: WorkspaceScope<R>,
     novel_id: i64,
-    target: String,
-) -> TranslationResult<BTreeMap<i64, usize>> {
+) -> TranslationResult<BTreeMap<String, usize>> {
     run_blocking(app, move |service, session| {
-        service.open(session)?.dict_counts(novel_id, &target)
+        service.open(session)?.dict_counts(novel_id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn novel_translation_dict_exclude<R: Runtime>(
+    app: WorkspaceScope<R>,
+    novel_id: i64,
+    target: String,
+    input: DictInput,
+) -> TranslationResult<()> {
+    run_blocking(app, move |service, session| {
+        service
+            .open(session)?
+            .dict_exclude(novel_id, &target, input)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn novel_translation_dict_passages<R: Runtime>(
+    app: WorkspaceScope<R>,
+    novel_id: i64,
+    target: String,
+    src: String,
+) -> TranslationResult<Vec<TermPassage>> {
+    run_blocking(app, move |service, session| {
+        service
+            .open(session)?
+            .dict_passages(novel_id, &target, &src)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn novel_translation_dict_restore<R: Runtime>(
+    app: WorkspaceScope<R>,
+    novel_id: i64,
+    src: String,
+) -> TranslationResult<()> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.dict_restore(novel_id, &src)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn novel_translation_dict_terms<R: Runtime>(
+    app: WorkspaceScope<R>,
+    novel_id: i64,
+) -> TranslationResult<Vec<DictTerm>> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.dict_terms(novel_id)
     })
     .await
 }
@@ -218,6 +272,10 @@ command_set!(
     novel_translation_dict_update,
     novel_translation_dict_delete,
     novel_translation_dict_counts,
+    novel_translation_dict_exclude,
+    novel_translation_dict_passages,
+    novel_translation_dict_restore,
+    novel_translation_dict_terms,
     novel_translation_clear,
     novel_translation_passage_save,
     novel_translation_passage_dismiss,

@@ -285,14 +285,14 @@ mod novel_translation_dict_add {
     }
 
     #[test]
-    fn rejects_blank_source_and_destination() {
+    fn rejects_a_blank_source_only() {
         let (host, novel_id, _) = translated_novel();
 
         let blank_src = try_add_entry(&host, novel_id, "VI", "  ", "dst", "term");
-        let blank_dst = try_add_entry(&host, novel_id, "VI", "src", "  ", "term");
+        let blank_dst = try_add_entry(&host, novel_id, "VI", "src", "  ", "term").unwrap();
 
         assert_eq!(code_of(blank_src), "invalid_input");
-        assert_eq!(code_of(blank_dst), "invalid_input");
+        assert_eq!(blank_dst["entry"]["dst"], "");
     }
 
     #[test]
@@ -339,7 +339,7 @@ mod novel_translation_dict_delete {
     }
 
     #[test]
-    fn finds_the_entry_in_the_other_target() {
+    fn removes_the_entry_from_every_target() {
         let (host, novel_id, _) = translated_novel();
         add_entry(&host, novel_id, "VI", "a", "b");
         let english = add_entry(&host, novel_id, "EN", "a", "b");
@@ -348,8 +348,7 @@ mod novel_translation_dict_delete {
         delete_entry(&host, novel_id, id).unwrap();
 
         assert_eq!(translation_of(&host, novel_id, "EN")["dict"], json!([]));
-        let vietnamese = translation_of(&host, novel_id, "VI")["dict"].clone();
-        assert_eq!(vietnamese.as_array().unwrap().len(), 1);
+        assert_eq!(translation_of(&host, novel_id, "VI")["dict"], json!([]));
     }
 
     #[test]
@@ -450,15 +449,15 @@ mod novel_translation_dict_update {
     }
 
     #[test]
-    fn rejects_an_unknown_type_and_blank_text() {
+    fn rejects_an_unknown_type_and_blank_source() {
         let (host, novel_id, _) = translated_novel();
         add_entry(&host, novel_id, "VI", "first", "1");
 
         let bad_type = update_entry(&host, novel_id, 1, json!({ "type": "weapon" }));
-        let blank_dst = update_entry(&host, novel_id, 1, json!({ "dst": " " }));
+        let blank_src = update_entry(&host, novel_id, 1, json!({ "src": " " }));
 
         assert_eq!(code_of(bad_type), "invalid_input");
-        assert_eq!(code_of(blank_dst), "invalid_input");
+        assert_eq!(code_of(blank_src), "invalid_input");
     }
 
     #[test]

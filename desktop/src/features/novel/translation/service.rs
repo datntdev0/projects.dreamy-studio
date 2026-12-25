@@ -10,6 +10,7 @@ use crate::features::novel::service::match_texts;
 use crate::features::novel::service::normalize_paragraph;
 use crate::features::novel::service::split_paragraphs;
 use crate::features::novel::translation::dictionary::DictionaryFiles;
+use crate::features::novel::translation::dictionary::contains_term;
 use crate::features::novel::translation::discovery::occurrences::count_occurrences;
 use crate::features::novel::translation::discovery::scan::Candidate;
 use crate::features::novel::translation::discovery::scan::find_candidates;
@@ -20,7 +21,9 @@ use crate::features::novel::translation::models::DictChanges;
 use crate::features::novel::translation::models::DictEntry;
 use crate::features::novel::translation::models::DictInput;
 use crate::features::novel::translation::models::DictPatch;
+use crate::features::novel::translation::models::DictTerm;
 use crate::features::novel::translation::models::DismissedEntry;
+use crate::features::novel::translation::models::TermPassage;
 use crate::features::novel::translation::models::TranslatedParagraph;
 use crate::features::novel::translation::models::TranslationError;
 use crate::features::novel::translation::models::TranslationErrorCode;
@@ -43,6 +46,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::MutexGuard;
+
+const MAX_TERM_PASSAGES: usize = 3;
 
 pub const DICT_TYPES: [&str; 5] = ["name", "place", "org", "title", "term"];
 
@@ -173,7 +178,7 @@ impl TranslationWorkspace {
             .find(novel_id, id)?
             .ok_or_else(|| missing_entry(id))?;
         let entry = apply_patch(old, patch)?;
-        dictionary.update(novel_id, target, &entry, &now())?;
+        dictionary.update(novel_id, &entry, &now())?;
         let flagged = self.flagged(novel_id, target, &entry)?;
         Ok(DictChange { entry, flagged })
     }
@@ -186,6 +191,80 @@ impl TranslationWorkspace {
             return Err(missing_entry(id));
         }
         Ok(())
+    }
+
+    pub fn dict_exclude(
+        &self,
+        novel_id: i64,
+        target: &str,
+        input: DictInput,
+    ) -> TranslationResult<()> {
+        let _gate = lock(&self.gate);
+        let target = self.target_for(novel_id, target)?;
+        let input = clean_input(input)?;
+        self.dictionary().exclude(novel_id, target, &input, &now())
+    }
+
+    pub fn dict_restore(&self, novel_id: i64, src: &str) -> TranslationResult<()> {
+        let _gate = lock(&self.gate);
+        if !self.dictionary().restore(novel_id, src, &now())? {
+            return Err(TranslationError::not_found(format!(
+                "dictionary entry '{src}' does not exist"
+            )));
+        }
+        Ok(())
+    }
+
+    pub fn dict_terms(&self, novel_id: i64) -> TranslationResult<Vec<DictTerm>> {
+        let db = self.database()?;
+        require_novel(&NovelRepository::new(db.connection()), novel_id)?;
+        self.dictionary().terms(novel_id)
+    }
+
+    pub fn dict_passages(
+        &self,
+        novel_id: i64,
+        target: &str,
+        src: &str,
+    ) -> TranslationResult<Vec<TermPassage>> {
+        let target = self.target_for(novel_id, target)?;
+        let files = self.files();
+        let translated: HashSet<String> =
+            files.list_chapters(novel_id, target)?.into_iter().collect();
+        let db = self.database()?;
+        let mut chapters = NovelRepository::new(db.connection()).list_chapters(novel_id)?;
+        chapters.sort_by_key(|chapter| !translated.contains(&chapter.id));
+        let mut paired = Vec::new();
+        let mut plain = Vec::new();
+        for chapter in chapters {
+            let is_translated = translated.contains(&chapter.id);
+            let found = if is_translated {
+                paired.len()
+            } else {
+                paired.len() + plain.len()
+            };
+            if found >= MAX_TERM_PASSAGES {
+                break;
+            }
+            let Some(originals) = self.original_if_present(novel_id, &chapter.id)? else {
+                continue;
+            };
+            let file = if is_translated {
+                files.read_chapter(novel_id, target, &chapter.id)?
+            } else {
+                None
+            };
+            for passage in term_passages(&chapter, &originals, file.as_ref(), src) {
+                if passage.translation.is_empty() {
+                    plain.push(passage);
+                } else {
+                    paired.push(passage);
+                }
+            }
+        }
+        paired.extend(plain);
+        paired.truncate(MAX_TERM_PASSAGES);
+        Ok(paired)
     }
 
     pub fn dictionary_apply(
@@ -211,22 +290,27 @@ impl TranslationWorkspace {
         target: TranslationTarget,
     ) -> TranslationResult<NovelDictionary> {
         let target = self.target_for(novel_id, target.as_str())?;
+        let terms = self.dictionary().terms(novel_id)?;
         Ok(NovelDictionary {
             guidelines: self.files().read_guidelines(novel_id, target)?,
-            entries: self.dictionary().list(novel_id, target)?,
+            entries: terms
+                .iter()
+                .filter(|term| !term.excluded)
+                .map(|term| target_entry(term, target))
+                .collect(),
+            excluded: terms
+                .into_iter()
+                .filter(|term| term.excluded)
+                .map(|term| term.src)
+                .collect(),
         })
     }
 
-    pub fn dict_counts(
-        &self,
-        novel_id: i64,
-        target: &str,
-    ) -> TranslationResult<BTreeMap<i64, usize>> {
-        let target = self.target_for(novel_id, target)?;
-        let entries = self.dictionary().list(novel_id, target)?;
-        let srcs: Vec<String> = entries.iter().map(|entry| entry.src.clone()).collect();
+    pub fn dict_counts(&self, novel_id: i64) -> TranslationResult<BTreeMap<String, usize>> {
+        let terms = self.dict_terms(novel_id)?;
+        let srcs: Vec<String> = terms.into_iter().map(|term| term.src).collect();
         let counts = self.occurrences(novel_id, &srcs)?;
-        Ok(entries.iter().map(|entry| entry.id).zip(counts).collect())
+        Ok(srcs.into_iter().zip(counts).collect())
     }
 
     pub fn occurrences(&self, novel_id: i64, terms: &[String]) -> TranslationResult<Vec<usize>> {
@@ -241,17 +325,11 @@ impl TranslationWorkspace {
         Ok(count_occurrences(texts, terms))
     }
 
-    pub fn scan_terms(
-        &self,
-        novel_id: i64,
-        target: TranslationTarget,
-        limit: usize,
-    ) -> TranslationResult<Vec<Candidate>> {
+    pub fn scan_terms(&self, novel_id: i64, limit: usize) -> TranslationResult<Vec<Candidate>> {
         let known: HashSet<String> = self
-            .dictionary_of(novel_id, target)?
-            .entries
+            .dict_terms(novel_id)?
             .iter()
-            .map(|entry| entry.src.to_lowercase())
+            .map(|term| term.src.to_lowercase())
             .collect();
         let mut source = SourceText::default();
         for (seq, paragraphs) in self.originals(novel_id)? {
@@ -553,21 +631,28 @@ impl TranslationWorkspace {
 
     fn originals(&self, novel_id: i64) -> TranslationResult<Vec<(i64, Vec<Paragraph>)>> {
         let db = self.database()?;
-        let files = NovelFiles::new(self.dir.clone());
         let mut originals = Vec::new();
         for chapter in NovelRepository::new(db.connection()).list_chapters(novel_id)? {
-            match files.read_chapter(novel_id, &chapter.id) {
-                Ok(paragraphs) => originals.push((chapter.seq, paragraphs)),
-                Err(error) if error.code == NovelErrorCode::ChapterFileMissing => {}
-                Err(error) => {
-                    return Err(TranslationError::new(
-                        TranslationErrorCode::Io,
-                        error.detail,
-                    ));
-                }
+            if let Some(paragraphs) = self.original_if_present(novel_id, &chapter.id)? {
+                originals.push((chapter.seq, paragraphs));
             }
         }
         Ok(originals)
+    }
+
+    fn original_if_present(
+        &self,
+        novel_id: i64,
+        chapter_id: &str,
+    ) -> TranslationResult<Option<Vec<Paragraph>>> {
+        match NovelFiles::new(self.dir.clone()).read_chapter(novel_id, chapter_id) {
+            Ok(paragraphs) => Ok(Some(paragraphs)),
+            Err(error) if error.code == NovelErrorCode::ChapterFileMissing => Ok(None),
+            Err(error) => Err(TranslationError::new(
+                TranslationErrorCode::Io,
+                error.detail,
+            )),
+        }
     }
 
     fn read_original(&self, novel_id: i64, chapter_id: &str) -> TranslationResult<Vec<Paragraph>> {
@@ -581,6 +666,7 @@ impl TranslationWorkspace {
 pub struct NovelDictionary {
     pub guidelines: String,
     pub entries: Vec<DictEntry>,
+    pub excluded: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -667,9 +753,9 @@ fn clean_input(input: DictInput) -> TranslationResult<DictInput> {
 }
 
 fn validate_input(input: &DictInput) -> TranslationResult<()> {
-    if input.src.is_empty() || input.dst.is_empty() {
+    if input.src.is_empty() {
         return Err(TranslationError::invalid(
-            "dictionary source and destination must not be empty",
+            "dictionary source must not be empty",
         ));
     }
     if !DICT_TYPES.contains(&input.kind.as_str()) {
@@ -698,6 +784,38 @@ fn apply_patch(mut entry: DictEntry, patch: DictPatch) -> TranslationResult<Dict
         note: entry.note.clone(),
     })?;
     Ok(entry)
+}
+
+fn target_entry(term: &DictTerm, target: TranslationTarget) -> DictEntry {
+    let translation = term.translations.get(target.as_str());
+    DictEntry {
+        id: translation.map_or(0, |item| item.id),
+        src: term.src.clone(),
+        dst: translation.map(|item| item.dst.clone()).unwrap_or_default(),
+        kind: term.kind.clone(),
+        note: term.note.clone(),
+    }
+}
+
+fn term_passages(
+    chapter: &ChapterRow,
+    originals: &[Paragraph],
+    translated: Option<&ChapterFile>,
+    src: &str,
+) -> Vec<TermPassage> {
+    originals
+        .iter()
+        .enumerate()
+        .filter(|(_, paragraph)| contains_term(&paragraph.text.to_lowercase(), src))
+        .take(MAX_TERM_PASSAGES)
+        .map(|(index, paragraph)| TermPassage {
+            chapter_id: chapter.id.clone(),
+            seq: chapter.seq,
+            n: index + 1,
+            text: paragraph.text.clone(),
+            translation: prior_paragraph(translated, index).text,
+        })
+        .collect()
 }
 
 fn missing_entry(id: i64) -> TranslationError {

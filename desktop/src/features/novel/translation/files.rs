@@ -6,7 +6,6 @@ use crate::features::novel::translation::models::TranslationError;
 use crate::features::novel::translation::models::TranslationErrorCode;
 use crate::features::novel::translation::models::TranslationResult;
 use crate::features::novel::translation::models::TranslationTarget;
-use crate::shared::files::remove_dir_if_exists;
 use crate::shared::files::remove_if_exists;
 use serde::Deserialize;
 use serde::Serialize;
@@ -123,7 +122,9 @@ impl TranslationFiles {
 
     pub fn clear_novel(&self, novel_id: i64) -> TranslationResult<()> {
         for target in TranslationTarget::ALL {
-            remove_dir_if_exists(&self.translation_dir(novel_id, target))?;
+            for chapter_id in self.list_chapters(novel_id, target)? {
+                self.remove_chapter(novel_id, target, &chapter_id)?;
+            }
         }
         remove_if_exists(&self.guidelines_path(novel_id))?;
         Ok(())

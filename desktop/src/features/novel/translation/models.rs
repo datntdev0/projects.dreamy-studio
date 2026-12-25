@@ -4,6 +4,7 @@ use crate::models::error::Error;
 use crate::models::error::error_codes;
 use serde::Deserialize;
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::str::FromStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -78,6 +79,34 @@ impl DictInput {
             note: self.note.trim().to_string(),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DictTerm {
+    pub src: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub note: String,
+    pub excluded: bool,
+    pub translations: BTreeMap<&'static str, TermTranslation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TermTranslation {
+    pub id: i64,
+    pub dst: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TermPassage {
+    pub chapter_id: String,
+    pub seq: i64,
+    pub n: usize,
+    pub text: String,
+    pub translation: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

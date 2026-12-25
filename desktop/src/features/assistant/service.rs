@@ -26,6 +26,7 @@ use crate::features::pipeline::log::TaskLog;
 use crate::features::pipeline::usage::QuotaSnapshot;
 use crate::features::settings::agent::spec;
 use crate::features::settings::home;
+use crate::features::settings::models::Language;
 use crate::features::settings::repository::SettingsRepository;
 use crate::features::workspace::inspector::WORKSPACE_DB_FILE;
 use crate::features::workspace::session::WorkspaceSession;
@@ -58,6 +59,7 @@ const FEATURE: &str = "assistant";
 const HISTORY_LIMIT: usize = 10;
 const HISTORY_CHARS: usize = 600;
 const OPENING_PROMPT: &str = include_str!("prompts/prompt.md");
+const DEFAULT_LANGUAGE: &str = "the user's language";
 const FOLLOW_UP_PROMPT: &str = include_str!("prompts/follow-up.md");
 const TITLE_LIMIT: usize = 48;
 const PREVIEW_LIMIT: usize = 120;
@@ -70,6 +72,9 @@ pub trait AssistantAgent: Send + Sync {
     fn start(&self, prompt: String, token: &str) -> Result<Turn, String>;
     fn resume(&self, session: &str, prompt: String, token: &str) -> Result<Turn, String>;
     fn forget(&self, session: &str);
+    fn language(&self) -> Option<Language> {
+        None
+    }
     fn quota(&self) -> Option<QuotaSnapshot> {
         None
     }
@@ -77,6 +82,7 @@ pub trait AssistantAgent: Send + Sync {
 
 pub struct CliAssistantAgent {
     client: AgentClient,
+    repository: SettingsRepository,
     data_dir: PathBuf,
     logs: Option<PathBuf>,
     endpoint: McpEndpoint,
@@ -90,7 +96,8 @@ impl CliAssistantAgent {
     ) -> Self {
         let data_dir = repository.data_dir();
         Self {
-            client: AgentClient::new(repository, FEATURE, FEATURE),
+            client: AgentClient::new(repository.clone(), FEATURE, FEATURE),
+            repository,
             data_dir,
             logs,
             endpoint,
@@ -155,6 +162,10 @@ impl AssistantAgent for CliAssistantAgent {
 
     fn forget(&self, session: &str) {
         self.client.forget(session);
+    }
+
+    fn language(&self) -> Option<Language> {
+        self.repository.load().ok()?.general.language
     }
 
     fn quota(&self) -> Option<QuotaSnapshot> {
@@ -393,8 +404,9 @@ impl AssistantWorkspace {
             (Some(session), Some(owner)) if *owner == provider => Some(session),
             _ => None,
         };
+        let language = agent.language().map_or(DEFAULT_LANGUAGE, Language::name);
         let turn = match resumable {
-            Some(session) => agent.resume(session, follow_up_prompt(text), &token),
+            Some(session) => agent.resume(session, follow_up_prompt(language, text), &token),
             None => {
                 let start = history.len().saturating_sub(HISTORY_LIMIT);
                 let novels = sources.novels.list().unwrap_or_default();
@@ -403,7 +415,7 @@ impl AssistantWorkspace {
                     .map_err(AssistantError::not_found)?;
                 let lang = text_lang(scope, sources.projects.as_ref());
                 let context = scope_json(scope, linked, lang);
-                let opening = opening_prompt(&context, &history[start..], &novels, text);
+                let opening = opening_prompt(language, &context, &history[start..], &novels, text);
                 agent.start(opening, &token)
             }
         };
@@ -728,20 +740,24 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn opening_prompt(
+    language: &str,
     scope: &Value,
     history: &[AssistantMessage],
     novels: &[NovelSummary],
     text: &str,
 ) -> String {
     OPENING_PROMPT
+        .replace("{{language}}", language)
         .replace("{{scope}}", &scope.to_string())
         .replace("{{novels}}", &novels_json(novels).to_string())
         .replace("{{history}}", &history_json(history).to_string())
         .replace("{{question}}", text.trim())
 }
 
-fn follow_up_prompt(text: &str) -> String {
-    FOLLOW_UP_PROMPT.replace("{{question}}", text.trim())
+fn follow_up_prompt(language: &str, text: &str) -> String {
+    FOLLOW_UP_PROMPT
+        .replace("{{language}}", language)
+        .replace("{{question}}", text.trim())
 }
 
 fn text_lang(scope: &AssistantScope, projects: &dyn ProjectSource) -> Option<&'static str> {

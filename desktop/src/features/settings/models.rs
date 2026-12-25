@@ -16,6 +16,15 @@ pub enum Language {
     En,
 }
 
+impl Language {
+    pub fn name(self) -> &'static str {
+        match self {
+            Language::Vi => "Vietnamese",
+            Language::En => "English",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {

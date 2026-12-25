@@ -35,7 +35,7 @@ How to choose the names and terms of a novel for its translation dictionary and 
 ## Notes
 
 - Leave the note empty unless it helps the translator.
-- When a term is another name, another spelling or a typo of a second term, give both the right translation and write `= <the main source term>` in the note. Do it only when the examples make it certain.
+- When a term is another name, another spelling or a typo of a second term, give both the right translation and write `= <the main source term>` in the note. Do it only when the quotes make it certain.
 
 ## Before returning
 

@@ -28,7 +28,7 @@ use serde_json::json;
 
 const MAX_SCANNED_TERMS: usize = 500;
 const PAGE_ENTRIES: usize = 200;
-const PAGE_TERMS: usize = 200;
+const PAGE_TERMS: usize = 100;
 const NO_CHANGE: &str = "the proposal changes no entry";
 
 struct DictionaryScope {
@@ -99,7 +99,7 @@ pub(super) fn scan_novel_terms(
     let value = json!({
         "novelId": scope.novel.id,
         "lang": scope.target.as_str(),
-        "format": "string|count|chapters|example",
+        "format": "string|count|chapters|quote",
         "total": terms.len(),
         "terms": page,
         "next": next_offset(offset + page.len(), terms.len()),
@@ -216,10 +216,10 @@ fn scope_of(args: &Value, ctx: &ToolContext, sources: &Sources) -> Result<Dictio
 }
 
 fn term_line(term: &Candidate) -> String {
-    let sample = term
-        .samples
+    let quote = term
+        .quotes
         .last()
-        .map(|sample| sample.split_whitespace().collect::<Vec<_>>().join(" "))
+        .map(|quote| quote.split_whitespace().collect::<Vec<_>>().join(" "))
         .unwrap_or_default();
     format!(
         "{}|{}|{}-{}|{}",
@@ -227,7 +227,7 @@ fn term_line(term: &Candidate) -> String {
         term.count,
         term.first_seq,
         term.last_seq,
-        sample.replace('|', " ")
+        quote.replace('|', " ")
     )
 }
 
@@ -251,7 +251,7 @@ pub(super) fn definitions() -> Vec<Value> {
         }),
         json!({
             "name": "scan_novel_terms",
-            "description": "Scan every chapter of one novel in code and list the repeated strings that may be names or terms and are neither in the dictionary nor marked by the user as not a term, best first, each with one short example. Use it instead of reading chapters to find terms.",
+            "description": "Scan every chapter of one novel in code and list the repeated strings that may be names or terms and are neither in the dictionary nor marked by the user as not a term, best first, each with one quote from the text: the sentence that holds the string and the sentences right before and after it. Use it instead of reading chapters to find terms.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

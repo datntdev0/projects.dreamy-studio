@@ -12,7 +12,7 @@ A novel has one list of terms with a translation per target language (`VI`, `EN`
 
 ### `scan_novel_terms`
 - Send `novelId` and `lang`. The app scans every chapter in code, which costs no reading on your side, and returns up to 500 repeated strings that are neither in the dictionary (in any language) nor marked as not a term, the most likely terms first.
-- `terms` holds one line per string: `string|count|chapters|example`. A page holds at most 200 lines.
+- `terms` holds one line per string: `string|count|chapters|quote`. The quote is the source text around one use of the string: the sentence before, the sentence that holds it and the sentence after; `…` marks where a long one was cut. A page holds at most 100 lines.
 - The scan does not understand the text: many strings are ordinary words, fragments or two names joined together. You choose the real terms.
 - Strings that repeat fewer than 5 times, and names of a single word in a language that puts spaces between words, are not listed.
 
@@ -27,7 +27,7 @@ A novel has one list of terms with a translation per target language (`VI`, `EN`
 ## Workflow: find terms for the dictionary
 1. Load the `dreamy-novel-dictionary` skill and follow it to choose terms and write translations.
 2. Call `read_novel_dictionary` to learn the guidelines and the style of the entries the user already approved. Translate the entries whose `dst` is empty too, keeping their type and note.
-3. Call `scan_novel_terms`, reading every page. Do not read chapters to look for terms. Use `search_novel` only when an example is not enough to decide on a term.
+3. Call `scan_novel_terms`, reading every page. Do not read chapters to look for terms. Use `search_novel` only when a quote is not enough to decide on a term.
 4. Call `diff_novel_dictionary` once with every term you keep. When `ok` is false, fix the `errors` and diff again until `ok` is true.
 5. End your turn with a short summary: how many terms of each type you propose, the naming style you followed, and the terms you are unsure about. When `excluded` is not 0, say that you skipped the strings the user marked as not a term. Do not repeat the list of entries; it is on the card.
 

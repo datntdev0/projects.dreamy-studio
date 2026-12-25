@@ -24,6 +24,7 @@ pub mod translation {
         pub mod occurrences;
         pub mod scan;
         pub mod score;
+        pub mod sentences;
         pub mod units;
     }
     pub mod files;

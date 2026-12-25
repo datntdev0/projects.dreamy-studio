@@ -17,6 +17,7 @@
     <ng-template let-row>
       <div
         class="flex flex-wrap items-baseline gap-xs text-body-sm"
+        [class.is-excluded]="isExcluded(row)"
         [attr.data-src]="row.src"
         data-testid="assistant-cards-dictionary-action-entry"
       >
@@ -41,6 +42,27 @@
           <span class="text-break" data-testid="assistant-cards-dictionary-action-note">
             {{ row.note }}
           </span>
+        }
+        @if (isExcluded(row)) {
+          <span class="ml-auto" data-testid="assistant-cards-dictionary-action-excluded">
+            {{ 'novel.dictionary.tab.excluded' | t }}
+          </span>
+        }
+        @if (canExclude(row)) {
+          @let hint =
+            (isExcluded(row) ? 'novel.dictionary.undo' : 'novel.dictionary.tab.excluded') | t;
+          <button
+            type="button"
+            class="btn btn-xs btn-ghost btn-icon"
+            [class.ml-auto]="!isExcluded(row)"
+            [disabled]="busy()"
+            [attr.aria-label]="hint"
+            [attr.title]="hint"
+            data-testid="assistant-cards-dictionary-action-exclude"
+            (click)="toggleExcluded(row)"
+          >
+            <ds-icon [name]="isExcluded(row) ? 'undo' : 'eye-off'" [size]="14" />
+          </button>
         }
       </div>
       @if (row.fields.length > 0) {

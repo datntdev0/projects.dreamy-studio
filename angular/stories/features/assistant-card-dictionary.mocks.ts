@@ -1,5 +1,5 @@
 import { AssistantDictionaryAction, DictionaryDiffRow } from '@services/models/assistant.models';
-import { DictEntryType } from '@services/models/novel.models';
+import { DictDraft, DictEntryType } from '@services/models/novel.models';
 
 import { NOVEL_ID } from '../screens/novel-translation.mocks';
 
@@ -51,6 +51,15 @@ const ROWS: DictionaryDiffRow[] = [
   },
 ];
 
+function isKept(row: DictionaryDiffRow): boolean {
+  return row.op !== 'removed';
+}
+
+function toDraft({ src, type, note, segments }: DictionaryDiffRow): DictDraft {
+  const kept = segments.filter((segment) => segment.kind !== 'removed');
+  return { src, dst: kept.map((segment) => segment.text).join(''), type, note };
+}
+
 export const DICTIONARY_ACTION: AssistantDictionaryAction = {
   id: 'action-dictionary',
   kind: 'dictionary',
@@ -61,7 +70,7 @@ export const DICTIONARY_ACTION: AssistantDictionaryAction = {
   summary:
     'Thêm 5 tên riêng và thuật ngữ còn thiếu, đổi một địa danh sang trật tự tiếng Việt và bỏ một từ thường.',
   diff: { stats: { added: 5, removed: 1, changed: 1 }, rows: ROWS },
-  incoming: { entries: [], removed: ['掌柜'] },
+  incoming: { entries: ROWS.filter(isKept).map(toDraft), removed: ['掌柜'] },
   status: 'pending',
   note: null,
   createdAt: '2026-11-09T09:15:00Z',

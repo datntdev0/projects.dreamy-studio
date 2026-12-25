@@ -59,6 +59,11 @@
 .asst-diff-row[data-op='changed'] .asst-diff-mark {
   color: var(--warning);
 }
+.asst-diff .is-excluded,
+.asst-diff .is-excluded .asst-diff-text ins {
+  text-decoration: line-through;
+  color: var(--mute);
+}
 .asst-diff-text {
   white-space: pre-wrap;
 }

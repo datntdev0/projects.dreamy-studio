@@ -9,10 +9,15 @@ use crate::features::novel::knowledge::service::KnowledgeService;
 use crate::features::novel::knowledge::service::KnowledgeWorkspace;
 use crate::features::novel::knowledge::text::ChapterText;
 use crate::features::novel::repository::NovelRepository;
+use crate::features::novel::translation::dictionary::DictionaryFiles;
+use crate::features::novel::translation::dictionary::appears_in;
+use crate::features::novel::translation::dictionary::lowercase_all;
+use crate::features::novel::translation::models::DictTerm;
 use crate::features::pipeline::analyzer::AnalyzeError;
 use crate::features::pipeline::analyzer::Analyzer;
 use crate::features::pipeline::analyzer::CandidateChapter;
 use crate::features::pipeline::analyzer::CandidateJob;
+use crate::features::pipeline::analyzer::DictionaryName;
 use crate::features::pipeline::analyzer::FactsJob;
 use crate::features::pipeline::job::JobFactory;
 use crate::features::pipeline::job::PipelineJob;
@@ -138,6 +143,27 @@ impl AnalysisJob {
         Err(self.missing_text(&missing))
     }
 
+    fn dictionary_names(
+        &self,
+        chapters: &[CandidateChapter],
+    ) -> Result<Vec<DictionaryName>, TaskOutcome> {
+        let texts: Vec<&str> = chapters
+            .iter()
+            .flat_map(|chapter| &chapter.paragraphs)
+            .map(String::as_str)
+            .collect();
+        let texts = lowercase_all(&texts);
+        let terms = DictionaryFiles::new(self.workspace.dir().to_path_buf())
+            .terms(self.novel_id)
+            .map_err(|error| TaskOutcome::Failed(error.detail))?;
+        Ok(terms
+            .into_iter()
+            .filter(|term| !term.excluded)
+            .filter_map(|term| name_in(term, self.lang))
+            .filter(|item| appears_in(&texts, &item.name))
+            .collect())
+    }
+
     fn find_candidates(
         &self,
         chapters: &[CandidateChapter],
@@ -154,17 +180,20 @@ impl AnalysisJob {
             .workspace
             .known_entities(self.novel_id, self.lang, first_seq, KNOWN_LIMIT)
             .map_err(|error| TaskOutcome::Failed(error.detail))?;
+        let names = self.dictionary_names(chapters)?;
         log.line(&format!(
-            "finding candidates for {} chapters (seq {}), {} known entities from earlier chapters, language {}",
+            "finding candidates for {} chapters (seq {}), {} known entities from earlier chapters, {} dictionary names, language {}",
             chapters.len(),
             seqs_of(chapters),
             known.len(),
+            names.len(),
             self.lang.as_str()
         ));
         let job = CandidateJob {
             lang: self.lang.as_str().to_string(),
             chapters: chapters.to_vec(),
             known,
+            names,
         };
         let found = self
             .analyzer
@@ -404,6 +433,21 @@ impl JobFactory for AnalysisJobFactory {
         }
         Ok(Box::new(job))
     }
+}
+
+fn name_in(term: DictTerm, lang: KnowledgeLang) -> Option<DictionaryName> {
+    let (name, note) = match lang {
+        KnowledgeLang::Src => (term.src, term.note),
+        KnowledgeLang::Vi | KnowledgeLang::En => {
+            let translation = term.translations.get(lang.as_str())?;
+            (translation.dst.clone(), String::new())
+        }
+    };
+    Some(DictionaryName {
+        kind: term.kind,
+        name,
+        note,
+    })
 }
 
 fn chapter_ids_of(task: &PipelineTask) -> Vec<String> {

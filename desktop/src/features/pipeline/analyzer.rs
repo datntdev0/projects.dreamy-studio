@@ -40,6 +40,10 @@ const KNOWN_INTRO: &str = "\nKnown entities from earlier chapters, one per line 
 
 const KNOWN_RULES: &str = "When the text refers to one of these entities, reuse its exact name, type and character, and never invent a new spelling for it. When a known persona with a character appears, list that character and the persona_of fact again. A known entity does not need to appear in the reply unless these chapters mention it.\n";
 
+const NAMES_INTRO: &str = "\nNames and terms from the novel dictionary that appear in these chapters, one per line as `- type | name | note`:\n";
+
+const NAMES_RULES: &str = "Use this exact spelling when one of them is an entity. A note `= X` says the name is another name of X. The list only helps with spelling: its types are not the entity types above, some items are not entities, and it does not hold every entity of the chapters.\n";
+
 const CANDIDATE_CONTRACT: &str = "\nReply with only one JSON object shaped like {\"entities\":[{\"type\":\"persona\",\"name\":\"...\",\"titles\":[],\"aliases\":[]}],\"facts\":[{\"pred\":\"persona_of\",\"subject\":\"...\",\"object\":\"...\"}]}. Every persona needs its persona_of fact, so \"facts\" is empty only when there is no persona. Do not add commentary or code fences.\n";
 
 const FACTS_INTRO: &str = "You are a literary analyst. Read the novel chapter below and extract the facts it states, using only the listed entities and predicates.\n";
@@ -68,6 +72,14 @@ pub struct CandidateJob {
     pub lang: String,
     pub chapters: Vec<CandidateChapter>,
     pub known: Vec<KnownEntity>,
+    pub names: Vec<DictionaryName>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DictionaryName {
+    pub kind: String,
+    pub name: String,
+    pub note: String,
 }
 
 #[derive(Debug, Clone)]
@@ -276,6 +288,7 @@ pub fn build_candidate_prompt(job: &CandidateJob) -> String {
     prompt.push_str(&types_section());
     prompt.push_str(CANDIDATE_RULES);
     prompt.push_str(&known_section(&job.known));
+    prompt.push_str(&names_section(&job.names));
     prompt.push_str(&format!(
         "\nLanguage of the text: {}\n",
         language_name(&job.lang)
@@ -375,6 +388,22 @@ fn known_section(known: &[KnownEntity]) -> String {
         section.push('\n');
     }
     section.push_str(KNOWN_RULES);
+    section
+}
+
+fn names_section(names: &[DictionaryName]) -> String {
+    if names.is_empty() {
+        return String::new();
+    }
+    let mut section = String::from(NAMES_INTRO);
+    for item in names {
+        section.push_str(&format!("- {} | {}", item.kind, item.name));
+        if !item.note.is_empty() {
+            section.push_str(&format!(" | {}", item.note));
+        }
+        section.push('\n');
+    }
+    section.push_str(NAMES_RULES);
     section
 }
 

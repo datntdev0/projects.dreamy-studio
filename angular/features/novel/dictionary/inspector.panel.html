@@ -73,12 +73,12 @@
       />
     </div>
     <div class="field">
-      <label for="nd-note">{{ 'common.note' | t }}</label>
+      <label for="nd-note">{{ 'common.note' | t }} · {{ langKey(target()) | t }}</label>
       <input
         id="nd-note"
         class="input"
         autocomplete="off"
-        [value]="term.note"
+        [value]="noteOf(term)"
         [attr.placeholder]="'novel.dictionary.note.hint' | t"
         data-testid="novel-dictionary-inspector-note"
         (change)="onNote(term, $event)"

@@ -134,9 +134,8 @@ class DictionaryBook {
     this.terms.push({
       src,
       type,
-      note,
       excluded: false,
-      translations: { [TARGET]: { id, dst } },
+      translations: { [TARGET]: { id, dst, note } },
     });
     return { entry: { id, src, dst, type, note }, flagged: this.flagged };
   }

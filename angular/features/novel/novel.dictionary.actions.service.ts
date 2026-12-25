@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { DictChange, DictDraft, DictTerm, TargetLang } from '@services/models/novel.models';
-import { toNovelError } from '@services/models/novel.models';
+import { DictTermPatch, DictTranslationPatch, toNovelError } from '@services/models/novel.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 import { ToastAction } from '@shared/toast/toast.models';
@@ -44,15 +44,16 @@ export class NovelDictionaryActionsService {
     return this.attempt(this.runRetranslate.bind(this, novelId, term));
   }
 
-  translate(novelId: number, term: DictTerm, target: TargetLang, dst: string): Promise<boolean> {
-    return this.attempt(this.runTranslate.bind(this, novelId, term, target, dst));
-  }
-
-  update(
+  translate(
     novelId: number,
     term: DictTerm,
-    patch: Partial<Omit<DictDraft, 'dst'>>,
+    target: TargetLang,
+    patch: DictTranslationPatch,
   ): Promise<boolean> {
+    return this.attempt(this.runTranslate.bind(this, novelId, term, target, patch));
+  }
+
+  update(novelId: number, term: DictTerm, patch: DictTermPatch): Promise<boolean> {
     if (patch.src === '') {
       this.warn('novel.dictionary.required');
       return Promise.resolve(false);
@@ -130,17 +131,13 @@ export class NovelDictionaryActionsService {
     novelId: number,
     term: DictTerm,
     target: TargetLang,
-    dst: string,
+    patch: DictTranslationPatch,
   ): Promise<void> {
-    const change = await this.dictionary.translate(novelId, term, target, dst);
+    const change = await this.dictionary.translate(novelId, term, target, patch);
     this.announce(change, 'novel.dictionary.saved', 'novel.dictionary.savedFlagged');
   }
 
-  private async runUpdate(
-    novelId: number,
-    term: DictTerm,
-    patch: Partial<Omit<DictDraft, 'dst'>>,
-  ): Promise<void> {
+  private async runUpdate(novelId: number, term: DictTerm, patch: DictTermPatch): Promise<void> {
     const change = await this.dictionary.update(novelId, term, patch);
     if (this.dictionary.viewOf(novelId).selected === term.src) {
       this.dictionary.select(novelId, change.entry.src);

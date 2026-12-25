@@ -173,8 +173,8 @@ export class NovelDictionaryPanel {
     if (!term || value === row[field]) {
       return;
     }
-    if (field === 'dst') {
-      await this.actions.translate(this.novelId(), term, this.target(), value);
+    if (field === 'dst' || field === 'note') {
+      await this.actions.translate(this.novelId(), term, this.target(), { [field]: value });
     } else {
       await this.actions.update(this.novelId(), term, { [field]: value });
     }

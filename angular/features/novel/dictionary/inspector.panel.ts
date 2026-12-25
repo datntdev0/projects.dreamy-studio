@@ -53,17 +53,21 @@ export class NovelDictionaryInspector {
     return NOVEL_LANG_KEYS[lang];
   }
 
+  noteOf(term: DictTerm): string {
+    return term.translations[this.target()]?.note ?? '';
+  }
+
   onNote(term: DictTerm, event: Event): void {
     const note = fieldValue(event).trim();
-    if (note !== term.note) {
-      void this.actions.update(this.novelId(), term, { note });
+    if (note !== this.noteOf(term)) {
+      void this.actions.translate(this.novelId(), term, this.target(), { note });
     }
   }
 
   onTranslation(term: DictTerm, lang: TargetLang, event: Event): void {
     const dst = fieldValue(event).trim();
     if (dst !== this.translationOf(term, lang)) {
-      void this.actions.translate(this.novelId(), term, lang, dst);
+      void this.actions.translate(this.novelId(), term, lang, { dst });
     }
   }
 

@@ -240,38 +240,40 @@ impl TranslationWorkspace {
             files.list_chapters(novel_id, target)?.into_iter().collect();
         let db = self.database()?;
         let mut chapters = NovelRepository::new(db.connection()).list_chapters(novel_id)?;
-        chapters.sort_by_key(|chapter| !translated.contains(&chapter.id));
+        chapters.sort_by_key(|chapter| chapter.seq);
         let mut paired = Vec::new();
         let mut plain = Vec::new();
         for chapter in chapters {
-            let is_translated = translated.contains(&chapter.id);
-            let found = if is_translated {
-                paired.len()
-            } else {
-                paired.len() + plain.len()
-            };
-            if found >= MAX_TERM_PASSAGES {
-                break;
-            }
-            let Some(originals) = self.original_if_present(novel_id, &chapter.id)? else {
+            let originals = self
+                .original_if_present(novel_id, &chapter.id)?
+                .unwrap_or_default();
+            let passages = term_passages(&chapter, &originals, src);
+            if passages.is_empty() {
                 continue;
-            };
-            let file = if is_translated {
-                files.read_chapter(novel_id, target, &chapter.id)?
+            }
+            if translated.contains(&chapter.id) {
+                paired.push(passages);
             } else {
-                None
-            };
-            for passage in term_passages(&chapter, &originals, file.as_ref(), src) {
-                if passage.translation.is_empty() {
-                    plain.push(passage);
-                } else {
-                    paired.push(passage);
+                plain.push(passages);
+            }
+        }
+        let mut chosen = spread(paired, MAX_TERM_PASSAGES);
+        chosen.extend(spread(plain, MAX_TERM_PASSAGES - chosen.len()));
+        chosen.sort_by_key(|passages| passages[0].seq);
+        for passages in &mut chosen {
+            let chapter_id = &passages[0].chapter_id;
+            if translated.contains(chapter_id) {
+                let file = files.read_chapter(novel_id, target, chapter_id)?;
+                for passage in passages {
+                    passage.translation = prior_paragraph(file.as_ref(), passage.n - 1).text;
                 }
             }
         }
-        paired.extend(plain);
-        paired.truncate(MAX_TERM_PASSAGES);
-        Ok(paired)
+        if chosen.len() < MAX_TERM_PASSAGES {
+            let passages = chosen.into_iter().flatten().collect();
+            return Ok(spread(passages, MAX_TERM_PASSAGES));
+        }
+        Ok(chosen.into_iter().filter_map(best_passage).collect())
     }
 
     pub fn dictionary_apply(
@@ -800,27 +802,46 @@ fn target_entry(term: &DictTerm, target: TranslationTarget) -> DictEntry {
         src: term.src.clone(),
         dst: translation.map(|item| item.dst.clone()).unwrap_or_default(),
         kind: term.kind.clone(),
-        note: term.note.clone(),
+        note: translation
+            .map(|item| item.note.clone())
+            .unwrap_or_default(),
     }
 }
 
-fn term_passages(
-    chapter: &ChapterRow,
-    originals: &[Paragraph],
-    translated: Option<&ChapterFile>,
-    src: &str,
-) -> Vec<TermPassage> {
+fn best_passage(mut passages: Vec<TermPassage>) -> Option<TermPassage> {
+    let index = passages
+        .iter()
+        .position(|passage| !passage.translation.is_empty())
+        .unwrap_or_default();
+    (index < passages.len()).then(|| passages.swap_remove(index))
+}
+
+fn spread<T>(items: Vec<T>, count: usize) -> Vec<T> {
+    if items.len() <= count {
+        return items;
+    }
+    let last = items.len() - 1;
+    let gaps = count.saturating_sub(1).max(1);
+    let picked: Vec<usize> = (0..count).map(|index| index * last / gaps).collect();
+    items
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| picked.contains(index))
+        .map(|(_, item)| item)
+        .collect()
+}
+
+fn term_passages(chapter: &ChapterRow, originals: &[Paragraph], src: &str) -> Vec<TermPassage> {
     originals
         .iter()
         .enumerate()
         .filter(|(_, paragraph)| contains_term(&paragraph.text.to_lowercase(), src))
-        .take(MAX_TERM_PASSAGES)
         .map(|(index, paragraph)| TermPassage {
             chapter_id: chapter.id.clone(),
             seq: chapter.seq,
             n: index + 1,
             text: paragraph.text.clone(),
-            translation: prior_paragraph(translated, index).text,
+            translation: String::new(),
         })
         .collect()
 }

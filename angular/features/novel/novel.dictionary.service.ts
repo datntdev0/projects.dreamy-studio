@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { DictChange, DictDraft, DictTerm, TargetLang } from '@services/models/novel.models';
+import { DictTermPatch, DictTranslationPatch } from '@services/models/novel.models';
 import { termDraft, termId, TermPassage, TranslationWarning } from '@services/models/novel.models';
 import { NovelContextService } from '@services/novel-context.service';
 import { watchWorkspacePath, WorkspaceContextService } from '@services/workspace-context.service';
@@ -110,18 +111,19 @@ export class NovelDictionaryService {
     this.patchView(novelId, { excluded, selected });
   }
 
-  translate(novelId: number, term: DictTerm, target: TargetLang, dst: string): Promise<DictChange> {
-    const current = term.translations[target];
-    return current
-      ? this.context.update(novelId, current.id, { dst })
-      : this.context.add(novelId, target, { ...termDraft(term, target), dst });
-  }
-
-  update(
+  translate(
     novelId: number,
     term: DictTerm,
-    patch: Partial<Omit<DictDraft, 'dst'>>,
+    target: TargetLang,
+    patch: DictTranslationPatch,
   ): Promise<DictChange> {
+    const current = term.translations[target];
+    return current
+      ? this.context.update(novelId, current.id, patch)
+      : this.context.add(novelId, target, { ...termDraft(term, target), ...patch });
+  }
+
+  update(novelId: number, term: DictTerm, patch: DictTermPatch): Promise<DictChange> {
     return this.context.update(novelId, termId(term), patch);
   }
 

@@ -368,8 +368,8 @@ function termsOf(state: MockState): DictTerm[] {
   for (const target of TARGET_LANGS) {
     for (const { id, src, dst, type, note } of translationFor(state, NOVEL_ID, target).dict) {
       const excluded = state.excluded.has(src);
-      const term = terms.get(src) ?? { src, type, note, excluded, translations: {} };
-      term.translations[target] = { id, dst };
+      const term = terms.get(src) ?? { src, type, excluded, translations: {} };
+      term.translations[target] = { id, dst, note };
       terms.set(src, term);
     }
   }
@@ -378,7 +378,7 @@ function termsOf(state: MockState): DictTerm[] {
 
 function updateTerm(state: MockState, args: Record<string, unknown>): DictChange {
   const id = Number(args['id']);
-  const { dst, ...shared } = args['patch'] as Partial<DictDraft>;
+  const { dst, note, ...shared } = args['patch'] as Partial<DictDraft>;
   const owner = Object.values(state.translations).find((item) =>
     item.dict.some((entry) => entry.id === id),
   );
@@ -391,6 +391,7 @@ function updateTerm(state: MockState, args: Record<string, unknown>): DictChange
     Object.assign(item, shared);
   }
   entry.dst = dst ?? entry.dst;
+  entry.note = note ?? entry.note;
   return { entry: { ...entry }, flagged: dictionaryWarningCount(owner, id) };
 }
 

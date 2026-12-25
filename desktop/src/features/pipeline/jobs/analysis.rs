@@ -437,7 +437,15 @@ impl JobFactory for AnalysisJobFactory {
 
 fn name_in(term: DictTerm, lang: KnowledgeLang) -> Option<DictionaryName> {
     let (name, note) = match lang {
-        KnowledgeLang::Src => (term.src, term.note),
+        KnowledgeLang::Src => {
+            let note = term
+                .translations
+                .into_values()
+                .map(|translation| translation.note)
+                .find(|note| !note.is_empty())
+                .unwrap_or_default();
+            (term.src, note)
+        }
         KnowledgeLang::Vi | KnowledgeLang::En => {
             let translation = term.translations.get(lang.as_str())?;
             (translation.dst.clone(), String::new())

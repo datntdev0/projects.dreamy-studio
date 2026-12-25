@@ -87,7 +87,6 @@ pub struct DictTerm {
     pub src: String,
     #[serde(rename = "type")]
     pub kind: String,
-    pub note: String,
     pub excluded: bool,
     pub translations: BTreeMap<&'static str, TermTranslation>,
 }
@@ -97,6 +96,7 @@ pub struct DictTerm {
 pub struct TermTranslation {
     pub id: i64,
     pub dst: String,
+    pub note: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

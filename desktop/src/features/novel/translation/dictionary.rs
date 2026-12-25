@@ -190,9 +190,9 @@ impl DictionaryFiles {
             for item in entries_mut(shelves, &old.src) {
                 item.entry.src = entry.src.clone();
                 item.entry.kind = entry.kind.clone();
-                item.entry.note = entry.note.clone();
                 if item.entry.id == entry.id {
                     item.entry.dst = entry.dst.clone();
+                    item.entry.note = entry.note.clone();
                 }
                 item.updated_at = now.to_string();
             }
@@ -301,7 +301,6 @@ fn empty_term(item: &StoredEntry) -> DictTerm {
     DictTerm {
         src: item.entry.src.clone(),
         kind: item.entry.kind.clone(),
-        note: String::new(),
         excluded: false,
         translations: BTreeMap::new(),
     }
@@ -336,15 +335,13 @@ fn mark(shelves: &mut [Shelf], src: &str, excluded: bool, now: &str) {
 }
 
 fn merge_into(term: &mut DictTerm, target: TranslationTarget, item: StoredEntry) {
-    if term.note.is_empty() {
-        term.note = item.entry.note;
-    }
     term.excluded |= item.excluded;
     term.translations.insert(
         target.as_str(),
         TermTranslation {
             id: item.entry.id,
             dst: item.entry.dst,
+            note: item.entry.note,
         },
     );
 }
@@ -367,7 +364,6 @@ fn put(
     let id = next_id(shelves);
     for item in entries_mut(shelves, &input.src) {
         item.entry.kind = input.kind.clone();
-        item.entry.note = input.note.clone();
         item.updated_at = now.to_string();
     }
     let mut saved = DictEntry {
@@ -381,6 +377,7 @@ fn put(
         match stored.iter_mut().find(|item| item.entry.src == input.src) {
             Some(item) => {
                 item.entry.dst = input.dst.clone();
+                item.entry.note = input.note.clone();
                 saved.id = item.entry.id;
             }
             None => stored.push(StoredEntry {

@@ -121,12 +121,12 @@ export interface DictEntry {
 export interface TermTranslation {
   id: number;
   dst: string;
+  note: string;
 }
 
 export interface DictTerm {
   src: string;
   type: DictEntryType;
-  note: string;
   excluded: boolean;
   translations: Partial<Record<TargetLang, TermTranslation>>;
 }
@@ -145,6 +145,10 @@ export interface DictDraft {
   type: DictEntryType;
   note: string;
 }
+
+export type DictTermPatch = Partial<Pick<DictDraft, 'src' | 'type'>>;
+
+export type DictTranslationPatch = Partial<Pick<DictDraft, 'dst' | 'note'>>;
 
 export interface PassageTranslation {
   text: string;
@@ -528,8 +532,8 @@ export function translatedCount(translation: NovelTranslation): number {
 }
 
 export function termDraft(term: DictTerm, target: TargetLang): DictDraft {
-  const dst = term.translations[target]?.dst ?? '';
-  return { src: term.src, dst, type: term.type, note: term.note };
+  const { dst, note } = term.translations[target] ?? { dst: '', note: '' };
+  return { src: term.src, dst, type: term.type, note };
 }
 
 export function termId(term: DictTerm): number {

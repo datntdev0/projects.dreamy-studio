@@ -21,7 +21,6 @@ import { NovelTranslationService } from '../novel.translation.service';
 import { NovelTranslationChapters } from './chapters.component';
 import { NovelGuidelines } from './guidelines.component';
 import { NovelResult } from './result.component';
-import { NovelWarnings } from './warnings.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +34,6 @@ import { NovelWarnings } from './warnings.component';
     NovelGuidelines,
     NovelTranslationChapters,
     NovelResult,
-    NovelWarnings,
     NovelTranslateDialog,
   ],
   templateUrl: './container.panel.html',
@@ -102,7 +100,6 @@ export class NovelTranslationPanel {
     const id = this.novelId();
     const total = this.novels.chaptersOf(id).length;
     const review = this.translation.reviewCountOf(id);
-    const warnings = this.translation.warningsOf(id).length;
     switch (step) {
       case 'guide':
         return this.languageService.translate(
@@ -121,19 +118,11 @@ export class NovelTranslationPanel {
         return review
           ? this.languageService.translate('novel.translation.summary.review', { count: review })
           : this.languageService.translate('novel.translation.summary.reviewed');
-      case 'warn':
-        return warnings
-          ? this.languageService.translate('novel.translation.summary.warn', { count: warnings })
-          : this.languageService.translate('novel.translation.summary.none');
     }
   }
 
   isWarn(step: TranslationStep): boolean {
-    const id = this.novelId();
-    return (
-      (step === 'warn' && this.translation.warningsOf(id).length > 0) ||
-      (step === 'result' && this.translation.reviewCountOf(id) > 0)
-    );
+    return step === 'result' && this.translation.reviewCountOf(this.novelId()) > 0;
   }
 
   isRunning(step: TranslationStep): boolean {

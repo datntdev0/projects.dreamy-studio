@@ -19,7 +19,13 @@
     } @if (current(); as option) { @if (option.icon) {
     <ds-icon class="picker-icon" [name]="option.icon" [size]="14" />
     }
-    <span class="picker-value" data-testid="picker-value">{{ option.label }}</span>
+    <span
+      class="picker-value"
+      [class.is-warning]="option.tone === 'warning'"
+      data-testid="picker-value"
+    >
+      {{ option.label }}
+    </span>
     } @else {
     <span class="picker-value is-placeholder" data-testid="picker-value">{{ placeholder() }}</span>
     }
@@ -71,7 +77,9 @@
       @if (option.icon) {
       <ds-icon [name]="option.icon" [size]="14" />
       }
-      <span class="picker-label">{{ option.label }}</span>
+      <span class="picker-label" [class.is-warning]="option.tone === 'warning'">
+        {{ option.label }}
+      </span>
       @if (option.meta) {
       <span class="picker-meta" data-testid="picker-option-meta">{{ option.meta }}</span>
       } @if (option.value === value()) {

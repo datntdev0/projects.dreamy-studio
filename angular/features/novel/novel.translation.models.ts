@@ -1,10 +1,8 @@
-import { TargetLang, WarningKind } from '@services/models/novel.models';
+import { TargetLang } from '@services/models/novel.models';
 
-export type TranslationStep = 'guide' | 'trans' | 'result' | 'warn';
+export type TranslationStep = 'guide' | 'trans' | 'result';
 
 export type PassageState = 'ok' | 'review';
-
-export type WarningFilter = 'all' | WarningKind;
 
 export type ChapterFilter = 'all' | 'none' | 'done';
 

@@ -1,34 +1,29 @@
 import { ChapterRow, ChapterTranslation } from '@services/models/novel.models';
 import { NovelTranslation, TranslationWarning } from '@services/models/novel.models';
-import { WarningKind } from '@services/models/novel.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { countWords } from '@shared/utils/words';
 
 import { TranslationStatus } from './novel.models';
 import { ChapterFilter, PassageState, TranslateRequest } from './novel.translation.models';
 import { TranslateSummary, TranslationStep, TranslationView } from './novel.translation.models';
-import { WarningFilter } from './novel.translation.models';
 
-export const TRANSLATION_STEPS: TranslationStep[] = ['guide', 'trans', 'result', 'warn'];
+export const TRANSLATION_STEPS: TranslationStep[] = ['guide', 'trans', 'result'];
 export const STEP_ICONS: Record<TranslationStep, string> = {
   guide: 'pen',
   trans: 'lang',
   result: 'frames',
-  warn: 'alert',
 };
 
 export const STEP_LABEL_KEYS: Record<TranslationStep, LanguageKey> = {
   guide: 'novel.translation.step.guide',
   trans: 'novel.translation.step.trans',
   result: 'novel.translation.step.result',
-  warn: 'novel.translation.step.warn',
 };
 
 export const STEP_HINT_KEYS: Record<TranslationStep, LanguageKey> = {
   guide: 'novel.translation.hint.guide',
   trans: 'novel.translation.hint.trans',
   result: 'novel.translation.hint.result',
-  warn: 'novel.translation.hint.warn',
 };
 
 export const CHAPTER_FILTERS: ChapterFilter[] = ['all', 'none', 'done'];
@@ -37,27 +32,6 @@ export const CHAPTER_FILTER_KEYS: Record<ChapterFilter, LanguageKey> = {
   all: 'common.allStatuses',
   none: 'novel.translation.status.none',
   done: 'novel.translation.status.done',
-};
-
-export const WARNING_FILTERS: WarningFilter[] = ['all', 'source', 'dict', 'note'];
-
-export const WARNING_FILTER_KEYS: Record<WarningFilter, LanguageKey> = {
-  all: 'common.all',
-  source: 'novel.translation.warn.filter.source',
-  dict: 'novel.translation.warn.kind.dict',
-  note: 'common.note',
-};
-
-export const WARNING_KIND_KEYS: Record<WarningKind, LanguageKey> = {
-  source: 'novel.knowledge.rule.source_stale',
-  dict: 'novel.translation.warn.kind.dict',
-  note: 'common.note',
-};
-
-export const WARNING_KIND_BADGES: Record<WarningKind, string> = {
-  source: 'badge-warning',
-  dict: 'badge-info',
-  note: 'badge-primary',
 };
 
 export const STATUS_KEYS: Record<TranslationStatus, LanguageKey> = {
@@ -141,23 +115,6 @@ export function chapterStatus(
     return 'none';
   }
   return 'done';
-}
-
-export function matchesWarningFilter(kind: WarningKind, filter: WarningFilter): boolean {
-  return filter === 'all' || kind === filter;
-}
-
-export function filterWarnings(
-  list: TranslationWarning[],
-  filter: WarningFilter,
-): TranslationWarning[] {
-  const out: TranslationWarning[] = [];
-  for (const warning of list) {
-    if (matchesWarningFilter(warning.kind, filter)) {
-      out.push(warning);
-    }
-  }
-  return out;
 }
 
 export function matchesChapterFilter(status: TranslationStatus, filter: ChapterFilter): boolean {

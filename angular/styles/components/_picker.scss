@@ -58,6 +58,10 @@ ds-picker {
   .picker-value.is-placeholder {
     color: var(--mute);
   }
+  .picker-value.is-warning,
+  .picker-label.is-warning {
+    color: var(--warning);
+  }
   .btn-primary .ic,
   .btn-primary .picker-value.is-placeholder {
     color: inherit;

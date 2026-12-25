@@ -121,20 +121,16 @@ test.describe('Translation journey', () => {
   });
 
   test('resolves the dictionary warning', async () => {
-    await test.step('lists the warning in the warnings step', async () => {
-      await scope.ui.novelTranslation.next.click();
-
-      await expect(scope.ui.novelTranslation.warnCards).toHaveCount(1);
-      await expect(scope.ui.novelTranslation.warnCards).toContainText(DICTIONARY_SRC);
-      await expect(scope.ui.novelTranslation.warnCards).toContainText(DICTIONARY_DST);
+    await test.step('shows the warning in the result step', async () => {
+      await expect(scope.ui.novelTranslation.resultWarnings).toContainText(DICTIONARY_SRC);
+      await expect(scope.ui.novelTranslation.resultWarnings).toContainText(DICTIONARY_DST);
     });
 
     await test.step('dismisses the warning', async () => {
-      await scope.ui.novelTranslation.warnDismiss.click();
+      await scope.ui.novelTranslation.resultDismiss.click();
 
-      await expect(scope.ui.novelTranslation.warnCards).toHaveCount(0);
-      await expect(scope.ui.novelTranslation.warnEmpty).toBeVisible();
-      await expect(scope.ui.novelTranslation.step('warn')).toContainText('None');
+      await expect(scope.ui.novelTranslation.resultWarnings).toHaveCount(0);
+      await expect(scope.ui.novelTranslation.step('result')).toContainText('All reviewed');
     });
   });
 });

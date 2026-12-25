@@ -50,12 +50,14 @@ export class NovelResult {
   readonly onlyReview = signal(false);
   readonly flash = signal<number | null>(null);
   readonly editor = viewChild<ElementRef<HTMLTextAreaElement>>('editor');
+  readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   readonly noteInput = viewChild<ElementRef<HTMLInputElement>>('noteInput');
 
   readonly novel = computed(this.findNovel.bind(this));
   readonly targetKey = computed(this.buildTargetKey.bind(this));
   readonly view = computed(this.buildView.bind(this));
   readonly chapters = computed(this.buildChapters.bind(this));
+  readonly warnedChapters = computed(this.buildWarnedChapters.bind(this));
   readonly chapterOptions = computed(this.buildChapterOptions.bind(this));
   readonly currentSeq = computed(this.buildCurrentSeq.bind(this));
   readonly chapter = computed(this.buildChapter.bind(this));
@@ -65,6 +67,7 @@ export class NovelResult {
   constructor() {
     effect(this.syncSource.bind(this));
     effect(this.syncFocus.bind(this));
+    effect(this.syncScroll.bind(this));
     effect(this.syncEditor.bind(this));
     effect(this.syncNote.bind(this));
   }
@@ -167,6 +170,16 @@ export class NovelResult {
     }
   }
 
+  async dismiss(n: number): Promise<void> {
+    try {
+      for (const warning of this.warningsOf(n)) {
+        await this.translation.dismissWarning(this.novelId(), warning.id);
+      }
+    } catch (cause) {
+      this.fail(cause);
+    }
+  }
+
   private go(seq: number): void {
     this.editing.set(null);
     this.noteFor.set(null);
@@ -194,19 +207,21 @@ export class NovelResult {
     return this.novels.chaptersOf(this.novelId());
   }
 
+  private buildWarnedChapters(): Set<string> {
+    return new Set(this.translation.warningsOf(this.novelId()).map((item) => item.chapterId));
+  }
+
   private buildChapterOptions(): PickerOption[] {
     return this.chapters().map(this.toChapterOption.bind(this));
   }
 
   private toChapterOption(row: ChapterRow): PickerOption {
-    const note = this.translation.of(this.novelId()).chapters[row.id]
-      ? ''
-      : this.languageService.translate('novel.translation.result.untranslated');
-    const label = this.languageService.translate('novel.reader.jumpOption', {
-      n: row.seq,
-      title: row.title,
-    });
-    return { value: String(row.seq), label: `${label}${note}` };
+    const title = this.translation.titleOf(this.novelId(), row.id) ?? row.title;
+    return {
+      value: String(row.seq),
+      label: this.languageService.translate('novel.reader.jumpOption', { n: row.seq, title }),
+      tone: this.warnedChapters().has(row.id) ? 'warning' : undefined,
+    };
   }
 
   private buildCurrentSeq(): string {
@@ -267,6 +282,14 @@ export class NovelResult {
 
   private scrollToPassage(target: number): void {
     document.getElementById(`ntp-${this.novelId()}-${target}`)?.scrollIntoView({ block: 'center' });
+  }
+
+  private syncScroll(): void {
+    this.currentSeq();
+    const scroller = untracked(this.scroller);
+    if (scroller && untracked(this.view).focus === null) {
+      scroller.nativeElement.scrollTop = 0;
+    }
   }
 
   private syncEditor(): void {

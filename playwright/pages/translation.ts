@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-export type TranslationStep = 'guide' | 'result' | 'trans' | 'warn';
+export type TranslationStep = 'guide' | 'result' | 'trans';
 
 export class NovelTranslationPage {
   constructor(private readonly page: Page) {}
@@ -61,6 +61,10 @@ export class NovelTranslationPage {
     return this.page.getByTestId('novel-translation-prev');
   }
 
+  get resultDismiss(): Locator {
+    return this.page.getByTestId('novel-translation-result-dismiss');
+  }
+
   get resultPairs(): Locator {
     return this.page.getByTestId('novel-translation-result-pair');
   }
@@ -75,18 +79,6 @@ export class NovelTranslationPage {
 
   get root(): Locator {
     return this.page.getByTestId('novel-translation');
-  }
-
-  get warnCards(): Locator {
-    return this.page.getByTestId('novel-translation-warn-card');
-  }
-
-  get warnDismiss(): Locator {
-    return this.page.getByTestId('novel-translation-warn-dismiss');
-  }
-
-  get warnEmpty(): Locator {
-    return this.page.getByTestId('novel-translation-warn-empty');
   }
 
   step(step: TranslationStep): Locator {

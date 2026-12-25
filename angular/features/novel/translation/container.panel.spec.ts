@@ -81,6 +81,10 @@ function isMode(mode: string, option: HTMLElement): boolean {
   return option.dataset['mode'] === mode;
 }
 
+function isKind(kind: string, warning: WireWarning): boolean {
+  return warning.kind === kind;
+}
+
 function isNotNote(warning: WireWarning): boolean {
   return warning.kind !== 'note';
 }
@@ -109,8 +113,8 @@ function statusBadge(fixture: Fixture): string {
   return text(fixture, 'novel-translation-pipeline-status');
 }
 
-function warnCards(fixture: Fixture): number {
-  return all(fixture, 'novel-translation-warn-card').length;
+function warnings(fixture: Fixture): number {
+  return all(fixture, 'novel-translation-result-warning').length;
 }
 
 describe('NovelTranslationPanel', () => {
@@ -299,14 +303,13 @@ describe('NovelTranslationPanel', () => {
     ['source', 'novel_translation_passage_dismiss', null],
   ] as const)('dismisses a %s warning', async (kind, command, entryId) => {
     const world = createWorld();
-    world.book.seedWarnings(WARNINGS);
+    world.book.seedWarnings(WARNINGS.filter(isKind.bind(null, kind)));
     const fixture = await openPanel();
-    await goTo(fixture, 'warn');
-    await press(fixture, `novel-translation-warn-filter-${kind}`);
-    expect(warnCards(fixture)).toBe(1);
+    await goTo(fixture, 'result');
+    await eventually(fixture, () => expect(warnings(fixture)).toBe(1));
 
-    await press(fixture, 'novel-translation-warn-dismiss');
-    await eventually(fixture, () => expect(warnCards(fixture)).toBe(0));
+    await press(fixture, 'novel-translation-result-dismiss');
+    await eventually(fixture, () => expect(warnings(fixture)).toBe(0));
 
     expect(world.ipc.lastArgs(command)).toEqual({
       novelId: NOVEL_ID,
@@ -315,31 +318,22 @@ describe('NovelTranslationPanel', () => {
       n: 1,
       entryId,
     });
-    expect(text(fixture, 'novel-translation-warn-filter-all')).toBe(
-      `${world.language.translate('common.all')} 2`,
-    );
+    expect(find(fixture, 'novel-translation-result-dismiss')).toBeNull();
   });
 
-  it('clears a note warning by saving an empty note', async () => {
+  it('keeps the note when dismissing every warning of a passage', async () => {
     const world = createWorld();
     world.book.seedWarnings(WARNINGS);
     const fixture = await openPanel();
-    await goTo(fixture, 'warn');
-    await press(fixture, 'novel-translation-warn-filter-note');
-    expect(warnCards(fixture)).toBe(1);
+    await goTo(fixture, 'result');
+    await eventually(fixture, () => expect(warnings(fixture)).toBe(2));
 
-    await press(fixture, 'novel-translation-warn-dismiss');
-    await eventually(fixture, () => expect(warnCards(fixture)).toBe(0));
+    await press(fixture, 'novel-translation-result-dismiss');
+    await eventually(fixture, () => expect(warnings(fixture)).toBe(0));
 
-    expect(world.ipc.lastArgs('novel_translation_note_save')).toEqual({
-      novelId: NOVEL_ID,
-      target: TARGET,
-      chapterId: CHAPTER_ID,
-      n: 1,
-      text: '',
-    });
-    expect(world.ipc.called('novel_translation_entry_dismiss')).toBe(0);
-    expect(world.ipc.called('novel_translation_passage_dismiss')).toBe(0);
+    expect(world.ipc.called('novel_translation_entry_dismiss')).toBe(1);
+    expect(world.ipc.called('novel_translation_passage_dismiss')).toBe(1);
+    expect(world.ipc.called('novel_translation_note_save')).toBe(0);
   });
 });
 

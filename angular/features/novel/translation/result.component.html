@@ -5,6 +5,7 @@
     data-testid="novel-translation-result-prev"
     [disabled]="view().seq <= 1"
     [attr.aria-label]="'novel.reader.prev' | t"
+    [attr.data-tip]="'novel.reader.prev' | t"
     (click)="prev()"
   >
     <ds-icon name="chev-l" />
@@ -23,6 +24,7 @@
     data-testid="novel-translation-result-next"
     [disabled]="view().seq >= chapters().length"
     [attr.aria-label]="'novel.reader.next' | t"
+    [attr.data-tip]="'novel.reader.next' | t"
     (click)="next()"
   >
     <ds-icon name="chev-r" />
@@ -48,7 +50,7 @@
           {{ 'novel.reader.lang.translation' | t: { lang: (targetKey() | t) } }}
         </span>
       </div>
-      <div class="tl-scroll flex-1 overflow-auto min-w-0 min-h-0">
+      <div #scroller class="tl-scroll flex-1 overflow-auto min-w-0 min-h-0">
         @for (paragraph of rows(); track paragraph.n) {
           @let passage = passageOf(paragraph.n);
           @if (passage) {
@@ -162,12 +164,18 @@
                   </div>
                 }
                 <div class="tl-tools flex items-center gap-xs">
-                  @if (stateOf(paragraph.n) === 'review') {
-                    <span class="badge badge-warning" data-testid="novel-translation-result-state">
-                      {{ 'novel.translation.passage.review' | t }}
-                    </span>
-                  }
                   <span class="spacer"></span>
+                  @if (warningsOf(paragraph.n).length > 0) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost"
+                      data-testid="novel-translation-result-dismiss"
+                      (click)="dismiss(paragraph.n)"
+                    >
+                      <ds-icon name="check" />
+                      {{ 'novel.translation.warn.dismiss' | t }}
+                    </button>
+                  }
                   @if (!passage.note && noteFor() !== paragraph.n) {
                     <button
                       type="button"

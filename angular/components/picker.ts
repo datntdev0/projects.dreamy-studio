@@ -5,6 +5,8 @@ import { placePopover, PopoverAlign } from '@shared/utils/popover';
 
 import { Icon } from './icon';
 
+export type PickerTone = 'warning';
+
 export type PickerOption = {
   value: string;
   label: string;
@@ -13,6 +15,7 @@ export type PickerOption = {
   icon?: string;
   meta?: string;
   keywords?: string;
+  tone?: PickerTone;
 };
 
 export type PickerAlign = PopoverAlign;

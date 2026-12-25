@@ -87,8 +87,6 @@
     <app-novel-translation-chapters [novelId]="novelId()" />
     } @case ('result') {
     <app-novel-result [novelId]="novelId()" />
-    } @case ('warn') {
-    <app-novel-warnings [novelId]="novelId()" />
     } } }
   </div>
   @if (hasChapters()) {

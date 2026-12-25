@@ -12,6 +12,7 @@ use crate::features::novel::translation::models::TranslationErrorCode;
 use crate::features::novel::translation::models::TranslationResult;
 use crate::features::novel::translation::models::TranslationTarget;
 use crate::shared::files::read_if_exists;
+use crate::shared::files::remove_if_exists;
 use serde::Deserialize;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -64,6 +65,13 @@ impl DictionaryFiles {
             }
             Ok(())
         })
+    }
+
+    pub fn clear(&self, novel_id: i64) -> TranslationResult<()> {
+        for target in TranslationTarget::ALL {
+            remove_if_exists(&self.path(novel_id, target))?;
+        }
+        Ok(())
     }
 
     pub fn delete(&self, novel_id: i64, id: i64) -> TranslationResult<bool> {

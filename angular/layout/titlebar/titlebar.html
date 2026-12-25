@@ -263,6 +263,19 @@
                 [disabled]="!activeNovel()"
                 [class.is-disabled]="!activeNovel()"
                 [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"
+                data-testid="titlebar-edit-novel-clear-dictionary"
+                (click)="clearDictionary()"
+              >
+                <ds-icon name="trash" />
+                <span>{{ "main.menu.editMenu.clearDictionary" | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeNovel()"
+                [class.is-disabled]="!activeNovel()"
+                [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"
                 data-testid="titlebar-edit-novel-clear-translation"
                 (click)="clearTranslation()"
               >

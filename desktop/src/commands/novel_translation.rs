@@ -107,6 +107,17 @@ pub async fn novel_translation_dict_delete<R: Runtime>(
 }
 
 #[tauri::command]
+pub async fn novel_translation_dict_clear<R: Runtime>(
+    app: WorkspaceScope<R>,
+    novel_id: i64,
+) -> TranslationResult<()> {
+    run_blocking(app, move |service, session| {
+        service.open(session)?.dict_clear(novel_id)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn novel_translation_dict_counts<R: Runtime>(
     app: WorkspaceScope<R>,
     novel_id: i64,
@@ -271,6 +282,7 @@ command_set!(
     novel_translation_dict_add,
     novel_translation_dict_update,
     novel_translation_dict_delete,
+    novel_translation_dict_clear,
     novel_translation_dict_counts,
     novel_translation_dict_exclude,
     novel_translation_dict_passages,

@@ -159,6 +159,14 @@ export class Titlebar {
     }
   }
 
+  clearDictionary(): void {
+    const novel = this.activeNovel();
+    if (novel) {
+      this.closeMenus();
+      void this.novelConfirm.clearDictionary(novel.id);
+    }
+  }
+
   clearTranslation(): void {
     const novel = this.activeNovel();
     if (novel) {

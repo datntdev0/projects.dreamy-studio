@@ -38,6 +38,11 @@ export class NovelDictionaryCache {
     return change;
   }
 
+  async clear(novelId: number): Promise<void> {
+    await this.novelStore.translationDictClear(novelId);
+    await this.sync(novelId);
+  }
+
   async ensure(novelId: number): Promise<void> {
     if (!this.isLoaded(novelId)) {
       this.pending[novelId] ??= this.load(novelId);

@@ -193,6 +193,13 @@ impl TranslationWorkspace {
         Ok(())
     }
 
+    pub fn dict_clear(&self, novel_id: i64) -> TranslationResult<()> {
+        let _gate = lock(&self.gate);
+        let db = self.database()?;
+        require_novel(&NovelRepository::new(db.connection()), novel_id)?;
+        self.dictionary().clear(novel_id)
+    }
+
     pub fn dict_exclude(
         &self,
         novel_id: i64,

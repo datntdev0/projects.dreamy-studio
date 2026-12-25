@@ -55,6 +55,11 @@ export class NovelDictionaryService {
     return this.context.add(novelId, this.targetOf(novelId), draft);
   }
 
+  async clear(novelId: number): Promise<void> {
+    await this.context.clear(novelId);
+    this.select(novelId, null);
+  }
+
   ensure(novelId: number): Promise<void> {
     return this.context.ensure(novelId);
   }

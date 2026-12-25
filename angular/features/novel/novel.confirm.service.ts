@@ -9,6 +9,7 @@ import { ToastService } from '@shared/toast/toast.service';
 import { formatCount } from '@shared/utils/format';
 
 import { NovelChaptersService } from './novel.chapters.service';
+import { NovelDictionaryService } from './novel.dictionary.service';
 import { NovelKnowledgeService } from './novel.knowledge.service';
 import { ReplaceSpec } from './novel.models';
 import { MAX_SEARCH_HITS } from './novel.search.rules';
@@ -32,6 +33,7 @@ export class NovelConfirmService {
   private readonly tabs = inject(TabsService);
   private readonly novels = inject(NovelService);
   private readonly reader = inject(NovelChaptersService);
+  private readonly dictionary = inject(NovelDictionaryService);
   private readonly knowledge = inject(NovelKnowledgeService);
   private readonly translation = inject(NovelTranslationService);
 
@@ -114,6 +116,17 @@ export class NovelConfirmService {
       closeLabel: this.languageService.translate('common.closeEsc'),
       tone: 'danger',
       onConfirm: this.knowledge.remove.bind(this.knowledge, novelId, ids),
+    });
+  }
+
+  clearDictionary(novelId: number): Promise<boolean> {
+    return this.askClear(novelId, {
+      title: 'novel.clearDictionary.title',
+      message: 'novel.clearDictionary.message',
+      warning: 'novel.clearDictionary.warning',
+      confirm: 'novel.clearDictionary.title',
+      done: 'novel.toast.dictionaryCleared',
+      run: this.dictionary.clear.bind(this.dictionary, novelId),
     });
   }
 

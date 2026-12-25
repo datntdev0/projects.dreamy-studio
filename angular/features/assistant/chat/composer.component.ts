@@ -34,7 +34,7 @@ export class AssistantChatComposer {
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
-      void this.submit();
+      this.submit();
     }
   }
 
@@ -46,15 +46,12 @@ export class AssistantChatComposer {
     }
   }
 
-  async submit(): Promise<void> {
+  submit(): void {
     const text = this.assistant.draft();
-    if (text.trim() === '' || this.assistant.sending()) {
+    if (text.trim() === '' || this.assistant.sending() || this.assistant.opening()) {
       return;
     }
     this.assistant.draft.set('');
-    const sent = await this.assistant.send(text);
-    if (!sent && this.assistant.draft() === '') {
-      this.assistant.draft.set(text);
-    }
+    void this.assistant.send(text);
   }
 }

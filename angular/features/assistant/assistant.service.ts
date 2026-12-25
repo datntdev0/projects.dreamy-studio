@@ -19,6 +19,7 @@ import { LanguageService } from '@shared/language/language.service';
 import { ToastService } from '@shared/toast/toast.service';
 import type { Channel } from '@tauri-apps/api/core';
 
+import { AssistantExchange, AssistantFailure } from './assistant.models';
 import { AssistantRequest, AssistantView } from './assistant.models';
 import { answeredAction, compareRecentFirst, NOVEL_SCOPES } from './assistant.rules';
 import { RECENT_SESSIONS, WORKSPACE_SCOPE } from './assistant.rules';
@@ -58,7 +59,11 @@ export class AssistantService {
   private handledStart = 0;
   private readonly workspace = inject(WorkspaceContextService);
   private readonly items = signal<AssistantSessionSummary[]>([]);
+  private readonly exchanges = signal<AssistantExchange[]>([]);
+  private readonly failures = new Map<string, AssistantFailure>();
   private epoch = 0;
+  private exchangeSeq = 0;
+  private openingId: string | null = null;
   private workspacePath: string | null | undefined = undefined;
 
   readonly loaded = signal(false);
@@ -67,12 +72,13 @@ export class AssistantService {
   readonly view = signal<AssistantView>('start');
   readonly active = signal<AssistantSession | null>(null);
   readonly opening = signal(false);
-  readonly sending = signal(false);
-  readonly pendingText = signal<string | null>(null);
-  readonly liveActivities = signal<string[]>([]);
   readonly sendError = signal<string | null>(null);
   readonly draft = signal('');
   readonly draftScope = signal<AssistantScope>(WORKSPACE_SCOPE);
+  private readonly exchange = computed(this.buildExchange.bind(this));
+  readonly sending = computed(this.buildSending.bind(this));
+  readonly pendingText = computed(this.buildPendingText.bind(this));
+  readonly liveActivities = computed(this.buildLiveActivities.bind(this));
   readonly sessions = computed(this.buildSessions.bind(this));
   readonly recent = computed(this.buildRecent.bind(this));
 
@@ -128,6 +134,7 @@ export class AssistantService {
   }
 
   startWith(scope: AssistantScope, draft = ''): void {
+    this.stopOpening();
     this.active.set(null);
     this.sendError.set(null);
     this.draft.set(draft);
@@ -149,21 +156,23 @@ export class AssistantService {
 
   async open(id: string): Promise<void> {
     if (this.active()?.id === id) {
+      this.stopOpening();
       this.view.set('chat');
       return;
     }
-    const epoch = this.epoch;
+    this.openingId = id;
     this.opening.set(true);
     this.sendError.set(null);
     this.draft.set('');
     this.view.set('chat');
     try {
       const session = await this.ipc.invoke<AssistantSession>('assistant_session_get', { id });
-      if (epoch === this.epoch) {
-        this.active.set(session);
+      if (this.openingId === id) {
+        this.show(session);
       }
     } catch (cause) {
-      if (epoch === this.epoch) {
+      if (this.openingId === id) {
+        this.stopOpening();
         this.active.set(null);
         this.view.set('sessions');
         this.toasts.show(
@@ -173,20 +182,18 @@ export class AssistantService {
           'danger',
         );
       }
-    } finally {
-      if (epoch === this.epoch) {
-        this.opening.set(false);
-      }
     }
   }
 
   send(text: string): Promise<boolean> {
     const body = text.trim();
-    if (body === '' || this.sending()) {
+    if (body === '' || this.sending() || this.opening()) {
       return Promise.resolve(false);
     }
+    const session = this.active();
+    const exchange = this.begin(session, body);
     this.view.set('chat');
-    return this.exchange(body, this.sendText.bind(this, body), null);
+    return this.run(exchange, this.sendText.bind(this, exchange.seq, session, body));
   }
 
   answer(action: AssistantAction, answer: AssistantActionAnswer): Promise<boolean> {
@@ -198,12 +205,12 @@ export class AssistantService {
     const restore = this.patchAction.bind(this, session.id, action);
     this.patchAction(session.id, answeredAction(action, answer));
     if (answer.decision === 'accept') {
-      return this.decide(this.acceptAction.bind(this, session.id, action), restore);
+      return this.decide(session.id, this.acceptAction.bind(this, session.id, action), restore);
     }
     const reject = this.rejectAction.bind(this, session.id, action, note);
     return note === ''
-      ? this.decide(reject, restore)
-      : this.exchange(null, reject, this.resync.bind(this, session.id));
+      ? this.decide(session.id, reject, restore)
+      : this.run(this.begin(session, null), reject);
   }
 
   dismissError(): void {
@@ -258,10 +265,9 @@ export class AssistantService {
     this.loading.set(false);
     this.error.set(null);
     this.active.set(null);
-    this.opening.set(false);
-    this.sending.set(false);
-    this.pendingText.set(null);
-    this.liveActivities.set([]);
+    this.stopOpening();
+    this.exchanges.set([]);
+    this.failures.clear();
     this.sendError.set(null);
     this.draft.set('');
     this.draftScope.set(WORKSPACE_SCOPE);
@@ -282,61 +288,132 @@ export class AssistantService {
     this.startWith(request.scope, request.draft);
   }
 
-  private async exchange(
-    pending: string | null,
-    request: AssistantRequest,
-    rollback: (() => void) | null,
-  ): Promise<boolean> {
+  private begin(session: AssistantSession | null, pending: string | null): AssistantExchange {
+    this.exchangeSeq += 1;
+    const exchange: AssistantExchange = {
+      seq: this.exchangeSeq,
+      sessionId: session?.id ?? null,
+      pending,
+      knownMessages: session?.messages.length ?? 0,
+      activities: [],
+    };
+    this.exchanges.update((items) => [...items, exchange]);
+    return exchange;
+  }
+
+  private async run(exchange: AssistantExchange, request: AssistantRequest): Promise<boolean> {
     const epoch = this.epoch;
-    this.sending.set(true);
     this.sendError.set(null);
-    this.pendingText.set(pending);
-    this.liveActivities.set([]);
     try {
-      this.commit(epoch, await request(this.eventChannel()));
+      this.commit(epoch, await request(this.eventChannel(exchange.seq)));
       return true;
     } catch (cause) {
-      if (epoch === this.epoch) {
-        rollback?.();
-        this.sendError.set(toNovelError(cause).detail);
-        if (this.active() === null) {
-          this.view.set('start');
-        }
-      }
+      this.failExchange(exchange.seq, toNovelError(cause).detail);
       return false;
     } finally {
-      if (epoch === this.epoch) {
-        this.sending.set(false);
-        this.pendingText.set(null);
-        this.liveActivities.set([]);
-      }
+      this.exchanges.update((items) => items.filter((item) => item.seq !== exchange.seq));
     }
   }
 
-  private async decide(request: AssistantRequest, rollback: () => void): Promise<boolean> {
+  private failExchange(seq: number, detail: string): void {
+    const exchange = this.exchangeOf(seq);
+    if (!exchange) {
+      return;
+    }
+    const { pending, sessionId } = exchange;
+    if (sessionId !== null && (pending === null || this.isStored(exchange))) {
+      void this.resync(sessionId);
+    }
+    this.fail(sessionId, { detail, draft: pending ?? '' });
+    if (this.active() === null && sessionId === null && this.view() === 'chat') {
+      this.view.set('start');
+    }
+  }
+
+  private fail(sessionId: string | null, failure: AssistantFailure): void {
+    if ((this.active()?.id ?? null) === sessionId && !this.opening()) {
+      this.showFailure(failure);
+    } else if (sessionId !== null) {
+      this.failures.set(sessionId, failure);
+    }
+  }
+
+  private showFailure(failure: AssistantFailure): void {
+    this.sendError.set(failure.detail);
+    if (this.draft() === '') {
+      this.draft.set(failure.draft);
+    }
+  }
+
+  private show(session: AssistantSession): void {
+    this.stopOpening();
+    this.active.set(session);
+    const failure = this.failures.get(session.id);
+    if (failure) {
+      this.failures.delete(session.id);
+      this.showFailure(failure);
+    }
+  }
+
+  private stopOpening(): void {
+    this.openingId = null;
+    this.opening.set(false);
+  }
+
+  private exchangeOf(seq: number): AssistantExchange | null {
+    return this.exchanges().find((item) => item.seq === seq) ?? null;
+  }
+
+  private patchExchange(seq: number, patch: Partial<AssistantExchange>): void {
+    this.exchanges.update((items) =>
+      items.map((item) => (item.seq === seq ? { ...item, ...patch } : item)),
+    );
+  }
+
+  private isStored(exchange: AssistantExchange): boolean {
+    const session = this.active();
+    return (
+      session !== null &&
+      session.id === exchange.sessionId &&
+      session.messages.length > exchange.knownMessages
+    );
+  }
+
+  private async decide(
+    sessionId: string,
+    request: AssistantRequest,
+    rollback: () => void,
+  ): Promise<boolean> {
     const epoch = this.epoch;
     this.sendError.set(null);
     try {
-      this.commit(epoch, await request(this.eventChannel()));
+      this.commit(epoch, await request(this.eventChannel(0)));
       return true;
     } catch (cause) {
       if (epoch === this.epoch) {
         rollback();
-        this.sendError.set(toNovelError(cause).detail);
+        this.fail(sessionId, { detail: toNovelError(cause).detail, draft: '' });
       }
       return false;
     }
   }
 
   private commit(epoch: number, next: AssistantSession): void {
-    if (epoch === this.epoch && this.active()?.id === next.id) {
-      this.active.set(next);
+    if (epoch !== this.epoch) {
+      return;
+    }
+    if (this.items().some((item) => item.id === next.id)) {
       this.upsert(summaryOf(next));
+    }
+    if (this.openingId === next.id) {
+      this.show(next);
+    } else if (this.active()?.id === next.id) {
+      this.active.set(next);
     }
   }
 
-  private eventChannel(): Channel<AssistantEvent> {
-    return this.ipc.channel<AssistantEvent>(this.onEvent.bind(this));
+  private eventChannel(seq: number): Channel<AssistantEvent> {
+    return this.ipc.channel<AssistantEvent>(this.onEvent.bind(this, seq));
   }
 
   private async resync(sessionId: string): Promise<void> {
@@ -352,10 +429,12 @@ export class AssistantService {
   }
 
   private async sendText(
+    seq: number,
+    current: AssistantSession | null,
     text: string,
     onEvent: Channel<AssistantEvent>,
   ): Promise<AssistantSession> {
-    const session = this.active() ?? (await this.create());
+    const session = current ?? (await this.create(seq));
     return this.ipc.invoke<AssistantSession>('assistant_message_send', {
       sessionId: session.id,
       text,
@@ -408,20 +487,25 @@ export class AssistantService {
     }
   }
 
-  private onEvent(event: AssistantEvent): void {
-    this.liveActivities.update(this.withLabel.bind(this, event.label));
+  private onEvent(seq: number, event: AssistantEvent): void {
+    const exchange = this.exchangeOf(seq);
+    if (exchange) {
+      this.patchExchange(seq, { activities: [...exchange.activities, event.label] });
+    }
   }
 
-  private withLabel(label: string, labels: string[]): string[] {
-    return [...labels, label];
-  }
-
-  private async create(): Promise<AssistantSession> {
+  private async create(seq: number): Promise<AssistantSession> {
     const session = await this.ipc.invoke<AssistantSession>('assistant_session_create', {
       scope: this.draftScope(),
     });
-    this.active.set(session);
+    if (!this.exchangeOf(seq)) {
+      return session;
+    }
     this.upsert(summaryOf(session));
+    if (this.active() === null && this.view() === 'chat' && !this.opening()) {
+      this.active.set(session);
+    }
+    this.patchExchange(seq, { sessionId: session.id });
     return session;
   }
 
@@ -436,6 +520,7 @@ export class AssistantService {
       );
     }
     this.items.set(this.items().filter((item) => item.id !== session.id));
+    this.failures.delete(session.id);
     if (this.active()?.id === session.id) {
       this.active.set(null);
       this.view.set(this.items().length > 0 ? 'sessions' : 'start');
@@ -448,6 +533,24 @@ export class AssistantService {
   private upsert(summary: AssistantSessionSummary): void {
     const rest = this.items().filter((item) => item.id !== summary.id);
     this.items.set([summary, ...rest]);
+  }
+
+  private buildExchange(): AssistantExchange | null {
+    const id = this.active()?.id ?? null;
+    return this.exchanges().find((item) => item.sessionId === id) ?? null;
+  }
+
+  private buildLiveActivities(): string[] {
+    return this.exchange()?.activities ?? [];
+  }
+
+  private buildPendingText(): string | null {
+    const exchange = this.exchange();
+    return exchange === null || this.isStored(exchange) ? null : exchange.pending;
+  }
+
+  private buildSending(): boolean {
+    return this.exchange() !== null;
   }
 
   private buildSessions(): AssistantSessionSummary[] {

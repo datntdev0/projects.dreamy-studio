@@ -27,7 +27,7 @@
       variant="primary"
       size="small"
       [iconOnly]="true"
-      [disabled]="assistant.sending() || assistant.draft().trim() === ''"
+      [disabled]="assistant.sending() || assistant.opening() || assistant.draft().trim() === ''"
       [label]="'main.assistant.send' | t"
       [attr.title]="'main.assistant.send' | t"
       data-testid="assistant-send"

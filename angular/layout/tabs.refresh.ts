@@ -27,6 +27,7 @@ export class TabsRefreshService {
   private readonly novels = inject(NovelContextService);
   private readonly reader = inject(NovelChaptersService);
   private readonly translation = inject(NovelContextService).translation;
+  private readonly dictionary = inject(NovelContextService).dictionary;
   private readonly knowledge = inject(NovelContextService).knowledge;
   private readonly projects = inject(ProjectContextService);
   private readonly scripting = inject(ScriptingContextService);
@@ -70,6 +71,7 @@ export class TabsRefreshService {
   private refreshNovel(novelId: number): void {
     this.reader.release(novelId);
     void this.translation.reload(novelId);
+    void this.dictionary.load(novelId);
     void this.knowledge.reload(novelId);
   }
 

@@ -13,6 +13,7 @@ export type EditorTabKind =
   | 'home'
   | 'novels'
   | 'novel'
+  | 'dictionary'
   | 'translation'
   | 'knowledge'
   | 'projects'
@@ -229,7 +230,15 @@ export function novelTab(novelId: number, title: string): EditorTab {
   };
 }
 
-export type NovelToolKind = 'translation' | 'knowledge';
+export type NovelToolKind = 'dictionary' | 'translation' | 'knowledge';
+
+export const NOVEL_TOOL_ICONS: Record<NovelToolKind, string> = {
+  dictionary: 'tag',
+  translation: 'lang',
+  knowledge: 'graph',
+};
+
+export const NOVEL_TOOL_KINDS = Object.keys(NOVEL_TOOL_ICONS) as NovelToolKind[];
 
 export function novelToolTabId(kind: NovelToolKind, novelId: number): string {
   return `${kind}:${novelId}`;
@@ -239,7 +248,7 @@ export function novelToolTab(kind: NovelToolKind, novelId: number, title: string
   return {
     id: novelToolTabId(kind, novelId),
     kind,
-    icon: kind === 'translation' ? 'lang' : 'graph',
+    icon: NOVEL_TOOL_ICONS[kind],
     labelKey: null,
     title,
     novelId,

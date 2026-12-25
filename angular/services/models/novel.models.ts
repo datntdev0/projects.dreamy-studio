@@ -118,6 +118,27 @@ export interface DictEntry {
   note: string;
 }
 
+export interface TermTranslation {
+  id: number;
+  dst: string;
+}
+
+export interface DictTerm {
+  src: string;
+  type: DictEntryType;
+  note: string;
+  excluded: boolean;
+  translations: Partial<Record<TargetLang, TermTranslation>>;
+}
+
+export interface TermPassage {
+  chapterId: string;
+  seq: number;
+  n: number;
+  text: string;
+  translation: string;
+}
+
 export interface DictDraft {
   src: string;
   dst: string;
@@ -506,22 +527,13 @@ export function translatedCount(translation: NovelTranslation): number {
   return Object.keys(translation.chapters).length;
 }
 
-export function replaceEntry(list: DictEntry[], next: DictEntry): DictEntry[] {
-  const out: DictEntry[] = [];
-  for (const entry of list) {
-    out.push(entry.id === next.id ? next : entry);
-  }
-  return out;
+export function termDraft(term: DictTerm, target: TargetLang): DictDraft {
+  const dst = term.translations[target]?.dst ?? '';
+  return { src: term.src, dst, type: term.type, note: term.note };
 }
 
-export function withoutEntry(list: DictEntry[], id: number): DictEntry[] {
-  const out: DictEntry[] = [];
-  for (const entry of list) {
-    if (entry.id !== id) {
-      out.push(entry);
-    }
-  }
-  return out;
+export function termId(term: DictTerm): number {
+  return Object.values(term.translations)[0].id;
 }
 
 export const EMPTY_KNOWLEDGE: NovelKnowledge = { lang: 'src', items: [], analyzed: {} };

@@ -59,6 +59,21 @@
             </div>
             <div
               class="tree-row nx-child flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
+              [class.is-selected]="isToolActive('dictionary', novel)"
+              tabindex="0"
+              role="treeitem"
+              data-testid="novel-explorer-dictionary"
+              (click)="openTool('dictionary', novel)"
+              (keydown.enter)="openTool('dictionary', novel)"
+            >
+              <ds-icon name="tag" />
+              <span class="tree-label flex-1 overflow-hidden min-w-0">
+                {{ 'novel.explorer.dictionary' | t }}
+              </span>
+              <span class="nx-n text-caps fs-xs">{{ termCountOf(novel) }}</span>
+            </div>
+            <div
+              class="tree-row nx-child flex items-center gap-sm overflow-hidden h-24 min-w-0 rounded-sm cursor-pointer fs-md text-nowrap text-body"
               [class.is-selected]="isToolActive('translation', novel)"
               tabindex="0"
               role="treeitem"

@@ -1,0 +1,196 @@
+<div class="nv" data-testid="novel-dictionary">
+  <div class="nv-bar" data-testid="novel-dictionary-bar">
+    <div class="nv-bar-l">
+      <div
+        class="seg"
+        role="group"
+        [attr.aria-label]="'novel.explorer.dictionary' | t"
+        data-testid="novel-dictionary-tabs"
+      >
+        @for (tab of tabs; track tab.label) {
+        <button
+          type="button"
+          [class.is-active]="excluded() === tab.excluded"
+          [attr.aria-pressed]="excluded() === tab.excluded"
+          [attr.data-excluded]="tab.excluded"
+          data-testid="novel-dictionary-tab"
+          (click)="showTab(tab.excluded)"
+        >
+          <ds-icon [name]="tab.icon" [size]="14" />
+          {{ tab.label | t }}
+          <span class="text-muted">{{ countOfTab(tab.excluded) }}</span>
+        </button>
+        }
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <div class="nv-bar-r">
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-testid="novel-dictionary-find"
+        [disabled]="!hasChapters()"
+        (click)="findTerms()"
+      >
+        <ds-icon name="spark" />
+        {{ 'novel.dictionary.find' | t }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        data-testid="novel-dictionary-new"
+        (click)="startDraft()"
+      >
+        <ds-icon name="plus" />
+        {{ 'novel.dictionary.new' | t }}
+      </button>
+    </div>
+  </div>
+  <div class="nv-body is-col">
+    <div class="tl-sub is-wrap" data-testid="novel-dictionary-sub">
+      <label class="search">
+        <span class="sr-only">{{ 'novel.dictionary.search.label' | t }}</span>
+        <input
+          class="input"
+          type="search"
+          data-testid="novel-dictionary-search"
+          [value]="query()"
+          [attr.placeholder]="'novel.dictionary.search.placeholder' | t"
+          (input)="onQuery($event)"
+        />
+      </label>
+      <ds-picker
+        data-testid="novel-dictionary-type"
+        [label]="'common.type' | t"
+        [options]="filterOptions()"
+        [value]="type()"
+        (valueChange)="onType($event)"
+      />
+      <ds-picker
+        data-testid="novel-dictionary-target"
+        [label]="'novel.translation.run.target' | t"
+        [options]="targetOptions()"
+        [value]="target()"
+        (valueChange)="onTarget($event)"
+      />
+      <span class="spacer"></span>
+      <span class="text-body-sm text-muted text-nowrap" data-testid="novel-dictionary-count">
+        {{ 'novel.dictionary.count' | t: { shown: rows().length, total: terms().length } }}
+      </span>
+    </div>
+    <div
+      class="flex flex-col flex-1 overflow-hidden min-w-0 min-h-0"
+      data-testid="novel-dictionary-main"
+      (keydown.delete)="onDelete($event)"
+    >
+      <ds-datatable
+        [columns]="tableColumns"
+        [rows]="tableRows()"
+        trackKey="key"
+        variant="fill"
+        rowTestId="novel-dictionary-row"
+        [selectedIndex]="selectedIndex()"
+        [canEdit]="canEditCell"
+        [sort]="sort()"
+        data-testid="novel-dictionary-table"
+        (cellEdit)="onCellEdit($event)"
+        (rowClick)="onRowClick($event)"
+        (sortChange)="sort.set($event)"
+      >
+        <ng-template dsCell="src" let-row>
+          @if (isDraft(row)) {
+          <input
+            #draftSource
+            class="input is-inline"
+            [value]="entryOf(row).src"
+            [attr.placeholder]="'novel.dictionary.col.src' | t"
+            [attr.aria-label]="'novel.dictionary.col.src' | t"
+            autocomplete="off"
+            data-testid="novel-dictionary-draft-src"
+            (input)="onDraft('src', $event)"
+            (keydown)="onDraftKeydown($event)"
+          />
+          } @else { {{ entryOf(row).src }} }
+        </ng-template>
+        <ng-template dsCell="dst" let-row>
+          @if (isDraft(row)) {
+          <input
+            class="input is-inline"
+            [value]="entryOf(row).dst"
+            [attr.placeholder]="'common.translation' | t"
+            [attr.aria-label]="'common.translation' | t"
+            autocomplete="off"
+            data-testid="novel-dictionary-draft-dst"
+            (input)="onDraft('dst', $event)"
+            (keydown)="onDraftKeydown($event)"
+          />
+          } @else if (entryOf(row).dst || entryOf(row).excluded) { {{ entryOf(row).dst }} } @else {
+          <span class="text-muted">{{ 'novel.dictionary.auto' | t }}</span>
+          }
+        </ng-template>
+        <ng-template dsCell="type" let-row>
+          @if (isDraft(row)) {
+          <ds-picker
+            class="is-inline"
+            data-testid="novel-dictionary-draft-type"
+            [label]="'common.type' | t"
+            [options]="typeOptions()"
+            [value]="entryOf(row).type"
+            (valueChange)="onDraftType($event)"
+            (keydown)="onDraftTypeKeydown($event)"
+          />
+          } @else { {{ typeKey(entryOf(row).type) | t }} }
+        </ng-template>
+        <ng-template dsCell="count" let-row>{{ countOf(row) }}</ng-template>
+        <ng-template dsCell="note" let-row>
+          @if (isDraft(row)) {
+          <span class="flex items-center gap-xs">
+            <input
+              class="input is-inline flex-1 min-w-0"
+              [value]="entryOf(row).note"
+              [attr.placeholder]="'common.note' | t"
+              [attr.aria-label]="'common.note' | t"
+              autocomplete="off"
+              data-testid="novel-dictionary-draft-note"
+              (input)="onDraft('note', $event)"
+              (keydown)="onDraftKeydown($event)"
+            />
+            <button
+              type="button"
+              class="btn btn-icon btn-sm"
+              [attr.aria-label]="'common.add' | t"
+              [attr.data-tip]="'novel.dictionary.addTip' | t"
+              data-testid="novel-dictionary-add"
+              (click)="addDraft()"
+            >
+              <ds-icon name="check" />
+            </button>
+            <button
+              type="button"
+              class="btn btn-icon btn-sm"
+              [attr.aria-label]="'common.cancel' | t"
+              [attr.data-tip]="'common.cancel' | t"
+              data-testid="novel-dictionary-cancel"
+              (click)="cancelDraft()"
+            >
+              <ds-icon name="x" />
+            </button>
+          </span>
+          } @else { {{ entryOf(row).note }} }
+        </ng-template>
+        <ng-template dsEmpty>
+          <div class="empty" data-testid="novel-dictionary-empty">
+            <div class="empty-inner">
+              <div class="illus"></div>
+              <h4 class="display-xs">{{ 'novel.dictionary.empty.title' | t }}</h4>
+              <p class="text-body-sm text-muted">
+                {{ (terms().length === 0 && !excluded() ? 'novel.dictionary.empty.none.description'
+                : 'novel.chapters.empty.description' ) | t }}
+              </p>
+            </div>
+          </div>
+        </ng-template>
+      </ds-datatable>
+    </div>
+  </div>
+</div>

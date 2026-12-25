@@ -121,6 +121,12 @@
       <app-novel-management-inspector [novelId]="novelId" />
       } }
     </div>
+    } @case ("dictionary") {
+    <div [attr.data-novel-id]="editorTabs.active().novelId" data-testid="inspector-dictionary-host">
+      @if (editorTabs.active().novelId; as novelId) {
+      <app-novel-dictionary-inspector [novelId]="novelId" />
+      }
+    </div>
     } @case ("knowledge") {
     <div [attr.data-novel-id]="editorTabs.active().novelId" data-testid="inspector-knowledge-host">
       @if (editorTabs.active().novelId; as novelId) {

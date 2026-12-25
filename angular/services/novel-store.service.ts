@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { DesktopIpcService } from '@shared/desktop/desktop-ipc.service';
 
+import { DictTerm, TermPassage } from './models/novel.models';
 import { ChapterMatch, ChapterRow, DictChange, DictDraft } from './models/novel.models';
 import { ExportSummary, InspectEvent, KnowledgeEdit } from './models/novel.models';
 import { KnowledgeEditResult, KnowledgeLang, NovelInput, NovelPatch } from './models/novel.models';
@@ -195,11 +196,32 @@ export class NovelStoreService {
     return this.ipc.invoke<void>('novel_translation_dict_delete', { novelId, id });
   }
 
-  translationDictCounts(novelId: number, target: TargetLang): Promise<Record<number, number>> {
-    return this.ipc.invoke<Record<number, number>>('novel_translation_dict_counts', {
+  translationDictCounts(novelId: number): Promise<Record<string, number>> {
+    return this.ipc.invoke<Record<string, number>>('novel_translation_dict_counts', { novelId });
+  }
+
+  translationDictExclude(novelId: number, target: TargetLang, input: DictDraft): Promise<void> {
+    return this.ipc.invoke<void>('novel_translation_dict_exclude', { novelId, target, input });
+  }
+
+  translationDictPassages(
+    novelId: number,
+    target: TargetLang,
+    src: string,
+  ): Promise<TermPassage[]> {
+    return this.ipc.invoke<TermPassage[]>('novel_translation_dict_passages', {
       novelId,
       target,
+      src,
     });
+  }
+
+  translationDictRestore(novelId: number, src: string): Promise<void> {
+    return this.ipc.invoke<void>('novel_translation_dict_restore', { novelId, src });
+  }
+
+  translationDictTerms(novelId: number): Promise<DictTerm[]> {
+    return this.ipc.invoke<DictTerm[]>('novel_translation_dict_terms', { novelId });
   }
 
   translationClear(novelId: number): Promise<void> {

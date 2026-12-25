@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { novelTabId, NovelToolKind, novelToolTabId } from '@layout/layout.models';
@@ -7,6 +8,7 @@ import { analyzedOf, displayName, NovelSummary, translatedOf } from '@services/m
 import { CoreModule } from '@shared/core.module';
 
 import { NovelChaptersService } from '../novel.chapters.service';
+import { NovelDictionaryService } from '../novel.dictionary.service';
 import { passesFilters } from '../novel.rules';
 import { NovelService } from '../novel.service';
 
@@ -18,6 +20,7 @@ import { NovelService } from '../novel.service';
   templateUrl: './explorer.component.html',
 })
 export class NovelExplorer {
+  private readonly dictionary = inject(NovelDictionaryService);
   private readonly reader = inject(NovelChaptersService);
 
   readonly novels = inject(NovelService);
@@ -26,10 +29,15 @@ export class NovelExplorer {
 
   constructor() {
     effect(this.loadCovers.bind(this));
+    effect(this.loadDictionaries.bind(this));
   }
 
   nameOf(novel: NovelSummary): string {
     return displayName(novel);
+  }
+
+  termCountOf(novel: NovelSummary): number {
+    return this.dictionary.of(novel.id).length;
   }
 
   translatedOf(novel: NovelSummary): number {
@@ -90,6 +98,18 @@ export class NovelExplorer {
       }
     }
     return out;
+  }
+
+  private loadDictionaries(): void {
+    for (const novel of this.shown()) {
+      if (this.isOpen(novel)) {
+        untracked(this.loadDictionary.bind(this, novel.id));
+      }
+    }
+  }
+
+  private loadDictionary(novelId: number): void {
+    void this.dictionary.ensure(novelId);
   }
 
   private loadCovers(): void {

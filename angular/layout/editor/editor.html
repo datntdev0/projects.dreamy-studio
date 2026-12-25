@@ -106,6 +106,16 @@
       <app-novel-container-panel [novelId]="novelId" />
       }
     </div>
+    } @case ("dictionary") {
+    <div
+      class="nv-host"
+      [attr.data-novel-id]="tabs.active().novelId"
+      data-testid="editor-dictionary-host"
+    >
+      @if (tabs.active().novelId; as novelId) {
+      <app-novel-dictionary-panel [novelId]="novelId" />
+      }
+    </div>
     } @case ("translation") {
     <div
       class="nv-host"

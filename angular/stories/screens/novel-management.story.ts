@@ -57,12 +57,13 @@ export const ReadingNoContent: Story = {
   },
 };
 
-export const TranslationDictionary: Story = {
+export const Dictionary: Story = {
   ...withTranslation(),
   play: async ({ canvasElement }) => {
     await openNovels(canvasElement);
-    await click(canvasElement, '[data-testid="novel-explorer-translation"]');
-    await waitFor(canvasElement, '[data-testid="novel-translation-dict-row"]');
+    await click(canvasElement, '[data-testid="novel-explorer-dictionary"]');
+    await click(canvasElement, '[data-testid="novel-dictionary-row"]');
+    await waitFor(canvasElement, '[data-testid="novel-dictionary-inspector-passage"]');
   },
 };
 

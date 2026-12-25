@@ -3,6 +3,7 @@ import { untracked } from '@angular/core';
 import { Cover } from '@components/cover';
 import { Icon } from '@components/icon';
 import { Picker, PickerOption } from '@components/picker';
+import { TabsService } from '@layout/tabs.service';
 import { displayName, NovelSummary, TargetLang } from '@services/models/novel.models';
 import { targetsOf } from '@services/models/novel.models';
 import { CoreModule } from '@shared/core.module';
@@ -10,6 +11,7 @@ import { LanguageKey } from '@shared/language/language.models';
 import { LanguageService } from '@shared/language/language.service';
 
 import { NovelTranslateDialog } from '../_dialogs/translate.dialog';
+import { NovelDictionaryService } from '../novel.dictionary.service';
 import { langPickerOptions } from '../novel.rules';
 import { NovelService } from '../novel.service';
 import { TranslationStep, TranslationView } from '../novel.translation.models';
@@ -17,7 +19,6 @@ import { STEP_HINT_KEYS, STEP_ICONS, STEP_LABEL_KEYS, stepIndex } from '../novel
 import { TRANSLATION_STEPS } from '../novel.translation.rules';
 import { NovelTranslationService } from '../novel.translation.service';
 import { NovelTranslationChapters } from './chapters.component';
-import { NovelDictionary } from './dictionary.component';
 import { NovelGuidelines } from './guidelines.component';
 import { NovelResult } from './result.component';
 import { NovelWarnings } from './warnings.component';
@@ -31,7 +32,6 @@ import { NovelWarnings } from './warnings.component';
     Icon,
     Picker,
     CoreModule,
-    NovelDictionary,
     NovelGuidelines,
     NovelTranslationChapters,
     NovelResult,
@@ -41,8 +41,10 @@ import { NovelWarnings } from './warnings.component';
   templateUrl: './container.panel.html',
 })
 export class NovelTranslationPanel {
-  private readonly novels = inject(NovelService);
+  private readonly dictionary = inject(NovelDictionaryService);
   private readonly languageService = inject(LanguageService);
+  private readonly novels = inject(NovelService);
+  private readonly tabs = inject(TabsService);
 
   readonly translation = inject(NovelTranslationService);
   readonly novelId = input.required<number>();
@@ -56,6 +58,7 @@ export class NovelTranslationPanel {
   readonly targetOptions = computed(this.buildTargetOptions.bind(this));
   readonly view = computed(this.buildView.bind(this));
   readonly index = computed(this.buildIndex.bind(this));
+  readonly termCount = computed(this.buildTermCount.bind(this));
   readonly hasChapters = computed(this.buildHasChapters.bind(this));
 
   constructor() {
@@ -91,16 +94,16 @@ export class NovelTranslationPanel {
     this.translation.setStep(this.novelId(), step);
   }
 
+  openDictionary(novel: NovelSummary): void {
+    this.tabs.openNovelTool('dictionary', novel.id, displayName(novel));
+  }
+
   summary(step: TranslationStep): string {
     const id = this.novelId();
     const total = this.novels.chaptersOf(id).length;
     const review = this.translation.reviewCountOf(id);
     const warnings = this.translation.warningsOf(id).length;
     switch (step) {
-      case 'dict':
-        return this.languageService.translate('novel.translation.summary.dict', {
-          count: this.translation.of(id).dict.length,
-        });
       case 'guide':
         return this.languageService.translate(
           this.translation.of(id).guidelines
@@ -166,6 +169,10 @@ export class NovelTranslationPanel {
     return stepIndex(this.view().step);
   }
 
+  private buildTermCount(): number {
+    return this.dictionary.of(this.novelId()).length;
+  }
+
   private buildHasChapters(): boolean {
     return this.novels.chaptersOf(this.novelId()).length > 0;
   }
@@ -177,6 +184,7 @@ export class NovelTranslationPanel {
   }
 
   private openNovel(id: number, target: TargetLang): void {
+    void this.dictionary.ensure(id);
     void this.translation.ensure(id, target);
   }
 

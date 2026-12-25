@@ -85,7 +85,7 @@ export function dictionaryFieldKey(field: DictionaryDiffField): LanguageKey {
 }
 
 export function dictionaryTypeKey(type: DictEntryType): LanguageKey {
-  return `novel.translation.dict.type.${type}`;
+  return `novel.dictionary.type.${type}`;
 }
 
 export function lookbookKindKey(kind: AssistantLookbookKind): LanguageKey {

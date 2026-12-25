@@ -1,12 +1,12 @@
 import { signal } from '@angular/core';
 
 import { chapterBatchLabel, chapterTag } from '../models/novel.models';
-import { ChapterRow, DictChange, DictDraft, emptyTranslation } from '../models/novel.models';
+import { ChapterRow, emptyTranslation } from '../models/novel.models';
 import { fromWireChapter, NovelSummary } from '../models/novel.models';
 import { fromWireTranslation, fromWireWarnings, NovelError } from '../models/novel.models';
-import { NovelTranslation, replaceEntry, TargetLang, targetsOf } from '../models/novel.models';
+import { NovelTranslation, TargetLang, targetsOf } from '../models/novel.models';
 import { toNovelError, TranslationWarning, TranslationWrite } from '../models/novel.models';
-import { WireChapter, withoutEntry } from '../models/novel.models';
+import { WireChapter } from '../models/novel.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '../models/pipeline.models';
 import { SubtaskRequest, TaskRequest } from '../models/pipeline.models';
 import { trackPipeline, withoutPipeline } from '../models/pipeline.models';
@@ -30,6 +30,10 @@ function storeKey(novelId: number, target: TargetLang): string {
 
 function toTask(chapterId: string): TaskRequest {
   return { chapterId, passage: null };
+}
+
+function toPassageTask(warning: TranslationWarning): TaskRequest {
+  return { chapterId: warning.chapterId, passage: warning.n };
 }
 
 function toChapterSubtask(row: ChapterRow): SubtaskRequest {
@@ -112,13 +116,8 @@ export class NovelTranslationCache {
   }
 
   async reload(novelId: number): Promise<void> {
-    const loaded: Promise<void>[] = [];
-    for (const target of this.targetsOf(novelId)) {
-      if (this.isLoaded(novelId, target)) {
-        loaded.push(this.load(novelId, target));
-      }
-    }
-    await Promise.all(loaded);
+    const targets = this.loadedTargets(novelId);
+    await Promise.all(targets.map(this.load.bind(this, novelId)));
   }
 
   async clear(novelId: number): Promise<void> {
@@ -144,6 +143,11 @@ export class NovelTranslationCache {
     } catch (cause) {
       this.failure.set(toNovelError(cause));
     }
+  }
+
+  async refreshLoaded(novelId: number): Promise<void> {
+    const targets = this.loadedTargets(novelId);
+    await Promise.all(targets.map(this.refresh.bind(this, novelId)));
   }
 
   async refreshWarnings(novelId: number, target: TargetLang): Promise<void> {
@@ -195,41 +199,6 @@ export class NovelTranslationCache {
     }
   }
 
-  async addEntry(novelId: number, target: TargetLang, draft: DictDraft): Promise<DictChange> {
-    const change = await this.novelStore.translationDictAdd(novelId, target, draft);
-    const current = this.of(novelId, target);
-    this.storeTranslation(novelId, target, { ...current, dict: [...current.dict, change.entry] });
-    await this.refreshWarnings(novelId, target);
-    return change;
-  }
-
-  async updateEntry(
-    novelId: number,
-    target: TargetLang,
-    id: number,
-    patch: Partial<DictDraft>,
-  ): Promise<DictChange> {
-    const change = await this.novelStore.translationDictUpdate(novelId, id, patch);
-    const current = this.of(novelId, target);
-    this.storeTranslation(novelId, target, {
-      ...current,
-      dict: replaceEntry(current.dict, change.entry),
-    });
-    await this.refreshWarnings(novelId, target);
-    return change;
-  }
-
-  async removeEntry(novelId: number, target: TargetLang, id: number): Promise<void> {
-    await this.novelStore.translationDictDelete(novelId, id);
-    const current = this.of(novelId, target);
-    this.storeTranslation(novelId, target, { ...current, dict: withoutEntry(current.dict, id) });
-    await this.refreshWarnings(novelId, target);
-  }
-
-  dictCounts(novelId: number, target: TargetLang): Promise<Record<number, number>> {
-    return this.novelStore.translationDictCounts(novelId, target);
-  }
-
   async savePassage(
     novelId: number,
     target: TargetLang,
@@ -279,12 +248,16 @@ export class NovelTranslationCache {
     await this.refreshWarnings(novelId, target);
   }
 
-  async translate(novelId: number, chapterIds: string[], target: TargetLang): Promise<number> {
-    const snapshot = await this.pipelines.start(
-      { novelId, target, tasks: chapterIds.map(toTask) },
-      this.handlePipelineEvent.bind(this),
-    );
-    return snapshot.id;
+  translate(novelId: number, chapterIds: string[], target: TargetLang): Promise<number> {
+    return this.startTranslation(novelId, target, chapterIds.map(toTask));
+  }
+
+  translatePassages(
+    novelId: number,
+    target: TargetLang,
+    warnings: TranslationWarning[],
+  ): Promise<number> {
+    return this.startTranslation(novelId, target, warnings.map(toPassageTask));
   }
 
   async startAnalysis(novelId: number, lang: string, batches: ChapterRow[][]): Promise<number> {
@@ -313,6 +286,22 @@ export class NovelTranslationCache {
     this.tickets = {};
     this.busy.set(false);
     this.failure.set(null);
+  }
+
+  private loadedTargets(novelId: number): TargetLang[] {
+    return this.targetsOf(novelId).filter(this.isLoaded.bind(this, novelId));
+  }
+
+  private async startTranslation(
+    novelId: number,
+    target: TargetLang,
+    tasks: TaskRequest[],
+  ): Promise<number> {
+    const snapshot = await this.pipelines.start(
+      { novelId, target, tasks },
+      this.handlePipelineEvent.bind(this),
+    );
+    return snapshot.id;
   }
 
   private async fetch(novelId: number, target: TargetLang): Promise<void> {

@@ -1,5 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 
+import { NovelDictionaryCache } from './caches/novel-dictionary-cache';
 import { NovelKnowledgeCache } from './caches/novel-knowledge-cache';
 import { ANALYSIS_KIND, NovelTranslationCache } from './caches/novel-translation-cache';
 import { ChapterRow, compareNewestFirst, CoverEntry, insertChapter } from './models/novel.models';
@@ -84,6 +85,7 @@ export class NovelContextService {
   readonly totals = computed(this.buildTotals.bind(this));
   readonly recent = computed(this.buildRecent.bind(this));
   readonly translation = new NovelTranslationCache(this.store, this.pipelines, this);
+  readonly dictionary = new NovelDictionaryCache(this.store, this.translation);
   readonly knowledge = new NovelKnowledgeCache(this.store, this, this.translation);
 
   constructor() {
@@ -236,6 +238,7 @@ export class NovelContextService {
   private applyWorkspace(path: string | null): void {
     this.reset();
     this.translation.reset();
+    this.dictionary.reset();
     this.knowledge.reset();
     if (path !== null) {
       void this.load();

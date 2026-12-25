@@ -1,28 +1,32 @@
 import type { Locator, Page } from '@playwright/test';
 
-export type TranslationStep = 'dict' | 'guide' | 'result' | 'trans' | 'warn';
+export type TranslationStep = 'guide' | 'result' | 'trans' | 'warn';
 
 export class NovelTranslationPage {
   constructor(private readonly page: Page) {}
 
   get dictAdd(): Locator {
-    return this.page.getByTestId('novel-translation-dict-add');
+    return this.page.getByTestId('novel-dictionary-add');
   }
 
   get dictDraftDst(): Locator {
-    return this.page.getByTestId('novel-translation-dict-draft-dst');
+    return this.page.getByTestId('novel-dictionary-draft-dst');
   }
 
   get dictDraftSrc(): Locator {
-    return this.page.getByTestId('novel-translation-dict-draft-src');
+    return this.page.getByTestId('novel-dictionary-draft-src');
+  }
+
+  get dictExplorerItem(): Locator {
+    return this.page.getByTestId('novel-explorer-dictionary');
   }
 
   get dictNew(): Locator {
-    return this.page.getByTestId('novel-translation-dict-new');
+    return this.page.getByTestId('novel-dictionary-new');
   }
 
   get dictRows(): Locator {
-    return this.page.getByTestId('novel-translation-dict-row');
+    return this.page.getByTestId('novel-dictionary-row');
   }
 
   get explorerItem(): Locator {

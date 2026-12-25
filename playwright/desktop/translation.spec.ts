@@ -39,14 +39,15 @@ test.describe('Translation journey', () => {
       await expect(scope.ui.novelTranslation.root).toBeVisible();
     });
 
-    await test.step('starts on the dictionary step', async () => {
-      await expect(scope.ui.novelTranslation.step('dict')).toHaveAttribute('aria-current', 'true');
+    await test.step('starts on the guideline step', async () => {
+      await expect(scope.ui.novelTranslation.step('guide')).toHaveAttribute('aria-current', 'true');
       await expect(scope.ui.novelTranslation.step('trans')).toContainText('1/1 chapters');
     });
   });
 
   test('adds a dictionary entry and a guideline', async () => {
     await test.step('adds the entry taken from the original text', async () => {
+      await scope.ui.novelTranslation.dictExplorerItem.click();
       await scope.ui.novelTranslation.dictNew.click();
       await scope.ui.novelTranslation.dictDraftSrc.fill(DICTIONARY_SRC);
       await scope.ui.novelTranslation.dictDraftDst.fill(DICTIONARY_DST);
@@ -56,11 +57,10 @@ test.describe('Translation journey', () => {
       await expect(scope.ui.novelTranslation.dictRows).toHaveCount(1);
       await expect(scope.ui.novelTranslation.dictRows).toContainText(DICTIONARY_SRC);
       await expect(scope.ui.novelTranslation.dictRows).toContainText(DICTIONARY_DST);
-      await expect(scope.ui.novelTranslation.step('dict')).toContainText('1 entries');
     });
 
     await test.step('saves the guideline', async () => {
-      await scope.ui.novelTranslation.next.click();
+      await scope.ui.novelTranslation.explorerItem.click();
       await scope.ui.novelTranslation.guidePrompt.fill(GUIDELINE);
       await scope.ui.novelTranslation.guideSave.click();
 

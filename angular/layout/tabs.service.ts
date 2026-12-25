@@ -6,7 +6,14 @@ import { WorkspaceContextService } from '@services/workspace-context.service';
 
 import { COLLECTIONS_TAB, collectionTab, collectionTabId, EditorTab } from './layout.models';
 import { HOME_TAB, HOME_TAB_ID, IMAGES_TAB, moduleTab, moduleTabId } from './layout.models';
-import { NOVELS_TAB, novelTab, novelTabId, NovelToolKind, novelToolTab } from './layout.models';
+import {
+  NOVEL_TOOL_KINDS,
+  NOVELS_TAB,
+  novelTab,
+  novelTabId,
+  NovelToolKind,
+  novelToolTab,
+} from './layout.models';
 import { novelToolTabId, PIPELINES_TAB, PROJECTS_TAB, projectTab } from './layout.models';
 import { projectTabId, PROMPTS_TAB } from './layout.models';
 import { SOUNDS_TAB, VIDEOS_TAB, VOICES_TAB } from './layout.models';
@@ -161,8 +168,7 @@ export class TabsService {
   renameNovel(novelId: number, title: string): void {
     const ids = [
       novelTabId(novelId),
-      novelToolTabId('translation', novelId),
-      novelToolTabId('knowledge', novelId),
+      ...NOVEL_TOOL_KINDS.map((kind) => novelToolTabId(kind, novelId)),
     ];
     const tabs = [...this.tabs()];
     for (const id of ids) {
@@ -230,8 +236,9 @@ export class TabsService {
 
   closeNovel(novelId: number): void {
     this.close(novelTabId(novelId));
-    this.close(novelToolTabId('translation', novelId));
-    this.close(novelToolTabId('knowledge', novelId));
+    for (const kind of NOVEL_TOOL_KINDS) {
+      this.close(novelToolTabId(kind, novelId));
+    }
   }
 
   closeNovels(novelIds: number[]): void {

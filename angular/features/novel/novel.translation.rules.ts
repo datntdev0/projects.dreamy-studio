@@ -1,19 +1,16 @@
-import { ChapterRow, ChapterTranslation, DictDraft } from '@services/models/novel.models';
-import { DictEntry, DictEntryType } from '@services/models/novel.models';
+import { ChapterRow, ChapterTranslation } from '@services/models/novel.models';
 import { NovelTranslation, TranslationWarning } from '@services/models/novel.models';
 import { WarningKind } from '@services/models/novel.models';
 import { LanguageKey, LanguageParams } from '@shared/language/language.models';
 import { countWords } from '@shared/utils/words';
 
 import { TranslationStatus } from './novel.models';
-import { ChapterFilter, DictRow, DictSortKey } from './novel.translation.models';
-import { PassageState, TranslateRequest } from './novel.translation.models';
+import { ChapterFilter, PassageState, TranslateRequest } from './novel.translation.models';
 import { TranslateSummary, TranslationStep, TranslationView } from './novel.translation.models';
 import { WarningFilter } from './novel.translation.models';
 
-export const TRANSLATION_STEPS: TranslationStep[] = ['dict', 'guide', 'trans', 'result', 'warn'];
+export const TRANSLATION_STEPS: TranslationStep[] = ['guide', 'trans', 'result', 'warn'];
 export const STEP_ICONS: Record<TranslationStep, string> = {
-  dict: 'book',
   guide: 'pen',
   trans: 'lang',
   result: 'frames',
@@ -21,7 +18,6 @@ export const STEP_ICONS: Record<TranslationStep, string> = {
 };
 
 export const STEP_LABEL_KEYS: Record<TranslationStep, LanguageKey> = {
-  dict: 'novel.translation.step.dict',
   guide: 'novel.translation.step.guide',
   trans: 'novel.translation.step.trans',
   result: 'novel.translation.step.result',
@@ -29,21 +25,10 @@ export const STEP_LABEL_KEYS: Record<TranslationStep, LanguageKey> = {
 };
 
 export const STEP_HINT_KEYS: Record<TranslationStep, LanguageKey> = {
-  dict: 'novel.translation.hint.dict',
   guide: 'novel.translation.hint.guide',
   trans: 'novel.translation.hint.trans',
   result: 'novel.translation.hint.result',
   warn: 'novel.translation.hint.warn',
-};
-
-export const DICT_TYPES: DictEntryType[] = ['name', 'place', 'org', 'title', 'term'];
-
-export const DICT_TYPE_KEYS: Record<DictEntryType, LanguageKey> = {
-  name: 'novel.translation.dict.type.name',
-  place: 'novel.translation.dict.type.place',
-  org: 'novel.translation.dict.type.org',
-  title: 'novel.translation.dict.type.title',
-  term: 'novel.translation.dict.type.term',
 };
 
 export const CHAPTER_FILTERS: ChapterFilter[] = ['all', 'none', 'done'];
@@ -90,35 +75,11 @@ export const STATUS_BADGES: Record<TranslationStatus, string> = {
 };
 
 export const EMPTY_VIEW: TranslationView = {
-  step: 'dict',
+  step: 'guide',
   target: null,
   seq: 1,
   focus: null,
-  newEntry: false,
 };
-
-export function compareDictRows(
-  key: DictSortKey,
-  typeLabel: (type: DictEntryType) => string,
-  left: DictRow,
-  right: DictRow,
-): number {
-  if (key === 'count') {
-    return (left.count ?? 0) - (right.count ?? 0);
-  }
-  if (key === 'type') {
-    return typeLabel(left.type).localeCompare(typeLabel(right.type));
-  }
-  return left[key].localeCompare(right[key]);
-}
-
-export function toDictRow(counts: Record<number, number>, entry: DictEntry): DictRow {
-  return { ...entry, count: counts[entry.id] ?? null };
-}
-
-export function emptyDraft(): DictDraft {
-  return { src: '', dst: '', type: 'term', note: '' };
-}
 
 export function stepIndex(step: TranslationStep): number {
   return TRANSLATION_STEPS.indexOf(step);
@@ -194,24 +155,6 @@ export function filterWarnings(
   for (const warning of list) {
     if (matchesWarningFilter(warning.kind, filter)) {
       out.push(warning);
-    }
-  }
-  return out;
-}
-
-export function matchesDict(entry: DictEntry, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) {
-    return true;
-  }
-  return `${entry.src} ${entry.dst} ${entry.note}`.toLowerCase().includes(needle);
-}
-
-export function filterDict(list: DictEntry[], query: string): DictEntry[] {
-  const out: DictEntry[] = [];
-  for (const entry of list) {
-    if (matchesDict(entry, query)) {
-      out.push(entry);
     }
   }
   return out;

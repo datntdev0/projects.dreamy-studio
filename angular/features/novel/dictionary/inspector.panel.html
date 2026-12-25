@@ -1,0 +1,137 @@
+@if (term(); as term) {
+<aside
+  class="kd min-h-0"
+  [attr.aria-label]="term.src"
+  data-testid="novel-dictionary-inspector-detail"
+>
+  <section class="ins-panel-actions">
+    @if (term.excluded) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      data-testid="novel-dictionary-inspector-restore"
+      (click)="actions.restore(novelId(), term)"
+    >
+      <ds-icon name="undo" />
+      {{ 'novel.dictionary.restore' | t }}
+    </button>
+    } @else {
+    <button
+      type="button"
+      class="btn btn-sm"
+      data-testid="novel-dictionary-inspector-exclude"
+      (click)="actions.exclude(novelId(), term)"
+    >
+      <ds-icon name="eye-off" />
+      {{ 'novel.dictionary.tab.excluded' | t }}
+    </button>
+    }
+    <button
+      type="button"
+      class="btn btn-sm btn-danger"
+      data-testid="novel-dictionary-inspector-delete"
+      (click)="actions.remove(novelId(), term)"
+    >
+      <ds-icon name="trash" />
+      {{ 'common.delete' | t }}
+    </button>
+  </section>
+  <section class="ins-sec p-md border-b">
+    <h3 class="kd-title display-xs text-break" data-testid="novel-dictionary-inspector-title">
+      {{ term.src }}
+    </h3>
+    @if (term.excluded) {
+    <p class="text-body-sm text-muted">{{ 'novel.dictionary.excluded.hint' | t }}</p>
+    }
+  </section>
+  @if (!term.excluded) {
+  <section class="ins-sec p-md border-b" data-testid="novel-dictionary-inspector-form">
+    @for (lang of targets(); track lang) {
+    <div class="field">
+      <label [attr.for]="'nd-' + lang">{{ langKey(lang) | t }}</label>
+      <input
+        class="input"
+        autocomplete="off"
+        [id]="'nd-' + lang"
+        [value]="translationOf(term, lang)"
+        [attr.placeholder]="'novel.dictionary.auto.hint' | t"
+        [attr.data-lang]="lang"
+        data-testid="novel-dictionary-inspector-dst"
+        (change)="onTranslation(term, lang, $event)"
+      />
+    </div>
+    }
+    <div class="field">
+      <label>{{ 'common.type' | t }}</label>
+      <ds-picker
+        class="is-block"
+        data-testid="novel-dictionary-inspector-type"
+        [label]="'common.type' | t"
+        [options]="typeOptions()"
+        [value]="term.type"
+        (valueChange)="onType(term, $event)"
+      />
+    </div>
+    <div class="field">
+      <label for="nd-note">{{ 'common.note' | t }}</label>
+      <input
+        id="nd-note"
+        class="input"
+        autocomplete="off"
+        [value]="term.note"
+        [attr.placeholder]="'novel.dictionary.note.hint' | t"
+        data-testid="novel-dictionary-inspector-note"
+        (change)="onNote(term, $event)"
+      />
+    </div>
+    @if (flagged() > 0) {
+    <div
+      class="ld-warn flex gap-sm py-sm px-md w-full bg-warning-soft rounded-sm text-caption text-start text-body"
+      data-testid="novel-dictionary-inspector-flagged"
+    >
+      <ds-icon name="alert" />
+      <span>
+        {{ 'novel.dictionary.flagged' | t: { count: flagged(), dst: translationOf(term, target()) }
+        }}
+      </span>
+    </div>
+    <button
+      type="button"
+      class="btn btn-sm"
+      data-testid="novel-dictionary-inspector-retranslate"
+      [disabled]="translating()"
+      (click)="actions.retranslate(novelId(), term)"
+    >
+      <ds-icon name="refresh" />
+      {{ 'novel.dictionary.retranslate' | t: { count: flagged() } }}
+    </button>
+    }
+  </section>
+  }
+  <section class="ins-sec p-md border-b" data-testid="novel-dictionary-inspector-passages">
+    <span class="eyebrow">{{ 'novel.dictionary.passages' | t: { count: count() } }}</span>
+    @for (passage of passages(); track passage.chapterId + ':' + passage.n) {
+    <blockquote
+      class="quote m-0 py-xs px-md bg-soft text-caption text-body"
+      data-testid="novel-dictionary-inspector-passage"
+    >
+      {{ passage.text }} @if (passage.translation) {
+      <span class="block text-muted">{{ passage.translation }}</span>
+      }
+      <span class="block text-muted text-nowrap text-caps">
+        {{ 'novel.dictionary.passage' | t: { seq: passage.seq, n: passage.n } }}
+      </span>
+    </blockquote>
+    } @empty { @if (searched()) {
+    <p class="text-body-sm text-muted">{{ 'novel.dictionary.passages.empty' | t }}</p>
+    } }
+  </section>
+</aside>
+} @else {
+<div
+  class="ins-empty grid justify-items-center gap-sm py-2xl px-lg fs-md text-center text-muted"
+  data-testid="novel-dictionary-inspector-empty"
+>
+  <p class="text-body-sm text-muted">{{ 'novel.dictionary.inspector.empty' | t }}</p>
+</div>
+}

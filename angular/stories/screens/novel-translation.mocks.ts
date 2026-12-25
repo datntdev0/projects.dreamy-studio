@@ -1,5 +1,7 @@
 import { PipelineService } from '@features/pipeline/pipeline.service';
-import { ChapterRow, DictEntry, NovelSummary, ParagraphRow } from '@services/models/novel.models';
+import { ChapterRow, DictChange, DictDraft, DictEntry } from '@services/models/novel.models';
+import { DictTerm, NovelSummary, ParagraphRow } from '@services/models/novel.models';
+import { TARGET_LANGS, TermPassage } from '@services/models/novel.models';
 import { TargetLang, WireChapter, WirePassage } from '@services/models/novel.models';
 import { WireTranslation, WireWarning } from '@services/models/novel.models';
 import { PipelineEvent, PipelineSnapshot, PipelineTask } from '@services/models/pipeline.models';
@@ -40,6 +42,7 @@ export interface TranslationScenario {
 interface MockState {
   scenario: TranslationScenario;
   translations: Record<string, WireTranslation>;
+  excluded: Set<string>;
   nextDictionaryId: number;
   nextPipelineId: number;
   history: PipelineSnapshot[];
@@ -127,6 +130,7 @@ function dictionary(): DictEntry[] {
       note: 'Changed from “người coi đèn” for consistency',
     },
     { id: 10, src: '账簿', dst: 'sổ cái', type: 'term', note: '' },
+    { id: 11, src: '台阶', dst: '', type: 'term', note: '' },
   ];
 }
 
@@ -324,6 +328,70 @@ function dictionaryWarningCount(translation: WireTranslation, entryId: number): 
   return warningsFor(translation).filter(
     (warning) => warning.kind === 'dict' && warning.entryId === entryId,
   ).length;
+}
+
+function addTerm(state: MockState, args: Record<string, unknown>): DictChange {
+  const translation = translationFor(state, Number(args['novelId']), String(args['target']));
+  const entry: DictEntry = { id: state.nextDictionaryId, ...(args['input'] as DictDraft) };
+  state.nextDictionaryId += 1;
+  state.excluded.delete(entry.src);
+  translation.dict = [...translation.dict.filter(({ src }) => src !== entry.src), entry];
+  return { entry: { ...entry }, flagged: dictionaryWarningCount(translation, entry.id) };
+}
+
+function entriesOf(state: MockState): DictEntry[] {
+  return TARGET_LANGS.flatMap((target) => translationFor(state, NOVEL_ID, target).dict);
+}
+
+function occurrences(src: string): number {
+  const texts = LANTERN_CHAPTERS.flatMap((chapter) => chapter.paragraphs);
+  return texts.reduce((total, text) => total + text.split(src).length - 1, 0);
+}
+
+function passagesOf(state: MockState, args: Record<string, unknown>): TermPassage[] {
+  const translation = translationFor(state, Number(args['novelId']), String(args['target']));
+  const passages: TermPassage[] = [];
+  for (let seq = 1; seq <= LANTERN_CHAPTERS.length; seq += 1) {
+    const id = chapterId(seq);
+    for (const { n, text } of sourceOf(id)) {
+      if (matchesTerm(text, String(args['src']))) {
+        const translated = translation.chapters[id]?.paragraphs.find((item) => item.n === n);
+        passages.push({ chapterId: id, seq, n, text, translation: translated?.text ?? '' });
+      }
+    }
+  }
+  return passages.slice(0, 3);
+}
+
+function termsOf(state: MockState): DictTerm[] {
+  const terms = new Map<string, DictTerm>();
+  for (const target of TARGET_LANGS) {
+    for (const { id, src, dst, type, note } of translationFor(state, NOVEL_ID, target).dict) {
+      const excluded = state.excluded.has(src);
+      const term = terms.get(src) ?? { src, type, note, excluded, translations: {} };
+      term.translations[target] = { id, dst };
+      terms.set(src, term);
+    }
+  }
+  return [...terms.values()];
+}
+
+function updateTerm(state: MockState, args: Record<string, unknown>): DictChange {
+  const id = Number(args['id']);
+  const { dst, ...shared } = args['patch'] as Partial<DictDraft>;
+  const owner = Object.values(state.translations).find((item) =>
+    item.dict.some((entry) => entry.id === id),
+  );
+  const entry = owner?.dict.find((item) => item.id === id);
+  if (!owner || !entry) {
+    throw new Error(`No dictionary entry: ${id}`);
+  }
+  const { src } = entry;
+  for (const item of entriesOf(state).filter((other) => other.src === src)) {
+    Object.assign(item, shared);
+  }
+  entry.dst = dst ?? entry.dst;
+  return { entry: { ...entry }, flagged: dictionaryWarningCount(owner, id) };
 }
 
 function pause(ms: number): Promise<void> {
@@ -551,45 +619,32 @@ function ipcHandlers(state: MockState, rows: ChapterRow[]): IpcHandlers {
       translation.guidelines = text;
       return true;
     },
-    novel_translation_dict_add: (args) => {
-      const translation = translationFor(state, Number(args['novelId']), String(args['target']));
-      const input = args['input'] as Omit<DictEntry, 'id'>;
-      const entry: DictEntry = {
-        id: state.nextDictionaryId,
-        src: input.src,
-        dst: input.dst,
-        type: input.type,
-        note: input.note,
-      };
-      state.nextDictionaryId += 1;
-      translation.dict.push(entry);
-      return { entry: { ...entry }, flagged: dictionaryWarningCount(translation, entry.id) };
-    },
-    novel_translation_dict_update: (args) => {
-      const id = Number(args['id']);
-      const patch = args['patch'] as Partial<Omit<DictEntry, 'id'>>;
-      const translation = Object.values(state.translations).find((item) =>
-        item.dict.some((entry) => entry.id === id),
-      );
-      const entry = translation?.dict.find((item) => item.id === id);
-      if (!translation || !entry) {
-        throw new Error(`No dictionary entry: ${id}`);
-      }
-      Object.assign(entry, patch);
-      return { entry: { ...entry }, flagged: dictionaryWarningCount(translation, id) };
-    },
+    novel_translation_dict_add: (args) => addTerm(state, args),
+    novel_translation_dict_update: (args) => updateTerm(state, args),
     novel_translation_dict_delete: (args) => {
-      const id = Number(args['id']);
+      const src = entriesOf(state).find((entry) => entry.id === Number(args['id']))?.src ?? '';
+      state.excluded.delete(src);
       for (const translation of Object.values(state.translations)) {
-        translation.dict = translation.dict.filter((entry) => entry.id !== id);
-        refreshWarnings(translation);
+        translation.dict = translation.dict.filter((entry) => entry.src !== src);
       }
       return undefined;
     },
-    novel_translation_dict_counts: (args) => {
-      const translation = translationFor(state, Number(args['novelId']), String(args['target']));
-      return Object.fromEntries(translation.dict.map(({ id }) => [id, (id * 37) % 101]));
+    novel_translation_dict_counts: () =>
+      Object.fromEntries(termsOf(state).map(({ src }) => [src, occurrences(src)])),
+    novel_translation_dict_exclude: (args) => {
+      const { src } = args['input'] as DictDraft;
+      if (!entriesOf(state).some((entry) => entry.src === src)) {
+        addTerm(state, args);
+      }
+      state.excluded.add(src);
+      return undefined;
     },
+    novel_translation_dict_passages: (args) => passagesOf(state, args),
+    novel_translation_dict_restore: (args) => {
+      state.excluded.delete(String(args['src']));
+      return undefined;
+    },
+    novel_translation_dict_terms: () => termsOf(state),
     novel_translation_passage_save: (args) => resyncPassage(state, args, String(args['text'])),
     novel_translation_passage_dismiss: (args) => resyncPassage(state, args, null),
     novel_translation_entry_dismiss: (args) => dismissEntry(state, args),
@@ -625,7 +680,8 @@ export function handlersFor(scenario: TranslationScenario): IpcHandlers {
   const state: MockState = {
     scenario,
     translations: {},
-    nextDictionaryId: 11,
+    excluded: new Set(['台阶']),
+    nextDictionaryId: 12,
     nextPipelineId,
     history,
     activePipeline: null,

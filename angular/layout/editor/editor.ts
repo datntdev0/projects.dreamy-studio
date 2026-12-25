@@ -11,6 +11,7 @@ import { LibrarySoundsPanel } from '@features/library/sounds/container.panel';
 import { LibraryVideosPanel } from '@features/library/videos/container.panel';
 import { LibraryVoicesPanel } from '@features/library/voices/container.panel';
 import { NovelContainerPanel } from '@features/novel/chapters/container.panel';
+import { NovelDictionaryPanel } from '@features/novel/dictionary/container.panel';
 import { NovelKnowledgePanel } from '@features/novel/knowledgebase/container.panel';
 import { NovelManagementPanel } from '@features/novel/management/container.panel';
 import { NovelTranslationPanel } from '@features/novel/translation/container.panel';
@@ -41,6 +42,7 @@ import { EditorTabMenu } from './tab-menu';
     EditorTabDrag,
     EditorTabMenu,
     NovelContainerPanel,
+    NovelDictionaryPanel,
     NovelKnowledgePanel,
     NovelTranslationPanel,
     NovelManagementPanel,
@@ -71,6 +73,9 @@ export class Editor {
   readonly crumbCurrent = computed(this.currentOf.bind(this));
 
   tabLabel(tab: EditorTab): string {
+    if (tab.kind === 'dictionary') {
+      return this.languageService.translate('tabs.novel.dictionary', { name: tab.title });
+    }
     if (tab.kind === 'translation') {
       return this.languageService.translate('tabs.novel.translation', { name: tab.title });
     }
@@ -125,6 +130,7 @@ export class Editor {
       return this.languageService.translate('common.library');
     }
     return tab.kind === 'novel' ||
+      tab.kind === 'dictionary' ||
       tab.kind === 'translation' ||
       tab.kind === 'knowledge' ||
       tab.kind === 'module'
@@ -139,6 +145,9 @@ export class Editor {
     }
     if (tab.kind === 'module' && tab.moduleId) {
       return this.languageService.translate(moduleLabelKey(tab.moduleId));
+    }
+    if (tab.kind === 'dictionary') {
+      return this.languageService.translate('novel.explorer.dictionary');
     }
     if (tab.kind === 'translation') {
       return this.languageService.translate('common.translate');

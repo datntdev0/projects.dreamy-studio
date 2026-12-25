@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { ChapterRow, DictChange, DictDraft, NovelTranslation } from '@services/models/novel.models';
+import { ChapterRow, NovelTranslation } from '@services/models/novel.models';
 import { TargetLang, translatedCount } from '@services/models/novel.models';
 import { TranslationWarning, TranslationWrite } from '@services/models/novel.models';
 import { PipelineSnapshot } from '@services/models/pipeline.models';
@@ -30,10 +30,6 @@ function collectQueued(queued: string[], pipeline: PipelineSnapshot): void {
 
 function hasWarningId(warningId: string, warning: TranslationWarning): boolean {
   return warning.id === warningId;
-}
-
-function hasEntryId(id: number, entry: { id: number }): boolean {
-  return entry.id === id;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -158,12 +154,6 @@ export class NovelTranslationService {
     return target;
   }
 
-  consumeEntry(novelId: number): boolean {
-    const wanted = this.viewOf(novelId).newEntry;
-    this.patchView(novelId, { newEntry: false });
-    return wanted;
-  }
-
   saveGuidelines(novelId: number, text: string): Promise<boolean> {
     return this.context.saveGuidelines(novelId, this.targetOf(novelId), text);
   }
@@ -188,30 +178,6 @@ export class NovelTranslationService {
 
   refreshWarnings(novelId: number, target: TargetLang): Promise<void> {
     return this.context.refreshWarnings(novelId, target);
-  }
-
-  addEntry(novelId: number, draft: DictDraft): Promise<DictChange> {
-    return this.context.addEntry(novelId, this.targetOf(novelId), draft);
-  }
-
-  dictCounts(novelId: number): Promise<Record<number, number>> {
-    return this.context.dictCounts(novelId, this.targetOf(novelId));
-  }
-
-  async updateEntry(
-    novelId: number,
-    id: number,
-    patch: Partial<DictDraft>,
-  ): Promise<DictChange | null> {
-    const target = this.targetOf(novelId);
-    if (!this.of(novelId, target).dict.some(hasEntryId.bind(null, id))) {
-      return null;
-    }
-    return this.context.updateEntry(novelId, target, id, patch);
-  }
-
-  removeEntry(novelId: number, id: number): Promise<void> {
-    return this.context.removeEntry(novelId, this.targetOf(novelId), id);
   }
 
   async saveParagraph(
@@ -251,6 +217,14 @@ export class NovelTranslationService {
     target: TargetLang = this.targetOf(novelId),
   ): Promise<number> {
     return this.context.translate(novelId, chapterIds, target);
+  }
+
+  translatePassages(
+    novelId: number,
+    target: TargetLang,
+    warnings: TranslationWarning[],
+  ): Promise<number> {
+    return this.context.translatePassages(novelId, target, warnings);
   }
 
   async dismissWarning(novelId: number, warningId: string): Promise<void> {

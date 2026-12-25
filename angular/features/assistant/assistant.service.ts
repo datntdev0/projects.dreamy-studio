@@ -383,7 +383,7 @@ export class AssistantService {
     } else if (action.kind === 'storybook') {
       void this.storybook.reload(action.projectId);
     } else {
-      void this.novels.translation.refresh(action.novelId, action.lang);
+      void this.novels.dictionary.sync(action.novelId);
     }
   }
 

@@ -154,6 +154,19 @@
                 [disabled]="!activeNovel()"
                 [class.is-disabled]="!activeNovel()"
                 [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"
+                data-testid="titlebar-view-novel-dictionary"
+                (click)="openNovelTool('dictionary')"
+              >
+                <ds-icon name="tag" />
+                <span>{{ "main.menu.viewMenu.dictionary" | t }}</span>
+              </button>
+              <button
+                type="button"
+                class="menu-row"
+                role="menuitem"
+                [disabled]="!activeNovel()"
+                [class.is-disabled]="!activeNovel()"
+                [attr.title]="activeNovel() ? null : ('main.menu.viewMenu.noNovel' | t)"
                 data-testid="titlebar-view-novel-translate"
                 (click)="openNovelTool('translation')"
               >

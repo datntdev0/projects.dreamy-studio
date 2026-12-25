@@ -1,5 +1,5 @@
 import { ComponentFixture } from '@angular/core/testing';
-import { DictChange, DictDraft, DictEntry, WireChapter } from '@services/models/novel.models';
+import { DictEntry, WireChapter } from '@services/models/novel.models';
 import { WireTranslation, WireWarning } from '@services/models/novel.models';
 import { PipelineSnapshot } from '@services/models/pipeline.models';
 import { describe, expect, it } from 'vitest';
@@ -46,7 +46,6 @@ function createWorld(): World {
   const ipc = replyNovelWorkspace(new FakeIpc(), [NOVEL], [CHAPTER])
     .on('novel_translation_get', book.read.bind(book))
     .on('novel_translation_warnings', book.readWarnings.bind(book))
-    .on('novel_translation_dict_add', book.addEntry.bind(book))
     .on('novel_translation_guidelines_save', book.saveGuidelines.bind(book))
     .on('novel_translation_passage_save', book.savePassage.bind(book))
     .on('novel_translation_passage_dismiss', book.dismissPassage.bind(book))
@@ -106,21 +105,6 @@ async function openRunDialog(fixture: Fixture): Promise<void> {
   );
 }
 
-async function addEntry(fixture: Fixture, src: string, dst: string): Promise<void> {
-  await press(fixture, 'novel-translation-dict-new');
-  await type(fixture, 'novel-translation-dict-draft-src', src);
-  await type(fixture, 'novel-translation-dict-draft-dst', dst);
-  await press(fixture, 'novel-translation-dict-add');
-}
-
-function dictRows(fixture: Fixture): string[] {
-  return all(fixture, 'novel-translation-dict-row').map(rowText);
-}
-
-function rowText(row: HTMLElement): string {
-  return (row.textContent ?? '').replace(/\s+/g, ' ').trim();
-}
-
 function statusBadge(fixture: Fixture): string {
   return text(fixture, 'novel-translation-pipeline-status');
 }
@@ -130,83 +114,6 @@ function warnCards(fixture: Fixture): number {
 }
 
 describe('NovelTranslationPanel', () => {
-  it('adds a dictionary entry', async () => {
-    const world = createWorld();
-    const fixture = await openPanel();
-
-    await addEntry(fixture, '林', 'Lam');
-    await eventually(fixture, () => expect(dictRows(fixture)).toHaveLength(1));
-
-    expect(world.ipc.lastArgs('novel_translation_dict_add')).toEqual({
-      novelId: NOVEL_ID,
-      target: TARGET,
-      input: { src: '林', dst: 'Lam', type: 'term', note: '' },
-    });
-    expect(dictRows(fixture)[0]).toContain('林');
-    expect(dictRows(fixture)[0]).toContain('Lam');
-    expect(lastToast(world.toasts)).toEqual(
-      expect.objectContaining({
-        tone: 'success',
-        message: world.language.translate('novel.translation.dict.added'),
-      }),
-    );
-    expect(find(fixture, 'novel-translation-dict-draft-src')).toBeNull();
-  });
-
-  it('warns when a new entry flags passages', async () => {
-    const world = createWorld();
-    world.book.flagged = 2;
-    const fixture = await openPanel();
-
-    await addEntry(fixture, '林', 'Lam');
-    await eventually(fixture, () => expect(world.toasts.items()).toHaveLength(1));
-
-    expect(lastToast(world.toasts)).toEqual(
-      expect.objectContaining({
-        tone: 'warning',
-        message: world.language.translate('novel.translation.dict.addedFlagged', { count: 2 }),
-      }),
-    );
-  });
-
-  it.each([
-    ['林', ''],
-    ['', 'Lam'],
-    ['  ', '  '],
-  ])('sends nothing for source %j and translation %j', async (src, dst) => {
-    const world = createWorld();
-    const fixture = await openPanel();
-
-    await addEntry(fixture, src, dst);
-
-    expect(world.ipc.called('novel_translation_dict_add')).toBe(0);
-    expect(lastToast(world.toasts)).toEqual(
-      expect.objectContaining({
-        tone: 'warning',
-        message: world.language.translate('novel.translation.dict.required'),
-      }),
-    );
-    expect(find(fixture, 'novel-translation-dict-draft-src')).not.toBeNull();
-  });
-
-  it('reports a duplicate dictionary entry', async () => {
-    const world = createWorld();
-    world.ipc.fail('novel_translation_dict_add', { code: 'dictionary_duplicate', detail: 'dup' });
-    const fixture = await openPanel();
-
-    await addEntry(fixture, '林', 'Lam');
-    await eventually(fixture, () => expect(world.toasts.items()).toHaveLength(1));
-
-    expect(lastToast(world.toasts)).toEqual(
-      expect.objectContaining({
-        tone: 'warning',
-        message: world.language.translate('novel.error.dictionaryDuplicate'),
-      }),
-    );
-    expect(world.book.dict).toHaveLength(0);
-    expect(find(fixture, 'novel-translation-dict-draft-src')).not.toBeNull();
-  });
-
   it('saves guidelines and reports an unchanged save', async () => {
     const world = createWorld();
     const fixture = await openPanel();
@@ -439,23 +346,14 @@ describe('NovelTranslationPanel', () => {
 class TranslationBook {
   chapters: Record<string, WireChapter>;
   dict: DictEntry[];
-  flagged = 0;
   guidelines: string;
   warnings: WireWarning[];
-  private nextEntryId = 1;
 
   constructor(initial: WireTranslation) {
     this.chapters = { ...initial.chapters };
     this.dict = [...initial.dict];
     this.guidelines = initial.guidelines;
     this.warnings = [...initial.warnings];
-  }
-
-  addEntry(args: Record<string, unknown> | undefined): DictChange {
-    const draft = args?.['input'] as DictDraft;
-    const entry: DictEntry = { id: this.nextEntryId++, ...draft };
-    this.dict.push(entry);
-    return { entry, flagged: this.flagged };
   }
 
   dismissEntry(args: Record<string, unknown> | undefined): WireChapter {

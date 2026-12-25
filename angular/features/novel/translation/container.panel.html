@@ -20,7 +20,17 @@
       </label>
     </div>
     <span class="spacer"></span>
-    <div class="nv-bar-r" data-testid="novel-translation-bar-right"></div>
+    <div class="nv-bar-r" data-testid="novel-translation-bar-right">
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-testid="novel-translation-dictionary"
+        (click)="openDictionary(novel)"
+      >
+        <ds-icon name="tag" />
+        {{ 'novel.translation.dictionary' | t: { count: termCount() } }}
+      </button>
+    </div>
   </div>
   @if (hasChapters()) {
   <nav
@@ -71,9 +81,7 @@
         </p>
       </div>
     </div>
-    } @else { @switch (view().step) { @case ('dict') {
-    <app-novel-dictionary [novelId]="novelId()" />
-    } @case ('guide') {
+    } @else { @switch (view().step) { @case ('guide') {
     <app-novel-guidelines [novelId]="novelId()" />
     } @case ('trans') {
     <app-novel-translation-chapters [novelId]="novelId()" />

@@ -21,6 +21,7 @@ import { LibraryVideosInspectorPanel } from '@features/library/videos/inspector.
 import { LibraryVoicesInspectorPanel } from '@features/library/voices/inspector.panel';
 import { NovelInspectorPanel } from '@features/novel/chapters/inspector.panel';
 import { NovelSearchPanel } from '@features/novel/chapters/search.panel';
+import { NovelDictionaryInspector } from '@features/novel/dictionary/inspector.panel';
 import { NovelKnowledgeInspector } from '@features/novel/knowledgebase/inspector.panel';
 import { NovelManagementInspector } from '@features/novel/management/inspector.panel';
 import { NovelChaptersService } from '@features/novel/novel.chapters.service';
@@ -47,6 +48,7 @@ import { TabsService } from '../tabs.service';
     Icon,
     CoreModule,
     AssistantChatInspectorPanel,
+    NovelDictionaryInspector,
     NovelKnowledgeInspector,
     NovelManagementInspector,
     NovelInspectorPanel,
